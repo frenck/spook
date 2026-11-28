@@ -9,11 +9,13 @@
 Spook as the logo, die-cut, with a printed backing paper. The PNGs are 2048
 pixels square: about 690 dpi on a sticker of 7.5 cm.
 
-    meetup/front.png   Spook, die-cut with a white border
-    meetup/front.svg   the same, as vector
-    meetup/front.pdf   the same, as a vector PDF at the size to order
-    meetup/back.png    for the backing paper: slogan and web address
-    meetup/back.pdf    the same, as a vector PDF at the size to order
+    meetup/front.png        Spook, die-cut with a white border
+    meetup/front.svg        the same, as vector
+    meetup/front.pdf        the same, as a vector PDF at the size to order
+    meetup/front-plain.pdf  Spook without the border, for printers that draw
+                            the border and the cut line themselves
+    meetup/back.png         for the backing paper: slogan and web address
+    meetup/back.pdf         the same, as a vector PDF at the size to order
 
 The back uses the brand fonts from Google Fonts, so rendering it needs a
 network connection.
@@ -142,6 +144,20 @@ def pdf_page(page: Page, body: str, width_mm: float, height_mm: float) -> bytes:
     )
 
 
+def sized_pdf(page: Page, svg: str, target: Path) -> tuple[float, float]:
+    """Write the SVG as a PDF at the sticker's scale. Return its size in mm."""
+    view_box = svg.split('viewBox="')[1].split('"', maxsplit=1)[0]
+    _, _, units_wide, units_high = (float(value) for value in view_box.split())
+    width_mm = round(units_wide * MM_PER_UNIT, 1)
+    height_mm = round(units_high * MM_PER_UNIT, 1)
+
+    sized = svg.replace(
+        "<svg ", f'<svg width="{width_mm}mm" height="{height_mm}mm" ', 1
+    )
+    target.write_bytes(pdf_page(page, sized, width_mm, height_mm))
+    return width_mm, height_mm
+
+
 def write_front(page: Page, css: str, target: Path) -> tuple[float, float]:
     """Write the front as PNG, SVG and PDF. Return the PDF's size in mm."""
     die_cut_front(render_ghost(page, css)).save(target / "front.png", dpi=(690, 690))
@@ -149,18 +165,13 @@ def write_front(page: Page, css: str, target: Path) -> tuple[float, float]:
     svg = ghost(None, 512).replace("<svg ", "<svg data-still ", 1)
     svg = svg.replace('viewBox="0 0 512 512"', 'viewBox="40 60 432 380"', 1)
     show(page, svg, 512, css)
-    front = print_svg(page.evaluate(FLATTEN))
-    (target / "front.svg").write_text(front)
+    flat = page.evaluate(FLATTEN)
 
-    view_box = front.split('viewBox="')[1].split('"')[0]
-    _, _, units_wide, units_high = (float(value) for value in view_box.split())
-    width_mm = round(units_wide * MM_PER_UNIT, 1)
-    height_mm = round(units_high * MM_PER_UNIT, 1)
-    sized = front.replace(
-        "<svg ", f'<svg width="{width_mm}mm" height="{height_mm}mm" ', 1
-    )
-    (target / "front.pdf").write_bytes(pdf_page(page, sized, width_mm, height_mm))
-    return width_mm, height_mm
+    sized_pdf(page, flat, target / "front-plain.pdf")
+
+    front = print_svg(flat)
+    (target / "front.svg").write_text(front)
+    return sized_pdf(page, front, target / "front.pdf")
 
 
 def write_back(
