@@ -536,6 +536,29 @@ _DIMMED_AT_MOST = 11
 
 # The status colours as Home Assistant ships them, for a theme that leaves
 # them alone (`src/resources/theme/color/color.globals.ts` in the frontend).
+# The colours of the code editor in Home Assistant's own dark mode
+# (`darkColorStyles` in the same file), for a dimmed theme that leaves them
+# alone: on lighter grays, they have to stay readable too.
+_FRONTEND_DARK_CODE = {
+    "codemirror-keyword": "#c792ea",
+    "codemirror-operator": "#89ddff",
+    "codemirror-variable": "#f07178",
+    "codemirror-variable-2": "#eeffff",
+    "codemirror-variable-3": "#decb6b",
+    "codemirror-builtin": "#ffcb6b",
+    "codemirror-atom": "#f78c6c",
+    "codemirror-number": "#ff5370",
+    "codemirror-def": "#82aaff",
+    "codemirror-string": "#c3e88d",
+    "codemirror-string-2": "#f07178",
+    "codemirror-comment": "#545454",
+    "codemirror-tag": "#ff5370",
+    "codemirror-meta": "#ffcb6b",
+    "codemirror-attribute": "#c792ea",
+    "codemirror-property": "#c792ea",
+    "codemirror-qualifier": "#decb6b",
+    "codemirror-type": "#decb6b",
+}
 _FRONTEND_STATUS = {
     "error-color": "#db4437",
     "warning-color": "#ffa600",
@@ -550,12 +573,12 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
     """A dimmed theme softens dark mode, and every text it sets still reads.
 
     Its main text on its page lands between the two limits above. Every
-    text colour, its own or the status colours it inherits, reads at level
+    text colour, its own or the status and code colours it inherits, reads at level
     AA on every background it sets; the rest of the look, and light mode,
     are the theme it dims.
     """
     colours = _theme_colours(theme, "dark")
-    for name, colour in _FRONTEND_STATUS.items():
+    for name, colour in {**_FRONTEND_STATUS, **_FRONTEND_DARK_CODE}.items():
         colours.setdefault(name, colour)
 
     brightest = _contrast(
@@ -571,6 +594,14 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
         for background in backgrounds
         if (ratio := _contrast(colours[name], colours[background])) < _AA_TEXT
     ]
+
+    # The code editor sits on a card.
+    too_low.extend(
+        f"{name}: {ratio:.2f}"
+        for name in _FRONTEND_DARK_CODE
+        if (ratio := _contrast(colours[name], colours["card-background-color"]))
+        < _AA_TEXT
+    )
     assert not too_low
 
 

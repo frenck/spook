@@ -63,3 +63,5 @@ Spook Dimmed:
       codemirror-variable: "#6fdde2"
       codemirror-comment: "#a7afb9"
       codemirror-operator: "#a7afb9"
+      # Home Assistant's own tag colour, a hair lighter for the lifted card.
+      codemirror-tag: "#ff5c78"

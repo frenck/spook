@@ -34,3 +34,7 @@ Home Assistant Dimmed:
       error-color: "#e88980"
       success-color: "#54b859"
       info-color: "#08acfc"
+
+      # Comments in the code editor: Home Assistant's own gray is too dark
+      # to read even on its own dark mode. The secondary text gray instead.
+      codemirror-comment: "#ababab"
