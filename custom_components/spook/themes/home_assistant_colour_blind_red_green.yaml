@@ -2,8 +2,9 @@
 # red against green.
 #
 # For protanopia and deuteranopia, where red and green look alike. Danger
-# and errors turn vermillion, success turns blue, and warnings turn amber,
-# the way GitHub's colour blind themes do it.
+# and errors turn vermillion, success turns a bluish green, and warnings
+# turn amber. The bluish green is the one a simulation of both keeps
+# furthest from the blue of information and from the vermillion of danger.
 #
 # Each new colour has exactly the lightness of the one it replaces, so
 # every contrast stays what it was; only the hue moves.
@@ -21,18 +22,18 @@ Home Assistant Colour Blind Red-Green:
   ha-color-red-90: "#ffdfca"
   ha-color-red-95: "#fff0e7"
 
-  # Success: blue.
-  ha-color-green-05: "#04141e"
-  ha-color-green-10: "#072031"
-  ha-color-green-20: "#0e3450"
-  ha-color-green-30: "#0e4972"
-  ha-color-green-40: "#045c9a"
-  ha-color-green-50: "#0078ce"
-  ha-color-green-60: "#0998ff"
-  ha-color-green-70: "#7bb5de"
-  ha-color-green-80: "#a9cee9"
-  ha-color-green-90: "#d5e8f6"
-  ha-color-green-95: "#ecf5fb"
+  # Success: a bluish green.
+  ha-color-green-05: "#031612"
+  ha-color-green-10: "#05221e"
+  ha-color-green-20: "#0a3931"
+  ha-color-green-30: "#0a4f43"
+  ha-color-green-40: "#036554"
+  ha-color-green-50: "#00866f"
+  ha-color-green-60: "#00a88c"
+  ha-color-green-70: "#31c3aa"
+  ha-color-green-80: "#71dbca"
+  ha-color-green-90: "#baf1e7"
+  ha-color-green-95: "#e0f8f4"
 
   # Warning: amber.
   ha-color-orange-05: "#191100"
@@ -50,11 +51,11 @@ Home Assistant Colour Blind Red-Green:
   # States that were red or green, like a lock that is open or locked, and
   # the colours of errors, warnings and success.
   red-color: "#dc5f0c"
-  green-color: "#59a2d5"
-  light-green-color: "#83b9e0"
+  green-color: "#2bad98"
+  light-green-color: "#32c8af"
   error-color: "#be6122"
   warning-color: "#f4ab00"
-  success-color: "#4194cf"
+  success-color: "#289f8b"
 
   # Both modes, on Home Assistant's own light and dark.
   modes:
