@@ -180,7 +180,6 @@ _OUTLINES = tuple(
     f"ha-color-border-{family}-loud"
     for family in ("neutral", "primary", "danger", "warning", "success")
 )
-_BUTTONS = ("primary", "neutral", "danger", "warning", "success")
 
 
 # Below this, a channel is linear: the WCAG formula for relative luminance.
@@ -263,16 +262,35 @@ _FAMILY_SCALE = {
     "warning": "orange",
     "success": "green",
 }
-# The step of the scale each tint uses, per mode, the way the frontend maps
-# them (`semantic.globals.ts`): the light tints of a quiet or normal button.
-_TINT_STEPS = {
+# The step of the scale each button colour uses, per mode, the way the
+# frontend maps them (`semantic.globals.ts`): its text for each level, and
+# its fill resting, hovered and pressed. Loud text is white.
+_BUTTON_STEPS = {
     "light": {
-        "quiet": {"resting": "95", "hover": "90", "active": "95"},
-        "normal": {"resting": "90", "hover": "80", "active": "90"},
+        "on": {"quiet": "50", "normal": "40"},
+        "quiet": ("95", "90", "95"),
+        "normal": ("90", "80", "90"),
     },
     "dark": {
-        "quiet": {"resting": "05", "hover": "10", "active": "05"},
-        "normal": {"resting": "10", "hover": "20", "active": "10"},
+        "on": {"quiet": "70", "normal": "60"},
+        "quiet": ("05", "10", "05"),
+        "normal": ("10", "20", "10"),
+    },
+}
+_LOUD_STEPS = {
+    "light": {
+        "primary": ("40", "30", "40"),
+        "neutral": ("40", "30", "40"),
+        "danger": ("50", "40", "50"),
+        "warning": ("70", "50", "70"),
+        "success": ("50", "40", "50"),
+    },
+    "dark": {
+        "primary": ("40", "30", "40"),
+        "neutral": ("60", "70", "60"),
+        "danger": ("40", "30", "40"),
+        "warning": ("40", "30", "40"),
+        "success": ("40", "30", "40"),
     },
 }
 
@@ -304,35 +322,36 @@ def _theme_colours(theme: str, mode: str) -> dict[str, str]:
     }
 
 
+def _scale_step(colours: dict[str, str], scale: str, step: str) -> str:
+    """Return a step of a scale: the theme's own, or Home Assistant's."""
+    return colours.get(f"ha-color-{scale}-{step}", _FRONTEND_SCALES[scale][step])
+
+
 def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list[str]:
-    """Return the buttons whose text is below the minimum, in any state."""
+    """Return the buttons whose text is below the minimum, in any state.
+
+    Every family and level, resting, hovered and pressed. Text and fill are
+    the theme's own where it sets them, or what the frontend derives.
+    """
     too_low = []
-
-    # The text of quiet and normal buttons, on their tint in every state:
-    # the theme's own tint if it sets one, or the one the frontend derives.
     for button, scale in _FAMILY_SCALE.items():
-        for level, states in _TINT_STEPS[mode].items():
-            foreground = colours.get(f"ha-color-on-{button}-{level}")
-            if foreground is None:
-                continue
-
-            for state, step in states.items():
-                tint = colours.get(
-                    f"ha-color-fill-{button}-{level}-{state}",
-                    colours.get(
-                        f"ha-color-{scale}-{step}", _FRONTEND_SCALES[scale][step]
-                    ),
-                )
-                if (ratio := _contrast(foreground, tint)) < minimum:
+        for level in ("quiet", "normal", "loud"):
+            foreground = colours.get(f"ha-color-on-{button}-{level}") or (
+                "#ffffff"
+                if level == "loud"
+                else _scale_step(colours, scale, _BUTTON_STEPS[mode]["on"][level])
+            )
+            steps = (
+                _LOUD_STEPS[mode][button]
+                if level == "loud"
+                else _BUTTON_STEPS[mode][level]
+            )
+            for state, step in zip(("resting", "hover", "active"), steps, strict=True):
+                fill = colours.get(
+                    f"ha-color-fill-{button}-{level}-{state}"
+                ) or _scale_step(colours, scale, step)
+                if (ratio := _contrast(foreground, fill)) < minimum:
                     too_low.append(f"{level} {button} button, {state}: {ratio:.2f}")
-
-    # The text of the loud buttons, on the button in every state.
-    for button in _BUTTONS:
-        foreground = colours.get(f"ha-color-on-{button}-loud")
-        for state in ("resting", "hover", "active"):
-            fill = colours.get(f"ha-color-fill-{button}-loud-{state}")
-            if foreground and fill and (ratio := _contrast(foreground, fill)) < minimum:
-                too_low.append(f"{button} button, {state}: {ratio:.2f}")
 
     return too_low
 
