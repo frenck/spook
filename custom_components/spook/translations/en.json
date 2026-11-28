@@ -3506,6 +3506,8 @@
       "run": "Run",
       "snooze": "Snooze for {duration}",
       "turn_on_for": "Turn on for {duration}",
+      "back_at": "Back at {time}",
+      "on_until": "On until {time}",
       "editor": {
         "durations": {
           "name": "Durations",

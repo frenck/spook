@@ -257,3 +257,78 @@ describe("pressing a button", () => {
     expect(tapped).not.toHaveBeenCalled();
   });
 });
+
+/** A `hass` whose Spook holds this automation in a state until a time. */
+const hassHolding = (state: string, held: "on" | "off" | undefined) => {
+  const hass = hassWith(state);
+  hass.locale = { language: "en-GB", time_format: "24", time_zone: "server" };
+  hass.config = { time_zone: "Europe/Amsterdam" };
+  hass.connection.subscribeMessage = vi.fn(async (callback) => {
+    (callback as (event: unknown) => void)({
+      held: held
+        ? { [ENTITY_ID]: { state: held, until: "2099-06-01T12:30:00+00:00" } }
+        : {},
+    });
+    return async () => {};
+  }) as HomeAssistant["connection"]["subscribeMessage"];
+  hass.localize = vi.fn((key: string, values?: Record<string, unknown>) =>
+    values ? `<${key} ${JSON.stringify(values)}>` : `<${key}>`,
+  );
+  return hass;
+};
+
+const untilText = (element: FeatureElement) =>
+  element.shadowRoot!.querySelector(".until")?.textContent?.trim();
+
+describe("while Spook holds it", () => {
+  it("says when a snoozed automation comes back, in place of the durations", async () => {
+    const element = await show(hassHolding("off", "off"));
+    await element.updateComplete;
+
+    expect(untilText(element)).toBe(
+      '<component.spook.config_panel.automation_actions_feature.back_at {"time":"1 Jun 2099, 14:30"}>',
+    );
+    expect(element.shadowRoot!.querySelector("time")!.dateTime).toBe(
+      "2099-06-01T12:30:00+00:00",
+    );
+    // Turning a snoozed automation on for an hour would leave it off after.
+    expect(labels(element)).toEqual([
+      "<component.spook.config_panel.automation_actions_feature.run>",
+    ]);
+  });
+
+  it("says until when one turned on for a while stays on", async () => {
+    const element = await show(hassHolding("on", "on"));
+    await element.updateComplete;
+
+    expect(untilText(element)).toContain("automation_actions_feature.on_until");
+    expect(labels(element)).toHaveLength(1);
+  });
+
+  it("offers the durations again once it is no longer in the state it is held in", async () => {
+    // Like the moment between Spook writing a snooze down and moving it.
+    const element = await show(hassHolding("on", "off"));
+    await element.updateComplete;
+
+    expect(untilText(element)).toBeUndefined();
+    expect(labels(element).length).toBeGreaterThan(1);
+  });
+
+  it("offers the durations when nothing is held", async () => {
+    const element = await show(hassHolding("on", undefined));
+    await element.updateComplete;
+
+    expect(untilText(element)).toBeUndefined();
+    expect(labels(element).length).toBeGreaterThan(1);
+  });
+
+  it("shares one subscription between every tile on the page", async () => {
+    const hass = hassHolding("off", "off");
+
+    await show(hass);
+    await show(hass);
+    await show(hass);
+
+    expect(hass.connection.subscribeMessage).toHaveBeenCalledOnce();
+  });
+});

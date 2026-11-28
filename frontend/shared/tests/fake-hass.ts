@@ -6,10 +6,14 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
   const hass: HomeAssistant = {
     language: "en",
     states: {},
+    locale: { language: "en", time_format: "24", time_zone: "server" },
+    config: { time_zone: "Europe/Amsterdam" },
     themes: { darkMode: false },
     connection: {
       subscribeEvents: vi.fn(async () => async () => {}),
       subscribeMessage: vi.fn(async () => async () => {}),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     },
     callWS: vi.fn(),
     callService: vi.fn(),

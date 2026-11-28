@@ -9,10 +9,16 @@
  * A snooze only makes sense for an automation that is on, and turning one
  * on for a while only for one that is off, so the feature shows whichever
  * fits. Never both: a tile has room for four or five buttons, not eight.
+ *
+ * While Spook holds the automation, the durations make way for when it goes
+ * back: "Back at 14:30" for a snooze, "On until 14:30" for one turned on for
+ * a while. Offering "turn on for an hour" on a snoozed automation would be a
+ * trap anyway: an hour later it goes off, and stays off.
  */
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import type { HeldAutomations } from "@spook/shared/websocket/held-automations-subscribe";
 import {
   loadTranslations,
   localize,
@@ -29,6 +35,8 @@ import {
   formatDuration,
   usableDurations,
 } from "./automation-actions/durations";
+import { watchHeldAutomations } from "./automation-actions/held-automations";
+import { formatUntil } from "./automation-actions/until";
 
 const TAG = "spook-automation-actions-feature";
 
@@ -81,6 +89,11 @@ class SpookAutomationActionsFeature extends LitElement {
 
   @state() private _config?: AutomationActionsFeatureConfig;
 
+  // Every automation Spook holds, from the one subscription the page shares.
+  @state() private _held: HeldAutomations = {};
+
+  private _stopWatching?: () => void;
+
   // The language Spook's strings were last loaded for.
   private _translationsLanguage?: string;
 
@@ -128,10 +141,24 @@ class SpookAutomationActionsFeature extends LitElement {
     this._config = config;
   }
 
+  public connectedCallback(): void {
+    super.connectedCallback();
+    this._watch();
+  }
+
+  public disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._stopWatching?.();
+    this._stopWatching = undefined;
+  }
+
   protected willUpdate(changed: PropertyValues<this>): void {
     if (!changed.has("hass") || !this.hass) {
       return;
     }
+
+    // The first `hass` arrives after the tile put this on the page.
+    this._watch();
 
     // Loading them again is cheap, but asked on every state change of the
     // whole house it adds up.
@@ -158,6 +185,12 @@ class SpookAutomationActionsFeature extends LitElement {
       stateObj.state === "on" ? "snooze" : "turn_on_for";
     const holdIcon = holdAction === "snooze" ? ICON_SNOOZE : ICON_TURN_ON_FOR;
 
+    // Only while it is in the state it is held in. Spook writes a hold down
+    // a moment before it moves the automation, and a tile that said "back
+    // at" while it is still on would be wrong for that moment.
+    const held = this._held[stateObj.entity_id];
+    const holding = held?.state === stateObj.state ? held : undefined;
+
     return html`
       <div class="buttons">
         ${this._button({
@@ -166,22 +199,62 @@ class SpookAutomationActionsFeature extends LitElement {
           disabled,
           action: () => this._run(),
         })}
-        ${usableDurations(this._config.durations).map((duration) =>
-          this._button({
-            label: localize(
-              this.hass!,
-              `automation_actions_feature.${holdAction}`,
-              {
-                duration: formatDuration(this.hass!.language, duration, "long"),
-              },
-            ),
-            icon: holdIcon,
-            text: formatDuration(this.hass!.language, duration, "short"),
-            narrowText: formatDuration(this.hass!.language, duration, "narrow"),
-            disabled,
-            action: () => this._hold(holdAction, duration),
-          }),
-        )}
+        ${
+          holding
+            ? this._until(holding.state, holding.until)
+            : usableDurations(this._config.durations).map((duration) =>
+                this._button({
+                  label: localize(
+                    this.hass!,
+                    `automation_actions_feature.${holdAction}`,
+                    {
+                      duration: formatDuration(
+                        this.hass!.language,
+                        duration,
+                        "long",
+                      ),
+                    },
+                  ),
+                  icon: holdIcon,
+                  text: formatDuration(this.hass!.language, duration, "short"),
+                  narrowText: formatDuration(
+                    this.hass!.language,
+                    duration,
+                    "narrow",
+                  ),
+                  disabled,
+                  action: () => this._hold(holdAction, duration),
+                }),
+              )
+        }
+      </div>
+    `;
+  }
+
+  private _watch(): void {
+    if (!this.hass || !this.isConnected || this._stopWatching) {
+      return;
+    }
+
+    this._stopWatching = watchHeldAutomations(this.hass, (held) => {
+      this._held = held;
+    });
+  }
+
+  /** When a held automation goes back, in place of the durations. */
+  private _until(state: "on" | "off", until: string) {
+    const text = localize(
+      this.hass!,
+      `automation_actions_feature.${state === "off" ? "back_at" : "on_until"}`,
+      { time: formatUntil(this.hass!, new Date(until)) },
+    );
+
+    return html`
+      <div class="until" title=${text}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          ${svg`<path d=${state === "off" ? ICON_SNOOZE : ICON_TURN_ON_FOR}></path>`}
+        </svg>
+        <time datetime=${until}>${text}</time>
       </div>
     `;
   }
@@ -308,6 +381,24 @@ class SpookAutomationActionsFeature extends LitElement {
     }
     .narrow {
       display: none;
+    }
+    /* When it goes back, where the durations were. Text, not a button: it
+       does nothing when tapped, so it should not look like it would. */
+    .until {
+      flex: 3 1 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--secondary-text-color);
+      font-family: var(--ha-font-family-body);
+      font-weight: var(--ha-font-weight-medium, 500);
+    }
+    .until time {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
     }
     /* A tile half a section wide leaves a button too narrow for an icon and
        a duration. The duration is what tells the buttons apart, so the icon
