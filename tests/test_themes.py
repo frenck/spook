@@ -595,6 +595,15 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
         if (ratio := _contrast(colours[name], colours[background])) < _AA_TEXT
     ]
 
+    # Text on a coloured fill, like an error from Assist on the error
+    # colour, or the label of a button on the primary colour.
+    foreground = colours.get("text-primary-color", "#ffffff")
+    too_low.extend(
+        f"text-primary-color on {fill}: {ratio:.2f}"
+        for fill in (*_FRONTEND_STATUS, "primary-color")
+        if (ratio := _contrast(foreground, colours.get(fill, "#009ac7"))) < _AA_TEXT
+    )
+
     # The code editor sits on a card.
     too_low.extend(
         f"{name}: {ratio:.2f}"

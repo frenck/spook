@@ -35,6 +35,11 @@ Home Assistant Dimmed:
       success-color: "#54b859"
       info-color: "#08acfc"
 
+      # Text on those colours, like an error from Assist, and on the blue of
+      # a button: dark, like Spook's own dark mode does it. White on the
+      # lifted red would be 2.5:1, and on the blue it is only 3.3:1.
+      text-primary-color: "#141414"
+
       # Comments in the code editor: Home Assistant's own gray is too dark
       # to read even on its own dark mode. The secondary text gray instead.
       codemirror-comment: "#ababab"
