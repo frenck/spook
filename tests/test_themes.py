@@ -29,7 +29,13 @@ if TYPE_CHECKING:
     from homeassistant.core import Event, HomeAssistant
 
 # Every theme Spook ships.
-_SPOOK_THEMES = {"Spook", "Spook High Contrast", "Home Assistant High Contrast"}
+_SPOOK_THEMES = {
+    "Spook",
+    "Spook High Contrast",
+    "Spook Colour Blind Red-Green",
+    "Home Assistant High Contrast",
+    "Home Assistant Colour Blind Red-Green",
+}
 
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
@@ -109,8 +115,10 @@ def test_theme_files_are_themes() -> None:
     them through the schema, so a broken one would just be missing.
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_high_contrast.yaml",
         "spook.yaml",
+        "spook_colour_blind_red_green.yaml",
         "spook_high_contrast.yaml",
     ]
 
@@ -379,6 +387,12 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         # Level AA. Disabled text is exempt, and the card border is a hairline
         # for looks: the Themes page promises neither.
         ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        (
+            "Spook Colour Blind Red-Green",
+            4.5,
+            3,
+            (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
+        ),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -444,6 +458,49 @@ def test_high_contrast_themes_set_every_state_colour(theme: str) -> None:
     faint original without anything failing.
     """
     assert not set(_STATE_COLOURS) - set(_theme_colours(theme, "light"))
+
+
+def test_variant_builds_on_its_base() -> None:
+    """A theme that extends another has all of it, with its own on top.
+
+    Merged mode by mode: the variant's dark colours do not drop the base's
+    other dark colours. The `extends` key itself never reaches the frontend.
+    """
+    themes = load_themes()
+    spook = themes["Spook"]
+    variant = themes["Spook Colour Blind Red-Green"]
+
+    assert "extends" not in variant
+    assert variant["ha-color-primary-40"] == spook["ha-color-primary-40"]
+    assert variant["ha-color-red-50"] != spook["ha-color-red-50"]
+    for mode in ("light", "dark"):
+        assert (
+            variant["modes"][mode]["primary-color"]
+            == (spook["modes"][mode]["primary-color"])
+        )
+        assert (
+            variant["modes"][mode]["error-color"]
+            != (spook["modes"][mode]["error-color"])
+        )
+
+
+# Two colours this close in lightness have the same contrast to anything.
+_SAME_LIGHTNESS = 1.02
+
+
+@pytest.mark.parametrize("scale", ["red", "green", "orange"])
+def test_colour_blind_keeps_the_lightness(scale: str) -> None:
+    """A colour blind variant moves the hue of a colour, never its lightness.
+
+    So every contrast is the one of the look it is based on. Checked on the
+    scales of Home Assistant's own look: each step has the lightness of the
+    step it replaces, the ratio between the two a hair from 1.
+    """
+    variant = _theme_colours("Home Assistant Colour Blind Red-Green", "light")
+    for step, original in _FRONTEND_SCALES[scale].items():
+        replaced = variant[f"ha-color-{scale}-{step}"]
+        assert replaced != original
+        assert _contrast(replaced, original) < _SAME_LIGHTNESS
 
 
 async def test_themes_reach_browsers(

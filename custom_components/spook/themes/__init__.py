@@ -31,9 +31,15 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 # Each file here is written the way a file in somebody's own `themes` folder
-# is: the theme's name at the top, its variables below. One can be copied
-# over as it is, and core's own theme schema checks them in the tests.
+# is: the theme's name at the top, its variables below. Core's own theme
+# schema checks them in the tests.
 THEMES_PATH = Path(__file__).parent
+
+# A theme that is another one with a few colours changed, like a colour
+# blind variant, names that one with `extends:` and lists only what it
+# changes. Spook merges the two before Home Assistant sees them, so a fix
+# to the base reaches every variant of it.
+_EXTENDS = "extends"
 
 
 def load_themes() -> dict[str, dict[str, Any]]:
@@ -42,7 +48,32 @@ def load_themes() -> dict[str, dict[str, Any]]:
     for path in sorted(THEMES_PATH.glob("*.yaml")):
         themes.update(load_yaml_dict(str(path)))
 
-    return themes
+    return {name: _merge_with_base(themes, name) for name in themes}
+
+
+def _merge_with_base(themes: Mapping[str, dict[str, Any]], name: str) -> dict[str, Any]:
+    """Return a theme with the theme it extends under it, mode by mode."""
+    theme = themes[name]
+    if (base_name := theme.get(_EXTENDS)) is None:
+        return theme
+
+    base = _merge_with_base(themes, base_name)
+    merged = {
+        **base,
+        **{
+            key: value for key, value in theme.items() if key not in (_EXTENDS, "modes")
+        },
+    }
+
+    base_modes = base.get("modes", {})
+    own_modes = theme.get("modes", {})
+    if modes := {
+        mode: {**base_modes.get(mode, {}), **own_modes.get(mode, {})}
+        for mode in sorted({*base_modes, *own_modes})
+    }:
+        merged["modes"] = modes
+
+    return merged
 
 
 @callback
