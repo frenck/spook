@@ -148,11 +148,11 @@ _BORDERS_AND_ICONS = (
     "state-inactive-color",
     "sidebar-icon-color",
     "ha-card-border-color",
-    "ha-color-border-neutral-loud",
-    "ha-color-border-primary-loud",
-    "ha-color-border-danger-loud",
-    "ha-color-border-warning-loud",
-    "ha-color-border-success-loud",
+    *(
+        f"ha-color-border-{family}-{level}"
+        for family in ("neutral", "primary", "danger", "warning", "success")
+        for level in ("quiet", "normal", "loud")
+    ),
 )
 # The colours of states, like an amber lamp that is on.
 _STATE_COLOURS = (

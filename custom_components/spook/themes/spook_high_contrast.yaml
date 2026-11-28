@@ -184,7 +184,7 @@ Spook High Contrast:
       ha-color-text-link: "#24fefd"
       ha-color-focus: "#24fefd"
 
-      ha-color-border-neutral-quiet: "#8a929d"
+      ha-color-border-neutral-quiet: "#979fa9"
       ha-color-border-neutral-normal: "#b4bbc3"
       ha-color-border-neutral-loud: "#ffffff"
       ha-color-border-primary-quiet: "#24fefd"
