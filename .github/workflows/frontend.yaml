@@ -6,6 +6,10 @@ on:
   pull_request:
     paths:
       - "frontend/**"
+      # The panel builds the design system's tokens and the ghost in.
+      - "design/tokens.css"
+      - "design/spook/spook.css"
+      - "design/spook/spook.svg"
       - ".github/workflows/frontend.yaml"
       - ".github/workflows/release.yaml"
   push:
@@ -13,6 +17,10 @@ on:
       - main
     paths:
       - "frontend/**"
+      # The panel builds the design system's tokens and the ghost in.
+      - "design/tokens.css"
+      - "design/spook/spook.css"
+      - "design/spook/spook.svg"
       - ".github/workflows/frontend.yaml"
       - ".github/workflows/release.yaml"
   workflow_dispatch:
@@ -93,9 +101,27 @@ jobs:
           path: custom_components/spook/static/
 
       # What Home Assistant is going to be told to load has to be in the zip,
-      # at the path Spook serves it from.
-      - name: 📦 Check the zip has the dashboard bundle
+      # at the path Spook serves it from. The panel links its stylesheet,
+      # which links the fonts: a panel without them looks broken, not empty.
+      - name: 📦 Check the zip has the dashboard bundle and the panel
         working-directory: ./custom_components/spook
         run: |
           zip --quiet spook.zip -r ./
-          unzip -Z1 spook.zip | grep --line-regexp "static/dashboard/spook.js"
+          unzip -Z1 spook.zip > "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/dashboard/spook.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/panel/spook-panel.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/panel/spook-panel.css" "${RUNNER_TEMP}/files.txt"
+          grep --extended-regexp --line-regexp \
+            "static/panel/assets/figtree-latin-wght-normal-[^/]+\.woff2" \
+            "${RUNNER_TEMP}/files.txt"
+
+      # One file, on purpose: a chunk would import the entry without the
+      # version Home Assistant asks for it with, and load a second copy of
+      # the panel. See vite.config.ts in frontend/panel.
+      - name: 🧩 Check the panel is one file
+        working-directory: ./custom_components/spook/static/panel
+        run: |
+          if find . -name "*.js" ! -name "spook-panel.js" | grep .; then
+            echo "The panel was built into more than one script."
+            exit 1
+          fi

@@ -40,6 +40,18 @@ export interface HomeAssistant {
     darkMode: boolean;
   };
 
+  /** The websocket connection the frontend holds to Home Assistant. */
+  connection: {
+    /**
+     * Calls back on every event of this type. Resolves with what stops it,
+     * once Home Assistant confirmed the subscription.
+     */
+    subscribeEvents(
+      callback: (event: unknown) => void,
+      eventType: string,
+    ): Promise<() => Promise<void>>;
+  };
+
   /** Sends a websocket command, and resolves with its result. */
   callWS<Result>(message: {
     type: string;

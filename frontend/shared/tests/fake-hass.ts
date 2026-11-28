@@ -7,6 +7,7 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
     language: "en",
     states: {},
     themes: { darkMode: false },
+    connection: { subscribeEvents: vi.fn(async () => async () => {}) },
     callWS: vi.fn(),
     localize: vi.fn((key: string) => `<${key}>`),
     loadBackendTranslation: vi.fn(),
