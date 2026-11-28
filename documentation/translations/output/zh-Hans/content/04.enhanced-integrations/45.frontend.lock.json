@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ab7490b933180f1a",
-      "source": "f645734539eb9dcf",
+      "hash": "6e3d5fff70c0b532",
+      "source": "b2a974a074fd7e11",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "e37d9a3ec4b4f9fd",
-      "source": "b1e0f699772d7ff7",
+      "hash": "a503ceae988d9939",
+      "source": "0c84d84b80f8a486",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -50,12 +50,24 @@
     },
     {
       "id": "high-contrast",
-      "hash": "15955bfef2f9402d",
-      "source": "3b149538655e068c",
+      "hash": "81c8649eedb987fe",
+      "source": "89af5c9ba6d7cd86",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
         "icon": "图标"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "colour-blind",
+      "hash": "b20ad4fa5302146b",
+      "source": "1640ad6946cdc36e",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "state": "状态"
       },
       "model": "manual",
       "date": "2026-11-28"

@@ -1,0 +1,93 @@
+# Spook Colour Blind Red-Green: the Spook theme, without red against green.
+#
+# For protanopia and deuteranopia, where red and green look alike. Danger
+# and errors turn vermillion, success turns blue, and warnings turn amber,
+# the way GitHub's colour blind themes do it.
+#
+# Each new colour has exactly the lightness of the one it replaces, so
+# every contrast stays what it was; only the hue moves.
+Spook Colour Blind Red-Green:
+  extends: Spook
+
+  # Danger and errors: vermillion, on the scale the red was on.
+  ha-color-red-05: "#1e0e03"
+  ha-color-red-10: "#3a1a05"
+  ha-color-red-20: "#6b3512"
+  ha-color-red-30: "#843e0f"
+  ha-color-red-40: "#a34a0f"
+  ha-color-red-50: "#c35810"
+  ha-color-red-60: "#d45f12"
+  ha-color-red-70: "#eb772b"
+  ha-color-red-80: "#f3aa78"
+  ha-color-red-90: "#fce4d5"
+  ha-color-red-95: "#fef3ec"
+
+  # Success: blue.
+  ha-color-green-05: "#04141e"
+  ha-color-green-10: "#072031"
+  ha-color-green-20: "#0e3450"
+  ha-color-green-30: "#0e4972"
+  ha-color-green-40: "#045c9a"
+  ha-color-green-50: "#0078ce"
+  ha-color-green-60: "#0998ff"
+  ha-color-green-70: "#7bb5de"
+  ha-color-green-80: "#a9cee9"
+  ha-color-green-90: "#d5e8f6"
+  ha-color-green-95: "#ecf5fb"
+
+  # Warning: amber.
+  ha-color-orange-05: "#191100"
+  ha-color-orange-10: "#271c00"
+  ha-color-orange-20: "#432f00"
+  ha-color-orange-30: "#5c4000"
+  ha-color-orange-40: "#765200"
+  ha-color-orange-50: "#9b6c00"
+  ha-color-orange-60: "#c48a00"
+  ha-color-orange-70: "#e7a200"
+  ha-color-orange-80: "#ffbf28"
+  ha-color-orange-90: "#ffe3a0"
+  ha-color-orange-95: "#fff2d2"
+
+  # States that were red or green, like a lock that is open or locked.
+  red-color: "#dc5f0c"
+  green-color: "#59a2d5"
+  light-green-color: "#83b9e0"
+
+  modes:
+    light:
+      ha-color-fill-danger-loud-resting: "#a34a0f"
+      ha-color-fill-danger-loud-hover: "#843e0f"
+      ha-color-fill-danger-loud-active: "#a34a0f"
+      ha-color-on-danger-quiet: "#a34a0f"
+      ha-color-on-danger-normal: "#6b3512"
+      ha-color-fill-warning-loud-resting: "#916807"
+      ha-color-fill-warning-loud-hover: "#765200"
+      ha-color-fill-warning-loud-active: "#916807"
+      ha-color-on-warning-quiet: "#765200"
+      ha-color-on-warning-normal: "#5c4000"
+      ha-color-on-success-quiet: "#045c9a"
+      ha-color-on-success-normal: "#0e4972"
+      error-color: "#a34a0f"
+      warning-color: "#916807"
+      success-color: "#066db6"
+
+    dark:
+      ha-color-fill-danger-loud-resting: "#f3aa78"
+      ha-color-fill-danger-loud-hover: "#f9cbad"
+      ha-color-fill-danger-loud-active: "#eb772b"
+      ha-color-on-danger-normal: "#f3aa78"
+      ha-color-border-danger-normal: "#eb772b"
+      ha-color-border-danger-loud: "#eb772b"
+      ha-color-fill-warning-loud-resting: "#e9a405"
+      ha-color-fill-warning-loud-hover: "#ffbf28"
+      ha-color-fill-warning-loud-active: "#c48a00"
+      ha-color-on-warning-normal: "#e9a405"
+      ha-color-border-warning-loud: "#e9a405"
+      ha-color-fill-success-loud-resting: "#8ec1e6"
+      ha-color-fill-success-loud-hover: "#b0d6f2"
+      ha-color-fill-success-loud-active: "#48aaef"
+      ha-color-on-success-normal: "#8ec1e6"
+      ha-color-border-success-loud: "#8ec1e6"
+      error-color: "#f3aa78"
+      warning-color: "#e9a405"
+      success-color: "#8ec1e6"

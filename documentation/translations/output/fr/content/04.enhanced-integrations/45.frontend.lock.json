@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ab7490b933180f1a",
-      "source": "f645734539eb9dcf",
+      "hash": "6e3d5fff70c0b532",
+      "source": "b2a974a074fd7e11",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "3f2e6c05932758fc",
-      "source": "b1e0f699772d7ff7",
+      "hash": "ccf86bdfa5905e4e",
+      "source": "0c84d84b80f8a486",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -50,12 +50,24 @@
     },
     {
       "id": "high-contrast",
-      "hash": "bab5b4f076c70354",
-      "source": "3b149538655e068c",
+      "hash": "3c95514a92a4af21",
+      "source": "89af5c9ba6d7cd86",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
         "icon": "icône"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "colour-blind",
+      "hash": "a3ccfefbc6999610",
+      "source": "1640ad6946cdc36e",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "state": "état"
       },
       "model": "manual",
       "date": "2026-11-28"
