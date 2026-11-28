@@ -116,8 +116,12 @@ export const homeAssistant = (
           }
           onRules = callback;
           callback({ rules: state.rules.map((item) => ({ ...item })) });
+          // Only its own: an old subscription that ends late leaves the
+          // new one be.
           return async () => {
-            onRules = undefined;
+            if (onRules === callback) {
+              onRules = undefined;
+            }
           };
         },
       ) as unknown as HomeAssistant["connection"]["subscribeMessage"],

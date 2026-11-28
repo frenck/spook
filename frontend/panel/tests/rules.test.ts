@@ -296,6 +296,38 @@ describe("the rules page", () => {
     expect(wrapper.find("[data-empty]").exists()).toBe(true);
   });
 
+  it("starts over after a reconnect, with only the rules there are", async () => {
+    const { hass, state, fireRules } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/rules");
+    const addEventListener = vi.mocked(hass.connection.addEventListener);
+    const [, reconnected] = addEventListener.mock.calls.find(
+      ([event]) => event === "ready",
+    )!;
+
+    // Home Assistant came back with a Spook that has one rule less.
+    state.rules = state.rules.filter(
+      (item) => item.rule_id !== "script_unknown_entity_references",
+    );
+    (reconnected as () => void)();
+    await flushPromises();
+
+    expect(
+      wrapper.findAll("[data-rule]").map((row) => row.attributes("data-rule")),
+    ).toEqual([
+      "automation_unknown_area_references",
+      "automation_unknown_entity_references",
+    ]);
+
+    // And the new subscription is the one the page follows.
+    fireRules({ rules: [rule({ enabled: false })] });
+    await flushPromises();
+    expect(
+      switchOf(wrapper, "automation_unknown_entity_references").attributes(
+        "aria-checked",
+      ),
+    ).toBe("false");
+  });
+
   it("waits for Home Assistant to start, and asks again", async () => {
     vi.useFakeTimers();
     const { hass, state } = homeAssistant([], RULES);
