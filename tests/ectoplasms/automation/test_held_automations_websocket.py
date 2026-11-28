@@ -351,6 +351,33 @@ async def test_a_user_only_gets_the_automations_they_may_read(
     assert set((await _next_event(client, msg_id))["held"]) == {SLEEPER}
 
 
+async def test_permissions_that_change_count_from_the_next_event(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_user: MockUser,
+    hass_read_only_access_token: str,
+    set_up_spook: Any,
+) -> None:
+    """Test a user who may read less now hears less, on the same connection.
+
+    Moving a user to another group keeps their connection open, so what they
+    may read is asked again for every event, not once at the start.
+    """
+    await set_up_spook()
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"held": {}}
+
+    # The premise: this user may read everything, until now.
+    assert hass_read_only_user.permissions.access_all_entities("read")
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {SLEEPER: True}}})
+
+    await _hold(hass, "snooze", OTHER)
+    await _hold(hass, "snooze", SLEEPER)
+
+    assert set((await _next_event(client, msg_id))["held"]) == {SLEEPER}
+
+
 async def test_a_snooze_across_a_restart_is_still_there(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

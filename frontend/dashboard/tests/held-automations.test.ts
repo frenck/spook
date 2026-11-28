@@ -234,6 +234,30 @@ describe("when Spook is not there", () => {
 });
 
 describe("after a reconnect", () => {
+  it.each([
+    ["not loaded yet", "not_loaded"],
+    ["not set up yet", "unknown_command"],
+  ])("forgets what it heard before when Spook is %s", async (_name, code) => {
+    const page = fakeConnection();
+    const listener = vi.fn();
+    watchHeldAutomations(page.hass, listener);
+    await settle();
+    page.latest().callback({ held: SNOOZED });
+    expect(listener).toHaveBeenLastCalledWith(SNOOZED);
+
+    page.refuseNext({ code, message: "Not now" });
+    page.fire("ready");
+    await settle();
+
+    // Nobody keeps that snooze up to date any more, so no tile shows it.
+    expect(listener).toHaveBeenLastCalledWith({});
+
+    // Not even one that comes later.
+    const late = vi.fn();
+    watchHeldAutomations(page.hass, late);
+    expect(late).toHaveBeenCalledExactlyOnceWith({});
+  });
+
   it("subscribes again, and hears the whole list again", async () => {
     const page = fakeConnection();
     const listener = vi.fn();

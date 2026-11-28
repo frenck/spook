@@ -33,13 +33,6 @@ class _HeldAutomationsSubscription:
         self._last_sent: dict[str, dict[str, str]] | None = None
         self._stop_listening: CALLBACK_TYPE | None = None
 
-        # The same check Home Assistant makes before it hands this user the
-        # states, see `_async_get_allowed_states` in its websocket commands.
-        user = connection.user
-        self._sees_everything = user.is_admin or user.permissions.access_all_entities(
-            POLICY_READ
-        )
-
     @callback
     def async_start(self) -> None:
         """Send what is held, and keep sending it, until told to stop."""
@@ -76,11 +69,18 @@ class _HeldAutomationsSubscription:
         The whole list every time: it is a handful at most, and a frontend
         that reads one event on its own can never fall out of step.
         """
-        check_entity = self._connection.user.permissions.check_entity
+        # The same check Home Assistant makes before it hands this user the
+        # states, see `_async_get_allowed_states` in its websocket commands.
+        # Asked again for every event: a user moved to another group keeps
+        # the connection, and from then on gets what the new group may read.
+        user = self._connection.user
+        permissions = user.permissions
+        sees_everything = user.is_admin or permissions.access_all_entities(POLICY_READ)
+
         held = {
             entity_id: {"state": holding.state, "until": holding.until.isoformat()}
             for entity_id, holding in self._timed_states.async_held().items()
-            if self._sees_everything or check_entity(entity_id, POLICY_READ)
+            if sees_everything or permissions.check_entity(entity_id, POLICY_READ)
         }
 
         # Somebody else's automation changing is no news to a user who may

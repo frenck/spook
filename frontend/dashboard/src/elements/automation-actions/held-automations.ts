@@ -98,6 +98,11 @@ class SharedSubscription {
       if (generation === this._generation) {
         this._unsubscribe = undefined;
 
+        // Whatever was heard before, like over the connection before a
+        // reconnect, nobody keeps up to date any more. A tile saying "back
+        // at" from that would hide its durations for good.
+        this._publish({});
+
         if (isNotLoaded(error) || isUnknownCommand(error)) {
           this._retryLater();
         } else {
