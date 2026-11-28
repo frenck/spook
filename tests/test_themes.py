@@ -300,8 +300,9 @@ async def test_unloaded_before_the_frontend_stored_the_pick(
     [
         ({"name": "none"}, ("default", "Spook")),
         ({"name_dark": "none"}, ("Spook", None)),
+        ({"name": "none", "mode": "dark"}, ("Spook", None)),
     ],
-    ids=["light", "dark"],
+    ids=["light", "dark", "dark-the-older-way"],
 )
 async def test_default_picked_while_setting_up_stays(
     hass: HomeAssistant,

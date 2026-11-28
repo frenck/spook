@@ -54,6 +54,23 @@ def _is_set_theme(event_data: Mapping[str, Any]) -> bool:
     )
 
 
+def _picked_modes(data: Mapping[str, Any]) -> set[str]:
+    """Return which defaults a `frontend.set_theme` call picks, light or dark.
+
+    The way the frontend reads the call: `name` with a `mode` is the older
+    form and picks that mode only, otherwise `name` is light and
+    `name_dark` is dark.
+    """
+    if data.get("name") is not None and "mode" in data:
+        return {data.get("mode", "light")}
+
+    return {
+        mode
+        for mode, field in (("light", "name"), ("dark", "name_dark"))
+        if data.get(field)
+    }
+
+
 async def async_setup_themes(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Put Spook's themes in the theme picker, and keep them there.
 
@@ -72,7 +89,7 @@ async def async_setup_themes(hass: HomeAssistant) -> CALLBACK_TYPE:
     @callback
     def _async_note_pick(event: Event) -> None:
         """Note which defaults somebody picked."""
-        picked.update(event.data.get(ATTR_SERVICE_DATA, {}))
+        picked.update(_picked_modes(event.data.get(ATTR_SERVICE_DATA, {})))
 
     stop_noting = hass.bus.async_listen(
         EVENT_CALL_SERVICE,
@@ -85,9 +102,9 @@ async def async_setup_themes(hass: HomeAssistant) -> CALLBACK_TYPE:
     finally:
         stop_noting()
 
-    if "name" in picked:
+    if "light" in picked:
         stored_light = None
-    if "name_dark" in picked:
+    if "dark" in picked:
         stored_dark = None
 
     delivery = _ThemeDelivery(hass, themes)
