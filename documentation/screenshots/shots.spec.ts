@@ -1644,6 +1644,17 @@ const shots: Shot[] = [
     path: "/config/automation/dashboard",
     theme: "Spook",
   },
+  {
+    // The high contrast themes, in both looks.
+    name: "theme-spook-high-contrast-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook High Contrast",
+  },
+  {
+    name: "theme-home-assistant-high-contrast-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant High Contrast",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */

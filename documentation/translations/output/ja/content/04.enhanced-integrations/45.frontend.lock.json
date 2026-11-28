@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b5cbbe0c5e975726",
-      "source": "ad9c2a25c85e6497",
+      "hash": "ab7490b933180f1a",
+      "source": "f645734539eb9dcf",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "4f105e9f0714e2fa",
-      "source": "b01884c4d2deb9da",
+      "hash": "5a7373faab93d351",
+      "source": "b1e0f699772d7ff7",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "cb75b35f20864d20",
-      "source": "ce11b70ab84c6629",
+      "hash": "e5e86e6dda453ec0",
+      "source": "c8a5675f479695b6",
       "glossary": {
         "Theme": "テーマ",
         "Theme mode": "テーマモード",
@@ -44,6 +44,18 @@
         "known limitations": "既知の制限",
         "list": "リスト",
         "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "high-contrast",
+      "hash": "815f64957e3ee8bf",
+      "source": "c100d92bd16ee249",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン"
       },
       "model": "manual",
       "date": "2026-11-28"

@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Event, HomeAssistant
 
+# Every theme Spook ships.
+_SPOOK_THEMES = {"Spook", "Spook High Contrast", "Home Assistant High Contrast"}
+
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
 frontend:
@@ -105,12 +108,17 @@ def test_theme_files_are_themes() -> None:
     Core skips a theme it does not like and only logs it. Spook does not run
     them through the schema, so a broken one would just be missing.
     """
-    assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == ["spook.yaml"]
+    assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "home_assistant_high_contrast.yaml",
+        "spook.yaml",
+        "spook_high_contrast.yaml",
+    ]
 
     themes = load_themes()
-    assert list(themes) == ["Spook"]
+    assert set(themes) == _SPOOK_THEMES
     assert validate_themes(themes) == themes
-    assert set(themes["Spook"]["modes"]) == {"light", "dark"}
+    for theme in themes.values():
+        assert set(theme["modes"]) == {"light", "dark"}
 
 
 async def test_themes_reach_browsers(
@@ -127,7 +135,7 @@ async def test_themes_reach_browsers(
     await client.send_json_auto_id({"type": "frontend/get_themes"})
     response = await client.receive_json()
     assert response["success"]
-    assert set(response["result"]["themes"]) == {"Midnight", "Spook"}
+    assert set(response["result"]["themes"]) == {"Midnight", *_SPOOK_THEMES}
 
     await _async_set_theme(hass, name="Spook", name_dark="Spook")
     assert _defaults(hass) == ("Spook", "Spook")
@@ -151,7 +159,7 @@ async def test_themes_back_after_a_reload(
     fired = _count_themes_updated(hass)
     await _async_reload_themes(hass)
 
-    assert set(hass.data[DATA_THEMES]) == {"Midnight", "Forest", "Spook"}
+    assert set(hass.data[DATA_THEMES]) == {"Midnight", "Forest", *_SPOOK_THEMES}
     assert [event.event_type for event in fired] == [EVENT_THEMES_UPDATED] * 2
 
 
@@ -243,7 +251,7 @@ async def test_unload(hass: HomeAssistant, tmp_path: Path) -> None:
     fired = _count_themes_updated(hass)
     stop()
 
-    assert "Spook" not in hass.data[DATA_THEMES]
+    assert not _SPOOK_THEMES & set(hass.data[DATA_THEMES])
     assert _defaults(hass) == ("default", None)
     assert len(fired) == 1
 
@@ -251,7 +259,7 @@ async def test_unload(hass: HomeAssistant, tmp_path: Path) -> None:
     assert _defaults(hass) == ("default", "Midnight")
 
     await _async_reload_themes(hass)
-    assert "Spook" not in hass.data[DATA_THEMES]
+    assert not _SPOOK_THEMES & set(hass.data[DATA_THEMES])
 
 
 async def test_loaded_again_brings_the_default_back(
