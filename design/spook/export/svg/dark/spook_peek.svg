@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 4 480 480" role="img" aria-label="Spook: Peek">
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd" transform="matrix(1.2 0 0 1.2 -51.2 64.8)"></path>
+<circle cx="201.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.7 0 0 1.7 -177.96 -65.64)"></circle>
+<circle cx="301.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.7 0 0 1.7 -177.96 -65.64)"></circle>
+<rect x="20" y="384" width="472" height="140" rx="14" fill="#515862"></rect>
+<ellipse cx="166" cy="388" rx="34" ry="24" fill="#24fefd"></ellipse>
+<ellipse cx="346" cy="388" rx="34" ry="24" fill="#24fefd"></ellipse>
+</svg>

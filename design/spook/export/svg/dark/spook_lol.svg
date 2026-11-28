@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 4 480 480" role="img" aria-label="Spook: LOL">
+<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.83 -0.55 0.55 0.83 -135.04 58.36)"></ellipse>
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.83 0.55 -0.55 0.83 220.08 -223.31)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd"></path>
+<path d="M186 158L216 174L186 190" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M317 158L287 174L317 190" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M206 232H297A45.5 62 0 0 1 206 232Z" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M227.86 284.98A28 28 0 0 1 275.13 284.99A45.5 62 0 0 1 227.86 284.98Z" fill="#ec1b24" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M168 170C168 170 140 172 132 180A12 12 0 0 0 149 197C157 189 168 170 168 170Z" fill="#60a5fa" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M335 170C335 170 363 172 371 180A12 12 0 0 1 354 197C346 189 335 170 335 170Z" fill="#60a5fa" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+</svg>

@@ -17,3 +17,11 @@ documentation/screenshots/.state/
 # would change it back.
 documentation/translations/output/
 documentation/translations/corpus/*/glossary.generated.yml
+
+# Written by the scripts in design/spook from spook.svg and spook.css. The next
+# run writes them again, so formatting them here only adds churn.
+design/spook/preview.html
+design/spook/export/
+design/spook/emoji/
+design/spook/stickers/
+design/spook/meetup/
