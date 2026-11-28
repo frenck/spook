@@ -375,10 +375,20 @@ async def test_changing_findings_keep_no_more_than_is_up(
 
     up = _the_one_issue(issue_registry)
     assert just_gone is not None
-    assert set(hass.data[DATA_DISMISSALS]._offered) == {
-        up.issue_id,
-        just_gone.issue_id,
+    dismissals = hass.data[DATA_DISMISSALS]
+    assert set(dismissals._offered) == {up.issue_id, just_gone.issue_id}
+
+    # Kept in order too, per repair and per thing, and no more of it there.
+    assert dismissals._offered_in_order == {
+        ("mock_repair", "script.haunted"): {
+            just_gone.issue_id: None,
+            up.issue_id: None,
+        }
     }
+    assert list(dismissals._offered_in_order["mock_repair", "script.haunted"]) == [
+        just_gone.issue_id,
+        up.issue_id,
+    ]
 
 
 async def test_an_issue_back_before_the_news_it_went_is_kept(

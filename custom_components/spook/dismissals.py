@@ -105,6 +105,11 @@ class Dismissals:
         self._dismissed = _read_dismissed(dismissed)
         self._offered: dict[str, _Offered] = {}
 
+        # The same issues per repair and per thing, in the order Spook said
+        # what they were about. An issue going is then a look at the few
+        # that share those two, and not at every issue there is.
+        self._offered_in_order: dict[tuple[str, str], dict[str, None]] = {}
+
         # Which issues are ignored right now, so that a change can be told
         # from an update. Home Assistant says "update" for both somebody
         # ignoring an issue and a dashboard being renamed in its text.
@@ -138,10 +143,13 @@ class Dismissals:
         references: Iterable[str],
     ) -> None:
         """Remember what an issue is about, so ignoring it can be written down."""
+        self._offered[issue_id] = _Offered(repair, owner, frozenset(references))
+
         # Taken out first, so it goes back in as the latest: which one of a
         # few was said last is what tells the one that went last.
-        self._offered.pop(issue_id, None)
-        self._offered[issue_id] = _Offered(repair, owner, frozenset(references))
+        in_order = self._offered_in_order.setdefault((repair, owner), {})
+        in_order.pop(issue_id, None)
+        in_order[issue_id] = None
 
         if issue_id in self._taken_back:
             self._taken_back.discard(issue_id)
@@ -252,16 +260,16 @@ class Dismissals:
             return
 
         issue_registry = ir.async_get(self._hass)
+        in_order = self._offered_in_order[offered.repair, offered.owner]
         gone = [
             other_id
-            for other_id, other in self._offered.items()
-            if other.repair == offered.repair
-            and other.owner == offered.owner
-            and issue_registry.async_get_issue(DOMAIN, other_id) is None
+            for other_id in in_order
+            if issue_registry.async_get_issue(DOMAIN, other_id) is None
         ]
 
         for went_before in gone[:-1]:
-            del self._offered[went_before]
+            self._offered.pop(went_before, None)
+            del in_order[went_before]
 
     async def async_remove(self) -> None:
         """Remove what is on disk, and never write it again.
