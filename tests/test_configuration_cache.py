@@ -8,6 +8,7 @@ import gc
 from importlib import import_module
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 from weakref import WeakKeyDictionary
 
 import pytest
@@ -20,7 +21,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import configuration_cache
+from custom_components.spook import configuration_cache, reference_extraction
 from custom_components.spook.action_extraction import RememberedNames
 from custom_components.spook.configuration_cache import (
     forget_dashboards,
@@ -33,13 +34,16 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.never_true_templates import never_true_templates
 from custom_components.spook.reference_extraction import (
     config_to_judge,
+    extract_targets_from_config,
     without_disabled_steps,
+    without_never_rendered,
 )
 from custom_components.spook.repairs import SpookRepairManager
 from custom_components.spook.template_extraction import (
     extract_template_strings_from_config,
 )
 from custom_components.spook.trigger_ids import unknown_trigger_ids
+from custom_components.spook.usage_finding import async_find_usages
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -802,3 +806,162 @@ async def test_reloading_spook_keeps_no_more_with_an_automation(
     assert len({id(options) for options in helper_options_read}) == 1
 
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+# What finding usages reads automations, scripts and template helpers with,
+# each remembering what it read.
+_READERS_OF_A_FIND = (
+    extract_targets_from_config,
+    extract_template_strings_from_config,
+    reference_extraction.names_given_to_templates,
+    without_never_rendered,
+)
+
+
+def _kept_anywhere(owned: WeakKeyDictionary[Any, Any]) -> int:
+    """Return how many readings a find left, with an owner or in the caches.
+
+    The cache of a reader is the one its `cache_clear` clears.
+    """
+    gc.collect()
+    in_the_caches = sum(
+        len(reader.cache_clear.__self__)  # type: ignore[attr-defined]
+        for reader in _READERS_OF_A_FIND
+    )
+    with_an_owner = sum(
+        len(readings) for readers in owned.values() for readings in readers.values()
+    )
+    return in_the_caches + with_an_owner
+
+
+async def test_finding_usages_keeps_no_more_with_every_reload(
+    hass: HomeAssistant,
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test finding usages after a reload keeps nothing of the old automations.
+
+    What the find read was kept in the caches, not with the automation it
+    read. A reload makes new automations, so every find after one kept
+    another full set of readings, of configurations no one has any more.
+    """
+
+    def _automations(edits: int) -> dict[str, Any]:
+        """Return the automations as read from YAML, edited ``edits`` times.
+
+        An automation that did not change is kept on a reload, so each one
+        is edited a little: not in anything it names.
+        """
+        return {
+            "automation": {
+                "id": "evening",
+                "alias": "Evening",
+                "description": f"Edited {edits} times",
+                "triggers": [{"trigger": "event", "event_type": "dusk"}],
+                "actions": [
+                    {
+                        "action": "light.turn_on",
+                        "target": {"entity_id": "light.kitchen", "area_id": "kitchen"},
+                        "data": {"brightness": "{{ states('sensor.level') | int(0) }}"},
+                    }
+                ],
+            }
+        }
+
+    assert await async_setup_component(hass, "automation", _automations(0))
+    await hass.async_block_till_done()
+
+    found = await async_find_usages(hass, "light.kitchen", ("entity",))
+    kept_after_one_find = _kept_anywhere(owned)
+
+    # The premise: the find did read the automation, and found it.
+    assert [usage.id for usage in found] == ["automation.evening"]
+    assert kept_after_one_find
+    first = hass.data[DATA_INSTANCES]["automation"].get_entity("automation.evening")
+
+    for edits in range(1, 4):
+        with patch(
+            "homeassistant.config.load_yaml_config_file",
+            autospec=True,
+            return_value=_automations(edits),
+        ):
+            await hass.services.async_call("automation", "reload", blocking=True)
+        await hass.async_block_till_done()
+
+        assert await async_find_usages(hass, "light.kitchen", ("entity",)) == found
+
+    # Every reload made a new automation.
+    assert (
+        hass.data[DATA_INSTANCES]["automation"].get_entity("automation.evening")
+        is not first
+    )
+    del first
+
+    assert _kept_anywhere(owned) == kept_after_one_find
+
+
+async def test_finding_usages_keeps_no_more_with_every_find_over_a_template_helper(
+    hass: HomeAssistant,
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test finding usages again over a template helper keeps nothing new.
+
+    The helper's options are copied to be read, a new copy every find. Each
+    of those copies was remembered, and nothing ever hands one in again.
+    """
+    MockConfigEntry(
+        domain="template",
+        title="Level",
+        options={
+            "name": "Level",
+            "template_type": "sensor",
+            "state": "{{ states('sensor.level') | int(0) }}",
+        },
+    ).add_to_hass(hass)
+
+    found = await async_find_usages(hass, "sensor.level", ("entity",))
+    kept_after_one_find = _kept_anywhere(owned)
+
+    # The premise: the find did read the helper, and found it.
+    assert [usage.kind for usage in found] == ["template"]
+
+    for _ in range(5):
+        assert await async_find_usages(hass, "sensor.level", ("entity",)) == found
+
+    assert _kept_anywhere(owned) == kept_after_one_find
+
+
+async def test_finding_usages_keeps_no_more_with_every_find_over_no_configuration(
+    hass: HomeAssistant,
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test finding usages again over an automation without a configuration.
+
+    It is read as an empty one. A new empty one on every find was remembered
+    every time, with the automation, for as long as that one lived.
+    """
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "evening",
+                "alias": "Evening",
+                "triggers": [{"trigger": "event", "event_type": "dusk"}],
+                "actions": [],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    entity = hass.data[DATA_INSTANCES]["automation"].get_entity("automation.evening")
+    entity.raw_config = None
+
+    await async_find_usages(hass, "kitchen", ("area",))
+    kept_after_one_find = _kept_anywhere(owned)
+
+    # The premise: the find did read the automation, as an empty one.
+    assert kept_after_one_find
+
+    for _ in range(5):
+        await async_find_usages(hass, "kitchen", ("area",))
+
+    assert _kept_anywhere(owned) == kept_after_one_find
