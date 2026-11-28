@@ -105,10 +105,9 @@ class Dismissals:
         self._dismissed = _read_dismissed(dismissed)
         self._offered: dict[str, _Offered] = {}
 
-        # The same issues per repair and per thing, in the order Spook said
-        # what they were about. An issue going is then a look at the few
-        # that share those two, and not at every issue there is.
-        self._offered_in_order: dict[tuple[str, str], dict[str, None]] = {}
+        # The issue that went last, per repair and per thing. What it was
+        # about is kept until the next one goes, see where one is removed.
+        self._went_last: dict[tuple[str, str], str] = {}
 
         # Which issues are ignored right now, so that a change can be told
         # from an update. Home Assistant says "update" for both somebody
@@ -144,12 +143,6 @@ class Dismissals:
     ) -> None:
         """Remember what an issue is about, so ignoring it can be written down."""
         self._offered[issue_id] = _Offered(repair, owner, frozenset(references))
-
-        # Taken out first, so it goes back in as the latest: which one of a
-        # few was said last is what tells the one that went last.
-        in_order = self._offered_in_order.setdefault((repair, owner), {})
-        in_order.pop(issue_id, None)
-        in_order[issue_id] = None
 
         if issue_id in self._taken_back:
             self._taken_back.discard(issue_id)
@@ -243,33 +236,35 @@ class Dismissals:
 
     @callback
     def _async_forget_what_went_before(self, issue_id: str) -> None:
-        """Forget the issues that went before the last one that went.
+        """Forget the issue that went before this one, now that this one went.
 
         Every change in what a repair finds is an issue of its own, and
         remembering each of them for the whole run adds up. But not the one
         that went last: a fix flow can still be open on it, and choosing
-        ignore there writes down what it was about.
+        ignore there writes down what it was about. So one that goes is kept
+        until the next one of the same repair about the same thing goes.
 
-        Only what is not there right now. Home Assistant hands out an event
-        fired while it is busy handing out another one later, so an issue
-        can be back by the time Spook hears it went. Two can be gone by then
-        as well, so the one that went last is not always the one this is
-        about: it is the one Spook said last what it was about.
+        Home Assistant hands out an event fired while it is busy handing out
+        another one later, so an issue can be back by the time Spook hears it
+        went. One that is there right now did not go, and is not forgotten.
         """
         if (offered := self._offered.get(issue_id)) is None:
             return
 
         issue_registry = ir.async_get(self._hass)
-        in_order = self._offered_in_order[offered.repair, offered.owner]
-        gone = [
-            other_id
-            for other_id in in_order
-            if issue_registry.async_get_issue(DOMAIN, other_id) is None
-        ]
+        if issue_registry.async_get_issue(DOMAIN, issue_id) is not None:
+            return
 
-        for went_before in gone[:-1]:
+        about = (offered.repair, offered.owner)
+        went_before = self._went_last.get(about)
+        self._went_last[about] = issue_id
+
+        if (
+            went_before is not None
+            and went_before != issue_id
+            and issue_registry.async_get_issue(DOMAIN, went_before) is None
+        ):
             self._offered.pop(went_before, None)
-            del in_order[went_before]
 
     async def async_remove(self) -> None:
         """Remove what is on disk, and never write it again.

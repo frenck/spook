@@ -375,20 +375,10 @@ async def test_changing_findings_keep_no_more_than_is_up(
 
     up = _the_one_issue(issue_registry)
     assert just_gone is not None
-    dismissals = hass.data[DATA_DISMISSALS]
-    assert set(dismissals._offered) == {up.issue_id, just_gone.issue_id}
-
-    # Kept in order too, per repair and per thing, and no more of it there.
-    assert dismissals._offered_in_order == {
-        ("mock_repair", "script.haunted"): {
-            just_gone.issue_id: None,
-            up.issue_id: None,
-        }
-    }
-    assert list(dismissals._offered_in_order["mock_repair", "script.haunted"]) == [
-        just_gone.issue_id,
+    assert set(hass.data[DATA_DISMISSALS]._offered) == {
         up.issue_id,
-    ]
+        just_gone.issue_id,
+    }
 
 
 async def test_an_issue_back_before_the_news_it_went_is_kept(
@@ -468,6 +458,43 @@ async def test_two_issues_gone_before_the_news_keep_the_one_that_went_last(
 
     assert dismissals.async_was_offered(went_last[0])
     assert not dismissals.async_was_offered(went_first)
+
+
+async def test_two_issues_gone_the_other_way_round_keep_the_one_that_went_last(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the one that went last is kept, also when it is the older one.
+
+    Which one went last is the order they went in, not the order Spook
+    raised them in.
+    """
+    await _set_up(hass)
+    dismissals = hass.data[DATA_DISMISSALS]
+    repair = HauntedScriptRepair(hass)
+    await _look(repair, {"light.a"})
+    went_last = _the_one_issue(issue_registry).issue_id
+    went_first: list[str] = []
+
+    @callback
+    def _look_from_inside_an_event(_event: Event) -> None:
+        repair.async_create_issue(issue_id="script.haunted", references={"light.b"})
+        went_first.append(
+            next(
+                issue.issue_id
+                for issue in _issues(issue_registry)
+                if issue.issue_id != went_last
+            )
+        )
+        ir.async_delete_issue(hass, DOMAIN, went_first[0])
+        ir.async_delete_issue(hass, DOMAIN, went_last)
+
+    hass.bus.async_listen("haunting", _look_from_inside_an_event)
+    hass.bus.async_fire("haunting")
+    await hass.async_block_till_done()
+
+    assert dismissals.async_was_offered(went_last)
+    assert not dismissals.async_was_offered(went_first[0])
 
 
 async def test_statistics_kept_the_old_way_are_carried_over(
