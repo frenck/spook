@@ -231,6 +231,37 @@ describe("the rules page", () => {
     ).toBe("<component.spook.config_panel.rules_page.switch_all_on>");
   });
 
+  it("keeps an event that is newer than the answer to a switch", async () => {
+    const { hass, fireRules, holdUpdates } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/rules");
+    const release = holdUpdates();
+    const area = '[data-rule="automation_unknown_area_references"]';
+
+    await switchOf(wrapper, "automation_unknown_area_references").trigger(
+      "click",
+    );
+    await flushPromises();
+    // Switched off, its issues go, and Home Assistant says so before the
+    // answer arrives. The answer still counts them.
+    fireRules({
+      rules: [
+        rule({
+          rule_id: "automation_unknown_area_references",
+          enabled: false,
+        }),
+      ],
+    });
+    release();
+    await flushPromises();
+
+    expect(wrapper.find(`${area} [data-open]`).exists()).toBe(false);
+    expect(
+      switchOf(wrapper, "automation_unknown_area_references").attributes(
+        "aria-checked",
+      ),
+    ).toBe("false");
+  });
+
   it("follows a switch made elsewhere", async () => {
     const { hass, fireRules } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/rules");

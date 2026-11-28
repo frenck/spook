@@ -49,12 +49,31 @@ export const useSpookRules = () => {
   // The rules with a switch under way. Their switch waits for the answer.
   const busy = shallowRef<ReadonlySet<string>>(new Set());
 
+  // Counts every event of the subscription, and notes per rule the last
+  // one that described it. An answer to a switch can reach the page after
+  // an event that is newer than it: Home Assistant sends both in one go,
+  // and the event is handled first. What an event said since the switch
+  // was asked for wins.
+  let eventCount = 0;
+  const lastEvent = new Map<string, number>();
+
   const merge = (changed: SpookRule[], replace = false) => {
     const next = new Map(replace ? [] : rules.value);
     for (const rule of changed) {
       next.set(rule.rule_id, rule);
     }
     rules.value = next;
+  };
+
+  const mergeEvent = (changed: SpookRule[], replace: boolean) => {
+    eventCount++;
+    if (replace) {
+      lastEvent.clear();
+    }
+    for (const rule of changed) {
+      lastEvent.set(rule.rule_id, eventCount);
+    }
+    merge(changed, replace);
   };
 
   let stopped = false;
@@ -111,7 +130,7 @@ export const useSpookRules = () => {
 
       // The first event holds every rule there is, so it replaces what an
       // earlier subscription left, like one from before Spook reloaded.
-      merge(event.rules, first);
+      mergeEvent(event.rules, first);
       first = false;
       problem.value = undefined;
       loaded.value = true;
@@ -157,10 +176,15 @@ export const useSpookRules = () => {
   const setRules = async (switches: Record<string, boolean>): Promise<void> => {
     const ids = Object.keys(switches);
     busy.value = new Set([...busy.value, ...ids]);
+    const asked = eventCount;
 
     try {
       const answer = await updateSpookRules(hass.value, switches);
-      merge(answer.rules);
+      merge(
+        answer.rules.filter(
+          (rule) => (lastEvent.get(rule.rule_id) ?? 0) <= asked,
+        ),
+      );
     } finally {
       const still = new Set(busy.value);
       for (const id of ids) {
