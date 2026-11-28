@@ -175,6 +175,11 @@ _STATE_COLOURS = (
     "brown-color",
     "blue-grey-color",
 )
+# The outlines of buttons, the loud border of each family.
+_OUTLINES = tuple(
+    f"ha-color-border-{family}-loud"
+    for family in ("neutral", "primary", "danger", "warning", "success")
+)
 _BUTTONS = ("primary", "neutral", "danger", "warning", "success")
 
 
@@ -214,7 +219,7 @@ def _theme_colours(theme: str, mode: str) -> dict[str, str]:
     [
         # Level AA. Disabled text is exempt, and the card border is a hairline
         # for looks: the Themes page promises neither.
-        ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS)),
+        ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",

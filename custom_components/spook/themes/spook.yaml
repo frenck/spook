@@ -78,6 +78,18 @@ Spook:
       ha-color-on-danger-quiet: "#c71219"
       ha-color-on-danger-normal: "#87161a"
 
+      # Warning and success, one step darker for the same reasons: white
+      # on their buttons, and their text on its own tint.
+      ha-color-fill-warning-loud-resting: "#b45309"
+      ha-color-fill-warning-loud-hover: "#9d3800"
+      ha-color-fill-warning-loud-active: "#b45309"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-on-warning-quiet: "#9d3800"
+      ha-color-on-warning-normal: "#7e2900"
+      ha-color-on-success-loud: "#ffffff"
+      ha-color-on-success-quiet: "#036730"
+      ha-color-on-success-normal: "#0a5027"
+
       primary-color: "#156875"
       accent-color: "#0a99aa"
       primary-background-color: "#f6f7f8"
@@ -141,6 +153,25 @@ Spook:
       ha-color-fill-danger-loud-active: "#f16e74"
       ha-color-on-danger-loud: "#17191b"
       ha-color-on-danger-normal: "#f7a4a7"
+      ha-color-border-danger-normal: "#f16e74"
+      ha-color-border-danger-loud: "#f16e74"
+
+      # Warning and success like danger: a light fill with ink text.
+      ha-color-fill-warning-loud-resting: "#fb9a3c"
+      ha-color-fill-warning-loud-hover: "#ffbb89"
+      ha-color-fill-warning-loud-active: "#f36d00"
+      ha-color-on-warning-loud: "#17191b"
+      ha-color-on-warning-normal: "#fb9a3c"
+      ha-color-border-warning-loud: "#fb9a3c"
+      ha-color-fill-success-loud-resting: "#34d399"
+      ha-color-fill-success-loud-hover: "#6ee7b7"
+      ha-color-fill-success-loud-active: "#10b981"
+      ha-color-on-success-loud: "#17191b"
+      ha-color-on-success-normal: "#34d399"
+      ha-color-border-success-loud: "#34d399"
+
+      # The outline of a cyan button: the cyan of its text.
+      ha-color-border-primary-loud: "#06d3e0"
 
       primary-color: "#24fefd"
       accent-color: "#24fefd"
