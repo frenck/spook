@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b5cbbe0c5e975726",
-      "source": "ad9c2a25c85e6497",
+      "hash": "ab7490b933180f1a",
+      "source": "f645734539eb9dcf",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "b9876c326cb91f82",
-      "source": "b01884c4d2deb9da",
+      "hash": "75b5240fc5ea75ca",
+      "source": "b1e0f699772d7ff7",
       "glossary": {
         "sidebar": "barra lateral"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "fecd31080e9537c9",
-      "source": "ce11b70ab84c6629",
+      "hash": "457b947556c88711",
+      "source": "c8a5675f479695b6",
       "glossary": {
         "Theme": "Tema",
         "Theme mode": "Modo do tema",
@@ -40,6 +40,18 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "high-contrast",
+      "hash": "19591c222bc15eb6",
+      "source": "3b149538655e068c",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "icon": "ícone"
       },
       "model": "manual",
       "date": "2026-11-28"

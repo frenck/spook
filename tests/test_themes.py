@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Event, HomeAssistant
 
+# Every theme Spook ships.
+_SPOOK_THEMES = {"Spook", "Spook High Contrast", "Home Assistant High Contrast"}
+
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
 frontend:
@@ -105,12 +108,177 @@ def test_theme_files_are_themes() -> None:
     Core skips a theme it does not like and only logs it. Spook does not run
     them through the schema, so a broken one would just be missing.
     """
-    assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == ["spook.yaml"]
+    assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "home_assistant_high_contrast.yaml",
+        "spook.yaml",
+        "spook_high_contrast.yaml",
+    ]
 
     themes = load_themes()
-    assert list(themes) == ["Spook"]
+    assert set(themes) == _SPOOK_THEMES
     assert validate_themes(themes) == themes
-    assert set(themes["Spook"]["modes"]) == {"light", "dark"}
+    for theme in themes.values():
+        assert set(theme["modes"]) == {"light", "dark"}
+
+
+# The backgrounds a theme sets, and what it sets on top of them.
+_BACKGROUNDS = (
+    "primary-background-color",
+    "card-background-color",
+    "ha-color-surface-default",
+    "ha-color-surface-low",
+    "ha-color-form-background",
+    "ha-color-form-background-hover",
+)
+_TEXT = (
+    "primary-text-color",
+    "secondary-text-color",
+    "ha-color-text-primary",
+    "ha-color-text-secondary",
+    "ha-color-text-link",
+    "error-color",
+    "warning-color",
+    "success-color",
+    "info-color",
+)
+_DISABLED_TEXT = ("disabled-text-color", "ha-color-text-disabled")
+_FOCUS_AND_ICONS = ("ha-color-focus", "state-icon-color")
+_BORDERS_AND_ICONS = (
+    *_FOCUS_AND_ICONS,
+    "state-inactive-color",
+    "sidebar-icon-color",
+    "ha-card-border-color",
+    *(
+        f"ha-color-border-{family}-{level}"
+        for family in ("neutral", "primary", "danger", "warning", "success")
+        for level in ("quiet", "normal", "loud")
+    ),
+)
+# The colours of states, like an amber lamp that is on.
+_STATE_COLOURS = (
+    "red-color",
+    "pink-color",
+    "purple-color",
+    "deep-purple-color",
+    "indigo-color",
+    "blue-color",
+    "light-blue-color",
+    "cyan-color",
+    "teal-color",
+    "green-color",
+    "light-green-color",
+    "lime-color",
+    "yellow-color",
+    "amber-color",
+    "orange-color",
+    "deep-orange-color",
+    "brown-color",
+    "blue-grey-color",
+)
+_BUTTONS = ("primary", "neutral", "danger", "warning", "success")
+
+
+# Below this, a channel is linear: the WCAG formula for relative luminance.
+_LINEAR_BELOW = 0.04045
+
+
+def _contrast(first: str, second: str) -> float:
+    """Return the contrast ratio of two colours, the way WCAG computes it."""
+
+    def luminance(colour: str) -> float:
+        channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+        red, green, blue = (
+            channel / 12.92
+            if channel <= _LINEAR_BELOW
+            else ((channel + 0.055) / 1.055) ** 2.4
+            for channel in channels
+        )
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    lighter, darker = sorted((luminance(first), luminance(second)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def _theme_colours(theme: str, mode: str) -> dict[str, str]:
+    """Return the colours a theme sets in one mode, by name."""
+    config = load_themes()[theme]
+    return {
+        name: value
+        for name, value in {**config, **config["modes"][mode]}.items()
+        if isinstance(value, str) and value.startswith("#")
+    }
+
+
+@pytest.mark.parametrize(
+    ("theme", "text", "non_text", "checked"),
+    [
+        # Level AA. Disabled text is exempt, and the card border is a hairline
+        # for looks: the Themes page promises neither.
+        ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS)),
+        # Level AAA, disabled text included, and more than asked for the rest.
+        (
+            "Spook High Contrast",
+            7,
+            4.5,
+            (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS, *_STATE_COLOURS),
+        ),
+        (
+            "Home Assistant High Contrast",
+            7,
+            4.5,
+            (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS, *_STATE_COLOURS),
+        ),
+    ],
+)
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_themes_keep_their_contrast(
+    theme: str, text: float, non_text: float, checked: tuple[str, ...], mode: str
+) -> None:
+    """Everything a theme sets reads against every background it sets.
+
+    The Themes page promises a contrast for each theme. This holds the
+    colours in the files to it, so a tweak that drops below does not ship.
+    The frontend derives more colours than these from the scales; this
+    covers what the theme decides itself.
+    """
+    colours = _theme_colours(theme, mode)
+    backgrounds = [name for name in _BACKGROUNDS if name in colours]
+    assert backgrounds
+
+    too_low = []
+    for name in checked:
+        if name not in colours:
+            continue
+
+        minimum = text if name in (*_TEXT, *_DISABLED_TEXT) else non_text
+        too_low.extend(
+            f"{name} on {background}: {ratio:.2f}"
+            for background in backgrounds
+            if (ratio := _contrast(colours[name], colours[background])) < minimum
+        )
+
+    # The text of the loud buttons, on the button in every state.
+    for button in _BUTTONS:
+        foreground = colours.get(f"ha-color-on-{button}-loud")
+        for state in ("resting", "hover", "active"):
+            fill = colours.get(f"ha-color-fill-{button}-loud-{state}")
+            if foreground and fill and (ratio := _contrast(foreground, fill)) < text:
+                too_low.append(f"{button} button, {state}: {ratio:.2f}")
+
+    assert not too_low
+
+
+@pytest.mark.parametrize(
+    "theme", ["Spook High Contrast", "Home Assistant High Contrast"]
+)
+def test_high_contrast_themes_set_every_state_colour(theme: str) -> None:
+    """In light mode, a high contrast theme sets every colour of a state.
+
+    Home Assistant's own are too light for white: the contrast test above
+    only checks what a theme sets, so a missing one would fall back to its
+    faint original without anything failing.
+    """
+    assert not set(_STATE_COLOURS) - set(_theme_colours(theme, "light"))
 
 
 async def test_themes_reach_browsers(
@@ -127,7 +295,7 @@ async def test_themes_reach_browsers(
     await client.send_json_auto_id({"type": "frontend/get_themes"})
     response = await client.receive_json()
     assert response["success"]
-    assert set(response["result"]["themes"]) == {"Midnight", "Spook"}
+    assert set(response["result"]["themes"]) == {"Midnight", *_SPOOK_THEMES}
 
     await _async_set_theme(hass, name="Spook", name_dark="Spook")
     assert _defaults(hass) == ("Spook", "Spook")
@@ -151,7 +319,7 @@ async def test_themes_back_after_a_reload(
     fired = _count_themes_updated(hass)
     await _async_reload_themes(hass)
 
-    assert set(hass.data[DATA_THEMES]) == {"Midnight", "Forest", "Spook"}
+    assert set(hass.data[DATA_THEMES]) == {"Midnight", "Forest", *_SPOOK_THEMES}
     assert [event.event_type for event in fired] == [EVENT_THEMES_UPDATED] * 2
 
 
@@ -243,7 +411,7 @@ async def test_unload(hass: HomeAssistant, tmp_path: Path) -> None:
     fired = _count_themes_updated(hass)
     stop()
 
-    assert "Spook" not in hass.data[DATA_THEMES]
+    assert not _SPOOK_THEMES & set(hass.data[DATA_THEMES])
     assert _defaults(hass) == ("default", None)
     assert len(fired) == 1
 
@@ -251,7 +419,7 @@ async def test_unload(hass: HomeAssistant, tmp_path: Path) -> None:
     assert _defaults(hass) == ("default", "Midnight")
 
     await _async_reload_themes(hass)
-    assert "Spook" not in hass.data[DATA_THEMES]
+    assert not _SPOOK_THEMES & set(hass.data[DATA_THEMES])
 
 
 async def test_loaded_again_brings_the_default_back(

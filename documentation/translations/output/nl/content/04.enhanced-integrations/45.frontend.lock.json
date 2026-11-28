@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b5cbbe0c5e975726",
-      "source": "ad9c2a25c85e6497",
+      "hash": "ab7490b933180f1a",
+      "source": "f645734539eb9dcf",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "e58469900b81bc0f",
-      "source": "b01884c4d2deb9da",
+      "hash": "711c435c38cec833",
+      "source": "b1e0f699772d7ff7",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "22acb53cfe88e4f3",
-      "source": "ce11b70ab84c6629",
+      "hash": "a7e155c5ec4eaec4",
+      "source": "c8a5675f479695b6",
       "glossary": {
         "Theme": "Thema",
         "Theme mode": "Themamodus",
@@ -39,6 +39,18 @@
         "label": "label",
         "restart": "herstarten",
         "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "high-contrast",
+      "hash": "c6208e0378a6c1b9",
+      "source": "3b149538655e068c",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "icon": "icoon"
       },
       "model": "manual",
       "date": "2026-11-28"

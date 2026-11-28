@@ -1,0 +1,301 @@
+# Spook High Contrast: the Spook theme for people who need more contrast
+# than Home Assistant's own look gives them.
+#
+# Every bit of text is at least 7:1 against what it sits on, the AAA level
+# of the Web Content Accessibility Guidelines, in light and in dark. Borders,
+# icons and the focus ring are at least 4.5:1, where the guidelines ask 3:1.
+# White and black backgrounds, nothing in between, and no glow behind a
+# dashboard: a gradient makes text harder to read, not easier.
+#
+# The frontend derives its colours from a few scales, and those steps mean
+# a different thing in light than in dark. So this sets the colours the
+# frontend reads for text, borders and buttons directly, per mode, and the
+# contrast of each is the contrast you get.
+Spook High Contrast:
+  # The same cyan, ink and red as the Spook theme, for everything that
+  # builds on the scales and is not set below.
+  ha-color-primary-05: "#021a1f"
+  ha-color-primary-10: "#052a31"
+  ha-color-primary-20: "#083b44"
+  ha-color-primary-30: "#165863"
+  ha-color-primary-40: "#083b44"
+  ha-color-primary-50: "#0e8393"
+  ha-color-primary-60: "#08a6b8"
+  ha-color-primary-70: "#06d3e0"
+  ha-color-primary-80: "#a4f8fc"
+  ha-color-primary-90: "#cffcfe"
+  ha-color-primary-95: "#ecfeff"
+
+  ha-color-neutral-05: "#17191b"
+  ha-color-neutral-10: "#1d2025"
+  ha-color-neutral-20: "#2a2e34"
+  ha-color-neutral-30: "#40454e"
+  ha-color-neutral-40: "#515862"
+  ha-color-neutral-50: "#69717c"
+  ha-color-neutral-60: "#8a929d"
+  ha-color-neutral-70: "#b4bbc3"
+  ha-color-neutral-80: "#d7dbe0"
+  ha-color-neutral-90: "#eceef1"
+  ha-color-neutral-95: "#f6f7f8"
+
+  ha-color-red-05: "#2a0405"
+  ha-color-red-10: "#4a0709"
+  ha-color-red-20: "#87161a"
+  ha-color-red-30: "#a41318"
+  ha-color-red-40: "#a41318"
+  ha-color-red-50: "#ec1b24"
+  ha-color-red-60: "#ef3f46"
+  ha-color-red-70: "#f16e74"
+  ha-color-red-80: "#f7a4a7"
+  ha-color-red-90: "#fde3e4"
+  ha-color-red-95: "#fef2f2"
+
+  # Cards stand out by their border, not by a shade of gray.
+  ha-card-border-width: 2px
+  ha-card-box-shadow: none
+
+  # The tint behind the selected item in the sidebar, and a few other
+  # tints: clearly there, and light enough to keep its text at 7:1.
+  dark-divider-opacity: "0.2"
+
+  modes:
+    light:
+      ha-color-text-primary: "#000000"
+      ha-color-text-secondary: "#2a2e34"
+      ha-color-text-link: "#083b44"
+      ha-color-focus: "#156875"
+
+      ha-color-border-neutral-quiet: "#515862"
+      ha-color-border-neutral-normal: "#2a2e34"
+      ha-color-border-neutral-loud: "#000000"
+      ha-color-border-primary-quiet: "#083b44"
+      ha-color-border-primary-normal: "#083b44"
+      ha-color-border-primary-loud: "#083b44"
+      ha-color-border-danger-quiet: "#87161a"
+      ha-color-border-danger-normal: "#87161a"
+      ha-color-border-danger-loud: "#87161a"
+      ha-color-border-warning-quiet: "#7c2d12"
+      ha-color-border-warning-normal: "#7c2d12"
+      ha-color-border-warning-loud: "#7c2d12"
+      ha-color-border-success-quiet: "#064e3b"
+      ha-color-border-success-normal: "#064e3b"
+      ha-color-border-success-loud: "#064e3b"
+
+      # Buttons: white on dark cyan, darker still on hover and press.
+      ha-color-fill-primary-loud-resting: "#083b44"
+      ha-color-fill-primary-loud-hover: "#052a31"
+      ha-color-fill-primary-loud-active: "#021a1f"
+      ha-color-on-primary-loud: "#ffffff"
+      ha-color-on-primary-normal: "#083b44"
+      ha-color-on-primary-quiet: "#083b44"
+      ha-color-on-neutral-normal: "#2a2e34"
+      ha-color-on-neutral-quiet: "#2a2e34"
+      ha-color-on-danger-normal: "#4a0709"
+      ha-color-on-danger-quiet: "#87161a"
+      ha-color-on-warning-normal: "#7c2d12"
+      ha-color-on-warning-quiet: "#7c2d12"
+      ha-color-on-success-normal: "#064e3b"
+      ha-color-on-success-quiet: "#064e3b"
+
+      # Danger: white on dark red, darker still on hover.
+      ha-color-fill-danger-loud-resting: "#87161a"
+      ha-color-fill-danger-loud-hover: "#6b1215"
+      ha-color-fill-danger-loud-active: "#4a0709"
+
+      # Warning and success buttons the same way: white on a dark fill.
+      ha-color-fill-warning-loud-resting: "#7c2d12"
+      ha-color-fill-warning-loud-hover: "#5c210d"
+      ha-color-fill-warning-loud-active: "#7c2d12"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-warning-normal-hover: "#ffe0c8"
+      ha-color-fill-success-loud-resting: "#064e3b"
+      ha-color-fill-success-loud-hover: "#043b2c"
+      ha-color-fill-success-loud-active: "#064e3b"
+      ha-color-on-success-loud: "#ffffff"
+      ha-color-fill-success-normal-hover: "#c2f2c1"
+
+      # Disabled is lighter than the rest, but still 7:1. A disabled field
+      # or button stays readable, it just does not stand out.
+      ha-color-text-disabled: "#40454e"
+      disabled-text-color: "#40454e"
+      ha-color-on-disabled-quiet: "#40454e"
+      ha-color-on-disabled-normal: "#40454e"
+      ha-color-on-disabled-loud: "#40454e"
+      ha-color-fill-disabled-loud-resting: "#f6f7f8"
+      ha-color-fill-disabled-loud-hover: "#f6f7f8"
+      ha-color-form-background-disabled: "#f6f7f8"
+
+      # The colours of states, like an amber lamp that is on: Home
+      # Assistant's own, darkened just enough for 4.5:1 on white. All of
+      # them, also the few that pass already, so none falls back unseen.
+      red-color: "#cf392e"
+      pink-color: "#db1c5d"
+      purple-color: "#8360b3"
+      deep-purple-color: "#6e41ab"
+      indigo-color: "#3f51b5"
+      blue-color: "#1a75be"
+      light-blue-color: "#0278ad"
+      cyan-color: "#007c8c"
+      teal-color: "#008074"
+      green-color: "#37803a"
+      light-green-color: "#587b2f"
+      lime-color: "#6f771f"
+      yellow-color: "#7d731d"
+      amber-color: "#8f6c04"
+      orange-color: "#a36100"
+      deep-orange-color: "#ba5119"
+      brown-color: "#795548"
+      blue-grey-color: "#597481"
+
+      primary-color: "#083b44"
+      accent-color: "#083b44"
+      text-primary-color: "#ffffff"
+      primary-text-color: "#000000"
+      secondary-text-color: "#2a2e34"
+      primary-background-color: "#ffffff"
+      secondary-background-color: "#eceef1"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+      divider-color: "#515862"
+      state-icon-color: "#2a2e34"
+      # A lamp that is off is still something to find on a dashboard.
+      state-inactive-color: "#515862"
+      sidebar-icon-color: "#2a2e34"
+      ha-card-border-color: "#000000"
+
+      error-color: "#87161a"
+      warning-color: "#7c2d12"
+      success-color: "#064e3b"
+      info-color: "#1e3a8a"
+
+      codemirror-property: "#083b44"
+      codemirror-variable: "#083b44"
+      codemirror-string: "#064e3b"
+      codemirror-number: "#7c2d12"
+      codemirror-atom: "#5b21b6"
+      codemirror-keyword: "#1e3a8a"
+      codemirror-def: "#1e3a8a"
+      codemirror-operator: "#2a2e34"
+      codemirror-comment: "#40454e"
+
+    dark:
+      ha-color-text-primary: "#ffffff"
+      ha-color-text-secondary: "#d7dbe0"
+      ha-color-text-link: "#24fefd"
+      ha-color-focus: "#24fefd"
+
+      ha-color-border-neutral-quiet: "#979fa9"
+      ha-color-border-neutral-normal: "#b4bbc3"
+      ha-color-border-neutral-loud: "#ffffff"
+      ha-color-border-primary-quiet: "#24fefd"
+      ha-color-border-primary-normal: "#24fefd"
+      ha-color-border-primary-loud: "#24fefd"
+      ha-color-border-danger-quiet: "#f7a4a7"
+      ha-color-border-danger-normal: "#f7a4a7"
+      ha-color-border-danger-loud: "#f7a4a7"
+      ha-color-border-warning-quiet: "#fdba74"
+      ha-color-border-warning-normal: "#fdba74"
+      ha-color-border-warning-loud: "#fdba74"
+      ha-color-border-success-quiet: "#6ee7b7"
+      ha-color-border-success-normal: "#6ee7b7"
+      ha-color-border-success-loud: "#6ee7b7"
+
+      # Buttons: black on the brand cyan, lighter on hover and press.
+      ha-color-fill-primary-loud-resting: "#24fefd"
+      ha-color-fill-primary-loud-hover: "#62f2f8"
+      ha-color-fill-primary-loud-active: "#a4f8fc"
+      ha-color-on-primary-loud: "#000000"
+      ha-color-on-primary-normal: "#24fefd"
+      ha-color-on-primary-quiet: "#24fefd"
+      ha-color-on-neutral-normal: "#d7dbe0"
+      ha-color-on-neutral-quiet: "#d7dbe0"
+      ha-color-on-danger-normal: "#fde3e4"
+      ha-color-on-danger-quiet: "#f7a4a7"
+      ha-color-on-warning-normal: "#fdba74"
+      ha-color-on-warning-quiet: "#fdba74"
+      ha-color-on-success-normal: "#6ee7b7"
+      ha-color-on-success-quiet: "#6ee7b7"
+
+      # Danger like the buttons: black on light red, lighter on hover. The
+      # label of a field with an error is in this red too.
+      ha-color-fill-danger-loud-resting: "#f7a4a7"
+      ha-color-fill-danger-loud-hover: "#fbc8ca"
+      ha-color-fill-danger-loud-active: "#fde3e4"
+      ha-color-on-danger-loud: "#000000"
+
+      # Gray buttons keep white text: notifications use it on black too.
+      ha-color-fill-neutral-loud-resting: "#40454e"
+      ha-color-fill-neutral-loud-hover: "#515862"
+      ha-color-fill-neutral-loud-active: "#40454e"
+
+      # Black all the way: the surfaces cards and dialogs sit on, and
+      # fields a step up from it.
+      ha-color-surface-default: "#000000"
+      ha-color-surface-low: "#000000"
+      ha-color-form-background: "#1d2025"
+      ha-color-form-background-hover: "#2a2e34"
+
+      # Warning and success buttons the same way: black on a light fill.
+      ha-color-fill-warning-loud-resting: "#fdba74"
+      ha-color-fill-warning-loud-hover: "#fed7aa"
+      ha-color-fill-warning-loud-active: "#fdba74"
+      ha-color-on-warning-loud: "#000000"
+      ha-color-fill-warning-normal-hover: "#3b0f00"
+      ha-color-fill-success-loud-resting: "#6ee7b7"
+      ha-color-fill-success-loud-hover: "#a7f3d0"
+      ha-color-fill-success-loud-active: "#6ee7b7"
+      ha-color-on-success-loud: "#000000"
+      ha-color-fill-success-normal-hover: "#052310"
+
+      # Disabled is darker than the rest, but still 7:1.
+      ha-color-text-disabled: "#b4bbc3"
+      disabled-text-color: "#b4bbc3"
+      ha-color-on-disabled-quiet: "#b4bbc3"
+      ha-color-on-disabled-normal: "#b4bbc3"
+      ha-color-on-disabled-loud: "#b4bbc3"
+      ha-color-fill-disabled-normal-hover: "#1d2025"
+      ha-color-fill-disabled-loud-resting: "#1d2025"
+      ha-color-fill-disabled-loud-hover: "#1d2025"
+      ha-color-form-background-disabled: "#1d2025"
+
+      # The colours of states: Home Assistant's own, lightened where one
+      # is too dark for 4.5:1 on black and on a field.
+      red-color: "#f6655a"
+      pink-color: "#f06493"
+      purple-color: "#a686d1"
+      deep-purple-color: "#a589cb"
+      indigo-color: "#8691d0"
+      blue-color: "#2899f3"
+      teal-color: "#26a69a"
+      brown-color: "#a89188"
+      blue-grey-color: "#8198a3"
+
+      primary-color: "#24fefd"
+      accent-color: "#24fefd"
+      text-primary-color: "#000000"
+      primary-text-color: "#ffffff"
+      secondary-text-color: "#d7dbe0"
+      primary-background-color: "#000000"
+      secondary-background-color: "#1d2025"
+      card-background-color: "#000000"
+      clear-background-color: "#000000"
+      divider-color: "#8a929d"
+      state-icon-color: "#d7dbe0"
+      state-inactive-color: "#b4bbc3"
+      sidebar-icon-color: "#d7dbe0"
+      ha-card-border-color: "#ffffff"
+
+      error-color: "#f7a4a7"
+      warning-color: "#fdba74"
+      success-color: "#6ee7b7"
+      info-color: "#93c5fd"
+
+      codemirror-property: "#24fefd"
+      codemirror-variable: "#a4f8fc"
+      codemirror-string: "#6ee7b7"
+      codemirror-number: "#fdba74"
+      codemirror-atom: "#c4b5fd"
+      codemirror-keyword: "#93c5fd"
+      codemirror-def: "#93c5fd"
+      codemirror-operator: "#d7dbe0"
+      codemirror-comment: "#b4bbc3"

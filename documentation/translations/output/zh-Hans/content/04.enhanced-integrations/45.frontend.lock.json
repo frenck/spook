@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b5cbbe0c5e975726",
-      "source": "ad9c2a25c85e6497",
+      "hash": "ab7490b933180f1a",
+      "source": "f645734539eb9dcf",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "84427815a0213759",
-      "source": "b01884c4d2deb9da",
+      "hash": "e37d9a3ec4b4f9fd",
+      "source": "b1e0f699772d7ff7",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "a2f0cf27680d2a93",
-      "source": "ce11b70ab84c6629",
+      "hash": "0265c05c19f33ba2",
+      "source": "c8a5675f479695b6",
       "glossary": {
         "Theme": "主题",
         "Theme mode": "主题模式",
@@ -44,6 +44,18 @@
         "known limitations": "已知限制",
         "list": "列表",
         "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "high-contrast",
+      "hash": "15955bfef2f9402d",
+      "source": "3b149538655e068c",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "icon": "图标"
       },
       "model": "manual",
       "date": "2026-11-28"
