@@ -90,8 +90,8 @@ def die_cut_front(art: Image.Image) -> Image.Image:
     return Image.alpha_composite(sticker, art)
 
 
-# Spook just fixed something: the back reads as one of his repairs.
-BACK_FACE = "done"
+# The back reads as one of Spook's repairs, with Spook saying hello above it.
+BACK_FACE = "waving"
 
 BACK = """<!doctype html>
 <html><head><meta charset="utf-8">
@@ -108,16 +108,17 @@ BACK = """<!doctype html>
   .back svg {{ width: 440px; height: 440px; }}
   .kicker {{ font: 700 96px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
   .line {{ font: 500 96px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
-  .slogan {{ font: 700 250px/1 "Space Grotesk", sans-serif; letter-spacing: -0.02em; }}
-  .address {{ font: 700 120px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
-  .signature {{ font: 700 130px/1 Caveat, cursive; color: #17191b; margin-left: 40px; }}
+  .slogan {{ font: 700 160px/1 "Space Grotesk", sans-serif; letter-spacing: -0.02em; }}
+  .address {{ font: 700 110px/1 "Space Grotesk", sans-serif; color: #0e8393; margin-top: 40px; }}
+  .signature {{ font: 700 120px/1 Caveat, cursive; color: #17191b; }}
 </style></head>
 <body><div class="back">
   {ghost}
   <div class="kicker">Spook found an issue</div>
   <div class="line">This laptop had too few stickers.</div>
   <div class="slogan">Repaired.</div>
-  <div class="address">spook.boo <span class="signature">by Frenck</span></div>
+  <div class="address">https://spook.boo</div>
+  <div class="signature">by Frenck</div>
 </div></body></html>
 """
 
