@@ -57,23 +57,26 @@ Spook:
 
   modes:
     light:
-      ha-color-fill-primary-loud-resting: "#08a6b8"
-      # Lighter on hover, not darker: ink text stays readable on it.
-      ha-color-fill-primary-loud-hover: "#06d3e0"
-      ha-color-fill-primary-loud-active: "#0a99aa"
-      ha-color-focus: "#06d3e0"
+      # Dark enough to stand out from white (3:1), light enough for ink
+      # text (4.5:1). Lighter on hover, not darker: ink stays readable on it.
+      ha-color-fill-primary-loud-resting: "#0a99aa"
+      ha-color-fill-primary-loud-hover: "#08a6b8"
+      ha-color-fill-primary-loud-active: "#0b8fa0"
+      # The brand cyan is too faint on white to find the focus by.
+      ha-color-focus: "#0e8393"
 
       primary-color: "#156875"
-      accent-color: "#08a6b8"
+      accent-color: "#0a99aa"
       primary-background-color: "#f6f7f8"
       secondary-background-color: "#eceef1"
       card-background-color: "#ffffff"
       clear-background-color: "#ffffff"
       state-icon-color: "#515862"
 
-      error-color: "#ec1b24"
-      warning-color: "#ea660b"
-      success-color: "#059669"
+      # Dark enough to read as text on white and on the page (4.5:1).
+      error-color: "#c71219"
+      warning-color: "#b45309"
+      success-color: "#047857"
       info-color: "#2563eb"
 
       # Cards on a hairline ink border, lifted by an ink-tinted shadow.
@@ -114,11 +117,11 @@ Spook:
       card-background-color: "#1d2025"
       clear-background-color: "#17191b"
       primary-text-color: "#eceef1"
-      secondary-text-color: "#8a929d"
+      secondary-text-color: "#979fa9"
       disabled-text-color: "#69717c"
       state-icon-color: "#8a929d"
 
-      error-color: "#ef3f46"
+      error-color: "#f16e74"
       warning-color: "#fb9a3c"
       success-color: "#34d399"
       info-color: "#60a5fa"
