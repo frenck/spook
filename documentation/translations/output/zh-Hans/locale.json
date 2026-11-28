@@ -212,7 +212,7 @@
     "titleEnd": "你的好兄弟。",
     "description": "嗨！我是 Spook 👻 我会找出你的 Home Assistant 里的幽灵，比如一个还指向你几个月前就删掉的设备的自动化。我还带来 Home Assistant 没有提供的动作、触发条件和条件。",
     "free": "免费，MIT 许可",
-    "requires": "Home Assistant 2026.8 或更新版本",
+    "requires": "Home Assistant 2026.11 或更新版本",
     "noYaml": "不用写 YAML",
     "heroAlt": "Home Assistant 的修复页面，上面有 Spook 的七条修复，比如一个空区域、一个未使用的标签，以及一个使用了已不存在实体的自动化。",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "闹鬼是怎么回事 🕯️",
       "title": "三步，被吓到。",
       "install": "安装",
-      "installText": "在你的 Home Assistant 的应用市场里找到 Spook（2026.11 之前在 HACS 里），然后选择“安装”。",
+      "installText": "在你的 Home Assistant 的应用市场里找到 Spook，然后选择“安装”。",
       "setUp": "设置",
       "setUpText": "添加 Spook 集成，读一读它的问候语，然后选择“提交”。",
       "see": "看看它发现了什么",

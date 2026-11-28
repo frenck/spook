@@ -20,6 +20,7 @@ from homeassistant.helpers import issue_registry as ir
 from .automation_runs import async_setup_automation_runs
 from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
+from .dashboard_bundle import async_setup_dashboard_bundle
 from .dismissals import async_remove_dismissals, async_setup_dismissals
 from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
 from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
@@ -234,6 +235,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Spook's own panel, while it is switched on in Labs. After the files,
     # which it is built into.
     entry.async_on_unload(await async_setup_panel(hass))
+
+    # The dashboard bundle, for who switched it on in Labs. After the files,
+    # so a page is never told to load what is not served.
+    entry.async_on_unload(await async_setup_dashboard_bundle(hass))
 
     # Yay, we didn't got spooked!
     return True

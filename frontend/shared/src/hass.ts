@@ -58,6 +58,18 @@ export interface HomeAssistant {
     [key: string]: unknown;
   }): Promise<Result>;
 
+  /**
+   * Performs an action. A failed one shows its error in a toast by itself,
+   * translated, unless `notifyOnError` is false.
+   */
+  callService(
+    domain: string,
+    service: string,
+    serviceData?: Record<string, unknown>,
+    target?: { entity_id?: string | string[] },
+    notifyOnError?: boolean,
+  ): Promise<unknown>;
+
   localize: LocalizeFunc;
 
   /**

@@ -212,7 +212,7 @@
     "titleEnd": "Seu mano.",
     "description": "Oi! Eu sou o Spook 👻 Eu encontro os fantasmas no seu Home Assistant, como uma automação que ainda aponta para um dispositivo que você removeu há meses. E trago as ações, gatilhos e condições que o Home Assistant deixa de fora.",
     "free": "Gratuito e com licença MIT",
-    "requires": "Home Assistant 2026.8 ou mais recente",
+    "requires": "Home Assistant 2026.11 ou mais recente",
     "noYaml": "Sem precisar de YAML",
     "heroAlt": "A página de reparos do Home Assistant com sete reparos do Spook, como uma área vazia, uma etiqueta sem uso e uma automação que usa entidades que não existem mais.",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "Como funciona a assombração 🕯️",
       "title": "Três passos para ser assombrado.",
       "install": "Instalar",
-      "installText": "Encontre o Spook no Marketplace do seu Home Assistant, ou no HACS antes da 2026.11, e selecione Instalar.",
+      "installText": "Encontre o Spook no Marketplace do seu Home Assistant e selecione Instalar.",
       "setUp": "Configurar",
       "setUpText": "Adicione a integração Spook, leia com o que ela diz oi, e selecione Enviar.",
       "see": "Veja o que ele encontra",

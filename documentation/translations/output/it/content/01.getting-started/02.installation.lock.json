@@ -5,11 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcbf90bee2e1e318",
-      "source": "024d7b2d53a44be5",
+      "hash": "3635befe31a26a0f",
+      "source": "8dbdf8249bf17a73",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -21,42 +21,36 @@
     },
     {
       "id": "requirements",
-      "hash": "6becbaa28e3f746e",
-      "source": "86801595f0b0c2da",
+      "hash": "5dcc7ccfd7d685b0",
+      "source": "8bdb64fd68b6d1cd",
       "glossary": {
         "Settings": "Impostazioni",
         "About": "Informazioni"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "installation",
-      "hash": "c82fb8fe6ce0cfbc",
-      "source": "2163f0576cf75769",
+      "hash": "2164c0930186b33d",
+      "source": "ed74e93d32c76387",
       "glossary": {
         "Settings": "Impostazioni",
         "Marketplace": "Marketplace",
         "I understand the risks and agree": "Comprendo i rischi e accetto",
         "Continue": "Continua",
         "Install": "Installa",
-        "Download": "Scarica",
-        "System": "Sistema",
-        "Restart Home Assistant": "Riavvia Home Assistant",
         "custom integration": "integrazione personalizzata",
-        "dashboard": "plancia",
         "integration": "integrazione",
-        "label": "etichetta",
-        "restart": "riavviare",
-        "sidebar": "barra laterale"
+        "restart": "riavviare"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "630309f3f204a678",
-      "source": "b7264a642f5ceeff",
+      "hash": "bbffaad7485a6881",
+      "source": "aec9b3d090bf5bba",
       "glossary": {
         "Install": "Installa",
         "Settings": "Impostazioni",
@@ -72,7 +66,7 @@
         "float": "decimale"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     }
   ]
 }

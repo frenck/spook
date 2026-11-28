@@ -212,7 +212,7 @@
     "titleEnd": "Votre pote.",
     "description": "Salut ! Moi, c'est Spook 👻 Je trouve les fantômes dans votre Home Assistant, comme une automatisation qui pointe encore vers un appareil retiré il y a des mois. Et j'apporte les actions, déclencheurs et conditions que Home Assistant laisse de côté.",
     "free": "Gratuit, sous licence MIT",
-    "requires": "Home Assistant 2026.8 ou plus récent",
+    "requires": "Home Assistant 2026.11 ou plus récent",
     "noYaml": "Pas besoin de YAML",
     "heroAlt": "La page des corrections de Home Assistant avec sept corrections de Spook, comme une pièce vide, une étiquette inutilisée et une automatisation qui utilise des entités qui n'existent plus.",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "Comment la hantise fonctionne 🕯️",
       "title": "Trois étapes pour être hanté.",
       "install": "Installer",
-      "installText": "Trouvez Spook dans la Marketplace de votre Home Assistant, ou dans HACS avant 2026.11, et sélectionnez Installer.",
+      "installText": "Trouvez Spook dans la Marketplace de votre Home Assistant et sélectionnez Installer.",
       "setUp": "Le configurer",
       "setUpText": "Ajoutez l'intégration Spook, lisez son message de bienvenue, et sélectionnez Valider.",
       "see": "Voir ce qu'il trouve",

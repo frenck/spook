@@ -5,11 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcbf90bee2e1e318",
-      "source": "024d7b2d53a44be5",
+      "hash": "3635befe31a26a0f",
+      "source": "8dbdf8249bf17a73",
       "glossary": {},
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -21,42 +21,36 @@
     },
     {
       "id": "requirements",
-      "hash": "e0dd8336dfbe2683",
-      "source": "86801595f0b0c2da",
+      "hash": "f773852ca68ecf82",
+      "source": "8bdb64fd68b6d1cd",
       "glossary": {
         "Settings": "Einstellungen",
         "About": "Über"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     },
     {
       "id": "installation",
-      "hash": "4364d4f363860aa7",
-      "source": "2163f0576cf75769",
+      "hash": "fff50eb1af3bf4f5",
+      "source": "ed74e93d32c76387",
       "glossary": {
         "Settings": "Einstellungen",
         "Marketplace": "Marketplace",
         "I understand the risks and agree": "Ich bin mir der Risiken bewusst und stimme zu",
         "Continue": "Fortfahren",
         "Install": "Installieren",
-        "Download": "Herunterladen",
-        "System": "System",
-        "Restart Home Assistant": "Home Assistant neu starten",
         "custom integration": "benutzerdefinierte Integration",
-        "dashboard": "Dashboard",
         "integration": "Integration",
-        "label": "Label",
-        "restart": "neu starten",
-        "sidebar": "Seitenleiste"
+        "restart": "neu starten"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "ffc1be88d78e5ffb",
-      "source": "b7264a642f5ceeff",
+      "hash": "d1fb737bdf3ea15b",
+      "source": "aec9b3d090bf5bba",
       "glossary": {
         "Install": "Installieren",
         "Settings": "Einstellungen",
@@ -69,8 +63,8 @@
         "integration": "Integration",
         "state": "Zustand"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     }
   ]
 }

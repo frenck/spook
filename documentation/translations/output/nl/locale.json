@@ -212,7 +212,7 @@
     "titleEnd": "Je homie.",
     "description": "Hoi! Ik ben Spook 👻 Ik vind de spoken in je Home Assistant, zoals een automatisering die nog steeds wijst naar een apparaat dat je maanden geleden hebt verwijderd. En ik breng de acties, triggers en voorwaarden die Home Assistant laat liggen.",
     "free": "Gratis en MIT-licentie",
-    "requires": "Home Assistant 2026.8 of nieuwer",
+    "requires": "Home Assistant 2026.11 of nieuwer",
     "noYaml": "Geen YAML nodig",
     "heroAlt": "Het reparatiedashboard van Home Assistant met zeven reparaties van Spook, zoals een lege ruimte, een ongebruikt label en een automatisering die entiteiten gebruikt die niet meer bestaan.",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "Zo werkt het spoken 🕯️",
       "title": "Drie stappen tot gespookt.",
       "install": "Installeren",
-      "installText": "Zoek Spook in de Marktplaats van je Home Assistant, of in HACS voor 2026.11, en selecteer Installeren.",
+      "installText": "Zoek Spook in de Marktplaats van je Home Assistant en selecteer Installeren.",
       "setUp": "Stel het in",
       "setUpText": "Voeg de Spook-integratie toe, lees waarmee hij je begroet, en selecteer Verzend.",
       "see": "Kijk wat hij vindt",

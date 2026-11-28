@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadTranslations, localize } from "../src/localize";
+import { loadTranslations, localize, translationKey } from "../src/localize";
 import { fakeHass } from "./fake-hass";
 
 describe("loadTranslations", () => {
@@ -25,6 +25,14 @@ describe("localize", () => {
     expect(hass.localize).toHaveBeenCalledExactlyOnceWith(
       "component.spook.config_panel.repairs.title",
       { count: 3 },
+    );
+  });
+});
+
+describe("translationKey", () => {
+  it("gives the full key, for a localize that comes without hass", () => {
+    expect(translationKey("automation_actions_feature.run")).toBe(
+      "component.spook.config_panel.automation_actions_feature.run",
     );
   });
 });

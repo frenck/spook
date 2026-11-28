@@ -47,13 +47,13 @@
     },
     {
       "id": "when-spook-needs-a-newer-home-assistant",
-      "hash": "98e26f2145f8dcf1",
-      "source": "e4bbfc8eb560a9b8",
+      "hash": "be616b1bd24f2b70",
+      "source": "98b28761c87408b3",
       "glossary": {
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "after-a-home-assistant-update",

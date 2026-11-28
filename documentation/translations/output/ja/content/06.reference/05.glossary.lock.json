@@ -226,14 +226,14 @@
     },
     {
       "id": "term-hacs",
-      "hash": "1a8a379bd14d9332",
-      "source": "1ae6f4b62794600a",
+      "hash": "c9076da7556b8d16",
+      "source": "cf7c7ed4a5353f75",
       "glossary": {
         "custom integration": "カスタム統合",
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "term-helper",

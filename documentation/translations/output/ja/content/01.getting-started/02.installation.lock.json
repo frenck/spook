@@ -5,11 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcbf90bee2e1e318",
-      "source": "024d7b2d53a44be5",
+      "hash": "3635befe31a26a0f",
+      "source": "8dbdf8249bf17a73",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -21,42 +21,36 @@
     },
     {
       "id": "requirements",
-      "hash": "59cf14a33c84e840",
-      "source": "86801595f0b0c2da",
+      "hash": "feecca8d539e015b",
+      "source": "8bdb64fd68b6d1cd",
       "glossary": {
         "Settings": "設定",
         "About": "概要"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "installation",
-      "hash": "cea4f9f805d1efee",
-      "source": "2163f0576cf75769",
+      "hash": "836ae0942b71c8ec",
+      "source": "ed74e93d32c76387",
       "glossary": {
         "Settings": "設定",
         "Marketplace": "マーケットプレイス",
         "I understand the risks and agree": "リスクを理解し、同意します",
         "Continue": "続行",
         "Install": "インストール",
-        "Download": "ダウンロード",
-        "System": "システム",
-        "Restart Home Assistant": "Home Assistantを再起動",
         "custom integration": "カスタム統合",
-        "dashboard": "ダッシュボード",
         "integration": "統合",
-        "label": "ラベル",
-        "restart": "再起動",
-        "sidebar": "サイドバー"
+        "restart": "再起動"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "98f38eb8a50c7d77",
-      "source": "b7264a642f5ceeff",
+      "hash": "7d88743b0bad5626",
+      "source": "aec9b3d090bf5bba",
       "glossary": {
         "Install": "インストール",
         "Settings": "設定",
@@ -72,7 +66,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     }
   ]
 }
