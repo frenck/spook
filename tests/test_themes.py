@@ -186,6 +186,96 @@ _BUTTONS = ("primary", "neutral", "danger", "warning", "success")
 # Below this, a channel is linear: the WCAG formula for relative luminance.
 _LINEAR_BELOW = 0.04045
 
+# The scales the frontend builds its tints on, as Home Assistant ships them
+# (`src/resources/theme/color/core.globals.ts` in the frontend). A theme
+# that sets a step overrides it.
+_FRONTEND_SCALES = {
+    "primary": {
+        "05": "#001721",
+        "10": "#002e3e",
+        "20": "#004156",
+        "30": "#006787",
+        "40": "#009ac7",
+        "50": "#18bcf2",
+        "60": "#37c8fd",
+        "70": "#7bd4fb",
+        "80": "#b9e6fc",
+        "90": "#dff3fc",
+        "95": "#eff9fe",
+    },
+    "neutral": {
+        "05": "#141414",
+        "10": "#202020",
+        "20": "#363636",
+        "30": "#4a4a4a",
+        "40": "#5e5e5e",
+        "50": "#7a7a7a",
+        "60": "#989898",
+        "70": "#b1b1b1",
+        "80": "#cccccc",
+        "90": "#e6e6e6",
+        "95": "#f3f3f3",
+    },
+    "red": {
+        "05": "#2a040b",
+        "10": "#3e0913",
+        "20": "#631323",
+        "30": "#8a132c",
+        "40": "#b30532",
+        "50": "#dc3146",
+        "60": "#f3676c",
+        "70": "#fd8f90",
+        "80": "#ffb8b6",
+        "90": "#ffdedc",
+        "95": "#fff0ef",
+    },
+    "orange": {
+        "05": "#280700",
+        "10": "#3b0f00",
+        "20": "#5e1c00",
+        "30": "#7e2900",
+        "40": "#9d3800",
+        "50": "#c94e00",
+        "60": "#f36d00",
+        "70": "#ff9342",
+        "80": "#ffbb89",
+        "90": "#ffe0c8",
+        "95": "#fff0e4",
+    },
+    "green": {
+        "05": "#031608",
+        "10": "#052310",
+        "20": "#0a3a1d",
+        "30": "#0a5027",
+        "40": "#036730",
+        "50": "#00883c",
+        "60": "#00ac49",
+        "70": "#5dc36f",
+        "80": "#93da98",
+        "90": "#c2f2c1",
+        "95": "#e3f9e3",
+    },
+}
+_FAMILY_SCALE = {
+    "primary": "primary",
+    "neutral": "neutral",
+    "danger": "red",
+    "warning": "orange",
+    "success": "green",
+}
+# The step of the scale each tint uses, per mode, the way the frontend maps
+# them (`semantic.globals.ts`): the light tints of a quiet or normal button.
+_TINT_STEPS = {
+    "light": {
+        "quiet": {"resting": "95", "hover": "90", "active": "95"},
+        "normal": {"resting": "90", "hover": "80", "active": "90"},
+    },
+    "dark": {
+        "quiet": {"resting": "05", "hover": "10", "active": "05"},
+        "normal": {"resting": "10", "hover": "20", "active": "10"},
+    },
+}
+
 
 def _contrast(first: str, second: str) -> float:
     """Return the contrast ratio of two colours, the way WCAG computes it."""
@@ -212,6 +302,39 @@ def _theme_colours(theme: str, mode: str) -> dict[str, str]:
         for name, value in {**config, **config["modes"][mode]}.items()
         if isinstance(value, str) and value.startswith("#")
     }
+
+
+def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list[str]:
+    """Return the buttons whose text is below the minimum, in any state."""
+    too_low = []
+
+    # The text of quiet and normal buttons, on their tint in every state:
+    # the theme's own tint if it sets one, or the one the frontend derives.
+    for button, scale in _FAMILY_SCALE.items():
+        for level, states in _TINT_STEPS[mode].items():
+            foreground = colours.get(f"ha-color-on-{button}-{level}")
+            if foreground is None:
+                continue
+
+            for state, step in states.items():
+                tint = colours.get(
+                    f"ha-color-fill-{button}-{level}-{state}",
+                    colours.get(
+                        f"ha-color-{scale}-{step}", _FRONTEND_SCALES[scale][step]
+                    ),
+                )
+                if (ratio := _contrast(foreground, tint)) < minimum:
+                    too_low.append(f"{level} {button} button, {state}: {ratio:.2f}")
+
+    # The text of the loud buttons, on the button in every state.
+    for button in _BUTTONS:
+        foreground = colours.get(f"ha-color-on-{button}-loud")
+        for state in ("resting", "hover", "active"):
+            fill = colours.get(f"ha-color-fill-{button}-loud-{state}")
+            if foreground and fill and (ratio := _contrast(foreground, fill)) < minimum:
+                too_low.append(f"{button} button, {state}: {ratio:.2f}")
+
+    return too_low
 
 
 @pytest.mark.parametrize(
@@ -262,13 +385,7 @@ def test_themes_keep_their_contrast(
             if (ratio := _contrast(colours[name], colours[background])) < minimum
         )
 
-    # The text of the loud buttons, on the button in every state.
-    for button in _BUTTONS:
-        foreground = colours.get(f"ha-color-on-{button}-loud")
-        for state in ("resting", "hover", "active"):
-            fill = colours.get(f"ha-color-fill-{button}-loud-{state}")
-            if foreground and fill and (ratio := _contrast(foreground, fill)) < text:
-                too_low.append(f"{button} button, {state}: {ratio:.2f}")
+    too_low.extend(_buttons_too_low(colours, mode, text))
 
     assert not too_low
 
