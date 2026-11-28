@@ -129,10 +129,10 @@ Spook:
 
       # Danger the same way: a light red with ink text, lighter on hover.
       # Dark red does not stand out from ink, and the label of a field
-      # with an error is in this red too.
-      ha-color-fill-danger-loud-resting: "#f16e74"
-      ha-color-fill-danger-loud-hover: "#f7a4a7"
-      ha-color-fill-danger-loud-active: "#ef3f46"
+      # with an error is in this red too, also on a hovered field.
+      ha-color-fill-danger-loud-resting: "#f7a4a7"
+      ha-color-fill-danger-loud-hover: "#fbc8ca"
+      ha-color-fill-danger-loud-active: "#f16e74"
       ha-color-on-danger-loud: "#17191b"
       ha-color-on-danger-normal: "#f7a4a7"
 
