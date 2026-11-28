@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
+from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -28,7 +29,7 @@ from tests.repair_helpers import wire_fix_flow
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, HomeAssistant
 
 
 class HauntedScriptRepair(AbstractSpookRepair):
@@ -332,6 +333,93 @@ async def test_ignoring_an_issue_that_just_went_still_counts(
     await _look(repair, {"light.a"})
 
     assert _the_one_issue(issue_registry).dismissed_version is not None
+
+
+async def test_an_issue_replaced_is_forgotten_once_gone(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test what an issue was about is let go once the one after it went too.
+
+    The one that just went is kept a little longer, for a menu still open on
+    it. The one before that has nobody left asking.
+    """
+    await _set_up(hass)
+    dismissals = hass.data[DATA_DISMISSALS]
+    repair = HauntedScriptRepair(hass)
+    await _look(repair, {"light.a"})
+    first = _the_one_issue(issue_registry).issue_id
+
+    await _look(repair, {"light.b"})
+    assert dismissals.async_was_offered(first), "let go with a menu open on it"
+
+    await _look(repair, {"light.c"})
+
+    assert not dismissals.async_was_offered(first)
+
+
+async def test_changing_findings_keep_no_more_than_is_up(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a repair whose findings change every look does not add up.
+
+    Every change is an issue of its own, and each of them was remembered for
+    as long as Home Assistant ran.
+    """
+    await _set_up(hass)
+    repair = HauntedScriptRepair(hass)
+    for look in range(50):
+        just_gone = next(iter(_issues(issue_registry)), None)
+        await _look(repair, {f"light.ghost_{look}"})
+
+    up = _the_one_issue(issue_registry)
+    assert just_gone is not None
+    assert set(hass.data[DATA_DISMISSALS]._offered) == {
+        up.issue_id,
+        just_gone.issue_id,
+    }
+
+
+async def test_an_issue_back_before_the_news_it_went_is_kept(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an issue back by the time a removal is heard is not forgotten.
+
+    Home Assistant hands out an event fired while it is busy with another one
+    after that one is done. A repair looking from inside an event can bring
+    an issue back before Spook hears that it went, or that the one replacing
+    it went.
+    """
+    await _set_up(hass)
+    repair = HauntedScriptRepair(hass)
+    await _look(repair, {"light.a"})
+    back = _the_one_issue(issue_registry).issue_id
+
+    @callback
+    def _look_from_inside_an_event(_event: Event) -> None:
+        repair.async_create_issue(issue_id="script.haunted", references={"light.b"})
+        replacing = next(
+            issue.issue_id
+            for issue in _issues(issue_registry)
+            if issue.issue_id != back
+        )
+        ir.async_delete_issue(hass, DOMAIN, replacing)
+        ir.async_delete_issue(hass, DOMAIN, back)
+        repair.async_create_issue(issue_id="script.haunted", references={"light.a"})
+
+    hass.bus.async_listen("haunting", _look_from_inside_an_event)
+    hass.bus.async_fire("haunting")
+    await hass.async_block_till_done()
+
+    assert hass.data[DATA_DISMISSALS].async_was_offered(back)
+
+    await _ignore_what_is_up(hass, issue_registry)
+
+    assert hass.data[DATA_DISMISSALS].async_dismissed(
+        "mock_repair", "script.haunted"
+    ) == {"light.a"}
 
 
 async def test_statistics_kept_the_old_way_are_carried_over(

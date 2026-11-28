@@ -207,6 +207,7 @@ class Dismissals:
         issue_id = event.data["issue_id"]
         if event.data["action"] == "remove":
             self._ignored.discard(issue_id)
+            self._async_forget_what_went_before(issue_id)
             return
 
         if (
@@ -228,6 +229,32 @@ class Dismissals:
             self.async_undismiss_offered(issue_id)
         else:
             self._taken_back.add(issue_id)
+
+    @callback
+    def _async_forget_what_went_before(self, issue_id: str) -> None:
+        """Forget the issues this one replaced, now that it is gone too.
+
+        Every change in what a repair finds is an issue of its own, and
+        remembering each of them for the whole run adds up. But not the one
+        that just went: a fix flow can still be open on it, and choosing
+        ignore there writes down what it was about.
+
+        Only what is not there right now. Home Assistant hands out an event
+        fired while it is busy handing out another one later, so an issue
+        can be back by the time Spook hears it went.
+        """
+        if (offered := self._offered.get(issue_id)) is None:
+            return
+
+        issue_registry = ir.async_get(self._hass)
+        for other_id, other in list(self._offered.items()):
+            if (
+                other_id != issue_id
+                and other.repair == offered.repair
+                and other.owner == offered.owner
+                and issue_registry.async_get_issue(DOMAIN, other_id) is None
+            ):
+                del self._offered[other_id]
 
     async def async_remove(self) -> None:
         """Remove what is on disk, and never write it again.
