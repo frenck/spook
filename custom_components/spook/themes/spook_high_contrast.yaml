@@ -62,7 +62,6 @@ Spook High Contrast:
     light:
       ha-color-text-primary: "#000000"
       ha-color-text-secondary: "#2a2e34"
-      ha-color-text-disabled: "#515862"
       ha-color-text-link: "#083b44"
       ha-color-focus: "#156875"
 
@@ -85,8 +84,6 @@ Spook High Contrast:
       ha-color-on-primary-quiet: "#083b44"
       ha-color-on-neutral-normal: "#2a2e34"
       ha-color-on-neutral-quiet: "#2a2e34"
-      ha-color-on-disabled-normal: "#515862"
-      ha-color-on-disabled-quiet: "#515862"
       ha-color-on-danger-normal: "#4a0709"
       ha-color-on-danger-quiet: "#87161a"
       ha-color-on-warning-normal: "#7c2d12"
@@ -99,12 +96,34 @@ Spook High Contrast:
       ha-color-fill-danger-loud-hover: "#6b1215"
       ha-color-fill-danger-loud-active: "#4a0709"
 
+      # Warning and success buttons the same way: white on a dark fill.
+      ha-color-fill-warning-loud-resting: "#7c2d12"
+      ha-color-fill-warning-loud-hover: "#5c210d"
+      ha-color-fill-warning-loud-active: "#7c2d12"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-warning-normal-hover: "#ffe0c8"
+      ha-color-fill-success-loud-resting: "#064e3b"
+      ha-color-fill-success-loud-hover: "#043b2c"
+      ha-color-fill-success-loud-active: "#064e3b"
+      ha-color-on-success-loud: "#ffffff"
+      ha-color-fill-success-normal-hover: "#c2f2c1"
+
+      # Disabled is lighter than the rest, but still 7:1. A disabled field
+      # or button stays readable, it just does not stand out.
+      ha-color-text-disabled: "#40454e"
+      disabled-text-color: "#40454e"
+      ha-color-on-disabled-quiet: "#40454e"
+      ha-color-on-disabled-normal: "#40454e"
+      ha-color-on-disabled-loud: "#40454e"
+      ha-color-fill-disabled-loud-resting: "#f6f7f8"
+      ha-color-fill-disabled-loud-hover: "#f6f7f8"
+      ha-color-form-background-disabled: "#f6f7f8"
+
       primary-color: "#083b44"
       accent-color: "#083b44"
       text-primary-color: "#ffffff"
       primary-text-color: "#000000"
       secondary-text-color: "#2a2e34"
-      disabled-text-color: "#515862"
       primary-background-color: "#ffffff"
       secondary-background-color: "#eceef1"
       card-background-color: "#ffffff"
@@ -134,7 +153,6 @@ Spook High Contrast:
     dark:
       ha-color-text-primary: "#ffffff"
       ha-color-text-secondary: "#d7dbe0"
-      ha-color-text-disabled: "#b4bbc3"
       ha-color-text-link: "#24fefd"
       ha-color-focus: "#24fefd"
 
@@ -157,8 +175,6 @@ Spook High Contrast:
       ha-color-on-primary-quiet: "#24fefd"
       ha-color-on-neutral-normal: "#d7dbe0"
       ha-color-on-neutral-quiet: "#d7dbe0"
-      ha-color-on-disabled-normal: "#b4bbc3"
-      ha-color-on-disabled-quiet: "#b4bbc3"
       ha-color-on-danger-normal: "#fde3e4"
       ha-color-on-danger-quiet: "#f7a4a7"
       ha-color-on-warning-normal: "#fdba74"
@@ -185,12 +201,34 @@ Spook High Contrast:
       ha-color-form-background: "#1d2025"
       ha-color-form-background-hover: "#2a2e34"
 
+      # Warning and success buttons the same way: black on a light fill.
+      ha-color-fill-warning-loud-resting: "#fdba74"
+      ha-color-fill-warning-loud-hover: "#fed7aa"
+      ha-color-fill-warning-loud-active: "#fdba74"
+      ha-color-on-warning-loud: "#000000"
+      ha-color-fill-warning-normal-hover: "#3b0f00"
+      ha-color-fill-success-loud-resting: "#6ee7b7"
+      ha-color-fill-success-loud-hover: "#a7f3d0"
+      ha-color-fill-success-loud-active: "#6ee7b7"
+      ha-color-on-success-loud: "#000000"
+      ha-color-fill-success-normal-hover: "#052310"
+
+      # Disabled is darker than the rest, but still 7:1.
+      ha-color-text-disabled: "#b4bbc3"
+      disabled-text-color: "#b4bbc3"
+      ha-color-on-disabled-quiet: "#b4bbc3"
+      ha-color-on-disabled-normal: "#b4bbc3"
+      ha-color-on-disabled-loud: "#b4bbc3"
+      ha-color-fill-disabled-normal-hover: "#1d2025"
+      ha-color-fill-disabled-loud-resting: "#1d2025"
+      ha-color-fill-disabled-loud-hover: "#1d2025"
+      ha-color-form-background-disabled: "#1d2025"
+
       primary-color: "#24fefd"
       accent-color: "#24fefd"
       text-primary-color: "#000000"
       primary-text-color: "#ffffff"
       secondary-text-color: "#d7dbe0"
-      disabled-text-color: "#b4bbc3"
       primary-background-color: "#000000"
       secondary-background-color: "#1d2025"
       card-background-color: "#000000"

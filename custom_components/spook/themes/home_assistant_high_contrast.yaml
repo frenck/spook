@@ -26,7 +26,6 @@ Home Assistant High Contrast:
     light:
       ha-color-text-primary: "#000000"
       ha-color-text-secondary: "#363636"
-      ha-color-text-disabled: "#5e5e5e"
       ha-color-text-link: "#004156"
       ha-color-focus: "#006787"
 
@@ -49,8 +48,6 @@ Home Assistant High Contrast:
       ha-color-on-primary-quiet: "#004156"
       ha-color-on-neutral-normal: "#363636"
       ha-color-on-neutral-quiet: "#363636"
-      ha-color-on-disabled-normal: "#5e5e5e"
-      ha-color-on-disabled-quiet: "#5e5e5e"
       ha-color-on-danger-normal: "#3e0913"
       ha-color-on-danger-quiet: "#8a132c"
       ha-color-on-warning-normal: "#7c2d12"
@@ -63,12 +60,40 @@ Home Assistant High Contrast:
       ha-color-fill-danger-loud-hover: "#631323"
       ha-color-fill-danger-loud-active: "#3e0913"
 
+      # Gray buttons: Home Assistant's own gray is a shade too light for
+      # white text at 7:1.
+      ha-color-fill-neutral-loud-resting: "#4a4a4a"
+      ha-color-fill-neutral-loud-hover: "#363636"
+      ha-color-fill-neutral-loud-active: "#4a4a4a"
+
+      # Warning and success buttons the same way: white on a dark fill.
+      ha-color-fill-warning-loud-resting: "#7c2d12"
+      ha-color-fill-warning-loud-hover: "#5c210d"
+      ha-color-fill-warning-loud-active: "#7c2d12"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-warning-normal-hover: "#ffe0c8"
+      ha-color-fill-success-loud-resting: "#064e3b"
+      ha-color-fill-success-loud-hover: "#043b2c"
+      ha-color-fill-success-loud-active: "#064e3b"
+      ha-color-on-success-loud: "#ffffff"
+      ha-color-fill-success-normal-hover: "#c2f2c1"
+
+      # Disabled is lighter than the rest, but still 7:1. A disabled field
+      # or button stays readable, it just does not stand out.
+      ha-color-text-disabled: "#4a4a4a"
+      disabled-text-color: "#4a4a4a"
+      ha-color-on-disabled-quiet: "#4a4a4a"
+      ha-color-on-disabled-normal: "#4a4a4a"
+      ha-color-on-disabled-loud: "#4a4a4a"
+      ha-color-fill-disabled-loud-resting: "#f3f3f3"
+      ha-color-fill-disabled-loud-hover: "#f3f3f3"
+      ha-color-form-background-disabled: "#f3f3f3"
+
       primary-color: "#004156"
       accent-color: "#004156"
       text-primary-color: "#ffffff"
       primary-text-color: "#000000"
       secondary-text-color: "#363636"
-      disabled-text-color: "#5e5e5e"
       primary-background-color: "#ffffff"
       secondary-background-color: "#e6e6e6"
       card-background-color: "#ffffff"
@@ -98,7 +123,6 @@ Home Assistant High Contrast:
     dark:
       ha-color-text-primary: "#ffffff"
       ha-color-text-secondary: "#cccccc"
-      ha-color-text-disabled: "#b1b1b1"
       ha-color-text-link: "#37c8fd"
       ha-color-focus: "#37c8fd"
 
@@ -117,12 +141,10 @@ Home Assistant High Contrast:
       ha-color-fill-primary-loud-hover: "#7bd4fb"
       ha-color-fill-primary-loud-active: "#b9e6fc"
       ha-color-on-primary-loud: "#000000"
-      ha-color-on-primary-normal: "#37c8fd"
+      ha-color-on-primary-normal: "#b9e6fc"
       ha-color-on-primary-quiet: "#37c8fd"
       ha-color-on-neutral-normal: "#cccccc"
       ha-color-on-neutral-quiet: "#cccccc"
-      ha-color-on-disabled-normal: "#b1b1b1"
-      ha-color-on-disabled-quiet: "#b1b1b1"
       ha-color-on-danger-normal: "#ffdedc"
       ha-color-on-danger-quiet: "#ffb8b6"
       ha-color-on-warning-normal: "#fdba74"
@@ -149,12 +171,36 @@ Home Assistant High Contrast:
       ha-color-form-background: "#202020"
       ha-color-form-background-hover: "#2a2a2a"
 
+      # Warning and success buttons the same way: black on a light fill.
+      ha-color-fill-warning-loud-resting: "#fdba74"
+      ha-color-fill-warning-loud-hover: "#fed7aa"
+      ha-color-fill-warning-loud-active: "#fdba74"
+      ha-color-on-warning-loud: "#000000"
+      ha-color-fill-warning-normal-hover: "#3b0f00"
+      ha-color-fill-success-loud-resting: "#6ee7b7"
+      ha-color-fill-success-loud-hover: "#a7f3d0"
+      ha-color-fill-success-loud-active: "#6ee7b7"
+      ha-color-on-success-loud: "#000000"
+      ha-color-fill-success-normal-hover: "#052310"
+
+      # Disabled is darker than the rest, but still 7:1.
+      ha-color-text-disabled: "#bdbdbd"
+      disabled-text-color: "#bdbdbd"
+      ha-color-on-disabled-quiet: "#bdbdbd"
+      ha-color-on-disabled-normal: "#bdbdbd"
+      ha-color-on-disabled-loud: "#bdbdbd"
+      ha-color-fill-disabled-quiet-hover: "#202020"
+      ha-color-fill-disabled-normal-resting: "#202020"
+      ha-color-fill-disabled-normal-hover: "#202020"
+      ha-color-fill-disabled-loud-resting: "#202020"
+      ha-color-fill-disabled-loud-hover: "#202020"
+      ha-color-form-background-disabled: "#202020"
+
       primary-color: "#37c8fd"
       accent-color: "#37c8fd"
       text-primary-color: "#000000"
       primary-text-color: "#ffffff"
       secondary-text-color: "#cccccc"
-      disabled-text-color: "#b1b1b1"
       primary-background-color: "#000000"
       secondary-background-color: "#202020"
       card-background-color: "#000000"
