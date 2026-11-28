@@ -1,0 +1,48 @@
+# Home Assistant Colour Blind Blue-Yellow: Home Assistant's own look, for
+# blue-yellow colour blindness.
+#
+# For tritanopia, where blue and green look alike, and so do yellow and
+# light gray. Success turns blue, warnings turn amber, and danger stays
+# red, the way GitHub's tritanopia themes do it: red against blue is the
+# pair that stays clear.
+#
+# Each new colour has exactly the lightness of the one it replaces, so
+# every contrast stays what it was; only the hue moves.
+Home Assistant Colour Blind Blue-Yellow:
+  # Success: blue.
+  ha-color-green-05: "#04141e"
+  ha-color-green-10: "#072031"
+  ha-color-green-20: "#0e3450"
+  ha-color-green-30: "#0e4972"
+  ha-color-green-40: "#045c9a"
+  ha-color-green-50: "#0078ce"
+  ha-color-green-60: "#0998ff"
+  ha-color-green-70: "#7bb5de"
+  ha-color-green-80: "#a9cee9"
+  ha-color-green-90: "#d5e8f6"
+  ha-color-green-95: "#ecf5fb"
+
+  # Warning: amber.
+  ha-color-orange-05: "#191100"
+  ha-color-orange-10: "#271c00"
+  ha-color-orange-20: "#432f00"
+  ha-color-orange-30: "#5c4000"
+  ha-color-orange-40: "#765200"
+  ha-color-orange-50: "#9b6c00"
+  ha-color-orange-60: "#c48a00"
+  ha-color-orange-70: "#e7a200"
+  ha-color-orange-80: "#ffbf28"
+  ha-color-orange-90: "#ffe3a0"
+  ha-color-orange-95: "#fff2d2"
+
+  # States that were green, like a lock that is locked, and the colours
+  # of warnings and success.
+  green-color: "#59a2d5"
+  light-green-color: "#83b9e0"
+  warning-color: "#f4ab00"
+  success-color: "#4194cf"
+
+  # Both modes, on Home Assistant's own light and dark.
+  modes:
+    light: {}
+    dark: {}

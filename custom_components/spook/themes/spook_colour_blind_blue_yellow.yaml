@@ -1,0 +1,68 @@
+# Spook Colour Blind Blue-Yellow: the Spook theme, for blue-yellow
+# colour blindness.
+#
+# For tritanopia, where blue and green look alike, and so do yellow and
+# light gray. Success turns blue, warnings turn amber, and danger stays
+# red, the way GitHub's tritanopia themes do it: red against blue is the
+# pair that stays clear.
+#
+# Each new colour has exactly the lightness of the one it replaces, so
+# every contrast stays what it was; only the hue moves.
+Spook Colour Blind Blue-Yellow:
+  extends: Spook
+
+  # Success: blue.
+  ha-color-green-05: "#04141e"
+  ha-color-green-10: "#072031"
+  ha-color-green-20: "#0e3450"
+  ha-color-green-30: "#0e4972"
+  ha-color-green-40: "#045c9a"
+  ha-color-green-50: "#0078ce"
+  ha-color-green-60: "#0998ff"
+  ha-color-green-70: "#7bb5de"
+  ha-color-green-80: "#a9cee9"
+  ha-color-green-90: "#d5e8f6"
+  ha-color-green-95: "#ecf5fb"
+
+  # Warning: amber.
+  ha-color-orange-05: "#191100"
+  ha-color-orange-10: "#271c00"
+  ha-color-orange-20: "#432f00"
+  ha-color-orange-30: "#5c4000"
+  ha-color-orange-40: "#765200"
+  ha-color-orange-50: "#9b6c00"
+  ha-color-orange-60: "#c48a00"
+  ha-color-orange-70: "#e7a200"
+  ha-color-orange-80: "#ffbf28"
+  ha-color-orange-90: "#ffe3a0"
+  ha-color-orange-95: "#fff2d2"
+
+  # States that were green, like a lock that is locked.
+  green-color: "#59a2d5"
+  light-green-color: "#83b9e0"
+
+  modes:
+    light:
+      ha-color-fill-warning-loud-resting: "#916807"
+      ha-color-fill-warning-loud-hover: "#765200"
+      ha-color-fill-warning-loud-active: "#916807"
+      ha-color-on-warning-quiet: "#765200"
+      ha-color-on-warning-normal: "#5c4000"
+      ha-color-on-success-quiet: "#045c9a"
+      ha-color-on-success-normal: "#0e4972"
+      warning-color: "#916807"
+      success-color: "#066db6"
+
+    dark:
+      ha-color-fill-warning-loud-resting: "#e9a405"
+      ha-color-fill-warning-loud-hover: "#ffbf28"
+      ha-color-fill-warning-loud-active: "#c48a00"
+      ha-color-on-warning-normal: "#e9a405"
+      ha-color-border-warning-loud: "#e9a405"
+      ha-color-fill-success-loud-resting: "#8ec1e6"
+      ha-color-fill-success-loud-hover: "#b0d6f2"
+      ha-color-fill-success-loud-active: "#48aaef"
+      ha-color-on-success-normal: "#8ec1e6"
+      ha-color-border-success-loud: "#8ec1e6"
+      warning-color: "#e9a405"
+      success-color: "#8ec1e6"

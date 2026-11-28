@@ -1666,6 +1666,16 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Home Assistant Colour Blind Red-Green",
   },
+  {
+    name: "theme-spook-colour-blind-blue-yellow-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Colour Blind Blue-Yellow",
+  },
+  {
+    name: "theme-home-assistant-colour-blind-blue-yellow-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Colour Blind Blue-Yellow",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */
