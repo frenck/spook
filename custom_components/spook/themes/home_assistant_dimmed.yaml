@@ -46,3 +46,10 @@ Home Assistant Dimmed:
       # Comments in the code editor: Home Assistant's own gray is too dark
       # to read even on its own dark mode. The secondary text gray instead.
       codemirror-comment: "#ababab"
+
+      # Code colours a hair lighter, so they read on the highlighted line
+      # of the editor too, not only on the card.
+      codemirror-variable: "#f1787f"
+      codemirror-string-2: "#f1787f"
+      codemirror-number: "#ff6d85"
+      codemirror-tag: "#ff6d85"

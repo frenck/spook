@@ -203,5 +203,8 @@ Spook:
       codemirror-atom: "#a78bfa"
       codemirror-keyword: "#60a5fa"
       codemirror-def: "#60a5fa"
-      codemirror-operator: "#8a929d"
-      codemirror-comment: "#8a929d"
+      codemirror-operator: "#8e96a0"
+      codemirror-comment: "#8e96a0"
+      # Home Assistant's own tag colour, a hair lighter: code stays at
+      # 4.5:1 on the highlighted line too.
+      codemirror-tag: "#ff5b76"

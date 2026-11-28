@@ -618,6 +618,45 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
     assert not too_low
 
 
+def _blend(colour: str, under: str, alpha: float) -> str:
+    """Return a colour laid over another at a given opacity."""
+    channels = (
+        round(
+            int(colour[index : index + 2], 16) * alpha
+            + int(under[index : index + 2], 16) * (1 - alpha)
+        )
+        for index in (1, 3, 5)
+    )
+    return "#" + "".join(f"{channel:02x}" for channel in channels)
+
+
+@pytest.mark.parametrize(
+    "theme",
+    [
+        *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
+        "Home Assistant Dimmed",
+    ],
+)
+def test_code_reads_on_the_active_line(theme: str) -> None:
+    """In dark mode, code reads at level AA on the line the cursor is on.
+
+    The editor marks that line with the secondary text colour at a tenth of
+    its strength, over the card: a shade lighter than the card itself, and
+    enough to tip a code colour that only just made it on the card. The
+    theme's own code colours, or Home Assistant's where it leaves them.
+    """
+    colours = _theme_colours(theme, "dark")
+    active_line = _blend(
+        colours["secondary-text-color"], colours["card-background-color"], 0.1
+    )
+    too_low = [
+        f"{name}: {ratio:.2f}"
+        for name, default in _FRONTEND_DARK_CODE.items()
+        if (ratio := _contrast(colours.get(name, default), active_line)) < _AA_TEXT
+    ]
+    assert not too_low
+
+
 async def test_themes_reach_browsers(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
 ) -> None:
