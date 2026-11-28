@@ -22,8 +22,14 @@ name="spook-home-assistant"
 # The manifest in the repository says 0.0.0 until a release stamps it, and
 # Home Assistant blocks Spook below 4.0.0. The mounted copy gets the version
 # of the latest release laid over it.
+if ! tag=$(git -C "$here" describe --tags --abbrev=0 2> /dev/null); then
+  echo "No release tag in this checkout to take a version from." >&2
+  echo "Fetch them first: git fetch --tags" >&2
+  exit 1
+fi
+version="${tag#v}"
+
 mkdir -p "$state"
-version=$(git -C "$here" describe --tags --abbrev=0 | sed 's/^v//')
 sed "s/\"version\": \"0.0.0\"/\"version\": \"$version\"/" \
   "$spook/manifest.json" > "$state/manifest.json"
 
