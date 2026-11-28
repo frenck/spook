@@ -60,10 +60,23 @@ Spook:
       # Dark enough to stand out from white (3:1), light enough for ink
       # text (4.5:1). Lighter on hover, not darker: ink stays readable on it.
       ha-color-fill-primary-loud-resting: "#0a99aa"
-      ha-color-fill-primary-loud-hover: "#08a6b8"
+      ha-color-fill-primary-loud-hover: "#0a9cad"
       ha-color-fill-primary-loud-active: "#0b8fa0"
       # The brand cyan is too faint on white to find the focus by.
       ha-color-focus: "#0e8393"
+
+      # Quiet buttons and their text: one step darker than the frontend
+      # picks, to read on white and on their own tint.
+      ha-color-on-primary-quiet: "#156875"
+      ha-color-on-neutral-quiet: "#515862"
+
+      # Danger, one step darker. The brand red is a shade too light for
+      # white text on it, and for the label of a field with an error.
+      ha-color-fill-danger-loud-resting: "#c71219"
+      ha-color-fill-danger-loud-hover: "#a41318"
+      ha-color-fill-danger-loud-active: "#c71219"
+      ha-color-on-danger-quiet: "#c71219"
+      ha-color-on-danger-normal: "#87161a"
 
       primary-color: "#156875"
       accent-color: "#0a99aa"
@@ -108,6 +121,20 @@ Spook:
       ha-color-fill-primary-loud-hover: "#62f2f8"
       ha-color-fill-primary-loud-active: "#06d3e0"
       ha-color-focus: "#24fefd"
+
+      # Gray buttons take ink text, like the cyan ones: white does not
+      # read on a light gray.
+      ha-color-on-neutral-normal: "#979fa9"
+      ha-color-on-neutral-loud: "#17191b"
+
+      # Danger the same way: a light red with ink text, lighter on hover.
+      # Dark red does not stand out from ink, and the label of a field
+      # with an error is in this red too.
+      ha-color-fill-danger-loud-resting: "#f16e74"
+      ha-color-fill-danger-loud-hover: "#f7a4a7"
+      ha-color-fill-danger-loud-active: "#ef3f46"
+      ha-color-on-danger-loud: "#17191b"
+      ha-color-on-danger-normal: "#f7a4a7"
 
       primary-color: "#24fefd"
       accent-color: "#24fefd"
