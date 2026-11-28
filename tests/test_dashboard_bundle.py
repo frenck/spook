@@ -60,6 +60,9 @@ class _NoRepairs:
     async def async_on_unload(self) -> None:
         """Unload no repairs."""
 
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
+
 
 def _build(content: bytes = BUNDLE) -> None:
     """Put a dashboard bundle where a build puts it."""

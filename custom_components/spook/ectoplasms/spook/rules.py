@@ -1,0 +1,133 @@
+"""Spook - Your homie. How the websocket commands describe Spook's rules.
+
+A rule is one repair, by the name of that repair. Shared by the commands
+that list, switch and follow them, so they describe a rule the same way.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.core import callback
+from homeassistant.helpers import issue_registry as ir
+
+from ...const import DOMAIN
+from ...core_compat import async_is_issue_hidden
+from ...repair_documentation import repair_documentation_url
+from ...repairs import RepairSetupState, SpookRepairManager
+from ...settings import async_get_settings
+from ...websocket import ERR_NOT_LOADED
+from .repair_issues import is_ignored
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from homeassistant.components.websocket_api import ActiveConnection
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+# The error code of a command about the rules, called before they are there.
+# The repairs set up once Home Assistant has started, so until then Spook is
+# loaded and knows no rules. Its own code, so a frontend can wait for it.
+ERR_NOT_SET_UP: Final = "not_set_up"
+
+# The error code of a switch for a rule Spook does not have.
+ERR_UNKNOWN_RULE: Final = "unknown_rule"
+
+
+@callback
+def async_set_up_rules(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict[str, Any],
+) -> tuple[ConfigEntry, SpookRepairManager] | None:
+    """Return the loaded Spook and its repair manager, or answer why not.
+
+    Answers the message with an error when there is nothing to answer it
+    with, and returns `None` then.
+    """
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        # Called in the moment Spook sets up or goes, before it counts as
+        # loaded or after it stopped.
+        connection.send_error(
+            msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
+        )
+        return None
+
+    entry = entries[0]
+    manager = getattr(entry, "runtime_data", None)
+    if (
+        not isinstance(manager, SpookRepairManager)
+        or manager.setup_state is not RepairSetupState.SET_UP
+    ):
+        connection.send_error(
+            msg["id"],
+            ERR_NOT_SET_UP,
+            "Spook sets up its rules once Home Assistant has started.",
+        )
+        return None
+
+    return entry, manager
+
+
+@callback
+def async_describe_rules(
+    hass: HomeAssistant,
+    manager: SpookRepairManager,
+    rule_ids: Iterable[str],
+) -> list[dict[str, Any]]:
+    """Describe these rules, sorted by rule ID.
+
+    The issues are counted the way Home Assistant's Repairs dashboard shows
+    them: an issue that is not active, like one left from before a restart
+    to hold an ignore, is not up, and the issues of a disabled config entry
+    are hidden.
+
+    No names and no descriptions: the backend has no language. A frontend
+    reads those from its strings, by the rule ID.
+    """
+    rules = manager.rules
+    wanted = sorted(set(rule_ids))
+    open_issues = dict.fromkeys(wanted, 0)
+    ignored_issues = dict.fromkeys(wanted, 0)
+
+    issue_registry = ir.async_get(hass)
+    for issue in issue_registry.issues.values():
+        if (
+            issue.domain != DOMAIN
+            or not issue.active
+            or async_is_issue_hidden(issue_registry, issue)
+            or (rule_id := rule_of_issue(wanted, issue.issue_id)) is None
+        ):
+            continue
+
+        if is_ignored(issue):
+            ignored_issues[rule_id] += 1
+        else:
+            open_issues[rule_id] += 1
+
+    settings = async_get_settings(hass)
+    return [
+        {
+            "rule_id": rule_id,
+            "domain": rules[rule_id].domain,
+            "enabled": settings.is_enabled(rule_id),
+            "open_issues": open_issues[rule_id],
+            "ignored_issues": ignored_issues[rule_id],
+            "documentation_url": repair_documentation_url(rule_id),
+        }
+        for rule_id in wanted
+    ]
+
+
+def rule_of_issue(rule_ids: Iterable[str], issue_id: str) -> str | None:
+    """Return the rule a Spook issue belongs to, if it is one of these.
+
+    A repair files every issue under its own name and an underscore, and no
+    rule ID is the start of another followed by one.
+    """
+    return next(
+        (rule_id for rule_id in rule_ids if issue_id.startswith(f"{rule_id}_")),
+        None,
+    )

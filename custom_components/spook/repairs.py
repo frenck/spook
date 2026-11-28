@@ -15,6 +15,7 @@ import importlib
 import json
 from pathlib import Path
 import time
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, final
 
 from homeassistant.components import blueprint, lovelace as lovelace_const
@@ -103,6 +104,7 @@ from .reference_extraction import (
 from .registry_usage import async_area_in_use, async_floor_in_use, async_label_in_use
 from .removal_evidence import async_removed_on_purpose
 from .repair_documentation import repair_documentation_url
+from .settings import SIGNAL_RULES_CHANGED, async_get_settings
 from .state_checking import async_listen_for_awaited_states, async_unknown_states
 from .statistics_sources import async_settled_orphaned_statistic_ids
 from .template_extraction import ComparedState
@@ -1780,6 +1782,7 @@ class RepairModuleState(StrEnum):
     SET_UP = "set_up"
     FAILED_TO_LOAD = "failed_to_load"
     FAILED_TO_SET_UP = "failed_to_set_up"
+    SWITCHED_OFF = "switched_off"
 
 
 class RepairSetupState(StrEnum):
@@ -1791,7 +1794,7 @@ class RepairSetupState(StrEnum):
 
 
 @dataclass
-class SpookRepairManager:
+class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
     """Class to manage Spook repairs."""
 
     hass: HomeAssistant
@@ -1812,6 +1815,25 @@ class SpookRepairManager:
     #: thing anybody tries, changed nothing until Home Assistant restarted.
     inspection_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
 
+    #: Every repair module that loaded, by the rule it is: the name of its
+    #: repair. A rule switched on later is set up from here.
+    _modules: dict[str, ModuleType] = field(default_factory=dict)
+
+    #: The rules that are switched off, and so not set up. Kept apart from
+    #: which repairs run: a repair that failed to set up does not run either,
+    #: and is not tried again for the settings being read once more.
+    _switched_off: set[str] = field(default_factory=set)
+
+    #: Rules are switched one at a time. Switching on waits for the repair to
+    #: set up, and a rule switched off while it does would otherwise find
+    #: nothing to take down yet, and be left running.
+    _switching: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    #: Whether Spook went. A rule switched after that changes nothing.
+    _unloaded: bool = False
+
+    _stop_following_settings: Callable[[], None] | None = None
+
     def __post_init__(self) -> None:
         """Post initialization."""
         self.issue_registry = ir.async_get(self.hass)
@@ -1822,6 +1844,17 @@ class SpookRepairManager:
         """Return the repairs that are set up."""
         return frozenset(self._repairs)
 
+    @property
+    def rules(self) -> Mapping[str, type[AbstractSpookRepair]]:
+        """Return the repair of every rule there is, by rule ID, on or off.
+
+        A rule is there once its module loaded, which is once the repairs
+        are set up. Read only: a rule comes and goes with its module.
+        """
+        return MappingProxyType(
+            {rule_id: module.SpookRepair for rule_id, module in self._modules.items()}
+        )
+
     async def async_setup(self, *, spread_first_inspections: bool = False) -> None:
         """Set up the Spook repairs.
 
@@ -1830,10 +1863,58 @@ class SpookRepairManager:
         is not looked at separately, as that first look sees how things ended
         up anyway. On a reload or a first setup on a running instance, the
         house is quiet and everything looks straight away, like it always did.
+
+        A rule that is switched off is not set up at all: no repair, nothing
+        it listens to, nothing it looks at.
         """
         LOGGER.debug("Setting up Spook repairs")
         self.setup_state = RepairSetupState.SETTING_UP
 
+        # Following before anything is set up, and switching only once all of
+        # it is. A rule switched in between waits for the lock this holds, and
+        # then finds it set up the way the settings were when it was read. So
+        # the change is neither lost nor made halfway through its own setup.
+        self._stop_following_settings = async_dispatcher_connect(
+            self.hass, SIGNAL_RULES_CHANGED, self._async_rules_changed
+        )
+
+        async with self._switching:
+            settings = async_get_settings(self.hass)
+            switched_on: list[ModuleType] = []
+            for module in await self._async_load_repair_modules():
+                # A module without a repair to name is set up as always, and
+                # fails doing so like it always did.
+                if (rule_id := _rule_of(module)) is None:
+                    switched_on.append(module)
+                    continue
+
+                self._modules[rule_id] = module
+                if settings.is_enabled(rule_id):
+                    switched_on.append(module)
+                else:
+                    self._async_switched_off(rule_id)
+
+            first_inspection_delays = (
+                _first_inspection_delays(switched_on)
+                if spread_first_inspections
+                else {}
+            )
+
+            await asyncio.gather(
+                *(
+                    create_eager_task(
+                        self._async_setup_repair_module(
+                            module, first_inspection_delays.get(module.__name__)
+                        )
+                    )
+                    for module in switched_on
+                )
+            )
+
+        self.setup_state = RepairSetupState.SET_UP
+
+    async def _async_load_repair_modules(self) -> list[ModuleType]:
+        """Return every repair module that loads, and note the ones that do not."""
         modules: list[ModuleType] = []
         failed_to_load: list[str] = []
 
@@ -1872,22 +1953,7 @@ class SpookRepairManager:
         for module_name in failed_to_load:
             self.module_states[module_name] = RepairModuleState.FAILED_TO_LOAD
 
-        first_inspection_delays = (
-            _first_inspection_delays(modules) if spread_first_inspections else {}
-        )
-
-        await asyncio.gather(
-            *(
-                create_eager_task(
-                    self._async_setup_repair_module(
-                        module, first_inspection_delays.get(module.__name__)
-                    )
-                )
-                for module in modules
-            )
-        )
-
-        self.setup_state = RepairSetupState.SET_UP
+        return modules
 
     async def _async_setup_repair_module(
         self, module: ModuleType, first_inspection_delay: timedelta | None = None
@@ -1944,6 +2010,94 @@ class SpookRepairManager:
                 module.__name__,
             )
 
+    @callback
+    def _async_rules_changed(self, rule_ids: frozenset[str]) -> None:
+        """Switch the rules somebody switched, one change after the other."""
+        if self._unloaded:
+            return
+
+        self.hass.async_create_task(self._async_switch(rule_ids))
+
+    async def _async_switch(self, rule_ids: Iterable[str]) -> None:
+        """Make what runs of these rules match the settings."""
+        async with self._switching:
+            for rule_id in sorted(rule_ids):
+                await self._async_match_the_settings(rule_id)
+
+    async def _async_match_the_settings(self, rule_id: str) -> None:
+        """Set a rule up, or take it down, to be what the settings say it is.
+
+        Read from the settings once it is this rule's turn, and not taken from
+        the signal that asked for it. Switched off and on again quickly, the
+        change that waited ends up where the settings are now, not where they
+        were in between, and the rule runs once.
+        """
+        if self._unloaded or (module := self._modules.get(rule_id)) is None:
+            return
+
+        enabled = async_get_settings(self.hass).is_enabled(rule_id)
+        if enabled == (rule_id not in self._switched_off):
+            return
+
+        if not enabled:
+            await self._async_take_down(rule_id)
+            self._async_switched_off(rule_id)
+            return
+
+        # A fresh repair: one that was deactivated stays that way for good.
+        # No delay, it looks straight away, which is what anybody switching
+        # it on expects.
+        LOGGER.debug("Switching on Spook repair %s", rule_id)
+        self._switched_off.discard(rule_id)
+        await self._async_setup_repair_module(module)
+
+        # Spook went while it was setting up.
+        if self._unloaded:
+            await self._async_take_down(rule_id)
+
+    async def _async_take_down(self, rule_id: str) -> None:
+        """Deactivate the repair of a rule, if it runs.
+
+        Out of the running ones first, so nothing else hands it a look or
+        takes it down a second time while it goes.
+        """
+        for repair in [repair for repair in self._repairs if repair.repair == rule_id]:
+            self._repairs.discard(repair)
+            await repair.async_deactivate()
+
+    @callback
+    def _async_switched_off(self, rule_id: str) -> None:
+        """Note a rule is off, and take down what it reported.
+
+        Nothing of it looks again until it is switched on, so what it reported
+        would stay up for good otherwise.
+
+        Except an issue that is ignored, and that no repair said this run what
+        it is about. That is the case for a rule that was off since before the
+        start: the ignore is then on the issue and nowhere else, and its ID
+        cannot be turned back into what was found. It is hidden anyway, and
+        the first look of the rule once it is back on tidies it. What a repair
+        did say this run, Spook wrote down when it was ignored, and puts the
+        ignore back on once the rule comes back with the same finding.
+        """
+        LOGGER.debug("Spook repair %s is switched off", rule_id)
+        self._switched_off.add(rule_id)
+        if (module := self._modules.get(rule_id)) is not None:
+            self.module_states[module.__name__] = RepairModuleState.SWITCHED_OFF
+
+        dismissals = async_get_dismissals(self.hass)
+        prefix = f"{rule_id}_"
+        for (domain, issue_id), issue in list(self.issue_registry.issues.items()):
+            if domain != DOMAIN or not issue_id.startswith(prefix):
+                continue
+
+            if issue.dismissed_version is not None and not (
+                dismissals.async_was_offered(issue_id)
+            ):
+                continue
+
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
     async def async_activate(self, repair: AbstractSpookRepair) -> None:
         """Register a Spook repair."""
         LOGGER.debug(
@@ -1954,6 +2108,19 @@ class SpookRepairManager:
         repair.inspection_turn = self.inspection_turn
         await repair.async_activate()
         self._repairs.add(repair)
+
+    @callback
+    def async_note_the_unload(self) -> None:
+        """Stop switching rules, for Spook going.
+
+        Also before the repairs are set up: Spook can go while they are on
+        their way, and switching rules for a Spook that is gone would set up
+        repairs nobody takes down.
+        """
+        self._unloaded = True
+        if self._stop_following_settings is not None:
+            self._stop_following_settings()
+            self._stop_following_settings = None
 
     async def async_on_unload(self) -> None:
         """Tear down the Spook repairs.
@@ -1979,13 +2146,24 @@ class SpookRepairManager:
         running.
         """
         LOGGER.debug("Tearing down Spook repairs")
-        for repair in self._repairs:
+        self.async_note_the_unload()
+
+        # A copy: a rule switched on just before can still be setting up, and
+        # joins the running ones while these go. It is taken down once it is
+        # done, see `_async_match_the_settings`.
+        for repair in list(self._repairs):
             LOGGER.debug(
                 "Unregistering Spook repair: %s.%s",
                 repair.domain,
                 repair.repair,
             )
             await repair.async_deactivate()
+
+
+def _rule_of(module: ModuleType) -> str | None:
+    """Return the rule a repair module is, which is the name of its repair."""
+    rule_id = getattr(getattr(module, "SpookRepair", None), "repair", None)
+    return rule_id if isinstance(rule_id, str) else None
 
 
 def _takes_a_turn(repair_class: type | None) -> bool:

@@ -145,6 +145,11 @@ class Dismissals:
             self.async_undismiss_offered(issue_id)
 
     @callback
+    def async_was_offered(self, issue_id: str) -> bool:
+        """Return whether Spook said what this issue is about, this run."""
+        return issue_id in self._offered
+
+    @callback
     def async_dismiss_offered(self, issue_id: str) -> None:
         """Write down that the findings of this issue are to be left alone."""
         if (offered := self._offered.get(issue_id)) is None:

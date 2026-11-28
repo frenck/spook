@@ -3520,6 +3520,272 @@
           "description": "Run the actions, even when the conditions say no."
         }
       }
+    },
+    "rules": {
+      "alert_unknown_entity_references": {
+        "name": "Unknown watched entity in alerts",
+        "description": "Finds alerts that watch an entity that no longer exists."
+      },
+      "alert_unknown_notifiers": {
+        "name": "Unknown notifiers in alerts",
+        "description": "Finds alerts that send their notifications through an action Home Assistant does not have."
+      },
+      "automation_never_true_templates": {
+        "name": "Templates that can never pass in automations",
+        "description": "Finds templates in automations that, the way they are written, can never be true."
+      },
+      "automation_unknown_area_references": {
+        "name": "Unknown referenced areas in automations",
+        "description": "Finds automations that target an area that no longer exists."
+      },
+      "automation_unknown_attribute_references": {
+        "name": "Unknown referenced attributes in automations",
+        "description": "Finds automations that wait for or check an attribute their entity does not have."
+      },
+      "automation_unknown_condition_references": {
+        "name": "Unknown referenced conditions in automations",
+        "description": "Finds automations that use a condition no integration provides anymore."
+      },
+      "automation_unknown_config_entry_references": {
+        "name": "Unknown referenced integration entries in automations",
+        "description": "Finds actions in automations that point at an integration entry that no longer exists."
+      },
+      "automation_unknown_device_references": {
+        "name": "Unknown referenced devices in automations",
+        "description": "Finds automations that use a device that no longer exists."
+      },
+      "automation_unknown_entity_references": {
+        "name": "Unknown referenced entities in automations",
+        "description": "Finds automations that use an entity that no longer exists."
+      },
+      "automation_unknown_floor_references": {
+        "name": "Unknown referenced floors in automations",
+        "description": "Finds automations that target a floor that no longer exists."
+      },
+      "automation_unknown_icons": {
+        "name": "Unknown icons in automations",
+        "description": "Finds automations that hand out an icon Home Assistant does not have."
+      },
+      "automation_unknown_label_references": {
+        "name": "Unknown referenced labels in automations",
+        "description": "Finds automations that target a label that no longer exists."
+      },
+      "automation_unknown_service_references": {
+        "name": "Unknown referenced actions in automations",
+        "description": "Finds automations that use an action that does not exist."
+      },
+      "automation_unknown_state_references": {
+        "name": "Unknown referenced states in automations",
+        "description": "Finds automations that wait for a state their entity is never in."
+      },
+      "automation_unknown_trigger_id_references": {
+        "name": "Unknown referenced trigger IDs in automations",
+        "description": "Finds automations that check for a trigger ID none of their triggers has."
+      },
+      "automation_unknown_trigger_references": {
+        "name": "Unknown referenced triggers in automations",
+        "description": "Finds automations that use a trigger no integration provides anymore."
+      },
+      "automation_unknown_user_references": {
+        "name": "Removed users in automations",
+        "description": "Finds automations that only react to a user who was removed."
+      },
+      "empty_areas": {
+        "name": "Empty areas",
+        "description": "Finds areas without devices or entities that nothing uses."
+      },
+      "empty_floors": {
+        "name": "Empty floors",
+        "description": "Finds floors without areas that nothing uses."
+      },
+      "energy_unknown_references": {
+        "name": "Unknown referenced entities in the energy dashboard",
+        "description": "Finds entities the energy dashboard uses that no longer exist."
+      },
+      "group_unknown_members": {
+        "name": "Unknown source entity in groups",
+        "description": "Finds groups with a member that no longer exists."
+      },
+      "homekit_unknown_entity_references": {
+        "name": "Unknown entities in HomeKit bridges",
+        "description": "Finds HomeKit bridges that include or exclude an entity that no longer exists."
+      },
+      "lovelace_duplicate_resources": {
+        "name": "Duplicate dashboard resources",
+        "description": "Finds dashboard resources that are listed more than once."
+      },
+      "lovelace_missing_resources": {
+        "name": "Missing dashboard resources",
+        "description": "Finds dashboard resources that point at a file that is not there."
+      },
+      "lovelace_public_www_files": {
+        "name": "Public files in the www folder",
+        "description": "Finds files in the www folder, which Home Assistant serves to anybody without a login."
+      },
+      "lovelace_unknown_area_references": {
+        "name": "Unknown referenced areas in dashboards",
+        "description": "Finds dashboards that use an area that no longer exists."
+      },
+      "lovelace_unknown_attribute_references": {
+        "name": "Unknown referenced attributes in dashboards",
+        "description": "Finds cards that show or check an attribute their entity does not have."
+      },
+      "lovelace_unknown_entity_references": {
+        "name": "Unknown referenced entities in dashboards",
+        "description": "Finds cards that use an entity that no longer exists."
+      },
+      "lovelace_unknown_icons": {
+        "name": "Unknown icons in dashboards",
+        "description": "Finds dashboards that use an icon Home Assistant does not have."
+      },
+      "lovelace_unknown_service_references": {
+        "name": "Unknown actions in dashboards",
+        "description": "Finds buttons and cards that perform an action that does not exist."
+      },
+      "lovelace_unknown_state_references": {
+        "name": "Unknown referenced states in dashboards",
+        "description": "Finds cards that show or hide on a state their entity is never in."
+      },
+      "lovelace_unknown_theme_references": {
+        "name": "Unknown themes in dashboards",
+        "description": "Finds cards, sections and views that ask for a theme that does not exist."
+      },
+      "lovelace_unknown_user_references": {
+        "name": "Removed users in dashboards",
+        "description": "Finds cards, badges, sections and views that are only shown to a user who was removed."
+      },
+      "lovelace_unknown_view_references": {
+        "name": "Unknown views in dashboards",
+        "description": "Finds buttons and cards that go to a view that does not exist."
+      },
+      "min_max_unknown_sources": {
+        "name": "Unknown min/max helper members",
+        "description": "Finds min/max helpers that combine an entity that no longer exists."
+      },
+      "notify_unknown_group_members": {
+        "name": "Unknown group members in notify groups",
+        "description": "Finds notify groups that forward to a notify action that does not exist anymore."
+      },
+      "orphaned_statistics": {
+        "name": "Orphaned long-term statistics",
+        "description": "Finds long-term statistics the recorder keeps for sensors that no longer exist."
+      },
+      "person_unknown_device_trackers": {
+        "name": "Unknown device trackers of persons",
+        "description": "Finds persons that track a device tracker that no longer exists."
+      },
+      "proximity_unknown_ignored_zones": {
+        "name": "Unknown ignored zones in proximity",
+        "description": "Finds proximity configurations that ignore a zone that no longer exists."
+      },
+      "proximity_unknown_tracked_entities": {
+        "name": "Unknown tracked devices or persons in proximity",
+        "description": "Finds proximity configurations that track a person or device tracker that no longer exists."
+      },
+      "proximity_unknown_zone": {
+        "name": "Unknown zone in proximity",
+        "description": "Finds proximity configurations that measure the distance to a zone that no longer exists."
+      },
+      "scene_unknown_entity_references": {
+        "name": "Unknown referenced entities in scenes",
+        "description": "Finds scenes that use an entity that no longer exists."
+      },
+      "script_never_true_templates": {
+        "name": "Templates that can never pass in scripts",
+        "description": "Finds templates in scripts that, the way they are written, can never be true."
+      },
+      "script_unknown_area_references": {
+        "name": "Unknown referenced areas in scripts",
+        "description": "Finds scripts that target an area that no longer exists."
+      },
+      "script_unknown_attribute_references": {
+        "name": "Unknown referenced attributes in scripts",
+        "description": "Finds scripts that wait for or check an attribute their entity does not have."
+      },
+      "script_unknown_condition_references": {
+        "name": "Unknown referenced conditions in scripts",
+        "description": "Finds scripts that use a condition no integration provides anymore."
+      },
+      "script_unknown_config_entry_references": {
+        "name": "Unknown referenced integration entries in scripts",
+        "description": "Finds actions in scripts that point at an integration entry that no longer exists."
+      },
+      "script_unknown_device_references": {
+        "name": "Unknown referenced devices in scripts",
+        "description": "Finds scripts that use a device that no longer exists."
+      },
+      "script_unknown_entity_references": {
+        "name": "Unknown referenced entities in scripts",
+        "description": "Finds scripts that use an entity that no longer exists."
+      },
+      "script_unknown_floor_references": {
+        "name": "Unknown referenced floors in scripts",
+        "description": "Finds scripts that target a floor that no longer exists."
+      },
+      "script_unknown_icons": {
+        "name": "Unknown icons in scripts",
+        "description": "Finds scripts that have or hand out an icon Home Assistant does not have."
+      },
+      "script_unknown_label_references": {
+        "name": "Unknown referenced labels in scripts",
+        "description": "Finds scripts that target a label that no longer exists."
+      },
+      "script_unknown_service_references": {
+        "name": "Unknown referenced actions in scripts",
+        "description": "Finds scripts that use an action that does not exist."
+      },
+      "script_unknown_state_references": {
+        "name": "Unknown referenced states in scripts",
+        "description": "Finds scripts that wait for or check a state their entity is never in."
+      },
+      "script_unknown_trigger_references": {
+        "name": "Unknown referenced triggers in scripts",
+        "description": "Finds scripts that wait for a trigger no integration provides anymore."
+      },
+      "script_unknown_user_references": {
+        "name": "Removed users in scripts",
+        "description": "Finds scripts that only do something for a user who was removed."
+      },
+      "template_unknown_attribute_references": {
+        "name": "Unknown referenced attributes in templates",
+        "description": "Finds templates that read an attribute their entity does not have."
+      },
+      "template_unknown_entity_references": {
+        "name": "Unknown referenced entities in templates",
+        "description": "Finds templates that use an entity that no longer exists."
+      },
+      "template_unknown_service_references": {
+        "name": "Unknown referenced actions in templates",
+        "description": "Finds template helpers and template entities that run an action that does not exist."
+      },
+      "unknown_area_sensors": {
+        "name": "Unknown area sensors",
+        "description": "Finds areas that use a temperature or humidity sensor that no longer exists."
+      },
+      "unknown_customized_entities": {
+        "name": "Unknown customized entities",
+        "description": "Finds entities in the customize section of your configuration that do not exist."
+      },
+      "unknown_engines": {
+        "name": "Unknown engines",
+        "description": "Finds voice assistants that use a conversation agent or speech engine that no longer exists."
+      },
+      "unknown_helper_source_references": {
+        "name": "Unknown helper sources",
+        "description": "Finds helpers that are built on an entity that no longer exists."
+      },
+      "unknown_icons": {
+        "name": "Unknown icons",
+        "description": "Finds entities, helpers, zones, areas, floors, labels and categories with an icon that does not exist."
+      },
+      "unused_blueprints": {
+        "name": "Unused blueprints",
+        "description": "Finds blueprints that no automation or script uses."
+      },
+      "unused_labels": {
+        "name": "Unused labels",
+        "description": "Finds labels that are on nothing and that nothing uses."
+      }
     }
   },
   "preview_features": {

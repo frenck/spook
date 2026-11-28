@@ -31,6 +31,7 @@ from .panel import async_setup_panel
 from .repairs import SpookRepairManager
 from .run_history import async_setup_run_history
 from .services import SpookServiceManager
+from .settings import async_remove_settings, async_setup_settings
 from .setup_helpers import async_forward_setup_entry
 from .static_files import async_setup_static_files
 from .statistics_sources import async_setup_abandoned_statistics_watching
@@ -149,6 +150,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # with what it finds is check whether somebody already said to leave it.
     entry.async_on_unload(await async_setup_dismissals(hass))
 
+    # Before the repairs as well: a rule that is switched off is never set up.
+    await async_setup_settings(hass)
+
     # Following renames from the start. Home Assistant tells about one only in
     # the moment it happens, so one missed here is not coming back.
     entry.async_on_unload(await async_setup_entity_renames(hass))
@@ -176,6 +180,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Remember Spook went, for repairs that were still on their way."""
         nonlocal unloaded
         unloaded = True
+        repairs.async_note_the_unload()
 
     entry.async_on_unload(_note_the_unload)
 
@@ -257,6 +262,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     """
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)
+    await async_remove_settings(hass)
     await async_remove_entity_renames(hass)
 
     # Its issues go too, here and not when Spook unloads: a reload keeps

@@ -1,0 +1,342 @@
+"""Tests for remembering which rules somebody switched off."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from pytest_homeassistant.common import async_fire_time_changed
+
+from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+from custom_components.spook.settings import (
+    DATA_SETTINGS,
+    SIGNAL_RULES_CHANGED,
+    STORAGE_KEY,
+    async_get_settings,
+    async_remove_settings,
+    async_setup_settings,
+)
+
+if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
+
+    from homeassistant.core import HomeAssistant
+
+
+async def _write_it_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Let the save delay pass, and the save land."""
+    freezer.tick(timedelta(minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+def _follow(hass: HomeAssistant) -> list[frozenset[str]]:
+    """Return the list every change of rules is added to."""
+    heard: list[frozenset[str]] = []
+
+    @callback
+    def _hear(rule_ids: frozenset[str]) -> None:
+        heard.append(rule_ids)
+
+    async_dispatcher_connect(hass, SIGNAL_RULES_CHANGED, _hear)
+    return heard
+
+
+async def test_every_rule_is_on_by_default(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a Spook that was never told anything has every rule on."""
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).is_enabled("automation_unknown_entity_references")
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_switching_off_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test only the rules that are off go on disk, after the save delay."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    settings.async_set_rules_enabled({"empty_areas": False, "unused_labels": True})
+
+    assert not settings.is_enabled("empty_areas")
+    assert settings.is_enabled("unused_labels")
+    assert STORAGE_KEY not in hass_storage
+
+    await _write_it_down(hass, freezer)
+
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {"empty_areas": {"enabled": False}}
+    }
+
+
+async def test_switching_back_on_takes_it_off_disk(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a rule switched back on leaves nothing about it on disk."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    settings.async_set_rules_enabled({"empty_areas": False})
+    await _write_it_down(hass, freezer)
+
+    settings.async_set_rules_enabled({"empty_areas": True})
+    await _write_it_down(hass, freezer)
+
+    assert settings.is_enabled("empty_areas")
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_several_at_once_are_one_signal(hass: HomeAssistant) -> None:
+    """Test switching several rules at once tells about all of them, once."""
+    await async_setup_settings(hass)
+    heard = _follow(hass)
+
+    async_get_settings(hass).async_set_rules_enabled(
+        {"empty_areas": False, "unused_labels": False}
+    )
+
+    assert heard == [frozenset({"empty_areas", "unused_labels"})]
+
+
+async def test_only_what_changed_is_in_the_signal(hass: HomeAssistant) -> None:
+    """Test a rule that already was what it was asked to be is left out."""
+    await async_setup_settings(hass)
+    heard = _follow(hass)
+
+    async_get_settings(hass).async_set_rules_enabled(
+        {"empty_areas": False, "unused_labels": True}
+    )
+
+    assert heard == [frozenset({"empty_areas"})]
+
+
+async def test_no_change_is_no_save_and_no_signal(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test asking for what already is changes nothing, on disk or anywhere."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False}}},
+    }
+    await async_setup_settings(hass)
+    hass_storage.pop(STORAGE_KEY)
+    heard = _follow(hass)
+
+    async_get_settings(hass).async_set_rules_enabled(
+        {"empty_areas": False, "unused_labels": True}
+    )
+    await _write_it_down(hass, freezer)
+
+    assert not heard
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_rules_spook_does_not_know_are_kept(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a rule that is not there this run keeps being off on disk.
+
+    A repair that failed to load is not known for the run either, and
+    forgetting it was off would switch it on with the next Spook that loads.
+    """
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {
+                "a_rule_from_some_other_spook": {"enabled": False, "later": 3},
+            }
+        },
+    }
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    settings.async_set_rules_enabled({"empty_areas": False})
+    await _write_it_down(hass, freezer)
+
+    assert not settings.is_enabled("a_rule_from_some_other_spook")
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {
+            "a_rule_from_some_other_spook": {"enabled": False, "later": 3},
+            "empty_areas": {"enabled": False},
+        }
+    }
+
+
+async def test_switching_on_keeps_other_settings_of_the_rule(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a rule switched on keeps what else is set for it."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False, "later": 3}}},
+    }
+    await async_setup_settings(hass)
+
+    async_get_settings(hass).async_set_rules_enabled({"empty_areas": True})
+    await _write_it_down(hass, freezer)
+
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {"empty_areas": {"later": 3}}}
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        None,
+        "rules",
+        ["empty_areas"],
+        {},
+        {"rules": None},
+        {"rules": ["empty_areas"]},
+        {"rules": {"empty_areas": False}},
+        {"rules": {"empty_areas": None}},
+        {"rules": {"empty_areas": {"enabled": "no"}}},
+        {"rules": {"empty_areas": {"enabled": 0}}},
+    ],
+)
+async def test_a_damaged_store_does_not_stop_setting_up(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: Any,
+) -> None:
+    """Test settings set up from a damaged file, and a rule unreadable is on.
+
+    The file can be edited by hand or come back from an old backup. Whatever
+    is in it, Spook has to set up.
+    """
+    hass_storage[STORAGE_KEY] = {"version": 1, "key": STORAGE_KEY, "data": stored}
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).is_enabled("empty_areas")
+
+
+async def test_what_is_sound_in_a_damaged_store_is_kept(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test one unreadable rule does not cost the others."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {
+                "empty_areas": "off",
+                "unused_labels": {"enabled": "off"},
+                "empty_floors": {"enabled": False},
+            }
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.is_enabled("empty_areas")
+    assert settings.is_enabled("unused_labels")
+    assert not settings.is_enabled("empty_floors")
+
+
+async def test_a_reload_before_it_is_written_loses_nothing(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test setting up again inside the save delay keeps the latest change.
+
+    Reading the disk again on a reload would start from before the change,
+    and the old copy writing late would race the new one.
+    """
+    await async_setup_settings(hass)
+    async_get_settings(hass).async_set_rules_enabled({"empty_areas": False})
+
+    await async_setup_settings(hass)
+
+    assert not async_get_settings(hass).is_enabled("empty_areas")
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {"empty_areas": {"enabled": False}}
+    }
+
+
+async def test_without_spook_set_up_nothing_is_written(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the settings of a manager without Spook around it stay in memory."""
+    settings = async_get_settings(hass)
+
+    settings.async_set_rules_enabled({"empty_areas": False})
+    await _write_it_down(hass, freezer)
+
+    assert not settings.is_enabled("empty_areas")
+    assert not settings.is_written_down
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_setting_up_replaces_the_copy_kept_in_memory(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a copy that is never written down does not stand in for the file."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False}}},
+    }
+    async_get_settings(hass)
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).is_written_down
+    assert not async_get_settings(hass).is_enabled("empty_areas")
+
+
+async def test_removing_takes_the_file_and_a_save_waiting(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test removing Spook removes the file, and a save waiting does not return it."""
+    await async_setup_settings(hass)
+    async_get_settings(hass).async_set_rules_enabled({"empty_areas": False})
+
+    await async_remove_settings(hass)
+    await _write_it_down(hass, freezer)
+
+    assert STORAGE_KEY not in hass_storage
+    assert DATA_SETTINGS not in hass.data
+
+
+async def test_removing_without_being_loaded_takes_the_file(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test removing a Spook that did not load this run still takes the file."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False}}},
+    }
+
+    await async_remove_settings(hass)
+
+    assert STORAGE_KEY not in hass_storage
