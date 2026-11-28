@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { callSpookCommand, isNotLoaded } from "../src/websocket/command";
+import {
+  isHeldAutomationsNotLoaded,
+  subscribeHeldAutomations,
+} from "../src/websocket/held-automations-subscribe";
 import { fetchSpookInfo } from "../src/websocket/info";
 import { fakeHass } from "./fake-hass";
 
@@ -46,5 +50,25 @@ describe("fetchSpookInfo", () => {
 
     await expect(fetchSpookInfo(hass)).resolves.toEqual({ version: "4.2.0" });
     expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({ type: "spook/info" });
+  });
+});
+
+describe("subscribeHeldAutomations", () => {
+  it("subscribes, and leaves subscribing again after a reconnect to the caller", async () => {
+    const hass = fakeHass();
+    const callback = vi.fn();
+
+    await subscribeHeldAutomations(hass, callback);
+
+    expect(hass.connection.subscribeMessage).toHaveBeenCalledExactlyOnceWith(
+      callback,
+      { type: "spook/held_automations/subscribe" },
+      { resubscribe: false },
+    );
+  });
+
+  it("tells the last event of an unloaded Spook from a list", () => {
+    expect(isHeldAutomationsNotLoaded({ not_loaded: true })).toBe(true);
+    expect(isHeldAutomationsNotLoaded({ held: {} })).toBe(false);
   });
 });

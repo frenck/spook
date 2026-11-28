@@ -28,6 +28,24 @@ export interface HomeAssistant {
   /** Every entity, by its ID. */
   states: Record<string, HassEntity>;
 
+  /**
+   * How the person looking wants things shown, from their profile. Only the
+   * parts Spook reads.
+   */
+  locale: {
+    language: string;
+    /** `language` and `system` follow those; `12` and `24` are a choice. */
+    time_format: "language" | "system" | "12" | "24";
+    /** The browser's time zone, or the one of Home Assistant itself. */
+    time_zone: "local" | "server";
+  };
+
+  /** How Home Assistant itself is set up. */
+  config: {
+    /** The time zone of Home Assistant, like `Europe/Amsterdam`. */
+    time_zone: string;
+  };
+
   /** Who is looking. */
   user?: {
     id: string;
@@ -54,12 +72,25 @@ export interface HomeAssistant {
     /**
      * Sends a command that starts a subscription, and calls back on every
      * event it sends. Resolves with what stops it, once Home Assistant
-     * answered the command. Subscribes again by itself after a reconnect.
+     * answered the command. Subscribes again by itself after a reconnect,
+     * unless `resubscribe` is off.
      */
     subscribeMessage<Message>(
       callback: (message: Message) => void,
       subscribeMessage: { type: string; [key: string]: unknown },
+      options?: { resubscribe?: boolean },
     ): Promise<() => Promise<void>>;
+
+    /** Calls back when the connection is (back) up, or lost. */
+    addEventListener(
+      eventType: "ready" | "disconnected",
+      callback: () => void,
+    ): void;
+
+    removeEventListener(
+      eventType: "ready" | "disconnected",
+      callback: () => void,
+    ): void;
   };
 
   /** Sends a websocket command, and resolves with its result. */

@@ -257,6 +257,12 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         self._moving: dict[str, list[str]] = {}
         self._stopped = False
 
+        # Whoever follows what is held, like a dashboard showing when a
+        # snoozed automation comes back. Each with what to call when it
+        # changes, and what to call when the register stops.
+        self._listeners: dict[object, tuple[CALLBACK_TYPE, CALLBACK_TYPE]] = {}
+        self._last_told: dict[str, _Held] = {}
+
     async def async_start(self) -> CALLBACK_TYPE:
         """Read back what was being held, and take it from there."""
         stored = await self._async_load()
@@ -272,6 +278,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         # Whatever was let go here is written over by the save at the end of
         # catching up, so a damaged file is complained about once.
         self._held = _read_records(stored)
+        self._last_told = dict(self._held)
 
         # Records are filed under an entity ID, so the register has to hear
         # about the ones that change or go away.
@@ -352,6 +359,13 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         rather than left where it is for good.
         """
         self._stopped = True
+
+        # Told before anything else goes, and only once: a follower that
+        # stops following in the middle of this is simply not called again.
+        for key in list(self._listeners):
+            if (listener := self._listeners.pop(key, None)) is not None:
+                _changed, stopped = listener
+                stopped()
 
         for entity_id in list(self._timers):
             self._async_cancel_timer(entity_id)
@@ -571,6 +585,49 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         """Return when an automation comes back, if it is being held."""
         held = self._held.get(entity_id)
         return held.until if held is not None else None
+
+    @callback
+    def async_held(self) -> dict[str, _Held]:
+        """Return every automation being held, and how, by its entity ID.
+
+        What is written down, which is not always what the automation is in
+        right now. A fresh hold is written down before the automation is
+        moved, and one that was away when its time came stays written down
+        until it is back and put back.
+        """
+        return dict(self._held)
+
+    @callback
+    def async_listen(
+        self, changed: CALLBACK_TYPE, stopped: CALLBACK_TYPE
+    ) -> CALLBACK_TYPE:
+        """Call `changed` when what is held changes, `stopped` when this stops.
+
+        Returns what stops listening. A register that has already stopped
+        calls `stopped` right away: nothing it holds changes any more.
+        """
+        if self._stopped:
+            stopped()
+            return lambda: None
+
+        key = object()
+        self._listeners[key] = (changed, stopped)
+
+        @callback
+        def _async_stop_listening() -> None:
+            self._listeners.pop(key, None)
+
+        return _async_stop_listening
+
+    @callback
+    def _async_tell_listeners(self) -> None:
+        """Tell whoever follows, if what is held changed since they heard."""
+        if self._held == self._last_told:
+            return
+
+        self._last_told = dict(self._held)
+        for changed, _stopped in list(self._listeners.values()):
+            changed()
 
     async def _async_started(self, _event: Event) -> None:
         """Home Assistant has finished starting, so the automations are here."""
@@ -840,7 +897,14 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             timer()
 
     async def _async_save(self) -> None:
-        """Write down what is being held."""
+        """Write down what is being held, and tell whoever follows it.
+
+        Every change to what is held ends in a save, which makes this the one
+        place that sees them all. Told before the write rather than after:
+        what is held in memory is what counts, and a write can take a while.
+        """
+        self._async_tell_listeners()
+
         await self._store.async_save(
             {
                 entity_id: {"until": held.until.isoformat(), "state": held.state}

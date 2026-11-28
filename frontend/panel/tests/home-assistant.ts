@@ -59,6 +59,7 @@ export const homeAssistant = (issues: RepairsIssue[] = []) => {
   const hass = fakeHass({
     callWS: callWS as unknown as HomeAssistant["callWS"],
     connection: {
+      ...fakeHass().connection,
       subscribeEvents: vi.fn(async (callback: () => void) => {
         onIssueRegistryUpdated = callback;
         return async () => {
