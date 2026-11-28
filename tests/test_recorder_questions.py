@@ -13,6 +13,7 @@ and asks nothing new until what it gave up on is done.
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
 from datetime import timedelta
 import gc
 import logging
@@ -70,6 +71,7 @@ from tests.entity_objects import give_entity_objects
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from contextlib import AbstractContextManager
 
     from freezegun.api import FrozenDateTimeFactory
 
@@ -137,10 +139,24 @@ def fixture_held_back() -> Iterator[_HeldBack]:
     held_back.let_go.set()
 
 
-@pytest.fixture(name="answers_soon")
-def fixture_answers_soon(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give up on the recorder after a moment instead of a minute."""
-    monkeypatch.setattr(recorder_questions, "RECORDER_ANSWERS_WITHIN", _SOON)
+@pytest.fixture(name="giving_up_soon")
+def fixture_giving_up_soon(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Callable[..., AbstractContextManager[None]]:
+    """Return a way to give up on the recorder after a moment, for a while.
+
+    Only around the question that is meant to be given up on. A question
+    that is meant to be answered keeps the real limit: on a busy machine a
+    read of the database takes longer than a moment.
+    """
+
+    @contextmanager
+    def _giving_up_soon(within: float = _SOON) -> Iterator[None]:
+        with monkeypatch.context() as patch:
+            patch.setattr(recorder_questions, "RECORDER_ANSWERS_WITHIN", within)
+            yield
+
+    return _giving_up_soon
 
 
 def _unanswered(hass: HomeAssistant) -> set[asyncio.Future[Any]]:
@@ -227,25 +243,34 @@ async def test_a_job_timing_out_by_itself_is_not_the_recorder_being_slow(
     assert not _unanswered(hass)
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_too_slow_is_given_up_on_while_it_keeps_running(
-    hass: HomeAssistant, held_back: _HeldBack
+    hass: HomeAssistant,
+    held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
 ) -> None:
     """Test the wait ends after the limit, and the question is still running."""
-    with pytest.raises(RecorderDidNotAnswer, match="did not answer within"):
+    with (
+        giving_up_soon(),
+        pytest.raises(RecorderDidNotAnswer, match="did not answer within"),
+    ):
         await async_ask_in_time(hass, held_back.wrap(_answer))
 
-    assert held_back.started.is_set()
+    # Waited for: on a busy machine the recorder may not have got to it by
+    # the time Spook gave up.
+    await held_back.async_started(hass)
     assert not held_back.finished.is_set()
     assert len(_unanswered(hass)) == 1
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_given_up_and_finished_since_is_told_from_still_running(
-    hass: HomeAssistant, held_back: _HeldBack
+    hass: HomeAssistant,
+    held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
 ) -> None:
     """Test once the question Spook gave up on is done, asking works again."""
-    with pytest.raises(RecorderDidNotAnswer):
+    with giving_up_soon(), pytest.raises(RecorderDidNotAnswer):
         await async_ask_in_time(hass, held_back.wrap(_answer))
 
     # Given up, still running: not asked.
@@ -264,7 +289,7 @@ async def test_given_up_and_finished_since_is_told_from_still_running(
 async def test_never_more_than_one_lost_question_in_the_recorder(
     hass: HomeAssistant,
     held_back: _HeldBack,
-    monkeypatch: pytest.MonkeyPatch,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test a database that never answers gets one of Spook's questions, not five.
@@ -274,40 +299,49 @@ async def test_never_more_than_one_lost_question_in_the_recorder(
     ones turned away do not wait either: they hold up the other repairs just
     as much.
     """
-    limit = 0.5
-    monkeypatch.setattr(recorder_questions, "RECORDER_ANSWERS_WITHIN", limit)
     caplog.set_level(logging.DEBUG, logger="custom_components.spook")
     never_answers = held_back.wrap(_answer)
 
-    with pytest.raises(RecorderDidNotAnswer):
+    with giving_up_soon(0.5), pytest.raises(RecorderDidNotAnswer):
         await async_ask_in_time(hass, never_answers, _NAMED_BY_SOMEBODY)
 
+    # The ones turned away have the real limit of a minute, and are done in
+    # far less: turned away at once, not after waiting it out. Room for a
+    # busy machine, still nowhere near the limit.
     for _ in range(4):
-        async with asyncio.timeout(limit / 2):
+        async with asyncio.timeout(5):
             with pytest.raises(RecorderDidNotAnswer):
                 await async_ask_in_time(hass, never_answers, _NAMED_BY_SOMEBODY)
 
+    # Waited for: on a busy machine the recorder may not have got to the
+    # first one yet.
+    await held_back.async_started(hass)
     assert held_back.calls == 1
 
-    # Said once, and in words that name nothing of the house.
+    # Said once, and in words that name nothing of the house. Only what Spook
+    # says: on a busy machine asyncio warns about a slow loop as well.
     warnings = [
-        record for record in caplog.records if record.levelno == logging.WARNING
+        record
+        for record in caplog.records
+        if record.name.startswith("custom_components.spook")
+        and record.levelno == logging.WARNING
     ]
     assert len(warnings) == 1
     assert "did not answer Spook within 0.5 seconds" in warnings[0].getMessage()
     assert _NAMED_BY_SOMEBODY not in caplog.text
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_a_lost_question_failing_later_leaves_nothing_behind(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test a failure nobody waits for any more is not logged as never retrieved."""
     caplog.set_level(logging.DEBUG, logger="custom_components.spook")
     failure = OperationalError("SELECT", {}, Exception("database is locked"))
-    with pytest.raises(RecorderDidNotAnswer):
+    with giving_up_soon(), pytest.raises(RecorderDidNotAnswer):
         await async_ask_in_time(hass, held_back.wrap(_answer, fail=failure))
 
     held_back.let_go.set()
@@ -412,10 +446,11 @@ async def test_questions_asked_at_the_same_time_take_turns(
     assert not _unanswered(hass)
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_a_question_waiting_behind_one_given_up_on_is_not_asked(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test a caller waiting its turn does not ask once the one ahead is lost.
@@ -425,14 +460,16 @@ async def test_a_question_waiting_behind_one_given_up_on_is_not_asked(
     """
     handed_over = _count_what_the_recorder_is_handed(hass, monkeypatch)
 
-    first = hass.async_create_task(
-        async_ask_in_time(hass, held_back.wrap(_answer)), eager_start=False
-    )
-    await held_back.async_started(hass)
+    # The limit is read when the task first runs, which it has once the
+    # recorder started on its question.
+    with giving_up_soon():
+        first = hass.async_create_task(
+            async_ask_in_time(hass, held_back.wrap(_answer)), eager_start=False
+        )
+        await held_back.async_started(hass)
 
-    # The second has all the time it needs, so running out of it while
-    # waiting its turn is not what stops it.
-    monkeypatch.setattr(recorder_questions, "RECORDER_ANSWERS_WITHIN", 30)
+    # The second has the real limit, all the time it needs, so running out
+    # of it while waiting its turn is not what stops it.
     second = hass.async_create_task(async_ask_in_time(hass, _answer), eager_start=False)
 
     with pytest.raises(RecorderDidNotAnswer, match="did not answer within"):
@@ -520,10 +557,11 @@ async def _record(hass: HomeAssistant, entity_id: str, *states: tuple) -> None:
     await async_wait_recording_done(hass)
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_attributes_without_an_answer_in_time(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test a slow recorder leaves the attribute check with what is certain."""
@@ -538,9 +576,11 @@ async def test_attributes_without_an_answer_in_time(
         ("sensor.weather_alert", "nothing"),
     }
 
-    assert await async_unknown_attributes(hass, asked) == {
-        UnknownAttribute("sensor.weather_alert", "Alert", "alert"),
-    }
+    with giving_up_soon():
+        assert await async_unknown_attributes(hass, asked) == {
+            UnknownAttribute("sensor.weather_alert", "Alert", "alert"),
+        }
+
     assert hass.data[DATA_ATTRIBUTE_KNOWLEDGE]["sensor.weather_alert"].answer is None
 
     held_back.let_go.set()
@@ -552,10 +592,11 @@ async def test_attributes_without_an_answer_in_time(
     }
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_states_without_an_answer_in_time(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test a slow recorder leaves the state check with what is certain."""
@@ -568,9 +609,11 @@ async def test_states_without_an_answer_in_time(
     )
     asked = {("light.kitchen", "On"), ("light.kitchen", "dimmed")}
 
-    assert await async_unknown_states(hass, asked) == {
-        UnknownState("light.kitchen", "On", "on"),
-    }
+    with giving_up_soon():
+        assert await async_unknown_states(hass, asked) == {
+            UnknownState("light.kitchen", "On", "on"),
+        }
+
     assert hass.data[DATA_STATE_KNOWLEDGE]["light.kitchen"].answer is None
 
     held_back.let_go.set()
@@ -582,10 +625,11 @@ async def test_states_without_an_answer_in_time(
     }
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_attribute_values_without_an_answer_in_time(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test a slow recorder leaves the value check with nothing to report.
@@ -602,7 +646,9 @@ async def test_attribute_values_without_an_answer_in_time(
     )
     asked = {(climate, AttributeValue("hvac_action", "Heating"))}
 
-    assert not await async_unknown_attribute_values(hass, asked)
+    with giving_up_soon():
+        assert not await async_unknown_attribute_values(hass, asked)
+
     assert hass.data[DATA_ATTRIBUTE_VALUE_KNOWLEDGE][climate].answer is None
 
     held_back.let_go.set()
@@ -617,10 +663,11 @@ async def test_attribute_values_without_an_answer_in_time(
 # one it is not the whole history any more.
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_attributes_do_not_go_by_an_old_answer_without_a_new_one(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test an answer from before is not the whole history when the next fails.
@@ -646,7 +693,8 @@ async def test_attributes_do_not_go_by_an_old_answer_without_a_new_one(
         "_read_recorded_attribute_keys",
         held_back.wrap(attribute_checking._read_recorded_attribute_keys),
     )
-    assert await async_unknown_attributes(hass, asked) == {certain}
+    with giving_up_soon():
+        assert await async_unknown_attributes(hass, asked) == {certain}
 
     # Kept as it was, to be added to once the recorder answers again.
     assert hass.data[DATA_ATTRIBUTE_KNOWLEDGE]["sensor.weather_alert"].answer is before
@@ -656,10 +704,11 @@ async def test_attributes_do_not_go_by_an_old_answer_without_a_new_one(
     assert await async_unknown_attributes(hass, asked) == {certain, needs_history}
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_states_do_not_go_by_an_old_answer_without_a_new_one(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test an answer from before is not the whole history when the next fails."""
@@ -679,7 +728,9 @@ async def test_states_do_not_go_by_an_old_answer_without_a_new_one(
         "_read_recorded_states",
         held_back.wrap(state_checking._read_recorded_states),
     )
-    assert await async_unknown_states(hass, asked) == {certain}
+    with giving_up_soon():
+        assert await async_unknown_states(hass, asked) == {certain}
+
     assert hass.data[DATA_STATE_KNOWLEDGE]["light.kitchen"].answer is before
 
     held_back.let_go.set()
@@ -687,10 +738,11 @@ async def test_states_do_not_go_by_an_old_answer_without_a_new_one(
     assert await async_unknown_states(hass, asked) == {certain, needs_history}
 
 
-@pytest.mark.usefixtures("recorder_mock", "answers_soon")
+@pytest.mark.usefixtures("recorder_mock")
 async def test_attribute_values_do_not_go_by_an_old_answer_without_a_new_one(
     hass: HomeAssistant,
     held_back: _HeldBack,
+    giving_up_soon: Callable[..., AbstractContextManager[None]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test an answer from before is not the whole history when the next fails.
@@ -713,7 +765,9 @@ async def test_attribute_values_do_not_go_by_an_old_answer_without_a_new_one(
         "_read_recorded_values",
         held_back.wrap(attribute_value_checking._read_recorded_values),
     )
-    assert not await async_unknown_attribute_values(hass, asked)
+    with giving_up_soon():
+        assert not await async_unknown_attribute_values(hass, asked)
+
     assert hass.data[DATA_ATTRIBUTE_VALUE_KNOWLEDGE][climate].answer is before
 
     held_back.let_go.set()
