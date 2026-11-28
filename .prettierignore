@@ -25,3 +25,7 @@ design/spook/export/
 design/spook/emoji/
 design/spook/stickers/
 design/spook/meetup/
+
+# Written by Nuxt UI's Vite plugin whenever the panel builds, in its own style.
+frontend/panel/auto-imports.d.ts
+frontend/panel/components.d.ts
