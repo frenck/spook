@@ -14,7 +14,7 @@ pixels square: about 690 dpi on a sticker of 7.5 cm.
     meetup/front.pdf        the same, as a vector PDF at the size to order
     meetup/front-plain.pdf  Spook without the border, for printers that draw
                             the border and the cut line themselves
-    meetup/back.png         for the backing paper: slogan and web address
+    meetup/back.png         for the backing paper: Spook repaired this laptop
     meetup/back.pdf         the same, as a vector PDF at the size to order
 
 The back uses the brand fonts from Google Fonts, so rendering it needs a
@@ -90,10 +90,13 @@ def die_cut_front(art: Image.Image) -> Image.Image:
     return Image.alpha_composite(sticker, art)
 
 
+# Spook just fixed something: the back reads as one of his repairs.
+BACK_FACE = "done"
+
 BACK = """<!doctype html>
 <html><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@500&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">
 <style>
   {css}
   html, body {{ margin: 0; background: #fff; }}
@@ -103,22 +106,25 @@ BACK = """<!doctype html>
     gap: 56px; padding: 240px; text-align: center; color: #17191b;
   }}
   .back svg {{ width: 440px; height: 440px; }}
-  .slogan {{ font: 700 230px/1 "Space Grotesk", sans-serif; letter-spacing: -0.02em; }}
-  .address {{ font: 700 170px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
-  .line {{ font: 500 88px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
+  .kicker {{ font: 700 96px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
+  .line {{ font: 500 96px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
+  .slogan {{ font: 700 250px/1 "Space Grotesk", sans-serif; letter-spacing: -0.02em; }}
+  .address {{ font: 700 120px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
+  .signature {{ font: 700 130px/1 Caveat, cursive; color: #17191b; margin-left: 40px; }}
 </style></head>
 <body><div class="back">
   {ghost}
-  <div class="slogan">Your homie.</div>
-  <div class="line">A scary powerful toolbox for Home&nbsp;Assistant</div>
-  <div class="address">spook.boo</div>
+  <div class="kicker">Spook found an issue</div>
+  <div class="line">This laptop had too few stickers.</div>
+  <div class="slogan">Repaired.</div>
+  <div class="address">spook.boo <span class="signature">by Frenck</span></div>
 </div></body></html>
 """
 
 
 def back(page: Page, css: str) -> Image.Image:
-    """Return the backing paper print: slogan, one line, web address."""
-    happy = ghost("happy", 440, theme="light").replace("<svg ", "<svg data-still ", 1)
+    """Return the backing paper print: a repair Spook made, and who made Spook."""
+    happy = ghost(BACK_FACE, 440, theme="light").replace("<svg ", "<svg data-still ", 1)
     page.set_viewport_size({"width": SIZE, "height": SIZE})
     page.set_content(BACK.format(css=css, size=SIZE, ghost=happy))
     page.wait_for_load_state("networkidle")
@@ -130,8 +136,9 @@ def pdf_page(page: Page, body: str, width_mm: float, height_mm: float) -> bytes:
     """Return a one page vector PDF of the body, at an exact size."""
     page.set_content(
         '<!doctype html><html><head><meta charset="utf-8">'
-        '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500'
-        '&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">'
+        '<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700'
+        '&family=Figtree:wght@500&family=Space+Grotesk:wght@700&display=block"'
+        ' rel="stylesheet">'
         "<style>@page { margin: 0; } html, body { margin: 0; }"
         f" body {{ width: {width_mm}mm; height: {height_mm}mm; display: flex;"
         " align-items: center; justify-content: center; overflow: hidden; }"
@@ -180,7 +187,7 @@ def write_back(
     """Write the backing paper as PNG, and as a PDF the size of the front."""
     back(page, css).convert("RGB").save(target / "back.png", dpi=(690, 690))
 
-    happy = ghost("happy", 440, theme="light").replace("<svg ", "<svg data-still ", 1)
+    happy = ghost(BACK_FACE, 440, theme="light").replace("<svg ", "<svg data-still ", 1)
     back_html = BACK.format(css=css, size=SIZE, ghost=happy)
     styles = back_html.split("<style>")[1].split("</style>")[0]
     content = back_html.split("<body>")[1].split("</body>")[0]
