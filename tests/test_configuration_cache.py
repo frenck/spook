@@ -928,3 +928,40 @@ async def test_finding_usages_keeps_no_more_with_every_find_over_a_template_help
         assert await async_find_usages(hass, "sensor.level", ("entity",)) == found
 
     assert _kept_anywhere(owned) == kept_after_one_find
+
+
+async def test_finding_usages_keeps_no_more_with_every_find_over_no_configuration(
+    hass: HomeAssistant,
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test finding usages again over an automation without a configuration.
+
+    It is read as an empty one. A new empty one on every find was remembered
+    every time, with the automation, for as long as that one lived.
+    """
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "evening",
+                "alias": "Evening",
+                "triggers": [{"trigger": "event", "event_type": "dusk"}],
+                "actions": [],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    entity = hass.data[DATA_INSTANCES]["automation"].get_entity("automation.evening")
+    entity.raw_config = None
+
+    await async_find_usages(hass, "kitchen", ("area",))
+    kept_after_one_find = _kept_anywhere(owned)
+
+    # The premise: the find did read the automation, as an empty one.
+    assert kept_after_one_find
+
+    for _ in range(5):
+        await async_find_usages(hass, "kitchen", ("area",))
+
+    assert _kept_anywhere(owned) == kept_after_one_find

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.components import automation, lovelace, script
 from homeassistant.helpers import entity_registry as er
@@ -123,6 +123,13 @@ def _edit_url(domain: str, entity: Any) -> str:
     return f"/config/{domain}/edit/{entity.unique_id}"
 
 
+# What an automation or script without a configuration is read as. The one
+# object for all of them, never changed: what is read is remembered per
+# configuration, and a new empty one on every find would be one more to
+# remember every time.
+_NO_CONFIG: Final[dict[str, Any]] = {}
+
+
 async def _async_named_by_automation(
     hass: HomeAssistant,
     entity: Any,
@@ -130,7 +137,7 @@ async def _async_named_by_automation(
     known_services: set[str],
 ) -> dict[ReferenceType, set[str]]:
     """Return what one automation names, read the way its repairs read it."""
-    raw_config = getattr(entity, "raw_config", None) or {}
+    raw_config = getattr(entity, "raw_config", None) or _NO_CONFIG
     named: dict[ReferenceType, set[str]] = {}
 
     if "entity" in wanted:
@@ -164,7 +171,7 @@ async def _async_named_by_script(
     known_services: set[str],
 ) -> dict[ReferenceType, set[str]]:
     """Return what one script names, read the way its repairs read it."""
-    raw_config = getattr(entity, "raw_config", None) or {}
+    raw_config = getattr(entity, "raw_config", None) or _NO_CONFIG
     named: dict[ReferenceType, set[str]] = {}
     # Same as above: a script that failed to load has nothing to run.
     loaded = getattr(entity, "script", None)
