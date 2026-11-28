@@ -268,6 +268,19 @@ def test_themes_keep_their_contrast(
     assert not too_low
 
 
+@pytest.mark.parametrize(
+    "theme", ["Spook High Contrast", "Home Assistant High Contrast"]
+)
+def test_high_contrast_themes_set_every_state_colour(theme: str) -> None:
+    """In light mode, a high contrast theme sets every colour of a state.
+
+    Home Assistant's own are too light for white: the contrast test above
+    only checks what a theme sets, so a missing one would fall back to its
+    faint original without anything failing.
+    """
+    assert not set(_STATE_COLOURS) - set(_theme_colours(theme, "light"))
+
+
 async def test_themes_reach_browsers(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
 ) -> None:

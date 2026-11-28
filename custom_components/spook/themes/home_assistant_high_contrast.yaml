@@ -96,10 +96,13 @@ Home Assistant High Contrast:
       ha-color-form-background-disabled: "#f3f3f3"
 
       # The colours of states, like an amber lamp that is on: Home
-      # Assistant's own, darkened just enough for 4.5:1 on white.
+      # Assistant's own, darkened just enough for 4.5:1 on white. All of
+      # them, also the few that pass already, so none falls back unseen.
       red-color: "#cd382d"
       pink-color: "#d61c5b"
       purple-color: "#805eaf"
+      deep-purple-color: "#6e41ab"
+      indigo-color: "#3f51b5"
       blue-color: "#1972b9"
       light-blue-color: "#0276ab"
       cyan-color: "#007a8a"
@@ -111,6 +114,7 @@ Home Assistant High Contrast:
       amber-color: "#8c6a04"
       orange-color: "#a16000"
       deep-orange-color: "#b85018"
+      brown-color: "#795548"
       blue-grey-color: "#587380"
 
       primary-color: "#004156"

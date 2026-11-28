@@ -126,10 +126,13 @@ Spook High Contrast:
       ha-color-form-background-disabled: "#f6f7f8"
 
       # The colours of states, like an amber lamp that is on: Home
-      # Assistant's own, darkened just enough for 4.5:1 on white.
+      # Assistant's own, darkened just enough for 4.5:1 on white. All of
+      # them, also the few that pass already, so none falls back unseen.
       red-color: "#cf392e"
       pink-color: "#db1c5d"
       purple-color: "#8360b3"
+      deep-purple-color: "#6e41ab"
+      indigo-color: "#3f51b5"
       blue-color: "#1a75be"
       light-blue-color: "#0278ad"
       cyan-color: "#007c8c"
@@ -141,6 +144,7 @@ Spook High Contrast:
       amber-color: "#8f6c04"
       orange-color: "#a36100"
       deep-orange-color: "#ba5119"
+      brown-color: "#795548"
       blue-grey-color: "#597481"
 
       primary-color: "#083b44"
