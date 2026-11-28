@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "ccf86bdfa5905e4e",
-      "source": "0c84d84b80f8a486",
+      "hash": "940f81e7299770df",
+      "source": "ee713e588dd1e8ce",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -62,8 +62,8 @@
     },
     {
       "id": "colour-blind",
-      "hash": "a3ccfefbc6999610",
-      "source": "1640ad6946cdc36e",
+      "hash": "9dcad5273873889c",
+      "source": "efc3d494efd55cd0",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",

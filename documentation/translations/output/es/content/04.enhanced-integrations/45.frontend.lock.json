@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "6dbe03be2f66ffc0",
-      "source": "0c84d84b80f8a486",
+      "hash": "d132005f559a0a4d",
+      "source": "ee713e588dd1e8ce",
       "glossary": {
         "sidebar": "panel lateral"
       },
@@ -61,8 +61,8 @@
     },
     {
       "id": "colour-blind",
-      "hash": "49a8b52bf4919d9b",
-      "source": "1640ad6946cdc36e",
+      "hash": "86f2f6fbd7e01e73",
+      "source": "efc3d494efd55cd0",
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control",

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "fb1cdb167eb28f8c",
-      "source": "0c84d84b80f8a486",
+      "hash": "68cbf4b62ae837c3",
+      "source": "ee713e588dd1e8ce",
       "glossary": {
         "sidebar": "barra laterale"
       },
@@ -62,8 +62,8 @@
     },
     {
       "id": "colour-blind",
-      "hash": "9c723a4d037f8b05",
-      "source": "1640ad6946cdc36e",
+      "hash": "2208d70e77967db2",
+      "source": "efc3d494efd55cd0",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia",

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "4ce468b6d92e34b5",
-      "source": "0c84d84b80f8a486",
+      "hash": "6c63613baaa937e1",
+      "source": "ee713e588dd1e8ce",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -62,8 +62,8 @@
     },
     {
       "id": "colour-blind",
-      "hash": "42e8444a768d5826",
-      "source": "1640ad6946cdc36e",
+      "hash": "ad529311beb2c6f1",
+      "source": "efc3d494efd55cd0",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",

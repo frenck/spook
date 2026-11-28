@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "a503ceae988d9939",
-      "source": "0c84d84b80f8a486",
+      "hash": "9758afc8d15306d5",
+      "source": "ee713e588dd1e8ce",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -62,8 +62,8 @@
     },
     {
       "id": "colour-blind",
-      "hash": "b20ad4fa5302146b",
-      "source": "1640ad6946cdc36e",
+      "hash": "9845d5ec3fd10bae",
+      "source": "efc3d494efd55cd0",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",

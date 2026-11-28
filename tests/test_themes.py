@@ -33,8 +33,10 @@ _SPOOK_THEMES = {
     "Spook",
     "Spook High Contrast",
     "Spook Colour Blind Red-Green",
+    "Spook Colour Blind Blue-Yellow",
     "Home Assistant High Contrast",
     "Home Assistant Colour Blind Red-Green",
+    "Home Assistant Colour Blind Blue-Yellow",
 }
 
 # A theme of somebody's own, in their `configuration.yaml`.
@@ -115,9 +117,11 @@ def test_theme_files_are_themes() -> None:
     them through the schema, so a broken one would just be missing.
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "home_assistant_colour_blind_blue_yellow.yaml",
         "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_high_contrast.yaml",
         "spook.yaml",
+        "spook_colour_blind_blue_yellow.yaml",
         "spook_colour_blind_red_green.yaml",
         "spook_high_contrast.yaml",
     ]
@@ -393,6 +397,12 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             3,
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
+        (
+            "Spook Colour Blind Blue-Yellow",
+            4.5,
+            3,
+            (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
+        ),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -488,15 +498,24 @@ def test_variant_builds_on_its_base() -> None:
 _SAME_LIGHTNESS = 1.02
 
 
-@pytest.mark.parametrize("scale", ["red", "green", "orange"])
-def test_colour_blind_keeps_the_lightness(scale: str) -> None:
+@pytest.mark.parametrize(
+    ("theme", "scale"),
+    [
+        ("Home Assistant Colour Blind Red-Green", "red"),
+        ("Home Assistant Colour Blind Red-Green", "green"),
+        ("Home Assistant Colour Blind Red-Green", "orange"),
+        ("Home Assistant Colour Blind Blue-Yellow", "green"),
+        ("Home Assistant Colour Blind Blue-Yellow", "orange"),
+    ],
+)
+def test_colour_blind_keeps_the_lightness(theme: str, scale: str) -> None:
     """A colour blind variant moves the hue of a colour, never its lightness.
 
     So every contrast is the one of the look it is based on. Checked on the
     scales of Home Assistant's own look: each step has the lightness of the
     step it replaces, the ratio between the two a hair from 1.
     """
-    variant = _theme_colours("Home Assistant Colour Blind Red-Green", "light")
+    variant = _theme_colours(theme, "light")
     for step, original in _FRONTEND_SCALES[scale].items():
         replaced = variant[f"ha-color-{scale}-{step}"]
         assert replaced != original
