@@ -5,11 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcbf90bee2e1e318",
-      "source": "024d7b2d53a44be5",
+      "hash": "3635befe31a26a0f",
+      "source": "8dbdf8249bf17a73",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -21,43 +21,37 @@
     },
     {
       "id": "requirements",
-      "hash": "105f94212b99b01d",
-      "source": "86801595f0b0c2da",
+      "hash": "b0eb362e41d63182",
+      "source": "8bdb64fd68b6d1cd",
       "glossary": {
         "Settings": "Configurações",
         "About": "Sobre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "installation",
-      "hash": "15a34f5ad1993246",
-      "source": "2163f0576cf75769",
+      "hash": "67f5814bd2687b2d",
+      "source": "ed74e93d32c76387",
       "glossary": {
         "Settings": "Configurações",
         "Marketplace": "Marketplace",
         "I understand the risks and agree": "Entendo os riscos e concordo",
         "Continue": "Continuar",
         "Install": "Instalar",
-        "Download": "Download",
-        "System": "Sistema",
-        "Restart Home Assistant": "Reiniciar o Home Assistant",
         "custom integration": "integração personalizada",
-        "dashboard": "dashboard",
         "integration": "integração",
-        "label": "etiqueta",
         "restart": "reiniciar",
-        "sidebar": "barra lateral",
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "9762f618780a3bc1",
-      "source": "b7264a642f5ceeff",
+      "hash": "e4a5c5f37518ee66",
+      "source": "aec9b3d090bf5bba",
       "glossary": {
         "Install": "Instalar",
         "Settings": "Configurações",
@@ -72,7 +66,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     }
   ]
 }

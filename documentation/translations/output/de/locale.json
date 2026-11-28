@@ -212,7 +212,7 @@
     "titleEnd": "Dein Kumpel.",
     "description": "Hi! Ich bin Spook 👻 Ich finde die Geister in deinem Home Assistant, wie eine Automation, die noch auf ein Gerät zeigt, das du vor Monaten entfernt hast. Und ich bringe die Aktionen, Auslöser und Bedingungen, die Home Assistant weglässt.",
     "free": "Kostenlos und MIT-lizenziert",
-    "requires": "Home Assistant 2026.8 oder neuer",
+    "requires": "Home Assistant 2026.11 oder neuer",
     "noYaml": "Kein YAML nötig",
     "heroAlt": "Das Reparaturen-Dashboard von Home Assistant mit sieben Reparaturen von Spook, etwa ein leerer Bereich, ein unbenutztes Label und eine Automation mit Entitäten, die es nicht mehr gibt.",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "So funktioniert der Spuk 🕯️",
       "title": "Drei Schritte zum Spuk.",
       "install": "Installieren",
-      "installText": "Finde Spook im Marketplace deines Home Assistant, oder vor 2026.11 in HACS, und wähle Installieren aus.",
+      "installText": "Finde Spook im Marketplace deines Home Assistant und wähle Installieren aus.",
       "setUp": "Einrichten",
       "setUpText": "Füge die Spook-Integration hinzu, lies, womit es dich begrüßt, und wähle OK aus.",
       "see": "Sieh, was es findet",

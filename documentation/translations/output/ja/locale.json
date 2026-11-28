@@ -212,7 +212,7 @@
     "titleEnd": "あなたの相棒。",
     "description": "こんにちは！Spookです 👻 Home Assistantの中のゴーストを見つけます。たとえば、何か月も前に外したデバイスをまだ指しているオートメーション。そして、Home Assistantにないアクション、トリガー、条件を持ってきます。",
     "free": "無料、MITライセンス",
-    "requires": "Home Assistant 2026.8以降",
+    "requires": "Home Assistant 2026.11以降",
     "noYaml": "YAMLは不要",
     "heroAlt": "Spookからの7件の修復が表示されたHome Assistantの修復ページ。空のエリア、使われていないラベル、もう存在しないエンティティを使うオートメーションなど。",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "取り憑き方 🕯️",
       "title": "3ステップで取り憑かれます。",
       "install": "インストール",
-      "installText": "Home AssistantのMarketplace（2026.11より前はHACS）でSpookを探し、インストールを選択します。",
+      "installText": "Home AssistantのMarketplaceでSpookを探し、インストールを選択します。",
       "setUp": "セットアップ",
       "setUpText": "Spook統合を追加し、最初のあいさつを読んで、送信を選択します。",
       "see": "見つけたものを見る",

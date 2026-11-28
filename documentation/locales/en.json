@@ -211,7 +211,7 @@
     "titleEnd": "Your homie.",
     "description": "Hi! I'm Spook 👻 I find the ghosts in your Home Assistant, like an automation still pointing at a device you removed months ago. And I bring the actions, triggers and conditions Home Assistant leaves out.",
     "free": "Free & MIT licensed",
-    "requires": "Home Assistant 2026.8 or newer",
+    "requires": "Home Assistant 2026.11 or newer",
     "noYaml": "No YAML needed",
     "heroAlt": "The repairs dashboard of Home Assistant with seven repairs from Spook, like an empty area, an unused label and an automation using entities that no longer exist.",
     "stats": {
@@ -248,7 +248,7 @@
       "headline": "How the haunting works 🕯️",
       "title": "Three steps to spooked.",
       "install": "Install",
-      "installText": "Find Spook in the Marketplace of your Home Assistant, or in HACS before 2026.11, and select Install.",
+      "installText": "Find Spook in the Marketplace of your Home Assistant, and select Install.",
       "setUp": "Set it up",
       "setUpText": "Add the Spook integration, read what it says hello with, and select Submit.",
       "see": "See what it finds",

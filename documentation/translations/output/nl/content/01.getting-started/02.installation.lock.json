@@ -5,11 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcbf90bee2e1e318",
-      "source": "024d7b2d53a44be5",
+      "hash": "3635befe31a26a0f",
+      "source": "8dbdf8249bf17a73",
       "glossary": {},
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -21,42 +21,36 @@
     },
     {
       "id": "requirements",
-      "hash": "13ce94826f27fc1d",
-      "source": "86801595f0b0c2da",
+      "hash": "20ce4db8e675b060",
+      "source": "8bdb64fd68b6d1cd",
       "glossary": {
         "Settings": "Instellingen",
         "About": "Over"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     },
     {
       "id": "installation",
-      "hash": "eb79e314f7f5db53",
-      "source": "2163f0576cf75769",
+      "hash": "114979cfede062ae",
+      "source": "ed74e93d32c76387",
       "glossary": {
         "Settings": "Instellingen",
         "Marketplace": "Marktplaats",
         "I understand the risks and agree": "Ik begrijp de risico’s en ga hiermee akkoord",
         "Continue": "Doorgaan",
         "Install": "Installeren",
-        "Download": "Download",
-        "System": "Systeem",
-        "Restart Home Assistant": "Herstart Home Assistant",
         "custom integration": "aangepaste integratie",
-        "dashboard": "dashboard",
         "integration": "integratie",
-        "label": "label",
-        "restart": "herstarten",
-        "sidebar": "zijbalk"
+        "restart": "herstarten"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "052bd16556729322",
-      "source": "b7264a642f5ceeff",
+      "hash": "556f5d1649e2ec98",
+      "source": "aec9b3d090bf5bba",
       "glossary": {
         "Install": "Installeren",
         "Settings": "Instellingen",
@@ -69,8 +63,8 @@
         "integration": "integratie",
         "state": "status"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-28"
     }
   ]
 }

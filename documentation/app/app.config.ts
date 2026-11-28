@@ -147,6 +147,7 @@ export default defineAppConfig({
       folders: [
         "core-extensions",
         "helpers",
+        "dashboards",
         "features",
         "reference",
         "enhanced-integrations",

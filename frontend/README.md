@@ -142,9 +142,8 @@ date, and two threads that each add one fight over `package-lock.json`.
 
 ## Naming
 
-> **Proposal, for Frenck to confirm.** These are forever once shipped: they
-> end up in people's dashboards, settings and automations, and a rename
-> breaks them.
+These are rules, and forever once shipped: they end up in people's
+dashboards, settings and automations, and a rename breaks them.
 
 - **Custom element tags** start with `spook-` and end in what they are:
   `-card`, `-feature` or `-badge`, like `spook-automation-actions-feature`.
@@ -165,7 +164,8 @@ date, and two threads that each add one fight over `package-lock.json`.
 - **The Labs preview feature** that switches the dashboard bundle on is
   `dashboard_elements`. Labs keys are lower snake case and say what they
   switch on, like `winter_mode` and `improved_presence_detection` in Home
-  Assistant itself.
+  Assistant itself. Off, which it is until somebody switches it on, no page
+  loads the bundle. See `custom_components/spook/dashboard_bundle.py`.
 - **Files**: the dashboard entry is `spook.js`, the panel entry
   `spook-panel.js` with `spook-panel.css`. Home Assistant is told about
   those, so they keep their names. Everything else gets a hash in its name.
@@ -187,18 +187,23 @@ npm run home-assistant
 
 That starts the latest stable Home Assistant in Docker on
 <http://127.0.0.1:18125>, with Spook from this checkout mounted into it. Make
-a user, then add Spook under Settings, Devices and services. The panel sits
-behind a preview feature: switch on "Spook's panel" under Settings, System,
-Labs, and the gear on Spook's card opens it. `HA_IMAGE` picks
+a user, then add Spook under Settings, Devices and services. The gear on
+Spook's card opens the panel. `HA_IMAGE` picks
 another image (`ghcr.io/home-assistant/home-assistant:beta`), `HA_PORT`
-another port. Stop it with Ctrl+C. It keeps its configuration in a Docker
-volume, so the next start skips the onboarding:
+another port, `HA_NAME` another container and volume, for a second one next
+to it. Stop it with Ctrl+C. It keeps its configuration in a Docker volume,
+so the next start skips the onboarding:
 `docker volume rm spook-home-assistant` starts over.
+
+Spook's dashboard elements and its panel are previews, off until switched on
+under Settings, System, Labs. A fresh volume here starts with both on. An
+older volume keeps what it had: switch them on there by hand.
 
 Spook is mounted, not copied, so:
 
 - After `npm run build`, reload the page. The files are served with a month
-  of cache headers: until the URL carries a version, that is a hard reload.
+  of cache headers, and the copy here says it is the latest release, so the
+  URL of the bundle stays the same from build to build: a hard reload.
 - A build made after Spook started is served once Spook reloads (the three
   dots on its integration card). Before the first build there is nothing to
   serve.

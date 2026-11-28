@@ -20,6 +20,14 @@ export const loadTranslations = async (hass: HomeAssistant): Promise<void> => {
 };
 
 /**
+ * The full key Home Assistant knows one of Spook's strings by. For where the
+ * frontend hands over a bare `localize` and no `hass`, like `computeLabel`
+ * of an editor form.
+ */
+export const translationKey = (key: string): string =>
+  `component.${DOMAIN}.${CATEGORY}.${key}`;
+
+/**
  * One of Spook's strings, by its key under `config_panel`, like
  * `localize(hass, "repairs.title")`.
  *
@@ -30,4 +38,4 @@ export const localize = (
   hass: HomeAssistant,
   key: string,
   values?: LocalizeValues,
-): string => hass.localize(`component.${DOMAIN}.${CATEGORY}.${key}`, values);
+): string => hass.localize(translationKey(key), values);

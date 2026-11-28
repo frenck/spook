@@ -212,7 +212,7 @@
     "titleEnd": "Il tuo compare.",
     "description": "Ciao! Sono Spook 👻 Trovo i fantasmi nel tuo Home Assistant, come un'automazione che punta ancora a un dispositivo che hai tolto mesi fa. E porto le azioni, le attivazioni e le condizioni che Home Assistant lascia fuori.",
     "free": "Gratis e con licenza MIT",
-    "requires": "Home Assistant 2026.8 o successivo",
+    "requires": "Home Assistant 2026.11 o successivo",
     "noYaml": "Niente YAML",
     "heroAlt": "La pagina delle riparazioni di Home Assistant con sette riparazioni di Spook, come un'area vuota, un'etichetta inutilizzata e un'automazione che usa entità che non esistono più.",
     "stats": {
@@ -249,7 +249,7 @@
       "headline": "Come funziona l'infestazione 🕯️",
       "title": "Tre passi per essere infestato.",
       "install": "Installa",
-      "installText": "Trova Spook nel Marketplace del tuo Home Assistant, o in HACS prima della 2026.11, e seleziona Installa.",
+      "installText": "Trova Spook nel Marketplace del tuo Home Assistant e seleziona Installa.",
       "setUp": "Configuralo",
       "setUpText": "Aggiungi l'integrazione Spook, leggi con cosa ti saluta e seleziona Invia.",
       "see": "Guarda cosa trova",

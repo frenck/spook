@@ -2652,7 +2652,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "homeassistant", specifier = ">=2026.8.0" }]
+requires-dist = [{ name = "homeassistant", specifier = ">=2026.11.0" }]
 
 [package.metadata.requires-dev]
 dev = [

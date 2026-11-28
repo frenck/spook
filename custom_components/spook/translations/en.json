@@ -3501,9 +3501,34 @@
       "ignored_text": "You told me to leave these alone. They stay that way until you take it back.",
       "ignored_toast": "Ignored: {title}",
       "failed": "That did not work. Try again in a moment."
+    },
+    "automation_actions_feature": {
+      "run": "Run",
+      "snooze": "Snooze for {duration}",
+      "turn_on_for": "Turn on for {duration}",
+      "editor": {
+        "durations": {
+          "name": "Durations",
+          "description": "Offered to snooze the automation while it is on, and to turn it on for while it is off."
+        },
+        "trigger": {
+          "name": "Trigger to run by",
+          "description": "The trigger ID that Run hands the automation. Needed when it has more than one trigger."
+        },
+        "skip_condition": {
+          "name": "Skip the conditions",
+          "description": "Run the actions, even when the conditions say no."
+        }
+      }
     }
   },
   "preview_features": {
+    "dashboard_elements": {
+      "name": "Spook on your dashboards",
+      "description": "Cards and card features from Spook, for your dashboards. The first one: automation actions, under the tile card of an automation. Run it, snooze it for a while, or turn it on for a while, with one button.",
+      "enable_confirmation": "Reload Home Assistant in your browser, or restart the app, once. Until then, Spook's cards and card features do not show up there.",
+      "disable_confirmation": "Dashboards that use Spook's cards, card features or badges show an error in their place, until you remove them or switch this back on."
+    },
     "panel": {
       "name": "Spook's panel",
       "description": "Spook's own page in Home Assistant, still growing: an overview of what Spook found, and its repairs, to ignore or take back. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
