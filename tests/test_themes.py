@@ -154,6 +154,27 @@ _BORDERS_AND_ICONS = (
     "ha-color-border-warning-loud",
     "ha-color-border-success-loud",
 )
+# The colours of states, like an amber lamp that is on.
+_STATE_COLOURS = (
+    "red-color",
+    "pink-color",
+    "purple-color",
+    "deep-purple-color",
+    "indigo-color",
+    "blue-color",
+    "light-blue-color",
+    "cyan-color",
+    "teal-color",
+    "green-color",
+    "light-green-color",
+    "lime-color",
+    "yellow-color",
+    "amber-color",
+    "orange-color",
+    "deep-orange-color",
+    "brown-color",
+    "blue-grey-color",
+)
 _BUTTONS = ("primary", "neutral", "danger", "warning", "success")
 
 
@@ -199,13 +220,13 @@ def _theme_colours(theme: str, mode: str) -> dict[str, str]:
             "Spook High Contrast",
             7,
             4.5,
-            (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS),
+            (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS, *_STATE_COLOURS),
         ),
         (
             "Home Assistant High Contrast",
             7,
             4.5,
-            (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS),
+            (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS, *_STATE_COLOURS),
         ),
     ],
 )

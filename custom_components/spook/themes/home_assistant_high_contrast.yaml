@@ -95,6 +95,24 @@ Home Assistant High Contrast:
       ha-color-fill-disabled-loud-hover: "#f3f3f3"
       ha-color-form-background-disabled: "#f3f3f3"
 
+      # The colours of states, like an amber lamp that is on: Home
+      # Assistant's own, darkened just enough for 4.5:1 on white.
+      red-color: "#cd382d"
+      pink-color: "#d61c5b"
+      purple-color: "#805eaf"
+      blue-color: "#1972b9"
+      light-blue-color: "#0276ab"
+      cyan-color: "#007a8a"
+      teal-color: "#007c71"
+      green-color: "#367c39"
+      light-green-color: "#56792e"
+      lime-color: "#6b721e"
+      yellow-color: "#786e1c"
+      amber-color: "#8c6a04"
+      orange-color: "#a16000"
+      deep-orange-color: "#b85018"
+      blue-grey-color: "#587380"
+
       primary-color: "#004156"
       accent-color: "#004156"
       text-primary-color: "#ffffff"
@@ -207,6 +225,17 @@ Home Assistant High Contrast:
       ha-color-fill-disabled-loud-resting: "#202020"
       ha-color-fill-disabled-loud-hover: "#202020"
       ha-color-form-background-disabled: "#202020"
+
+      # The colours of states: Home Assistant's own, lightened where one
+      # is too dark for 4.5:1 on black and on a field.
+      red-color: "#f65d52"
+      pink-color: "#ef5d8f"
+      purple-color: "#a383d0"
+      deep-purple-color: "#a184c8"
+      indigo-color: "#828ecf"
+      teal-color: "#1ca295"
+      brown-color: "#a48b83"
+      blue-grey-color: "#7d94a0"
 
       primary-color: "#37c8fd"
       accent-color: "#37c8fd"
