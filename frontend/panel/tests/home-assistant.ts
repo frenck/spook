@@ -65,6 +65,7 @@ export const homeAssistant = (issues: RepairsIssue[] = []) => {
           onIssueRegistryUpdated = undefined;
         };
       }),
+      subscribeMessage: vi.fn(async () => async () => {}),
     },
     localize: vi.fn((key: string, values?: Record<string, unknown>) =>
       values ? `<${key} ${JSON.stringify(values)}>` : `<${key}>`,

@@ -64,6 +64,9 @@ class _NoRepairs:
     async def async_on_unload(self) -> None:
         """Unload no repairs."""
 
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
+
 
 @pytest.fixture(name="spook_entry")
 async def fixture_spook_entry(

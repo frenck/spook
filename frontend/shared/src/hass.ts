@@ -50,6 +50,16 @@ export interface HomeAssistant {
       callback: (event: unknown) => void,
       eventType: string,
     ): Promise<() => Promise<void>>;
+
+    /**
+     * Sends a command that starts a subscription, and calls back on every
+     * event it sends. Resolves with what stops it, once Home Assistant
+     * answered the command. Subscribes again by itself after a reconnect.
+     */
+    subscribeMessage<Message>(
+      callback: (message: Message) => void,
+      subscribeMessage: { type: string; [key: string]: unknown },
+    ): Promise<() => Promise<void>>;
   };
 
   /** Sends a websocket command, and resolves with its result. */

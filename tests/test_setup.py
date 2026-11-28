@@ -102,6 +102,9 @@ class _NoopSpookRepairManager:
     async def async_on_unload(self) -> None:
         """Unload no repairs."""
 
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
+
 
 class _RegisterCheckingServiceManager:
     """Service manager that records what was in place before it registered."""
@@ -156,6 +159,9 @@ class _RecordingSpookRepairManager:
 
     async def async_on_unload(self) -> None:
         """Unload no repairs."""
+
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
 
 
 def _sub_integration_names() -> set[str]:
