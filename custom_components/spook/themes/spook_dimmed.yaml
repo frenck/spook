@@ -4,8 +4,9 @@
 # Dark mode at full strength puts near-white text and the bright brand
 # cyan on almost black: about 15:1. Dimmed lifts the darkest grays a
 # notch and softens the text and the cyan, to about 10:1 at most. Every
-# bit of text still reads at level AA, 4.5:1 or more. Light mode is the
-# Spook theme's own: dimming is for the dark.
+# bit of text still reads at level AA, 4.5:1 or more, apart from grayed-out
+# text, which the guidelines exempt. Light mode is the Spook theme's own:
+# dimming is for the dark.
 Spook Dimmed:
   extends: Spook
 

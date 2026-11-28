@@ -581,6 +581,10 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
     for name, colour in {**_FRONTEND_STATUS, **_FRONTEND_DARK_CODE}.items():
         colours.setdefault(name, colour)
 
+    # Links: step 60 of the primary scale in dark mode, the way the
+    # frontend maps them, the theme's own step or Home Assistant's.
+    colours.setdefault("ha-color-text-link", _scale_step(colours, "primary", "60"))
+
     brightest = _contrast(
         colours["primary-text-color"], colours["primary-background-color"]
     )

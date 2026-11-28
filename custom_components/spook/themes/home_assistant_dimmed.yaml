@@ -3,8 +3,11 @@
 #
 # Home Assistant's dark mode puts near-white text on almost black: about
 # 15:1. Dimmed lifts the darkest grays a notch and softens the text, to
-# about 10:1 at most. Every bit of text still reads at level AA, 4.5:1 or
-# more. Light mode is Home Assistant's own: dimming is for the dark.
+# about 10:1 at most. The text, status and code colours set here read at
+# level AA, 4.5:1 or more. The rest is Home Assistant's own and keeps what
+# it has there, short of AA in places like its gray buttons: no text reads
+# worse than in Home Assistant's own dark mode. Light mode is Home
+# Assistant's own: dimming is for the dark.
 Home Assistant Dimmed:
   modes:
     light: {}
