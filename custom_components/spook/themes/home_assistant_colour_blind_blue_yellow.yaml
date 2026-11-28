@@ -36,7 +36,9 @@ Home Assistant Colour Blind Blue-Yellow:
   ha-color-orange-90: "#eeee00"
   ha-color-orange-95: "#fafa00"
 
-  # The colours of warnings, success and information.
+  # States in orange, like an alarm that is arming or a lock that is
+  # locking, and the colours of warnings, success and information.
+  orange-color: "#b6b600"
   warning-color: "#c0c000"
   success-color: "#29a229"
   info-color: "#8585fd"

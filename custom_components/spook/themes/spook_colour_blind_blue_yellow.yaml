@@ -38,6 +38,10 @@ Spook Colour Blind Blue-Yellow:
   ha-color-orange-90: "#eeee00"
   ha-color-orange-95: "#fafa00"
 
+  # States in orange, like an alarm that is arming or a lock that is
+  # locking: the yellow of warnings too.
+  orange-color: "#b6b600"
+
   modes:
     light:
       ha-color-fill-warning-loud-resting: "#727206"
