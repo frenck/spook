@@ -117,7 +117,7 @@ BACK = """<!doctype html>
   <div class="kicker">Spook found an issue</div>
   <div class="line">This laptop had too few stickers.</div>
   <div class="slogan">Repaired.</div>
-  <div class="address">https://spook.boo</div>
+  <div class="address">spook.boo</div>
   <div class="signature">by Frenck</div>
 </div></body></html>
 """
