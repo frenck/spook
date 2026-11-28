@@ -26,6 +26,7 @@ from .entity_renames import async_remove_entity_renames, async_setup_entity_rena
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
 from .llm import async_setup_tools
+from .panel import async_setup_panel
 from .repairs import SpookRepairManager
 from .run_history import async_setup_run_history
 from .services import SpookServiceManager
@@ -229,6 +230,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # The files of Spook's frontends, for its cards and its panel to load.
     await async_setup_static_files(hass)
+
+    # Spook's own panel, while it is switched on in Labs. After the files,
+    # which it is built into.
+    entry.async_on_unload(await async_setup_panel(hass))
 
     # Yay, we didn't got spooked!
     return True

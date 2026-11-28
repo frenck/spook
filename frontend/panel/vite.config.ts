@@ -6,6 +6,10 @@ import router from "vue-router/vite";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
+// The repository, for the design system's tokens and the ghost in
+// `design/`, which the website uses too.
+const repository = fileURLToPath(new URL("../..", import.meta.url));
+
 // Into the integration, which serves it. Not in git: a release builds it.
 const outDir = fileURLToPath(
   new URL("../../custom_components/spook/static/panel", import.meta.url),
@@ -28,22 +32,47 @@ export default defineConfig({
       // The icons the panel uses go into the bundle. A Home Assistant can be
       // offline, so none of them are fetched from the Iconify API.
       icon: { clientBundle: { scan: true } },
+      // Dark or light is Home Assistant's call, not the browser's. The panel
+      // follows `hass.themes.darkMode`, see src/theme.ts.
+      colorMode: false,
+      ui: {
+        // The website's palette, from design/tokens.css.
+        colors: {
+          primary: "spook",
+          neutral: "ink",
+          error: "tongue",
+          success: "emerald",
+          warning: "orange",
+          info: "blue",
+        },
+      },
     }),
   ],
+  server: {
+    fs: { allow: [repository] },
+  },
   build: {
     outDir,
     emptyOutDir: true,
     target: "es2020",
+    // One stylesheet, which the element in the entry links.
+    cssCodeSplit: false,
     rolldownOptions: {
       // A script, not a page: Home Assistant loads a panel in an iframe by
       // its module. `index.html` is only for `npm run dev`.
       input: "src/main.ts",
       output: {
-        // The names Home Assistant is told about, so they never change.
+        // One file, no chunks. Home Assistant asks for the entry with the
+        // version in its query string. A chunk imports from the entry by its
+        // plain name, without one, and that loads a second copy of the
+        // panel, with a Vue of its own. The panel only loads when somebody
+        // opens it, so one file costs nothing elsewhere.
+        inlineDynamicImports: true,
+        // The names Home Assistant and the entry ask for, so they never
+        // change. The fonts get a hash in theirs.
         entryFileNames: "spook-panel.js",
-        chunkFileNames: "chunks/[name]-[hash].js",
         assetFileNames: (asset) =>
-          asset.names.includes("main.css")
+          asset.names.some((name) => name.endsWith(".css"))
             ? "spook-panel.css"
             : "assets/[name]-[hash][extname]",
       },

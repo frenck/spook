@@ -1,0 +1,120 @@
+<script setup lang="ts">
+/** One of Spook's issues: what it is, how bad, how old, and what to do. */
+import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
+import { computed } from "vue";
+import { useStrings } from "../composables/strings";
+import { navigateInHomeAssistant, useHass } from "../hass";
+import { timeAgo } from "../time";
+
+const props = defineProps<{ issue: RepairsIssue }>();
+const emit = defineEmits<{ ignore: []; undo: [] }>();
+
+const hass = useHass();
+const t = useStrings();
+
+// Home Assistant's Repairs has no address for one issue. Back from there
+// comes here, rather than to Settings.
+const REPAIRS_PATH = "/config/repairs?historyBack=1";
+
+const SEVERITY = {
+  critical: { icon: "i-mdi-alert-octagon-outline", color: "error" },
+  error: { icon: "i-mdi-alert-circle-outline", color: "error" },
+  warning: { icon: "i-mdi-alert-outline", color: "warning" },
+} as const;
+
+const severity = computed(
+  () => SEVERITY[props.issue.severity] ?? SEVERITY.warning,
+);
+const title = computed(() => issueTitle(hass.value, props.issue));
+const age = computed(() => timeAgo(props.issue.created, hass.value.language));
+
+const openRepairs = (event: MouseEvent) => {
+  // A click with a modifier is somebody opening a new tab: leave it be.
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (navigateInHomeAssistant(REPAIRS_PATH)) {
+    event.preventDefault();
+  }
+};
+</script>
+
+<template>
+  <div
+    class="flex flex-wrap gap-x-3.5 gap-y-3 border-b border-muted px-4 py-3.5 last:border-b-0 sm:flex-nowrap sm:px-5"
+    data-issue
+  >
+    <span
+      class="flex size-9 shrink-0 items-center justify-center rounded-full"
+      :class="
+        issue.ignored
+          ? 'bg-elevated text-dimmed'
+          : severity.color === 'error'
+            ? 'bg-error/10 text-error'
+            : 'bg-warning/10 text-warning'
+      "
+    >
+      <UIcon :name="severity.icon" class="size-4.5" />
+    </span>
+
+    <div class="min-w-0 flex-1 basis-48">
+      <div class="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="text-sm font-semibold text-highlighted" data-title>
+          {{ title }}
+        </span>
+        <UBadge
+          :color="issue.ignored ? 'neutral' : severity.color"
+          variant="soft"
+          size="sm"
+        >
+          {{ t(`severity.${issue.severity}`) }}
+        </UBadge>
+      </div>
+      <div class="font-mono text-[11px] text-dimmed">
+        <span v-if="issue.issue_domain">{{ issue.issue_domain }} · </span>
+        <time :datetime="issue.created" :title="issue.created">{{ age }}</time>
+      </div>
+    </div>
+
+    <div class="ms-12 flex shrink-0 items-start gap-1.5 sm:ms-0">
+      <UButton
+        v-if="issue.learn_more_url"
+        :href="issue.learn_more_url"
+        target="_blank"
+        rel="noreferrer"
+        external
+        size="xs"
+        variant="ghost"
+        color="neutral"
+        icon="i-mdi-book-open-variant"
+        :aria-label="t('repairs.learn_more')"
+        :title="t('repairs.learn_more')"
+      />
+      <template v-if="issue.ignored">
+        <UButton size="xs" variant="soft" color="neutral" @click="emit('undo')">
+          {{ t("repairs.undo") }}
+        </UButton>
+      </template>
+      <template v-else>
+        <UButton
+          :href="REPAIRS_PATH"
+          external
+          size="xs"
+          variant="soft"
+          :color="severity.color"
+          @click="openRepairs"
+        >
+          {{ t("repairs.open_in_repairs") }}
+        </UButton>
+        <UButton
+          size="xs"
+          variant="ghost"
+          color="neutral"
+          @click="emit('ignore')"
+        >
+          {{ t("repairs.ignore") }}
+        </UButton>
+      </template>
+    </div>
+  </div>
+</template>

@@ -24,10 +24,10 @@ npm run format          # fix what lint can fix
 npm run typecheck       # TypeScript, the .vue files too
 npm run test            # Vitest, all three packages
 npm run build           # both frontends, into the integration
-npm run build:release   # what a release ships: the dashboard bundle only
+npm run build:release   # what a release ships: both frontends
 npm run size            # the dashboard bundle against its budget, after a build
 npm run home-assistant  # a Home Assistant with Spook from this checkout
-cd panel && npm run dev # the panel on its own, on http://localhost:5173
+cd panel && npm run dev # the panel on its own, on http://localhost:5173, without hass
 ```
 
 CI runs all of them but the last two, on every pull request that touches
@@ -85,6 +85,30 @@ Icons are Material Design Icons, like Home Assistant's own, written the way
 the website writes them: `i-mdi-ghost`. The ones the panel uses go into the
 build. Nothing fetches an icon from the internet: a Home Assistant can be
 offline.
+
+What a page gets from Home Assistant:
+
+- `useHass()` from `src/hass.ts`: the newest `hass`, a ref that changes
+  whenever Home Assistant sends a new one. Read `hass.value` inside a
+  `computed` or the template, never once at the top.
+- `useStrings()` from `src/composables/strings.ts`: the panel's strings. The
+  shell loads them before any page shows.
+- `navigateInHomeAssistant(path)`: opens a page of Home Assistant itself, like
+  Settings, Repairs. A plain link would open it inside the panel's iframe.
+  Give the button a real `href` too, so a middle click opens a tab.
+- Dark and light: nothing to do. `src/theme.ts` follows Home Assistant, and
+  Nuxt UI's own colour mode is off.
+
+How it loads: Home Assistant creates `<spook-panel>` (`src/main.ts`) in an
+iframe and hands it `hass`. That element mounts the Vue app and links the
+stylesheet. The build is one script with no chunks: Home Assistant asks for
+the entry with the version in its query string, and a chunk would import it
+back without one, loading a second copy of the panel. CI checks it stays one
+file.
+
+The colours, fonts and shadows come from `design/tokens.css`, the file the
+website imports too. The ghost is `design/spook/spook.svg` with its faces in
+`spook.css`, through `src/components/SpookGhost.vue`.
 
 ### A websocket command
 
@@ -163,7 +187,9 @@ npm run home-assistant
 
 That starts the latest stable Home Assistant in Docker on
 <http://127.0.0.1:18125>, with Spook from this checkout mounted into it. Make
-a user, then add Spook under Settings, Devices and services. `HA_IMAGE` picks
+a user, then add Spook under Settings, Devices and services. The panel sits
+behind a preview feature: switch on "Spook's panel" under Settings, System,
+Labs, and the gear on Spook's card opens it. `HA_IMAGE` picks
 another image (`ghcr.io/home-assistant/home-assistant:beta`), `HA_PORT`
 another port. Stop it with Ctrl+C. It keeps its configuration in a Docker
 volume, so the next start skips the onboarding:

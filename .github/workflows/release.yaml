@@ -91,6 +91,17 @@ jobs:
           cd "${{ github.workspace }}/custom_components/spook"
           zip spook.zip -r ./
 
+      # The same check as the frontend workflow makes on every pull request:
+      # what Home Assistant is told to load is in the zip.
+      - name: 🔍 Check the zip has the frontends
+        shell: bash
+        run: |
+          cd "${{ github.workspace }}/custom_components/spook"
+          unzip -Z1 spook.zip > "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/dashboard/spook.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/panel/spook-panel.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/panel/spook-panel.css" "${RUNNER_TEMP}/files.txt"
+
       - name: 🔏 Sign release package
         uses: sigstore/gh-action-sigstore-python@v3.5.0
         with:

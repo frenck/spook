@@ -3440,5 +3440,73 @@
         }
       }
     }
+  },
+  "config_panel": {
+    "shell": {
+      "back": "Back to Spook in Devices and services",
+      "greeting": "Hi! I'm Spook",
+      "tagline": "Your homie, haunting your Home Assistant. Here is what I found.",
+      "tabs": {
+        "overview": "Overview",
+        "repairs": "Repairs"
+      }
+    },
+    "severity": {
+      "critical": "Critical",
+      "error": "Error",
+      "warning": "Warning"
+    },
+    "problems": {
+      "not_loaded": "Spook is not loaded right now. Reload this page once it is back.",
+      "failed": "Spook could not ask Home Assistant for its issues. Reload this page to try again."
+    },
+    "overview": {
+      "state": {
+        "clear": {
+          "title": "Nothing haunting you right now",
+          "text": "I keep floating around, and I tell you when I find something."
+        },
+        "warning": {
+          "title": "A few things could use a look",
+          "text": "Nothing on fire. Have a look at the repairs when you have a moment."
+        },
+        "error": {
+          "title": "Something needs you",
+          "text": "At least one of the things I found is serious. The repairs tell you what."
+        }
+      },
+      "show_repairs": "Show repairs",
+      "version": "Spook {version}",
+      "found": {
+        "title": "What Spook found",
+        "critical": "Critical",
+        "error": "Errors",
+        "warning": "Warnings",
+        "ignored": "Ignored"
+      }
+    },
+    "repairs": {
+      "title": "Found by Spook",
+      "open_count": "{count} open",
+      "all_clear": "All clear",
+      "empty": {
+        "title": "Nothing haunting you right now",
+        "text": "I keep floating around, and I tell you when I find something."
+      },
+      "open_in_repairs": "Fix in Repairs",
+      "ignore": "Ignore",
+      "undo": "Undo",
+      "learn_more": "Learn more about this repair",
+      "ignored_title": "Ignored",
+      "ignored_text": "You told me to leave these alone. They stay that way until you take it back.",
+      "ignored_toast": "Ignored: {title}",
+      "failed": "That did not work. Try again in a moment."
+    }
+  },
+  "preview_features": {
+    "panel": {
+      "name": "Spook's panel",
+      "description": "Spook's own page in Home Assistant, still growing: an overview of what Spook found, and its repairs, to ignore or take back. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
+    }
   }
 }
