@@ -90,8 +90,8 @@ def die_cut_front(art: Image.Image) -> Image.Image:
     return Image.alpha_composite(sticker, art)
 
 
-# The back reads as one of Spook's repairs, with Spook saying hello above it.
-BACK_FACE = "waving"
+# The back reads as one of Spook's repairs, with Spook winking above it.
+BACK_FACE = "wink"
 
 BACK = """<!doctype html>
 <html><head><meta charset="utf-8">
@@ -108,7 +108,7 @@ BACK = """<!doctype html>
   .back svg {{ width: 440px; height: 440px; }}
   .kicker {{ font: 700 96px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
   .line {{ font: 500 96px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
-  .slogan {{ font: 700 160px/1 "Space Grotesk", sans-serif; letter-spacing: -0.02em; }}
+  .slogan {{ font: 700 116px/1 "Space Grotesk", sans-serif; letter-spacing: -0.01em; }}
   .address {{ font: 700 110px/1 "Space Grotesk", sans-serif; color: #0e8393; margin-top: 40px; }}
   .signature {{ font: 700 120px/1 Caveat, cursive; color: #17191b; }}
 </style></head>
