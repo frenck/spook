@@ -122,10 +122,16 @@ Spook:
       ha-color-fill-primary-loud-active: "#06d3e0"
       ha-color-focus: "#24fefd"
 
-      # Gray buttons take ink text, like the cyan ones: white does not
-      # read on a light gray.
       ha-color-on-neutral-normal: "#979fa9"
-      ha-color-on-neutral-loud: "#17191b"
+
+      # Gray buttons keep white text, which notifications use on ink too,
+      # on a gray dark enough for it and light enough to stand out.
+      ha-color-fill-neutral-loud-resting: "#69717c"
+      ha-color-fill-neutral-loud-hover: "#6d7580"
+      ha-color-fill-neutral-loud-active: "#69717c"
+
+      # A hovered field, a shade lighter: the labels on it stay readable.
+      ha-color-form-background-hover: "#30343a"
 
       # Danger the same way: a light red with ink text, lighter on hover.
       # Dark red does not stand out from ink, and the label of a field
@@ -148,7 +154,7 @@ Spook:
       disabled-text-color: "#69717c"
       state-icon-color: "#8a929d"
 
-      error-color: "#f16e74"
+      error-color: "#f7a4a7"
       warning-color: "#fb9a3c"
       success-color: "#34d399"
       info-color: "#60a5fa"
