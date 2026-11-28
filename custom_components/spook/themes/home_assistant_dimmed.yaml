@@ -1,0 +1,30 @@
+# Home Assistant Dimmed: Home Assistant's own look with the glare taken
+# off its dark mode, for a wall tablet in the bedroom or a phone at night.
+#
+# Home Assistant's dark mode puts near-white text on almost black: about
+# 15:1. Dimmed lifts the darkest grays a notch and softens the text, to
+# about 10:1 at most. Every bit of text still reads at level AA, 4.5:1 or
+# more. Light mode is Home Assistant's own: dimming is for the dark.
+Home Assistant Dimmed:
+  modes:
+    light: {}
+    dark:
+      # The darkest grays, a notch lighter: less of a hole to stare into.
+      ha-color-neutral-05: "#1f1f1f"
+      ha-color-neutral-10: "#262626"
+      ha-color-neutral-20: "#323232"
+      ha-color-neutral-30: "#3a3a3a"
+      ha-color-form-background-hover: "#3a3a3a"
+
+      # Text: a soft white, and a gray that still reads on a hovered field.
+      ha-color-text-primary: "#cccccc"
+      ha-color-text-secondary: "#ababab"
+      primary-text-color: "#cccccc"
+      secondary-text-color: "#ababab"
+      ha-color-on-neutral-normal: "#ababab"
+      state-icon-color: "#ababab"
+
+      primary-background-color: "#1f1f1f"
+      secondary-background-color: "#323232"
+      card-background-color: "#262626"
+      clear-background-color: "#1f1f1f"

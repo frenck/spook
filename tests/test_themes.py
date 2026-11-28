@@ -34,9 +34,11 @@ _SPOOK_THEMES = {
     "Spook High Contrast",
     "Spook Colour Blind Red-Green",
     "Spook Colour Blind Blue-Yellow",
+    "Spook Dimmed",
     "Home Assistant High Contrast",
     "Home Assistant Colour Blind Red-Green",
     "Home Assistant Colour Blind Blue-Yellow",
+    "Home Assistant Dimmed",
 }
 
 # A theme of somebody's own, in their `configuration.yaml`.
@@ -119,10 +121,12 @@ def test_theme_files_are_themes() -> None:
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
         "home_assistant_colour_blind_blue_yellow.yaml",
         "home_assistant_colour_blind_red_green.yaml",
+        "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
         "spook.yaml",
         "spook_colour_blind_blue_yellow.yaml",
         "spook_colour_blind_red_green.yaml",
+        "spook_dimmed.yaml",
         "spook_high_contrast.yaml",
     ]
 
@@ -403,6 +407,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             3,
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
+        ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -494,6 +499,9 @@ def test_variant_builds_on_its_base() -> None:
         )
 
 
+# Level AA for text.
+_AA_TEXT = 4.5
+
 # Two colours this close in lightness have the same contrast to anything.
 _SAME_LIGHTNESS = 1.02
 
@@ -520,6 +528,37 @@ def test_colour_blind_keeps_the_lightness(theme: str, scale: str) -> None:
         replaced = variant[f"ha-color-{scale}-{step}"]
         assert replaced != original
         assert _contrast(replaced, original) < _SAME_LIGHTNESS
+
+
+# The brightest text on the page of a dimmed theme: well below the 15:1 of
+# a dark mode at full strength, and still well above the 4.5:1 of AA.
+_DIMMED_AT_MOST = 11
+_DIMMED_AT_LEAST = 7
+
+
+@pytest.mark.parametrize("theme", ["Spook Dimmed", "Home Assistant Dimmed"])
+def test_dimmed_takes_the_glare_off(theme: str) -> None:
+    """A dimmed theme softens dark mode, and every text it sets still reads.
+
+    Its main text on its page lands between the two limits above. Every
+    text colour it sets reads at level AA on every background it sets; the
+    rest of the look, and light mode, are the theme it dims.
+    """
+    colours = _theme_colours(theme, "dark")
+    brightest = _contrast(
+        colours["primary-text-color"], colours["primary-background-color"]
+    )
+    assert _DIMMED_AT_LEAST < brightest < _DIMMED_AT_MOST
+
+    backgrounds = [name for name in _BACKGROUNDS if name in colours]
+    too_low = [
+        f"{name} on {background}: {ratio:.2f}"
+        for name in _TEXT
+        if name in colours
+        for background in backgrounds
+        if (ratio := _contrast(colours[name], colours[background])) < _AA_TEXT
+    ]
+    assert not too_low
 
 
 async def test_themes_reach_browsers(

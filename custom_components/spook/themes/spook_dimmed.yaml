@@ -1,0 +1,65 @@
+# Spook Dimmed: the Spook theme with the glare taken off its dark mode,
+# for a wall tablet in the bedroom or a phone at night.
+#
+# Dark mode at full strength puts near-white text and the bright brand
+# cyan on almost black: about 15:1. Dimmed lifts the darkest grays a
+# notch and softens the text and the cyan, to about 10:1 at most. Every
+# bit of text still reads at level AA, 4.5:1 or more. Light mode is the
+# Spook theme's own: dimming is for the dark.
+Spook Dimmed:
+  extends: Spook
+
+  modes:
+    dark:
+      # The darkest grays, a notch lighter: less of a hole to stare into.
+      ha-color-neutral-05: "#22262c"
+      ha-color-neutral-10: "#282c33"
+      ha-color-neutral-20: "#343941"
+      ha-color-neutral-30: "#464c55"
+      ha-color-form-background-hover: "#3b4048"
+
+      # The cyan, softer. Ink text on it still reads at 9:1.
+      ha-color-primary-50: "#2fc4cb"
+      ha-color-primary-60: "#3dd5dc"
+      ha-color-primary-70: "#6fdde2"
+      ha-color-fill-primary-loud-resting: "#3dd5dc"
+      ha-color-fill-primary-loud-hover: "#6fdde2"
+      ha-color-fill-primary-loud-active: "#2fc4cb"
+      ha-color-border-primary-loud: "#2fc4cb"
+      ha-color-focus: "#3dd5dc"
+      primary-color: "#3dd5dc"
+      accent-color: "#3dd5dc"
+
+      # Text: a soft white, and a gray that still reads on a hovered field.
+      ha-color-text-primary: "#cdd2d9"
+      ha-color-text-secondary: "#a7afb9"
+      primary-text-color: "#cdd2d9"
+      secondary-text-color: "#a7afb9"
+      ha-color-on-neutral-normal: "#a7afb9"
+      state-icon-color: "#a7afb9"
+
+      # Gray buttons: white text at 4.5:1, and the button itself still 3:1
+      # against the card. A narrow window on lighter grays.
+      ha-color-fill-neutral-loud-resting: "#6e7681"
+      ha-color-fill-neutral-loud-hover: "#6f7782"
+      ha-color-fill-neutral-loud-active: "#6e7681"
+
+      primary-background-color: "#22262c"
+      secondary-background-color: "#343941"
+      card-background-color: "#282c33"
+      clear-background-color: "#22262c"
+      ha-card-border-color: "#343941"
+
+      # No glow: a dimmed dashboard is one quiet gray.
+      lovelace-background: "#22262c"
+
+      # Status colours a touch softer, still 4.5:1 on a hovered field.
+      error-color: "#f3a9ac"
+      warning-color: "#f0a35a"
+      success-color: "#4fd0a0"
+      info-color: "#79aef5"
+
+      codemirror-property: "#3dd5dc"
+      codemirror-variable: "#6fdde2"
+      codemirror-comment: "#a7afb9"
+      codemirror-operator: "#a7afb9"
