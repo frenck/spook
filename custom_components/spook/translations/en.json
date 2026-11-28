@@ -3543,7 +3543,7 @@
       "open_issues": "{count} open",
       "ignored_issues": "{count} ignored",
       "documentation": "Read about this rule",
-      "refused": "That did not switch. Nothing changed.",
+      "refused": "I could not confirm that switch. The switches show how things are now.",
       "empty": {
         "title": "No rule matches",
         "text": "None of my rules goes by that. Try fewer words, or another filter."
