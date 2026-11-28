@@ -138,6 +138,9 @@ class Dismissals:
         references: Iterable[str],
     ) -> None:
         """Remember what an issue is about, so ignoring it can be written down."""
+        # Taken out first, so it goes back in as the latest: which one of a
+        # few was said last is what tells the one that went last.
+        self._offered.pop(issue_id, None)
         self._offered[issue_id] = _Offered(repair, owner, frozenset(references))
 
         if issue_id in self._taken_back:
@@ -232,29 +235,33 @@ class Dismissals:
 
     @callback
     def _async_forget_what_went_before(self, issue_id: str) -> None:
-        """Forget the issues this one replaced, now that it is gone too.
+        """Forget the issues that went before the last one that went.
 
         Every change in what a repair finds is an issue of its own, and
         remembering each of them for the whole run adds up. But not the one
-        that just went: a fix flow can still be open on it, and choosing
+        that went last: a fix flow can still be open on it, and choosing
         ignore there writes down what it was about.
 
         Only what is not there right now. Home Assistant hands out an event
         fired while it is busy handing out another one later, so an issue
-        can be back by the time Spook hears it went.
+        can be back by the time Spook hears it went. Two can be gone by then
+        as well, so the one that went last is not always the one this is
+        about: it is the one Spook said last what it was about.
         """
         if (offered := self._offered.get(issue_id)) is None:
             return
 
         issue_registry = ir.async_get(self._hass)
-        for other_id, other in list(self._offered.items()):
-            if (
-                other_id != issue_id
-                and other.repair == offered.repair
-                and other.owner == offered.owner
-                and issue_registry.async_get_issue(DOMAIN, other_id) is None
-            ):
-                del self._offered[other_id]
+        gone = [
+            other_id
+            for other_id, other in self._offered.items()
+            if other.repair == offered.repair
+            and other.owner == offered.owner
+            and issue_registry.async_get_issue(DOMAIN, other_id) is None
+        ]
+
+        for went_before in gone[:-1]:
+            del self._offered[went_before]
 
     async def async_remove(self) -> None:
         """Remove what is on disk, and never write it again.

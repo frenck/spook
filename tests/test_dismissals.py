@@ -422,6 +422,44 @@ async def test_an_issue_back_before_the_news_it_went_is_kept(
     ) == {"light.a"}
 
 
+async def test_two_issues_gone_before_the_news_keep_the_one_that_went_last(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test of two issues gone by the time Spook hears, the last one is kept.
+
+    A repair looking from inside an event can replace an issue and lose the
+    one replacing it before Spook hears that either went. A menu can still
+    be open on the one that went last, not on the one before it.
+    """
+    await _set_up(hass)
+    dismissals = hass.data[DATA_DISMISSALS]
+    repair = HauntedScriptRepair(hass)
+    await _look(repair, {"light.a"})
+    went_first = _the_one_issue(issue_registry).issue_id
+    went_last: list[str] = []
+
+    @callback
+    def _look_from_inside_an_event(_event: Event) -> None:
+        repair.async_create_issue(issue_id="script.haunted", references={"light.b"})
+        went_last.append(
+            next(
+                issue.issue_id
+                for issue in _issues(issue_registry)
+                if issue.issue_id != went_first
+            )
+        )
+        ir.async_delete_issue(hass, DOMAIN, went_first)
+        ir.async_delete_issue(hass, DOMAIN, went_last[0])
+
+    hass.bus.async_listen("haunting", _look_from_inside_an_event)
+    hass.bus.async_fire("haunting")
+    await hass.async_block_till_done()
+
+    assert dismissals.async_was_offered(went_last[0])
+    assert not dismissals.async_was_offered(went_first)
+
+
 async def test_statistics_kept_the_old_way_are_carried_over(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
