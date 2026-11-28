@@ -35,6 +35,7 @@ from custom_components.spook.never_true_templates import never_true_templates
 from custom_components.spook.reference_extraction import (
     config_to_judge,
     extract_targets_from_config,
+    mentioned_only_in_disabled_steps,
     without_disabled_steps,
     without_never_rendered,
 )
@@ -432,6 +433,59 @@ def test_disabled_steps_are_left_out_once() -> None:
 
     assert first == {"actions": [{"action": "light.turn_off"}]}
     assert without_disabled_steps(config) is first
+
+
+@pytest.mark.parametrize(
+    ("config", "parked"),
+    [
+        (
+            {
+                "actions": [
+                    {"action": "scene.turn_on", "enabled": False},
+                    {"action": "light.turn_off", "enabled": True},
+                ]
+            },
+            {"scene.turn_on"},
+        ),
+        ({"actions": [{"action": "light.turn_off"}]}, set()),
+    ],
+)
+def test_what_only_disabled_steps_mention_is_worked_out_once(
+    config: dict[str, Any], parked: set[str]
+) -> None:
+    """Test the strings only disabled steps hold are worked out once."""
+    first = mentioned_only_in_disabled_steps(config)
+
+    assert first == parked
+    assert mentioned_only_in_disabled_steps(config) is first
+
+
+@pytest.mark.parametrize("parked", [True, False])
+def test_what_only_disabled_steps_mention_keeps_only_the_answer(
+    owned: WeakKeyDictionary[Any, Any],
+    parked: bool,  # noqa: FBT001
+) -> None:
+    """Test working out what only disabled steps mention keeps just that.
+
+    It reads every string of the configuration, and every string of it
+    without its disabled steps. Both used to be kept with the automation, to
+    be subtracted once, for an answer that is nearly always empty.
+    """
+    owner = _Owner()
+    running = "light.kitchen_" + "x" * 64
+    config = {
+        "actions": [
+            {"action": "scene.turn_on", "enabled": not parked},
+            {"action": "light.turn_on", "target": {"entity_id": running}},
+        ]
+    }
+
+    with reading_for(owner):
+        mentioned_only_in_disabled_steps(config)
+
+    for readings in owned[owner].values():
+        for _, answer in readings.values():
+            assert not (isinstance(answer, set) and running in answer)
 
 
 def test_templates_of_a_configuration_are_found_once() -> None:

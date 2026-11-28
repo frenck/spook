@@ -571,6 +571,7 @@ def config_to_judge(entity: Any, config: Any) -> Any:
     return _blueprint_config_to_judge(config)
 
 
+@per_configuration
 def mentioned_only_in_disabled_steps(config: Any) -> set[str]:
     """Return every string ``config`` holds only in disabled steps.
 
@@ -584,12 +585,21 @@ def mentioned_only_in_disabled_steps(config: Any) -> set[str]:
     lowercases one and splits a comma separated list, so a step can name
     ``light.kitchen`` as ``Light.Kitchen, light.hall``. A piece a running step
     holds counts as named, which errs towards reporting.
+
+    Only the answer is remembered, not the strings of both sides: those are
+    every string of the configuration, twice, kept with it to subtract once.
+    What is handed out is shared: read it, never change it.
     """
-    running = _strings_and_pieces(without_disabled_steps(config))
-    return _strings_and_pieces(config) - running
+    running = without_disabled_steps(config)
+
+    # Most configurations have nothing disabled. Then both sides hold the
+    # same strings, and comparing them is cheaper than collecting those.
+    if running == config:
+        return set()
+
+    return _strings_and_pieces(config) - _strings_and_pieces(running)
 
 
-@per_configuration
 def _strings_and_pieces(config: Any) -> set[str]:
     """Return every string in ``config``, and its lowercased comma pieces."""
     strings: set[str] = set()
