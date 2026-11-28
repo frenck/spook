@@ -175,11 +175,141 @@ _STATE_COLOURS = (
     "brown-color",
     "blue-grey-color",
 )
-_BUTTONS = ("primary", "neutral", "danger", "warning", "success")
+# The outlines of buttons, the loud border of each family.
+_OUTLINES = tuple(
+    f"ha-color-border-{family}-loud"
+    for family in ("neutral", "primary", "danger", "warning", "success")
+)
 
 
 # Below this, a channel is linear: the WCAG formula for relative luminance.
 _LINEAR_BELOW = 0.04045
+
+# The scales the frontend builds its tints on, as Home Assistant ships them
+# (`src/resources/theme/color/core.globals.ts` in the frontend). A theme
+# that sets a step overrides it.
+_FRONTEND_SCALES = {
+    "primary": {
+        "05": "#001721",
+        "10": "#002e3e",
+        "20": "#004156",
+        "30": "#006787",
+        "40": "#009ac7",
+        "50": "#18bcf2",
+        "60": "#37c8fd",
+        "70": "#7bd4fb",
+        "80": "#b9e6fc",
+        "90": "#dff3fc",
+        "95": "#eff9fe",
+    },
+    "neutral": {
+        "05": "#141414",
+        "10": "#202020",
+        "20": "#363636",
+        "30": "#4a4a4a",
+        "40": "#5e5e5e",
+        "50": "#7a7a7a",
+        "60": "#989898",
+        "70": "#b1b1b1",
+        "80": "#cccccc",
+        "90": "#e6e6e6",
+        "95": "#f3f3f3",
+    },
+    "red": {
+        "05": "#2a040b",
+        "10": "#3e0913",
+        "20": "#631323",
+        "30": "#8a132c",
+        "40": "#b30532",
+        "50": "#dc3146",
+        "60": "#f3676c",
+        "70": "#fd8f90",
+        "80": "#ffb8b6",
+        "90": "#ffdedc",
+        "95": "#fff0ef",
+    },
+    "orange": {
+        "05": "#280700",
+        "10": "#3b0f00",
+        "20": "#5e1c00",
+        "30": "#7e2900",
+        "40": "#9d3800",
+        "50": "#c94e00",
+        "60": "#f36d00",
+        "70": "#ff9342",
+        "80": "#ffbb89",
+        "90": "#ffe0c8",
+        "95": "#fff0e4",
+    },
+    "green": {
+        "05": "#031608",
+        "10": "#052310",
+        "20": "#0a3a1d",
+        "30": "#0a5027",
+        "40": "#036730",
+        "50": "#00883c",
+        "60": "#00ac49",
+        "70": "#5dc36f",
+        "80": "#93da98",
+        "90": "#c2f2c1",
+        "95": "#e3f9e3",
+    },
+}
+_FAMILY_SCALE = {
+    "primary": "primary",
+    "neutral": "neutral",
+    "danger": "red",
+    "warning": "orange",
+    "success": "green",
+}
+# The step of the scale each button colour uses, per mode, the way the
+# frontend maps them (`semantic.globals.ts`): its text for each level, and
+# its fill resting, hovered and pressed. Loud text is white.
+_BUTTON_STEPS = {
+    "light": {
+        "on": {"quiet": "50", "normal": "40"},
+        "quiet": ("95", "90", "95"),
+        "normal": ("90", "80", "90"),
+    },
+    "dark": {
+        "on": {"quiet": "70", "normal": "60"},
+        "quiet": ("05", "10", "05"),
+        "normal": ("10", "20", "10"),
+    },
+}
+# The step of the scale the outline of a button uses, per mode.
+_OUTLINE_STEPS = {
+    "light": {
+        "primary": "40",
+        "neutral": "40",
+        "danger": "40",
+        "warning": "40",
+        "success": "40",
+    },
+    "dark": {
+        "primary": "40",
+        "neutral": "70",
+        "danger": "50",
+        "warning": "50",
+        "success": "40",
+    },
+}
+_LOUD_STEPS = {
+    "light": {
+        "primary": ("40", "30", "40"),
+        "neutral": ("40", "30", "40"),
+        "danger": ("50", "40", "50"),
+        "warning": ("70", "50", "70"),
+        "success": ("50", "40", "50"),
+    },
+    "dark": {
+        "primary": ("40", "30", "40"),
+        "neutral": ("60", "70", "60"),
+        "danger": ("40", "30", "40"),
+        "warning": ("40", "30", "40"),
+        "success": ("40", "30", "40"),
+    },
+}
 
 
 def _contrast(first: str, second: str) -> float:
@@ -209,12 +339,46 @@ def _theme_colours(theme: str, mode: str) -> dict[str, str]:
     }
 
 
+def _scale_step(colours: dict[str, str], scale: str, step: str) -> str:
+    """Return a step of a scale: the theme's own, or Home Assistant's."""
+    return colours.get(f"ha-color-{scale}-{step}", _FRONTEND_SCALES[scale][step])
+
+
+def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list[str]:
+    """Return the buttons whose text is below the minimum, in any state.
+
+    Every family and level, resting, hovered and pressed. Text and fill are
+    the theme's own where it sets them, or what the frontend derives.
+    """
+    too_low = []
+    for button, scale in _FAMILY_SCALE.items():
+        for level in ("quiet", "normal", "loud"):
+            foreground = colours.get(f"ha-color-on-{button}-{level}") or (
+                "#ffffff"
+                if level == "loud"
+                else _scale_step(colours, scale, _BUTTON_STEPS[mode]["on"][level])
+            )
+            steps = (
+                _LOUD_STEPS[mode][button]
+                if level == "loud"
+                else _BUTTON_STEPS[mode][level]
+            )
+            for state, step in zip(("resting", "hover", "active"), steps, strict=True):
+                fill = colours.get(
+                    f"ha-color-fill-{button}-{level}-{state}"
+                ) or _scale_step(colours, scale, step)
+                if (ratio := _contrast(foreground, fill)) < minimum:
+                    too_low.append(f"{level} {button} button, {state}: {ratio:.2f}")
+
+    return too_low
+
+
 @pytest.mark.parametrize(
     ("theme", "text", "non_text", "checked"),
     [
         # Level AA. Disabled text is exempt, and the card border is a hairline
         # for looks: the Themes page promises neither.
-        ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS)),
+        ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -243,6 +407,13 @@ def test_themes_keep_their_contrast(
     """
     colours = _theme_colours(theme, mode)
     backgrounds = [name for name in _BACKGROUNDS if name in colours]
+
+    # An outline the theme leaves alone still shows: the frontend's own.
+    for button, scale in _FAMILY_SCALE.items():
+        colours.setdefault(
+            f"ha-color-border-{button}-loud",
+            _scale_step(colours, scale, _OUTLINE_STEPS[mode][button]),
+        )
     assert backgrounds
 
     too_low = []
@@ -257,13 +428,7 @@ def test_themes_keep_their_contrast(
             if (ratio := _contrast(colours[name], colours[background])) < minimum
         )
 
-    # The text of the loud buttons, on the button in every state.
-    for button in _BUTTONS:
-        foreground = colours.get(f"ha-color-on-{button}-loud")
-        for state in ("resting", "hover", "active"):
-            fill = colours.get(f"ha-color-fill-{button}-loud-{state}")
-            if foreground and fill and (ratio := _contrast(foreground, fill)) < text:
-                too_low.append(f"{button} button, {state}: {ratio:.2f}")
+    too_low.extend(_buttons_too_low(colours, mode, text))
 
     assert not too_low
 
