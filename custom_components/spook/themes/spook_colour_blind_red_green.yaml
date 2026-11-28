@@ -1,8 +1,9 @@
 # Spook Colour Blind Red-Green: the Spook theme, without red against green.
 #
 # For protanopia and deuteranopia, where red and green look alike. Danger
-# and errors turn vermillion, success turns blue, and warnings turn amber,
-# the way GitHub's colour blind themes do it.
+# and errors turn vermillion, success turns a bluish green, and warnings
+# turn amber. The bluish green is the one a simulation of both keeps
+# furthest from the blue of information and from the vermillion of danger.
 #
 # Each new colour has exactly the lightness of the one it replaces, so
 # every contrast stays what it was; only the hue moves.
@@ -22,18 +23,18 @@ Spook Colour Blind Red-Green:
   ha-color-red-90: "#fce4d5"
   ha-color-red-95: "#fef3ec"
 
-  # Success: blue.
-  ha-color-green-05: "#04141e"
-  ha-color-green-10: "#072031"
-  ha-color-green-20: "#0e3450"
-  ha-color-green-30: "#0e4972"
-  ha-color-green-40: "#045c9a"
-  ha-color-green-50: "#0078ce"
-  ha-color-green-60: "#0998ff"
-  ha-color-green-70: "#7bb5de"
-  ha-color-green-80: "#a9cee9"
-  ha-color-green-90: "#d5e8f6"
-  ha-color-green-95: "#ecf5fb"
+  # Success: a bluish green.
+  ha-color-green-05: "#031612"
+  ha-color-green-10: "#05221e"
+  ha-color-green-20: "#0a3931"
+  ha-color-green-30: "#0a4f43"
+  ha-color-green-40: "#036554"
+  ha-color-green-50: "#00866f"
+  ha-color-green-60: "#00a88c"
+  ha-color-green-70: "#31c3aa"
+  ha-color-green-80: "#71dbca"
+  ha-color-green-90: "#baf1e7"
+  ha-color-green-95: "#e0f8f4"
 
   # Warning: amber.
   ha-color-orange-05: "#191100"
@@ -50,8 +51,8 @@ Spook Colour Blind Red-Green:
 
   # States that were red or green, like a lock that is open or locked.
   red-color: "#dc5f0c"
-  green-color: "#59a2d5"
-  light-green-color: "#83b9e0"
+  green-color: "#2bad98"
+  light-green-color: "#32c8af"
 
   modes:
     light:
@@ -65,11 +66,11 @@ Spook Colour Blind Red-Green:
       ha-color-fill-warning-loud-active: "#916807"
       ha-color-on-warning-quiet: "#765200"
       ha-color-on-warning-normal: "#5c4000"
-      ha-color-on-success-quiet: "#045c9a"
-      ha-color-on-success-normal: "#0e4972"
+      ha-color-on-success-quiet: "#036554"
+      ha-color-on-success-normal: "#0a4f43"
       error-color: "#a34a0f"
       warning-color: "#916807"
-      success-color: "#066db6"
+      success-color: "#047864"
 
     dark:
       ha-color-fill-danger-loud-resting: "#f3aa78"
@@ -83,11 +84,11 @@ Spook Colour Blind Red-Green:
       ha-color-fill-warning-loud-active: "#c48a00"
       ha-color-on-warning-normal: "#e9a405"
       ha-color-border-warning-loud: "#e9a405"
-      ha-color-fill-success-loud-resting: "#8ec1e6"
-      ha-color-fill-success-loud-hover: "#b0d6f2"
-      ha-color-fill-success-loud-active: "#48aaef"
-      ha-color-on-success-normal: "#8ec1e6"
-      ha-color-border-success-loud: "#8ec1e6"
+      ha-color-fill-success-loud-resting: "#2dd2b6"
+      ha-color-fill-success-loud-hover: "#65e5d0"
+      ha-color-fill-success-loud-active: "#10b89c"
+      ha-color-on-success-normal: "#2dd2b6"
+      ha-color-border-success-loud: "#2dd2b6"
       error-color: "#f3aa78"
       warning-color: "#e9a405"
-      success-color: "#8ec1e6"
+      success-color: "#2dd2b6"
