@@ -277,6 +277,23 @@ _BUTTON_STEPS = {
         "normal": ("10", "20", "10"),
     },
 }
+# The step of the scale the outline of a button uses, per mode.
+_OUTLINE_STEPS = {
+    "light": {
+        "primary": "40",
+        "neutral": "40",
+        "danger": "40",
+        "warning": "40",
+        "success": "40",
+    },
+    "dark": {
+        "primary": "40",
+        "neutral": "70",
+        "danger": "50",
+        "warning": "50",
+        "success": "40",
+    },
+}
 _LOUD_STEPS = {
     "light": {
         "primary": ("40", "30", "40"),
@@ -390,6 +407,13 @@ def test_themes_keep_their_contrast(
     """
     colours = _theme_colours(theme, mode)
     backgrounds = [name for name in _BACKGROUNDS if name in colours]
+
+    # An outline the theme leaves alone still shows: the frontend's own.
+    for button, scale in _FAMILY_SCALE.items():
+        colours.setdefault(
+            f"ha-color-border-{button}-loud",
+            _scale_step(colours, scale, _OUTLINE_STEPS[mode][button]),
+        )
     assert backgrounds
 
     too_low = []
