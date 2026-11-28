@@ -114,7 +114,7 @@ BACK = """<!doctype html>
 <body><div class="back">
   {ghost}
   <div class="kicker">Spook found an issue</div>
-  <div class="line">This laptop had too few stickers.</div>
+  <div class="line">Your laptop had too few stickers.</div>
   <div class="address">spook.boo</div>
   <div class="signature">by Frenck</div>
 </div></body></html>
