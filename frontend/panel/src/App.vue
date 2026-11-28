@@ -28,6 +28,11 @@ const tabs = computed(() => [
     icon: "i-mdi-wrench-outline",
     value: "/repairs",
   },
+  {
+    label: t("shell.tabs.rules"),
+    icon: "i-mdi-tune-variant",
+    value: "/rules",
+  },
 ]);
 
 const tab = computed({
