@@ -74,6 +74,12 @@ Spook High Contrast:
       ha-color-border-danger-quiet: "#87161a"
       ha-color-border-danger-normal: "#87161a"
       ha-color-border-danger-loud: "#87161a"
+      ha-color-border-warning-quiet: "#7c2d12"
+      ha-color-border-warning-normal: "#7c2d12"
+      ha-color-border-warning-loud: "#7c2d12"
+      ha-color-border-success-quiet: "#064e3b"
+      ha-color-border-success-normal: "#064e3b"
+      ha-color-border-success-loud: "#064e3b"
 
       # Buttons: white on dark cyan, darker still on hover and press.
       ha-color-fill-primary-loud-resting: "#083b44"
@@ -165,6 +171,12 @@ Spook High Contrast:
       ha-color-border-danger-quiet: "#f7a4a7"
       ha-color-border-danger-normal: "#f7a4a7"
       ha-color-border-danger-loud: "#f7a4a7"
+      ha-color-border-warning-quiet: "#fdba74"
+      ha-color-border-warning-normal: "#fdba74"
+      ha-color-border-warning-loud: "#fdba74"
+      ha-color-border-success-quiet: "#6ee7b7"
+      ha-color-border-success-normal: "#6ee7b7"
+      ha-color-border-success-loud: "#6ee7b7"
 
       # Buttons: black on the brand cyan, lighter on hover and press.
       ha-color-fill-primary-loud-resting: "#24fefd"

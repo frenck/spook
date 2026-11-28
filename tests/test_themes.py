@@ -151,6 +151,8 @@ _BORDERS_AND_ICONS = (
     "ha-color-border-neutral-loud",
     "ha-color-border-primary-loud",
     "ha-color-border-danger-loud",
+    "ha-color-border-warning-loud",
+    "ha-color-border-success-loud",
 )
 _BUTTONS = ("primary", "neutral", "danger", "warning", "success")
 

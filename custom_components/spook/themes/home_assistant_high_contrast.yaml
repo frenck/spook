@@ -38,6 +38,12 @@ Home Assistant High Contrast:
       ha-color-border-danger-quiet: "#8a132c"
       ha-color-border-danger-normal: "#8a132c"
       ha-color-border-danger-loud: "#8a132c"
+      ha-color-border-warning-quiet: "#7c2d12"
+      ha-color-border-warning-normal: "#7c2d12"
+      ha-color-border-warning-loud: "#7c2d12"
+      ha-color-border-success-quiet: "#064e3b"
+      ha-color-border-success-normal: "#064e3b"
+      ha-color-border-success-loud: "#064e3b"
 
       # Buttons: white on dark blue, darker still on hover and press.
       ha-color-fill-primary-loud-resting: "#004156"
@@ -135,6 +141,12 @@ Home Assistant High Contrast:
       ha-color-border-danger-quiet: "#ffb8b6"
       ha-color-border-danger-normal: "#ffb8b6"
       ha-color-border-danger-loud: "#ffb8b6"
+      ha-color-border-warning-quiet: "#fdba74"
+      ha-color-border-warning-normal: "#fdba74"
+      ha-color-border-warning-loud: "#fdba74"
+      ha-color-border-success-quiet: "#6ee7b7"
+      ha-color-border-success-normal: "#6ee7b7"
+      ha-color-border-success-loud: "#6ee7b7"
 
       # Buttons: black on Home Assistant's blue, lighter on hover and press.
       ha-color-fill-primary-loud-resting: "#37c8fd"
