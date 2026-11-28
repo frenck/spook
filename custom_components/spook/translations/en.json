@@ -3788,6 +3788,33 @@
         "name": "Unused labels",
         "description": "Finds labels that are on nothing and that nothing uses."
       }
+    },
+    "action_buttons_feature": {
+      "editor": {
+        "buttons": {
+          "name": "Buttons",
+          "description": "In the order they show, left to right."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Shown on the button, and read out by a screen reader. With an icon too, the label gives way on a narrow card."
+        },
+        "icon": {
+          "name": "Icon"
+        },
+        "entity": {
+          "name": "Entity",
+          "description": "The button lights up while this one is on, and Toggle and More info act on it. Without one, they act on the card's own entity."
+        },
+        "tap_action": {
+          "name": "Action",
+          "description": "What pressing the button does."
+        },
+        "confirmation": {
+          "name": "Ask before it runs",
+          "description": "Home Assistant asks first, and only acts on a yes."
+        }
+      }
     }
   },
   "preview_features": {
