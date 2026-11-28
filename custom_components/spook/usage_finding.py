@@ -21,6 +21,7 @@ from .action_extraction import (
     async_extract_entities_from_action_config,
     async_extract_entities_from_helper_actions,
 )
+from .configuration_cache import read_once, reading_for
 from .dashboard_extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
@@ -243,7 +244,12 @@ async def _async_find_in_automations_and_scripts(
             if index and index % INSPECTION_YIELD_INTERVAL == 0:
                 await asyncio.sleep(0)
 
-            named = await reader(hass, entity, wanted, known_services)
+            # Kept with the automation or script, the way the repairs keep
+            # what they read, so a reload that drops one drops this too. It
+            # also hands back what the repairs already read from it.
+            with reading_for(entity):
+                named = await reader(hass, entity, wanted, known_services)
+
             usages.extend(
                 Usage(
                     kind=domain,
@@ -361,13 +367,17 @@ async def _async_named_by_helper(
 
     if entry.domain == _TEMPLATE_HELPER_DOMAIN:
         if "entity" in wanted:
+            # A copy made for this one find, so nothing of it is remembered:
+            # no one hands this very copy in again, and every find would
+            # keep another set of readings of it.
             options = dict(entry.options)
-            shadowed = names_given_to_templates(options)
-            named["entity"] = await async_extract_entities_from_config(
-                hass, options, known_services, shadowed
-            ) | await async_extract_entities_from_helper_actions(
-                hass, options, known_services=known_services, shadowed=shadowed
-            )
+            with read_once():
+                shadowed = names_given_to_templates(options)
+                named["entity"] = await async_extract_entities_from_config(
+                    hass, options, known_services, shadowed
+                ) | await async_extract_entities_from_helper_actions(
+                    hass, options, known_services=known_services, shadowed=shadowed
+                )
         if "action" in wanted:
             named["action"] = find_services_in_helper_options(
                 entry.options, include_disabled=True
