@@ -28,3 +28,9 @@ Home Assistant Dimmed:
       secondary-background-color: "#323232"
       card-background-color: "#262626"
       clear-background-color: "#1f1f1f"
+
+      # Status colours, lifted just enough for 4.5:1 on the lighter grays.
+      # Home Assistant's own red is already below that on its own dark.
+      error-color: "#e88980"
+      success-color: "#54b859"
+      info-color: "#08acfc"

@@ -533,6 +533,15 @@ def test_colour_blind_keeps_the_lightness(theme: str, scale: str) -> None:
 # The brightest text on the page of a dimmed theme: well below the 15:1 of
 # a dark mode at full strength, and still well above the 4.5:1 of AA.
 _DIMMED_AT_MOST = 11
+
+# The status colours as Home Assistant ships them, for a theme that leaves
+# them alone (`src/resources/theme/color/color.globals.ts` in the frontend).
+_FRONTEND_STATUS = {
+    "error-color": "#db4437",
+    "warning-color": "#ffa600",
+    "success-color": "#43a047",
+    "info-color": "#039be5",
+}
 _DIMMED_AT_LEAST = 7
 
 
@@ -541,10 +550,14 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
     """A dimmed theme softens dark mode, and every text it sets still reads.
 
     Its main text on its page lands between the two limits above. Every
-    text colour it sets reads at level AA on every background it sets; the
-    rest of the look, and light mode, are the theme it dims.
+    text colour, its own or the status colours it inherits, reads at level
+    AA on every background it sets; the rest of the look, and light mode,
+    are the theme it dims.
     """
     colours = _theme_colours(theme, "dark")
+    for name, colour in _FRONTEND_STATUS.items():
+        colours.setdefault(name, colour)
+
     brightest = _contrast(
         colours["primary-text-color"], colours["primary-background-color"]
     )
