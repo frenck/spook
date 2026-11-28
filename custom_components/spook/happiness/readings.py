@@ -1,0 +1,133 @@
+"""Spook - Your homie. What a check found when it looked at the home."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+from fractions import Fraction
+import math
+from typing import Final
+
+
+class CheckState(StrEnum):
+    """Where a check stands. Only passed and failed count in a sum."""
+
+    PASSED = "passed"
+    FAILED = "failed"
+    OFF = "off"
+    IGNORED = "ignored"
+    COULD_NOT_LOOK = "could_not_look"
+    NOTHING_TO_LOOK_AT = "nothing_to_look_at"
+
+
+COUNTING_STATES: Final = frozenset({CheckState.PASSED, CheckState.FAILED})
+
+
+@dataclass(frozen=True, slots=True)
+class Reading:
+    """What one check found.
+
+    A failed check can keep part of its weight when it is a matter of degree,
+    so the credit runs from 0 up to, never including, 1. Passing is the only
+    way to a full 1.
+    """
+
+    state: CheckState
+    credit: Fraction = field(default_factory=Fraction)
+    findings_ignored: int = 0
+
+    # Only Home Assistant's age has one: the cap it holds the number at
+    # depends on how far behind it is, not on the credit left.
+    months_behind: int | None = None
+
+    def __post_init__(self) -> None:
+        """Refuse a reading the model cannot make sense of."""
+        # A float would carry its rounding into every sum it is part of.
+        if not isinstance(self.credit, Fraction | int):
+            msg = f"A credit is a fraction, not {type(self.credit).__name__}"
+            raise TypeError(msg)
+
+        if not 0 <= self.credit < 1:
+            msg = f"A credit runs from 0 up to 1, not {self.credit}"
+            raise ValueError(msg)
+
+        if self.credit and self.state is not CheckState.FAILED:
+            msg = f"Only a failed check earns part of its weight, not {self.state}"
+            raise ValueError(msg)
+
+        if self.findings_ignored < 0:
+            msg = f"Ignored findings cannot be {self.findings_ignored}"
+            raise ValueError(msg)
+
+        if self.months_behind is not None and self.months_behind < 0:
+            msg = f"Home Assistant cannot be {self.months_behind} months behind"
+            raise ValueError(msg)
+
+
+# The curve for Home Assistant's age runs through two named points, the way
+# Lighthouse scores a page. "Fine" is measured: three in four installs are at
+# most 2 months behind (745,000 installs, 28 November 2026, stable since 2022).
+# "Half" is Spook's own judgement: two thirds of the way to the 6 months the
+# documentation calls the minimum.
+AGE_FINE_MONTHS: Final = 2
+AGE_FINE_CREDIT: Final = Fraction(90, 100)
+AGE_HALF_MONTHS: Final = 4
+
+# One release behind is every install on release day, so that costs nothing.
+AGE_NORMAL_MONTHS: Final = 1
+
+# The inverse error function of 2 * AGE_FINE_CREDIT - 1, which is what puts
+# the fine point at exactly its credit. The standard library has no inverse.
+_ERF_INVERSE_AT_FINE: Final = 0.9061938024368232
+
+# A share of fewer things than this is a pass or a fail on "more than one",
+# so one of three door sensors is not a third of a home.
+SHARE_SMALLEST_DENOMINATOR: Final = 5
+
+
+def age_credit(months_behind: int) -> Fraction:
+    """Return the credit Home Assistant's age keeps, a whole percent."""
+    if months_behind <= AGE_NORMAL_MONTHS:
+        return Fraction(1)
+
+    # Log-normal: every month behind costs something, and the curve never
+    # needs a cut-off.
+    position = (
+        math.log(months_behind / AGE_HALF_MONTHS)
+        * _ERF_INVERSE_AT_FINE
+        / math.log(AGE_HALF_MONTHS / AGE_FINE_MONTHS)
+    )
+
+    # The one float in the model, gone again at once, so the published table
+    # is exactly what the code gives.
+    return Fraction(round(100 * (1 - math.erf(position)) / 2), 100)
+
+
+def age_reading(months_behind: int) -> Reading:
+    """Return the reading of Home Assistant's age, from the months behind."""
+    credit = age_credit(months_behind)
+    if credit == 1:
+        return Reading(CheckState.PASSED, months_behind=months_behind)
+
+    return Reading(CheckState.FAILED, credit=credit, months_behind=months_behind)
+
+
+def share_reading(healthy: int, total: int) -> Reading:
+    """Return the reading of a check that is a share of healthy things."""
+    if not 0 <= healthy <= total:
+        msg = f"{healthy} healthy of {total} is not a share"
+        raise ValueError(msg)
+
+    if total == 0:
+        return Reading(CheckState.NOTHING_TO_LOOK_AT)
+
+    unhealthy = total - healthy
+    if total < SHARE_SMALLEST_DENOMINATOR:
+        if unhealthy > 1:
+            return Reading(CheckState.FAILED)
+        return Reading(CheckState.PASSED)
+
+    if unhealthy == 0:
+        return Reading(CheckState.PASSED)
+
+    return Reading(CheckState.FAILED, credit=Fraction(healthy, total))
