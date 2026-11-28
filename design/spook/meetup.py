@@ -14,7 +14,7 @@ pixels square: about 690 dpi on a sticker of 7.5 cm.
     meetup/front.pdf        the same, as a vector PDF at the size to order
     meetup/front-plain.pdf  Spook without the border, for printers that draw
                             the border and the cut line themselves
-    meetup/back.png         for the backing paper: Spook repaired this laptop
+    meetup/back.png         for the backing paper: an issue Spook found
     meetup/back.pdf         the same, as a vector PDF at the size to order
 
 The back uses the brand fonts from Google Fonts, so rendering it needs a
@@ -90,7 +90,7 @@ def die_cut_front(art: Image.Image) -> Image.Image:
     return Image.alpha_composite(sticker, art)
 
 
-# The back reads as one of Spook's repairs, with Spook winking above it.
+# The back reads as an issue Spook found, with Spook winking above it.
 BACK_FACE = "wink"
 
 BACK = """<!doctype html>
@@ -108,7 +108,6 @@ BACK = """<!doctype html>
   .back svg {{ width: 440px; height: 440px; }}
   .kicker {{ font: 700 96px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
   .line {{ font: 500 96px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
-  .slogan {{ font: 700 116px/1 "Space Grotesk", sans-serif; letter-spacing: -0.01em; }}
   .address {{ font: 700 110px/1 "Space Grotesk", sans-serif; color: #0e8393; margin-top: 40px; }}
   .signature {{ font: 700 120px/1 Caveat, cursive; color: #17191b; }}
 </style></head>
@@ -116,7 +115,6 @@ BACK = """<!doctype html>
   {ghost}
   <div class="kicker">Spook found an issue</div>
   <div class="line">This laptop had too few stickers.</div>
-  <div class="slogan">Repaired.</div>
   <div class="address">spook.boo</div>
   <div class="signature">by Frenck</div>
 </div></body></html>
@@ -124,7 +122,7 @@ BACK = """<!doctype html>
 
 
 def back(page: Page, css: str) -> Image.Image:
-    """Return the backing paper print: a repair Spook made, and who made Spook."""
+    """Return the backing paper print: an issue Spook found, and who made Spook."""
     happy = ghost(BACK_FACE, 440, theme="light").replace("<svg ", "<svg data-still ", 1)
     page.set_viewport_size({"width": SIZE, "height": SIZE})
     page.set_content(BACK.format(css=css, size=SIZE, ghost=happy))
