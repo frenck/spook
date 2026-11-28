@@ -9,11 +9,13 @@
 Spook as the logo, die-cut, with a printed backing paper. The PNGs are 2048
 pixels square: about 690 dpi on a sticker of 7.5 cm.
 
-    meetup/front.png   Spook, die-cut with a white border
-    meetup/front.svg   the same, as vector
-    meetup/front.pdf   the same, as a vector PDF at the size to order
-    meetup/back.png    for the backing paper: slogan and web address
-    meetup/back.pdf    the same, as a vector PDF at the size to order
+    meetup/front.png        Spook, die-cut with a white border
+    meetup/front.svg        the same, as vector
+    meetup/front.pdf        the same, as a vector PDF at the size to order
+    meetup/front-plain.pdf  Spook without the border, for printers that draw
+                            the border and the cut line themselves
+    meetup/back.png         for the backing paper: an issue Spook found
+    meetup/back.pdf         the same, as a vector PDF at the size to order
 
 The back uses the brand fonts from Google Fonts, so rendering it needs a
 network connection.
@@ -88,10 +90,13 @@ def die_cut_front(art: Image.Image) -> Image.Image:
     return Image.alpha_composite(sticker, art)
 
 
+# The back reads as an issue Spook found, with Spook winking above it.
+BACK_FACE = "wink"
+
 BACK = """<!doctype html>
 <html><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@500&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">
 <style>
   {css}
   html, body {{ margin: 0; background: #fff; }}
@@ -101,22 +106,24 @@ BACK = """<!doctype html>
     gap: 56px; padding: 240px; text-align: center; color: #17191b;
   }}
   .back svg {{ width: 440px; height: 440px; }}
-  .slogan {{ font: 700 230px/1 "Space Grotesk", sans-serif; letter-spacing: -0.02em; }}
-  .address {{ font: 700 170px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
-  .line {{ font: 500 88px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
+  .kicker {{ font: 700 96px/1 "Space Grotesk", sans-serif; color: #0e8393; }}
+  .line {{ font: 500 96px/1.3 Figtree, sans-serif; color: #515862; max-width: 1500px; }}
+  .address {{ font: 700 110px/1 "Space Grotesk", sans-serif; color: #0e8393; margin-top: 40px; }}
+  .signature {{ font: 700 120px/1 Caveat, cursive; color: #17191b; }}
 </style></head>
 <body><div class="back">
   {ghost}
-  <div class="slogan">Your homie.</div>
-  <div class="line">A scary powerful toolbox for Home&nbsp;Assistant</div>
+  <div class="kicker">Spook found an issue</div>
+  <div class="line">Your laptop had too few stickers.</div>
   <div class="address">spook.boo</div>
+  <div class="signature">by Frenck</div>
 </div></body></html>
 """
 
 
 def back(page: Page, css: str) -> Image.Image:
-    """Return the backing paper print: slogan, one line, web address."""
-    happy = ghost("happy", 440, theme="light").replace("<svg ", "<svg data-still ", 1)
+    """Return the backing paper print: an issue Spook found, and who made Spook."""
+    happy = ghost(BACK_FACE, 440, theme="light").replace("<svg ", "<svg data-still ", 1)
     page.set_viewport_size({"width": SIZE, "height": SIZE})
     page.set_content(BACK.format(css=css, size=SIZE, ghost=happy))
     page.wait_for_load_state("networkidle")
@@ -128,8 +135,9 @@ def pdf_page(page: Page, body: str, width_mm: float, height_mm: float) -> bytes:
     """Return a one page vector PDF of the body, at an exact size."""
     page.set_content(
         '<!doctype html><html><head><meta charset="utf-8">'
-        '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500'
-        '&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">'
+        '<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700'
+        '&family=Figtree:wght@500&family=Space+Grotesk:wght@700&display=block"'
+        ' rel="stylesheet">'
         "<style>@page { margin: 0; } html, body { margin: 0; }"
         f" body {{ width: {width_mm}mm; height: {height_mm}mm; display: flex;"
         " align-items: center; justify-content: center; overflow: hidden; }"
@@ -142,6 +150,20 @@ def pdf_page(page: Page, body: str, width_mm: float, height_mm: float) -> bytes:
     )
 
 
+def sized_pdf(page: Page, svg: str, target: Path) -> tuple[float, float]:
+    """Write the SVG as a PDF at the sticker's scale. Return its size in mm."""
+    view_box = svg.split('viewBox="')[1].split('"', maxsplit=1)[0]
+    _, _, units_wide, units_high = (float(value) for value in view_box.split())
+    width_mm = round(units_wide * MM_PER_UNIT, 1)
+    height_mm = round(units_high * MM_PER_UNIT, 1)
+
+    sized = svg.replace(
+        "<svg ", f'<svg width="{width_mm}mm" height="{height_mm}mm" ', 1
+    )
+    target.write_bytes(pdf_page(page, sized, width_mm, height_mm))
+    return width_mm, height_mm
+
+
 def write_front(page: Page, css: str, target: Path) -> tuple[float, float]:
     """Write the front as PNG, SVG and PDF. Return the PDF's size in mm."""
     die_cut_front(render_ghost(page, css)).save(target / "front.png", dpi=(690, 690))
@@ -149,18 +171,13 @@ def write_front(page: Page, css: str, target: Path) -> tuple[float, float]:
     svg = ghost(None, 512).replace("<svg ", "<svg data-still ", 1)
     svg = svg.replace('viewBox="0 0 512 512"', 'viewBox="40 60 432 380"', 1)
     show(page, svg, 512, css)
-    front = print_svg(page.evaluate(FLATTEN))
-    (target / "front.svg").write_text(front)
+    flat = page.evaluate(FLATTEN)
 
-    view_box = front.split('viewBox="')[1].split('"')[0]
-    _, _, units_wide, units_high = (float(value) for value in view_box.split())
-    width_mm = round(units_wide * MM_PER_UNIT, 1)
-    height_mm = round(units_high * MM_PER_UNIT, 1)
-    sized = front.replace(
-        "<svg ", f'<svg width="{width_mm}mm" height="{height_mm}mm" ', 1
-    )
-    (target / "front.pdf").write_bytes(pdf_page(page, sized, width_mm, height_mm))
-    return width_mm, height_mm
+    sized_pdf(page, flat, target / "front-plain.pdf")
+
+    front = print_svg(flat)
+    (target / "front.svg").write_text(front)
+    return sized_pdf(page, front, target / "front.pdf")
 
 
 def write_back(
@@ -169,7 +186,7 @@ def write_back(
     """Write the backing paper as PNG, and as a PDF the size of the front."""
     back(page, css).convert("RGB").save(target / "back.png", dpi=(690, 690))
 
-    happy = ghost("happy", 440, theme="light").replace("<svg ", "<svg data-still ", 1)
+    happy = ghost(BACK_FACE, 440, theme="light").replace("<svg ", "<svg data-still ", 1)
     back_html = BACK.format(css=css, size=SIZE, ghost=happy)
     styles = back_html.split("<style>")[1].split("</style>")[0]
     content = back_html.split("<body>")[1].split("</body>")[0]
