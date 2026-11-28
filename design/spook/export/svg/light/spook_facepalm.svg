@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 4 480 480" role="img" aria-label="Spook: Facepalm">
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path>
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd"></path>
+<path d="M184 172Q201.5 190 219 172" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M284 172Q301.5 190 319 172" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M229 260H274" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<ellipse cx="170" cy="230" rx="40" ry="82.6" fill="#24fefd" stroke="#0e8393" stroke-width="10" stroke-linecap="butt" stroke-linejoin="miter" transform="matrix(1.13 0.85 -0.85 1.13 139.53 -174.01)"></ellipse>
+</svg>

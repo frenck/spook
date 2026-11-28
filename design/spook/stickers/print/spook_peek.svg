@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-29 -23 558 558" role="img" aria-label="Spook: peek">
+<g class="border">
+<path fill="#ffffff" stroke="#ffffff" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" transform="matrix(1.2 0 0 1.2 -51.2 64.8)"></path>
+<path fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" transform="matrix(1.2 0 0 1.2 -51.2 64.8)"></path>
+<circle fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" cx="201.5" cy="174.4" r="11.1" transform="matrix(1.2 0 0 1.2 -51.2 52.8)"></circle>
+<circle fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" cx="301.5" cy="174.4" r="11.1" transform="matrix(1.2 0 0 1.2 -51.2 52.8)"></circle>
+<rect fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" x="20" y="384" width="472" height="140" rx="14"></rect>
+<ellipse fill="#ffffff" stroke="#ffffff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" cx="166" cy="388" rx="34" ry="24"></ellipse>
+<ellipse fill="#ffffff" stroke="#ffffff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" cx="346" cy="388" rx="34" ry="24"></ellipse>
+</g>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(1.2 0 0 1.2 -51.2 64.8)"></path>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd" transform="matrix(1.2 0 0 1.2 -51.2 64.8)"></path>
+<circle cx="201.5" cy="174.4" r="11.1" fill="#17191b" transform="matrix(1.2 0 0 1.2 -51.2 52.8)"></circle>
+<circle cx="301.5" cy="174.4" r="11.1" fill="#17191b" transform="matrix(1.2 0 0 1.2 -51.2 52.8)"></circle>
+<rect x="20" y="384" width="472" height="140" rx="14" fill="#b4bbc3"></rect>
+<ellipse cx="166" cy="388" rx="34" ry="24" fill="#24fefd" stroke="#0e8393" stroke-width="12" stroke-linecap="butt" stroke-linejoin="miter"></ellipse>
+<ellipse cx="346" cy="388" rx="34" ry="24" fill="#24fefd" stroke="#0e8393" stroke-width="12" stroke-linecap="butt" stroke-linejoin="miter"></ellipse>
+</svg>
