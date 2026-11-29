@@ -50,6 +50,10 @@ const LONGEST_WAIT_MS = 2 ** 31 - 1;
 // makes sure the button has changed by then.
 const AFTER_THE_MOMENT_MS = 50;
 
+// How long a change Home Assistant took may take to show in the timer's
+// state, before the next one goes anyway.
+const SHOWS_WITHIN_MS = 5000;
+
 export interface TimerAdjustFeatureConfig {
   type: string;
   /** Offered to add, or with a `-` to take off, as `HH:MM:SS`. */
@@ -78,12 +82,16 @@ class SpookTimerAdjustFeature extends LitElement {
   // with.
   private _drawnAt = 0;
 
-  // Seconds sent to be taken off that the timer's state does not show yet,
-  // and the state they were sent from. A new state of the timer has them in
-  // it, or says they are not coming.
-  @state() private _takenOff = 0;
+  // Changes go to Home Assistant one at a time. A press waits here while
+  // the one before it is on its way, and is judged when its turn comes, by
+  // a state of the timer that has the one before it in.
+  @state() private _waiting: Adjustment[] = [];
 
-  private _takenOffFrom?: string;
+  // The change on its way: sent, and not in the timer's state yet. Which
+  // state it was sent from tells when it is: the next one.
+  @state() private _sent?: { adjustment: Adjustment; from?: string };
+
+  private _sentShowsBy?: ReturnType<typeof setTimeout>;
 
   // The language Spook's strings were last loaded for.
   private _translationsLanguage?: string;
@@ -145,6 +153,11 @@ class SpookTimerAdjustFeature extends LitElement {
     super.disconnectedCallback();
     clearTimeout(this._lookAgain);
     this._lookAgain = undefined;
+
+    // Off the page, pressed is forgotten. What was sent arrives anyway.
+    clearTimeout(this._sentShowsBy);
+    this._waiting = [];
+    this._sent = undefined;
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
@@ -152,9 +165,8 @@ class SpookTimerAdjustFeature extends LitElement {
       return;
     }
 
-    if (this._takenOff && this._timerState() !== this._takenOffFrom) {
-      this._takenOff = 0;
-      this._takenOffFrom = undefined;
+    if (this._sent && this._timerState() !== this._sent.from) {
+      this._sendNext();
     }
 
     // Loading them again is cheap, but asked on every state change of the
@@ -200,7 +212,7 @@ class SpookTimerAdjustFeature extends LitElement {
         ${usableAdjustments(this._config.adjustments).map((adjustment) =>
           this._button(
             adjustment,
-            refusalOf(stateObj, adjustment, now, version, this._takenOff),
+            refusalOf(stateObj, adjustment, now, version, this._takingOff()),
           ),
         )}
       </div>
@@ -285,51 +297,89 @@ class SpookTimerAdjustFeature extends LitElement {
     );
   }
 
-  /**
-   * Changes the timer. A refusal the feature did not see coming, like a
-   * timer somebody paused a moment ago, shows in a toast: Home Assistant
-   * does that by itself, with its own translated message.
-   */
+  /** Seconds pressed to be taken off that the timer's state does not show. */
+  private _takingOff(): number {
+    const pressed = this._sent
+      ? [this._sent.adjustment, ...this._waiting]
+      : this._waiting;
+    return pressed.reduce(
+      (seconds, adjustment) => seconds + Math.max(-adjustment.seconds, 0),
+      0,
+    );
+  }
+
+  /** A press: in line behind the change on its way, if there is one. */
   private _change(adjustment: Adjustment): void {
-    // Judged again by the clock of the press. A button drawn a moment
-    // before its cutoff can still be pressed after it, and taking off more
-    // than is left finishes the timer instead of being refused. That one
-    // is not sent: the buttons are drawn again instead.
-    const stateObj = contextEntity(this.hass!, this.context!);
-    if (
-      !stateObj ||
-      refusalOf(
-        stateObj,
-        adjustment,
-        Date.now(),
-        this.hass!.config.version,
-        this._takenOff,
-      )
-    ) {
-      this.requestUpdate();
+    this._waiting = [...this._waiting, adjustment];
+    if (!this._sent) {
+      this._sendNext();
+    }
+  }
+
+  /**
+   * Sends the next change in line, judged by the timer's state and clock of
+   * now. A button drawn a moment before its cutoff can be pressed after it,
+   * and two quick presses read the same state: taking off more than is left
+   * finishes the timer instead of being refused. One that would is dropped,
+   * and the buttons are drawn again.
+   *
+   * A refusal the feature did not see coming, like a timer somebody paused
+   * a moment ago, shows in a toast: Home Assistant does that by itself,
+   * with its own translated message.
+   */
+  private _sendNext(): void {
+    clearTimeout(this._sentShowsBy);
+    this._sent = undefined;
+
+    const version = this.hass?.config.version;
+    const stateObj =
+      this.hass && this.context
+        ? contextEntity(this.hass, this.context)
+        : undefined;
+
+    let adjustment: Adjustment | undefined;
+    const waiting = [...this._waiting];
+    while ((adjustment = waiting.shift())) {
+      if (stateObj && !refusalOf(stateObj, adjustment, Date.now(), version)) {
+        break;
+      }
+    }
+    this._waiting = waiting;
+    if (!adjustment) {
       return;
     }
 
-    // Time taken off counts for the next press already, until the state
-    // of the timer shows it.
-    const takingOff = Math.max(-adjustment.seconds, 0);
-    if (takingOff) {
-      this._takenOffFrom ??= this._timerState();
-      this._takenOff += takingOff;
-    }
-
+    const sent = { adjustment, from: this._timerState() };
+    this._sent = sent;
     this.hass!.callService(
       "timer",
       "change",
       { duration: adjustment.duration },
       { entity_id: this.context!.entity_id },
-    ).catch(() => {
-      // Shown already, see above. Not taken off after all.
-      this._takenOff = Math.max(this._takenOff - takingOff, 0);
-      if (!this._takenOff) {
-        this._takenOffFrom = undefined;
-      }
-    });
+    ).then(
+      () => {
+        // Usually in the state by now. If not, the next state has it, and
+        // a state that never comes does not hold up the line for good.
+        if (this._sent !== sent) {
+          return;
+        }
+        if (this._timerState() !== sent.from) {
+          this._sendNext();
+          return;
+        }
+        this._sentShowsBy = setTimeout(() => {
+          if (this._sent === sent) {
+            this._sendNext();
+          }
+        }, SHOWS_WITHIN_MS);
+      },
+      () => {
+        // Shown already, see above. The next one goes, judged on its own.
+        if (this._sent === sent) {
+          this._sendNext();
+        }
+      },
+    );
   }
 
   static styles = css`

@@ -284,6 +284,82 @@ describe("on a tile", () => {
     expect(offs(element)[0]).toBe(false);
   });
 
+  it("sends one change at a time, each judged by the state before it", async () => {
+    const stateObj = tea("active", 170);
+    const hass = hassWith(stateObj);
+    const element = await show(hass);
+    const withLeft = (seconds: number) => ({
+      ...hass,
+      states: {
+        [ENTITY_ID]: {
+          ...stateObj,
+          attributes: {
+            ...stateObj.attributes,
+            finishes_at: new Date(Date.now() + seconds * 1000).toISOString(),
+          },
+        },
+      },
+    });
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+    buttons(element)[0].click();
+    await element.updateComplete;
+
+    // The second waits for the first, and a third would leave 50 seconds.
+    expect(hass.callService).toHaveBeenCalledTimes(1);
+    expect(offs(element)[0]).toBe(true);
+
+    element.hass = withLeft(110);
+    await element.updateComplete;
+
+    expect(hass.callService).toHaveBeenCalledTimes(2);
+    expect(offs(element)[0]).toBe(true);
+  });
+
+  it("drops a waiting press that would finish the timer by its turn", async () => {
+    const stateObj = tea("active", 170);
+    const hass = hassWith(stateObj);
+    const element = await show(hass);
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+    buttons(element)[0].click();
+    await element.updateComplete;
+
+    // Somebody else took off a minute too, in the meantime.
+    element.hass = {
+      ...hass,
+      states: {
+        [ENTITY_ID]: {
+          ...stateObj,
+          attributes: {
+            ...stateObj.attributes,
+            finishes_at: new Date(Date.now() + 50_000).toISOString(),
+          },
+        },
+      },
+    };
+    await element.updateComplete;
+
+    expect(hass.callService).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the next one anyway when a change never shows", async () => {
+    vi.useFakeTimers();
+    const hass = hassWith(tea("active", 300));
+    const element = await show(hass);
+
+    buttons(element)[2].click();
+    await element.updateComplete;
+    buttons(element)[2].click();
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(hass.callService).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(hass.callService).toHaveBeenCalledTimes(2);
+  });
+
   it("gives a minute back that Home Assistant refused", async () => {
     const hass = hassWith(tea("active", 100));
     hass.callService = vi.fn().mockRejectedValue(new Error("refused"));
