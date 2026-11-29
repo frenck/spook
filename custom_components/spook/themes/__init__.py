@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.frontend import DEFAULT_THEME
@@ -24,6 +26,7 @@ from ..core_compat import (
     async_load_stored_default_themes,
     async_set_default_themes,
 )
+from ..static_files import THEME_PICTURES_PATH, THEME_PICTURES_URL
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -42,13 +45,50 @@ THEMES_PATH = Path(__file__).parent
 _EXTENDS = "extends"
 
 
+# A picture a theme paints behind the dashboard, named in its YAML by the
+# URL Spook serves the pictures on.
+_PICTURE = re.compile(rf"(url\('{re.escape(THEME_PICTURES_URL)}/)([^'?]+)(')")
+
+
 def load_themes() -> dict[str, dict[str, Any]]:
     """Load the themes Spook brings, by name. Does I/O."""
     themes: dict[str, dict[str, Any]] = {}
     for path in sorted(THEMES_PATH.glob("*.yaml")):
         themes.update(load_yaml_dict(str(path)))
 
-    return {name: _merge_with_base(themes, name) for name in themes}
+    return {
+        name: _with_picture_versions(_merge_with_base(themes, name)) for name in themes
+    }
+
+
+def _with_picture_versions(theme: dict[str, Any]) -> dict[str, Any]:
+    """Return a theme with the version of each picture it names in the URL.
+
+    Browsers keep a picture for a month. The version is a hash of what is
+    in it, so a picture that changes in an update of Spook has a new URL,
+    and browsers fetch it again. One that stays the same keeps its URL.
+    """
+
+    def _versioned(match: re.Match[str]) -> str:
+        """Return a picture's URL, with its version."""
+        content = (THEME_PICTURES_PATH / match[2]).read_bytes()
+        version = hashlib.sha256(content).hexdigest()[:12]
+        return f"{match[1]}{match[2]}?v={version}{match[3]}"
+
+    def _versioned_settings(settings: dict[str, Any]) -> dict[str, Any]:
+        """Return the settings of a theme, or of one of its modes, versioned."""
+        return {
+            key: _PICTURE.sub(_versioned, value) if isinstance(value, str) else value
+            for key, value in settings.items()
+        }
+
+    versioned = _versioned_settings(theme)
+    if modes := theme.get("modes"):
+        versioned["modes"] = {
+            mode: _versioned_settings(settings) for mode, settings in modes.items()
+        }
+
+    return versioned
 
 
 def _merge_with_base(themes: Mapping[str, dict[str, Any]], name: str) -> dict[str, Any]:

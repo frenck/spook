@@ -1,5 +1,8 @@
 """Spook - Your homie. Serve the files Spook's frontends are built into.
 
+And the pictures Spook's themes paint behind a dashboard. Those are part
+of the repository, not of a build, so they are always there.
+
 The dashboard bundle and the panel are built from `frontend/` in the
 repository, into the `static` directory next to this module. A release
 builds them, a checkout has them only after `npm run build`. Without them,
@@ -33,14 +36,35 @@ STATIC_PATH: Final = Path(__file__).parent / "static"
 # so a browser always gets what Home Assistant serves.
 STATIC_URL: Final = "/api/spook/static"
 
+# The pictures of Spook's themes, like the night behind Halloween. A theme
+# names one in its `lovelace-background`, by this URL.
+THEME_PICTURES_PATH: Final = Path(__file__).parent / "themes" / "pictures"
+THEME_PICTURES_URL: Final = "/api/spook/themes"
+
 # Whether the files are served in this process. Home Assistant has no way to
 # take a route back, and serving the same path again adds a second route
 # that is never reached. So once, kept across reloads of Spook.
 DATA_STATIC_FILES_SERVED: HassKey[bool] = HassKey("spook_static_files_served")
+DATA_THEME_PICTURES_SERVED: HassKey[bool] = HassKey("spook_theme_pictures_served")
 
 
 async def async_setup_static_files(hass: HomeAssistant) -> None:
-    """Serve the built frontends of Spook, if there are any."""
+    """Serve the pictures of Spook's themes, and its built frontends if any."""
+    # Without a web server, there is nothing to serve from, and no browser
+    # to show a theme in either.
+    if hass.http is None:
+        return
+
+    if DATA_THEME_PICTURES_SERVED not in hass.data:
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(
+                    THEME_PICTURES_URL, str(THEME_PICTURES_PATH), cache_headers=True
+                )
+            ]
+        )
+        hass.data[DATA_THEME_PICTURES_SERVED] = True
+
     if DATA_STATIC_FILES_SERVED in hass.data:
         return
 
