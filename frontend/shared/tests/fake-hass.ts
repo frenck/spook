@@ -19,6 +19,7 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
       removeEventListener: vi.fn(),
     },
     callWS: vi.fn(),
+    callApi: vi.fn(),
     callService: vi.fn(),
     localize: vi.fn((key: string) => `<${key}>`),
     loadBackendTranslation: vi.fn(),

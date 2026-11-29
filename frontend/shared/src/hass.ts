@@ -139,6 +139,16 @@ export interface HomeAssistant {
     ): void;
   };
 
+  /**
+   * Calls Home Assistant's REST API, with the login of who is looking, like
+   * `callApi("POST", "config/config_entries/entry/<id>/reload")`.
+   */
+  callApi<Result>(
+    method: "GET" | "POST" | "PUT" | "DELETE",
+    path: string,
+    parameters?: Record<string, unknown>,
+  ): Promise<Result>;
+
   /** Sends a websocket command, and resolves with its result. */
   callWS<Result>(message: {
     type: string;

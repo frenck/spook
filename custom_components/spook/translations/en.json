@@ -4130,6 +4130,37 @@
     "held_automations_badge": {
       "label": "Automations on hold: {count}"
     },
+    "failed_integrations_card": {
+      "state": {
+        "setup_error": "Failed to set up",
+        "setup_retry": "Not ready, keeps retrying",
+        "migration_error": "Could not migrate its configuration",
+        "failed_unload": "Failed to unload, needs a restart"
+      },
+      "trying": "Trying again…",
+      "reload": "Reload",
+      "outcome": {
+        "working": "Reloaded, working again",
+        "still_failing": "Reloaded, still not working",
+        "restart": "Reloaded, restart Home Assistant to finish",
+        "refused": "Could not reload"
+      },
+      "empty": "Every integration is set up.",
+      "failed": "The integrations could not be read.",
+      "editor": {
+        "title": {
+          "name": "Title",
+          "description": "Above the list. None if left empty."
+        },
+        "show_empty": {
+          "name": "Stay when all is well",
+          "description": "Off, the card is not there at all while every integration is set up."
+        }
+      }
+    },
+    "failed_integrations_badge": {
+      "label": "Integrations in trouble: {count}"
+    },
     "exclusions": {
       "label": {
         "name": "Excluded from Spook",
