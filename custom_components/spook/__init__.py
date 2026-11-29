@@ -29,6 +29,7 @@ from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
 from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
 from .exclusions import async_setup_exclusions
 from .happiness.gathering import async_setup_happiness
+from .happiness.lasts import async_remove_lasts
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
 from .llm import async_setup_tools
@@ -179,7 +180,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # How happy Spook is with the home. Started with the repairs it reads,
     # it has no word to say until they and the rest of the home settled.
-    entry.async_on_unload(async_setup_happiness(hass, repairs))
+    entry.async_on_unload(await async_setup_happiness(hass, repairs))
 
     # Spook's label, and what carries it, before any repair looks: a first
     # look that reported what the label keeps out would take it down again
@@ -282,6 +283,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await async_remove_dismissals(hass)
     await async_remove_settings(hass)
     await async_remove_entity_renames(hass)
+    await async_remove_lasts(hass)
 
     # Its issues go too, here and not when Spook unloads: a reload keeps
     # them, so that what was ignored stays ignored. Left behind, they would
