@@ -20,6 +20,8 @@ const exclusions: SpookExclusionsAnswer = {
     entities: ["alert.haunted"],
     devices: ["a_device"],
     areas: [],
+    dashboards: ["ghost-house", "lovelace"],
+    config_entries: ["01JGHOSTMINMAXXXXXXXXXXXXX"],
   },
 };
 
@@ -68,6 +70,43 @@ describe("addSpookExclusion", () => {
       type: "spook/exclusions/add",
       kind: "entity",
       thing_id: "alert.haunted",
+    });
+  });
+});
+
+describe("addSpookExclusion and removeSpookExclusion", () => {
+  it("put a dashboard on the list by its URL path", async () => {
+    const hass = fakeHass({
+      callWS: vi.fn().mockResolvedValue(exclusions),
+    });
+
+    await addSpookExclusion(hass, "dashboard", "lovelace");
+    await removeSpookExclusion(hass, "dashboard", "lovelace");
+
+    expect(hass.callWS).toHaveBeenNthCalledWith(1, {
+      type: "spook/exclusions/add",
+      kind: "dashboard",
+      thing_id: "lovelace",
+    });
+    expect(hass.callWS).toHaveBeenNthCalledWith(2, {
+      type: "spook/exclusions/remove",
+      kind: "dashboard",
+      thing_id: "lovelace",
+    });
+  });
+
+  it("put a config entry on the list by its ID", async () => {
+    const hass = fakeHass({
+      callWS: vi.fn().mockResolvedValue(exclusions),
+    });
+
+    await expect(
+      addSpookExclusion(hass, "config_entry", "01JGHOSTMINMAXXXXXXXXXXXXX"),
+    ).resolves.toEqual(exclusions);
+    expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({
+      type: "spook/exclusions/add",
+      kind: "config_entry",
+      thing_id: "01JGHOSTMINMAXXXXXXXXXXXXX",
     });
   });
 });

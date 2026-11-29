@@ -454,6 +454,30 @@ async def test_an_exclusion_is_written_down_next_to_the_rules(
     }
 
 
+async def test_dashboards_and_config_entries_are_read_back(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a dashboard and a config entry on disk are on the list again."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "exclusions": {
+                "dashboard": ["lovelace", "ghost-house"],
+                "config_entry": ["01JGHOSTENTRYXXXXXXXXXXXXX"],
+            },
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.excluded("dashboard") == {"lovelace", "ghost-house"}
+    assert settings.excluded("config_entry") == {"01JGHOSTENTRYXXXXXXXXXXXXX"}
+
+
 async def test_removing_the_last_exclusion_takes_it_off_disk(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -624,7 +648,7 @@ async def test_kinds_spook_does_not_know_are_kept(
     Going back to this Spook for a while should not forget what the later
     one excluded.
     """
-    later = {"dashboard": ["lovelace", 3], "floor": {"upstairs": True}}
+    later = {"seance": ["lovelace", 3], "haunting": {"upstairs": True}}
     hass_storage[STORAGE_KEY] = {
         "version": 1,
         "key": STORAGE_KEY,

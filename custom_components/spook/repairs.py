@@ -323,12 +323,20 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     repair: str
 
     #: What the issues of this repair are about, for Spook's exclusions:
-    #: "entity" when every issue is filed under an entity ID, "area" when
-    #: under an area ID. A thing on Spook's own list or carrying its label,
+    #: "entity" when every issue is filed under an entity ID, "area" under
+    #: an area ID, "dashboard" under a URL path, "config_entry" under a
+    #: config entry ID. A thing on Spook's own list or carrying its label,
     #: or in a device or area that is, gets no issue. `None` for a repair
-    #: about something else, like a dashboard or a config entry, or one that
-    #: files under either. Named after the label, which came first.
+    #: about something the list does not hold. Named after the label, which
+    #: came first.
     excluded_by_label: ExcludedKind | None = None
+
+    #: The other kinds this repair files some of its issues under, saying so
+    #: with `excluded_as` on each of those. A change to them has it look
+    #: again too. For a repair that files under more than one kind, like a
+    #: template from the UI under its config entry and one from YAML under
+    #: its entity.
+    excluded_as_well: frozenset[ExcludedKind] = frozenset()
 
     hass: HomeAssistant
     issue_registry: ir.IssueRegistry
@@ -351,12 +359,13 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
 
     @final
     @callback
-    # pylint: disable-next=too-many-arguments
+    # pylint: disable-next=too-many-arguments,too-many-locals
     def async_create_issue(  # noqa: PLR0913
         self,
         *,
         breaks_in_ha_version: str | None = None,
         data: dict[str, str | int | float | None] | None = None,
+        excluded_as: ExcludedKind | None = None,
         is_fixable: bool = False,
         is_persistent: bool = False,
         issue_domain: str | None = None,
@@ -387,6 +396,10 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         an empty area or a folder in `www`, and that thing is its finding.
         The ID stays as it always was, so an ignore made before Spook wrote
         these down is still on the issue, and gets written down from there.
+
+        `excluded_as` is the kind of thing this one issue is filed under, for
+        a repair whose issues are not all of one kind. Without it, it is the
+        kind of the repair.
         """
         if self._deactivated:
             return
@@ -401,9 +414,10 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         # Not filed and not remembered, so the look takes down what it filed
         # before. What was ignored stays written down with the dismissals,
         # for the exclusion coming off again.
-        if self.excluded_by_label is not None and async_get_exclusions(
-            self.hass
-        ).is_excluded(self.excluded_by_label, owner):
+        kind = excluded_as or self.excluded_by_label
+        if kind is not None and async_get_exclusions(self.hass).is_excluded(
+            kind, owner
+        ):
             # By owner, not by issue: the score asks how many things were
             # kept out, and one owner can file more than one issue.
             self._left_out.add(owner)

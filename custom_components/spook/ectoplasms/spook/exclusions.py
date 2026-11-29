@@ -30,13 +30,17 @@ def async_describe_exclusions(hass: HomeAssistant) -> dict[str, Any]:
     own, and stays as it is.
 
     `excluded` is the list, by kind, every ID on it whether or not anything
-    has that ID right now.
+    has that ID right now. A config entry removed stays on it, harmless: its
+    ID is never given out again. Dashboards and config entries never carry
+    the label, so only the list has them.
     """
     settings = async_get_settings(hass)
     excluded = {
         "entities": sorted(settings.excluded("entity")),
         "devices": sorted(settings.excluded("device")),
         "areas": sorted(settings.excluded("area")),
+        "dashboards": sorted(settings.excluded("dashboard")),
+        "config_entries": sorted(settings.excluded("config_entry")),
     }
 
     if (label_id := async_label_id(hass)) is None:

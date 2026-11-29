@@ -132,6 +132,9 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_config_entry_changed = True
     automatically_clean_up_issues = True
+    # By the URL path every issue is filed under. Home Assistant never
+    # changes that of a dashboard, so the exclusion stays with it.
+    excluded_by_label = "dashboard"
 
     _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
 

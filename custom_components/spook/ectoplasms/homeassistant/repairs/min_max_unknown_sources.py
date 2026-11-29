@@ -34,6 +34,8 @@ class SpookRepair(AbstractSpookRepair):
     # registry hearing.
     inspect_on_entity_added_or_removed = True
     automatically_clean_up_issues = True
+    # By the ID of the config entry every issue is filed under.
+    excluded_by_label = "config_entry"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

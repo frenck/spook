@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
     from homeassistant.config_entries import ConfigEntry
 
+    from ....exclusions import ExcludedKind
+
 
 # The copy of each helper's options that is read, by the helper's config
 # entry. Kept here and not with the repair: a reload of Spook makes a new
@@ -85,6 +87,10 @@ class SpookRepair(AbstractSpookRepair):
     inspect_config_entry_changed = "template"
     inspect_on_reload = "template"
     automatically_clean_up_issues = True
+    # A template from the UI is filed under its config entry, one from YAML
+    # under its entity, and each issue says which. Kept out by either.
+    excluded_by_label = "config_entry"
+    excluded_as_well = frozenset({"entity"})
 
     def _options_of(self, entry: ConfigEntry) -> dict[str, Any]:
         """Return the options of a helper as a mapping to read.
@@ -160,6 +166,7 @@ class SpookRepair(AbstractSpookRepair):
 
             await self._async_report(
                 issue_id=entry.entry_id,
+                excluded_as="config_entry",
                 config=options,
                 referenced=referenced,
                 active=active,
@@ -213,6 +220,7 @@ class SpookRepair(AbstractSpookRepair):
 
             await self._async_report(
                 issue_id=template_entity.entity_id,
+                excluded_as="entity",
                 config=config,
                 referenced=referenced,
                 active=active,
@@ -262,6 +270,7 @@ class SpookRepair(AbstractSpookRepair):
         self,
         *,
         issue_id: str,
+        excluded_as: ExcludedKind,
         config: dict[str, Any],
         referenced: set[str],
         active: set[str],
@@ -303,6 +312,7 @@ class SpookRepair(AbstractSpookRepair):
 
         self.async_create_issue(
             issue_id=issue_id,
+            excluded_as=excluded_as,
             # Carrying which of them nothing running references any more,
             # because the report says so and that changes when a step is
             # enabled. Left out, a dismissal made while a reference was

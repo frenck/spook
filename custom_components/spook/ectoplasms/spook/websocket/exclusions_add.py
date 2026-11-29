@@ -25,7 +25,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     admin_only = True
 
     # By kind, and the ID Home Assistant knows it by: an entity ID, a device
-    # ID, an area ID. Not under `id`, which is the message's own.
+    # ID, an area ID, a dashboard's URL path, a config entry ID. Not under
+    # `id`, which is the message's own.
     schema = {
         vol.Required("kind"): vol.In(EXCLUSION_KINDS),
         vol.Required("thing_id"): vol.All(str, vol.Length(min=1)),
