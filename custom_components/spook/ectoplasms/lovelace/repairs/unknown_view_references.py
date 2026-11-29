@@ -145,17 +145,20 @@ class SpookRepair(AbstractSpookRepair):
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
         # Read all of them first: every dashboard can navigate to every other.
+        unreadable: set[str] = set()
         dashboards = [
             (dashboard, url_path, config)
             async for dashboard, url_path, config in async_dashboard_configs(
-                self._dashboards
+                self._dashboards, unreadable=unreadable
             )
         ]
 
         views_by_dashboard = self.__async_views_by_dashboard(dashboards)
 
         # Navigation is only ever read from views.
-        if not any(has_views(config) for _dashboard, _url_path, config in dashboards):
+        if not unreadable and not any(
+            has_views(config) for _dashboard, _url_path, config in dashboards
+        ):
             self.async_found_nothing_to_look_at()
 
         for dashboard, url_path, config in dashboards:

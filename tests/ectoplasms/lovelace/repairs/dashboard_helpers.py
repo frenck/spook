@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.components.lovelace.const import ConfigNotFound
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from tests.repair_helpers import async_issue_about
@@ -97,6 +98,29 @@ def stored(
     return SimpleNamespace(
         url_path=url_path, config=settings, mode="storage", async_load=async_load
     )
+
+
+def unreadable(url_path: str = "broken") -> SimpleNamespace:
+    """Return a dashboard that will not load, like YAML that does not read."""
+
+    async def async_load(*, force: bool) -> dict[str, Any]:
+        """Fail to load, the way Home Assistant does on broken YAML."""
+        del force
+        msg = "Could not read the dashboard"
+        raise HomeAssistantError(msg)
+
+    return SimpleNamespace(
+        url_path=url_path,
+        config={"title": "Broken"},
+        mode="yaml",
+        async_load=async_load,
+    )
+
+
+#: A home with the Overview Home Assistant makes up, and one dashboard of its
+#: own that does not load. There is something to look at: it just could not
+#: be read.
+ONLY_UNREADABLE = {None: stored(None), "broken": unreadable()}
 
 
 #: Homes whose dashboards hold nothing a dashboard repair reads: only the

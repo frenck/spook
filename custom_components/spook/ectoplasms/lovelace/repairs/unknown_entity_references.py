@@ -141,11 +141,12 @@ class SpookRepair(AbstractSpookRepair):
 
         # Whether any dashboard had anything of its own to read.
         anything_to_look_at = False
+        unreadable: set[str] = set()
 
         # Loop over all dashboards and check if there are unknown entities
         # referenced in the dashboards.
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
             if config is None:
                 continue
@@ -189,7 +190,7 @@ class SpookRepair(AbstractSpookRepair):
                     ", ".join(unknown_entities | not_entity_ids),
                 )
 
-        if not anything_to_look_at:
+        if not anything_to_look_at and not unreadable:
             self.async_found_nothing_to_look_at()
 
     @callback

@@ -17,7 +17,7 @@ from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_themes_from_dashboard_view
 from ....repairs import AbstractSpookRepair, CouldNotLook
-from ..dashboards import async_dashboard_configs, has_views
+from ..dashboards import async_dashboard_configs, has_views_shown
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -73,14 +73,16 @@ class SpookRepair(AbstractSpookRepair):
 
         # Whether any dashboard had anything of its own to read.
         anything_to_look_at = False
+        unreadable: set[str] = set()
 
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
             if config is None:
                 continue
 
-            if has_views(config):
+            # Views left stored next to a strategy are never read.
+            if has_views_shown(config):
                 anything_to_look_at = True
 
             with reading_dashboard(dashboard):
@@ -115,7 +117,7 @@ class SpookRepair(AbstractSpookRepair):
                 },
             )
 
-        if not anything_to_look_at:
+        if not anything_to_look_at and not unreadable:
             self.async_found_nothing_to_look_at()
 
     @callback

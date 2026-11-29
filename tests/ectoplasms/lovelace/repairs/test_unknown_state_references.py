@@ -22,6 +22,7 @@ from custom_components.spook.repairs import LookOutcome
 from tests.entity_objects import give_entity_objects
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
     NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
     async_assert_waits_for_the_recorder,
     async_last_look_on,
     dashboard,
@@ -810,5 +811,18 @@ async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> No
     }
 
     outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
 
     assert outcome is LookOutcome.FINE

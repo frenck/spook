@@ -59,9 +59,10 @@ class SpookRepair(AbstractSpookRepair):
 
         # Whether any dashboard had an icon in the sidebar, or views to read.
         anything_to_look_at = False
+        unreadable: set[str] = set()
 
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
             # The icon in the sidebar is set with the dashboard, not in it.
             sidebar_icon = (dashboard.config or {}).get("icon")
@@ -112,7 +113,7 @@ class SpookRepair(AbstractSpookRepair):
                 },
             )
 
-        if not anything_to_look_at:
+        if not anything_to_look_at and not unreadable:
             self.async_found_nothing_to_look_at()
 
     @callback

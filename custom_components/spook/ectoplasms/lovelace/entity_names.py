@@ -148,8 +148,9 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
 
         # Per dashboard, the config read and its groups by view, in view order.
         read: dict[str, tuple[dict[str, Any], list[tuple[int | str, Group]]]] = {}
+        unreadable: set[str] = set()
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
             if config is None:
                 continue
@@ -158,7 +159,9 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
 
         # For both the attributes and the states rule: neither reads a
         # dashboard run by a strategy.
-        if not any(has_views(config) for config, _groups in read.values()):
+        if not unreadable and not any(
+            has_views(config) for config, _groups in read.values()
+        ):
             self.async_found_nothing_to_look_at()
 
         unknown = await self._async_unknown(

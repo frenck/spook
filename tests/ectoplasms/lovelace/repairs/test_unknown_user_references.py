@@ -19,6 +19,7 @@ from custom_components.spook.repairs import LookOutcome
 import pytest
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
     NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
     async_last_look_on,
     stored,
 )
@@ -386,6 +387,25 @@ async def test_what_is_not_a_user_the_frontend_checks_is_not_read(
     assert await _reported(hass, issue_registry, _filled_in(config, removed)) is None
 
 
+async def test_views_next_to_a_strategy_are_nothing_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a home with only views left behind by a strategy has nothing to judge.
+
+    Those views are never shown, and the repair never reads them.
+    """
+    left_behind = stored(
+        {
+            "strategy": {"type": "original-states"},
+            "views": [{"path": "left-behind", "visible": _only_for("gone")}],
+        }
+    )
+
+    outcome = await async_last_look_on(SpookRepair(hass), {"lovelace": left_behind})
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
 def _filled_in(node: Any, user_id: str) -> Any:
     """Return a config with the markers swapped for the shapes they stand for.
 
@@ -590,5 +610,18 @@ async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> No
     }
 
     outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
 
     assert outcome is LookOutcome.FINE
