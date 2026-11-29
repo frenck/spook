@@ -30,6 +30,45 @@ export interface SpookRule {
   ignored_issues: number;
   /** Where the documentation explains it, or null when it has none. */
   documentation_url: string | null;
+  /** Whether it runs, and when not, why not. */
+  state: SpookRuleState;
+  /**
+   * Whether a look of it runs, or waits for its turn to. Never for a rule
+   * that does not run.
+   */
+  looking: boolean;
+  /**
+   * How its last look went, or null when it has not looked yet. Always null
+   * for a rule that does not run: how it looked before says nothing about
+   * now.
+   */
+  last_look: SpookLastLook | null;
+}
+
+/**
+ * Whether a rule runs: `set_up` does, `switched_off` and `failed_to_set_up`
+ * do not.
+ */
+export type SpookRuleState = "set_up" | "switched_off" | "failed_to_set_up";
+
+/**
+ * How a look went: `fine`, `failed` with an error, or `could_not_look`,
+ * when something it needs to tell right from wrong is not there. A look
+ * that failed or could not look keeps what the rule reported before.
+ */
+export type SpookLookOutcome = "fine" | "failed" | "could_not_look";
+
+/** How the last look of a rule went. */
+export interface SpookLastLook {
+  /** When it ended, in ISO 8601, in UTC. */
+  finished: string;
+  outcome: SpookLookOutcome;
+  /**
+   * For `failed`, the type of the error, like `KeyError`, never its
+   * message. For `could_not_look`, Spook's reason, in English: it is not
+   * translated. Null for `fine`.
+   */
+  detail: string | null;
 }
 
 /** What `spook/rules/list` answers: every rule, sorted by its ID. */

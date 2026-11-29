@@ -11,11 +11,13 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
 from ....const import DOMAIN
+from ....repairs import SIGNAL_RULE_STATUS_CHANGED
 from ....settings import SIGNAL_RULES_CHANGED
 from ....websocket import AbstractSpookWebSocketCommand
 from ..rules import async_describe_rules, async_set_up_rules, rule_of_issue
 
 if TYPE_CHECKING:
+    import asyncio
     from collections.abc import Iterable
 
     from homeassistant.config_entries import ConfigEntry
@@ -61,7 +63,7 @@ def _async_is_spook_issue(event_data: ir.EventIssueRegistryUpdatedData) -> bool:
     return event_data["domain"] == DOMAIN
 
 
-class _RulesSubscription:
+class _RulesSubscription:  # pylint: disable=too-many-instance-attributes
     """One panel following Spook's rules, over one connection."""
 
     def __init__(
@@ -80,6 +82,15 @@ class _RulesSubscription:
         self._last_sent: dict[str, dict[str, Any]] = {}
         self._stops: list[CALLBACK_TYPE] = []
 
+        # The rules that looked, or whose issues changed, in this turn of the
+        # event loop, sent together once it is over. A look that is done
+        # before anything else gets a turn, like one with nothing to wait on
+        # or one given up on at once, is then sent once, done, rather than
+        # as looking, as what it filed, and as done. And the looks a single
+        # ask started for every rule start in one event, not one per rule.
+        self._waiting: set[str] = set()
+        self._sending: asyncio.Handle | None = None
+
     @callback
     def async_start(self, entry: ConfigEntry) -> None:
         """Follow the rules, until the panel or Spook stops it."""
@@ -87,6 +98,10 @@ class _RulesSubscription:
             async_dispatcher_connect(
                 self._hass, SIGNAL_RULES_CHANGED, self._async_rules_switched
             ),
+            async_dispatcher_connect(
+                self._hass, SIGNAL_RULE_STATUS_CHANGED, self._async_send_soon
+            ),
+            self._async_stop_sending,
             self._hass.bus.async_listen(
                 ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
                 self._async_issue_changed,
@@ -119,6 +134,30 @@ class _RulesSubscription:
         self._async_send_changed(switched & self._rule_ids)
 
     @callback
+    def _async_send_soon(self, rule_id: str) -> None:
+        """Send the rule once this turn of the event loop is over."""
+        if rule_id not in self._rule_ids:
+            return
+
+        self._waiting.add(rule_id)
+        if self._sending is None:
+            self._sending = self._hass.loop.call_soon(self._async_send_waiting)
+
+    @callback
+    def _async_send_waiting(self) -> None:
+        """Send the rules that waited, the ones anything shows changed of."""
+        self._sending = None
+        waiting, self._waiting = self._waiting, set()
+        self._async_send_changed(waiting)
+
+    @callback
+    def _async_stop_sending(self) -> None:
+        """Call off sending what waits, for a subscription that ended."""
+        if self._sending is not None:
+            self._sending.cancel()
+            self._sending = None
+
+    @callback
     def _async_issue_changed(
         self, event: Event[ir.EventIssueRegistryUpdatedData]
     ) -> None:
@@ -126,7 +165,7 @@ class _RulesSubscription:
         if (rule_id := rule_of_issue(self._rule_ids, event.data["issue_id"])) is None:
             return
 
-        self._async_send_changed((rule_id,))
+        self._async_send_soon(rule_id)
 
     @callback
     def _async_send_changed(self, rule_ids: Iterable[str]) -> None:
@@ -152,7 +191,7 @@ class _RulesSubscription:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Follow Spook's rules: switched, or what they found changed."""
+    """Follow Spook's rules: switched, looking, or what they found changed."""
 
     command = "spook/rules/subscribe"
     admin_only = True

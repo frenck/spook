@@ -14,7 +14,7 @@ from homeassistant.helpers import issue_registry as ir
 from ...const import DOMAIN
 from ...core_compat import async_is_issue_hidden
 from ...repair_documentation import repair_documentation_url
-from ...repairs import RepairSetupState, SpookRepairManager
+from ...repairs import LastLook, RepairSetupState, SpookRepairManager
 from ...settings import async_get_settings
 from ...websocket import ERR_NOT_LOADED
 from .repair_issues import is_ignored
@@ -33,6 +33,10 @@ ERR_NOT_SET_UP: Final = "not_set_up"
 
 # The error code of a switch for a rule Spook does not have.
 ERR_UNKNOWN_RULE: Final = "unknown_rule"
+
+# The error code of a look asked of a rule that does not run: switched off,
+# or failed to set up.
+ERR_NOT_RUNNING: Final = "not_running"
 
 
 @callback
@@ -86,8 +90,13 @@ def async_describe_rules(
 
     No names and no descriptions: the backend has no language. A frontend
     reads those from its strings, by the rule ID.
+
+    Whether it looks, and how its last look went, is of the repair that runs.
+    A rule that does not run has neither: switched off, or failed to set up,
+    it never looks, and how it looked before it went says nothing about now.
     """
     rules = manager.rules
+    running = {repair.repair: repair for repair in manager.repairs}
     wanted = sorted(set(rule_ids))
     open_issues = dict.fromkeys(wanted, 0)
     ignored_issues = dict.fromkeys(wanted, 0)
@@ -116,9 +125,34 @@ def async_describe_rules(
             "open_issues": open_issues[rule_id],
             "ignored_issues": ignored_issues[rule_id],
             "documentation_url": repair_documentation_url(rule_id),
+            "state": manager.rule_state(rule_id).value,
+            "looking": rule_id in running and running[rule_id].is_looking,
+            "last_look": (
+                _describe_look(running[rule_id].last_look)
+                if rule_id in running
+                else None
+            ),
         }
         for rule_id in wanted
     ]
+
+
+def _describe_look(look: LastLook | None) -> dict[str, Any] | None:
+    """Describe how a look went, or `None` for a rule that has not looked yet.
+
+    The detail is what the look wrote down, and nothing a person chose: the
+    type of the error of a look that failed, never its message, which can
+    name an entity or a path. For a look that could not be done it is the
+    reason the repair gave, in Spook's own words.
+    """
+    if look is None:
+        return None
+
+    return {
+        "finished": look.finished.isoformat(),
+        "outcome": look.outcome.value,
+        "detail": look.detail,
+    }
 
 
 def rule_of_issue(rule_ids: Iterable[str], issue_id: str) -> str | None:
