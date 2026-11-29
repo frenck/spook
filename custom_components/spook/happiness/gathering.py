@@ -95,11 +95,8 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
         #: The happiness as last worked out. None until the home settled.
         self.happiness: Happiness | None = None
 
-        now = dt_util.utcnow()
-        self._last_entity_appeared = now
-        self._repairs_set_up_at: datetime | None = (
-            now if repairs.setup_state is RepairSetupState.SET_UP else None
-        )
+        self._last_entity_appeared = dt_util.utcnow()
+        self._repairs_set_up_at: datetime | None = None
         self._settled = False
 
         self._stop_settling: list[CALLBACK_TYPE] = []
@@ -185,6 +182,7 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             return False
 
         now = dt_util.utcnow()
+        # Noted on the first ask that finds them, a few seconds late at most.
         if self._repairs_set_up_at is None:
             self._repairs_set_up_at = now
 

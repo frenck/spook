@@ -11,9 +11,9 @@ from ...helper_sources import async_group_members
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-# Loaded in every home that has any of them at all, so loaded says nothing.
-# What counts is whether there is one.
-_COUNTED_BY_ENTITY: Final = frozenset({"automation", "script", "scene"})
+# Loaded in every home that has any of them at all, or with the default
+# configuration, so loaded says nothing. What counts is whether there is one.
+_COUNTED_BY_ENTITY: Final = frozenset({"automation", "person", "script", "scene"})
 
 # Groups too, but most are not `group.` entities: a light group is a light.
 # Counted the way Spook's group rule finds them, so they agree.

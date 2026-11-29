@@ -51,6 +51,9 @@ RULE_DOMAIN = "homeassistant"
 # A rule about automations, for whether the home has any.
 AUTOMATION_RULE = "automation_unknown_entity_references"
 
+# A rule about people.
+PERSON_RULE = "person_unknown_device_trackers"
+
 # A rule about groups, of any kind.
 GROUP_RULE = "group_unknown_members"
 
@@ -354,6 +357,23 @@ async def test_automation_rules_in_a_home_with_automations(
     )
 
     assert _read(hass, manager)[AUTOMATION_RULE] == Reading(CheckState.PASSED)
+
+    await manager.async_on_unload()
+
+
+async def test_person_rules_in_a_home_without_people(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the person integration loaded with nobody in it is nothing to look at.
+
+    The default configuration loads it, people or not.
+    """
+    assert await async_setup_component(hass, "person", {})
+    await hass.async_block_till_done()
+    assert "person" in hass.config.components
+
+    manager = await set_up_rules(hass, freezer, stand_in_rule(PERSON_RULE, "person"))
+    assert _read(hass, manager)[PERSON_RULE] == Reading(CheckState.NOTHING_TO_LOOK_AT)
 
     await manager.async_on_unload()
 

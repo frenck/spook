@@ -168,6 +168,8 @@ async def test_settled_at_the_latest_after_a_quarter_of_an_hour(
     )
     stop = async_setup_happiness(hass, manager)
 
+    # Counted from the first ask that found the repairs set up.
+    await pass_time(hass, freezer, timedelta(seconds=10))
     await pass_time(hass, freezer, SETTLED_AT_THE_LATEST - timedelta(seconds=10))
     assert async_get_happiness(hass) is None
 
