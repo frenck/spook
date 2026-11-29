@@ -95,6 +95,9 @@ class SpookService(AbstractSpookService):
 
         fades = async_get_light_fades(self.hass)
         for entity_id in sorted(lights):
+            # A fade it replaces is let go first, and its step on the way is
+            # waited for, so where the light is gets read after that landed.
+            await fades.async_stop_and_settle(entity_id)
             state = self._async_fadeable(entity_id, brightness_pct, kelvin)
             if isinstance(state, ServiceValidationError):
                 continue

@@ -399,8 +399,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "1fea73ed6d0ebbb9",
-      "source": "47915c87bb8f0409",
+      "hash": "111496a969b7eedc",
+      "source": "f527f16c3ac4e8bb",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -413,6 +413,7 @@
         "snooze": "mettre en veille",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
+        "known limitations": "limites connues",
         "example actions in YAML": "exemples d'actions en YAML",
         "action properties": "propriétés de l'action",
         "action name": "nom de l'action",

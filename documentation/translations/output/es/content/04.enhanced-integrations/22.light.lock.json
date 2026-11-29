@@ -390,8 +390,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "115b787c757c918a",
-      "source": "47915c87bb8f0409",
+      "hash": "41bdfc18fae870b8",
+      "source": "f527f16c3ac4e8bb",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -403,6 +403,7 @@
         "script": "script",
         "snooze": "posponer",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action name": "nombre de la acción",

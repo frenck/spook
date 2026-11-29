@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, fields
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
@@ -164,23 +165,54 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
 
         # What the light was told before the latest step, and with it. A
         # light on its way from the one to the other is still on course.
-        self._previous = self._sent = self._start
+        # Started from what the light says, not from where the fade counts
+        # from: one showing a color says no color temperature, and taken as
+        # already on the target, it would never be sent one.
+        self._previous = self._sent = Levels(
+            brightness=(reported.brightness if state.state == STATE_ON else 0)
+            if target.brightness is not None
+            else None,
+            color_temp_kelvin=reported.color_temp_kelvin
+            if target.color_temp_kelvin is not None
+            else None,
+        )
         self._reported = reported
 
+        # A light that glides takes the step it is sent over the spacing that
+        # follows, so it starts right away. One that jumps is sent each step
+        # at the end of its spacing instead, or it would be on the target one
+        # spacing before the fade is up.
+        self._offset = 0 if self._transition else 1
+
         self._moving = False
+        self._settled = asyncio.Event()
+        self._settled.set()
         self._stopped = False
         self._unsub_timer: CALLBACK_TYPE | None = None
         self._unsub_state: CALLBACK_TYPE | None = None
 
     @callback
     def async_start(self) -> None:
-        """Start watching, and send the first step right away."""
+        """Start watching, and send the first step when it is due."""
         self._unsub_state = async_track_state_change_event(
             self._hass, [self.entity_id], self._async_changed
         )
+
+        if self._offset:
+            self._unsub_timer = async_track_point_in_utc_time(
+                self._hass,
+                self._async_due,
+                self._started + timedelta(seconds=self._spacing),
+            )
+            return
+
         self._hass.async_create_task(
             self._async_next_step(), f"Spook fading {self.entity_id}"
         )
+
+    async def async_settled(self) -> None:
+        """Wait for a step on its way to have landed."""
+        await self._settled.wait()
 
     @callback
     def async_stop(self) -> None:
@@ -240,7 +272,8 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
             self._hass,
             self._async_due,
             max(
-                self._started + timedelta(seconds=self._spacing * self._step),
+                self._started
+                + timedelta(seconds=self._spacing * (self._step + self._offset)),
                 self._sent_at + self._interval,
             ),
         )
@@ -290,12 +323,14 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
         # the same one into whatever it does next, a light it turns up by
         # hand included.
         self._moving = True
+        self._settled.clear()
         try:
             await self._hass.services.async_call(
                 LIGHT_DOMAIN, service, data, blocking=True, context=self._context
             )
         finally:
             self._moving = False
+            self._settled.set()
 
     @callback
     def _async_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -377,6 +412,19 @@ class LightFades:
             done=self._async_done,
         )
         fade.async_start()
+
+    async def async_stop_and_settle(self, entity_id: str) -> None:
+        """Stop the fade on a light, and wait for its step on the way to land.
+
+        Before a new fade reads where the light is: the old step landing
+        after that, in a context of its own and somewhere off the new course,
+        would read as somebody else moving the light and stop the new fade.
+        """
+        if (fade := self._fades.get(entity_id)) is None:
+            return
+
+        fade.async_stop()
+        await fade.async_settled()
 
     @callback
     def async_stop(self, entity_id: str) -> None:

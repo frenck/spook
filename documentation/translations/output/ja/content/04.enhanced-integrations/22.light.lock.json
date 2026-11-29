@@ -399,8 +399,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "b080bf87ba80d064",
-      "source": "47915c87bb8f0409",
+      "hash": "4564afda6afbd311",
+      "source": "f527f16c3ac4e8bb",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -413,6 +413,7 @@
         "snooze": "スヌーズ",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action name": "アクション名",

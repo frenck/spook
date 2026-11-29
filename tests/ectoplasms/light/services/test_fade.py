@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -70,11 +71,16 @@ class _TouchyLight(WhiteLight):
         """Initialize the light, with nothing to do yet."""
         super().__init__(name, **kwargs)
         self.while_stepping: Callable[[], None] = _nothing
+        self.gate: asyncio.Event | None = None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Do what it was set to do once, then take the step."""
         while_stepping, self.while_stepping = self.while_stepping, _nothing
         while_stepping()
+
+        if (gate := self.gate) is not None:
+            self.gate = None
+            await gate.wait()
 
         await super().async_turn_on(**kwargs)
 
@@ -365,7 +371,7 @@ async def test_a_transition_goes_only_to_a_light_that_supports_one(
     hass.bus.async_listen(EVENT_CALL_SERVICE, _record)
 
     await _fade(hass, [LAMP, CANDLE], duration={"seconds": 10}, brightness_pct=60)
-    await _async_wait(hass, freezer, 1)
+    await _async_wait(hass, freezer, 2)
 
     assert [asked.get("transition") for asked in lights.lamp.asked] == [5.0, 5.0]
     assert [asked.get("transition") for asked in lights.candle.asked] == [None, None]
@@ -374,6 +380,108 @@ async def test_a_transition_goes_only_to_a_light_that_supports_one(
     # was handed says nothing about what it was sent.
     assert len(sent[CANDLE]) == len(lights.candle.asked)
     assert all("transition" not in data for data in sent[CANDLE])
+
+
+async def test_a_light_that_jumps_lands_when_the_fade_is_up(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the candle is sent each step at the end of its spacing.
+
+    Sent the first one right away, it would be on the target a whole
+    spacing before the fade is up. Thirty seconds at ten is three steps, the
+    last at thirty, and seven at five lands at seven too.
+    """
+    lights = await _async_set_up(hass)
+
+    await _fade(hass, CANDLE, duration={"seconds": 30}, brightness_pct=0, interval=10)
+    for _ in range(29):
+        await async_pass(hass, freezer, timedelta(seconds=1))
+
+    assert "off" not in _brightnesses(lights.candle)
+
+    await async_pass(hass, freezer, timedelta(seconds=1))
+
+    assert _brightnesses(lights.candle)[-1] == "off"
+
+    lights.candle.asked.clear()
+    await _fade(hass, CANDLE, duration={"seconds": 7}, brightness_pct=60)
+    for _ in range(6):
+        await async_pass(hass, freezer, timedelta(seconds=1))
+
+    assert not lights.candle.asked
+
+    await async_pass(hass, freezer, timedelta(seconds=1))
+
+    assert _brightnesses(lights.candle) == [153]
+
+
+async def test_a_light_in_a_color_is_sent_its_color_temperature(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a light that says no color temperature still gets one.
+
+    Taken as already on the target, every step would look like it changes
+    nothing, and the light would never be sent one.
+    """
+    lights = await _async_set_up(hass)
+    lights.lamp._attr_color_temp_kelvin = None  # noqa: SLF001  # pylint: disable=protected-access
+    lights.lamp.async_write_ha_state()
+    await hass.async_block_till_done()
+    assert hass.states.get(LAMP).attributes.get("color_temp_kelvin") is None
+
+    kelvin = 4000
+    await _fade(hass, LAMP, duration={"seconds": 10}, color_temp_kelvin=kelvin)
+    await _async_wait(hass, freezer, 2)
+
+    assert lights.lamp.asked, "it was never sent a step"
+    assert lights.lamp.asked[0].get("color_temp_kelvin") == kelvin
+
+
+async def test_a_fade_replacing_one_mid_step_is_not_stopped_by_its_landing(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the new fade reads the light after the old step landed.
+
+    Started while the old step was still on its way, the old one landing in
+    a context of its own, somewhere off the new course, read as somebody
+    else moving the light and stopped the new fade.
+    """
+    lights = await _async_set_up(hass)
+    gate = lights.lamp.gate = asyncio.Event()
+    asked = asyncio.Event()
+    lights.lamp.while_stepping = asked.set
+
+    # Not waited for: its first step is held at the gate, on purpose.
+    await hass.services.async_call(
+        "light",
+        "fade",
+        {"entity_id": LAMP, "duration": {"seconds": 10}, "brightness_pct": 0},
+        blocking=True,
+    )
+    async with asyncio.timeout(5):
+        await asked.wait()
+
+    replacing = hass.async_create_background_task(
+        hass.services.async_call(
+            "light",
+            "fade",
+            {"entity_id": LAMP, "duration": {"seconds": 10}, "brightness_pct": 100},
+            blocking=True,
+        ),
+        "a replacing fade",
+    )
+    await asyncio.sleep(0)
+    gate.set()
+    async with asyncio.timeout(5):
+        await replacing
+    await hass.async_block_till_done()
+
+    assert async_get_light_fades(hass).async_fading() == {LAMP}, "it was stopped"
+
+    await _async_wait(hass, freezer, 2)
+
+    full = 255
+    assert _brightnesses(lights.lamp)[-1] == full
 
 
 async def test_a_duration_shorter_than_the_interval_is_one_step(
@@ -795,7 +903,7 @@ async def test_a_light_group_fades_member_by_member(
 
     assert async_get_light_fades(hass).async_fading() == {LAMP, CANDLE}
 
-    await _async_wait(hass, freezer, 1)
+    await _async_wait(hass, freezer, 2)
 
     assert _brightnesses(lights.lamp) == [164, 128]
     assert _brightnesses(lights.candle) == [114, 128]

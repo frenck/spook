@@ -399,8 +399,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "4254fa29bbb4711e",
-      "source": "47915c87bb8f0409",
+      "hash": "02dbf6bc72c36dff",
+      "source": "f527f16c3ac4e8bb",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -413,6 +413,7 @@
         "snooze": "打盹",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action name": "动作名称",
