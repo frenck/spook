@@ -2450,16 +2450,39 @@ def _combined_from(
 
     Each mapping goes over the ones before it (`combine`,
     extensions/functional.py), so a mapping written here that surely holds
-    the key is the last one that counts. With `recursive`, a mapping under
-    the key is merged with the ones before it, so they all count.
+    the key is the last one that counts. With `recursive`, that only holds
+    for a value that is no mapping itself: two mappings under the key are
+    merged, so then they all count.
     """
-    if not isinstance(step, _Key) or _keyword(node.kwargs, "recursive") is not None:
+    if not isinstance(step, _Key):
         return handed
 
+    merges = _keyword(node.kwargs, "recursive") is not None
     for position in range(len(handed) - 1, -1, -1):
-        if _has_key(handed[position], step):
-            return handed[position:]
+        value = _value_at_key(handed[position], step)
+        if value is None:
+            continue
+
+        if merges and not isinstance(value, (nodes.Const, nodes.List, nodes.Tuple)):
+            return handed
+        return handed[position:]
+
     return handed
+
+
+def _value_at_key(container: nodes.Node, key: _Key) -> nodes.Node | None:
+    """Return what a mapping written here holds at a key, if it surely does.
+
+    The last one, where the key is written twice. None where the key is
+    worked out when it renders, or the mapping is not written here.
+    """
+    if not isinstance(container, nodes.Dict) or key.key is None:
+        return None
+
+    for pair in reversed(container.items):
+        if isinstance(pair.key, nodes.Const) and pair.key.value == key.key:
+            return pair.value
+    return None
 
 
 def _has_key(container: nodes.Node, key: _Key) -> bool:
@@ -2468,12 +2491,7 @@ def _has_key(container: nodes.Node, key: _Key) -> bool:
     Then `.get()` never hands on its default. Where the key is worked out
     when it renders, or the mapping is not written here, nobody can tell.
     """
-    if not isinstance(container, nodes.Dict) or key.key is None:
-        return False
-    return any(
-        isinstance(pair.key, nodes.Const) and pair.key.value == key.key
-        for pair in container.items
-    )
+    return _value_at_key(container, key) is not None
 
 
 def _literal_key(node: nodes.Node) -> str | int | None:

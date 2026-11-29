@@ -1254,6 +1254,26 @@ FLOWING_LIST_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_member_of_mappings_combined_recursively_that_both_hold_it",
+        Family.FLOWING_LIST,
+        "{{ states(combine({'lamp': 'light.old'}, {'lamp': 'light.new'}, recursive=true).lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="With `recursive`, only two mappings under a key are merged; any other value goes over the one before it (`combine`, extensions/functional.py).",
+        ),
+    ),
+    Construct(
+        "a_member_of_mappings_merged_recursively",
+        Family.FLOWING_LIST,
+        "{{ states(combine({'lamps': {'a': 'light.kitchen'}}, {'lamps': {'b': 'light.hallway'}}, recursive=true).lamps.a) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="Two mappings under the key are merged, so the earlier one still counts, and only its member `a` is looked up (`combine`, extensions/functional.py).",
+        ),
+    ),
+    Construct(
         "a_lookup_mapped_over_nothing",
         Family.FLOWING_LIST,
         "{{ [] | map('expand', 'group.extra') | list }}",
