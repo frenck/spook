@@ -3002,6 +3002,9 @@ class _Collecting:
     responses: frozenset[str]
     found: list[tuple[str, bool]]
     in_variables: bool = False
+    # Under the data of an action or an event, which is somebody's own: a
+    # `variables` in there holds no variables.
+    in_payload: bool = False
     # Inside a variable a script hands out as its response.
     handed_out: bool = False
 
@@ -3021,7 +3024,11 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             collecting.found.append((node, reference))
     elif isinstance(node, dict):
         # The values of a variable block are the variables, by name.
-        inside = replace(collecting, in_variables=key in _VARIABLE_BLOCKS)
+        inside = replace(
+            collecting,
+            in_variables=key in _VARIABLE_BLOCKS and not collecting.in_payload,
+            in_payload=collecting.in_payload or key in _PAYLOAD_KEYS,
+        )
         for name, value in node.items():
             _collect_templates(value, name, inside)
     elif isinstance(node, (list, tuple)):

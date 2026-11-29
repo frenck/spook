@@ -827,3 +827,27 @@ def test_names_are_left_to_whoever_renders_the_template() -> None:
 def test_the_hard_cases_are_all_there() -> None:
     """The spike's hard cases stay in the set, one per name."""
     assert len(HARD_CASES) == len(hard_case_templates())
+
+
+def test_a_variable_under_the_data_of_an_event_is_not_handed_out() -> None:
+    """Test `variables` in the data of an event are somebody's own data.
+
+    A script hands `reply` out as its response, so what that variable writes
+    is a reference. The data of an event can hold a `variables` with a
+    `reply` of its own: that one is handed to nobody.
+    """
+    config = {
+        "variables": {"reply": "{{ 'light.kitchen' }}"},
+        "sequence": [
+            {
+                "event": "example",
+                "event_data": {"variables": {"reply": "{{ 'light.hallway' }}"}},
+            },
+            {"stop": "Done", "response_variable": "reply"},
+        ],
+    }
+
+    assert templates_in_configuration(config) == [
+        ("{{ 'light.kitchen' }}", True),
+        ("{{ 'light.hallway' }}", False),
+    ]

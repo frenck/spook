@@ -78,8 +78,9 @@ class Reader(StrEnum):
     # with every kind it may be in the order Home Assistant tries them:
     # `("kitchen", "entity ID, device ID, area ID")` for `labels('kitchen')`.
     # It is wrong only when none of those kinds has it (ruling by Frenck,
-    # 2026-11-29). `device_attr` takes an entity ID when the value has a dot,
-    # a device ID when it has none, so a row names the one it is. Nothing
+    # 2026-11-29). `device_attr` takes an entity ID or the name of a device
+    # when the value has a dot, a device ID when it has none, so a row names
+    # what it may be. Nothing
     # reads these yet either; the single kind readers above read what they
     # read today.
     LOOKUPS = "lookups"
