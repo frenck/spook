@@ -4038,6 +4038,34 @@
           "failed": "could not read the rules"
         }
       }
+    },
+    "batteries_card": {
+      "low": "Low",
+      "silent": "No reading",
+      "last_heard": "Last heard {time}",
+      "more": "And {count} more",
+      "empty": "Every battery is fine.",
+      "editor": {
+        "title": {
+          "name": "Title",
+          "description": "Above the list. None if left empty."
+        },
+        "threshold": {
+          "name": "Low at",
+          "description": "A battery at or under this percentage needs attention. 20 if left empty, like Home Assistant's Maintenance view."
+        },
+        "max_batteries": {
+          "name": "At most",
+          "description": "The lowest ones first, and how many more there are. All of them if left empty."
+        },
+        "show_empty": {
+          "name": "Stay when every battery is fine",
+          "description": "Off, the card is not there at all while no battery needs attention."
+        }
+      }
+    },
+    "batteries_badge": {
+      "label": "Batteries that need attention: {count}"
     }
   },
   "preview_features": {

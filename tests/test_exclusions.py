@@ -758,3 +758,103 @@ async def test_list_waits_for_the_rules(
 
     assert response["error"]["code"] == ERR_NOT_SET_UP
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_label_is_told_to_everybody(
+    hass: HomeAssistant,
+    spook_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """Test a user without admin rights learns which label is Spook's.
+
+    A dashboard card leaves out what carries it, and a dashboard is for
+    everybody in the house.
+    """
+    assert spook_entry
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    response = await _ask(client, {"type": "spook/exclusions/label"})
+
+    assert response["success"]
+    assert response["result"] == {"label_id": _spook_label(hass).label_id}
+
+
+async def test_label_follows_a_rename(
+    hass: HomeAssistant,
+    spook_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test a renamed label is still Spook's: it goes by ID, not by name."""
+    assert spook_entry
+    label = _spook_label(hass)
+    label_registry.async_update(label.label_id, name="Not for Spook's eyes")
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/label"}
+    )
+
+    assert response["result"] == {"label_id": label.label_id}
+
+
+async def test_label_removed_is_none(
+    hass: HomeAssistant,
+    spook_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test a removed label answers `None`, so nothing is left out."""
+    assert spook_entry
+    label_registry.async_delete(_spook_label(hass).label_id)
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/label"}
+    )
+
+    assert response["result"] == {"label_id": None}
+
+
+async def test_label_is_known_before_home_assistant_started(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test the label is told while Home Assistant starts, unlike the list.
+
+    Spook makes its label while it sets up, so there is nothing to wait for,
+    and a card does not have to stay away for the whole start.
+    """
+    assert await async_setup_component(hass, "http", {})
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
+    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
+    hass.set_state(CoreState.starting)
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/label"}
+    )
+
+    assert response["success"]
+    assert response["result"] == {"label_id": _spook_label(hass).label_id}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_label_not_loaded(
+    hass: HomeAssistant,
+    spook_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test a Spook that is not loaded says so, and a card asks again later."""
+    client = await hass_ws_client(hass)
+    assert await hass.config_entries.async_unload(spook_entry.entry_id)
+    await hass.async_block_till_done()
+
+    response = await _ask(client, {"type": "spook/exclusions/label"})
+
+    assert response["error"]["code"] == "not_loaded"
