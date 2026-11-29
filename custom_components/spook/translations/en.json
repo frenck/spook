@@ -3939,6 +3939,42 @@
         "name": "Excluded from Spook",
         "description": "Spook leaves anything with this label out of its repairs. On a device or an area, that is everything in it too."
       }
+    },
+    "state_badge": {
+      "editor": {
+        "rules": {
+          "name": "Rules",
+          "description": "The first rule that holds sets the look. When none holds, the badge looks like it always does. Drag to change the order."
+        },
+        "state": {
+          "name": "State is",
+          "description": "Holds while the entity is in one of these states, as Home Assistant stores them: like on, off, open, home."
+        },
+        "state_not": {
+          "name": "State is not",
+          "description": "Holds while the entity is in none of these states."
+        },
+        "above": {
+          "name": "Above",
+          "description": "Holds while the state is a number above this one. With Below too: between the two. A state that is not a number is never above or below."
+        },
+        "below": {
+          "name": "Below",
+          "description": "Holds while the state is a number below this one."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The icon while the rule holds. The usual one if left empty."
+        },
+        "color": {
+          "name": "Color",
+          "description": "The color while the rule holds, also when the entity is off."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Shown in place of the state while the rule holds, like Open or Too warm."
+        }
+      }
     }
   },
   "preview_features": {
