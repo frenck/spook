@@ -421,7 +421,10 @@ _HOSTILE_TEMPLATES = [
 @pytest.mark.parametrize("template", _HOSTILE_TEMPLATES)
 def test_nothing_makes_the_reader_raise(template: str) -> None:
     """Whatever the template, an answer of the right type comes back."""
-    given = {"x": [None, 1, ["light.a"], "light.kitchen"], "lamps": [None]}
+    given = {
+        "x": [None, 1, ["light.a"], "light.kitchen", {None: [{}], 1: "light.b"}],
+        "lamps": [None],
+    }
 
     reading = read_template(template)
     assert isinstance(reading, TemplateReading)
@@ -454,9 +457,49 @@ def test_a_value_given_that_is_no_text_finds_nothing() -> None:
     reading = read_template("{{ states(lamp) }}")
 
     assert entity_ids_in_reading(
-        reading,
-        given={"lamp": [None, 1, "light.kitchen"]},  # type: ignore[list-item]
+        reading, given={"lamp": [None, 1, "light.kitchen"]}
     ) == {"light.kitchen"}
+
+
+@pytest.mark.parametrize(
+    ("template", "given", "expected"),
+    [
+        ("{{ states(lamp | first) }}", "light.kitchen", set()),
+        (
+            "{{ states(lamp[0]) }}",
+            ["light.kitchen", "light.hallway"],
+            {"light.kitchen"},
+        ),
+        (
+            "{{ states(lamp | last) }}",
+            ["light.kitchen", "light.hallway"],
+            {"light.hallway"},
+        ),
+        ("{{ states(lamp[5]) }}", ["light.kitchen"], set()),
+        ("{{ states(lamp.kitchen) }}", {"kitchen": "light.kitchen"}, {"light.kitchen"}),
+        ("{{ states(lamp.bedroom) }}", {"kitchen": "light.kitchen"}, set()),
+        (
+            "{{ states(lamp[room]) }}",
+            {"a": "light.a", "b": "light.b"},
+            {"light.a", "light.b"},
+        ),
+        ("{{ states(lamp[0].entity_id) }}", [{"entity_id": "light.a"}], {"light.a"}),
+        ("{{ states(lamp[0]) }}", ["{{ 'light.kitchen' }}"], set()),
+        (
+            "{% for x in lamp.values() %}{{ states(x) }}{% endfor %}",
+            {"a": "light.a"},
+            {"light.a"},
+        ),
+        ("{% for x in lamp %}{{ states(x) }}{% endfor %}", {"light.a": 1}, {"light.a"}),
+    ],
+)
+def test_a_value_given_is_taken_where_the_template_uses_it(
+    template: str, given: object, expected: set[str]
+) -> None:
+    """A pick or a member of a value the configuration gives is that part of it."""
+    reading = read_template(template)
+
+    assert entity_ids_in_reading(reading, given={"lamp": [given]}) == expected
 
 
 def test_a_name_is_followed_once_per_way_it_is_used() -> None:

@@ -1,15 +1,20 @@
 """The old entity reader and the new one, side by side.
 
 The new reader (`template_reading.py`) is held to the construct matrix: on
-every row it gives the right answer, or the row is in `NOT_YET` with the
-later piece of work that owns it. A row in there that starts to pass fails,
-so the list cannot rot.
+every row it gives the right answer, or the row is in one of two tables.
+A row in either that starts to pass fails, so neither can rot.
 
-Over the real-world corpus both readers run on every template, and every
-difference is pinned in `CORPUS_DIFFERENCES`, triaged against Home
-Assistant's source: a false positive the new reader fixes, or a miss it
-fixes. There is no third kind in that table on purpose. A regression does
-not go in; it gets fixed.
+`NOT_YET` holds the rows a later, planned piece of work owns. Each names
+that piece of work, and what the reader does until then.
+
+`LEFT_ON_PURPOSE` holds the rows nobody plans to get right: getting them
+right costs a mechanism of its own that the shape does not earn. Each says
+how the reader is wrong there, a false positive or a miss, and why.
+
+`CORPUS_DIFFERENCES` pins every template of the real-world corpus where
+the two readers disagree, triaged against Home Assistant's source: a false
+positive the new reader fixes, or a miss it fixes. There is no third kind
+on purpose. A regression does not go in; it gets fixed.
 
 Read the scoreboard and the differences with:
 
@@ -78,10 +83,6 @@ NOT_YET: dict[str, NotYet] = {
         _FOLDING,
         "Only by joining what the template writes to the text around it. The new reader finds nothing here, where the old one finds the constant alone, which is wrong.",
     ),
-    "a_namespace_attribute_set_by_a_macro": NotYet(
-        "None planned",
-        "The reader does not follow where a macro is called, so what its body sets on a namespace is one of two: that, or what the namespace held before.",
-    ),
     "repeat_items_looked_up": NotYet(
         "The plan's decision list, `variables:` and `repeat.for_each` literals",
         "`repeat.item` is filled in by the run, from the configuration around the template.",
@@ -95,13 +96,48 @@ NOT_YET: dict[str, NotYet] = {
         _FOLDING,
         "Only by working out the slice. The new reader finds every item of the list sliced.",
     ),
-    "a_templated_variable_with_spaces_around_it": NotYet(
-        "None planned",
-        "What a variable's template writes is taken as written; Home Assistant strips the whole output, but not an item of a list it writes. Telling those apart is not worth a mechanism for a shape nobody writes. The reader errs to the miss.",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class LeftOnPurpose:
+    """A matrix row the new reader gets wrong on purpose, how, and why."""
+
+    verdict: Verdict
+    why: str
+
+
+_NOBODY_WRITES = "Nobody writes this; getting it right costs a mechanism of its own."
+
+# The rows the new entity reader gets wrong, and nobody plans to fix.
+LEFT_ON_PURPOSE: dict[str, LeftOnPurpose] = {
+    "a_namespace_attribute_set_by_a_macro": LeftOnPurpose(
+        Verdict.FALSE_POSITIVE,
+        "The reader does not follow where a macro is called, so what its body sets on a namespace is one of two: that, or what the namespace held before. Following calls into macros is a mechanism of its own.",
     ),
-    "an_or_chain_too_long_for_core": NotYet(
-        "None planned; a compile check, plan 5.6 at the earliest",
-        "Jinja parses it, Python cannot compile what Jinja makes of it. The reader parses, it does not compile.",
+    "a_namespace_attribute_set_in_a_loop_over_several": LeftOnPurpose(
+        Verdict.FALSE_POSITIVE,
+        _NOBODY_WRITES
+        + " The reader takes the loop name for any item, not for the last one the loop sets; that needs the loop run item by item.",
+    ),
+    "the_first_batch_of_a_list": LeftOnPurpose(
+        Verdict.FALSE_POSITIVE,
+        _NOBODY_WRITES
+        + " The reader takes a batch for any items of the list, not for the ones that land in it; that needs the batches worked out.",
+    ),
+    "a_templated_variable_with_spaces_around_it": LeftOnPurpose(
+        Verdict.MISS,
+        _NOBODY_WRITES
+        + " What a variable's template writes is taken as written; Home Assistant strips the whole output, but not an item of a list it writes. The reader errs to the miss.",
+    ),
+    "a_loop_that_writes_and_breaks": LeftOnPurpose(
+        Verdict.MISS,
+        _NOBODY_WRITES
+        + " The walk over the output does not follow `break`, so it takes the loop for two values written side by side, which make no item of the output, and counts nothing written. The reader errs to the miss.",
+    ),
+    "an_or_chain_too_long_for_core": LeftOnPurpose(
+        Verdict.FALSE_POSITIVE,
+        "Jinja parses it, Python cannot compile what Jinja makes of it. The reader parses, it does not compile; telling those apart means compiling every template.",
     ),
 }
 
@@ -132,13 +168,21 @@ def test_the_new_reader_is_right(construct: Construct) -> None:
 
     if construct.name in NOT_YET:
         assert answer != right, f"{construct.name} is right now: out of NOT_YET"
+    elif (left := LEFT_ON_PURPOSE.get(construct.name)) is not None:
+        assert verdict_of(answer, right) is left.verdict, (
+            f"{construct.name} is no longer the {left.verdict} LEFT_ON_PURPOSE says"
+        )
     else:
         assert answer == right
 
 
-def test_not_yet_names_rows_that_exist() -> None:
+def test_the_tables_name_rows_that_exist() -> None:
     """A row renamed or removed from the matrix leaves no stale entry."""
-    assert set(NOT_YET) <= {construct.name for construct in CONSTRUCTS}
+    names = {construct.name for construct in CONSTRUCTS}
+
+    assert set(NOT_YET) <= names
+    assert set(LEFT_ON_PURPOSE) <= names
+    assert not set(NOT_YET) & set(LEFT_ON_PURPOSE)
 
 
 class Triage(StrEnum):
@@ -239,6 +283,17 @@ CORPUS_DIFFERENCES: dict[str, Difference] = {
         Triage.FIXED_MISS,
         "A variable written out under `entity_id`; its template writes out either scene.",
         new=("scene.daylight", "scene.evening"),
+    ),
+    "automation/variables-mapping-state-to-scene #0": _difference(
+        Triage.FIXED_MISS,
+        _GIVEN
+        + " A member of a `variables:` mapping by a key worked out when it renders, written out under `entity_id`: any of its scenes. The case calls following a variable out of scope for the old reader and lists one scene under `not_find`; Home Assistant targets it all the same.",
+        new=(
+            "scene.driveway_christmas",
+            "scene.driveway_halloween",
+            "scene.driveway_new_year",
+            "scene.driveway_plain",
+        ),
     ),
     "automation/weather-forecast-device-and-entity-target #0": _difference(
         Triage.FIXED_FALSE_POSITIVE, _SUBSCRIPT, old=("weather.home",)
@@ -355,11 +410,13 @@ def scoreboard() -> str:
         old[verdict_of(today, right).value] += 1
         if construct.name in NOT_YET:
             new["not yet"] += 1
+        elif construct.name in LEFT_ON_PURPOSE:
+            new["left on purpose"] += 1
         else:
             new[verdict_of(new_answer(construct), right).value] += 1
 
     columns = [*(verdict.value for verdict in Verdict if verdict is not Verdict.UNSURE)]
-    columns.append("not yet")
+    columns += ["not yet", "left on purpose"]
     lines = [
         f"Entities over {len(CONSTRUCTS)} matrix rows",
         f"{'':8}" + "".join(f"{column:>16}" for column in columns),
@@ -370,6 +427,11 @@ def scoreboard() -> str:
     ]
     lines.extend(
         f"  {name}: {not_yet.owner}. {not_yet.why}" for name, not_yet in NOT_YET.items()
+    )
+    lines += ["", "Left on purpose"]
+    lines.extend(
+        f"  {name}: {left.verdict}. {left.why}"
+        for name, left in LEFT_ON_PURPOSE.items()
     )
 
     templates = corpus_templates()

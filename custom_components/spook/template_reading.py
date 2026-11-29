@@ -113,6 +113,10 @@ class Finding:
     # Looked up in the state machine, which tries the entity ID in lower
     # case too (`StateMachine.get`, core.py). The registries do not.
     any_case: bool = False
+    # For a name left to whoever renders the template: the part of its value
+    # that is used, step by step. `lamps | first` uses the first item of
+    # what `lamps` holds, `target.entity_id` one member of it.
+    path: tuple[_Step, ...] = ()
 
 
 class Unread(StrEnum):
@@ -1378,23 +1382,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         Returns the names in force after it: those before, and what the body
         or the `else` set on a namespace. The body may run any number of
-        times, the `else` instead of it. Over a list written here that holds
-        something, the body runs.
+        times, the `else` instead of it. Over a list written here, it is
+        one or the other: the body when the list holds something, the
+        `else` when it is empty. The one that never runs is left out, like
+        a branch of an `if` a constant test never takes.
         """
         self._expression(node.iter, env)
+        count = _known_count(node)
+        if count == 0:
+            return _carried_out(env, self._statements(node.else_, env))
+
         inner = _loop_names(node.target, node.iter, env)
         if node.test is not None:
             self._expression(node.test, inner)
         after_body = _carried_out(env, self._statements(node.body, inner))
-        after_else = _carried_out(env, self._statements(node.else_, env))
-
-        runs = (
-            node.test is None
-            and isinstance(node.iter, (nodes.List, nodes.Tuple, nodes.Dict))
-            and bool(node.iter.items)
-        )
-        if runs:
+        if count is not None:
             return after_body
+
+        after_else = _carried_out(env, self._statements(node.else_, env))
         return _merged(env, [env, after_body, after_else])
 
     def _macro(self, node: nodes.Macro, env: _Env | None) -> _Env | None:
@@ -1812,7 +1817,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         # A lookup goes over a mapping by its keys. Written out or handed on,
         # all of it goes.
-        for pair in node.items:
+        for pair in _kept_pairs(node):
             if use.many:
                 self._reference(pair.key, env, use)
             if use.whole:
@@ -1846,7 +1851,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if (member := _member_of(node)) is not None:
             container, key, default = member
             parts = [(container, _with_step(use, key))]
-            if default is not None:
+            if default is not None and not _has_key(container, key):
                 parts.append((default, use))
             return parts
 
@@ -1918,14 +1923,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if not record.open:
                 return
 
-        # A member of a name the renderer fills in is not that name's value.
-        if any(isinstance(step, _Key) for step in use.path):
-            return
         if self._in_macro and name in self._local:
             return
-        key = (name, use.kinds, use.how, use.lookup, use.any_case)
+
+        # Left to whoever renders it, with the part of its value that is used.
+        key = (name, use.kinds, use.how, use.lookup, use.any_case, use.path)
         self._names.setdefault(
-            key, Finding(name, use.kinds, use.how, use.lookup, None, use.any_case)
+            key,
+            Finding(name, use.kinds, use.how, use.lookup, None, use.any_case, use.path),
         )
 
     def _follow(self, bound: _Bound, use: _Use) -> None:
@@ -2365,6 +2370,20 @@ def _member_of(
     return None
 
 
+def _has_key(container: nodes.Node, key: _Key) -> bool:
+    """Return whether a mapping written here surely holds a key.
+
+    Then `.get()` never hands on its default. Where the key is worked out
+    when it renders, or the mapping is not written here, nobody can tell.
+    """
+    if not isinstance(container, nodes.Dict) or key.key is None:
+        return False
+    return any(
+        isinstance(pair.key, nodes.Const) and pair.key.value == key.key
+        for pair in container.items
+    )
+
+
 def _literal_key(node: nodes.Node) -> str | int | None:
     """Return a key written as a literal, or `None` for one nobody can tell."""
     if isinstance(node, nodes.Const) and isinstance(node.value, (str, int)):
@@ -2392,14 +2411,15 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
         return _items_at(container.items, step)
 
     if isinstance(container, nodes.Dict):
-        keys = [pair.key for pair in container.items]
-        values = [pair.value for pair in container.items]
+        pairs = _kept_pairs(container)
+        keys = [pair.key for pair in pairs]
+        values = [pair.value for pair in pairs]
         if step is _Pick.VALUE or (isinstance(step, _Key) and step.key is None):
             return values
         if isinstance(step, _Key):
             return [
                 pair.value
-                for pair in container.items
+                for pair in pairs
                 if isinstance(pair.key, nodes.Const) and pair.key.value == step.key
             ]
         return _items_at(keys, step)
@@ -2416,6 +2436,19 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
         ]
 
     return None
+
+
+def _kept_pairs(container: nodes.Dict) -> list[nodes.Pair]:
+    """Return the pairs a mapping written here keeps.
+
+    A key written twice keeps the place of the first and the value of the
+    last, like Python's. A key worked out when it renders is kept as its own.
+    """
+    kept: dict[Any, nodes.Pair] = {}
+    for pair in container.items:
+        key = pair.key.value if isinstance(pair.key, nodes.Const) else id(pair)
+        kept[key] = pair
+    return list(kept.values())
 
 
 def _items_at(items: list[nodes.Node], step: _Step) -> list[nodes.Node]:
@@ -2648,7 +2681,7 @@ def entity_ids_in_reading(
     reading: TemplateReading,
     *,
     written_is_reference: bool = False,
-    given: Mapping[str, Iterable[str]] | None = None,
+    given: Mapping[str, Iterable[Any]] | None = None,
 ) -> frozenset[str]:
     """Return the entity IDs a template reading names.
 
@@ -2660,8 +2693,10 @@ def entity_ids_in_reading(
     `cv.comp_entity_ids` does.
 
     `given` holds the values the configuration gives names the template
-    leaves open, like a plain `variables:` value. A name not in it, or a
-    value that is no text, finds nothing.
+    leaves open, like a plain `variables:` value, as
+    `values_given_to_templates` hands them over. The part of each the
+    template uses is taken from it: an item of a list, a member of a
+    mapping. A name not in it, or a part that is no text, finds nothing.
 
     A value written next to other text is not what is looked up, so what is
     written out only counts where each value is an item of the output.
@@ -2684,16 +2719,50 @@ def entity_ids_in_reading(
         if Kind.ENTITY_ID not in finding.kinds:
             continue
         for value in given.get(finding.value, ()):
-            # Only text can be an entity ID; anything else finds nothing.
-            if not isinstance(value, str):
-                continue
-            entity_ids.update(
-                _entity_ids(
-                    value, any_case=finding.any_case, split=finding.how is How.WRITTEN
+            for text in _given_text(value, finding.path):
+                entity_ids.update(
+                    _entity_ids(
+                        text,
+                        any_case=finding.any_case,
+                        split=finding.how is How.WRITTEN,
+                    )
                 )
-            )
 
     return frozenset(entity_ids)
+
+
+def _given_text(value: Any, path: tuple[_Step, ...]) -> list[str]:
+    """Return the text a value the configuration gives is, where a template uses it.
+
+    Taken step by step: a pick of a list, a member of a mapping. A step on
+    text takes a character, which is nothing. What is left at the end is
+    the text itself, or each item of a list of text, the way a lookup that
+    takes several goes over a list.
+    """
+    held = [value]
+    for step in path:
+        held = [part for each in held for part in _given_parts(each, step)]
+
+    found: list[str] = []
+    for each in held:
+        found.extend(each if isinstance(each, list) else [each])
+    return [
+        text for text in found if isinstance(text, str) and not is_template_string(text)
+    ]
+
+
+def _given_parts(value: Any, step: _Step) -> list[Any]:
+    """Return what a list or a mapping the configuration gives holds at one step."""
+    if isinstance(value, list):
+        return _items_at(value, step)
+    if not isinstance(value, dict):
+        return []
+
+    if step is _Pick.VALUE or (isinstance(step, _Key) and step.key is None):
+        return list(value.values())
+    if isinstance(step, _Key):
+        return [value[step.key]] if step.key in value else []
+    return _items_at(list(value), step)
 
 
 def _entity_ids(value: str, *, any_case: bool, split: bool = False) -> list[str]:
@@ -2714,7 +2783,7 @@ def entity_ids_in_template(
     shadowed: frozenset[str] = frozenset(),
     *,
     written_is_reference: bool = False,
-    given: Mapping[str, Iterable[str]] | None = None,
+    given: Mapping[str, Iterable[Any]] | None = None,
 ) -> frozenset[str]:
     """Return the entity IDs a template names, like the old entity reader.
 
@@ -2807,20 +2876,22 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             _collect_templates(item, key, collecting)
 
 
-def values_given_to_templates(config: Any) -> dict[str, frozenset[str]]:
-    """Return the text each variable of a configuration may hold.
+def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
+    """Return the values each variable of a configuration may hold.
 
-    A plain value is what it says. A templated one is what its template
-    writes out, when that is a literal and all of the output. A list of plain values is each of
-    them. Anything else is left out, and a name it gives finds nothing.
-    A name given in several places may hold any of what it is given.
+    A plain value is what it says: text, or a list or a mapping as written,
+    so a template that picks an item or a member of it is read for that
+    part. A templated one is the text its template writes out, when that is
+    a literal and all of the output. A template inside a list or a mapping
+    is no text anybody can tell, so it finds nothing. A name given in
+    several places may hold any of what it is given.
     """
-    values: defaultdict[str, set[str]] = defaultdict(set)
+    values: defaultdict[str, list[Any]] = defaultdict(list)
     _collect_values(config, values)
-    return {name: frozenset(held) for name, held in values.items()}
+    return {name: tuple(held) for name, held in values.items()}
 
 
-def _collect_values(node: Any, values: defaultdict[str, set[str]]) -> None:
+def _collect_values(node: Any, values: defaultdict[str, list[Any]]) -> None:
     """Collect the variables a part of a configuration gives its templates."""
     if isinstance(node, list):
         for item in node:
@@ -2833,25 +2904,19 @@ def _collect_values(node: Any, values: defaultdict[str, set[str]]) -> None:
         if key in _VARIABLE_BLOCKS and isinstance(value, dict):
             for name, held in value.items():
                 if isinstance(name, str):
-                    values[name].update(_text_held(held))
+                    values[name].extend(
+                        each for each in _held(held) if each not in values[name]
+                    )
         elif key not in _PAYLOAD_KEYS:
             _collect_values(value, values)
 
 
-def _text_held(value: Any) -> set[str]:
-    """Return the text a variable's value may be."""
-    if isinstance(value, list):
-        return {
-            item
-            for item in value
-            if isinstance(item, str) and not is_template_string(item)
-        }
-    if not isinstance(value, str):
-        return set()
-    if not is_template_string(value):
-        return {value}
+def _held(value: Any) -> list[Any]:
+    """Return the values a variable may hold, by how it is given."""
+    if not isinstance(value, str) or not is_template_string(value):
+        return [value]
 
     reading = read_template(value)
     if reading.output is not Output.WHOLE:
-        return set()
-    return {finding.value for finding in reading.written}
+        return []
+    return [finding.value for finding in reading.written]

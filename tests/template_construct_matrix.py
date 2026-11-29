@@ -1246,6 +1246,26 @@ FLOWING_LIST_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_get_with_a_key_the_mapping_holds",
+        Family.FLOWING_LIST,
+        "{{ states({'kitchen': 'light.kitchen'}.get('kitchen', 'light.hallway')) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="The key is there, so the default is never handed on (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_get_with_a_key_the_mapping_lacks",
+        Family.FLOWING_LIST,
+        "{{ states({'kitchen': 'light.kitchen'}.get('bedroom', 'light.hallway')) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="The key is not there, so only the default is (rendered, 2026.11.3: looks up light.hallway).",
+        ),
+    ),
+    Construct(
         "a_test_run_by_select_without_its_state",
         Family.FLOWING_LIST,
         "{{ ['light.kitchen'] | select('is_state') | list }}",
@@ -2885,6 +2905,99 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             note="Home Assistant strips what a template renders (`Template.async_render`), so the variable holds `light.kitchen`.",
         ),
     ),
+    Construct(
+        "the_first_of_a_variable_that_is_text",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ states(lamp | first) == 'on' }}"}],
+            "variables": {"lamp": "light.kitchen"},
+        },
+        entities=right(
+            note="The first of text is its first character (rendered, 2026.11.3: looks up `l`)."
+        ),
+    ),
+    Construct(
+        "the_first_of_a_variable_that_is_a_list",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ states(lamps | first) == 'on' }}"}],
+            "variables": {"lamps": ["light.kitchen", "light.hallway"]},
+        },
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="Rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "an_item_of_a_variable_that_is_a_list",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ states(lamps[1]) == 'on' }}"}],
+            "variables": {"lamps": ["light.kitchen", "light.hallway"]},
+        },
+        entities=miss(
+            today=[],
+            right=["light.hallway"],
+            note="Rendered, 2026.11.3: looks up light.hallway.",
+        ),
+    ),
+    Construct(
+        "a_member_of_a_variable_that_is_a_mapping",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ states(lamps.kitchen) == 'on' }}"}],
+            "variables": {
+                "lamps": {"hallway": "light.hallway", "kitchen": "light.kitchen"}
+            },
+        },
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="Rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_key_written_twice_in_a_mapping",
+        Family.RESOLUTION,
+        "{{ states({'lamp': 'light.old', 'lamp': 'light.new'}['lamp']) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="The last value of a key written twice is the one the mapping keeps (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_loop_that_writes_and_breaks",
+        Family.RESOLUTION,
+        "{% for lamp in ['light.kitchen', 'light.hallway'] %}{{ lamp }}{% break %}{% endfor %}",
+        key="entity_id",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="`break` stops the loop after the first item (rendered, 2026.11.3: writes light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_in_a_loop_over_several",
+        Family.RESOLUTION,
+        "{% set ns = namespace(lamp='light.old') %}{% for lamp in ['light.kitchen', 'light.hallway'] %}{% set ns.lamp = lamp %}{% endfor %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen", "light.old"],
+            right=["light.hallway"],
+            note="The last item set is the one the namespace holds after the loop (rendered, 2026.11.3: looks up light.hallway).",
+        ),
+    ),
+    Construct(
+        "the_first_batch_of_a_list",
+        Family.RESOLUTION,
+        "{{ expand(['light.kitchen', 'light.hallway'] | batch(1) | first) | list }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="The first batch of one holds the first item alone (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
 )
 
 
@@ -2937,6 +3050,35 @@ DEAD_BRANCH_ROWS: tuple[Construct, ...] = (
             today=["light.kitchen"],
             right=[],
             note="Never rendered; Jinja's optimizer folds the test to false. Plan 5.5.",
+        ),
+    ),
+    Construct(
+        "a_lookup_in_a_loop_over_an_empty_list",
+        Family.DEAD_BRANCH,
+        "{% for lamp in [] %}{{ states('light.kitchen') }}{% endfor %}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="A loop over nothing never runs its body (rendered, 2026.11.3: nothing looked up).",
+        ),
+    ),
+    Construct(
+        "a_lookup_in_the_else_of_a_loop_that_runs",
+        Family.DEAD_BRANCH,
+        "{% for lamp in ['light.kitchen'] %}{{ states(lamp) }}{% else %}{{ states('light.hallway') }}{% endfor %}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="The `else` of a loop runs only when the loop goes over nothing (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_lookup_in_the_else_of_a_loop_over_an_empty_list",
+        Family.DEAD_BRANCH,
+        "{% for lamp in [] %}{{ states(lamp) }}{% else %}{{ states('light.hallway') }}{% endfor %}",
+        entities=right(
+            "light.hallway",
+            note="The `else` runs instead of the body (rendered, 2026.11.3: looks up light.hallway).",
         ),
     ),
     Construct(

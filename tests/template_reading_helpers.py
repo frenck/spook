@@ -88,7 +88,7 @@ class Template:
     shadowed: frozenset[str] = frozenset()
     # Whether what it writes out is a reference, where it sits.
     written_is_reference: bool = False
-    given: tuple[tuple[str, frozenset[str]], ...] = ()
+    given: tuple[tuple[str, tuple[Any, ...]], ...] = ()
 
 
 def templates_of(origin: str, config: Any, shadowed: frozenset[str]) -> list[Template]:
