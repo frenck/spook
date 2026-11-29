@@ -114,9 +114,7 @@ const runs = computed(() => props.rule.state === "set_up");
           class="size-3.5 shrink-0"
           :class="{ 'animate-spin': health === 'looking' }"
         />
-        <span class="whitespace-nowrap">{{
-          t(`rule_health.look.${health}`)
-        }}</span>
+        <span>{{ t(`rule_health.look.${health}`) }}</span>
         <span v-if="time" class="whitespace-nowrap text-dimmed" data-time
           >· {{ time }}</span
         >

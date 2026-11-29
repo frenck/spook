@@ -42,6 +42,11 @@ interface AskedLook {
   finished: string | undefined;
   /** Which ask of this page it was, counting up. */
   ask: number;
+  /**
+   * The rule was looking when asked. The backend then looks once more after
+   * that look, so the ask waits for it to end before anything counts.
+   */
+  afterCurrentLook: boolean;
 }
 
 export type RulesProblem = "not_set_up" | "not_loaded" | "failed";
@@ -105,14 +110,23 @@ export const useSpookRules = () => {
 
     // The look of a rule asked for started, is done, or will not come.
     const stillAsked = new Map(asked.value);
-    for (const [ruleId, { finished }] of asked.value) {
+    for (const [ruleId, look] of asked.value) {
       const rule = next.get(ruleId);
-      if (
-        !rule ||
-        rule.looking ||
-        rule.state !== "set_up" ||
-        rule.last_look?.finished !== finished
-      ) {
+      const finished = rule?.last_look?.finished;
+
+      if (!rule || rule.state !== "set_up") {
+        stillAsked.delete(ruleId);
+      } else if (look.afterCurrentLook) {
+        // The look it was asked during ended: from here on, it waits for
+        // the one asked for, like any other.
+        if (finished !== look.finished) {
+          stillAsked.set(ruleId, {
+            ...look,
+            finished,
+            afterCurrentLook: false,
+          });
+        }
+      } else if (rule.looking || finished !== look.finished) {
         stillAsked.delete(ruleId);
       }
     }
@@ -266,9 +280,11 @@ export const useSpookRules = () => {
     const ask = ++askCount;
     const next = new Map(asked.value);
     for (const ruleId of wanted) {
+      const rule = rules.value.get(ruleId);
       next.set(ruleId, {
-        finished: rules.value.get(ruleId)?.last_look?.finished,
+        finished: rule?.last_look?.finished,
         ask,
+        afterCurrentLook: rule?.looking ?? false,
       });
     }
     setAsked(next);

@@ -457,6 +457,46 @@ describe("the scan on Overview", () => {
     expect(button().attributes("disabled")).toBeUndefined();
   });
 
+  it("waits for the look once more of a rule that looked when asked", async () => {
+    const { hass, fireRules } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/");
+    const button = () => wrapper.find("[data-scan]");
+    const busy = { ...RULES[0]!, looking: true };
+
+    // One rule looks on its own when the scan is asked.
+    fireRules({ rules: [busy] });
+    await flushPromises();
+    await button().trigger("click");
+    await flushPromises();
+
+    // That look ends, and every other rule looks and is done. The look
+    // once more the scan asked of the first one has not started yet.
+    fireRules({
+      rules: RULES.map((item, index) => ({
+        ...item,
+        last_look: look("fine", `2026-11-29T10:0${index}:00Z`),
+      })),
+    });
+    await flushPromises();
+    expect(button().attributes("disabled")).toBeDefined();
+
+    fireRules({
+      rules: [{ ...busy, last_look: look("fine", "2026-11-29T10:00:00Z") }],
+    });
+    await flushPromises();
+    fireRules({
+      rules: [
+        {
+          ...busy,
+          looking: false,
+          last_look: look("fine", "2026-11-29T10:09:00Z"),
+        },
+      ],
+    });
+    await flushPromises();
+    expect(button().attributes("disabled")).toBeUndefined();
+  });
+
   it("links to what needs attention, and says nothing when all is fine", async () => {
     const { hass, fireRules } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/");

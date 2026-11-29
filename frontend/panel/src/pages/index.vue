@@ -169,19 +169,21 @@ const cells = computed(() => [
               }}
             </UButton>
           </div>
+          <!-- Each part whole, and the second on a line of its own when a
+               phone has no room for both. -->
           <span
-            class="font-mono text-[11px] whitespace-nowrap text-dimmed"
+            class="flex flex-wrap justify-end gap-x-1 font-mono text-[11px] text-dimmed max-sm:justify-start"
             data-last-look
           >
             <template v-if="rulesReady">
-              {{ lastLook }}
-              <template v-if="notYet > 0">
+              <span class="whitespace-nowrap">{{ lastLook }}</span>
+              <span v-if="notYet > 0" class="whitespace-nowrap">
                 · {{ t("rule_health.scan.not_looked_yet", { count: notYet }) }}
-              </template>
+              </span>
             </template>
-            <template v-else-if="rulesProblem">
+            <span v-else-if="rulesProblem">
               {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
-            </template>
+            </span>
           </span>
           <span
             v-if="info"
