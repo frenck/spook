@@ -30,6 +30,26 @@ describe("the token for integration icons", () => {
     expect(hass.callWS).toHaveBeenCalledTimes(2);
   });
 
+  it("is asked again after a restart, which made new tokens", async () => {
+    const { hass, reconnect, setToken } = failedHass();
+    expect(await brandsToken(hass, 0)).toBe("secret");
+
+    setToken("after");
+    reconnect();
+
+    expect(await brandsToken(hass, 1)).toBe("after");
+  });
+
+  it("does not keep an answer from before a restart", async () => {
+    const { hass, reconnect, setToken } = failedHass();
+    const before = brandsToken(hass, 0);
+    reconnect();
+    setToken("after");
+
+    expect(await before).toBeUndefined();
+    expect(await brandsToken(hass, 1)).toBe("after");
+  });
+
   it("goes in the address, dark when the frontend is", () => {
     expect(brandIconUrl("hue", "a b", true)).toBe(
       "/api/brands/integration/hue/dark_icon.png?token=a%20b",

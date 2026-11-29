@@ -26,6 +26,8 @@ interface Held {
   asking?: Promise<string | undefined>;
   /** When Home Assistant last answered. None before it did. */
   answeredAt?: number;
+  /** Counts the restarts, so an answer from before one is not kept. */
+  restarts: number;
 }
 
 const held = new WeakMap<Connection, Held>();
@@ -41,8 +43,18 @@ export const brandsToken = (
 ): Promise<string | undefined> => {
   let entry = held.get(hass.connection);
   if (!entry) {
-    entry = {};
-    held.set(hass.connection, entry);
+    const fresh: Held = { restarts: 0 };
+    entry = fresh;
+    held.set(hass.connection, fresh);
+
+    // The connection outlives a restart of Home Assistant, which makes new
+    // tokens when it starts. One held from before is refused from then on.
+    hass.connection.addEventListener("ready", () => {
+      fresh.token = undefined;
+      fresh.answeredAt = undefined;
+      fresh.asking = undefined;
+      fresh.restarts++;
+    });
   }
 
   if (entry.asking) {
@@ -54,19 +66,27 @@ export const brandsToken = (
     return Promise.resolve(entry.token);
   }
 
-  const asking = hass
+  const holding = entry;
+  const restarts = holding.restarts;
+  const asking: Promise<string | undefined> = hass
     .callWS<{ token: string }>({ type: "brands/access_token" })
     .then(
       ({ token }) => token,
       () => undefined,
     )
     .then((token) => {
-      entry.token = token;
-      entry.answeredAt = now;
+      if (holding.restarts !== restarts) {
+        return undefined;
+      }
+
+      holding.token = token;
+      holding.answeredAt = now;
       return token;
     })
     .finally(() => {
-      entry.asking = undefined;
+      if (holding.asking === asking) {
+        holding.asking = undefined;
+      }
     });
   entry.asking = asking;
   return asking;

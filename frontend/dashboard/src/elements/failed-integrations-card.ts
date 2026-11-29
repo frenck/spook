@@ -39,6 +39,7 @@ import {
   integrationName,
   integrationPath,
   loadEntryTranslations,
+  translationsKey,
   reloadEntry,
   sortEntries,
   watchFailedIntegrations,
@@ -448,11 +449,9 @@ class SpookFailedIntegrationsCard extends LitElement {
   /** The integrations' names and reasons, once per set of domains. */
   private _loadEntryStrings(): void {
     const hass = this.hass!;
-    const domains = [...new Set(this._entries.map((entry) => entry.domain))]
-      .sort()
-      .join(",");
-    const key = `${hass.language}:${domains}`;
-    if (!domains || key === this._translatedFor) {
+    const needed = translationsKey(this._entries);
+    const key = `${hass.language}:${needed}`;
+    if (!needed || key === this._translatedFor) {
       return;
     }
 
@@ -479,6 +478,10 @@ class SpookFailedIntegrationsCard extends LitElement {
     void brandsToken(this.hass).then((token) => {
       if ((token ?? "") !== this._token) {
         this._token = token ?? "";
+
+        // An icon that failed with the old token, like one asked for
+        // while Home Assistant restarted, may load with this one.
+        this._brokenIcons = new Set();
       }
     });
   }

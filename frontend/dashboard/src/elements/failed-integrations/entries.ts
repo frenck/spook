@@ -234,6 +234,25 @@ export const loadEntryTranslations = async (
 };
 
 /**
+ * What `loadEntryTranslations` loads for these entries, as one string: the
+ * same for two lists that need the same strings. An entry that starts to
+ * raise a translated reason, of its own or another integration, needs
+ * more than its name.
+ */
+export const translationsKey = (entries: FailedIntegration[]): string =>
+  [
+    ...new Set(
+      entries.map((entry) =>
+        entry.error_reason_translation_key
+          ? `${entry.domain}>${entry.error_reason_translation_domain || entry.domain}`
+          : entry.domain,
+      ),
+    ),
+  ]
+    .sort()
+    .join(",");
+
+/**
  * Why it failed, the way Home Assistant's integrations page says it
  * (`ha-config-integration-page.ts`, `renderConfigEntryError`): the
  * translated message of what was raised, else the integration's own words

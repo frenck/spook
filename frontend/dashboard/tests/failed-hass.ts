@@ -41,6 +41,7 @@ export const failedHass = ({
   entryStateAfterReload?: string;
 } = {}) => {
   let send: ((event: SpookFailedIntegrationsEvent) => void) | undefined;
+  let currentToken = token;
   const ready = new Set<() => void>();
 
   const hass: HomeAssistant = fakeHass({
@@ -64,10 +65,10 @@ export const failedHass = ({
     },
     callWS: vi.fn(async (message: { type: string; [key: string]: unknown }) => {
       if (message.type === "brands/access_token") {
-        if (token === null) {
+        if (currentToken === null) {
           throw { code: "unknown_command", message: "Unknown command." };
         }
-        return { token };
+        return { token: currentToken };
       }
       if (message.type === "config_entries/get") {
         return [{ entry_id: "abc", state: entryStateAfterReload }];
@@ -95,6 +96,10 @@ export const failedHass = ({
     report: (entries: FailedIntegration[]) => send?.({ entries }),
     /** Spook unloads. */
     unload: () => send?.({ not_loaded: true }),
+    /** Home Assistant hands out another token from now on. */
+    setToken: (next: string | null) => {
+      currentToken = next;
+    },
     /** The connection comes back, after Home Assistant restarted. */
     reconnect: () => {
       for (const callback of ready) {

@@ -16,6 +16,7 @@ import { setShown } from "./common/cards";
 import {
   integrationName,
   loadEntryTranslations,
+  translationsKey,
   watchFailedIntegrations,
   type FailedStatus,
 } from "./failed-integrations/entries";
@@ -163,11 +164,9 @@ class SpookFailedIntegrationsBadge extends LitElement {
   /** The integrations' names, for the hover, once per set of domains. */
   private _loadNames(): void {
     const hass = this.hass!;
-    const domains = [...new Set(this._entries.map((entry) => entry.domain))]
-      .sort()
-      .join(",");
-    const key = `${hass.language}:${domains}`;
-    if (!domains || key === this._translatedFor) {
+    const needed = translationsKey(this._entries);
+    const key = `${hass.language}:${needed}`;
+    if (!needed || key === this._translatedFor) {
       return;
     }
 

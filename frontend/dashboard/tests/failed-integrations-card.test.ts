@@ -228,6 +228,30 @@ describe("with integrations in trouble", () => {
     ]);
   });
 
+  it("loads the strings of a reason that turns translated", async () => {
+    const { hass, report } = failedHass({ strings: HUE });
+    const element = await show(hass);
+    report([failed({ reason: "Not there yet" })]);
+    await settle(element);
+    expect(hass.loadBackendTranslation).not.toHaveBeenCalledWith(
+      "exceptions",
+      expect.anything(),
+    );
+
+    report([
+      failed({
+        reason: "Firmware 1.2",
+        error_reason_translation_domain: "homeassistant",
+        error_reason_translation_key: "wrong_firmware",
+      }),
+    ]);
+    await settle(element);
+
+    expect(hass.loadBackendTranslation).toHaveBeenCalledWith("exceptions", [
+      "homeassistant",
+    ]);
+  });
+
   it("opens the integration in Settings when a row is selected", async () => {
     const { hass, report } = failedHass({ strings: HUE });
     const element = await show(hass);
@@ -267,6 +291,30 @@ describe("with integrations in trouble", () => {
 
     expect(element.shadowRoot!.querySelector("img")!.getAttribute("src")).toBe(
       "/api/brands/integration/hue/icon.png?token=secret",
+    );
+  });
+
+  it("tries an icon again once there is another token", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { hass, report, reconnect, setToken } = failedHass({ strings: HUE });
+    const element = await show(hass);
+    report([failed()]);
+    await settle(element);
+
+    // Asked with a token Home Assistant no longer takes, like right after
+    // it restarted.
+    element.shadowRoot!.querySelector("img")!.dispatchEvent(new Event("error"));
+    await settle(element);
+    expect(element.shadowRoot!.querySelector("img")).toBeNull();
+
+    setToken("after");
+    reconnect();
+    report([failed()]);
+    vi.advanceTimersByTime(60_000);
+    await settle(element);
+
+    expect(element.shadowRoot!.querySelector("img")!.getAttribute("src")).toBe(
+      "/api/brands/integration/hue/icon.png?token=after",
     );
   });
 
