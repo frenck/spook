@@ -50,13 +50,17 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 from homeassistant.helpers.debounce import Debouncer
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 from homeassistant.util.async_ import create_eager_task
 from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.signal_type import SignalType
 
 from .attribute_checking import (
     NAMES_THE_STATE_HINT,
@@ -142,6 +146,15 @@ _FINGERPRINT_LENGTH = 8
 # A min/max helper needs at least this many members to function; Spook must
 # not prune it below this.
 _MIN_MAX_MINIMUM_MEMBERS = 2
+
+#: Sent with the ID of a rule when something about it changed that the
+#: settings do not say: a look of it started or ended, or switching it on or
+#: off is done. Whoever shows the rules reads that one again. Sent on every
+#: such moment, also when it changed nothing anybody sees, so a listener
+#: compares with what it had.
+SIGNAL_RULE_STATUS_CHANGED: SignalType[str] = SignalType(
+    f"{DOMAIN}_rule_status_changed"
+)
 
 # How long the first round of inspections after a start is spread over. All
 # of them looking at once, on an instance that has only just started and
@@ -479,7 +492,7 @@ class LookOutcome(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class LastLook:
-    """How the last look of a repair went, for the diagnostics download.
+    """How the last look of a repair went, for the diagnostics and the panel.
 
     Nothing decides anything on it. `detail` is the type of the error for a
     look that failed, never its message, which can name an entity or a path.
@@ -592,7 +605,18 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         self._looked_once_more = False
         self._cancel_look_once_more: Callable[[], None] | None = None
         self._round_waiting_for_its_turn: asyncio.Task[Any] | None = None
+        self._looks_under_way = 0
         self.last_look: LastLook | None = None
+
+    @property
+    def is_looking(self) -> bool:
+        """Return whether a look runs, or waits for its turn.
+
+        Never for a repair that was deactivated. A look it still finishes
+        changes nothing, and is no look of the rule any more: switched back
+        on, the rule is a fresh repair.
+        """
+        return self._looks_under_way > 0 and not self._deactivated
 
     @callback
     def _await_attributes(self, pairs: Iterable[tuple[str, str]]) -> None:
@@ -642,7 +666,23 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             turn.release()
 
     async def _async_inspect_with_cleanup(self) -> None:
-        """Run an inspection in turn, and clean up issues no longer valid."""
+        """Run an inspection in turn, and clean up issues no longer valid.
+
+        Whoever shows the rules is told when the look starts and when it
+        ends. The end in a `finally`, so it is told however the look ends:
+        given up on at once, failed, or called off while it waited for its
+        turn, which is what deactivating does.
+        """
+        self._looks_under_way += 1
+        async_dispatcher_send(self.hass, SIGNAL_RULE_STATUS_CHANGED, self.repair)
+        try:
+            await self._async_inspect_in_turn()
+        finally:
+            self._looks_under_way -= 1
+            async_dispatcher_send(self.hass, SIGNAL_RULE_STATUS_CHANGED, self.repair)
+
+    async def _async_inspect_in_turn(self) -> None:
+        """Wait for the turn to look, look, and note how it went."""
         # Checked before waiting for the turn. A round that comes due while
         # Home Assistant stops is one it waits for, and behind a look that
         # never ends, it waited until its stop gave up on it.
@@ -1802,7 +1842,7 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
     _repairs: set[AbstractSpookRepair] = field(default_factory=set)
 
     #: How setting up each repair module went, by module name. For the
-    #: diagnostics download, nothing decides anything on it.
+    #: diagnostics download and the panel, nothing decides anything on it.
     module_states: dict[str, RepairModuleState] = field(default_factory=dict)
 
     #: How far setting up the repairs is. It does not begin until Home
@@ -2018,11 +2058,26 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
 
         self.hass.async_create_task(self._async_switch(rule_ids))
 
+    @callback
+    def rule_state(self, rule_id: str) -> RepairModuleState:
+        """Return how setting up the module of a rule went.
+
+        For a rule there is, once the repairs are set up. A rule is named by
+        its repair, the state is kept by the name of its module.
+        """
+        return self.module_states[self._modules[rule_id].__name__]
+
     async def _async_switch(self, rule_ids: Iterable[str]) -> None:
-        """Make what runs of these rules match the settings."""
+        """Make what runs of these rules match the settings.
+
+        Whoever shows the rules is told once each is done. The settings said
+        it was switched before any of this happened, and what runs of it, or
+        failed to set up, is only known now.
+        """
         async with self._switching:
             for rule_id in sorted(rule_ids):
                 await self._async_match_the_settings(rule_id)
+                async_dispatcher_send(self.hass, SIGNAL_RULE_STATUS_CHANGED, rule_id)
 
     async def _async_match_the_settings(self, rule_id: str) -> None:
         """Set a rule up, or take it down, to be what the settings say it is.

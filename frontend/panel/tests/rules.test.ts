@@ -276,6 +276,42 @@ describe("the rules page", () => {
     ).toBe("false");
   });
 
+  it("keeps every row where it is while the rules look", async () => {
+    const { hass, fireRules } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/rules");
+    const rows = () => wrapper.findAll("[data-rule]").map((row) => row.element);
+    const before = rows();
+
+    // How a look of every rule arrives: all of them starting in one event,
+    // then each one done in an event of its own, in no particular order.
+    fireRules({ rules: RULES.map((item) => ({ ...item, looking: true })) });
+    await flushPromises();
+    const looking = rows();
+    for (const item of [...RULES].reverse()) {
+      fireRules({
+        rules: [
+          {
+            ...item,
+            last_look: {
+              finished: "2026-11-29T12:00:00+00:00",
+              outcome: "fine",
+              detail: null,
+            },
+          },
+        ],
+      });
+      await flushPromises();
+    }
+
+    // The same elements, in the same order: nothing was sorted again, and
+    // no row was made anew.
+    const sameRows = (after: Element[]) =>
+      after.length === before.length &&
+      after.every((row, index) => row === before[index]);
+    expect(sameRows(looking)).toBe(true);
+    expect(sameRows(rows())).toBe(true);
+  });
+
   it("filters, and searches, and shows the ghost when nothing matches", async () => {
     const { hass } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/rules");
