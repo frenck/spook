@@ -42,6 +42,7 @@ _SPOOK_THEMES = {
     "Home Assistant Dimmed",
     "Gruvbox",
     "Nord",
+    "Shades of Purple",
     "Solarized",
     "Tokyo Night",
 }
@@ -130,6 +131,7 @@ def test_theme_files_are_themes() -> None:
         "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
         "nord.yaml",
+        "shades_of_purple.yaml",
         "solarized.yaml",
         "spook.yaml",
         "spook_colour_blind_blue_yellow.yaml",
@@ -425,6 +427,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Nord", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Shades of Purple", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Solarized", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Tokyo Night", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
@@ -656,6 +659,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         "Home Assistant Dimmed",
         "Gruvbox",
         "Nord",
+        "Shades of Purple",
         "Solarized",
         "Tokyo Night",
     ],
@@ -685,7 +689,9 @@ def test_code_reads_on_the_active_line(theme: str) -> None:
 _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 
 
-@pytest.mark.parametrize("theme", ["Gruvbox", "Nord", "Solarized", "Tokyo Night"])
+@pytest.mark.parametrize(
+    "theme", ["Gruvbox", "Nord", "Shades of Purple", "Solarized", "Tokyo Night"]
+)
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
     """A classic sets every code colour, in both modes, and each one reads.
@@ -763,7 +769,9 @@ def _oklab(colour: str) -> tuple[float, float, float]:
 _TELL_APART = 10
 
 
-@pytest.mark.parametrize("theme", ["Gruvbox", "Nord", "Solarized", "Tokyo Night"])
+@pytest.mark.parametrize(
+    "theme", ["Gruvbox", "Nord", "Shades of Purple", "Solarized", "Tokyo Night"]
+)
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
     """Danger, warning and success of a classic do not look alike.

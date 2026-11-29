@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "1f4802b69169fd72",
-      "source": "855d6b1df410ad80",
+      "hash": "123245c7da1f83dd",
+      "source": "357b2f3066fbb8b3",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -129,11 +129,24 @@
     },
     {
       "id": "tokyo-night",
-      "hash": "cc8b44da8adb6b38",
-      "source": "e2619012c2bfabff",
+      "hash": "2112e1f83eda0f13",
+      "source": "089bfda2c6e7d5f6",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "shades-of-purple",
+      "hash": "c52227df35834c8f",
+      "source": "24be0c20746e1951",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "label": "ラベル",
+        "sidebar": "サイドバー"
       },
       "model": "manual",
       "date": "2026-11-29"
