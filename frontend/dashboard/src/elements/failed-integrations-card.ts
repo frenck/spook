@@ -526,6 +526,13 @@ class SpookFailedIntegrationsCard extends LitElement {
     }
 
     const rows = [...this._entries];
+
+    // Only next to a list Spook stands behind. After a reconnect, or with
+    // Spook away, "working again" would be a word from before.
+    if (this._status !== "known") {
+      return sortEntries(this.hass, rows);
+    }
+
     for (const [entryId, { outcome, entry }] of this._outcomes) {
       if (
         outcome === "working" &&

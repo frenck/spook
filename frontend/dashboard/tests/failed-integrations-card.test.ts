@@ -107,6 +107,20 @@ describe("before Spook said anything", () => {
     expect(element.hidden).toBe(true);
   });
 
+  it("follows the new subscription once the connection is back", async () => {
+    const { hass, report, reconnect } = failedHass();
+    const element = await show(hass);
+    report([failed()]);
+    await settle(element);
+
+    reconnect();
+    await settle(element);
+    report([failed()]);
+    await settle(element);
+
+    expect(element.hidden).toBe(false);
+  });
+
   it("drops what it showed when the connection comes back", async () => {
     const { hass, report, reconnect } = failedHass();
     const element = await show(hass);
@@ -408,6 +422,23 @@ describe("reload", () => {
     expect(element.hidden).toBe(false);
 
     vi.advanceTimersByTime(OUTCOME_SHOWN_FOR);
+    await settle(element);
+
+    expect(element.hidden).toBe(true);
+  });
+
+  it("forgets it works again when the connection comes back", async () => {
+    const { hass, report, reconnect } = failedHass({ strings: HUE });
+    const element = await show(hass);
+    report([failed()]);
+    await settle(element);
+    reloadButtons(element)[0].click();
+    await settle(element);
+    report([]);
+    await settle(element);
+    expect(element.hidden).toBe(false);
+
+    reconnect();
     await settle(element);
 
     expect(element.hidden).toBe(true);

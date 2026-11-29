@@ -49,9 +49,13 @@ export const failedHass = ({
     connection: {
       ...fakeHass().connection,
       subscribeMessage: vi.fn(async (callback) => {
-        send = callback as (event: SpookFailedIntegrationsEvent) => void;
+        const mine = callback as (event: SpookFailedIntegrationsEvent) => void;
+        send = mine;
         return async () => {
-          send = undefined;
+          // Ended late, after a new subscription took over: leave that one.
+          if (send === mine) {
+            send = undefined;
+          }
         };
       }) as HomeAssistant["connection"]["subscribeMessage"],
       addEventListener: vi.fn((type: string, callback: () => void) => {
