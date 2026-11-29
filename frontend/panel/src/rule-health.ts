@@ -3,7 +3,10 @@
  * attention, and how far a look of many rules at once has come. Plain
  * functions, so the tests need no Home Assistant.
  */
-import type { SpookRule } from "@spook/shared/websocket/rules-list";
+import type {
+  SpookLastLook,
+  SpookRule,
+} from "@spook/shared/websocket/rules-list";
 
 /**
  * What the line under a rule says. `looked` is a look with an outcome this
@@ -139,4 +142,13 @@ export const followRound = (
     }
   }
   return { rules: all, done };
+};
+
+/**
+ * How many things Spook's label kept out of the last look of a rule. Zero
+ * from a Spook that does not count them yet.
+ */
+export const leftOutOf = (rule: SpookRule): number => {
+  const look = rule.last_look as (SpookLastLook & { left_out?: number }) | null;
+  return look?.left_out ?? 0;
 };

@@ -37,6 +37,8 @@ export interface HassEntityRegistryEntry {
 /** A device, as much of the device registry as Spook reads. */
 export interface HassDeviceRegistryEntry {
   id: string;
+  manufacturer?: string | null;
+  model?: string | null;
   area_id?: string | null;
   /** A device that is part of another, and sits where that one sits. */
   parent_device_id?: string | null;

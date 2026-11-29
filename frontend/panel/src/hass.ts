@@ -9,7 +9,7 @@ declare global {
      * window that holds the iframe. It takes navigation for the main window,
      * the way the frontend's own `custom-panel` entry uses it.
      */
-    customPanel?: { navigate(path: string): void };
+    customPanel?: HTMLElement & { navigate(path: string): void };
   }
 }
 
@@ -40,5 +40,30 @@ export const navigateInHomeAssistant = (path: string): boolean => {
   }
 
   customPanel.navigate(path);
+  return true;
+};
+
+/**
+ * Opens Home Assistant's more info dialog of an entity, on its settings,
+ * in the main window. False when the panel does not run in Home Assistant.
+ */
+export const openEntitySettingsInHomeAssistant = (
+  entityId: string,
+): boolean => {
+  const customPanel =
+    window.parent === window ? undefined : window.parent.customPanel;
+  if (!customPanel) {
+    return false;
+  }
+
+  // Home Assistant opens the dialog for this event, wherever on its page
+  // it comes from. Made by the main window, as its own events are.
+  customPanel.dispatchEvent(
+    new (window.parent as typeof window).CustomEvent("hass-more-info", {
+      bubbles: true,
+      composed: true,
+      detail: { entityId, view: "settings" },
+    }),
+  );
   return true;
 };

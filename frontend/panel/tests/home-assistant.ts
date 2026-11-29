@@ -4,7 +4,11 @@
  */
 import ui from "@nuxt/ui/vue-plugin";
 import type { HomeAssistant } from "@spook/shared/hass";
-import type { RepairsIssue } from "@spook/shared/repairs";
+import {
+  ISSUE_REGISTRY_UPDATED,
+  type RepairsIssue,
+} from "@spook/shared/repairs";
+import type { SpookExclusions } from "@spook/shared/websocket/exclusions-list";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -58,8 +62,21 @@ export const homeAssistant = (
     refuseInspect: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/rules/subscribe` fail with this error. */
     refuseSubscribe: undefined as { code: string; message: string } | undefined,
+    /** What `spook/exclusions/list` answers. */
+    exclusions: {
+      label_id: "excluded_from_spook",
+      entities: [],
+      devices: [],
+      areas: [],
+    } as SpookExclusions,
+    /** Set to make `spook/exclusions/list` fail with this error. */
+    refuseExclusions: undefined as
+      { code: string; message: string } | undefined,
+    /** The label registry. */
+    labels: [{ label_id: "excluded_from_spook", name: "Excluded from Spook" }],
   };
-  let onIssueRegistryUpdated: (() => void) | undefined;
+  // Who listens to which event of Home Assistant's bus.
+  const listeners = new Map<string, () => void>();
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
@@ -82,6 +99,13 @@ export const homeAssistant = (
       }
       case "spook/info":
         return { version: "4.0.0" };
+      case "spook/exclusions/list":
+        if (state.refuseExclusions) {
+          throw state.refuseExclusions;
+        }
+        return structuredClone(state.exclusions);
+      case "config/label_registry/list":
+        return state.labels.map((label) => ({ ...label }));
       case "spook/rules/update": {
         await holdUpdate;
         if (state.refuseUpdate) {
@@ -115,12 +139,16 @@ export const homeAssistant = (
     callWS: callWS as unknown as HomeAssistant["callWS"],
     connection: {
       ...fakeHass().connection,
-      subscribeEvents: vi.fn(async (callback: () => void) => {
-        onIssueRegistryUpdated = callback;
-        return async () => {
-          onIssueRegistryUpdated = undefined;
-        };
-      }),
+      subscribeEvents: vi.fn(
+        async (callback: () => void, eventType: string) => {
+          listeners.set(eventType, callback);
+          return async () => {
+            if (listeners.get(eventType) === callback) {
+              listeners.delete(eventType);
+            }
+          };
+        },
+      ) as unknown as HomeAssistant["connection"]["subscribeEvents"],
       subscribeMessage: vi.fn(
         async (
           callback: (event: SpookRulesEvent) => void,
@@ -155,7 +183,11 @@ export const homeAssistant = (
     callWS,
     state,
     /** Fires the event Home Assistant fires when any issue changes. */
-    fireIssueRegistryUpdated: () => onIssueRegistryUpdated?.(),
+    fireIssueRegistryUpdated: () => listeners.get(ISSUE_REGISTRY_UPDATED)?.(),
+    /** Fires an event of Home Assistant's bus, like `label_registry_updated`. */
+    fireEvent: (eventType: string) => listeners.get(eventType)?.(),
+    /** Whether anybody listens to this event. */
+    listensTo: (eventType: string) => listeners.has(eventType),
     /** Sends an event of `spook/rules/subscribe`, like another tab would. */
     fireRules: (event: SpookRulesEvent) => onRules?.(event),
     /** Holds every `spook/rules/update` until the returned call lets go. */

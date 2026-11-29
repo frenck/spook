@@ -3481,7 +3481,8 @@
       "tabs": {
         "overview": "Overview",
         "repairs": "Repairs",
-        "rules": "Rules"
+        "rules": "Rules",
+        "exclusions": "Exclusions"
       }
     },
     "severity": {
@@ -4066,6 +4067,43 @@
     },
     "batteries_badge": {
       "label": "Batteries that need attention: {count}"
+    },
+    "exclusions_page": {
+      "intro": "Put my label {label} on an entity, a device or an area, and I stop reporting on it. On a device or an area, that goes for everything in it too.",
+      "intro_gone": "Put my label on an entity, a device or an area, and I stop reporting on it. On a device or an area, that goes for everything in it too.",
+      "title": "How it works",
+      "how": "To put it on something, open it in Home Assistant and add the label in its settings. For many at once, select them under Settings, Entities or Devices, and add it from there.",
+      "limits": "What cannot carry a label, I cannot leave out this way: dashboards, integrations, and what comes from YAML without a unique ID. For those, switch the rule off on the Rules page.",
+      "manage_labels": "Manage labels",
+      "gone": {
+        "title": "My label is gone",
+        "text": "Somebody removed it, and I do not make it again by myself. Until it is back, I leave nothing out.",
+        "back": "A new label named {name}, the name it first had, brings it back. Under any other name, it is a label like any other."
+      },
+      "empty": {
+        "title": "Nothing left out",
+        "text": "Nothing carries my label yet, so I look at everything."
+      },
+      "kinds": {
+        "area": "Areas",
+        "device": "Devices",
+        "entity": "Entities"
+      },
+      "count": "{count} with the label",
+      "everything_in_it": "And everything in it",
+      "not_loaded": "Disabled, or not loaded right now",
+      "open": {
+        "area": "Open the area",
+        "device": "Open the device",
+        "entity": "Open its settings"
+      },
+      "problems": {
+        "not_set_up": "Home Assistant is still starting. I show what I leave out once it runs.",
+        "not_loaded": "Spook is not loaded right now. I show what I leave out again once it is back.",
+        "failed": "Spook could not ask Home Assistant what carries its label. Reload this page to try again."
+      },
+      "left_out": "{count} kept out by my label",
+      "not_excludable": "my label does not reach this rule"
     }
   },
   "preview_features": {

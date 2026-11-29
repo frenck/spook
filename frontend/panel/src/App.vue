@@ -33,6 +33,11 @@ const tabs = computed(() => [
     icon: "i-mdi-tune-variant",
     value: "/rules",
   },
+  {
+    label: t("shell.tabs.exclusions"),
+    icon: "i-mdi-label-off-outline",
+    value: "/exclusions",
+  },
 ]);
 
 const tab = computed({

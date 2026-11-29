@@ -51,9 +51,13 @@ const codeOf = (error: unknown): unknown =>
     ? (error as { code?: unknown }).code
     : undefined;
 
-// What Home Assistant answers while Spook has not registered its commands
-// yet, like right after Home Assistant started. Spook is on its way.
-const problemOf = (error: unknown): RulesProblem => {
+/**
+ * Why a command of the rules, or one set up with them like the exclusions,
+ * failed. `unknown_command` is what Home Assistant answers while Spook has
+ * not registered its commands yet, like right after Home Assistant started:
+ * Spook is on its way.
+ */
+export const problemOf = (error: unknown): RulesProblem => {
   if (codeOf(error) === ERR_NOT_SET_UP) {
     return "not_set_up";
   }

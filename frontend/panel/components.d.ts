@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']
     IssueRow: typeof import('./src/components/IssueRow.vue')['default']
     PanelCard: typeof import('./src/components/PanelCard.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
