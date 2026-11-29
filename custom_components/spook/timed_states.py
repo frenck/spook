@@ -528,10 +528,6 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         for longer, or for another mode, to the one the first hold found it
         in: the mode it is in now is the one a hold put it in.
         """
-        # Whatever a hand did before this call is the past, and no move of
-        # this one's is to be taken back to it.
-        self._put_by_hand.pop(entity_id, None)
-
         held = self._held.get(entity_id)
         if held is None and self._is_in(entity_id, state):
             # Putting it back later would be a change nobody asked for: it was
@@ -549,6 +545,12 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         left_alone, remembered = self._way_back(entity_id, held, state)
         if left_alone:
             return
+
+        # Whatever a hand did before this call is the past, and no move of
+        # this one's is to be taken back to it. Only now, past the calls that
+        # end up doing nothing: one of those leaves an earlier move still on
+        # its way, and that one still has to be taken back to the hand.
+        self._put_by_hand.pop(entity_id, None)
 
         try:
             deadline = dt_util.utcnow() + duration
@@ -636,7 +638,18 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         standing, and it is still put back when its time comes.
         """
         await self._async_set(entity_id, held, held.restore_to, context)
-        if self._held.get(entity_id) == held:
+
+        if (current := self._held.get(entity_id)) != held:
+            # Changed while that was on its way: by a hand, which has the
+            # last word, or by a newer hold, which wants it where it asked.
+            # The same as when a hold's own move lands late.
+            await self._async_give_way(entity_id, held, current, context)
+            return
+
+        # Not there, out of reach between the action checking and the call,
+        # and the hold stands: it is put back once it is in reach again, the
+        # same as at its time.
+        if self._is_in(entity_id, held.restore_to):
             self._async_forget(entity_id)
 
     @callback

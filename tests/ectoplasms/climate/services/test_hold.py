@@ -221,6 +221,118 @@ async def test_a_hand_during_a_slow_move_has_the_last_word(
     register(hass).async_stop()
 
 
+async def test_a_hold_that_does_nothing_keeps_the_hand_in_mind(
+    hass: HomeAssistant,
+) -> None:
+    """Asked for the mode a hand just picked, mid-move: still that mode at the end.
+
+    The call does nothing, as it is in that mode already, and the move still
+    on its way is taken back to where the hand put it.
+    """
+    slow = _SlowThermostat("living room", HVACMode.COOL)
+    await _async_set_up(hass, slow)
+
+    holding = hass.async_create_background_task(
+        hass.services.async_call(
+            "climate",
+            "set_hvac_mode_for",
+            {"entity_id": LIVING_ROOM, "hvac_mode": "heat", "duration": EIGHT_HOURS},
+            blocking=True,
+        ),
+        "a slow hold",
+    )
+    async with asyncio.timeout(5):
+        await slow.asked.wait()
+
+    slow.flip(HVACMode.AUTO)
+    await asyncio.sleep(0)
+    await register(hass).async_hold(LIVING_ROOM, timedelta(hours=1), "auto")
+    slow.let_go.set()
+    async with asyncio.timeout(5):
+        await holding
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LIVING_ROOM).state == "auto", "the hand was forgotten"
+
+    register(hass).async_stop()
+
+
+async def test_a_hand_while_putting_back_now_has_the_last_word(
+    hass: HomeAssistant,
+) -> None:
+    """Off for a while, asked for heat, and put on auto meanwhile: auto it is."""
+    slow = _SlowThermostat("living room", HVACMode.HEAT)
+    slow.let_go.set()
+    await _async_set_up(hass, slow)
+    await _call(hass, "turn_off_for", {"entity_id": LIVING_ROOM})
+    slow.asked.clear()
+    slow.let_go.clear()
+
+    putting_back = hass.async_create_background_task(
+        hass.services.async_call(
+            "climate",
+            "set_hvac_mode_for",
+            {"entity_id": LIVING_ROOM, "hvac_mode": "heat", "duration": EIGHT_HOURS},
+            blocking=True,
+        ),
+        "putting it back now",
+    )
+    async with asyncio.timeout(5):
+        await slow.asked.wait()
+
+    slow.flip(HVACMode.AUTO)
+    await asyncio.sleep(0)
+    slow.let_go.set()
+    async with asyncio.timeout(5):
+        await putting_back
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LIVING_ROOM).state == "auto", "the hand was overruled"
+    assert register(hass).async_until(LIVING_ROOM) is None
+
+    register(hass).async_stop()
+
+
+class _DeafThermostat(Thermostat):
+    """A thermostat that stops listening when told to, the way one out of reach does."""
+
+    deaf = False
+
+    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        """Go to a mode, unless it has stopped listening."""
+        if self.deaf:
+            self.calls.append(f"missed {hvac_mode}")
+            return
+        await super().async_set_hvac_mode(hvac_mode)
+
+
+async def test_putting_back_now_that_does_not_land_keeps_the_hold(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Asked for its own mode, but it does not get there: the hold stands.
+
+    Let go regardless, it would stay off with nothing to put it back.
+    """
+    deaf = _DeafThermostat("living room", HVACMode.HEAT)
+    await _async_set_up(hass, deaf)
+
+    await _call(hass, "turn_off_for", {"entity_id": LIVING_ROOM})
+    deaf.deaf = True
+    await _call(
+        hass, "set_hvac_mode_for", {"entity_id": LIVING_ROOM, "hvac_mode": "heat"}
+    )
+
+    assert hass.states.get(LIVING_ROOM).state == "off"
+    assert register(hass).async_until(LIVING_ROOM) is not None, "the hold was let go"
+
+    deaf.deaf = False
+    await async_pass(hass, freezer, A_BIT_LONGER)
+
+    assert hass.states.get(LIVING_ROOM).state == "heat"
+
+    register(hass).async_stop()
+
+
 async def test_off_for_a_while_goes_back_to_the_mode_it_had(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
