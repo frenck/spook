@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "8a033d95bbfc8a56",
-      "source": "125fed7c3ff6de62",
+      "hash": "5f420c8eeee8e9d0",
+      "source": "57dc739236dc904b",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -104,11 +104,23 @@
     },
     {
       "id": "gruvbox",
-      "hash": "28ff635390798e87",
-      "source": "6d0d493519e799bb",
+      "hash": "5a7e971b4621c00e",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "ea9637298330fc4f",
+      "source": "cf2e7a97ada06024",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "label": "标签"
       },
       "model": "manual",
       "date": "2026-11-29"

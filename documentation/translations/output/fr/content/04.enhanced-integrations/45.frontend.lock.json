@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "7ad5c2dab20fdd03",
-      "source": "125fed7c3ff6de62",
+      "hash": "112d10982a375e89",
+      "source": "57dc739236dc904b",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -104,11 +104,23 @@
     },
     {
       "id": "gruvbox",
-      "hash": "f0affd33efa5cc0a",
-      "source": "6d0d493519e799bb",
+      "hash": "2d1f6fee3fc5597f",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "1bba050568b5a70f",
+      "source": "cf2e7a97ada06024",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "label": "étiquette"
       },
       "model": "manual",
       "date": "2026-11-29"

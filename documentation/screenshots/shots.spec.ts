@@ -1699,6 +1699,11 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Gruvbox",
   },
+  {
+    name: "theme-nord-dashboard",
+    path: "/lovelace/0",
+    theme: "Nord",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */

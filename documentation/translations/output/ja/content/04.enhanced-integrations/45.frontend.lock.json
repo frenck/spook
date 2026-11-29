@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "6b4fef49878b0627",
-      "source": "125fed7c3ff6de62",
+      "hash": "e592f071c7bae94f",
+      "source": "57dc739236dc904b",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -106,11 +106,23 @@
     },
     {
       "id": "gruvbox",
-      "hash": "56c0fbd7f0d6bd78",
-      "source": "6d0d493519e799bb",
+      "hash": "d865cbe950be4baf",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "fd4926f0cf27449c",
+      "source": "cf2e7a97ada06024",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "label": "ラベル"
       },
       "model": "manual",
       "date": "2026-11-29"

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "dce613edd40f6ab0",
-      "source": "125fed7c3ff6de62",
+      "hash": "4d26efb5b42c512d",
+      "source": "57dc739236dc904b",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -99,11 +99,23 @@
     },
     {
       "id": "gruvbox",
-      "hash": "7961b5a2bc0c9c6a",
-      "source": "6d0d493519e799bb",
+      "hash": "eac0bf59dbf038fa",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "242c1e26fa6121c4",
+      "source": "cf2e7a97ada06024",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "label": "label"
       },
       "model": "manual",
       "date": "2026-11-29"

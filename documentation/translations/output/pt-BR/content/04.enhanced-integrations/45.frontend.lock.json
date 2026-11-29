@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "7f58d6135cfa88d6",
-      "source": "125fed7c3ff6de62",
+      "hash": "e186de1ee46bddd3",
+      "source": "57dc739236dc904b",
       "glossary": {
         "sidebar": "barra lateral"
       },
@@ -100,11 +100,23 @@
     },
     {
       "id": "gruvbox",
-      "hash": "a474a0f3e9b4d58e",
-      "source": "6d0d493519e799bb",
+      "hash": "efea794487943814",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "ba12bb3eaa0533d1",
+      "source": "cf2e7a97ada06024",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "label": "etiqueta"
       },
       "model": "manual",
       "date": "2026-11-29"
