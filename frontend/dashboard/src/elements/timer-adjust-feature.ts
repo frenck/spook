@@ -73,6 +73,11 @@ class SpookTimerAdjustFeature extends LitElement {
 
   private _lookAgain?: ReturnType<typeof setTimeout>;
 
+  // The clock the buttons were last drawn by. The next look is planned from
+  // it: a moment that passed since is still one the buttons have to catch up
+  // with.
+  private _drawnAt = 0;
+
   // The language Spook's strings were last loaded for.
   private _translationsLanguage?: string;
 
@@ -161,6 +166,7 @@ class SpookTimerAdjustFeature extends LitElement {
     }
 
     const now = Date.now();
+    this._drawnAt = now;
     const version = this.hass.config.version;
 
     return html`
@@ -238,16 +244,18 @@ class SpookTimerAdjustFeature extends LitElement {
     const wait = nextTurn(
       stateObj,
       usableAdjustments(this._config.adjustments),
-      Date.now(),
+      this._drawnAt,
       this.hass.config.version,
     );
     if (wait === undefined) {
       return;
     }
 
+    // Already past, when drawing took a while: right away.
+    const left = wait - (Date.now() - this._drawnAt);
     this._lookAgain = setTimeout(
       () => this.requestUpdate(),
-      Math.min(wait + AFTER_THE_MOMENT_MS, LONGEST_WAIT_MS),
+      Math.min(Math.max(left, 0) + AFTER_THE_MOMENT_MS, LONGEST_WAIT_MS),
     );
   }
 
@@ -257,6 +265,19 @@ class SpookTimerAdjustFeature extends LitElement {
    * does that by itself, with its own translated message.
    */
   private _change(adjustment: Adjustment): void {
+    // Judged again by the clock of the press. A button drawn a moment
+    // before its cutoff can still be pressed after it, and taking off more
+    // than is left finishes the timer instead of being refused. That one
+    // is not sent: the buttons are drawn again instead.
+    const stateObj = contextEntity(this.hass!, this.context!);
+    if (
+      !stateObj ||
+      refusalOf(stateObj, adjustment, Date.now(), this.hass!.config.version)
+    ) {
+      this.requestUpdate();
+      return;
+    }
+
     this.hass!.callService(
       "timer",
       "change",

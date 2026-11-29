@@ -68,6 +68,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   document.body.replaceChildren();
 });
@@ -216,6 +217,40 @@ describe("on a tile", () => {
     expect(offs(element)[0]).toBe(false);
 
     await vi.advanceTimersByTimeAsync(10_100);
+    await element.updateComplete;
+
+    expect(offs(element)[0]).toBe(true);
+  });
+
+  it("does not take off a minute pressed after the cutoff, before the redraw", async () => {
+    vi.useFakeTimers();
+    const hass = hassWith(tea("active", 70));
+    const element = await show(hass);
+    expect(offs(element)[0]).toBe(false);
+
+    // The clock moves past the cutoff, the look planned for it has not run.
+    vi.setSystemTime(Date.now() + 10_020);
+    buttons(element)[0].click();
+    await element.updateComplete;
+
+    expect(hass.callService).not.toHaveBeenCalled();
+    expect(offs(element)[0]).toBe(true);
+  });
+
+  it("catches up with a cutoff that passed while it was drawing", async () => {
+    vi.useFakeTimers();
+    const stateObj = tea("active", 70);
+    const drawnAt = Date.now();
+    let calls = 0;
+    // The first reading is the drawing's, every one after it is 11 seconds
+    // on: past the cutoff of -1 min, 10 seconds away.
+    vi.spyOn(Date, "now").mockImplementation(() =>
+      calls++ === 0 ? drawnAt : drawnAt + 11_000,
+    );
+    const element = await show(hassWith(stateObj));
+    expect(offs(element)[0]).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(100);
     await element.updateComplete;
 
     expect(offs(element)[0]).toBe(true);
