@@ -479,6 +479,44 @@ async def test_an_area_with_the_label_gets_no_issue(
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
 
+async def test_an_ignore_only_on_the_issue_survives_the_label(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an ignore Spook never wrote down is kept when the label hides it.
+
+    An issue ignored before Spook wrote ignores down, about an area that
+    already carries the label when Spook starts. The first look takes the
+    issue down, and the ignore has to be written down before it goes.
+    """
+    label = lr.async_get(hass).async_create(_ENGLISH_NAME)
+    area = area_registry.async_create("Ghost Room", labels={label.label_id})
+    issue_id = f"empty_areas_{area.id}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="empty_areas",
+    )
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
+    freezer.tick(_AGED)
+
+    await _async_set_up_spook(hass, freezer, monkeypatch)
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None, "the premise"
+
+    area_registry.async_update(area.id, labels=set())
+    await _async_let_the_repairs_look(hass, freezer)
+
+    back = issue_registry.async_get_issue(DOMAIN, issue_id)
+    assert back is not None
+    assert back.dismissed_version is not None
+
+
 @pytest.mark.usefixtures("spook_entry")
 async def test_a_repair_about_something_else_is_not_excluded(
     hass: HomeAssistant,

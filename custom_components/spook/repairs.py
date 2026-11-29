@@ -367,6 +367,11 @@ class AbstractSpookRepairBase(ABC):
             return
 
         owner = issue_id
+        if references is None:
+            findings = [owner]
+        else:
+            findings = list(references)
+            issue_id = f"{issue_id}_{_fingerprint(findings)}"
 
         # Not filed and not remembered, so the look takes down what it filed
         # before. What was ignored stays written down with the dismissals,
@@ -374,13 +379,8 @@ class AbstractSpookRepairBase(ABC):
         if self.excluded_by_label is not None and async_get_exclusions(
             self.hass
         ).is_excluded(self.excluded_by_label, owner):
+            self._async_keep_the_dismissal(f"{self.repair}_{issue_id}", owner, findings)
             return
-
-        if references is None:
-            findings = [owner]
-        else:
-            findings = list(references)
-            issue_id = f"{issue_id}_{_fingerprint(findings)}"
 
         self.issue_ids.add(issue_id)
         ir.async_create_issue(
@@ -432,6 +432,30 @@ class AbstractSpookRepairBase(ABC):
 
         if set(findings) <= dismissals.async_dismissed(self.repair, owner):
             ir.async_ignore_issue(self.hass, DOMAIN, issue_id, ignore=True)
+
+    @final
+    @callback
+    def _async_keep_the_dismissal(
+        self,
+        issue_id: str,
+        owner: str,
+        findings: list[str],
+    ) -> None:
+        """Write down an ignore that is on the issue alone, before it goes.
+
+        For an issue Spook no longer files, because its owner carries Spook's
+        label. An ignore made before Spook wrote these down is on the issue
+        and nowhere else, and the look about to take the issue down would
+        take the ignore with it. Taking the label off would then bring the
+        finding back as news.
+        """
+        issue = self.issue_registry.async_get_issue(DOMAIN, issue_id)
+        if issue is None or issue.dismissed_version is None:
+            return
+
+        dismissals = async_get_dismissals(self.hass)
+        dismissals.async_offer(issue_id, self.repair, owner, findings)
+        dismissals.async_dismiss_offered(issue_id)
 
     @final
     @callback
