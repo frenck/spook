@@ -1704,6 +1704,11 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Nord",
   },
+  {
+    name: "theme-tokyo-night-dashboard",
+    path: "/lovelace/0",
+    theme: "Tokyo Night",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */

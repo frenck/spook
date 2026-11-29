@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "4d26efb5b42c512d",
-      "source": "57dc739236dc904b",
+      "hash": "afcedc3d64b39a18",
+      "source": "855d6b1df410ad80",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -110,12 +110,23 @@
     },
     {
       "id": "nord",
-      "hash": "242c1e26fa6121c4",
-      "source": "cf2e7a97ada06024",
+      "hash": "b85c4e6dd98a9326",
+      "source": "daab22e6c4fe3f03",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
         "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "tokyo-night",
+      "hash": "50fb246e1c5e9e07",
+      "source": "e2619012c2bfabff",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
       },
       "model": "manual",
       "date": "2026-11-29"
