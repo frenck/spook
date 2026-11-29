@@ -8,12 +8,11 @@ import voluptuous as vol
 
 from homeassistant.components.scene import DOMAIN
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookService
 from ....targets import async_ensure_may_control
-from ..snapshots import ATTR_SNAPSHOT_ID, async_get_scene_snapshots
+from ..snapshots import ATTR_SNAPSHOT_ID, SNAPSHOT_ID, async_get_scene_snapshots
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall
@@ -24,7 +23,7 @@ class SpookService(AbstractSpookService):
 
     domain = DOMAIN
     service = "forget"
-    schema = {vol.Required(ATTR_SNAPSHOT_ID): cv.slug}
+    schema = {vol.Required(ATTR_SNAPSHOT_ID): SNAPSHOT_ID}
 
     async def async_handle_service(self, call: ServiceCall) -> None:
         """Remove the snapshot, or say there is none by that ID."""

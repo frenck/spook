@@ -413,12 +413,26 @@ async def test_an_unknown_snapshot_is_refused(
     assert refused.value.translation_placeholders == {"snapshot_id": "evening"}
 
 
-async def test_a_snapshot_id_is_a_slug(hass: HomeAssistant) -> None:
-    """The same as the scene ID `scene.create` takes."""
+@pytest.mark.parametrize(
+    "snapshot_id",
+    [pytest.param("Living room", id="no-slug"), pytest.param("", id="empty")],
+)
+async def test_a_snapshot_id_is_a_slug(hass: HomeAssistant, snapshot_id: str) -> None:
+    """The same as the scene ID `scene.create` takes, and not an empty one.
+
+    `cv.slug` lets an empty one through, and a snapshot under no name at all
+    is one nobody can tell from a typo.
+    """
     await _async_set_up(hass)
 
     with pytest.raises(vol.Invalid):
-        await _snapshot(hass, "Living room", {"entity_id": PORCH})
+        await _snapshot(hass, snapshot_id, {"entity_id": PORCH})
+
+    for service in ("restore", "forget"):
+        with pytest.raises(vol.Invalid):
+            await hass.services.async_call(
+                "scene", service, {"snapshot_id": snapshot_id}, blocking=True
+            )
 
 
 async def test_everything_is_refused(hass: HomeAssistant) -> None:
@@ -566,6 +580,7 @@ async def test_a_removed_entity_leaves_every_snapshot(
         pytest.param({"version": 1, "data": ["nonsense"]}, {}, id="no-mapping"),
         pytest.param({"version": "one", "data": {}}, {}, id="no-version"),
         pytest.param({"version": 1}, {}, id="no-data"),
+        pytest.param({"version": 0, "data": {}}, {}, id="version-zero"),
         pytest.param(
             {
                 "version": 1,
@@ -656,6 +671,29 @@ async def test_somebody_without_control_is_refused(
     # What they may control on its own, they may.
     await _snapshot(hass, "porch", {"entity_id": PORCH}, context=context)
     await _restore(hass, "porch", context=context)
+
+
+async def test_one_gone_while_its_rights_are_looked_up_is_left_out(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Read again after the last wait, so nothing gone is stored as recorded.
+
+    Renamed or removed while Spook was waiting on something, the old name is
+    one nothing answers to, and put back it would be skipped.
+    """
+    await _async_set_up(hass)
+    ensure = snapshot.async_ensure_may_control
+
+    async def _porch_goes_meanwhile(*args: Any, **kwargs: Any) -> None:
+        hass.states.async_remove(PORCH)
+        await ensure(*args, **kwargs)
+
+    monkeypatch.setattr(snapshot, "async_ensure_may_control", _porch_goes_meanwhile)
+
+    response = await _snapshot(hass, "evening", {"entity_id": [PORCH, HALLWAY]})
+
+    assert response["recorded"] == [HALLWAY]
+    assert response["left_out"] == {PORCH: "missing"}
 
 
 async def test_throwing_away_takes_control_of_what_it_throws_away(

@@ -13,7 +13,7 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
 )
-from homeassistant.core import SupportsResponse, split_entity_id
+from homeassistant.core import SupportsResponse, callback, split_entity_id
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import IntegrationNotFound, async_get_integration
@@ -21,7 +21,12 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookService
 from ....targets import async_ensure_may_control, async_targets
-from ..snapshots import ATTR_SNAPSHOT_ID, as_written_down, async_get_scene_snapshots
+from ..snapshots import (
+    ATTR_SNAPSHOT_ID,
+    SNAPSHOT_ID,
+    as_written_down,
+    async_get_scene_snapshots,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse, State
@@ -49,7 +54,9 @@ class SpookService(AbstractSpookService):
     domain = DOMAIN
     service = "snapshot"
     supports_response = SupportsResponse.OPTIONAL
-    schema = cv.make_entity_service_schema({vol.Required(ATTR_SNAPSHOT_ID): cv.slug})
+    schema = cv.make_entity_service_schema(
+        {vol.Required(ATTR_SNAPSHOT_ID): SNAPSHOT_ID}
+    )
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Record every entity the call is aimed at, and keep it."""
@@ -71,21 +78,12 @@ class SpookService(AbstractSpookService):
         left_out: dict[str, str] = {}
 
         for entity_id in sorted(everything):
-            state = self.hass.states.get(entity_id)
-
             if not await self._async_can_be_reproduced(entity_id):
                 left_out[entity_id] = REASON_CANNOT_BE_REPRODUCED
-            elif state is None:
-                left_out[entity_id] = REASON_MISSING
-            elif state.state == STATE_UNAVAILABLE:
-                left_out[entity_id] = REASON_UNAVAILABLE
-            elif state.state == STATE_UNKNOWN:
-                # Put back, it would be told to be in a state nobody knows.
-                left_out[entity_id] = REASON_UNKNOWN
-            elif (written := as_written_down(state)) is None:
-                left_out[entity_id] = REASON_CANNOT_BE_STORED
+            elif isinstance(reading := self._async_record(entity_id), str):
+                left_out[entity_id] = reading
             else:
-                recorded.append(written)
+                recorded.append(reading)
 
         snapshot_id = call.data[ATTR_SNAPSHOT_ID]
         if not recorded:
@@ -113,12 +111,50 @@ class SpookService(AbstractSpookService):
             ),
         )
 
-        await snapshots.async_record(snapshot_id, recorded)
+        # Read once more, now that nothing is waited on any more between
+        # this and storing it: an entity renamed or gone while Home Assistant
+        # was loading what puts a domain back, or while the rights were
+        # looked up, would otherwise be stored under a name nothing answers
+        # to, and the registry would have had nothing to follow yet.
+        final: list[State] = []
+        for state in recorded:
+            if isinstance(reading := self._async_record(state.entity_id), str):
+                left_out[state.entity_id] = reading
+            else:
+                final.append(reading)
+
+        if not final:
+            raise ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="scene_snapshot_nothing",
+                translation_placeholders={"snapshot_id": snapshot_id},
+            )
+
+        await snapshots.async_record(snapshot_id, final)
+        recorded = final
 
         return {
             "recorded": [state.entity_id for state in recorded],
             "left_out": left_out,
         }
+
+    @callback
+    def _async_record(self, entity_id: str) -> State | str:
+        """Return an entity as it would be written down, or why it cannot be."""
+        if (state := self.hass.states.get(entity_id)) is None:
+            return REASON_MISSING
+
+        if state.state == STATE_UNAVAILABLE:
+            return REASON_UNAVAILABLE
+
+        if state.state == STATE_UNKNOWN:
+            # Put back, it would be told to be in a state nobody knows.
+            return REASON_UNKNOWN
+
+        if (written := as_written_down(state)) is None:
+            return REASON_CANNOT_BE_STORED
+
+        return written
 
     async def _async_can_be_reproduced(self, entity_id: str) -> bool:
         """Return whether Home Assistant knows how to put this entity back.

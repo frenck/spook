@@ -10,13 +10,12 @@ from homeassistant.components.scene import ATTR_TRANSITION, DOMAIN
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.state import async_reproduce_state
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookService
 from ....targets import async_ensure_may_control
-from ..snapshots import ATTR_SNAPSHOT_ID, async_get_scene_snapshots
+from ..snapshots import ATTR_SNAPSHOT_ID, SNAPSHOT_ID, async_get_scene_snapshots
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse, State
@@ -38,7 +37,7 @@ class SpookService(AbstractSpookService):
     service = "restore"
     supports_response = SupportsResponse.OPTIONAL
     schema = {
-        vol.Required(ATTR_SNAPSHOT_ID): cv.slug,
+        vol.Required(ATTR_SNAPSHOT_ID): SNAPSHOT_ID,
         # The same as `scene.turn_on` takes.
         vol.Optional(ATTR_TRANSITION): vol.All(
             vol.Coerce(float), vol.Clamp(min=0, max=6553)

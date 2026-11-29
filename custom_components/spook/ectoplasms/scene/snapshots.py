@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
+import voluptuous as vol
+
 from homeassistant.core import State, callback, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.json import json_bytes
 from homeassistant.helpers.storage import Store
 from homeassistant.util import slugify
@@ -20,6 +22,10 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 ATTR_SNAPSHOT_ID = "snapshot_id"
+
+# A slug, and not an empty one: `cv.slug` lets "" through, and a snapshot
+# under no name at all is one nobody can tell apart from a typo.
+SNAPSHOT_ID = vol.All(cv.slug, vol.Length(min=1))
 
 STORAGE_KEY = f"{DOMAIN}.scene_snapshots"
 STORAGE_VERSION = 1
@@ -266,9 +272,17 @@ async def async_setup_scene_snapshots(hass: HomeAssistant) -> CALLBACK_TYPE:
         # Home Assistant moves a file that is no JSON at all out of the way by
         # itself. One that is JSON but not the shape a store has, like a
         # version that is no number, raises instead, and Spook still sets up.
+        # So does one that says version 0: there is no way to migrate from a
+        # version that never was, and Home Assistant says so by raising.
         try:
             stored = await store.async_load()
-        except HomeAssistantError, KeyError, TypeError, ValueError:
+        except (
+            HomeAssistantError,
+            KeyError,
+            NotImplementedError,
+            TypeError,
+            ValueError,
+        ):
             LOGGER.warning(_COULD_NOT_READ_ANY)
             stored = None
 
