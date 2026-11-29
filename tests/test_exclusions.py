@@ -27,14 +27,19 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import exclusions
+from custom_components.spook import diagnostics, exclusions
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair as UnusedLabelsRepair,
 )
 from custom_components.spook.ectoplasms.spook.rules import ERR_NOT_SET_UP
 from custom_components.spook.exclusions import LABEL_ICON
-from custom_components.spook.repairs import AbstractSpookRepair, SpookRepairManager
+from custom_components.spook.repairs import (
+    AbstractSpookRepair,
+    LastLook,
+    LookOutcome,
+    SpookRepairManager,
+)
 from custom_components.spook.settings import STORAGE_KEY, async_get_settings
 from tests.repair_helpers import async_issue_about
 
@@ -51,7 +56,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.usefixtures("skip_dependency_setup")
 
 _AUTOMATION = "automation.haunted"
-_AUTOMATION_ISSUE = f"automation_unknown_entity_references_{_AUTOMATION}"
+_AUTOMATION_RULE = "automation_unknown_entity_references"
+_AUTOMATION_ISSUE = f"{_AUTOMATION_RULE}_{_AUTOMATION}"
 _WAKE_UP = "mock_wake_up"
 _ENGLISH_NAME = "Excluded from Spook"
 
@@ -668,6 +674,161 @@ async def test_what_is_excluded_is_not_worked_out_per_issue(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
     assert resolved == 1
+
+
+def _last_look(hass: HomeAssistant, rule_id: str) -> LastLook:
+    """Return how the running repair of this rule last looked."""
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    manager = entry.runtime_data
+    assert isinstance(manager, SpookRepairManager)
+    repair = next(repair for repair in manager.repairs if repair.repair == rule_id)
+    assert repair.last_look is not None
+    return repair.last_look
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_an_automation_with_the_label_is_counted_as_left_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a look that filed nothing because of the label says so.
+
+    Without the count, a rule whose every finding is excluded reads as a
+    clean pass.
+    """
+    # The premise: the automation is reported, and nothing was left out.
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE)
+    assert _last_look(hass, _AUTOMATION_RULE).left_out == 0
+
+    entity_registry.async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+    look = _last_look(hass, _AUTOMATION_RULE)
+    assert look.outcome is LookOutcome.FINE
+    assert look.left_out == 1
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_the_count_belongs_to_one_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the look after the label came off counts nothing left out."""
+    entity_registry.async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+    # The premise: the look with the label on counted the automation.
+    assert _last_look(hass, _AUTOMATION_RULE).left_out == 1
+
+    entity_registry.async_update_entity(_AUTOMATION, labels=set())
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE)
+    assert _last_look(hass, _AUTOMATION_RULE).left_out == 0
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_an_owner_left_out_twice_counts_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the count is of owners, not of the issues they would have filed."""
+
+    async def _async_inspect_twice(self: _CountingRepair) -> None:
+        self.async_create_issue(issue_id=_AUTOMATION, references=["light.ghost"])
+        self.async_create_issue(issue_id=_AUTOMATION, references=["light.phantom"])
+
+    monkeypatch.setattr(_CountingRepair, "async_inspect", _async_inspect_twice)
+    hass.bus.async_fire(_WAKE_UP)
+    await _async_let_the_repairs_look(hass, freezer)
+    # The premise: one owner, two issues of its own.
+    assert (
+        len(
+            [
+                issue_id
+                for domain, issue_id in issue_registry.issues
+                if domain == DOMAIN
+                and issue_id.startswith(f"mock_counting_entities_{_AUTOMATION}_")
+            ]
+        )
+        == 2  # noqa: PLR2004
+    )
+
+    entity_registry.async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert _last_look(hass, _CountingRepair.repair).left_out == 1
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_repair_about_something_else_leaves_nothing_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a repair the label does not reach counts nothing left out."""
+    entity_registry.async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+    hass.bus.async_fire(_WAKE_UP)
+    await _async_let_the_repairs_look(hass, freezer)
+    # The premise: the labelled automation is reported by this repair.
+    assert async_issue_about(issue_registry, f"mock_unlabelled_{_AUTOMATION}")
+
+    assert _last_look(hass, _UnlabelledRepair.repair).left_out == 0
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_the_rules_tell_what_was_left_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test `spook/rules/list` tells the count with the last look."""
+    entity_registry.async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+
+    response = await _ask(await hass_ws_client(hass), {"type": "spook/rules/list"})
+
+    assert response["success"]
+    rules = {rule["rule_id"]: rule for rule in response["result"]["rules"]}
+    assert rules[_AUTOMATION_RULE]["last_look"]["left_out"] == 1
+    assert rules[_UnlabelledRepair.repair]["last_look"]["left_out"] == 0
+
+
+async def test_the_diagnostics_tell_what_was_left_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entity_registry: er.EntityRegistry,
+    spook_entry: MockConfigEntry,
+) -> None:
+    """Test the diagnostics download tells the count with the last look."""
+    entity_registry.async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+
+    result = await diagnostics.async_get_config_entry_diagnostics(hass, spook_entry)
+
+    looks = result["repair_setup"]["last_looks"]
+    assert looks[f"automation.{_AUTOMATION_RULE}"]["left_out"] == 1
 
 
 async def test_the_unused_labels_repair_leaves_spooks_label_alone(

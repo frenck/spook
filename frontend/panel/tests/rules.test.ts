@@ -296,6 +296,7 @@ describe("the rules page", () => {
               finished: "2026-11-29T12:00:00+00:00",
               outcome: "fine",
               detail: null,
+              left_out: 0,
             },
           },
         ],

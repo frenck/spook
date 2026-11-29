@@ -274,7 +274,12 @@ def _rule(  # noqa: PLR0913
 
 def _fine(finished: datetime) -> dict[str, Any]:
     """Return how a look that went fine is described."""
-    return {"finished": finished.isoformat(), "outcome": "fine", "detail": None}
+    return {
+        "finished": finished.isoformat(),
+        "outcome": "fine",
+        "detail": None,
+        "left_out": 0,
+    }
 
 
 @pytest.fixture(name="spook_entry")
@@ -884,6 +889,7 @@ async def test_list_tells_why_a_rule_could_not_look(
             "finished": dt_util.utcnow().isoformat(),
             "outcome": "could_not_look",
             "detail": "The frontend has no icons",
+            "left_out": 0,
         },
     )
 
@@ -908,6 +914,7 @@ async def test_list_tells_a_rule_found_nothing_to_look_at(
             "finished": dt_util.utcnow().isoformat(),
             "outcome": "nothing_to_look_at",
             "detail": None,
+            "left_out": 0,
         },
     )
 
@@ -938,6 +945,7 @@ async def test_list_tells_a_failed_look_by_its_error_type_alone(
             "finished": dt_util.utcnow().isoformat(),
             "outcome": "failed",
             "detail": "KeyError",
+            "left_out": 0,
         },
     )
     assert "secret_room" not in json.dumps(response)
