@@ -389,6 +389,33 @@ describe("rule health on the rules page", () => {
     expect(button().attributes("disabled")).toBeDefined();
   });
 
+  it("keeps a row's ask when a group ask around it is refused", async () => {
+    const { hass, state } = homeAssistant(
+      [],
+      [
+        rule({ rule_id: "group_a", domain: "group", last_look: look("fine") }),
+        rule({ rule_id: "group_b", domain: "group", last_look: look("fine") }),
+      ],
+    );
+    const { wrapper } = await mountPanel(hass, "/rules");
+    const health = () =>
+      wrapper
+        .find('[data-rule="group_a"] [data-health]')
+        .attributes("data-health");
+
+    await wrapper.find('[data-rule="group_a"] [data-inspect]').trigger("click");
+    await flushPromises();
+    expect(health()).toBe("looking");
+
+    state.refuseInspect = { code: "not_set_up", message: "Not yet." };
+    await wrapper
+      .find('[data-group="group"] [data-inspect-group]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(health()).toBe("looking");
+  });
+
   it("has nothing to press for a rule that waits for its first look", async () => {
     const { hass } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/rules");

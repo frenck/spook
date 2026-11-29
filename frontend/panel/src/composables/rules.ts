@@ -290,6 +290,11 @@ export const useSpookRules = () => {
     const ask = ++askCount;
     const next = new Map(asked.value);
     for (const ruleId of wanted) {
+      // Asked already, and still waiting: that ask stays its owner, so this
+      // one failing, or running out, leaves it be.
+      if (next.has(ruleId)) {
+        continue;
+      }
       next.set(ruleId, {
         finished: rules.value.get(ruleId)?.last_look?.finished,
         ask,
