@@ -37,6 +37,7 @@ import {
 } from "./automation-actions/durations";
 import { watchHeldAutomations } from "./automation-actions/held-automations";
 import { formatUntil } from "./automation-actions/until";
+import { ICON_SNOOZE, ICON_TURN_ON_FOR } from "./held-automations/held";
 
 const TAG = "spook-automation-actions-feature";
 
@@ -44,10 +45,6 @@ const TAG = "spook-automation-actions-feature";
 // button looks like the action does in the action picker.
 const ICON_RUN =
   "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z";
-const ICON_SNOOZE =
-  "M23,12H17V10L20.39,6H17V4H23V6L19.62,10H23V12M15,16H9V14L12.39,10H9V8H15V10L11.62,14H15V16M7,20H1V18L4.39,14H1V12H7V14L3.62,18H7V20Z";
-const ICON_TURN_ON_FOR =
-  "M15 3H9V1H15V3M13 19C13 20.03 13.26 21 13.71 21.83C13.16 21.94 12.59 22 12 22C7.03 22 3 17.97 3 13S7.03 4 12 4C14.12 4 16.07 4.74 17.62 6L19.04 4.56C19.55 5 20 5.46 20.45 5.97L19.03 7.39C20.26 8.93 21 10.88 21 13C21 13.12 21 13.23 21 13.35C20.36 13.13 19.7 13 19 13C15.69 13 13 15.69 13 19M13 7H11V14H13V7M17 16V22L22 19L17 16Z";
 
 export interface AutomationActionsFeatureConfig {
   type: string;

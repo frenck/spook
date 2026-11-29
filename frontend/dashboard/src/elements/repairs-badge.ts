@@ -15,14 +15,13 @@ import {
   translationKey,
 } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
+import { isPlainClick, setShown } from "./common/cards";
 import {
   ISSUES_OPTIONS,
   issuesField,
   REPAIRS_PATH,
-  isPlainClick,
   openIssues,
   openRepairs,
-  setShown,
   watchRepairsIssues,
   type IssuesOption,
   type RepairsSnapshot,

@@ -110,12 +110,12 @@ describe("one subscription per page", () => {
     await settle();
     page.latest().callback({ held: SNOOZED });
 
-    expect(first).toHaveBeenLastCalledWith(SNOOZED);
-    expect(second).toHaveBeenLastCalledWith(SNOOZED);
+    expect(first).toHaveBeenLastCalledWith(SNOOZED, "known");
+    expect(second).toHaveBeenLastCalledWith(SNOOZED, "known");
 
     const late = vi.fn();
     watchHeldAutomations(page.hass, late);
-    expect(late).toHaveBeenCalledExactlyOnceWith(SNOOZED);
+    expect(late).toHaveBeenCalledExactlyOnceWith(SNOOZED, "known");
   });
 
   it("starts empty, before Home Assistant answered", () => {
@@ -124,7 +124,18 @@ describe("one subscription per page", () => {
 
     watchHeldAutomations(page.hass, listener);
 
-    expect(listener).toHaveBeenCalledExactlyOnceWith({});
+    expect(listener).toHaveBeenCalledExactlyOnceWith({}, "waiting");
+  });
+
+  it("knows nothing is held once Spook says so", async () => {
+    const page = fakeConnection();
+    const listener = vi.fn();
+    watchHeldAutomations(page.hass, listener);
+    await settle();
+
+    page.latest().callback({ held: {} });
+
+    expect(listener).toHaveBeenLastCalledWith({}, "known");
   });
 
   it("ends a while after the last tile went", async () => {
@@ -181,14 +192,14 @@ describe("when Spook is not there", () => {
     page.latest().callback({ not_loaded: true });
 
     // Nobody puts the automation back while Spook is gone.
-    expect(listener).toHaveBeenLastCalledWith({});
+    expect(listener).toHaveBeenLastCalledWith({}, "waiting");
     expect(page.subscriptions).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
     expect(page.subscriptions).toHaveLength(2);
 
     page.latest().callback({ held: SNOOZED });
-    expect(listener).toHaveBeenLastCalledWith(SNOOZED);
+    expect(listener).toHaveBeenLastCalledWith(SNOOZED, "known");
   });
 
   it.each([
@@ -209,13 +220,16 @@ describe("when Spook is not there", () => {
   it("gives up on any other refusal, and says so", async () => {
     const page = fakeConnection();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const listener = vi.fn();
     page.refuseNext({ code: "unauthorized", message: "No" });
 
-    watchHeldAutomations(page.hass, vi.fn());
+    watchHeldAutomations(page.hass, listener);
     await settle();
     await vi.advanceTimersByTimeAsync(RETRY_AFTER * 3);
 
     expect(page.subscriptions).toHaveLength(0);
+    // Not "nothing held": a card can tell the difference, and say so.
+    expect(listener).toHaveBeenLastCalledWith({}, "refused");
     expect(error).toHaveBeenCalledOnce();
     error.mockRestore();
   });
@@ -243,19 +257,19 @@ describe("after a reconnect", () => {
     watchHeldAutomations(page.hass, listener);
     await settle();
     page.latest().callback({ held: SNOOZED });
-    expect(listener).toHaveBeenLastCalledWith(SNOOZED);
+    expect(listener).toHaveBeenLastCalledWith(SNOOZED, "known");
 
     page.refuseNext({ code, message: "Not now" });
     page.fire("ready");
     await settle();
 
     // Nobody keeps that snooze up to date any more, so no tile shows it.
-    expect(listener).toHaveBeenLastCalledWith({});
+    expect(listener).toHaveBeenLastCalledWith({}, "waiting");
 
     // Not even one that comes later.
     const late = vi.fn();
     watchHeldAutomations(page.hass, late);
-    expect(late).toHaveBeenCalledExactlyOnceWith({});
+    expect(late).toHaveBeenCalledExactlyOnceWith({}, "waiting");
   });
 
   it("subscribes again, and hears the whole list again", async () => {
@@ -271,9 +285,9 @@ describe("after a reconnect", () => {
     expect(page.subscriptions).toHaveLength(2);
     // What the old connection still sends, if anything, no longer counts.
     before.callback({ held: SNOOZED });
-    expect(listener).toHaveBeenLastCalledWith({});
+    expect(listener).toHaveBeenLastCalledWith({}, "waiting");
 
     page.latest().callback({ held: SNOOZED });
-    expect(listener).toHaveBeenLastCalledWith(SNOOZED);
+    expect(listener).toHaveBeenLastCalledWith(SNOOZED, "known");
   });
 });

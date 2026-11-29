@@ -32,15 +32,14 @@ import {
 } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
 import { defineCard } from "../registration";
-import type { ghostMarkup } from "./repairs/ghost";
+import { isPlainClick, setShown } from "./common/cards";
+import type { ghostMarkup } from "./common/ghost";
 import {
   ISSUES_OPTIONS,
   issuesField,
   REPAIRS_PATH,
-  isPlainClick,
   openIssues,
   openRepairs,
-  setShown,
   watchRepairsIssues,
   type IssuesOption,
   type RepairsSnapshot,
@@ -410,7 +409,7 @@ class SpookRepairsCard extends LitElement {
 
   private _loadGhost(): void {
     this._ghost = null;
-    import("./repairs/ghost")
+    import("./common/ghost")
       .then(({ ghostMarkup }) => {
         this._ghost = ghostMarkup;
       })
