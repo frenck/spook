@@ -27,4 +27,6 @@ class SpookService(AbstractSpookService):
 
         fades = async_get_light_fades(self.hass)
         for entity_id in sorted(lights):
+            # Asked for last, so a fade still waiting to replace one gives way.
+            fades.async_ask(entity_id)
             fades.async_stop(entity_id)

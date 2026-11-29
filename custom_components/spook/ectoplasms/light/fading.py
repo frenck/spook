@@ -109,6 +109,11 @@ def _within(value: float | None, ends: Iterable[float | None], slack: float) -> 
     return value is not None and min(known) - slack <= value <= max(known) + slack
 
 
+# The longest transition Home Assistant hands a light: it clamps any longer
+# one to this, see `VALID_TRANSITION` in its light component.
+_LONGEST_TRANSITION = 6553
+
+
 # One fade is one light's whole journey: where it started, where it is going,
 # how far along it is and how it is told apart from somebody else's hand.
 # Folding those into smaller bags would only move the count around.
@@ -178,11 +183,13 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
         )
         self._reported = reported
 
-        # A light that glides takes the step it is sent over the spacing that
-        # follows, so it starts right away. One that jumps is sent each step
-        # at the end of its spacing instead, or it would be on the target one
-        # spacing before the fade is up.
-        self._offset = 0 if self._transition else 1
+        # Each step is sent so it lands at the end of its spacing. A light
+        # that glides takes it over a transition, so it is sent that long
+        # before: a whole spacing, or as long a transition as Home Assistant
+        # takes, which is shorter than a spacing of hours. One that jumps is
+        # sent it at the end. Either way the last one lands when the fade is
+        # up, not a spacing or a clamped transition early.
+        self._lead = min(self._spacing, _LONGEST_TRANSITION) if self._transition else 0
 
         self._moving = False
         self._settled = asyncio.Event()
@@ -198,11 +205,11 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
             self._hass, [self.entity_id], self._async_changed
         )
 
-        if self._offset:
+        if (first := self._spacing - self._lead) > 0:
             self._unsub_timer = async_track_point_in_utc_time(
                 self._hass,
                 self._async_due,
-                self._started + timedelta(seconds=self._spacing),
+                self._started + timedelta(seconds=first),
             )
             return
 
@@ -213,6 +220,11 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
     async def async_settled(self) -> None:
         """Wait for a step on its way to have landed."""
         await self._settled.wait()
+
+    @callback
+    def async_is_settled(self) -> bool:
+        """Return whether no step of this fade is on its way."""
+        return self._settled.is_set()
 
     @callback
     def async_stop(self) -> None:
@@ -273,7 +285,7 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
             self._async_due,
             max(
                 self._started
-                + timedelta(seconds=self._spacing * (self._step + self._offset)),
+                + timedelta(seconds=self._spacing * (self._step + 1) - self._lead),
                 self._sent_at + self._interval,
             ),
         )
@@ -306,8 +318,8 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
         """Move the light, with the caller's context, as the caller would."""
         data: dict[str, Any] = {ATTR_ENTITY_ID: self.entity_id}
 
-        if self._transition:
-            data[ATTR_TRANSITION] = self._spacing
+        if self._lead:
+            data[ATTR_TRANSITION] = self._lead
 
         if levels.brightness == 0:
             service = SERVICE_TURN_OFF
@@ -388,6 +400,13 @@ class LightFades:
         """Nothing fading yet."""
         self._hass = hass
         self._fades: dict[str, _Fade] = {}
+        # Fades stopped with a step still on its way: the light is not done
+        # moving for them yet, and the next fade has to wait for it.
+        self._landing: dict[str, _Fade] = {}
+        # One count per light of who asked for it last. A request that waited
+        # for a step to land and finds a newer one since gives way to it.
+        self._asked: dict[str, int] = {}
+        self._unloaded = False
 
     @callback
     def async_start(
@@ -413,18 +432,36 @@ class LightFades:
         )
         fade.async_start()
 
+    @callback
+    def async_ask(self, entity_id: str) -> int:
+        """Take a turn for a light, in front of every request before it."""
+        self._asked[entity_id] = turn = self._asked.get(entity_id, 0) + 1
+        return turn
+
+    @callback
+    def async_has_turn(self, entity_id: str, turn: int) -> bool:
+        """Return whether a request is still the latest for a light, and may go.
+
+        Not once the fades are unloaded either: Spook went away while it was
+        waiting, and a fade started now would have nothing left to stop it.
+        """
+        return not self._unloaded and self._asked.get(entity_id) == turn
+
     async def async_stop_and_settle(self, entity_id: str) -> None:
         """Stop the fade on a light, and wait for its step on the way to land.
 
         Before a new fade reads where the light is: the old step landing
         after that, in a context of its own and somewhere off the new course,
         would read as somebody else moving the light and stop the new fade.
+        One stopped earlier, by `light.stop_fade` say, counts the same.
         """
-        if (fade := self._fades.get(entity_id)) is None:
-            return
+        if (fade := self._fades.get(entity_id)) is not None:
+            fade.async_stop()
 
-        fade.async_stop()
-        await fade.async_settled()
+        if (landing := self._landing.get(entity_id)) is not None:
+            await landing.async_settled()
+            if self._landing.get(entity_id) is landing:
+                del self._landing[entity_id]
 
     @callback
     def async_stop(self, entity_id: str) -> None:
@@ -440,6 +477,7 @@ class LightFades:
     @callback
     def async_unload(self) -> None:
         """Stop every fade, Spook going away."""
+        self._unloaded = True
         for fade in list(self._fades.values()):
             fade.async_stop()
 
@@ -451,6 +489,9 @@ class LightFades:
         takes its place, so what goes is always this one.
         """
         self._fades.pop(fade.entity_id, None)
+
+        if not fade.async_is_settled():
+            self._landing[fade.entity_id] = fade
 
 
 @callback

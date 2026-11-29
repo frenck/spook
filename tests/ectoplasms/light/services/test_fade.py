@@ -415,6 +415,29 @@ async def test_a_light_that_jumps_lands_when_the_fade_is_up(
     assert _brightnesses(lights.candle) == [153]
 
 
+async def test_a_step_longer_than_a_transition_can_be_still_lands_on_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a spacing of hours is sent as long a transition as there is, late.
+
+    Home Assistant clamps a transition to 6553 seconds. Sent right away, a
+    single step of 7199 would land 646 seconds early.
+    """
+    lights = await _async_set_up(hass)
+
+    await _fade(
+        hass, LAMP, duration={"seconds": 7199}, brightness_pct=60, interval=3600
+    )
+    await async_pass(hass, freezer, timedelta(seconds=645))
+
+    assert not lights.lamp.asked
+
+    await async_pass(hass, freezer, timedelta(seconds=1))
+
+    longest = 6553
+    assert [asked.get("transition") for asked in lights.lamp.asked] == [longest]
+
+
 async def test_a_light_in_a_color_is_sent_its_color_temperature(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -435,6 +458,110 @@ async def test_a_light_in_a_color_is_sent_its_color_temperature(
 
     assert lights.lamp.asked, "it was never sent a step"
     assert lights.lamp.asked[0].get("color_temp_kelvin") == kelvin
+
+
+async def _async_hold_a_step(hass: HomeAssistant, lights: _Lights) -> asyncio.Event:
+    """Start a fade on the lamp whose first step is held back, and return the gate."""
+    gate = lights.lamp.gate = asyncio.Event()
+    asked = asyncio.Event()
+    lights.lamp.while_stepping = asked.set
+
+    # Not waited for: its first step is held at the gate, on purpose.
+    await hass.services.async_call(
+        "light",
+        "fade",
+        {"entity_id": LAMP, "duration": {"seconds": 10}, "brightness_pct": 0},
+        blocking=True,
+    )
+    async with asyncio.timeout(5):
+        await asked.wait()
+
+    return gate
+
+
+def _start_fading(hass: HomeAssistant, brightness_pct: int) -> asyncio.Task[Any]:
+    """Ask for a fade on the lamp in the background, for it may have to wait."""
+    return hass.async_create_background_task(
+        hass.services.async_call(
+            "light",
+            "fade",
+            {
+                "entity_id": LAMP,
+                "duration": {"seconds": 10},
+                "brightness_pct": brightness_pct,
+            },
+            blocking=True,
+        ),
+        f"a fade to {brightness_pct}%",
+    )
+
+
+async def test_a_fade_after_a_stop_waits_for_the_step_on_its_way(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a stopped fade's step still on its way is waited for, too."""
+    lights = await _async_set_up(hass)
+    gate = await _async_hold_a_step(hass, lights)
+
+    # Not waited for after: the held step would keep that waiting.
+    await hass.services.async_call(
+        "light", "stop_fade", {"entity_id": LAMP}, blocking=True
+    )
+    fading = _start_fading(hass, 100)
+    await asyncio.sleep(0)
+    gate.set()
+    async with asyncio.timeout(5):
+        await fading
+    await hass.async_block_till_done()
+
+    assert async_get_light_fades(hass).async_fading() == {LAMP}, "it was stopped"
+
+    await _async_wait(hass, freezer, 2)
+
+    full = 255
+    assert _brightnesses(lights.lamp)[-1] == full
+
+
+async def test_the_latest_of_two_waiting_fades_wins(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a request that waited gives way to one asked for after it.
+
+    The older one waiting for a step to land, a newer one finding nothing to
+    wait for starts at once. The older one, done waiting, does not start over
+    it.
+    """
+    lights = await _async_set_up(hass)
+    fades = async_get_light_fades(hass)
+    older = fades.async_ask(LAMP)
+
+    await _fade(hass, LAMP, duration={"seconds": 10}, brightness_pct=50)
+
+    assert not fades.async_has_turn(LAMP, older), "the older one would go"
+
+    await _async_wait(hass, freezer, 2)
+
+    half = 128
+    assert _brightnesses(lights.lamp)[-1] == half
+
+
+async def test_a_fade_waiting_when_spook_goes_does_not_start(
+    hass: HomeAssistant,
+) -> None:
+    """Test Spook going away while a fade waits leaves nothing fading after."""
+    lights = await _async_set_up(hass)
+    gate = await _async_hold_a_step(hass, lights)
+    fades = async_get_light_fades(hass)
+
+    waiting = _start_fading(hass, 100)
+    await asyncio.sleep(0)
+    lights.stop()
+    gate.set()
+    async with asyncio.timeout(5):
+        await waiting
+    await hass.async_block_till_done()
+
+    assert not fades.async_fading(), "a fade started after Spook went"
 
 
 async def test_a_fade_replacing_one_mid_step_is_not_stopped_by_its_landing(
