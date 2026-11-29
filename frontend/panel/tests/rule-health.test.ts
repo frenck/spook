@@ -2,7 +2,7 @@ import type {
   SpookLastLook,
   SpookRule,
 } from "@spook/shared/websocket/rules-list";
-import { flushPromises } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ASKED_FOR } from "../src/composables/rules";
 import {
@@ -21,6 +21,13 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+
+// Every panel goes after its test, and the clock that ticks for it with it:
+// a test that sets the time starts from that time, not from one an earlier
+// test left running. Registered after the cleanup above so it runs before
+// it, hooks run last first: a panel unmounts from the page, not from an
+// empty one.
+enableAutoUnmount(afterEach);
 
 const look = (
   outcome: string,
