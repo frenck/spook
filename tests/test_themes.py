@@ -596,8 +596,9 @@ _FRONTEND_STATUS = {
     "info-color": "#039be5",
 }
 _DIMMED_AT_LEAST = 7
-# The secondary text of Home Assistant's own dark mode, for a theme that
-# leaves it alone.
+# The text of Home Assistant's own dark mode, for a theme that leaves it
+# alone.
+_FRONTEND_DARK_PRIMARY_TEXT = "#e1e1e1"
 _FRONTEND_DARK_SECONDARY_TEXT = "#9b9b9b"
 
 
@@ -666,13 +667,20 @@ def test_midnight_is_black(theme: str) -> None:
     colours = _theme_colours(theme, "dark")
     for name, colour in _FRONTEND_STATUS.items():
         colours.setdefault(name, colour)
+    # The text a theme leaves alone is Home Assistant's own dark mode: the
+    # older variables, and the newer ones on the scales, the way the
+    # frontend maps them (`darkSemanticColorStyles`).
+    colours.setdefault("primary-text-color", _FRONTEND_DARK_PRIMARY_TEXT)
+    colours.setdefault("secondary-text-color", _FRONTEND_DARK_SECONDARY_TEXT)
+    colours.setdefault("ha-color-text-primary", "#ffffff")
+    colours.setdefault("ha-color-text-secondary", _scale_step(colours, "neutral", "80"))
+    colours.setdefault("ha-color-text-link", _scale_step(colours, "primary", "60"))
 
     assert colours["primary-background-color"] == _BLACK
     assert colours["card-background-color"] == _BLACK
     too_low = [
         f"{name}: {ratio:.2f}"
         for name in _TEXT
-        if name in colours
         if (ratio := _contrast(colours[name], _BLACK)) < _AA_TEXT
     ]
     assert not too_low
