@@ -1,23 +1,31 @@
 """Spook - Your homie. Keeping what is excluded out of Spook's repairs.
 
 Two ways in, and they count the same. Spook keeps a list of its own, of
-entities, devices, areas, dashboards and config entries. And Spook has one
-label of its own: somebody puts it on an automation, a device or an area,
-and that counts as if it were on the list. Either way Spook stops reporting
-on it, and on what is in it. Nothing is ignored for it: the issues go, and
-taking it off brings them back the way they were, still ignored where they
-were ignored.
+entities, devices, areas, floors, dashboards, config entries, and the
+things one rule each is about. And Spook has one label of its own:
+somebody puts it on an automation, a device or an area, and that counts as
+if it were on the list. Either way Spook stops reporting on it, and on what
+is in it. Nothing is ignored for it: the issues go, and taking it off
+brings them back the way they were, still ignored where they were ignored.
 
 What is excluded, when it is on the list or carries the label:
 
 - An entity, when it is itself, its device, its device's parent, or its
   area. An entity without an area of its own is in the area of its device.
-- An area, when it is itself.
+- An area, when it is itself or its floor.
+- A floor, when it is itself, on the list. Home Assistant gives a floor no
+  labels. It reaches its areas, and through them what is in them, the same
+  as each of those areas would.
 - A dashboard or a config entry, when it is itself, on the list. Neither can
   carry a label, and neither reaches anything else. Excluding a config entry
   means no issue about that entry, like a helper naming a source that is
   gone. The devices and entities it set up are not covered: they are not
   what those issues are about, and they can be excluded themselves.
+- A blueprint, an Assist pipeline, a label, a notify service, a dashboard
+  resource or a folder in `www`, when it is itself, on the list. One rule
+  each is about them, and they reach nothing else. A label on the list is
+  kept out of the unused labels rule, and what carries it is not excluded:
+  that is what Spook's own label is for.
 
 Only what a registry knows can carry a label. An entity without a unique ID,
 like an alert, never does, and the list is the only way to exclude it. The
@@ -57,9 +65,35 @@ if TYPE_CHECKING:
 
     from .repairs import SpookRepairManager
 
-#: What a repair reports on, as far as exclusions go: an entity, an area, a
-#: dashboard by its URL path, a config entry by its ID.
-type ExcludedKind = Literal["entity", "area", "dashboard", "config_entry"]
+#: What a repair reports on, as far as exclusions go: what the list holds,
+#: but a device. No issue is filed under a device: its entities are.
+type ExcludedKind = Literal[
+    "entity",
+    "area",
+    "floor",
+    "dashboard",
+    "config_entry",
+    "blueprint",
+    "assist_pipeline",
+    "label",
+    "notify_service",
+    "dashboard_resource",
+    "www_folder",
+]
+
+# Only ever on the list, and covering nothing but themselves. A floor is
+# among them for itself; what it covers besides is in `_async_listed`.
+_BY_THEIR_OWN_ID: tuple[ExcludedKind, ...] = (
+    "floor",
+    "dashboard",
+    "config_entry",
+    "blueprint",
+    "assist_pipeline",
+    "label",
+    "notify_service",
+    "dashboard_resource",
+    "www_folder",
+)
 
 LABEL_ICON = "mdi:ghost-off"
 
@@ -77,8 +111,7 @@ _DEVICE_CHANGES = frozenset({"labels", "area_id", "parent_device_id"})
 _NOTHING_EXCLUDED: Mapping[ExcludedKind, frozenset[str]] = {
     "entity": frozenset(),
     "area": frozenset(),
-    "dashboard": frozenset(),
-    "config_entry": frozenset(),
+    **dict.fromkeys(_BY_THEIR_OWN_ID, frozenset()),
 }
 
 
@@ -128,12 +161,24 @@ def async_carriers(hass: HomeAssistant, label_id: str) -> Carriers:
 
 @callback
 def _async_listed(hass: HomeAssistant) -> Carriers:
-    """Return what is on Spook's own list."""
+    """Return what is on Spook's own list, the areas of a floor on it too.
+
+    An area on a listed floor counts as listed itself, so it reaches what is
+    in it the same way. Moved to another floor, it is out again: Home
+    Assistant tells that as a change of the area, which is followed.
+    """
     settings = async_get_settings(hass)
+    area_registry = ar.async_get(hass)
+    areas_on_floors = frozenset(
+        area.id
+        for floor_id in settings.excluded("floor")
+        for area in ar.async_entries_for_floor(area_registry, floor_id)
+    )
+
     return Carriers(
         entity_ids=settings.excluded("entity"),
         device_ids=settings.excluded("device"),
-        area_ids=settings.excluded("area"),
+        area_ids=settings.excluded("area") | areas_on_floors,
     )
 
 
@@ -144,11 +189,9 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
     From the registries' own indexes, so it costs what is excluded itself,
     not the size of the house.
     """
-    # Only ever on the list, and covering nothing but themselves.
     settings = async_get_settings(hass)
     by_their_own_id: Mapping[ExcludedKind, frozenset[str]] = {
-        "dashboard": settings.excluded("dashboard"),
-        "config_entry": settings.excluded("config_entry"),
+        kind: settings.excluded(kind) for kind in _BY_THEIR_OWN_ID
     }
 
     carriers = _async_listed(hass)

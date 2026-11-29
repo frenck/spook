@@ -343,6 +343,43 @@ async def test_list_describes_every_real_rule(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+def _not_excludable(rules: list[dict[str, Any]]) -> set[str]:
+    """Return the IDs of the rules nothing can be excluded from."""
+    return {rule["rule_id"] for rule in rules if not rule["excludable"]}
+
+
+@pytest.mark.usefixtures("skip_dependency_setup")
+async def test_every_real_rule_can_be_excluded_from_but_five(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test exactly these five rules have nothing to exclude.
+
+    Each files one issue under its own name, for all it finds. What is left
+    to exclude there is a finding, and ignoring works per finding already.
+    A rule added later has to say what its issues are filed under, or join
+    this list on purpose.
+    """
+    # The Lovelace repairs need the Lovelace data container to activate.
+    hass.data["lovelace"] = SimpleNamespace(dashboards={}, resources=None)
+    hass.set_state(CoreState.running)
+    entry = await _async_set_up_spook(hass, freezer, monkeypatch, SpookRepairManager)
+
+    response = await _ask(await hass_ws_client(hass), {"type": "spook/rules/list"})
+
+    assert _not_excludable(response["result"]["rules"]) == {
+        "energy_unknown_references",
+        "lovelace_missing_resources",
+        "orphaned_statistics",
+        "unknown_customized_entities",
+        "unknown_icons",
+    }
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.usefixtures("spook_entry")
 async def test_list_counts_what_each_rule_found(
     hass: HomeAssistant,

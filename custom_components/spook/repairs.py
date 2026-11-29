@@ -325,10 +325,12 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     #: What the issues of this repair are about, for Spook's exclusions:
     #: "entity" when every issue is filed under an entity ID, "area" under
     #: an area ID, "dashboard" under a URL path, "config_entry" under a
-    #: config entry ID. A thing on Spook's own list or carrying its label,
-    #: or in a device or area that is, gets no issue. `None` for a repair
-    #: about something the list does not hold. Named after the label, which
-    #: came first.
+    #: config entry ID, and so on for every kind but a device, by the ID
+    #: the issue is filed under. A thing on Spook's own list or carrying its
+    #: label, or in a device, area or floor that is, gets no issue. `None`
+    #: for a repair about nothing the list holds, like one that files a
+    #: single issue under its own name: ignoring works per finding there.
+    #: Named after the label, which came first.
     excluded_by_label: ExcludedKind | None = None
 
     #: The other kinds this repair files some of its issues under, saying so

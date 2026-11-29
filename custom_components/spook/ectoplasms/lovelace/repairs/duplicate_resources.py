@@ -19,6 +19,9 @@ class SpookRepair(AbstractSpookDashboardResourcesRepair):
     """
 
     repair = "lovelace_duplicate_resources"
+    # By `type|target`, the key the copies of one resource share, and what
+    # every issue is filed under. See `group_key`.
+    excluded_by_label = "dashboard_resource"
 
     async def _async_inspect_resources(self, resources: Any) -> None:
         """Report every resource that is listed more than once."""

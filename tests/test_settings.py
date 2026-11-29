@@ -478,6 +478,50 @@ async def test_dashboards_and_config_entries_are_read_back(
     assert settings.excluded("config_entry") == {"01JGHOSTENTRYXXXXXXXXXXXXX"}
 
 
+async def test_floors_and_the_kinds_of_one_rule_are_read_back(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a floor, and each thing one rule is about, on disk is on the list."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "exclusions": {
+                "floor": ["attic"],
+                "blueprint": ["automation:spooky/motion_light.yaml"],
+                "assist_pipeline": ["01JGHOSTPIPELINEXXXXXXXXXX"],
+                "label": ["haunted"],
+                "notify_service": ["everyone"],
+                "dashboard_resource": ["module|/local/card.js"],
+                "www_folder": ["."],
+            },
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert (
+        settings.excluded("floor"),
+        settings.excluded("blueprint"),
+        settings.excluded("assist_pipeline"),
+        settings.excluded("label"),
+        settings.excluded("notify_service"),
+        settings.excluded("dashboard_resource"),
+        settings.excluded("www_folder"),
+    ) == (
+        {"attic"},
+        {"automation:spooky/motion_light.yaml"},
+        {"01JGHOSTPIPELINEXXXXXXXXXX"},
+        {"haunted"},
+        {"everyone"},
+        {"module|/local/card.js"},
+        {"."},
+    )
+
+
 async def test_removing_the_last_exclusion_takes_it_off_disk(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

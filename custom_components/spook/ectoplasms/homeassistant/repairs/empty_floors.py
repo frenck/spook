@@ -43,6 +43,8 @@ class SpookRepair(AbstractSpookRepair):
     # that happens to the floor says when it is old enough to look at.
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    # By the ID of the floor every issue is filed under.
+    excluded_by_label = "floor"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

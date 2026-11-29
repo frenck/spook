@@ -3,7 +3,9 @@
  * Administrators only.
  *
  * By kind, and the ID Home Assistant knows it by: a dashboard by its URL
- * path, a config entry by its ID. An ID that nothing has is allowed: an
+ * path, a config entry by its ID. A blueprint as `domain:path`, a dashboard
+ * resource as `type|target`, a folder in `www` by its name: the ID the one
+ * rule about it files its issue under. An ID that nothing has is allowed: an
  * entity can be there only some of the time. One that is on the list
  * already is left as it is. A kind Spook does not know fails with
  * `invalid_format`.

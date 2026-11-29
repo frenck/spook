@@ -42,6 +42,8 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_SERVICE_REMOVED,
     }
     automatically_clean_up_issues = True
+    # By the `<name>` in `notify.<name>` every issue is filed under.
+    excluded_by_label = "notify_service"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

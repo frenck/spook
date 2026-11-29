@@ -50,6 +50,10 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = "script"
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    # By `domain:path`, like `automation:motion_light.yaml`, what every
+    # issue is filed under. A blueprint moved to another path is another
+    # blueprint to Home Assistant, and to the list.
+    excluded_by_label = "blueprint"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

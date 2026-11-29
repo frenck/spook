@@ -36,16 +36,40 @@ SIGNAL_EXCLUSION_LABEL_CHANGED: SignalType[str] = SignalType(
 )
 
 #: What Spook's own exclusion list holds, each by the ID Home Assistant knows
-#: it by: entities, devices and areas, dashboards by their URL path (the
-#: default one is `lovelace`), and config entries.
-type ExclusionKind = Literal["entity", "device", "area", "dashboard", "config_entry"]
+#: it by: entities, devices, areas and floors, dashboards by their URL path
+#: (the default one is `lovelace`), and config entries. And each by the ID
+#: the one rule about it files its issue under: a blueprint as
+#: `domain:path`, an Assist pipeline, a label, a notify service by the
+#: `<name>` in `notify.<name>`, a dashboard resource as `type|target`, and
+#: a folder in `www` by its name, `.` for the files straight in it.
+type ExclusionKind = Literal[
+    "entity",
+    "device",
+    "area",
+    "floor",
+    "dashboard",
+    "config_entry",
+    "blueprint",
+    "assist_pipeline",
+    "label",
+    "notify_service",
+    "dashboard_resource",
+    "www_folder",
+]
 
 EXCLUSION_KINDS: Final[tuple[ExclusionKind, ...]] = (
     "entity",
     "device",
     "area",
+    "floor",
     "dashboard",
     "config_entry",
+    "blueprint",
+    "assist_pipeline",
+    "label",
+    "notify_service",
+    "dashboard_resource",
+    "www_folder",
 )
 
 #: Sent after something went on or off Spook's own exclusion list, or moved

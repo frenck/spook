@@ -206,6 +206,9 @@ class SpookRepair(AbstractSpookRepair):
     # Integrations write here at any moment, and nothing announces it.
     inspect_interval = timedelta(hours=1)
     automatically_clean_up_issues = True
+    # By the folder straight in `www` every issue is filed under, `.` for
+    # the files in `www` itself.
+    excluded_by_label = "www_folder"
 
     _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
 
