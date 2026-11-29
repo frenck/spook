@@ -3,6 +3,7 @@ import ui from "@nuxt/ui/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import router from "vue-router/vite";
+import { compress } from "../scripts/compress.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -47,6 +48,7 @@ export default defineConfig({
         },
       },
     }),
+    compress(),
   ],
   server: {
     fs: { allow: [repository] },

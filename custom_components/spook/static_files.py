@@ -8,6 +8,10 @@ Spook carries on as a backend, and nothing is served.
 Served with cache headers, so a browser asks for each file once a month at
 most. The entry files keep their names, so what loads one puts the version
 of Spook in its URL. The rest have a hash of their content in their name.
+
+Home Assistant compresses nothing it serves from a static path. A build
+writes a `.br` and a `.gz` next to each file, and aiohttp sends one of those
+in its place when the browser takes it.
 """
 
 from __future__ import annotations

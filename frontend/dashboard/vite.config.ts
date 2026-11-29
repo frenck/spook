@@ -1,5 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+// With its extension, the way Node and Vite's native config loader want a
+// relative import: `allowImportingTsExtensions` in tsconfig.base.json.
+import { compress } from "../scripts/compress.ts";
 
 // Into the integration, which serves it. Not in git: a release builds it.
 const outDir = fileURLToPath(
@@ -7,6 +10,7 @@ const outDir = fileURLToPath(
 );
 
 export default defineConfig({
+  plugins: [compress()],
   build: {
     outDir,
     emptyOutDir: true,
