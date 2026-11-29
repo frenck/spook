@@ -6,6 +6,9 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
   const hass: HomeAssistant = {
     language: "en",
     states: {},
+    entities: {},
+    devices: {},
+    areas: {},
     locale: { language: "en", time_format: "24", time_zone: "server" },
     config: { time_zone: "Europe/Amsterdam" },
     themes: { darkMode: false },

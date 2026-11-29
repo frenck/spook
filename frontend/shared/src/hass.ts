@@ -21,12 +21,44 @@ export interface HassEntity {
   last_updated: string;
 }
 
+/** An entity, as the entity registry hands it to the frontend. */
+export interface HassEntityRegistryEntry {
+  entity_id: string;
+  device_id?: string;
+  area_id?: string;
+  hidden?: boolean;
+  entity_category?: "config" | "diagnostic";
+}
+
+/** A device, as much of the device registry as Spook reads. */
+export interface HassDeviceRegistryEntry {
+  id: string;
+  area_id?: string | null;
+  /** A device that is part of another, and sits where that one sits. */
+  parent_device_id?: string | null;
+}
+
+/** An area, as much of the area registry as Spook reads. */
+export interface HassAreaRegistryEntry {
+  area_id: string;
+  name: string;
+}
+
 export interface HomeAssistant {
   /** The language the frontend shows, like `en` or `pt-BR`. */
   language: string;
 
   /** Every entity, by its ID. */
   states: Record<string, HassEntity>;
+
+  /** The entity registry, by entity ID. Entities without a unique ID are not in it. */
+  entities: Record<string, HassEntityRegistryEntry>;
+
+  /** The device registry, by device ID. */
+  devices: Record<string, HassDeviceRegistryEntry>;
+
+  /** The area registry, by area ID. */
+  areas: Record<string, HassAreaRegistryEntry>;
 
   /**
    * How the person looking wants things shown, from their profile. Only the
