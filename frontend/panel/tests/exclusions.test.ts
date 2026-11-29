@@ -548,6 +548,31 @@ describe("changing the list on the page", () => {
     expect(wrapper.find('[data-thing="old-cards"]').exists()).toBe(false);
   });
 
+  it("calls nothing gone on names it could not ask", async () => {
+    vi.useFakeTimers();
+    const { hass, state: ha } = homeAssistant();
+    ha.exclusions.excluded = listed({ dashboards: ["lovelace"] });
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+    expect(wrapper.find('[data-thing="lovelace"] [data-name]').text()).toBe(
+      "<component.spook.config_panel.exclusions_page.default_dashboard>",
+    );
+
+    // Put on the list in another tab, and the names cannot be asked now:
+    // the names from before do not know it, and must not call it gone.
+    ha.exclusions.excluded = listed({
+      dashboards: ["dashboard-new", "lovelace"],
+    });
+    ha.refuseDashboards = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(SETTLE_FOR);
+    await flushPromises();
+
+    expect(wrapper.find('[data-thing="dashboard-new"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-thing="dashboard-new"] [data-not-loaded]').exists(),
+    ).toBe(false);
+  });
+
   it("says so when Home Assistant refuses, and keeps the row", async () => {
     const { hass, state: ha } = homeAssistant();
     ha.exclusions.excluded = listed({ dashboards: ["shed"] });

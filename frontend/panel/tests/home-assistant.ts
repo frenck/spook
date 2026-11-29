@@ -117,6 +117,8 @@ export const homeAssistant = (
     labels: [{ label_id: "excluded_from_spook", name: "Excluded from Spook" }],
     /** The floor registry. */
     floors: [] as { floor_id: string; name: string }[],
+    /** Set to make `lovelace/dashboards/list` fail. */
+    refuseDashboards: false,
     /** The dashboards besides the default one. */
     dashboards: [] as { url_path: string; title: string }[],
     /** The config entries. */
@@ -187,6 +189,9 @@ export const homeAssistant = (
         return state.floors.map((floor) => ({ ...floor }));
       case "lovelace/dashboards/list":
         await holdDashboards;
+        if (state.refuseDashboards) {
+          throw { code: "unknown_error", message: "No dashboards now" };
+        }
         return state.dashboards.map((dashboard) => ({ ...dashboard }));
       case "config_entries/get":
         return state.configEntries.map((entry) => ({ ...entry }));

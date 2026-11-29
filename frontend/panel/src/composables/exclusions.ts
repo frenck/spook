@@ -191,9 +191,10 @@ export const useSpookExclusions = () => {
 
   /**
    * Asks the names of these kinds, and returns what it got, for the caller
-   * to keep straight away. A kind whose ask fails keeps what it had: its
-   * things go by their ID, and are not said to be gone. A kind asked again
-   * meanwhile is left out: the newer ask has it.
+   * to keep straight away. A kind whose ask fails forgets what it had:
+   * names from before could call something gone that came since. Its
+   * things go by their ID then, and are not said to be gone. A kind asked
+   * again meanwhile is left out: the newer ask has it.
    */
   const fetchAllNames = async (kinds: readonly NamedKind[]) => {
     const ask = ++nameAskCount;
@@ -213,14 +214,12 @@ export const useSpookExclusions = () => {
             ),
           ] as const;
         } catch {
-          return [kind, names.value[kind]] as const;
+          return [kind, undefined] as const;
         }
       }),
     );
     return Object.fromEntries(
-      fetched.filter(
-        ([kind, found]) => found !== undefined && lastNameAsk[kind] === ask,
-      ),
+      fetched.filter(([kind]) => lastNameAsk[kind] === ask),
     ) as Names;
   };
 
