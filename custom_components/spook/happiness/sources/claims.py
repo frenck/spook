@@ -126,6 +126,57 @@ def _is_automatic_backup_failed(issue: ir.IssueEntry) -> bool:
     return issue.domain == "backup" and issue.issue_id == "automatic_backup_failed"
 
 
+# The reasons the Supervisor gives for a version it no longer supports:
+# Core, the Operating System, and the Supervisor itself
+# (`components/hassio/strings.json:325`, `:349`, `:361`).
+_UNSUPPORTED_VERSIONS: Final = frozenset(
+    {
+        "unsupported_system_home_assistant_core_version",
+        "unsupported_system_os_version",
+        "unsupported_system_supervisor_version",
+    }
+)
+
+
+def _is_unsupported_version(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is the Supervisor calling a version unsupported.
+
+    `unsupported_system_<reason>`, a warning, raised again on every refresh
+    of the Supervisor's issues (`components/hassio/coordinator.py:356-378`).
+    By the issue ID: the translation key falls back to a plain `unsupported`
+    for a reason Home Assistant has no text for yet (`:362-367`).
+    """
+    return issue.domain == "hassio" and issue.issue_id in _UNSUPPORTED_VERSIONS
+
+
+# What each integration says when a firmware or a server is too old for it,
+# by domain and translation key. Shelly raises one of two keys, depending on
+# whether it can update the device itself (`components/shelly/repairs.py:82-96`).
+# Matter and Z-Wave JS raise theirs when they cannot set up against their
+# server (`components/matter/__init__.py:112-125`,
+# `components/zwave_js/__init__.py:212-224`). ESPHome raises its own for a
+# Bluetooth proxy on firmware older than it needs
+# (`components/esphome/manager.py:197-228`).
+_FIRMWARE_REJECTED: Final = frozenset(
+    {
+        ("shelly", "unsupported_firmware"),
+        ("shelly", "unsupported_firmware_fixable"),
+        ("matter", "server_version_version_too_old"),
+        ("zwave_js", "invalid_server_version"),
+        ("esphome", "ble_firmware_outdated"),
+    }
+)
+
+
+def _is_firmware_rejected(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is an integration rejecting a firmware as too old.
+
+    Not a firmware that is deprecated: that works today, and says when it
+    stops to.
+    """
+    return (issue.domain, issue.translation_key) in _FIRMWARE_REJECTED
+
+
 # The marketplace raises these for a download that waits for a restart
 # (`components/marketplace/repositories/integration.py:212`, `:260`).
 _RESTART_REQUIRED: Final = frozenset({"restart_required", "restart_required_uninstall"})
@@ -155,7 +206,10 @@ CLAIMS: Final = MappingProxyType(
         "storage_corruption": _is_storage_corruption,
         "database": _is_database_problem,
         "automatic_backup_works": _is_automatic_backup_failed,
+        "unsupported_versions": _is_unsupported_version,
+        "firmware_rejected": _is_firmware_rejected,
         "restart_waiting": _is_restart_waiting,
+        "reboot_waiting": _is_supervisor_issue("issue_system_reboot_required"),
     }
 )
 
