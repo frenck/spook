@@ -691,6 +691,28 @@ def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
     assert not too_low
 
 
+@pytest.mark.parametrize("theme", ["Solarized"])
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_text_reads_on_the_primary_and_accent(theme: str, mode: str) -> None:
+    """Text on the primary and accent colour reads at level AA.
+
+    Both carry text, like a button on the primary colour, or the count next
+    to Settings in the sidebar on the accent. White, unless the theme picks
+    a text colour of its own.
+    """
+    colours = _theme_colours(theme, mode)
+    text = colours.get("text-primary-color", "#ffffff")
+    too_low = [
+        f"text on {fill}: {ratio:.2f}"
+        for fill, foreground in (
+            ("primary-color", text),
+            ("accent-color", colours.get("text-accent-color", text)),
+        )
+        if (ratio := _contrast(foreground, colours[fill])) < _AA_TEXT
+    ]
+    assert not too_low
+
+
 async def test_themes_reach_browsers(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
 ) -> None:

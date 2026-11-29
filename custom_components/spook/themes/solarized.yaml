@@ -113,8 +113,10 @@ Solarized:
       ha-color-on-success-quiet: "#566407"
       ha-color-on-success-normal: "#434d01"
 
+      # The accent carries white text too, like the count next to Settings
+      # in the sidebar: the darker blue, as Solarized's own is 3.7:1.
       primary-color: "#01629b"
-      accent-color: "#268bd2"
+      accent-color: "#01629b"
       primary-background-color: "#eee8d5"
       secondary-background-color: "#eee8d5"
       card-background-color: "#fdf6e3"
