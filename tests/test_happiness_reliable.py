@@ -880,6 +880,12 @@ _CLAIMED: dict[str, tuple[str, str, str | None, ir.IssueSeverity]] = {
         "restart_required",
         ir.IssueSeverity.ERROR,
     ),
+    "reboot_waiting": (
+        "hassio",
+        "1b2c3d4e5f60718293a4b5c6d7e8f901",
+        "issue_system_reboot_required",
+        ir.IssueSeverity.WARNING,
+    ),
 }
 
 

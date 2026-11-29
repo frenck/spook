@@ -19,7 +19,7 @@ from datetime import timedelta
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
@@ -74,7 +74,6 @@ from custom_components.spook.happiness.sources.versions import (
 )
 from custom_components.spook.happiness.sources.waiting import (
     DATA_RESTART_READ,
-    REBOOT_FLAG,
     REBOOT_WAITING,
     RESTART_FLAG,
     RESTART_WAITING,
@@ -819,6 +818,29 @@ def test_home_assistant_sets_the_restart_flag_after_an_install() -> None:
 
 # A reboot waiting.
 
+# Under a UUID of the Supervisor's, one for each time it asks.
+_REBOOT_ISSUE: Final = "1b2c3d4e5f60718293a4b5c6d7e8f901"
+_NEXT_REBOOT_ISSUE: Final = "2c3d4e5f60718293a4b5c6d7e8f90112"
+
+
+def _ask_for_a_reboot(hass: HomeAssistant, issue_id: str = _REBOOT_ISSUE) -> None:
+    """Raise the reboot issue and its flag, the way the hassio integration does."""
+    raise_issue(
+        hass,
+        "hassio",
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="issue_system_reboot_required",
+    )
+    system_state.async_set_host_reboot_required(hass, required=True)
+
+
+def _reboot_done(hass: HomeAssistant, issue_id: str = _REBOOT_ISSUE) -> None:
+    """Take the reboot issue and its flag away, the way the hassio integration does."""
+    ir.async_delete_issue(hass, "hassio", issue_id)
+    system_state.async_set_host_reboot_required(hass, required=False)
+
 
 async def test_no_reboot_without_a_supervisor(hass: HomeAssistant) -> None:
     """Test a home without a Supervisor has no host to reboot."""
@@ -837,94 +859,78 @@ async def test_a_reboot_waiting_counts_after_a_day(
 ) -> None:
     """Test a reboot is a finding once it waited a day."""
     _with_supervisor(hass)
-    lasts = Lasts(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
+    _ask_for_a_reboot(hass)
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
     freezer.tick(timedelta(hours=23, minutes=59))
-    assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
     freezer.tick(timedelta(minutes=1))
-    assert _read(hass, lasts)[REBOOT_WAITING] == FAILED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == FAILED
 
 
 async def test_a_reboot_put_off_is_ignored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test a reboot the user put off is ignored."""
+    """Test a reboot the user put off in Home Assistant is ignored."""
     _with_supervisor(hass)
-    lasts = Lasts(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    _read(hass, lasts)
+    _ask_for_a_reboot(hass)
     system_state.async_dismiss(hass)
     freezer.tick(timedelta(hours=24))
 
-    assert _read(hass, lasts)[REBOOT_WAITING] == IGNORED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == IGNORED
 
 
-async def test_a_reboot_done_forgets_its_timer(
+async def test_a_reboot_issue_ignored_is_ignored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test a flag that is down starts over the next time it is up."""
+    """Test a reboot whose issue the user ignored is ignored."""
     _with_supervisor(hass)
-    lasts = Lasts(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    _read(hass, lasts)
-    freezer.tick(timedelta(hours=12))
+    _ask_for_a_reboot(hass)
+    ir.async_ignore_issue(hass, "hassio", _REBOOT_ISSUE, ignore=True)
+    freezer.tick(timedelta(hours=24))
 
-    system_state.async_set_host_reboot_required(hass, required=False)
-    assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
-
-    system_state.async_set_host_reboot_required(hass, required=True)
-    _read(hass, lasts)
-    freezer.tick(timedelta(hours=12))
-
-    assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == IGNORED
 
 
-async def test_a_reboot_before_the_supervisor_loaded_keeps_its_timer(
+async def test_a_reboot_asked_again_between_reads_waits_a_day(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test the flag says nothing while the Supervisor's entry is not loaded."""
+    """Test a reboot asked for again, with no read in between, is a new ask."""
     _with_supervisor(hass)
-    lasts = Lasts(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    _read(hass, lasts)
-    freezer.tick(timedelta(hours=12))
+    _ask_for_a_reboot(hass)
+    freezer.tick(timedelta(hours=30))
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == FAILED
 
-    entry = hass.config_entries.async_entries("hassio")[0]
-    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
-    _restart_home_assistant_state(hass)
+    _reboot_done(hass)
+    _ask_for_a_reboot(hass, _NEXT_REBOOT_ISSUE)
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
-    assert _read(hass, lasts)[REBOOT_WAITING] == COULD_NOT_LOOK
+    freezer.tick(timedelta(hours=23, minutes=59))
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
-    entry.mock_state(hass, ConfigEntryState.LOADED)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    freezer.tick(timedelta(hours=12))
-
-    assert _read(hass, lasts)[REBOOT_WAITING] == FAILED
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == FAILED
 
 
-async def test_a_reboot_before_the_supervisor_was_read_keeps_its_timer(
+async def test_a_reboot_before_the_supervisor_loaded_could_not_look(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test no snapshot of the Supervisor's issues reads as no reboot flag yet."""
-    _with_supervisor(hass)
-    lasts = Lasts(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    _read(hass, lasts)
-    freezer.tick(timedelta(hours=12))
+    """Test a reboot says nothing while the Supervisor's entry is not loaded."""
+    _with_supervisor(hass, loaded=False)
+    _ask_for_a_reboot(hass)
+    freezer.tick(timedelta(hours=24))
 
-    hass.data[DATA_SUPERVISOR_ISSUES].data = None
-    _restart_home_assistant_state(hass)
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == COULD_NOT_LOOK
 
-    assert _read(hass, lasts)[REBOOT_WAITING] == COULD_NOT_LOOK
 
-    hass.data[DATA_SUPERVISOR_ISSUES].data = object()
-    system_state.async_set_host_reboot_required(hass, required=True)
-    freezer.tick(timedelta(hours=12))
+async def test_a_reboot_before_the_supervisor_was_read_could_not_look(
+    hass: HomeAssistant,
+) -> None:
+    """Test no snapshot of the Supervisor's issues is no word on a reboot."""
+    _with_supervisor(hass, issues_read=False)
 
-    assert _read(hass, lasts)[REBOOT_WAITING] == FAILED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == COULD_NOT_LOOK
 
 
 async def test_a_restart_keeps_how_long_a_reboot_waited(
@@ -932,25 +938,32 @@ async def test_a_restart_keeps_how_long_a_reboot_waited(
     freezer: FrozenDateTimeFactory,
     hass_storage: dict[str, Any],
 ) -> None:
-    """Test the Supervisor keeps the flag over a restart, and Spook its timer."""
+    """Test the issue keeps when it was first raised over a restart."""
     _with_supervisor(hass)
-    lasts = await async_load_lasts(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
-    _read(hass, lasts)
+    _ask_for_a_reboot(hass)
     freezer.tick(timedelta(hours=12))
-    restarted = await _restart_lasts(hass, lasts)
+    await restart_the_issue_registry(hass, hass_storage)
 
-    assert set(hass_storage[STORAGE_KEY]["data"][REBOOT_WAITING]) == {REBOOT_FLAG}
-
-    # A new instance, and the Supervisor's flag mirrored into it again.
+    # A new instance, and the Supervisor's issue raised into it again.
     _restart_home_assistant_state(hass)
-    system_state.async_set_host_reboot_required(hass, required=True)
+    _ask_for_a_reboot(hass)
 
     freezer.tick(timedelta(hours=11, minutes=59))
-    assert _read(hass, restarted)[REBOOT_WAITING] == PASSED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
     freezer.tick(timedelta(minutes=1))
-    assert _read(hass, restarted)[REBOOT_WAITING] == FAILED
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == FAILED
+
+
+def test_the_supervisor_raises_a_repair_for_a_reboot() -> None:
+    """Test each reboot the Supervisor asks for is a repair under its own UUID."""
+    coordinator = _core("components/hassio/coordinator.py")
+    assert "    ISSUE_KEY_SYSTEM_REBOOT_REQUIRED,\n" in coordinator
+    assert "            issue.uuid.hex,\n" in coordinator
+    assert "            translation_key=issue.key,\n" in coordinator
+    assert 'ISSUE_KEY_SYSTEM_REBOOT_REQUIRED = "issue_system_reboot_required"' in (
+        _core("components/hassio/const.py")
+    )
 
 
 def test_the_supervisor_mirrors_its_reboot_flag() -> None:

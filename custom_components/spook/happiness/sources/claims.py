@@ -209,6 +209,7 @@ CLAIMS: Final = MappingProxyType(
         "unsupported_versions": _is_unsupported_version,
         "firmware_rejected": _is_firmware_rejected,
         "restart_waiting": _is_restart_waiting,
+        "reboot_waiting": _is_supervisor_issue("issue_system_reboot_required"),
     }
 )
 

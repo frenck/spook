@@ -1,8 +1,7 @@
 """Spook - Your homie. A restart or a reboot that has been waiting a while.
 
-Home Assistant says when either flag changes (`helpers/system_state.py:30-32`,
-`:76-80`), but neither needs a listener of its own: a day of waiting is read
-on the five minute tick of the gathering just as well.
+Neither needs a listener of its own: a day of waiting is read on the five
+minute tick of the gathering just as well.
 """
 
 from __future__ import annotations
@@ -22,7 +21,10 @@ from .claims import CLAIMS
 from .supervisor import Supervisor, async_supervisor
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import issue_registry as ir
 
     from ..lasts import Lasts
     from .issues import Issues
@@ -34,9 +36,8 @@ REBOOT_WAITING: Final = "reboot_waiting"
 # ordinary. Only how long it waits is a finding. The day is Spook's.
 _LASTS: Final = timedelta(hours=24)
 
-# Each flag is one finding, under an ID of its own in the lasts.
+# The restart flag is one finding, under an ID of its own in the lasts.
 RESTART_FLAG: Final = "home_assistant_restart_required"
-REBOOT_FLAG: Final = "host_reboot_required"
 
 # Set once the restart flag was first read in this run of Home Assistant.
 # Gone with a restart, kept over a reload of Spook, just like the flag.
@@ -62,32 +63,32 @@ class _Waiting:
 
 
 @callback
-def _async_count_flag(  # noqa: PLR0913  # pylint: disable=too-many-arguments
-    lasts: Lasts,
+def _async_count_issues(
     waiting: _Waiting,
-    check: str,
-    finding: str,
+    issues: Issues,
+    is_finding: Callable[[ir.IssueEntry], bool],
     *,
-    required: bool,
-    put_off: bool,
+    put_off: bool = False,
 ) -> None:
-    """Count a flag once it has been up for a day.
+    """Count the issues of a kind that were raised a day ago or longer.
 
-    The timer runs while the flag is up, put off or not: putting it off only
-    hides it from the interface. A flag that is down is forgotten, so the
-    next one starts over.
+    An issue carries the moment it was first raised, kept when it is raised
+    again (`helpers/issue_registry.py:292-297`, `:320-330`), and over a
+    restart (`:81-87`, `:508-537`). So it needs no timer of Spook's.
     """
-    if not required:
-        lasts.async_forget(check, finding)
-        return
+    waiting_since = dt_util.utcnow() - _LASTS
+    for issue in issues.open:
+        if is_finding(issue) and issue.created <= waiting_since:
+            if put_off:
+                waiting.ignored += 1
+            else:
+                waiting.open += 1
 
-    if not lasts.async_has_lasted(check, finding, _LASTS):
-        return
-
-    if put_off:
-        waiting.ignored += 1
-    else:
-        waiting.open += 1
+    waiting.ignored += sum(
+        1
+        for issue in issues.ignored
+        if is_finding(issue) and issue.created <= waiting_since
+    )
 
 
 @callback
@@ -99,10 +100,12 @@ def _async_read_restart(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Re
     update entity sets it after an install that needs a restart
     (`components/update/entity.py:383-386`).
 
+    The timer runs while the flag is up, put off or not: putting it off only
+    hides it from the interface. A flag that is down is forgotten, so the
+    next one starts over.
+
     The marketplace raises an issue for a download that waits for a restart
-    instead. Those carry the moment they were first raised, kept when the
-    marketplace raises them again (`helpers/issue_registry.py:292-297`,
-    `:320-330`), so they need no timer.
+    instead, and that issue says how long it waited.
     """
     # A timer on disk is from before the restart, of a flag that restart
     # cleared. A new ask before this first read would inherit it, and fail
@@ -113,60 +116,45 @@ def _async_read_restart(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Re
 
     state = system_state.async_get(hass)
     waiting = _Waiting()
-    _async_count_flag(
-        lasts,
-        waiting,
-        RESTART_WAITING,
-        RESTART_FLAG,
-        required=state.home_assistant_restart_required,
-        put_off=state.home_assistant_restart_dismissed,
-    )
+    if not state.home_assistant_restart_required:
+        lasts.async_forget(RESTART_WAITING, RESTART_FLAG)
+    elif lasts.async_has_lasted(RESTART_WAITING, RESTART_FLAG, _LASTS):
+        if state.home_assistant_restart_dismissed:
+            waiting.ignored += 1
+        else:
+            waiting.open += 1
 
-    is_restart_waiting = CLAIMS[RESTART_WAITING]
-    waiting_since = dt_util.utcnow() - _LASTS
-    waiting.open += sum(
-        1
-        for issue in issues.open
-        if is_restart_waiting(issue) and issue.created <= waiting_since
-    )
-    waiting.ignored += sum(
-        1
-        for issue in issues.ignored
-        if is_restart_waiting(issue) and issue.created <= waiting_since
-    )
-
+    _async_count_issues(waiting, issues, CLAIMS[RESTART_WAITING])
     return waiting.reading()
 
 
 @callback
-def _async_read_reboot(hass: HomeAssistant, lasts: Lasts) -> Reading:
+def _async_read_reboot(hass: HomeAssistant, issues: Issues) -> Reading:
     """Return whether a reboot of the host has waited a day.
 
-    The Supervisor keeps this flag over a restart of Home Assistant, and the
-    hassio integration mirrors it while its config entry is loaded
-    (`components/hassio/__init__.py:518-534`, `helpers/system_state.py:113-134`).
-    So the timer is kept while that entry is not loaded: the flag reads down
-    then, without saying anything.
+    Read from the Supervisor's own issue, the one Home Assistant mirrors its
+    reboot flag from (`components/hassio/__init__.py:518-534`). Every ask for
+    a reboot is an issue of its own, under a new UUID
+    (`components/hassio/coordinator.py:428-436`): one asked for again after
+    the last was done waits its own day, even when no read saw the first go.
+
+    Putting it off in Home Assistant is on the flag (`helpers/system_state.py:113-134`),
+    ignoring it is on the issue. Either reads as ignored.
     """
     supervisor = async_supervisor(hass)
     if supervisor is Supervisor.NOT_THERE:
-        lasts.async_forget(REBOOT_WAITING, REBOOT_FLAG)
         return Reading(CheckState.NOTHING_TO_LOOK_AT)
 
     if supervisor is Supervisor.NOT_LOADED:
         return Reading(CheckState.COULD_NOT_LOOK)
 
-    state = system_state.async_get(hass)
     waiting = _Waiting()
-    _async_count_flag(
-        lasts,
+    _async_count_issues(
         waiting,
-        REBOOT_WAITING,
-        REBOOT_FLAG,
-        required=state.host_reboot_required,
-        put_off=state.host_reboot_dismissed,
+        issues,
+        CLAIMS[REBOOT_WAITING],
+        put_off=system_state.async_get(hass).host_reboot_dismissed,
     )
-
     return waiting.reading()
 
 
@@ -181,5 +169,5 @@ def async_read_waiting(
     """
     return {
         RESTART_WAITING: _async_read_restart(hass, issues, lasts),
-        REBOOT_WAITING: _async_read_reboot(hass, lasts),
+        REBOOT_WAITING: _async_read_reboot(hass, issues),
     }
