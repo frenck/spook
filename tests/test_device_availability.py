@@ -21,7 +21,7 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
 )
-from homeassistant.core import CoreState
+from homeassistant.core import CoreState, callback
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -55,7 +55,7 @@ if TYPE_CHECKING:
 
     from freezegun.api import FrozenDateTimeFactory
 
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, HomeAssistant
 
 A_MONTH_AGO = dt_util.parse_datetime("2026-10-29T12:00:00+00:00")
 
@@ -481,7 +481,8 @@ async def test_disabled_and_enabled_before_a_look_starts_over(
     """Test a device disabled and enabled again before the look is forgotten.
 
     The look comes later: by then the device is enabled again, and would
-    keep the moment it went a month ago.
+    keep the moment it went a month ago. Both in one go: by the time Spook
+    hears of either, the device is enabled again.
     """
     home = _Home(hass)
     lamp = home.device("lamp")
@@ -491,9 +492,14 @@ async def test_disabled_and_enabled_before_a_look_starts_over(
     assert lamp in memory.gone
 
     registry = dr.async_get(hass)
-    registry.async_update_device(lamp, disabled_by=dr.DeviceEntryDisabler.USER)
-    await hass.async_block_till_done()
-    registry.async_update_device(lamp, disabled_by=None)
+
+    @callback
+    def _async_off_and_on(_: Event) -> None:
+        registry.async_update_device(lamp, disabled_by=dr.DeviceEntryDisabler.USER)
+        registry.async_update_device(lamp, disabled_by=None)
+
+    hass.bus.async_listen_once("off_and_on", _async_off_and_on)
+    hass.bus.async_fire("off_and_on")
     await hass.async_block_till_done()
 
     assert lamp not in memory.seen

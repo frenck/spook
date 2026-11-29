@@ -454,16 +454,16 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
     def _async_device_changed(
         self, event: Event[dr.EventDeviceRegistryUpdatedData]
     ) -> None:
-        """Forget a device that is disabled right away, and look again soon.
+        """Forget a device that was disabled or enabled, and look again soon.
 
         Right away, because one enabled again before the look would still be
-        there to judge, and keep the moment it went before.
+        there to judge, and keep the moment it went before. Either way round:
+        the two events can come in one go, and the registry says enabled for
+        both by then.
         """
         data = event.data
         if data["action"] == "update" and "disabled_by" in data["changes"]:
-            device = dr.async_get(self._hass).async_get(data["device_id"])
-            if device is not None and device.disabled_by is not None:
-                self._memory.async_forget(device.id)
+            self._memory.async_forget(data["device_id"])
 
         self._debouncer.async_schedule_call()
 
