@@ -12,6 +12,7 @@ import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookRules } from "../composables/rules";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
+import { waitsForFirstLook } from "../rule-health";
 import {
   groupRules,
   groupSwitch,
@@ -72,6 +73,9 @@ const described = computed(() =>
   })),
 );
 
+const lookableOf = (inGroup: DescribedRule[]) =>
+  inGroup.filter((rule) => rule.state === "set_up" && !waitsForFirstLook(rule));
+
 const visible = (rule: DescribedRule) =>
   passesFilter(rule, filter.value) && matchesSearch(rule, search.value);
 
@@ -85,14 +89,14 @@ const groups = computed(() =>
       shown: group.rules.filter(visible),
       on: group.rules.filter((rule) => rule.enabled).length,
       busy: group.rules.some((rule) => busy.value.has(rule.rule_id)),
-      running: group.rules
-        .filter((rule) => rule.state === "set_up")
-        .map((rule) => rule.rule_id),
+      // The rules a look can be asked of. One that waits for its first
+      // look lets the ask go, so it is no reason to keep the button on.
+      lookable: lookableOf(group.rules).map((rule) => rule.rule_id),
       // Every one of them already looks, or is about to: pressing again
       // would only give each one more look after this one.
-      looking: group.rules
-        .filter((rule) => rule.state === "set_up")
-        .every((rule) => rule.looking || asked.value.has(rule.rule_id)),
+      looking: lookableOf(group.rules).every(
+        (rule) => rule.looking || asked.value.has(rule.rule_id),
+      ),
     }))
     .filter((group) => group.shown.length > 0),
 );
@@ -212,7 +216,7 @@ const change = async (switches: Record<string, boolean>) => {
               }}
             </span>
             <UButton
-              v-if="group.running.length > 0"
+              v-if="group.lookable.length > 0"
               size="xs"
               variant="ghost"
               color="neutral"
@@ -221,7 +225,7 @@ const change = async (switches: Record<string, boolean>) => {
               :aria-label="t('rule_health.look_again_group')"
               :title="t('rule_health.look_again_group')"
               data-inspect-group
-              @click="lookAgain(group.running)"
+              @click="lookAgain(group.lookable)"
             />
             <UButton
               size="xs"

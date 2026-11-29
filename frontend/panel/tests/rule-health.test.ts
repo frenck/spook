@@ -310,6 +310,56 @@ describe("rule health on the rules page", () => {
     expect(row().find("[data-health]").attributes("data-health")).toBe("fine");
   });
 
+  it("lets an older ask that times out leave a newer one be", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { hass, fireRules } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/rules");
+    const row = () =>
+      wrapper.find('[data-rule="automation_unknown_entity_references"]');
+
+    await row().find("[data-inspect]").trigger("click");
+    await flushPromises();
+    fireRules({
+      rules: [
+        { ...RULES[0]!, last_look: look("fine", "2026-11-29T10:01:00Z") },
+      ],
+    });
+    await flushPromises();
+
+    // Asked again, a little before the first ask runs out.
+    vi.advanceTimersByTime(ASKED_FOR - 1_000);
+    await row().find("[data-inspect]").trigger("click");
+    await flushPromises();
+    vi.advanceTimersByTime(1_000);
+    await flushPromises();
+
+    expect(row().find("[data-health]").attributes("data-health")).toBe(
+      "looking",
+    );
+  });
+
+  it("keeps a group's button on past a rule that waits for its first look", async () => {
+    const { hass, callWS } = homeAssistant(
+      [],
+      [
+        rule({ rule_id: "group_a", domain: "group", last_look: look("fine") }),
+        rule({ rule_id: "group_b", domain: "group" }),
+      ],
+    );
+    const { wrapper } = await mountPanel(hass, "/rules");
+    const button = () =>
+      wrapper.find('[data-group="group"] [data-inspect-group]');
+
+    await button().trigger("click");
+    await flushPromises();
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/rules/inspect",
+      rules: ["group_a"],
+    });
+    expect(button().attributes("disabled")).toBeDefined();
+  });
+
   it("has nothing to press for a rule that waits for its first look", async () => {
     const { hass } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/rules");

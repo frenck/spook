@@ -36,6 +36,14 @@ export const RETRY_AFTER = 5_000;
  */
 export const ASKED_FOR = 15_000;
 
+/** A look asked for that has not started yet. */
+interface AskedLook {
+  /** When the last look before the ask ended, if it ever looked. */
+  finished: string | undefined;
+  /** Which ask of this page it was, counting up. */
+  ask: number;
+}
+
 export type RulesProblem = "not_set_up" | "not_loaded" | "failed";
 
 const codeOf = (error: unknown): unknown =>
@@ -64,12 +72,14 @@ export const useSpookRules = () => {
   const busy = shallowRef<ReadonlySet<string>>(new Set());
   // The rules asked for a look that has not started yet, with when their
   // last look ended at the time of asking: a look done in one go, before
-  // the subscription ever said it started, changes that.
-  const asked = shallowRef<ReadonlyMap<string, string | undefined>>(new Map());
+  // the subscription ever said it started, changes that. And which ask it
+  // was, so what an older ask leaves behind never undoes a newer one.
+  const asked = shallowRef<ReadonlyMap<string, AskedLook>>(new Map());
   const round = shallowRef<LookRound>();
   const askTimers = new Set<ReturnType<typeof setTimeout>>();
+  let askCount = 0;
 
-  const setAsked = (next: Map<string, string | undefined>) => {
+  const setAsked = (next: Map<string, AskedLook>) => {
     asked.value = next;
     round.value = followRound(
       round.value,
@@ -95,7 +105,7 @@ export const useSpookRules = () => {
 
     // The look of a rule asked for started, is done, or will not come.
     const stillAsked = new Map(asked.value);
-    for (const [ruleId, finished] of asked.value) {
+    for (const [ruleId, { finished }] of asked.value) {
       const rule = next.get(ruleId);
       if (
         !rule ||
@@ -253,16 +263,24 @@ export const useSpookRules = () => {
       return rule?.state === "set_up" && !waitsForFirstLook(rule);
     });
 
+    const ask = ++askCount;
     const next = new Map(asked.value);
     for (const ruleId of wanted) {
-      next.set(ruleId, rules.value.get(ruleId)?.last_look?.finished);
+      next.set(ruleId, {
+        finished: rules.value.get(ruleId)?.last_look?.finished,
+        ask,
+      });
     }
     setAsked(next);
 
+    // Only what this ask is still waiting for: a rule asked again since
+    // waits for the newer ask.
     const forget = (forgotten: Iterable<string>) => {
       const still = new Map(asked.value);
       for (const ruleId of forgotten) {
-        still.delete(ruleId);
+        if (still.get(ruleId)?.ask === ask) {
+          still.delete(ruleId);
+        }
       }
       setAsked(still);
     };
