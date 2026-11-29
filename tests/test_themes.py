@@ -882,9 +882,9 @@ def _spots_under_gradient(background: str) -> list[str]:
 
     The solid stops and the blends between them, every step of the way.
     Each of those bare, where the see-through layers have faded out; under
-    each layer on its own, at every strength up to its own; and under all
-    of them at once, at full strength. Text that reads on all of these
-    reads on the whole page.
+    each layer on its own, and every blend between two of them, at every
+    strength up to its own; and under all the theme's layers at once, at
+    full strength. Text that reads on all of these reads on the whole page.
     """
     layers = [
         (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
@@ -892,6 +892,19 @@ def _spots_under_gradient(background: str) -> list[str]:
     ]
     stops = _GRADIENT_HEX.findall(background)
     fractions = [step / _GRADIENT_STEPS for step in range(_GRADIENT_STEPS + 1)]
+    # Between two see-through stops, the browser blends them into each
+    # other too: a layer of its own at every step of the way.
+    own_layers = [*layers]
+    layers.extend(
+        (
+            _blend(second, first, fraction),
+            first_alpha + (second_alpha - first_alpha) * fraction,
+        )
+        for (first, first_alpha), (second, second_alpha) in itertools.pairwise(
+            own_layers
+        )
+        for fraction in fractions[1:-1]
+    )
     bases = [*stops]
     for first, second in itertools.pairwise(stops):
         bases.extend(_blend(second, first, fraction) for fraction in fractions)
@@ -905,7 +918,7 @@ def _spots_under_gradient(background: str) -> list[str]:
             for fraction in fractions
         )
         stacked = base
-        for layer, alpha in layers:
+        for layer, alpha in own_layers:
             stacked = _blend(layer, stacked, alpha)
         spots.append(stacked)
     return spots
