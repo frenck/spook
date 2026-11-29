@@ -534,6 +534,39 @@ async def test_an_entity_disabled_is_no_outage_back_in_time(
     assert availability.gone[sensor].since == disabled_at
 
 
+async def test_an_entity_disabled_while_the_home_settles_is_no_outage_back_in_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the moment is noted while the home settles too, not only after."""
+    home = _Home(hass)
+    sensor = home.device("multisensor")
+    temperature = home.entity(sensor, "temperature", "21")
+    home.entity(sensor, "illuminance", STATE_UNAVAILABLE)
+    memory = _Memory(None, {"seen": [sensor], "gone": {}})
+
+    hass.set_state(CoreState.starting)
+    availability = DeviceAvailability(hass, memory)
+    availability.async_start()
+    _STARTED.append(availability)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+    freezer.tick(timedelta(minutes=2))
+    disabled_at = dt_util.utcnow()
+    er.async_get(hass).async_update_entity(
+        temperature, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    hass.states.async_remove(temperature)
+    await hass.async_block_till_done()
+
+    freezer.tick(SETTLE_AFTER_START)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert set(availability.gone) == {sensor}
+    assert availability.gone[sensor].since == disabled_at
+
+
 async def test_back_and_its_entity_disabled_before_a_look_is_no_outage_back_in_time(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

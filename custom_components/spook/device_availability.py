@@ -654,11 +654,14 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
 
         memory.async_forget_all_but(own, dr.async_get(self._hass))
 
+        # Also while the home settles: an entity disabled or removed then
+        # notes the moment for the devices that report, see
+        # `_async_entity_changed`. Nobody is told of it before it settled.
+        self.judged = judged
         if not self.settled:
             return
 
         self.gone = gone
-        self.judged = judged
         for listener_changed, _stopped in list(self._listeners.values()):
             listener_changed()
 
