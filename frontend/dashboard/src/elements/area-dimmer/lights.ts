@@ -60,13 +60,17 @@ const membersOf = (stateObj: HassEntity): string[] | undefined => {
  *
  * Groups can hold groups, and nothing stops one holding itself: the lights
  * already seen are what makes this end.
+ *
+ * The ones in `excluded` stay out at every depth. An area card told to
+ * leave a lamp out means that lamp, also when a group in the area holds it.
  */
 export const lightsBehind = (
   hass: HomeAssistant,
   entityIds: Iterable<string>,
+  excluded: readonly string[] = [],
 ): HassEntity[] => {
   const found: HassEntity[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(excluded);
   const todo = [...entityIds];
 
   while (todo.length) {
@@ -148,9 +152,8 @@ export const dimmableLightsThatAreOn = (lights: HassEntity[]): HassEntity[] =>
  * Where these lights stand, from 1 to 100, or `undefined` for none.
  *
  * The mean, the way Home Assistant's own light group reads the brightness of
- * its members. So a tile of a group shows the same number here as on Home
- * Assistant's own brightness slider. The brightest would make a room with
- * one lamp at full and four at a glow look like a room at full.
+ * its members. The brightest would make a room with one lamp at full and
+ * four at a glow look like a room at full.
  */
 export const brightnessOf = (lights: HassEntity[]): number | undefined => {
   const levels = lights
@@ -161,9 +164,16 @@ export const brightnessOf = (lights: HassEntity[]): number | undefined => {
     return undefined;
   }
 
-  const mean = levels.reduce((sum, level) => sum + level, 0) / levels.length;
-
-  // As a percentage the way Home Assistant's slider shows it: never 0 for a
-  // light that is on.
-  return Math.max(Math.round((mean * 100) / 255), 1);
+  return percentOf(
+    levels.reduce((sum, level) => sum + level, 0) / levels.length,
+  );
 };
+
+/**
+ * A brightness from 0 to 255 as a percentage, the way Home Assistant's own
+ * brightness feature shows it: never 0 for a light that is on.
+ */
+export const percentOf = (brightness: unknown): number | undefined =>
+  typeof brightness === "number"
+    ? Math.max(Math.round((brightness * 100) / 255), 1)
+    : undefined;

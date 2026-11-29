@@ -26,6 +26,7 @@ import {
   dimmableLightsThatAreOn,
   isLight,
   lightsBehind,
+  percentOf,
 } from "./area-dimmer/lights";
 
 const TAG = "spook-area-dimmer-feature";
@@ -51,11 +52,16 @@ const startingPoints = (
   return [];
 };
 
+/** What an area card leaves out. A tile has nothing to leave out. */
+const excludedBy = (context: CardFeatureContext): readonly string[] =>
+  (!context.entity_id && context.exclude_entities) || [];
+
 /** Every light it is about, whether on or off, dimmable or not. */
 const lightsOf = (
   hass: HomeAssistant,
   context: CardFeatureContext,
-): HassEntity[] => lightsBehind(hass, startingPoints(hass, context));
+): HassEntity[] =>
+  lightsBehind(hass, startingPoints(hass, context), excludedBy(context));
 
 class SpookAreaDimmerFeature extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -108,7 +114,7 @@ class SpookAreaDimmerFeature extends LitElement {
       };
     }
 
-    return lightsBehind(hass, this._areaLights!.lights);
+    return lightsBehind(hass, this._areaLights!.lights, excludedBy(context));
   }
 
   protected render() {
@@ -124,7 +130,17 @@ class SpookAreaDimmerFeature extends LitElement {
     }
 
     const on = dimmableLightsThatAreOn(dimmable);
-    const level = brightnessOf(on);
+
+    // A tile shows what its own light says, so it matches Home Assistant's
+    // brightness slider on the same light or group to the percent. An area
+    // has no light of its own to ask.
+    const level = !on.length
+      ? undefined
+      : this.context.entity_id
+        ? percentOf(
+            this.hass.states[this.context.entity_id]?.attributes.brightness,
+          )
+        : brightnessOf(on);
 
     // With every light off, the slider stays, empty and greyed out: there
     // is nothing to dim, and this slider never switches a light on. Home

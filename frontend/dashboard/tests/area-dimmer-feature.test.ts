@@ -243,6 +243,26 @@ describe("on an area card", () => {
     );
   });
 
+  it("keeps a light the card leaves out out, also when a group brings it in", async () => {
+    const hass = hassWith([...LIVING_ROOM, GROUP]);
+    const element = await show(hass, {
+      area_id: AREA_ID,
+      exclude_entities: ["light.reading_lamp"],
+    });
+    const slider = sliderOf(element)!;
+
+    // Only the ceiling: 204 of 255.
+    expect(slider.value).toBe(80);
+
+    letGo(slider, 40);
+    expect(hass.callService).toHaveBeenCalledExactlyOnceWith(
+      "light",
+      "set_brightness",
+      { brightness_pct: 40 },
+      { entity_id: ["light.ceiling"] },
+    );
+  });
+
   it("follows the lights as they change", async () => {
     const hass = hassWith(LIVING_ROOM);
     const element = await show(hass);
@@ -274,6 +294,30 @@ describe("on a tile", () => {
       { brightness_pct: 70 },
       { entity_id: ["light.ceiling", "light.reading_lamp"] },
     );
+  });
+
+  it("shows what the group itself says, like Home Assistant's own slider", async () => {
+    // A group in a group: Home Assistant averages its direct members, so
+    // the group says 128 where the lights behind it average to more.
+    const inner = light("light.inner", "on", {
+      brightness: 255,
+      entity_id: ["light.ceiling", "light.reading_lamp"],
+    });
+    const outer = light("light.outer", "on", {
+      brightness: 128,
+      entity_id: ["light.inner", "light.wall_lamp"],
+    });
+    const hass = hassWith([
+      light("light.ceiling", "on", { brightness: 255 }),
+      light("light.reading_lamp", "on", { brightness: 255 }),
+      light("light.wall_lamp", "on", { brightness: 1 }),
+      inner,
+      outer,
+    ]);
+
+    const slider = sliderOf(await show(hass, { entity_id: "light.outer" }))!;
+
+    expect(slider.value).toBe(50);
   });
 
   it("opens up a group in a group, and one that holds itself", async () => {
