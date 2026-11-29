@@ -308,7 +308,9 @@ async def test_a_whole_integration_gone_is_one_row(hass: HomeAssistant) -> None:
     assert folded["devices"] == []
     assert len(folded["integrations"]) == 1
     assert folded["integrations"][0]["config_entry_id"] == home.entry.entry_id
-    assert set(folded["integrations"][0]["devices"]) == set(devices)
+    assert {
+        member["device_id"] for member in folded["integrations"][0]["devices"]
+    } == set(devices)
 
     # One of them back: two devices gone, not the integration.
     hass.states.async_set(entities[0], STATE_ON)
@@ -388,9 +390,10 @@ async def test_a_device_behind_a_hub_is_on_the_hubs_row(hass: HomeAssistant) -> 
 
     folded = async_unavailable_devices(hass, availability, _everything)
     assert folded["integrations"] == []
-    assert [(row["device_id"], set(row["behind"])) for row in folded["devices"]] == [
-        (hub, set(behind))
-    ]
+    assert [
+        (row["device_id"], {member["device_id"] for member in row["behind"]})
+        for row in folded["devices"]
+    ] == [(hub, set(behind))]
 
 
 async def _label(hass: HomeAssistant) -> str:
@@ -540,3 +543,147 @@ async def test_a_blip_is_not_noted(
     assert not availability.gone
     assert lamp not in availability._memory.gone
     availability.async_stop()
+
+
+async def test_back_and_gone_again_before_a_look_starts_over(
+    hass: HomeAssistant,
+) -> None:
+    """Test a device back for a moment does not keep the moment it went before.
+
+    Back and gone again inside the wait before a look, the look sees it gone
+    both times. Only the state change in between says it was back.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(None, {"seen": [lamp], "gone": {lamp: A_MONTH_AGO.isoformat()}})
+    availability = _tracker(hass, memory)
+    assert _gone(availability) == {lamp}
+
+    hass.states.async_set(light, STATE_ON)
+    hass.states.async_set(light, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {lamp}
+    assert availability.gone[lamp].since == hass.states.get(light).last_changed
+
+
+async def test_a_restored_state_is_not_a_device_back(hass: HomeAssistant) -> None:
+    """Test a reload is not a recovery: the month stays a month."""
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(None, {"seen": [lamp], "gone": {lamp: A_MONTH_AGO.isoformat()}})
+    _tracker(hass, memory)
+
+    hass.states.async_set(light, STATE_UNAVAILABLE, {"restored": True})
+    await hass.async_block_till_done()
+
+    assert memory.gone == {lamp: A_MONTH_AGO}
+
+
+async def test_a_device_that_talks_keeps_its_integration_off_one_row(
+    hass: HomeAssistant,
+) -> None:
+    """Test an integration is not gone as a whole while one device still talks.
+
+    Also one Spook never saw a value of: unknown is there, with nothing to
+    tell yet.
+    """
+    home = _Home(hass)
+    devices = [home.device(name) for name in ("lamp", "plug")]
+    entities = [home.entity(device_id, "main") for device_id in devices]
+    quiet = home.device("basement")
+    home.entity(quiet, "temperature", STATE_UNKNOWN)
+    availability = _tracker(hass)
+    availability._async_look()
+
+    for entity_id in entities:
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    folded = async_unavailable_devices(hass, availability, _everything)
+    assert folded["integrations"] == []
+    assert {row["device_id"] for row in folded["devices"]} == set(devices)
+
+
+async def test_the_label_on_the_area_of_the_device_counts(hass: HomeAssistant) -> None:
+    """Test the label on the device's area keeps it out, whatever its entities say.
+
+    The premise: an entity with an area of its own is in that area, so the
+    label on the device's area does not reach it.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light")
+    availability = _tracker(hass)
+    availability._async_look()
+    hass.states.async_set(light, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    label_id = await _label(hass)
+    office = ar.async_get(hass).async_create("Office", labels={label_id})
+    attic = ar.async_get(hass).async_create("Attic")
+    dr.async_get(hass).async_update_device(lamp, area_id=office.id)
+    er.async_get(hass).async_update_entity(light, name="Light", area_id=attic.id)
+    hass.data[DATA_EXCLUSIONS].async_update()
+    assert not hass.data[DATA_EXCLUSIONS].is_excluded("entity", light)
+
+    assert async_unavailable_devices(hass, availability, _everything)["devices"] == []
+
+
+async def test_a_hub_off_on_purpose_takes_what_is_behind_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test the label on a hub keeps a gone device behind it out, hub gone or not.
+
+    The premise: the label on a device reaches its parts, not what is
+    connected through it, so the entity of the device behind it is not
+    excluded by itself.
+    """
+    home = _Home(hass)
+    hub = home.device("bridge")
+    behind = home.device("sensor", via_device_id=hub)
+    home.entity(hub, "main")
+    sensor = home.entity(behind, "main")
+    availability = _tracker(hass)
+    availability._async_look()
+    hass.states.async_set(sensor, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    label_id = await _label(hass)
+    dr.async_get(hass).async_update_device(hub, labels={label_id})
+    hass.data[DATA_EXCLUSIONS].async_update()
+    assert not hass.data[DATA_EXCLUSIONS].is_excluded("entity", sensor)
+
+    assert async_unavailable_devices(hass, availability, _everything)["devices"] == []
+
+
+async def test_a_device_is_on_one_row_only(hass: HomeAssistant) -> None:
+    """Test a device of another integration behind a hub that went is counted once.
+
+    Its integration gone as a whole takes it: it is not behind the hub too.
+    """
+    hub_home = _Home(hass, "hubs")
+    hub = hub_home.device("bridge")
+    hub_entity = hub_home.entity(hub, "main")
+    other = _Home(hass, "others")
+    behind = [
+        other.device(name, via_device_id=hub) for name in ("sensor 1", "sensor 2")
+    ]
+    entities = [other.entity(device_id, "main") for device_id in behind]
+    availability = _tracker(hass)
+    availability._async_look()
+
+    for entity_id in (hub_entity, *entities):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    folded = async_unavailable_devices(hass, availability, _everything)
+    assert [(row["device_id"], row["behind"]) for row in folded["devices"]] == [
+        (hub, [])
+    ]
+    assert [
+        {member["device_id"] for member in row["devices"]}
+        for row in folded["integrations"]
+    ] == [set(behind)]

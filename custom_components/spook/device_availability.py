@@ -112,7 +112,7 @@ class GoneDevice:
 
 @dataclass(frozen=True, slots=True)
 class Judged:
-    """A device Spook judges: one it saw report, on a loaded config entry."""
+    """A device Spook judges, on a loaded config entry: one that reports, or one it saw report."""
 
     device_id: str
     config_entry_id: str
@@ -419,32 +419,38 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         """Note a device that reports, right away, and look again soon.
 
         Right away, because a device that sends its first value and goes a
-        second later would be gone before the look, and never seen.
+        second later would be gone before the look, and never seen. And one
+        that comes back and goes again before the look went again: it does
+        not keep the moment it went the first time.
         """
-        if (new_state := event.data["new_state"]) is not None and _reports_a_value(
-            new_state
-        ):
-            entry = er.async_get(self._hass).async_get(event.data["entity_id"])
-            device = (
-                dr.async_get(self._hass).async_get(entry.device_id)
-                if entry is not None and entry.device_id is not None
-                else None
-            )
-            config_entry = (
-                self._hass.config_entries.async_get_entry(device.config_entry_id)
-                if device is not None
-                else None
-            )
-            # Its own entity, not a helper put on the device, and not one of
-            # Spook's own devices, which are never judged.
-            if (
-                config_entry is not None
-                and config_entry.domain != DOMAIN
-                and entry.config_entry_id == config_entry.entry_id
-            ):
-                self._memory.async_seen(device.id)
-
         self._debouncer.async_schedule_call()
+
+        # A restored state is unavailable too: a reload is no device back.
+        new_state = event.data["new_state"]
+        if new_state is None or new_state.state == STATE_UNAVAILABLE:
+            return
+
+        entry = er.async_get(self._hass).async_get(event.data["entity_id"])
+        device = (
+            dr.async_get(self._hass).async_get(entry.device_id)
+            if entry is not None and entry.device_id is not None
+            else None
+        )
+        config_entry = (
+            self._hass.config_entries.async_get_entry(device.config_entry_id)
+            if device is not None
+            else None
+        )
+        # Its own entity, not a helper put on the device, on its integration
+        # while that is loaded, and not one of Spook's own devices, which are
+        # never judged.
+        if (
+            config_entry is not None
+            and config_entry.domain != DOMAIN
+            and config_entry.state is ConfigEntryState.LOADED
+            and entry.config_entry_id == config_entry.entry_id
+        ):
+            self._memory.async_back(device.id, seen=_reports_a_value(new_state))
 
     @callback
     def _async_own_entities(self) -> dict[str, list[str]]:
@@ -533,7 +539,9 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
                     device_id, seen=any(_reports_a_value(state) for state in reporting)
                 )
 
-            if device_id not in memory.seen:
+            # One that talks counts for its integration, seen or not: with
+            # it there, the integration is not gone as a whole.
+            if not reporting and device_id not in memory.seen:
                 continue
 
             judged.setdefault(config_entry.entry_id, []).append(

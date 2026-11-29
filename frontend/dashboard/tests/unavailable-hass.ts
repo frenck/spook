@@ -25,6 +25,12 @@ const HOUR = 60 * 60 * 1000;
 export const hoursAgo = (hours: number): string =>
   new Date(NOW - hours * HOUR).toISOString();
 
+/** A device on the row of another, gone this many hours. */
+export const member = (deviceId: string, hours: number) => ({
+  device_id: deviceId,
+  since: hoursAgo(hours),
+});
+
 export const gone = (
   deviceId: string,
   hours: number,

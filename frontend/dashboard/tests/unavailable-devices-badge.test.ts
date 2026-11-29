@@ -3,7 +3,7 @@ import type { HomeAssistant } from "@spook/shared/hass";
 import definition from "../src/elements/unavailable-devices-badge";
 import { register } from "../src/registration";
 import { settle } from "./repairs-hass";
-import { NOW, event, gone, unavailableHass } from "./unavailable-hass";
+import { NOW, event, gone, member, unavailableHass } from "./unavailable-hass";
 
 const TAG = "spook-unavailable-devices-badge";
 
@@ -73,7 +73,9 @@ describe("the count", () => {
       event({
         devices: [
           gone("lamp", 30),
-          gone("bridge", 48, { behind: ["one", "two"] }),
+          gone("bridge", 48, {
+            behind: [member("one", 50), member("two", 50)],
+          }),
         ],
       }),
     );

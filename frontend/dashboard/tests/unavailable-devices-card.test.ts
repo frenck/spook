@@ -4,7 +4,7 @@ import definition from "../src/elements/unavailable-devices-card";
 import { RETRY_AFTER } from "../src/elements/unavailable-devices/subscription";
 import { register } from "../src/registration";
 import { settle } from "./repairs-hass";
-import { NOW, event, gone, unavailableHass } from "./unavailable-hass";
+import { NOW, event, gone, member, unavailableHass } from "./unavailable-hass";
 
 const TAG = "spook-unavailable-devices-card";
 
@@ -168,13 +168,17 @@ describe("with devices that dropped off", () => {
     const element = await show(hass);
     send(
       event({
-        devices: [gone("bridge", 30, { behind: ["one", "two"] })],
+        devices: [
+          gone("bridge", 30, {
+            behind: [member("one", 50), member("two", 50)],
+          }),
+        ],
         integrations: [
           {
             config_entry_id: "entry",
             domain: "mqtt",
             since: new Date(NOW - 26 * 3_600_000).toISOString(),
-            devices: ["a", "b"],
+            devices: [member("a", 30), member("b", 30)],
           },
         ],
       }),

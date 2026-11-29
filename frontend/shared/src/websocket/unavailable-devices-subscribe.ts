@@ -10,6 +10,13 @@
  */
 import type { HomeAssistant } from "../hass";
 
+/** A device on the row of another, with when it went itself. */
+export interface UnavailableMember {
+  device_id: string;
+  /** When Spook saw it go, as an ISO 8601 time in UTC. */
+  since: string;
+}
+
 /** A device that dropped off. */
 export interface UnavailableDevice {
   device_id: string;
@@ -17,8 +24,8 @@ export interface UnavailableDevice {
   domain: string;
   /** When Spook saw it go, as an ISO 8601 time in UTC. Never later than it went. */
   since: string;
-  /** The devices behind it, a hub, that went with it. */
-  behind: string[];
+  /** The devices behind it, a hub, that went too. */
+  behind: UnavailableMember[];
 }
 
 /** An integration with every one of its devices gone, two or more. */
@@ -27,7 +34,7 @@ export interface UnavailableIntegration {
   domain: string;
   /** When the last of its devices went, as an ISO 8601 time in UTC. */
   since: string;
-  devices: string[];
+  devices: UnavailableMember[];
 }
 
 /** Spook's label, by its ID and its name in this home. */

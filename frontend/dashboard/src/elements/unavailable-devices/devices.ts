@@ -110,8 +110,34 @@ export const domainsOf = (data: SpookUnavailableDevices): string[] => [
 const goneLongEnough = (since: string, unavailableFor: number, now: number) =>
   now - Date.parse(since) >= unavailableFor;
 
+const deviceRow = (
+  hass: HomeAssistant,
+  deviceId: string,
+  domain: string,
+  since: string,
+  count: number,
+): UnavailableRow => {
+  const entry = hass.devices[deviceId];
+  const name = deviceName(entry) ?? deviceId;
+  return {
+    key: deviceId,
+    kind: "device",
+    name,
+    area: areaWorthSaying(name, deviceAreaName(hass, entry)),
+    integration: integrationTitle(hass, domain),
+    since,
+    count,
+    path: `/config/devices/device/${deviceId}`,
+  };
+};
+
 /**
  * The rows, longest gone first, of what is gone at least `unavailableFor`.
+ *
+ * A group, a hub with what is behind it or a whole integration, is one row
+ * once it is gone long enough as a group. Until then, its members that are
+ * gone long enough on their own are rows of their own: a device gone for
+ * two days does not vanish because its hub went a minute ago.
  *
  * Names and areas come from the registries of the frontend, so a rename
  * shows at once.
@@ -122,38 +148,57 @@ export const unavailableRows = (
   unavailableFor: number,
   now: number,
 ): UnavailableRow[] => {
-  const devices = data.devices
-    .filter((device) => goneLongEnough(device.since, unavailableFor, now))
-    .map((device): UnavailableRow => {
-      const entry = hass.devices[device.device_id];
-      const name = deviceName(entry) ?? device.device_id;
-      return {
-        key: device.device_id,
-        kind: "device",
-        name,
-        area: areaWorthSaying(name, deviceAreaName(hass, entry)),
-        integration: integrationTitle(hass, device.domain),
-        since: device.since,
-        count: device.behind.length,
-        path: `/config/devices/device/${device.device_id}`,
-      };
-    });
+  const rows: UnavailableRow[] = [];
+  const longEnough = (since: string) =>
+    goneLongEnough(since, unavailableFor, now);
 
-  const integrations = data.integrations
-    .filter((integration) =>
-      goneLongEnough(integration.since, unavailableFor, now),
-    )
-    .map((integration): UnavailableRow => ({
-      key: integration.config_entry_id,
-      kind: "integration",
-      name: integrationTitle(hass, integration.domain),
-      integration: integrationTitle(hass, integration.domain),
-      since: integration.since,
-      count: integration.devices.length,
-      path: `/config/integrations/integration/${integration.domain}`,
-    }));
+  for (const device of data.devices) {
+    if (longEnough(device.since)) {
+      rows.push(
+        deviceRow(
+          hass,
+          device.device_id,
+          device.domain,
+          device.since,
+          device.behind.length,
+        ),
+      );
+      continue;
+    }
 
-  return [...devices, ...integrations].sort(
+    for (const member of device.behind.filter((item) =>
+      longEnough(item.since),
+    )) {
+      rows.push(
+        deviceRow(hass, member.device_id, device.domain, member.since, 0),
+      );
+    }
+  }
+
+  for (const integration of data.integrations) {
+    if (longEnough(integration.since)) {
+      rows.push({
+        key: integration.config_entry_id,
+        kind: "integration",
+        name: integrationTitle(hass, integration.domain),
+        integration: integrationTitle(hass, integration.domain),
+        since: integration.since,
+        count: integration.devices.length,
+        path: `/config/integrations/integration/${integration.domain}`,
+      });
+      continue;
+    }
+
+    for (const member of integration.devices.filter((item) =>
+      longEnough(item.since),
+    )) {
+      rows.push(
+        deviceRow(hass, member.device_id, integration.domain, member.since, 0),
+      );
+    }
+  }
+
+  return rows.sort(
     (first, second) =>
       Date.parse(first.since) - Date.parse(second.since) ||
       first.name.localeCompare(second.name),
@@ -161,9 +206,15 @@ export const unavailableRows = (
 };
 
 /**
+ * The longest a browser waits on one timer, about 24.8 days. Longer, and
+ * it fires at once. A card that wakes then looks again, and waits the rest.
+ */
+const LONGEST_WAIT = 2_147_483_647;
+
+/**
  * When a card should look again by itself, with nothing new from Spook:
- * when the next device has been gone long enough to be a row, and every
- * full hour while there are rows, so their "gone" does not stand still.
+ * when the next device or group has been gone long enough to be a row, and
+ * every full hour while there are rows, so their "gone" does not stand still.
  */
 export const nextWake = (
   data: SpookUnavailableDevices | undefined,
@@ -174,9 +225,17 @@ export const nextWake = (
     return undefined;
   }
 
-  const times = [...data.devices, ...data.integrations].map(
-    (row) => Date.parse(row.since) + unavailableFor,
-  );
+  const sinces = [
+    ...data.devices.flatMap((device) => [
+      device.since,
+      ...device.behind.map((member) => member.since),
+    ]),
+    ...data.integrations.flatMap((integration) => [
+      integration.since,
+      ...integration.devices.map((member) => member.since),
+    ]),
+  ];
+  const times = sinces.map((since) => Date.parse(since) + unavailableFor);
   const coming = times.filter((at) => at > now);
   const anyShown = times.some((at) => at <= now);
   const wakes = [
@@ -184,5 +243,5 @@ export const nextWake = (
     ...(anyShown ? [Math.floor(now / HOUR + 1) * HOUR] : []),
   ];
 
-  return wakes.length ? Math.min(...wakes) : undefined;
+  return wakes.length ? Math.min(...wakes, now + LONGEST_WAIT) : undefined;
 };

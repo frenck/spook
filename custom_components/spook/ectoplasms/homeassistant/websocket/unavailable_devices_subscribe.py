@@ -7,7 +7,11 @@ from typing import TYPE_CHECKING, Any, Final, override
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
-from homeassistant.helpers import device_registry as dr, label_registry as lr
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    label_registry as lr,
+)
 
 from ....device_availability import async_get_device_availability
 from ....exclusions import async_get_exclusions, async_label_id
@@ -46,12 +50,17 @@ _A_WHOLE_INTEGRATION: Final = 2
 class _Folding:
     """What one frontend gets: the gone devices, folded.
 
-    - A device every own entity of which carries Spook's label, or gets it
-      from its device or area, is left out.
-    - A device behind a hub that went too is on the hub's row, `behind`.
-      The hub left out by the label, they are too: off on purpose.
+    - A device Spook's label keeps out is left out: the label on every own
+      entity of it, or on the device, on a device up its chain (its hub, or
+      the device it is part of), or on the area of any of those. A hub that
+      is off on purpose takes what is behind it along, gone or not.
     - Every device of one integration gone at once, two or more, is one
-      row for the integration, not one per device.
+      row for the integration, not one per device. That goes first: a
+      device is on one row only.
+    - A device behind a hub that went too is on the hub's row, `behind`.
+
+    Every member keeps its own `since`, so a frontend that waits longer
+    than a group is gone can still show the members that are gone longer.
 
     `may_read` says whether this user may read an entity. A device is there
     for them when they may read one of its own entities.
@@ -63,30 +72,102 @@ class _Folding:
         availability: DeviceAvailability,
         may_read: Callable[[str], bool],
     ) -> None:
-        """Take the gone devices this user may see."""
+        """Take the gone devices this user may see, minus what is left out."""
         self._hass = hass
         self._availability = availability
         self._may_read = may_read
         self._exclusions = async_get_exclusions(hass)
+        self._label_id = async_label_id(hass)
         self.gone = {
             device_id: device
             for device_id, device in availability.gone.items()
             if self._visible(device.entity_ids)
+            and not self._excluded(device_id, device.entity_ids)
         }
 
         #: The gone devices on a row, by the device whose row it is.
         self.rows: dict[str, list[str]] = {}
 
-        #: Gone, and left out by the label.
-        self.left_out: set[str] = set()
-
     def _visible(self, entity_ids: tuple[str, ...]) -> bool:
         return any(self._may_read(entity_id) for entity_id in entity_ids)
 
-    def _excluded(self, entity_ids: tuple[str, ...]) -> bool:
-        return all(
+    def _carries_the_label(self, device: dr.DeviceEntry | dr.ChildDeviceEntry) -> bool:
+        """Return whether a device, or the area it is in, carries Spook's label."""
+        if self._label_id in device.labels:
+            return True
+
+        area_id = device.area_id
+        if area_id is None and isinstance(device, dr.ChildDeviceEntry):
+            parent = dr.async_get(self._hass).async_get(device.parent_device_id)
+            area_id = parent.area_id if parent is not None else None
+
+        area = ar.async_get(self._hass).async_get_area(area_id) if area_id else None
+        return area is not None and self._label_id in area.labels
+
+    def _excluded(self, device_id: str, entity_ids: tuple[str, ...]) -> bool:
+        """Return whether Spook's label keeps a device out."""
+        if self._label_id is None:
+            return False
+
+        if all(
             self._exclusions.is_excluded("entity", entity_id)
             for entity_id in entity_ids
+        ):
+            return True
+
+        # Up the chain, whether those are gone or not, and whether this user
+        # may see them or not: the label is on them either way.
+        device_registry = dr.async_get(self._hass)
+        visited: set[str] = set()
+        current: str | None = device_id
+        while current is not None and current not in visited:
+            visited.add(current)
+            if (device := device_registry.async_get(current)) is None:
+                break
+            if self._carries_the_label(device):
+                return True
+            current = _async_parent_id(self._hass, current)
+
+        return False
+
+    def _member(self, device_id: str) -> dict[str, str]:
+        return {
+            "device_id": device_id,
+            "since": self.gone[device_id].since.isoformat(),
+        }
+
+    def fold_integrations(self) -> list[dict[str, Any]]:
+        """Take the integrations with every device gone out of the devices."""
+        integrations: list[dict[str, Any]] = []
+        for config_entry_id, judged in self._availability.judged.items():
+            devices = [
+                device.device_id
+                for device in judged
+                if self._visible(device.entity_ids)
+                and not self._excluded(device.device_id, device.entity_ids)
+            ]
+            if len(devices) < _A_WHOLE_INTEGRATION or not all(
+                device_id in self.gone for device_id in devices
+            ):
+                continue
+
+            integrations.append(
+                {
+                    "config_entry_id": config_entry_id,
+                    "domain": self.gone[devices[0]].domain,
+                    # When the last of them went: from then on, the whole
+                    # integration is gone.
+                    "since": max(
+                        self.gone[device_id].since for device_id in devices
+                    ).isoformat(),
+                    "devices": [self._member(device_id) for device_id in devices],
+                }
+            )
+            for device_id in devices:
+                del self.gone[device_id]
+
+        return sorted(
+            integrations, key=lambda row: (row["since"], row["config_entry_id"])
         )
 
     def _root(self, device_id: str) -> str:
@@ -101,63 +182,11 @@ class _Folding:
 
     def fold_behind_hubs(self) -> None:
         """Put each gone device on the row of the device it hangs off."""
-        members_of: dict[str, list[str]] = {}
         for device_id in self.gone:
-            members_of.setdefault(self._root(device_id), []).append(device_id)
-
-        for root_id, members in members_of.items():
-            if self._excluded(self.gone[root_id].entity_ids):
-                self.left_out.update(members)
-                continue
-
-            behind = [
-                member
-                for member in members
-                if member != root_id
-                and not self._excluded(self.gone[member].entity_ids)
-            ]
-            self.left_out.update(set(members) - {root_id, *behind})
-            self.rows[root_id] = behind
-
-    def fold_integrations(self) -> list[dict[str, Any]]:
-        """Take the integrations with every device gone off the device rows."""
-        on_a_row = {
-            member
-            for root_id, behind in self.rows.items()
-            for member in (root_id, *behind)
-        }
-
-        integrations: list[dict[str, Any]] = []
-        for config_entry_id, judged in self._availability.judged.items():
-            devices = [
-                device.device_id
-                for device in judged
-                if self._visible(device.entity_ids)
-                and device.device_id not in self.left_out
-                and not self._excluded(device.entity_ids)
-            ]
-            if len(devices) < _A_WHOLE_INTEGRATION or not on_a_row.issuperset(devices):
-                continue
-
-            for device_id in devices:
-                self.rows.pop(device_id, None)
-
-            integrations.append(
-                {
-                    "config_entry_id": config_entry_id,
-                    "domain": self.gone[devices[0]].domain,
-                    # When the last of them went: from then on, the whole
-                    # integration is gone.
-                    "since": max(
-                        self.gone[device_id].since for device_id in devices
-                    ).isoformat(),
-                    "devices": devices,
-                }
-            )
-
-        return sorted(
-            integrations, key=lambda row: (row["since"], row["config_entry_id"])
-        )
+            root_id = self._root(device_id)
+            behind = self.rows.setdefault(root_id, [])
+            if device_id != root_id:
+                behind.append(device_id)
 
     def devices(self) -> list[dict[str, Any]]:
         """Return the device rows, longest gone first."""
@@ -166,7 +195,7 @@ class _Folding:
                 "device_id": root_id,
                 "domain": self.gone[root_id].domain,
                 "since": self.gone[root_id].since.isoformat(),
-                "behind": behind,
+                "behind": [self._member(device_id) for device_id in behind],
             }
             for root_id, behind in self.rows.items()
         ]
@@ -181,8 +210,8 @@ def async_unavailable_devices(
 ) -> dict[str, Any]:
     """Return what one frontend gets, see `_Folding`."""
     folding = _Folding(hass, availability, may_read)
-    folding.fold_behind_hubs()
     integrations = folding.fold_integrations()
+    folding.fold_behind_hubs()
 
     label: dict[str, str] | None = None
     if (label_id := async_label_id(hass)) is not None and (
@@ -305,9 +334,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
           then, and a frontend shows nothing rather than an empty list.
         - `label`: Spook's label, `label_id` and `name`, or null without one.
         - `devices`: each with `device_id`, `domain`, `since` (when Spook saw
-          it go, in UTC) and `behind`, the devices behind it that went too.
+          it go, in UTC) and `behind`, the devices behind it that went too,
+          each with its `device_id` and `since`.
         - `integrations`: an integration with every device of it gone, two
-          or more: `config_entry_id`, `domain`, `since` and `devices`.
+          or more: `config_entry_id`, `domain`, `since` (when the last went)
+          and `devices`, each with its `device_id` and `since`.
 
         Longest gone first. When Spook unloads, a last event holds
         `not_loaded` and the subscription ends: subscribe again once it is

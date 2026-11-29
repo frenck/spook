@@ -11,6 +11,7 @@ import {
   event,
   gone,
   hoursAgo,
+  member,
   unavailableHass,
 } from "./unavailable-hass";
 
@@ -93,13 +94,17 @@ describe("the rows", () => {
     const rows = unavailableRows(
       hass,
       event({
-        devices: [gone("bridge", 48, { behind: ["one", "two"] })],
+        devices: [
+          gone("bridge", 48, {
+            behind: [member("one", 50), member("two", 50)],
+          }),
+        ],
         integrations: [
           {
             config_entry_id: "entry",
             domain: "mqtt",
             since: hoursAgo(25),
-            devices: ["a", "b", "c"],
+            devices: [member("a", 30), member("b", 30), member("c", 30)],
           },
         ],
       }),
@@ -127,6 +132,49 @@ describe("the rows", () => {
   });
 });
 
+describe("a group that is not gone long enough yet", () => {
+  it("shows the devices behind a hub that are gone long enough on their own", () => {
+    const { hass } = unavailableHass();
+    const rows = unavailableRows(
+      hass,
+      event({
+        devices: [
+          gone("bridge", 1, {
+            behind: [member("old", 48), member("new", 1)],
+          }),
+        ],
+      }),
+      DAY,
+      NOW,
+    );
+
+    expect(rows.map((row) => [row.key, row.count])).toEqual([["old", 0]]);
+  });
+
+  it("shows the devices of an integration that were gone before it all went", () => {
+    const { hass } = unavailableHass();
+    const rows = unavailableRows(
+      hass,
+      event({
+        integrations: [
+          {
+            config_entry_id: "entry",
+            domain: "mqtt",
+            since: hoursAgo(1),
+            devices: [member("lamp", 48), member("plug", 1)],
+          },
+        ],
+      }),
+      DAY,
+      NOW,
+    );
+
+    expect(rows.map((row) => [row.kind, row.key, row.since])).toEqual([
+      ["device", "lamp", hoursAgo(48)],
+    ]);
+  });
+});
+
 describe("waking by itself", () => {
   it("wakes when the next device has been gone long enough", () => {
     const data = event({ devices: [gone("lamp", 20)] });
@@ -138,6 +186,20 @@ describe("waking by itself", () => {
     const data = event({ devices: [gone("lamp", 30)] });
 
     expect(nextWake(data, DAY, NOW)).toBe(NOW + HOUR);
+  });
+
+  it("wakes when a member of a group has been gone long enough", () => {
+    const data = event({
+      devices: [gone("bridge", 1, { behind: [member("sensor", 20)] })],
+    });
+
+    expect(nextWake(data, DAY, NOW)).toBe(NOW + 4 * HOUR);
+  });
+
+  it("never waits longer than a browser timer can", () => {
+    const data = event({ devices: [gone("lamp", 1)] });
+
+    expect(nextWake(data, 60 * DAY, NOW)).toBe(NOW + 2_147_483_647);
   });
 
   it("sleeps with nothing gone", () => {
