@@ -392,6 +392,24 @@ describe("a card that stays anyway", () => {
 });
 
 describe("what it costs", () => {
+  it("asks for its strings again after a load failed, battery or not", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hass } = batteriesHass({
+      states: [level("sensor.door", "5"), entity("light.kitchen", "on")],
+    });
+    hass.loadBackendTranslation = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(hass.localize);
+    const element = await show(hass);
+    expect(hass.loadBackendTranslation).toHaveBeenCalledOnce();
+
+    element.hass = withStates(hass, entity("light.kitchen", "off"));
+    await settle(element);
+
+    expect(hass.loadBackendTranslation).toHaveBeenCalledTimes(2);
+  });
+
   it("does not draw again for a state change that is not a battery", async () => {
     const { hass } = batteriesHass({
       states: [level("sensor.door", "5"), entity("light.kitchen", "on")],

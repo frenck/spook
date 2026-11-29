@@ -128,6 +128,12 @@ class SpookBatteriesBadge extends LitElement {
       return true;
     }
 
+    // Strings not loaded for this language, or a load that failed: the
+    // update goes through, so the next one is asked for.
+    if (this.hass.language !== this._translationsLanguage) {
+      return true;
+    }
+
     const drawn = this._drawn;
     return !(
       drawn && this._drawnWith().every((value, index) => value === drawn[index])
