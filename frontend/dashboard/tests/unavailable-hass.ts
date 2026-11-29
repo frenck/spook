@@ -26,8 +26,9 @@ export const hoursAgo = (hours: number): string =>
   new Date(NOW - hours * HOUR).toISOString();
 
 /** A device on the row of another, gone this many hours. */
-export const member = (deviceId: string, hours: number) => ({
+export const member = (deviceId: string, hours: number, domain = "mqtt") => ({
   device_id: deviceId,
+  domain,
   since: hoursAgo(hours),
 });
 

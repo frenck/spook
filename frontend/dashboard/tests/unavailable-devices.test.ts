@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_UNAVAILABLE_FOR,
   checkUnavailableFor,
+  domainsOf,
   nextWake,
   toMilliseconds,
   unavailableRows,
@@ -174,6 +175,39 @@ describe("a group that is not gone long enough yet", () => {
     expect(rows.map((row) => [row.kind, row.key, row.since])).toEqual([
       ["device", "lamp", hoursAgo(48)],
     ]);
+  });
+});
+
+describe("a device behind a hub of another integration", () => {
+  it("names its own integration on a row of its own", () => {
+    const { hass } = unavailableHass();
+    const [row] = unavailableRows(
+      hass,
+      event({
+        devices: [
+          gone("bridge", 1, { domain: "hue", behind: [member("plug", 48)] }),
+        ],
+      }),
+      DAY,
+      NOW,
+    );
+
+    expect(row).toMatchObject({ key: "plug", integration: "MQTT" });
+  });
+
+  it("loads the title of its integration too", () => {
+    expect(
+      domainsOf(
+        event({
+          devices: [
+            gone("bridge", 1, {
+              domain: "hue",
+              behind: [member("plug", 48, "zha")],
+            }),
+          ],
+        }),
+      ),
+    ).toEqual(["hue", "zha"]);
   });
 });
 

@@ -116,9 +116,11 @@ def stop_trackers() -> Iterator[None]:
 
 
 def _tracker(hass: HomeAssistant, memory: _Memory | None = None) -> DeviceAvailability:
-    """Return a tracker for a home that runs, so it judges at once."""
+    """Return a tracker for a home that settled long ago, so it judges at once."""
     hass.set_state(CoreState.running)
-    availability = DeviceAvailability(hass, memory or _Memory(None))
+    memory = memory or _Memory(None)
+    memory.settles_at = dt_util.utcnow() - timedelta(hours=1)
+    availability = DeviceAvailability(hass, memory)
     availability.async_start()
     _STARTED.append(availability)
     return availability
@@ -254,6 +256,60 @@ async def test_a_device_that_reports_is_seen_while_another_entity_has_no_state(
     await hass.async_block_till_done()
 
     assert set(availability.gone) == {lamp}
+
+
+async def test_a_reload_soon_after_a_start_still_waits_for_the_home(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the wait goes from the start of Home Assistant, not from a reload.
+
+    Reloaded two minutes after the start: three minutes to go. Added to a
+    home that runs, nothing says when it started: the whole wait.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(None, {"seen": [lamp], "gone": {}})
+
+    hass.set_state(CoreState.starting)
+    first = DeviceAvailability(hass, memory)
+    first.async_start()
+    _STARTED.append(first)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    hass.set_state(CoreState.running)
+
+    freezer.tick(timedelta(minutes=2))
+    first.async_stop()
+    reloaded = DeviceAvailability(hass, memory)
+    reloaded.async_start()
+    _STARTED.append(reloaded)
+    assert not reloaded.settled
+
+    freezer.tick(timedelta(minutes=3))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert set(reloaded.gone) == {lamp}
+
+    reloaded.async_stop()
+    again = DeviceAvailability(hass, memory)
+    again.async_start()
+    _STARTED.append(again)
+    assert again.settled
+
+    added = DeviceAvailability(hass, _Memory(None, {"seen": [lamp], "gone": {}}))
+    added.async_start()
+    _STARTED.append(added)
+    freezer.tick(SETTLE_AFTER_START - timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert not added.settled
+    assert hass.states.get(light).state == STATE_UNAVAILABLE
+
+    freezer.tick(timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert set(added.gone) == {lamp}
 
 
 async def test_since_is_kept_over_a_restart(hass: HomeAssistant) -> None:
@@ -621,13 +677,16 @@ async def test_a_device_that_talks_keeps_its_integration_off_one_row(
     """Test an integration is not gone as a whole while one device still talks.
 
     Also one Spook never saw a value of: unknown is there, with nothing to
-    tell yet.
+    tell yet. And one with an entity that has no state yet.
     """
     home = _Home(hass)
     devices = [home.device(name) for name in ("lamp", "plug")]
     entities = [home.entity(device_id, "main") for device_id in devices]
     quiet = home.device("basement")
     home.entity(quiet, "temperature", STATE_UNKNOWN)
+    halfway = home.device("garage")
+    home.entity(halfway, "door")
+    home.entity(halfway, "battery", state=None)
     availability = _tracker(hass)
     availability._async_look()
 
@@ -638,6 +697,13 @@ async def test_a_device_that_talks_keeps_its_integration_off_one_row(
     folded = async_unavailable_devices(hass, availability, _everything)
     assert folded["integrations"] == []
     assert {row["device_id"] for row in folded["devices"]} == set(devices)
+    assert {
+        judged.device_id for judged in availability.judged[home.entry.entry_id]
+    } == {
+        *devices,
+        quiet,
+        halfway,
+    }
 
 
 async def test_the_label_on_the_area_of_the_device_counts(hass: HomeAssistant) -> None:
@@ -726,6 +792,32 @@ async def test_spooks_own_list_keeps_out_what_is_behind_a_hub(
     folded = async_unavailable_devices(hass, availability, _everything)
     assert folded["devices"] == []
     assert folded["label"] is None
+
+
+async def test_a_device_behind_a_hub_says_its_own_integration(
+    hass: HomeAssistant,
+) -> None:
+    """Test a device of another integration behind a hub keeps its own domain.
+
+    A card that shows it on a row of its own, gone longer than its hub,
+    names its integration, not the hub's.
+    """
+    hub_home = _Home(hass, "hubs")
+    hub = hub_home.device("bridge")
+    hub_entity = hub_home.entity(hub, "main")
+    other = _Home(hass, "others")
+    behind = other.device("sensor", via_device_id=hub)
+    sensor = other.entity(behind, "main")
+    other.entity(other.device("plug"), "main")
+    availability = _tracker(hass)
+    availability._async_look()
+
+    for entity_id in (hub_entity, sensor):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    folded = async_unavailable_devices(hass, availability, _everything)
+    assert [member["domain"] for member in folded["devices"][0]["behind"]] == ["others"]
 
 
 async def test_a_device_is_on_one_row_only(hass: HomeAssistant) -> None:

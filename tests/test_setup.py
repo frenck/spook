@@ -761,6 +761,9 @@ async def test_setup_entry_restarts_for_helpers_left_without_their_link(
         assert issue is not None
         assert issue.severity is ir.IssueSeverity.WARNING
         assert issue.translation_key == "restart_required"
+        # Set up in a home that runs, it waits for the home to settle. That
+        # wait would outlive the test.
+        hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
         await original_async_stop()
         return
 

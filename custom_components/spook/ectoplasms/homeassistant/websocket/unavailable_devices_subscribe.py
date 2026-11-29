@@ -134,9 +134,12 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
         return False
 
     def _member(self, device_id: str) -> dict[str, str]:
+        # Its own domain: a device behind a hub can be of another integration.
+        device = self.gone[device_id]
         return {
             "device_id": device_id,
-            "since": self.gone[device_id].since.isoformat(),
+            "domain": device.domain,
+            "since": device.since.isoformat(),
         }
 
     def fold_integrations(self) -> list[dict[str, Any]]:
@@ -338,10 +341,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         - `label`: Spook's label, `label_id` and `name`, or null without one.
         - `devices`: each with `device_id`, `domain`, `since` (when Spook saw
           it go, in UTC) and `behind`, the devices behind it that went too,
-          each with its `device_id` and `since`.
+          each with its `device_id`, `domain` and `since`.
         - `integrations`: an integration with every device of it gone, two
           or more: `config_entry_id`, `domain`, `since` (when the last went)
-          and `devices`, each with its `device_id` and `since`.
+          and `devices`, each with its `device_id`, `domain` and `since`.
 
         Longest gone first. When Spook unloads, a last event holds
         `not_loaded` and the subscription ends: subscribe again once it is

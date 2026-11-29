@@ -106,7 +106,10 @@ export const integrationTitle = (hass: HomeAssistant, domain: string): string =>
 /** The integrations the rows name, for loading their titles. */
 export const domainsOf = (data: SpookUnavailableDevices): string[] => [
   ...new Set([
-    ...data.devices.map((device) => device.domain),
+    ...data.devices.flatMap((device) => [
+      device.domain,
+      ...device.behind.map((member) => member.domain),
+    ]),
     ...data.integrations.map((integration) => integration.domain),
   ]),
 ];
@@ -175,7 +178,7 @@ export const unavailableRows = (
       longEnough(item.since),
     )) {
       rows.push(
-        deviceRow(hass, member.device_id, device.domain, member.since, 0),
+        deviceRow(hass, member.device_id, member.domain, member.since, 0),
       );
     }
   }
@@ -198,7 +201,7 @@ export const unavailableRows = (
       longEnough(item.since),
     )) {
       rows.push(
-        deviceRow(hass, member.device_id, integration.domain, member.since, 0),
+        deviceRow(hass, member.device_id, member.domain, member.since, 0),
       );
     }
   }

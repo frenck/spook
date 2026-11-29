@@ -178,6 +178,11 @@ class _Memory:
         self._store = store
         self.seen, self.gone = _read_memory(stored)
 
+        #: When the home is settled after Home Assistant started, in this
+        #: run. Not written down: a restart is a new start. Kept here, so a
+        #: reload of Spook does not start the wait over, nor skip it.
+        self.settles_at: datetime | None = None
+
     @callback
     def async_seen(self, device_id: str) -> None:
         """Note a device that reported a value."""
@@ -354,34 +359,48 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
             ),
         ]
 
-        # Spook reloaded, or added, in a home that runs: the entities are
-        # what they are, there is nothing to wait for.
-        if self._hass.state is CoreState.running:
-            self.settled = True
-            self._async_look()
-            return
-
         # What reports already. Seen on a real start: MQTT devices said they
         # were there before Spook listened, and were never seen.
         self._async_look()
 
-        @callback
-        def _async_started(_: Event) -> None:
+        if self._hass.state is not CoreState.running:
             self._stop_following.append(
-                async_call_later(self._hass, SETTLE_AFTER_START, _async_settled)
+                self._hass.bus.async_listen_once(
+                    EVENT_HOMEASSISTANT_STARTED, self._async_started
+                )
             )
+            return
 
-        @callback
-        def _async_settled(_: datetime) -> None:
-            LOGGER.debug("The home settled, Spook looks at which devices dropped off")
-            self.settled = True
-            self._async_look()
+        # Spook added or enabled in a home that runs: nothing says when Home
+        # Assistant started, maybe a minute ago. So the whole wait.
+        if self._memory.settles_at is None:
+            self._memory.settles_at = dt_util.utcnow() + SETTLE_AFTER_START
+
+        self._async_settle_at(self._memory.settles_at)
+
+    @callback
+    def _async_started(self, _: Event) -> None:
+        """Wait for the home to settle, from the moment Home Assistant started."""
+        self._memory.settles_at = dt_util.utcnow() + SETTLE_AFTER_START
+        self._async_settle_at(self._memory.settles_at)
+
+    @callback
+    def _async_settle_at(self, settles_at: datetime) -> None:
+        """Judge from this moment on: right away once it passed, else then."""
+        if (wait := settles_at - dt_util.utcnow()) <= timedelta(0):
+            self._async_settled()
+            return
 
         self._stop_following.append(
-            self._hass.bus.async_listen_once(
-                EVENT_HOMEASSISTANT_STARTED, _async_started
-            )
+            async_call_later(self._hass, wait, self._async_settled)
         )
+
+    @callback
+    def _async_settled(self, _: datetime | None = None) -> None:
+        """Look at which devices dropped off, now the home settled."""
+        LOGGER.debug("The home settled, Spook looks at which devices dropped off")
+        self.settled = True
+        self._async_look()
 
     @callback
     def async_stop(self) -> None:
@@ -546,19 +565,19 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
                     device_id, seen=any(_reports_a_value(state) for state in reporting)
                 )
 
-            # An entity with no state yet, or a restored one: what reports
-            # is noted, but whether the device is gone cannot be told yet.
+            # An entity with no state yet, or a restored one: whether the
+            # device is gone cannot be told yet.
             states = [
                 state
                 for state in maybe_states
                 if state is not None and state.attributes.get("restored") is not True
             ]
-            if len(states) != len(entity_ids):
-                continue
+            complete = len(states) == len(entity_ids)
 
-            # One that talks counts for its integration, seen or not: with
-            # it there, the integration is not gone as a whole.
-            if not reporting and device_id not in memory.seen:
+            # One that talks counts for its integration, seen or not, all its
+            # states there or not: with it there, the integration is not gone
+            # as a whole.
+            if not reporting and (not complete or device_id not in memory.seen):
                 continue
 
             judged.setdefault(config_entry.entry_id, []).append(

@@ -13,6 +13,8 @@ import type { HomeAssistant } from "../hass";
 /** A device on the row of another, with when it went itself. */
 export interface UnavailableMember {
   device_id: string;
+  /** The integration it belongs to: behind a hub, maybe not the hub's. */
+  domain: string;
   /** When Spook saw it go, as an ISO 8601 time in UTC. */
   since: string;
 }
