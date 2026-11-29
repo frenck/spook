@@ -553,6 +553,20 @@ describe("the scan on Overview", () => {
     );
   });
 
+  it("has nothing to press when no rule can look", async () => {
+    const { hass } = homeAssistant(
+      [],
+      [
+        rule({ rule_id: "a", enabled: false, state: "switched_off" }),
+        rule({ rule_id: "b", state: "failed_to_set_up" }),
+        rule({ rule_id: "c" }),
+      ],
+    );
+    const { wrapper } = await mountPanel(hass, "/");
+
+    expect(wrapper.find("[data-scan]").attributes("disabled")).toBeDefined();
+  });
+
   it("links to what needs attention, and says nothing when all is fine", async () => {
     const { hass, fireRules } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/");

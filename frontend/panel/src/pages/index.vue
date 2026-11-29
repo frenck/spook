@@ -15,7 +15,12 @@ import { useSpookInfo } from "../composables/spook-info";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
 import { MOODS, stateOf } from "../mood";
-import { needsAttention, newestLook, notLookedYet } from "../rule-health";
+import {
+  needsAttention,
+  newestLook,
+  notLookedYet,
+  waitsForFirstLook,
+} from "../rule-health";
 
 const hass = useHass();
 const t = useStrings();
@@ -39,6 +44,16 @@ const rulesOn = computed(
 );
 
 const rulesReady = computed(() => rulesLoaded.value && !rulesProblem.value);
+
+// A rule a look can be asked of, or one that already looks. Without any,
+// every rule is switched off, did not set up, or waits for its first look,
+// and a press would ask nothing.
+const canLook = computed(() =>
+  rules.value.some(
+    (rule) =>
+      rule.state === "set_up" && (rule.looking || !waitsForFirstLook(rule)),
+  ),
+);
 
 // Pressed, or a look of many rules runs: the button waits for it to end.
 // Pressing again would give every rule only one more look after this one,
@@ -158,7 +173,7 @@ const cells = computed(() => [
               icon="i-mdi-ghost-outline"
               :loading="scanning"
               loading-icon="i-mdi-loading"
-              :disabled="!rulesReady || scanning"
+              :disabled="!rulesReady || !canLook || scanning"
               data-scan
               @click="lookAgain"
             >
