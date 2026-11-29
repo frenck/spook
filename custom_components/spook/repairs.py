@@ -228,6 +228,41 @@ def _entity_added_or_removed(
     return _added_or_removed
 
 
+def _config_entry_fingerprint(entry: ConfigEntry) -> str:
+    """Return a digest of the parts of a config entry the repairs read.
+
+    UPDATED rides along on more than options: renames, disables and subentry
+    changes leave those untouched, so they go into the fingerprint as well.
+
+    So does having loaded or unloaded, and only that much of the state: a
+    repair reading what a loaded entry holds, or naming the entities it
+    brings, has to look again when it gets there. A failing setup goes from
+    one try to the next without ever being either.
+
+    The entry's data stays out. No repair reads it, and it is where an
+    integration keeps its tokens: every token refresh fires UPDATED, and used
+    to send every repair listening through a full look.
+    """
+    return hashlib.sha256(
+        json.dumps(
+            {
+                "settled": (
+                    entry.state.value if entry.state in _SETTLED_STATES else None
+                ),
+                "options": dict(entry.options),
+                "title": entry.title,
+                "disabled_by": entry.disabled_by,
+                "subentries": {
+                    subentry_id: dict(subentry.data)
+                    for subentry_id, subentry in sorted(entry.subentries.items())
+                },
+            },
+            sort_keys=True,
+            default=str,
+        ).encode()
+    ).hexdigest()
+
+
 def _plural(items: Sized) -> str:
     """Return the plural suffix for a sized collection."""
     return "" if len(items) == 1 else "s"
@@ -1075,42 +1110,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 ):
                     return
                 if change == ConfigEntryChange.UPDATED:
-                    # UPDATED rides along on more than options: renames,
-                    # disables and subentry changes leave those untouched,
-                    # so they go into the fingerprint as well.
-                    #
-                    # So does having loaded or unloaded, and only that much
-                    # of the state: a repair reading what a loaded entry
-                    # holds, or naming the entities it brings, has to look
-                    # again when it gets there. A failing setup goes from
-                    # one try to the next without ever being either.
-                    #
-                    # The entry's data stays out. No repair reads it, and it
-                    # is where an integration keeps its tokens: every token
-                    # refresh fires UPDATED, and used to send every repair
-                    # listening here through a full look.
-                    fingerprint = hashlib.sha256(
-                        json.dumps(
-                            {
-                                "settled": (
-                                    entry.state.value
-                                    if entry.state in _SETTLED_STATES
-                                    else None
-                                ),
-                                "options": dict(entry.options),
-                                "title": entry.title,
-                                "disabled_by": entry.disabled_by,
-                                "subentries": {
-                                    subentry_id: dict(subentry.data)
-                                    for subentry_id, subentry in sorted(
-                                        entry.subentries.items()
-                                    )
-                                },
-                            },
-                            sort_keys=True,
-                            default=str,
-                        ).encode()
-                    ).hexdigest()
+                    fingerprint = _config_entry_fingerprint(entry)
                     if (
                         self._config_entry_fingerprints.get(entry.entry_id)
                         == fingerprint
@@ -1121,6 +1121,21 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                     self._config_entry_fingerprints.pop(entry.entry_id, None)
                 await self.inspect_debouncer.async_call()
 
+            # Every entry there is now, so the first UPDATED of each is held
+            # against something. Left empty, that first one was a change
+            # whatever it was about: after a start, the first token refresh
+            # of every entry sent every repair listening through a full look.
+            # Taken together with connecting, with nothing in between, and
+            # before the first look reads anything: a change from here on is
+            # either seen by the first look, or brings a look of its own.
+            self._config_entry_fingerprints = {
+                entry.entry_id: _config_entry_fingerprint(entry)
+                for entry in self.hass.config_entries.async_entries(
+                    None
+                    if self.inspect_config_entry_changed is True
+                    else self.inspect_config_entry_changed
+                )
+            }
             self._event_subs.add(
                 async_dispatcher_connect(
                     self.hass,
