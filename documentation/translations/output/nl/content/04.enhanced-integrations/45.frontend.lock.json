@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b3d35dd3a1aa46ff",
-      "source": "1dd7e6b463ffea24",
+      "hash": "ddf0c1e70d2b38f0",
+      "source": "e351132170019a51",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "554a2766cf483f5b",
-      "source": "77768d92af40a1b8",
+      "hash": "2022b7611ef74adb",
+      "source": "3f86015fe2801225",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -177,13 +177,36 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "a5dc41a0548b193e",
-      "source": "6650449ed83de740",
+      "hash": "b3b5c14ff68d00ed",
+      "source": "5544e068f4a1a337",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
         "device": "apparaat",
         "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "seasons",
+      "hash": "5f7301191c0afb05",
+      "source": "fe51c02fad5e5b12",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "halloween",
+      "hash": "889824d378d3dc9c",
+      "source": "1dbf0ae41a2d4a2d",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "scene": "scène"
       },
       "model": "manual",
       "date": "2026-11-29"

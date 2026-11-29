@@ -16,7 +16,7 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook import static_files
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.static_files import STATIC_URL
+from custom_components.spook.static_files import STATIC_URL, THEME_PICTURES_URL
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -257,3 +257,34 @@ async def test_a_compressed_file_is_sent_when_the_browser_takes_it(
     assert response.headers.get(hdrs.CONTENT_ENCODING) == content_encoding
     assert response.content_type == "text/javascript"
     assert await response.read() == body
+
+
+async def test_theme_pictures_are_served_without_a_build(
+    hass: HomeAssistant,
+    hass_client_no_auth: ClientSessionGenerator,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the pictures of the themes are served, built or not, once.
+
+    They are part of the repository: a theme that names one gets it from a
+    checkout nobody built too. A reload adds no second route for them.
+    """
+    await _set_up(hass, set_up_spook)
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    response = await (await hass_client_no_auth()).get(
+        f"{THEME_PICTURES_URL}/halloween.svg"
+    )
+    assert response.status == HTTPStatus.OK
+    assert response.content_type == "image/svg+xml"
+    assert "max-age" in response.headers[hdrs.CACHE_CONTROL]
+    assert (
+        sum(
+            1
+            for resource in hass.http.app.router.resources()
+            if isinstance(resource, web.StaticResource)
+            and resource.canonical == THEME_PICTURES_URL
+        )
+        == 1
+    )
