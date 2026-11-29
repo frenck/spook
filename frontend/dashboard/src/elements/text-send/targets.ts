@@ -85,10 +85,13 @@ export const lengthOf = (value: string): number => [...value].length;
 // - Named groups and inline flags are written differently.
 // - `\w`, `\d`, `\s` and `\b` know every script in Python, only ASCII in
 //   JavaScript: `café` is one word in Python, not in JavaScript.
+// - A backreference to a group that matched nothing: JavaScript takes it as
+//   empty, Python as a failed match. `(a)?\1b` takes `b` in one, not in the
+//   other.
 //
 // A pattern with one of these is left to Home Assistant to judge. Refusing
 // a value Home Assistant takes is as wrong as sending one it drops.
-const READ_DIFFERENTLY = /\\[AZwWdDsSbB]|\(\?P|\(\?#|\(\?[aiLmsux]+[:)-]/;
+const READ_DIFFERENTLY = /\\[AZwWdDsSbB1-9k]|\(\?P|\(\?#|\(\?[aiLmsux]+[:)-]/;
 
 /**
  * The pattern as JavaScript reads it, anchored at the start the way
@@ -99,6 +102,11 @@ const READ_DIFFERENTLY = /\\[AZwWdDsSbB]|\(\?P|\(\?#|\(\?[aiLmsux]+[:)-]/;
  * With the `u` flag, `.` and `[^a]` take an emoji as one character, like
  * Python does. It is strict too: a pattern it cannot read the same way, like
  * `{,3}`, does not compile, and goes to Home Assistant.
+ *
+ * With the `s` flag, `.` takes every character. Python's takes all but a
+ * newline, and a text box holds no newlines: the browser strips them. So
+ * they agree, also on the line separators JavaScript's `.` leaves out
+ * without it.
  */
 export const patternOf = (pattern: unknown): RegExp | undefined => {
   if (
@@ -110,7 +118,7 @@ export const patternOf = (pattern: unknown): RegExp | undefined => {
   }
 
   try {
-    return new RegExp(pattern, "uy");
+    return new RegExp(pattern, "suy");
   } catch {
     return undefined;
   }

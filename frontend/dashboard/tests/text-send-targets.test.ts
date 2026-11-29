@@ -122,6 +122,18 @@ describe("what a text entity would refuse", () => {
     expect(refusalOf(rules({ pattern: "[^a]$" }), "👻")).toBeUndefined();
   });
 
+  it("takes a line separator for any character, like Python", () => {
+    expect(refusalOf(rules({ pattern: "^.$" }), "\u2028")).toBeUndefined();
+    expect(refusalOf(rules({ pattern: "^.$" }), "\u2029")).toBeUndefined();
+  });
+
+  it("leaves a backreference to Home Assistant", () => {
+    // Python refuses `b` here, JavaScript takes it.
+    expect(patternOf("(a)?\\1b$")).toBeUndefined();
+    expect(patternOf("(?<x>a)?\\k<x>b$")).toBeUndefined();
+    expect(refusalOf(rules({ pattern: "(a)?\\1b$" }), "b")).toBeUndefined();
+  });
+
   it("leaves what Python reads in every script to Home Assistant", () => {
     // Python takes `café` as a word, and refuses Arabic digits as not
     // digits. JavaScript would say the opposite of both.
