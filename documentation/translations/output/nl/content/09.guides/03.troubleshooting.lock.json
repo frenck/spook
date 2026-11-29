@@ -43,17 +43,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "d57a7d2223497917",
-      "source": "cc11f859af65ec2a",
+      "hash": "df8be90bcf86ff55",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "Negeer",
         "automation": "automatisering",
         "dashboard": "dashboard",
+        "label": "label",
         "repair": "reparatie",
         "script": "script"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -71,6 +72,32 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "8a57110cde44ecc7",
+      "source": "18839bf0fefd342b",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem",
+        "Devices & services": "Apparaten en diensten",
+        "alert": "alert",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "label": "label",
+        "repair": "reparatie",
+        "scene": "scène",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",

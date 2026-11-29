@@ -181,15 +181,16 @@
     },
     {
       "id": "repairs",
-      "hash": "3fcf7ce3dd668bdb",
-      "source": "77202f8d1ed61cd8",
+      "hash": "95bb2280fc796624",
+      "source": "ef374846c03db1d2",
       "glossary": {
         "dashboard": "plancia",
+        "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",

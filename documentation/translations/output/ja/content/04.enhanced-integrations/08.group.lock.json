@@ -181,15 +181,16 @@
     },
     {
       "id": "repairs",
-      "hash": "718f13e4d093dc37",
-      "source": "77202f8d1ed61cd8",
+      "hash": "af26c0434fd4b5d5",
+      "source": "ef374846c03db1d2",
       "glossary": {
         "dashboard": "ダッシュボード",
+        "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",

@@ -173,8 +173,8 @@
     },
     {
       "id": "repairs",
-      "hash": "e06d77741d7894f0",
-      "source": "514387a1fd054bab",
+      "hash": "08d15f719f5ed5a8",
+      "source": "6a58f14f2abd6469",
       "glossary": {
         "area": "área",
         "automation": "automatización",
@@ -189,7 +189,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",

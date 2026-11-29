@@ -87,16 +87,17 @@
     },
     {
       "id": "repairs",
-      "hash": "c1327349dc82db66",
-      "source": "a3f17ec787a0303d",
+      "hash": "028aa325c42168f0",
+      "source": "2bb10bad45dc3d46",
       "glossary": {
         "dashboard": "dashboard",
         "device": "apparaat",
+        "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",

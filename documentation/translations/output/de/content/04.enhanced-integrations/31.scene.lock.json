@@ -29,16 +29,17 @@
     },
     {
       "id": "repairs",
-      "hash": "ea98800f6c1192ec",
-      "source": "e381fda38801e0c1",
+      "hash": "67a3efaf42b77fe4",
+      "source": "6f9fa8411169c1d6",
       "glossary": {
         "dashboard": "Dashboard",
+        "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
         "scene": "Szene"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",

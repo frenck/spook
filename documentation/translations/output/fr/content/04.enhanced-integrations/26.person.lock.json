@@ -123,16 +123,17 @@
     },
     {
       "id": "repairs",
-      "hash": "d8504acedf9c115a",
-      "source": "a3f17ec787a0303d",
+      "hash": "388f0ce5c93aea06",
+      "source": "2bb10bad45dc3d46",
       "glossary": {
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",

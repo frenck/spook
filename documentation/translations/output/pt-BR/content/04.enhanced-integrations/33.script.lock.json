@@ -34,8 +34,8 @@
     },
     {
       "id": "repairs",
-      "hash": "b8e9065ba545ce4d",
-      "source": "238d7a5b8cb4f6d9",
+      "hash": "9ae4d5134c6d7fa9",
+      "source": "51c636dea1ef3971",
       "glossary": {
         "area": "área",
         "dashboard": "dashboard",
@@ -48,7 +48,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",

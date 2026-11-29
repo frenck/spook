@@ -43,17 +43,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "2b67f07e06426eaa",
-      "source": "cc11f859af65ec2a",
+      "hash": "0e1e73c0ea31fd91",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "無視",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
+        "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -72,6 +73,34 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "7c47a760480095ab",
+      "source": "18839bf0fefd342b",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Devices & services": "デバイスとサービス",
+        "alert": "アラート",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "person": "人",
+        "repair": "修復",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",

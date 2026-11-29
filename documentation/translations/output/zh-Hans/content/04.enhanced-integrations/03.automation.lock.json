@@ -176,8 +176,8 @@
     },
     {
       "id": "repairs",
-      "hash": "f92d0ca277180b80",
-      "source": "514387a1fd054bab",
+      "hash": "cf9a2a25ea46fe01",
+      "source": "6a58f14f2abd6469",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
@@ -192,7 +192,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",

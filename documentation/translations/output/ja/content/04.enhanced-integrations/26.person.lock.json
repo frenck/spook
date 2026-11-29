@@ -128,17 +128,18 @@
     },
     {
       "id": "repairs",
-      "hash": "85f2edbe88f0e7e4",
-      "source": "a3f17ec787a0303d",
+      "hash": "a2382243bf2b72db",
+      "source": "2bb10bad45dc3d46",
       "glossary": {
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "label": "ラベル",
         "person": "人",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",

@@ -29,16 +29,17 @@
     },
     {
       "id": "repairs",
-      "hash": "5852e3ff5a581044",
-      "source": "e381fda38801e0c1",
+      "hash": "493470bb3a565619",
+      "source": "6f9fa8411169c1d6",
       "glossary": {
         "dashboard": "tableau de bord",
+        "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
         "scene": "scène"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",

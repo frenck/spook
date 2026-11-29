@@ -29,16 +29,17 @@
     },
     {
       "id": "repairs",
-      "hash": "caca0c38c751dcb0",
-      "source": "e381fda38801e0c1",
+      "hash": "75b19510696c7129",
+      "source": "6f9fa8411169c1d6",
       "glossary": {
         "dashboard": "仪表盘",
+        "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "scene": "场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",

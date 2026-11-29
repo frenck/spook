@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "528237c68c493415",
-      "source": "344a0f6d513c0ad1",
+      "hash": "5e67cac64ea45f49",
+      "source": "53425f0c06837301",
       "glossary": {
         "area": "エリア",
         "blueprint": "ブループリント",
@@ -78,7 +78,7 @@
         "repairs dashboard": "修復ページ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-area-sensors",

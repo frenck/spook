@@ -181,15 +181,16 @@
     },
     {
       "id": "repairs",
-      "hash": "ef033d4cc22d4cae",
-      "source": "77202f8d1ed61cd8",
+      "hash": "199c127cff661fc8",
+      "source": "ef374846c03db1d2",
       "glossary": {
         "dashboard": "仪表盘",
+        "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",

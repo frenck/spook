@@ -34,8 +34,8 @@
     },
     {
       "id": "repairs",
-      "hash": "8f3f69f31f1b191b",
-      "source": "238d7a5b8cb4f6d9",
+      "hash": "dfeef5fdbd89c765",
+      "source": "51c636dea1ef3971",
       "glossary": {
         "area": "pièce",
         "dashboard": "tableau de bord",
@@ -48,7 +48,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",

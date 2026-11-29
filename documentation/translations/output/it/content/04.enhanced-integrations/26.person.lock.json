@@ -125,16 +125,17 @@
     },
     {
       "id": "repairs",
-      "hash": "4fbac150eb44db98",
-      "source": "a3f17ec787a0303d",
+      "hash": "ca03db6789a7a03b",
+      "source": "2bb10bad45dc3d46",
       "glossary": {
         "dashboard": "plancia",
         "device": "dispositivo",
+        "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",

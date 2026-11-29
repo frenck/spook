@@ -43,17 +43,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "33e53de10c684600",
-      "source": "cc11f859af65ec2a",
+      "hash": "c09c8c668deb26d3",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "Ignorieren",
         "automation": "Automation",
         "dashboard": "Dashboard",
+        "label": "Label",
         "repair": "Reparatur",
         "script": "Skript"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -71,6 +72,32 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "3161e422f5951bdb",
+      "source": "18839bf0fefd342b",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "System": "System",
+        "Devices & services": "Geräte & Dienste",
+        "alert": "Alert",
+        "area": "Bereich",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "label": "Label",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",

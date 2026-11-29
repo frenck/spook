@@ -44,17 +44,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "457ef6f80ea7ca81",
-      "source": "cc11f859af65ec2a",
+      "hash": "30bda5804470a2aa",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "Ignorar",
         "automation": "automatización",
         "dashboard": "panel de control",
+        "label": "etiqueta",
         "repair": "reparación",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -74,6 +75,33 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "6aab95842051b713",
+      "source": "18839bf0fefd342b",
+      "glossary": {
+        "Settings": "Configuración",
+        "System": "Sistema",
+        "Devices & services": "Dispositivos y servicios",
+        "alert": "alerta",
+        "area": "área",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "floor": "planta",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",
