@@ -47,10 +47,11 @@ const look = computed(() =>
   health.value === "switched_off" ? undefined : LOOKS[health.value],
 );
 
-// While it looks again, the time of the last look goes, but its reason
-// stays: the row keeps its height, and the reason is still all there is.
+// While it looks again, the time of the last look is hidden, not gone, and
+// its reason stays: the row keeps its height, also where the time wraps to
+// a line of its own, and the reason is still all there is.
 const time = computed(() =>
-  props.rule.last_look && health.value !== "looking"
+  props.rule.last_look
     ? timeAgo(props.rule.last_look.finished, hass.value.language, now.value)
     : undefined,
 );
@@ -115,7 +116,11 @@ const runs = computed(() => props.rule.state === "set_up");
           :class="{ 'animate-spin': health === 'looking' }"
         />
         <span>{{ t(`rule_health.look.${health}`) }}</span>
-        <span v-if="time" class="whitespace-nowrap text-dimmed" data-time
+        <span
+          v-if="time"
+          class="whitespace-nowrap text-dimmed"
+          :class="{ invisible: health === 'looking' }"
+          data-time
           >· {{ time }}</span
         >
         <UButton

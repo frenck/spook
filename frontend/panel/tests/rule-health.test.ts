@@ -251,6 +251,9 @@ describe("rule health on the rules page", () => {
     const row = wrapper.find('[data-rule="recorder_orphaned_statistics"]');
     expect(row.find("[data-health]").attributes("data-health")).toBe("looking");
     expect(row.find("[data-detail]").text()).toBe("the recorder is not there");
+    // The time of the last look keeps its place, so the row keeps its
+    // height where the time wraps to a line of its own.
+    expect(row.find("[data-time]").classes()).toContain("invisible");
   });
 
   it("says a rule that did not set up does not run", async () => {
@@ -457,7 +460,7 @@ describe("the scan on Overview", () => {
     expect(button().attributes("disabled")).toBeUndefined();
   });
 
-  it("waits for the look once more of a rule that looked when asked", async () => {
+  it("counts a rule that already looks by its look, not by a guess", async () => {
     const { hass, fireRules } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/");
     const button = () => wrapper.find("[data-scan]");
@@ -469,10 +472,10 @@ describe("the scan on Overview", () => {
     await button().trigger("click");
     await flushPromises();
 
-    // That look ends, and every other rule looks and is done. The look
-    // once more the scan asked of the first one has not started yet.
+    // Every other rule looks and is done, the first one still looks: the
+    // scan waits for it.
     fireRules({
-      rules: RULES.map((item, index) => ({
+      rules: RULES.slice(1).map((item, index) => ({
         ...item,
         last_look: look("fine", `2026-11-29T10:0${index}:00Z`),
       })),
@@ -480,10 +483,8 @@ describe("the scan on Overview", () => {
     await flushPromises();
     expect(button().attributes("disabled")).toBeDefined();
 
-    fireRules({
-      rules: [{ ...busy, last_look: look("fine", "2026-11-29T10:00:00Z") }],
-    });
-    await flushPromises();
+    // Its look ends, and so does the scan. Whether the backend looks once
+    // more after it, its answer does not say: nothing waits on a guess.
     fireRules({
       rules: [
         {
