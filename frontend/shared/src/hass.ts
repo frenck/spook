@@ -28,6 +28,10 @@ export interface HassEntityRegistryEntry {
   area_id?: string;
   hidden?: boolean;
   entity_category?: "config" | "diagnostic";
+  /** The integration that provides it, like `mobile_app`. */
+  platform?: string;
+  /** The IDs of the labels it carries itself. */
+  labels?: string[];
 }
 
 /** A device, as much of the device registry as Spook reads. */
@@ -36,12 +40,20 @@ export interface HassDeviceRegistryEntry {
   area_id?: string | null;
   /** A device that is part of another, and sits where that one sits. */
   parent_device_id?: string | null;
+  /** The name the integration gave it. */
+  name?: string | null;
+  /** The name somebody gave it, which wins. */
+  name_by_user?: string | null;
+  /** The IDs of the labels it carries itself. */
+  labels?: string[];
 }
 
 /** An area, as much of the area registry as Spook reads. */
 export interface HassAreaRegistryEntry {
   area_id: string;
   name: string;
+  /** The IDs of the labels it carries itself. */
+  labels?: string[];
 }
 
 export interface HomeAssistant {

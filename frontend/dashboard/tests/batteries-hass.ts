@@ -1,0 +1,121 @@
+/**
+ * A Home Assistant with batteries in it, for the batteries card and badge:
+ * devices, areas and labels in the registries, and Spook telling which
+ * label is its own.
+ */
+import { vi } from "vitest";
+import type {
+  HassAreaRegistryEntry,
+  HassDeviceRegistryEntry,
+  HassEntity,
+  HassEntityRegistryEntry,
+  HomeAssistant,
+} from "@spook/shared/hass";
+import { fakeHass } from "../../shared/tests/fake-hass";
+
+export const LABEL = "excluded_from_spook";
+
+// Well before any test's "now", so nothing reads as just changed.
+const LONG_AGO = "2026-11-01T08:00:00+00:00";
+
+export const entity = (
+  entityId: string,
+  state: string,
+  attributes: Record<string, unknown> = {},
+  lastChanged = LONG_AGO,
+): HassEntity => ({
+  entity_id: entityId,
+  state,
+  attributes,
+  last_changed: lastChanged,
+  last_updated: lastChanged,
+});
+
+/** A battery level sensor. */
+export const level = (
+  entityId: string,
+  state: string,
+  lastChanged?: string,
+): HassEntity =>
+  entity(entityId, state, { device_class: "battery" }, lastChanged);
+
+/** A low battery binary sensor: on is low. */
+export const lowSensor = (entityId: string, state: string): HassEntity =>
+  entity(entityId, state, { device_class: "battery" });
+
+/** Whether the device charges. */
+export const charging = (entityId: string, state: string): HassEntity =>
+  entity(entityId, state, { device_class: "battery_charging" });
+
+export interface Home {
+  states?: HassEntity[];
+  entities?: HassEntityRegistryEntry[];
+  devices?: HassDeviceRegistryEntry[];
+  areas?: HassAreaRegistryEntry[];
+  /** What `spook/exclusions/label` does: answer, or fail with this. */
+  label?: string | null | { fail: unknown };
+}
+
+export const batteriesHass = ({
+  states = [],
+  entities = [],
+  devices = [],
+  areas = [],
+  label = LABEL,
+}: Home = {}) => {
+  let labelEvent: ((event: unknown) => void) | undefined;
+
+  const hass: HomeAssistant = fakeHass({
+    user: { id: "abc", name: "Someone", is_admin: false },
+    states: Object.fromEntries(states.map((item) => [item.entity_id, item])),
+    entities: Object.fromEntries(
+      entities.map((item) => [item.entity_id, item]),
+    ),
+    devices: Object.fromEntries(devices.map((item) => [item.id, item])),
+    areas: Object.fromEntries(areas.map((item) => [item.area_id, item])),
+    connection: {
+      ...fakeHass().connection,
+      subscribeEvents: vi.fn(async (callback) => {
+        labelEvent = callback;
+        return async () => {
+          labelEvent = undefined;
+        };
+      }) as HomeAssistant["connection"]["subscribeEvents"],
+    },
+    callWS: vi.fn(async (message: { type: string }) => {
+      if (message.type !== "spook/exclusions/label") {
+        throw new Error(`unexpected ${message.type}`);
+      }
+      if (label !== null && typeof label === "object") {
+        throw label.fail;
+      }
+      return { label_id: label };
+    }) as HomeAssistant["callWS"],
+    localize: vi.fn((key: string, values?: Record<string, unknown>) =>
+      values ? `<${key} ${JSON.stringify(values)}>` : `<${key}>`,
+    ),
+    loadBackendTranslation: vi.fn(async () => hass.localize),
+  });
+
+  return {
+    hass,
+    /** A label came or went. */
+    labelChanged: () => labelEvent?.({ data: { action: "create" } }),
+    /** Spook answers this from now on. */
+    answer: (next: string | null | { fail: unknown }) => {
+      label = next;
+    },
+  };
+};
+
+/** A new `hass`, as the frontend hands one out, with these states changed. */
+export const withStates = (
+  hass: HomeAssistant,
+  ...states: HassEntity[]
+): HomeAssistant => ({
+  ...hass,
+  states: {
+    ...hass.states,
+    ...Object.fromEntries(states.map((item) => [item.entity_id, item])),
+  },
+});
