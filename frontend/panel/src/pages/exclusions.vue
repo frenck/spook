@@ -30,11 +30,6 @@ const around = (key: string, placeholder: string): string[] =>
   t(key, { [placeholder]: MARK }).split(MARK);
 
 const intro = computed(() => around("exclusions_page.intro", "label"));
-const back = computed(() => around("exclusions_page.gone.back", "name"));
-
-// The name Spook gives its label in this language. A label made again by
-// the name it had gets the ID it had.
-const defaultName = computed(() => t("exclusions.label.name"));
 
 const manageLabels = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.
@@ -90,13 +85,7 @@ const manageLabels = (event: MouseEvent) => {
           >
             <template #description>
               <p>{{ t("exclusions_page.gone.text") }}</p>
-              <p class="mt-1">
-                {{ back[0]
-                }}<span class="font-semibold text-highlighted">{{
-                  defaultName
-                }}</span
-                >{{ back[1] }}
-              </p>
+              <p class="mt-1">{{ t("exclusions_page.gone.back") }}</p>
             </template>
           </UAlert>
 

@@ -4078,7 +4078,7 @@
       "gone": {
         "title": "My label is gone",
         "text": "Somebody removed it, and I do not make it again by myself. Until it is back, I leave nothing out.",
-        "back": "A new label named {name}, the name it first had, brings it back. Under any other name, it is a label like any other."
+        "back": "A new label under the exact name it first had brings it back: Home Assistant makes its ID from that name. Under any other name, it is a label like any other."
       },
       "empty": {
         "title": "Nothing left out",
