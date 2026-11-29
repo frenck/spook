@@ -17,9 +17,11 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook import configuration_cache
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.usage_finding import async_find_usages
 from custom_components.spook.ectoplasms.lovelace import dashboards as dashboards_module
 from custom_components.spook.ectoplasms.lovelace.dashboards import (
     async_dashboard_configs,
+    async_setup_forgetting_changed_dashboards,
 )
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_area_references import (
     SpookRepair,
@@ -291,3 +293,37 @@ async def test_one_change_is_forgotten_once(
     assert forgotten == [("forget_dashboard", house[0])]
 
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_saved_dashboard_is_forgotten_without_a_repair_to_hear_it(
+    hass: HomeAssistant,
+    owned: WeakKeyDictionary[Any, Any],
+    house: tuple[LovelaceStorage, LovelaceStorage],
+) -> None:
+    """Test a save is forgotten for with every repair about dashboards off.
+
+    Finding where something is used reads the dashboards as well. With only
+    the repairs forgetting, and each of them switched off, every save left
+    what was read from the dashboard before it.
+    """
+    one, _two = house
+    stop = async_setup_forgetting_changed_dashboards(hass)
+
+    # The premise: nobody else hears a dashboard being saved.
+    assert hass.bus.async_listeners()[EVENT_LOVELACE_UPDATED] == 1
+
+    await async_find_usages(hass, "kitchen", ("area",))
+    kept_after_one_find = len(_readings(owned, one))
+    assert kept_after_one_find
+
+    for attic in range(3):
+        await one.async_save(_view(f"attic_{attic}"))
+
+        assert not _readings(owned, one)
+
+        await async_find_usages(hass, "kitchen", ("area",))
+
+    assert len(_readings(owned, one)) == kept_after_one_find
+
+    stop()
+    assert EVENT_LOVELACE_UPDATED not in hass.bus.async_listeners()

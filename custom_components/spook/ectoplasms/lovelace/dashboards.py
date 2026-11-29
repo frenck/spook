@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.components.lovelace.const import ConfigNotFound
+from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.hass_dict import HassKey
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
         LovelaceStorage,
         LovelaceYAML,
     )
-    from homeassistant.core import Event, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 type Dashboard = LovelaceStorage | LovelaceYAML
 
@@ -101,3 +102,21 @@ def async_forget_changed_dashboard(hass: HomeAssistant, event: Event) -> None:
         return
 
     forget_dashboard(dashboard)
+
+
+@callback
+def async_setup_forgetting_changed_dashboards(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Forget what was read from a dashboard whenever one changes.
+
+    The repairs about dashboards do so when they hear of a change, but each
+    of them can be switched off, and a dashboard is read for more than
+    repairs: finding where something is used reads them as well. With nobody
+    forgetting, every save left what was read from the dashboard before it,
+    kept with that dashboard for as long as it lived.
+    """
+
+    @callback
+    def _async_dashboard_changed(event: Event) -> None:
+        async_forget_changed_dashboard(hass, event)
+
+    return hass.bus.async_listen(EVENT_LOVELACE_UPDATED, _async_dashboard_changed)
