@@ -1,0 +1,28 @@
+# Home Assistant Midnight: Home Assistant's own look on pure black, for a
+# screen that turns its black pixels off. An OLED tablet on the wall stays
+# dark where nothing is, and saves power doing it.
+#
+# Pages, cards, the sidebar and the top bar are black. Cards get a firmer
+# border, and code comments a gray that reads; everything else is Home
+# Assistant's own dark mode. Black is darker than every background it
+# replaces, so no text reads worse than in Home Assistant's own dark mode.
+# Light mode is Home Assistant's own: midnight is for the dark.
+Home Assistant Midnight 👻:
+  modes:
+    light: {}
+    dark:
+      # Black, where Home Assistant has its darkest grays.
+      ha-color-neutral-05: "#000000"
+      ha-color-neutral-10: "#000000"
+      primary-background-color: "#000000"
+      card-background-color: "#000000"
+      clear-background-color: "#000000"
+      secondary-background-color: "#141414"
+
+      # On black, a card is only its border. Home Assistant's own is a
+      # see-through line made for gray: on black it all but disappears.
+      ha-card-border-color: "#333333"
+
+      # Comments in the code editor: Home Assistant's own gray is too dark
+      # to read even on its own dark mode. The secondary text gray instead.
+      codemirror-comment: "#9b9b9b"

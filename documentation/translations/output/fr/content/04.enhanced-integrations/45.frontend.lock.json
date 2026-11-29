@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "62789e05313e260b",
-      "source": "60437f5efa3bafb9",
+      "hash": "94a878186ae3e3ab",
+      "source": "a245c6e2772802f3",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "a4581b4c5499a2d5",
-      "source": "5d832786e2b1b1e6",
+      "hash": "dbcdc30fb16e292f",
+      "source": "0e85148f4a7d5576",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -79,6 +79,18 @@
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "midnight",
+      "hash": "66066467b238ea0e",
+      "source": "b53a1d774b18a216",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "sidebar": "barre latérale"
       },
       "model": "manual",
       "date": "2026-11-29"
