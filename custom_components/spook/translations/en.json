@@ -4302,6 +4302,36 @@
     "batteries_badge": {
       "label": "Batteries that need attention: {count}"
     },
+    "unavailable_devices_card": {
+      "gone": "Gone {time}",
+      "behind": "With {count} behind it",
+      "whole_integration": "All {count} devices",
+      "more": "And {count} more",
+      "off_on_purpose": "Off on purpose? Put the label {label} on the device, or its area, and it stays off this list.",
+      "empty": "Every device is there.",
+      "failed": "The devices that dropped off could not be read.",
+      "editor": {
+        "title": {
+          "name": "Title",
+          "description": "Above the list. None if left empty."
+        },
+        "unavailable_for": {
+          "name": "Gone for at least",
+          "description": "A device that is gone for less is not on the list yet. A day if left empty, a minute at the least."
+        },
+        "max_devices": {
+          "name": "At most",
+          "description": "The longest gone first, and how many more there are. All of them if left empty."
+        },
+        "show_empty": {
+          "name": "Stay when every device is there",
+          "description": "Off, the card is not there at all while no device dropped off."
+        }
+      }
+    },
+    "unavailable_devices_badge": {
+      "label": "Devices that dropped off: {count}"
+    },
     "exclusions_page": {
       "intro": "Put my label {label} on an entity, a device or an area, and I stop reporting on it. On a device or an area, that goes for everything in it too.",
       "intro_gone": "Put my label on an entity, a device or an area, and I stop reporting on it. On a device or an area, that goes for everything in it too.",
