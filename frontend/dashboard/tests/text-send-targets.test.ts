@@ -117,11 +117,28 @@ describe("what a text entity would refuse", () => {
     expect(refusalOf(digits, "1")).toBeUndefined();
   });
 
+  it("takes an emoji as one character, like Python", () => {
+    expect(refusalOf(rules({ pattern: "^.$" }), "👻")).toBeUndefined();
+    expect(refusalOf(rules({ pattern: "[^a]$" }), "👻")).toBeUndefined();
+  });
+
+  it("leaves what Python reads in every script to Home Assistant", () => {
+    // Python takes `café` as a word, and refuses Arabic digits as not
+    // digits. JavaScript would say the opposite of both.
+    expect(patternOf("\\w+$")).toBeUndefined();
+    expect(patternOf("\\D+$")).toBeUndefined();
+    expect(patternOf("\\s")).toBeUndefined();
+    expect(patternOf("\\bghost")).toBeUndefined();
+    expect(refusalOf(rules({ pattern: "\\w+$" }), "café")).toBeUndefined();
+    expect(refusalOf(rules({ pattern: "\\D+$" }), "١٢٣")).toBeUndefined();
+  });
+
   it("leaves a pattern only Python reads to Home Assistant", () => {
     expect(patternOf("\\d+\\Z")).toBeUndefined();
     expect(patternOf("(?P<year>\\d{4})")).toBeUndefined();
     expect(patternOf("(?i)ghost")).toBeUndefined();
     expect(patternOf("[unclosed")).toBeUndefined();
+    expect(patternOf("a{,3}")).toBeUndefined();
     expect(patternOf(null)).toBeUndefined();
     expect(refusalOf(rules({ pattern: "\\d+\\Z" }), "abc")).toBeUndefined();
   });

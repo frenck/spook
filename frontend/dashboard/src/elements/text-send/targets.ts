@@ -78,25 +78,39 @@ export const targetOf = (stateObj: HassEntity): Target | undefined => {
  */
 export const lengthOf = (value: string): number => [...value].length;
 
-// Python's regular expressions have a few things JavaScript reads as
-// something else without a word: `\A` and `\Z` become the letters A and Z,
-// and named groups and inline flags are written differently. A pattern with
-// one of these is left to Home Assistant to judge.
-const PYTHON_ONLY = /\\[AZ]|\(\?P|\(\?#|\(\?[aiLmsux]+[:)-]/;
+// Where Python and JavaScript read the same pattern differently, without a
+// word:
+//
+// - `\A` and `\Z` become the letters A and Z.
+// - Named groups and inline flags are written differently.
+// - `\w`, `\d`, `\s` and `\b` know every script in Python, only ASCII in
+//   JavaScript: `café` is one word in Python, not in JavaScript.
+//
+// A pattern with one of these is left to Home Assistant to judge. Refusing
+// a value Home Assistant takes is as wrong as sending one it drops.
+const READ_DIFFERENTLY = /\\[AZwWdDsSbB]|\(\?P|\(\?#|\(\?[aiLmsux]+[:)-]/;
 
 /**
  * The pattern as JavaScript reads it, anchored at the start the way
  * Python's `re.match` is: Home Assistant only asks that the value starts
  * with a match, not that all of it matches. Nothing when JavaScript cannot
  * read it the same.
+ *
+ * With the `u` flag, `.` and `[^a]` take an emoji as one character, like
+ * Python does. It is strict too: a pattern it cannot read the same way, like
+ * `{,3}`, does not compile, and goes to Home Assistant.
  */
 export const patternOf = (pattern: unknown): RegExp | undefined => {
-  if (typeof pattern !== "string" || !pattern || PYTHON_ONLY.test(pattern)) {
+  if (
+    typeof pattern !== "string" ||
+    !pattern ||
+    READ_DIFFERENTLY.test(pattern)
+  ) {
     return undefined;
   }
 
   try {
-    return new RegExp(pattern, "y");
+    return new RegExp(pattern, "uy");
   } catch {
     return undefined;
   }
