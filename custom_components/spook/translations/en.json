@@ -3895,6 +3895,25 @@
     },
     "repairs_badge": {
       "label": "Open repairs: {count}"
+    },
+    "text_send_feature": {
+      "placeholder": {
+        "value": "Type a new value",
+        "todo": "Add an item",
+        "notify": "Write a message",
+        "announce": "Say something"
+      },
+      "send": {
+        "value": "Set",
+        "todo": "Add",
+        "notify": "Send",
+        "announce": "Announce"
+      },
+      "refused": {
+        "too_short": "At least {min} characters.",
+        "too_long": "At most {max} characters.",
+        "pattern": "Not in the format this entity takes."
+      }
     }
   },
   "preview_features": {
