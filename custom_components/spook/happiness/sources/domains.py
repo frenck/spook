@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 
 from ...helper_sources import async_group_members
+from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -44,3 +46,30 @@ def async_has_something_to_look_at(hass: HomeAssistant, domain: str) -> bool:
         return hass.states.async_entity_ids_count(domain) > 0
 
     return True
+
+
+@callback
+def async_read_by_config_entries(
+    hass: HomeAssistant, domain: str, found: Reading
+) -> Reading:
+    """Return what the issues of an integration found, as far as it can say.
+
+    A finding stays a finding, whatever the entries are doing. A pass needs
+    every entry loaded: one that is not, like one retrying, has not said
+    yet whether it found anything. Without an entry there is nothing to
+    look at. A disabled entry is one the user switched off, and its issues
+    are hidden anyway.
+    """
+    if found.state is not CheckState.PASSED:
+        return found
+
+    entries = hass.config_entries.async_entries(
+        domain, include_ignore=False, include_disabled=False
+    )
+    if not entries:
+        return Reading(CheckState.NOTHING_TO_LOOK_AT)
+
+    if any(entry.state is not ConfigEntryState.LOADED for entry in entries):
+        return Reading(CheckState.COULD_NOT_LOOK)
+
+    return found

@@ -8,8 +8,15 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.core import callback
 from homeassistant.helpers.hassio import is_hassio
 
+from ..readings import CheckState, Reading
+
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import issue_registry as ir
+
+    from .issues import Issues
 
 HASSIO: Final = "hassio"
 
@@ -55,3 +62,26 @@ def async_supervisor(hass: HomeAssistant) -> Supervisor:
         return Supervisor.NOT_LOADED
 
     return Supervisor.LOADED
+
+
+@callback
+def async_read_supervisor_issues(
+    hass: HomeAssistant,
+    issues: Issues,
+    belongs: Callable[[ir.IssueEntry], bool],
+) -> Reading:
+    """Return the reading of a check made of what the Supervisor raised.
+
+    Only a home with a Supervisor has one to ask. Until it was read, none of
+    its issues is raised yet: they are not persistent, so a start brings
+    them back only when the Supervisor raises them again
+    (`components/hassio/coordinator.py:345-354`, `:369-378`, `:428-436`).
+    """
+    supervisor = async_supervisor(hass)
+    if supervisor is Supervisor.NOT_THERE:
+        return Reading(CheckState.NOTHING_TO_LOOK_AT)
+
+    if supervisor is Supervisor.NOT_LOADED:
+        return Reading(CheckState.COULD_NOT_LOOK)
+
+    return issues.reading(belongs)
