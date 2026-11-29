@@ -36,6 +36,7 @@ from custom_components.spook.ectoplasms.spook.rules import ERR_NOT_SET_UP
 from custom_components.spook.exclusions import LABEL_ICON
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
+    CouldNotLook,
     LastLook,
     LookOutcome,
     SpookRepairManager,
@@ -771,6 +772,53 @@ async def test_an_owner_left_out_twice_counts_once(
     await _async_let_the_repairs_look(hass, freezer)
 
     assert _last_look(hass, _CountingRepair.repair).left_out == 1
+
+
+@pytest.mark.usefixtures("spook_entry")
+@pytest.mark.parametrize(
+    "stop",
+    [
+        (RuntimeError("boo"), LookOutcome.FAILED),
+        (CouldNotLook("the ghosts are out"), LookOutcome.COULD_NOT_LOOK),
+    ],
+    ids=["failed", "could not look"],
+)
+async def test_a_look_that_stops_keeps_what_it_left_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    stop: tuple[Exception, LookOutcome],
+) -> None:
+    """Test a look that stops after leaving something out still says so.
+
+    And the next look that runs to the end, with nothing to leave out,
+    counts from nothing again.
+    """
+    stopped_by, outcome = stop
+    er.async_get(hass).async_update_entity(
+        _AUTOMATION, labels={_spook_label(hass).label_id}
+    )
+
+    async def _async_leave_out_and_stop(self: _CountingRepair) -> None:
+        self.async_create_issue(issue_id=_AUTOMATION, references=["light.ghost"])
+        raise stopped_by
+
+    looking_to_the_end = _CountingRepair.async_inspect
+    monkeypatch.setattr(_CountingRepair, "async_inspect", _async_leave_out_and_stop)
+    hass.bus.async_fire(_WAKE_UP)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    stopped = _last_look(hass, _CountingRepair.repair)
+    assert stopped.outcome is outcome
+    assert stopped.left_out == 1
+
+    monkeypatch.setattr(_CountingRepair, "async_inspect", looking_to_the_end)
+    hass.bus.async_fire(_WAKE_UP)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    finished = _last_look(hass, _CountingRepair.repair)
+    assert finished.outcome is LookOutcome.FINE
+    assert finished.left_out == 0
 
 
 @pytest.mark.usefixtures("spook_entry")
