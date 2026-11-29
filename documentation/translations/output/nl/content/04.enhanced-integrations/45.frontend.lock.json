@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "460963f2bc30f469",
-      "source": "ff26c85f89edc35d",
+      "hash": "554a2766cf483f5b",
+      "source": "77768d92af40a1b8",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -166,11 +166,24 @@
     },
     {
       "id": "synthwave",
-      "hash": "299bcdad16b3909b",
-      "source": "e58d7ba7696f1ce7",
+      "hash": "34fca31e0f4b59d2",
+      "source": "f9ad3dc767e33034",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "cyberpunk",
+      "hash": "a5dc41a0548b193e",
+      "source": "6650449ed83de740",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "sidebar": "zijbalk"
       },
       "model": "manual",
       "date": "2026-11-29"

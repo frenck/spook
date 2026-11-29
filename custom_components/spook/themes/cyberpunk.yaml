@@ -1,0 +1,198 @@
+# Cyberpunk: electric cyan, hot magenta and yellow on a teal night, in
+# the rain. Hard corners, terminal text, scanlines over the dashboard, and
+# cards that glitch: a hard magenta edge, knocked off their glowing cyan
+# outline. Its colours are its own, not taken from another theme or from a
+# game. The cyan is bluer and more electric than Spook's own.
+#
+# Cyan leads: buttons, links, the outline of the cards. Magenta is the
+# second neon: the accent, the focus ring, the line under the top bar.
+# Yellow is the third: warnings, and strings in code. Errors are a red
+# pulled toward orange, to stay apart from the magenta; success is green,
+# and information blue. Text is tinted cyan, like on a screen.
+#
+# Night only: there is no light mode. Neon does not survive daylight, so
+# the frontend shows this theme dark, whatever the device prefers.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+Cyberpunk 👻:
+  # Electric cyan, and the steps of the frontend around it.
+  ha-color-primary-05: "#011920"
+  ha-color-primary-10: "#012630"
+  ha-color-primary-20: "#033947"
+  ha-color-primary-30: "#005062"
+  ha-color-primary-40: "#07667c"
+  ha-color-primary-50: "#02819d"
+  ha-color-primary-60: "#12a2c5"
+  ha-color-primary-70: "#15bfe7"
+  ha-color-primary-80: "#86d7f2"
+  ha-color-primary-90: "#c1effe"
+  ha-color-primary-95: "#e2f8ff"
+
+  # Grays in the teal of the night.
+  ha-color-neutral-05: "#020d14"
+  ha-color-neutral-10: "#06202e"
+  ha-color-neutral-20: "#102a38"
+  ha-color-neutral-30: "#1a3442"
+  ha-color-neutral-40: "#475c69"
+  ha-color-neutral-50: "#5d7380"
+  ha-color-neutral-60: "#768d9b"
+  ha-color-neutral-70: "#acbbc4"
+  ha-color-neutral-80: "#c7d5df"
+  ha-color-neutral-90: "#e6eff4"
+  ha-color-neutral-95: "#eff9fe"
+
+  # Red, pulled toward orange: danger and errors.
+  ha-color-red-05: "#330500"
+  ha-color-red-10: "#490900"
+  ha-color-red-20: "#691201"
+  ha-color-red-30: "#8d1d03"
+  ha-color-red-40: "#b42603"
+  ha-color-red-50: "#df330a"
+  ha-color-red-60: "#ff6041"
+  ha-color-red-70: "#fd937b"
+  ha-color-red-80: "#febcac"
+  ha-color-red-90: "#ffe1da"
+  ha-color-red-95: "#fff1ed"
+
+  # Yellow, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#1d1600"
+  ha-color-orange-10: "#2b2101"
+  ha-color-orange-20: "#3f3302"
+  ha-color-orange-30: "#574704"
+  ha-color-orange-40: "#705c06"
+  ha-color-orange-50: "#8d7402"
+  ha-color-orange-60: "#b2920f"
+  ha-color-orange-70: "#d1ac13"
+  ha-color-orange-80: "#e3cb78"
+  ha-color-orange-90: "#f5e7b8"
+  ha-color-orange-95: "#fbf4d9"
+
+  # Green, for success.
+  ha-color-green-05: "#001b09"
+  ha-color-green-10: "#002910"
+  ha-color-green-20: "#023d1c"
+  ha-color-green-30: "#035429"
+  ha-color-green-40: "#036c36"
+  ha-color-green-50: "#0d8846"
+  ha-color-green-60: "#0dac5a"
+  ha-color-green-70: "#0fca6a"
+  ha-color-green-80: "#83df9e"
+  ha-color-green-90: "#c0f4cc"
+  ha-color-green-95: "#defbe4"
+
+  # Hard corners everywhere: cards, buttons, fields and dialogs. Round
+  # things, like icons and switches, stay round.
+  ha-card-border-radius: "0px"
+  ha-border-radius-sm: "0px"
+  ha-border-radius-md: "2px"
+  ha-border-radius-lg: "2px"
+  ha-border-radius-xl: "2px"
+  ha-border-radius-2xl: "2px"
+  ha-border-radius-3xl: "2px"
+  ha-border-radius-4xl: "2px"
+  ha-border-radius-5xl: "2px"
+  ha-border-radius-6xl: "2px"
+
+  # Text like on a terminal: the monospaced font the device has.
+  ha-font-family-body: "ui-monospace, 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'Roboto Mono', 'DejaVu Sans Mono', monospace"
+
+  # A neon line under the top bar.
+  app-header-border-bottom: "1px solid #ff2bd6"
+
+  modes:
+    dark:
+      # Electric cyan for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#00d2ff"
+      ha-color-fill-primary-loud-resting: "#00d2ff"
+      ha-color-fill-primary-loud-hover: "#8fe4ff"
+      ha-color-fill-primary-loud-active: "#0dbde5"
+      ha-color-on-primary-loud: "#020d14"
+      ha-color-border-primary-loud: "#00d2ff"
+
+      # Hot magenta for the focus ring.
+      ha-color-focus: "#ff2bd6"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#5a6f7d"
+      ha-color-fill-neutral-loud-hover: "#5d7380"
+      ha-color-fill-neutral-loud-active: "#5a6f7d"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-neutral-normal: "#93c0ce"
+
+      # Danger, warning and success like the cyan: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ff6a4c"
+      ha-color-fill-danger-loud-hover: "#fe9078"
+      ha-color-fill-danger-loud-active: "#ff6a4c"
+      ha-color-on-danger-loud: "#020d14"
+      ha-color-on-danger-normal: "#fe8970"
+      ha-color-border-danger-normal: "#ff6a4c"
+      ha-color-border-danger-loud: "#ff6a4c"
+      ha-color-fill-warning-loud-resting: "#ffd319"
+      ha-color-fill-warning-loud-hover: "#ffe388"
+      ha-color-fill-warning-loud-active: "#ffd319"
+      ha-color-on-warning-loud: "#020d14"
+      ha-color-on-warning-normal: "#ffd319"
+      ha-color-border-warning-normal: "#ffd319"
+      ha-color-border-warning-loud: "#ffd319"
+      ha-color-fill-success-loud-resting: "#3dff8f"
+      ha-color-fill-success-loud-hover: "#aeffc4"
+      ha-color-fill-success-loud-active: "#3dff8f"
+      ha-color-on-success-loud: "#020d14"
+      ha-color-on-success-normal: "#3dff8f"
+      ha-color-border-success-loud: "#3dff8f"
+
+      primary-color: "#00d2ff"
+      # The accent is the second neon, like the count next to Settings.
+      accent-color: "#ff2bd6"
+      text-accent-color: "#020d14"
+      text-primary-color: "#020d14"
+      primary-background-color: "#020d14"
+      secondary-background-color: "#102a38"
+      card-background-color: "#06202e"
+      clear-background-color: "#020d14"
+
+      # Cards on a cyan neon outline that glows, knocked off a hard
+      # magenta edge.
+      ha-card-border-color: "#00d2ff"
+      ha-card-box-shadow: "0 0 14px rgba(0, 210, 255, 0.35), 4px 4px 0 rgba(255, 43, 214, 0.85)"
+
+      # The city at night, in the rain: a magenta sign glowing low on the
+      # left, cyan high on the right, and scanlines over it all.
+      lovelace-background: "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(100deg, transparent 0px, transparent 23px, rgba(0, 210, 255, 0.06) 23px, rgba(0, 210, 255, 0.06) 24px), radial-gradient(70% 55% at 0% 100%, rgba(255, 43, 214, 0.2) 0%, rgba(255, 43, 214, 0.08) 45%, transparent 75%), radial-gradient(45% 35% at 100% 0%, rgba(0, 210, 255, 0.1) 0%, transparent 70%), linear-gradient(180deg, #020d14 0%, #04151f 100%)"
+
+      ha-color-text-primary: "#cff3ff"
+      ha-color-text-secondary: "#93c0ce"
+      primary-text-color: "#cff3ff"
+      secondary-text-color: "#93c0ce"
+      disabled-text-color: "#5d7380"
+      state-icon-color: "#93c0ce"
+
+      error-color: "#ff6a4c"
+      warning-color: "#ffd319"
+      success-color: "#3dff8f"
+      info-color: "#7594fd"
+
+      codemirror-property: "#00d2ff"
+      codemirror-variable: "#cff3ff"
+      codemirror-def: "#00d2ff"
+      codemirror-keyword: "#fe68da"
+      codemirror-string: "#ffd319"
+      codemirror-string-2: "#ffd319"
+      codemirror-string2: "#ffd319"
+      codemirror-number: "#fe7b5f"
+      codemirror-atom: "#809efe"
+      codemirror-builtin: "#809efe"
+      codemirror-type: "#3dff8f"
+      codemirror-qualifier: "#ffd319"
+      codemirror-variable-2: "#809efe"
+      codemirror-variable-3: "#3dff8f"
+      codemirror-tag: "#fe68da"
+      codemirror-meta: "#ffd319"
+      codemirror-attribute: "#00d2ff"
+      codemirror-operator: "#fe68da"
+      codemirror-comment: "#93c0ce"
