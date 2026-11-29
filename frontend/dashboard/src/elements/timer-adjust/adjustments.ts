@@ -148,12 +148,17 @@ const turnsAt = (
  * Why `timer.change` would not take this adjustment now, or nothing when it
  * would. The same checks as Home Assistant, plus the one that keeps "take
  * off" from finishing the timer.
+ *
+ * `takenOffAlready` is time on its way off: sent to Home Assistant, not in
+ * the state yet. Two quick presses of "-1 min" with two minutes left both
+ * read the same state, and the second would finish the timer.
  */
 export const refusalOf = (
   stateObj: HassEntity,
   adjustment: Adjustment,
   now: number,
   version: string | undefined,
+  takenOffAlready = 0,
 ): Refusal | undefined => {
   if (stateObj.state === "unavailable") {
     return "unavailable";
@@ -174,7 +179,7 @@ export const refusalOf = (
   }
 
   if (adjustment.seconds < 0) {
-    return left <= threshold ? "too_little_left" : undefined;
+    return left - takenOffAlready <= threshold ? "too_little_left" : undefined;
   }
   return left > threshold ? "beyond_duration" : undefined;
 };

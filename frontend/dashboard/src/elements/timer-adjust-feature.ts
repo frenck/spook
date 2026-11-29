@@ -78,6 +78,13 @@ class SpookTimerAdjustFeature extends LitElement {
   // with.
   private _drawnAt = 0;
 
+  // Seconds sent to be taken off that the timer's state does not show yet,
+  // and the state they were sent from. A new state of the timer has them in
+  // it, or says they are not coming.
+  @state() private _takenOff = 0;
+
+  private _takenOffFrom?: string;
+
   // The language Spook's strings were last loaded for.
   private _translationsLanguage?: string;
 
@@ -145,14 +152,33 @@ class SpookTimerAdjustFeature extends LitElement {
       return;
     }
 
+    if (this._takenOff && this._timerState() !== this._takenOffFrom) {
+      this._takenOff = 0;
+      this._takenOffFrom = undefined;
+    }
+
     // Loading them again is cheap, but asked on every state change of the
     // whole house it adds up.
     if (this.hass.language !== this._translationsLanguage) {
-      this._translationsLanguage = this.hass.language;
+      const language = this.hass.language;
+      this._translationsLanguage = language;
       loadTranslations(this.hass).catch((error: unknown) => {
         console.error("Spook could not load its strings", error);
+
+        // Asked again on the next update, rather than never.
+        if (this._translationsLanguage === language) {
+          this._translationsLanguage = undefined;
+        }
       });
     }
+  }
+
+  /** What tells one state of the timer from the next. */
+  private _timerState(): string | undefined {
+    const stateObj = contextEntity(this.hass!, this.context ?? {});
+    return stateObj
+      ? `${stateObj.state} ${String(stateObj.attributes.finishes_at)}`
+      : undefined;
   }
 
   protected render() {
@@ -174,7 +200,7 @@ class SpookTimerAdjustFeature extends LitElement {
         ${usableAdjustments(this._config.adjustments).map((adjustment) =>
           this._button(
             adjustment,
-            refusalOf(stateObj, adjustment, now, version),
+            refusalOf(stateObj, adjustment, now, version, this._takenOff),
           ),
         )}
       </div>
@@ -272,10 +298,24 @@ class SpookTimerAdjustFeature extends LitElement {
     const stateObj = contextEntity(this.hass!, this.context!);
     if (
       !stateObj ||
-      refusalOf(stateObj, adjustment, Date.now(), this.hass!.config.version)
+      refusalOf(
+        stateObj,
+        adjustment,
+        Date.now(),
+        this.hass!.config.version,
+        this._takenOff,
+      )
     ) {
       this.requestUpdate();
       return;
+    }
+
+    // Time taken off counts for the next press already, until the state
+    // of the timer shows it.
+    const takingOff = Math.max(-adjustment.seconds, 0);
+    if (takingOff) {
+      this._takenOffFrom ??= this._timerState();
+      this._takenOff += takingOff;
     }
 
     this.hass!.callService(
@@ -284,7 +324,11 @@ class SpookTimerAdjustFeature extends LitElement {
       { duration: adjustment.duration },
       { entity_id: this.context!.entity_id },
     ).catch(() => {
-      // Shown already, see above.
+      // Shown already, see above. Not taken off after all.
+      this._takenOff = Math.max(this._takenOff - takingOff, 0);
+      if (!this._takenOff) {
+        this._takenOffFrom = undefined;
+      }
     });
   }
 

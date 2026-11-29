@@ -256,6 +256,63 @@ describe("on a tile", () => {
     expect(offs(element)[0]).toBe(true);
   });
 
+  it("counts a minute on its way off for the next press", async () => {
+    const stateObj = tea("active", 100);
+    const hass = hassWith(stateObj);
+    const element = await show(hass);
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+
+    // 40 seconds left once that one lands: a second would finish it.
+    expect(offs(element)[0]).toBe(true);
+    buttons(element)[0].click();
+    expect(hass.callService).toHaveBeenCalledTimes(1);
+
+    // The state with the minute off in it, and somebody's +30 s after it:
+    // what was on its way is in there, and counts no more.
+    const changed = {
+      ...stateObj,
+      attributes: {
+        ...stateObj.attributes,
+        finishes_at: new Date(Date.now() + 70_000).toISOString(),
+      },
+    };
+    element.hass = { ...hass, states: { [ENTITY_ID]: changed } };
+    await element.updateComplete;
+
+    expect(offs(element)[0]).toBe(false);
+  });
+
+  it("gives a minute back that Home Assistant refused", async () => {
+    const hass = hassWith(tea("active", 100));
+    hass.callService = vi.fn().mockRejectedValue(new Error("refused"));
+    const element = await show(hass);
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+
+    expect(offs(element)[0]).toBe(false);
+  });
+
+  it("asks for its strings again after they failed to load", async () => {
+    const hass = hassWith(tea("active"));
+    hass.loadBackendTranslation = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(hass.localize);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const element = await show(hass);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    element.hass = { ...hass };
+    await element.updateComplete;
+
+    expect(hass.loadBackendTranslation).toHaveBeenCalledTimes(2);
+  });
+
   it("stops looking once it is off the page", async () => {
     vi.useFakeTimers();
     const element = await show(hassWith(tea("active", 70)));
