@@ -502,6 +502,14 @@ def test_a_value_given_that_is_no_text_finds_nothing() -> None:
             {"light.a"},
         ),
         ("{% for x in lamp %}{{ states(x) }}{% endfor %}", {"light.a": 1}, {"light.a"}),
+        ("{{ states(lamp) }}", ["light.a"], set()),
+        ("{{ expand(lamp) }}", [["light.a"], "light.b"], {"light.a", "light.b"}),
+        ("{{ expand(lamp) }}", {"light.a": "light.b"}, {"light.a"}),
+        (
+            "{% macro m(x) %}{% endmacro %}{{ m(lamp) }}",
+            {"light.a": "light.b"},
+            {"light.a", "light.b"},
+        ),
     ],
 )
 def test_a_value_given_is_taken_where_the_template_uses_it(
@@ -511,6 +519,23 @@ def test_a_value_given_is_taken_where_the_template_uses_it(
     reading = read_template(template)
 
     assert entity_ids_in_reading(reading, given={"lamp": [given]}) == expected
+
+
+def test_mappings_given_in_another_order_are_both_kept() -> None:
+    """Equal mappings in another order have another first key, so both count."""
+    config = {
+        "actions": [
+            {"variables": {"lamps": {"light.a": 0, "light.b": 0}}},
+            {"variables": {"lamps": {"light.b": 0, "light.a": 0}}},
+        ]
+    }
+
+    given = values_given_to_templates(config)
+
+    assert entity_ids_in_template("{{ states(lamps | first) }}", given=given) == {
+        "light.a",
+        "light.b",
+    }
 
 
 def test_a_name_is_followed_once_per_way_it_is_used() -> None:

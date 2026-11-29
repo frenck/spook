@@ -96,7 +96,7 @@ class How(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class Finding:
+class Finding:  # pylint: disable=too-many-instance-attributes
     """One value a template names, how it uses it, and where it is written."""
 
     # The value as written: no case changed, no commas split.
@@ -117,6 +117,12 @@ class Finding:
     # that is used, step by step. `lamps | first` uses the first item of
     # what `lamps` holds, `target.entity_id` one member of it.
     path: tuple[_Step, ...] = ()
+    # For a name left to whoever renders the template: whether what is used
+    # may be a list, or the whole of a mapping, the way `_Use` says it for a
+    # literal. `states(lamps)` finds nothing in a list, `expand(lamps)` its
+    # items.
+    many: bool = False
+    whole: bool = False
 
 
 class Unread(StrEnum):
@@ -1966,10 +1972,19 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return
 
         # Left to whoever renders it, with the part of its value that is used.
-        key = (name, use.kinds, use.how, use.lookup, use.any_case, use.path)
         self._names.setdefault(
-            key,
-            Finding(name, use.kinds, use.how, use.lookup, None, use.any_case, use.path),
+            (name, use),
+            Finding(
+                name,
+                use.kinds,
+                use.how,
+                use.lookup,
+                None,
+                use.any_case,
+                use.path,
+                use.many,
+                use.whole,
+            ),
         )
 
     def _follow(self, bound: _Bound, use: _Use) -> None:
@@ -2810,7 +2825,7 @@ def entity_ids_in_reading(
         if Kind.ENTITY_ID not in finding.kinds:
             continue
         for value in given.get(finding.value, ()):
-            for text in _given_text(value, finding.path):
+            for text in _given_text(value, finding):
                 entity_ids.update(
                     _entity_ids(
                         text,
@@ -2822,24 +2837,45 @@ def entity_ids_in_reading(
     return frozenset(entity_ids)
 
 
-def _given_text(value: Any, path: tuple[_Step, ...]) -> list[str]:
+def _given_text(value: Any, finding: Finding) -> list[str]:
     """Return the text a value the configuration gives is, where a template uses it.
 
     Taken step by step: a pick of a list, a member of a mapping. A step on
     text takes a character, which is nothing. What is left at the end is
-    the text itself, or each item of a list of text, the way a lookup that
-    takes several goes over a list.
+    read like a list or a mapping written in the template would be.
     """
     held = [value]
-    for step in path:
+    for step in finding.path:
         held = [part for each in held for part in _given_parts(each, step)]
 
-    found: list[str] = []
-    for each in held:
-        found.extend(each if isinstance(each, list) else [each])
+    found = [part for each in held for part in _given_whole(each, finding)]
     return [
         text for text in found if isinstance(text, str) and not is_template_string(text)
     ]
+
+
+def _given_whole(value: Any, finding: Finding) -> list[Any]:
+    """Return what a value the configuration gives holds, used as a whole.
+
+    The same rule `_Reader._container` has for a literal: a list counts
+    only for a use that takes several, a mapping by its keys there, and by
+    its values too where all of it goes.
+    """
+    if isinstance(value, list):
+        if not finding.many:
+            return []
+        return [part for item in value for part in _given_whole(item, finding)]
+
+    if isinstance(value, dict):
+        found: list[Any] = []
+        for key, held in value.items():
+            if finding.many:
+                found.extend(_given_whole(key, finding))
+            if finding.whole:
+                found.extend(_given_whole(held, finding))
+        return found
+
+    return [value]
 
 
 def _given_parts(value: Any, step: _Step) -> list[Any]:
@@ -3003,8 +3039,12 @@ def _collect_values(node: Any, values: defaultdict[str, list[Any]]) -> None:
         if key in _VARIABLE_BLOCKS and isinstance(value, dict):
             for name, held in value.items():
                 if isinstance(name, str):
+                    # Two mappings that compare equal can still go in another
+                    # order, and `first` takes another key. Only text goes once.
                     values[name].extend(
-                        each for each in _held(held) if each not in values[name]
+                        each
+                        for each in _held(held)
+                        if isinstance(each, (list, dict)) or each not in values[name]
                     )
         elif key not in _PAYLOAD_KEYS:
             _collect_values(value, values)

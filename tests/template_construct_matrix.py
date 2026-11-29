@@ -3049,6 +3049,47 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_variable_that_is_a_list_looked_up_as_one",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ states(lamps) == 'on' }}"}],
+            "variables": {"lamps": ["light.kitchen", "light.hallway"]},
+        },
+        entities=right(
+            note="`states` takes one entity ID, and a list is none (rendered, 2026.11.3: raises TypeError, unhashable type: 'list')."
+        ),
+    ),
+    Construct(
+        "a_variable_that_is_a_list_expanded",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ expand(lamps) | list | count }}"}],
+            "variables": {"lamps": ["light.kitchen", "light.hallway"]},
+        },
+        entities=miss(
+            today=[],
+            right=["light.hallway", "light.kitchen"],
+            note="`expand` takes a list (rendered, 2026.11.3: expands light.hallway and light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_loop_over_a_variable_that_is_a_list",
+        Family.RESOLUTION,
+        {
+            "actions": [
+                {
+                    "wait_template": "{% for lamp in lamps %}{{ states(lamp) }}{% endfor %}"
+                }
+            ],
+            "variables": {"lamps": ["light.kitchen", "light.hallway"]},
+        },
+        entities=miss(
+            today=[],
+            right=["light.hallway", "light.kitchen"],
+            note="Each item is looked up on its own (rendered, 2026.11.3: looks up light.kitchen, then light.hallway).",
+        ),
+    ),
+    Construct(
         "a_key_written_twice_in_a_mapping",
         Family.RESOLUTION,
         "{{ states({'lamp': 'light.old', 'lamp': 'light.new'}['lamp']) }}",
