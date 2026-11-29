@@ -86,6 +86,19 @@ NOT_YET: dict[str, NotYet] = {
         "The plan's decision list, `variables:` and `repeat.for_each` literals",
         "`repeat.item` is filled in by the run, from the configuration around the template.",
     ),
+    "the_smallest_of_a_list": NotYet(
+        _FOLDING,
+        "Only by working out `min`. The new reader finds both lamps: either may be the smallest as far as it goes.",
+    ),
+    "the_smallest_of_values_one_by_one": NotYet(_FOLDING, "Only by working out `min`."),
+    "a_slice_into_expand": NotYet(
+        _FOLDING,
+        "Only by working out the slice. The new reader finds every item of the list sliced.",
+    ),
+    "a_templated_variable_with_spaces_around_it": NotYet(
+        "None planned",
+        "What a variable's template writes is taken as written; Home Assistant strips the whole output, but not an item of a list it writes. Telling those apart is not worth a mechanism for a shape nobody writes. The reader errs to the miss.",
+    ),
     "an_or_chain_too_long_for_core": NotYet(
         "None planned; a compile check, plan 5.6 at the earliest",
         "Jinja parses it, Python cannot compile what Jinja makes of it. The reader parses, it does not compile.",
@@ -241,6 +254,16 @@ CORPUS_DIFFERENCES: dict[str, Difference] = {
     ),
     "script/todo-get-items-status-filter #0": _difference(
         Triage.FIXED_FALSE_POSITIVE, _SUBSCRIPT, old=("todo.chores",)
+    ),
+    "script/namespace-loop-over-variable-list-with-secret #0": _difference(
+        Triage.FIXED_MISS,
+        _GIVEN
+        + " A loop over a `variables:` list: the loop name is each item, and `states` and `state_attr` look each up.",
+        new=(
+            "sensor.back_door_battery",
+            "sensor.front_door_battery",
+            "sensor.garage_motion_battery",
+        ),
     ),
     "dashboard/auto-entities-template-builds-cards #0": _difference(
         Triage.FIXED_FALSE_POSITIVE,

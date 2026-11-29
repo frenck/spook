@@ -984,6 +984,287 @@ FLOWING_LIST_ROWS: tuple[Construct, ...] = (
             note="The loop name stands for each literal of the list; the state reader only reads a literal written in the call.",
         ),
     ),
+    Construct(
+        "the_first_item_of_a_list_looked_up",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen', 'light.hallway'] | first) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="`first` hands on one item, and `states` looks that one up (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "the_first_item_of_a_list_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand(['light.kitchen', 'light.hallway'] | first) | list }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="`expand` gets the first item, not the list (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "the_last_item_of_a_list_looked_up",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen', 'light.hallway'] | last) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="Rendered, 2026.11.3: looks up light.hallway.",
+        ),
+    ),
+    Construct(
+        "a_random_item_of_a_list_looked_up",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen', 'light.hallway'] | random) }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Any one of them, each time it renders (rendered, 2026.11.3: looks up one, a different one from render to render).",
+        ),
+    ),
+    Construct(
+        "the_first_item_into_is_state",
+        Family.FLOWING_LIST,
+        "{{ is_state(['light.kitchen'] | first, 'on') }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "the_first_character_of_a_literal",
+        Family.FLOWING_LIST,
+        "{{ states('light.kitchen' | first) }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="`first` of text is its first character: Home Assistant looks up `l` (rendered, 2026.11.3: looks up l).",
+        ),
+    ),
+    Construct(
+        "the_first_character_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand('light.kitchen' | first) | list }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="`expand` gets `l` (rendered, 2026.11.3: looks up l).",
+        ),
+    ),
+    Construct(
+        "the_first_key_of_a_mapping",
+        Family.FLOWING_LIST,
+        "{{ states({'light.kitchen': 'on', 'light.hallway': 'off'} | first) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="The items of a mapping are its keys (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "the_first_item_of_a_selection",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen', 'light.hallway'] | select('is_state', 'on') | first) }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Which one comes first depends on which lamps are on (rendered, 2026.11.3: looks up light.hallway, light.kitchen).",
+        ),
+    ),
+    Construct(
+        "the_last_item_by_subscript",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen', 'light.hallway'][-1]) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="Rendered, 2026.11.3: looks up light.hallway.",
+        ),
+    ),
+    Construct(
+        "the_smallest_of_a_list",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen', 'light.hallway'] | min) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="`min` of text is the first in order (rendered, 2026.11.3: looks up light.hallway).",
+        ),
+    ),
+    Construct(
+        "the_smallest_of_values_one_by_one",
+        Family.FLOWING_LIST,
+        "{{ states(min('light.kitchen', 'light.hallway')) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="Home Assistant's `min` takes the values one by one too (rendered, 2026.11.3: looks up light.hallway).",
+        ),
+    ),
+    Construct(
+        "an_item_of_a_mapping_by_a_name",
+        Family.FLOWING_LIST,
+        "{% set lamps = {'kitchen': 'light.kitchen', 'hallway': 'light.hallway'} %}{{ states(lamps[room]) }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Either, by `room` (rendered, 2026.11.3: with `room` left open, `lamps[room]` is undefined and looks up nothing).",
+        ),
+    ),
+    Construct(
+        "a_sorted_list_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand(['light.kitchen', 'light.hallway'] | sort) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Rendered, 2026.11.3: looks up light.hallway, light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_union_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand(['light.kitchen'] | union(['light.hallway'])) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Rendered, 2026.11.3: looks up light.hallway, light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_flattened_list_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand([['light.kitchen'], ['light.hallway']] | flatten) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Rendered, 2026.11.3: looks up light.hallway, light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_list_rejected_by_a_name_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand(['light.kitchen', 'light.hallway'] | reject('in', away)) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Fewer, by `away`; either may be left (rendered, 2026.11.3: looks up light.hallway, light.kitchen).",
+        ),
+    ),
+    Construct(
+        "lists_joined_with_plus_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand(['light.kitchen'] + ['light.hallway']) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Rendered, 2026.11.3: looks up light.hallway, light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_literal_turned_into_a_list",
+        Family.FLOWING_LIST,
+        "{{ expand('light.kitchen' | list) | list }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="A list of the characters of the text (rendered, 2026.11.3: looks up ., c, e, g, h, i, k, l, n, t).",
+        ),
+    ),
+    Construct(
+        "a_sorted_list_into_a_lookup_of_one",
+        Family.FLOWING_LIST,
+        "{{ states(['light.kitchen'] | sort) }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="`states` of a list raises (rendered, 2026.11.3: looks up nothing).",
+        ),
+    ),
+    Construct(
+        "a_slice_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand(['light.kitchen', 'light.hallway', 'light.porch'][1:]) | list }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen", "light.porch"],
+            right=["light.hallway", "light.porch"],
+            note="Rendered, 2026.11.3: looks up light.hallway, light.porch.",
+        ),
+    ),
+    Construct(
+        "the_keys_of_a_mapping_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand({'light.kitchen': 'on'}.keys()) | list }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "the_values_of_a_mapping_into_expand",
+        Family.FLOWING_LIST,
+        "{{ expand({'kitchen': 'light.kitchen'}.values()) | list }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "a_literal_checked_for_being_defined",
+        Family.FLOWING_LIST,
+        "{{ states('light.kitchen' | is_defined) }}",
+        entities=right(
+            "light.kitchen",
+            note="`is_defined` hands on what it is handed (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_member_of_combined_mappings",
+        Family.FLOWING_LIST,
+        "{{ states(combine({'kitchen': 'light.kitchen'}, {'hallway': 'light.hallway'}).kitchen) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="Rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_member_of_a_dict_call",
+        Family.FLOWING_LIST,
+        "{{ states(dict(kitchen='light.kitchen').kitchen) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "a_get_with_a_default",
+        Family.FLOWING_LIST,
+        "{{ states({'kitchen': 'light.kitchen'}.get(room, 'light.hallway')) }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Either, by `room` (rendered, 2026.11.3: with `room` left open, looks up the default, light.hallway).",
+        ),
+    ),
+    Construct(
+        "a_test_run_by_select_without_its_state",
+        Family.FLOWING_LIST,
+        "{{ ['light.kitchen'] | select('is_state') | list }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="`is_state` needs a state; the call raises before it looks anything up (rendered, 2026.11.3: looks up nothing).",
+        ),
+    ),
+    Construct(
+        "a_lookup_run_by_map_with_more_to_expand",
+        Family.FLOWING_LIST,
+        "{{ ['light.kitchen'] | map('expand', 'group.extra') | list }}",
+        entities=right(
+            "group.extra",
+            "light.kitchen",
+            note="`map` hands the rest of its arguments on: `expand(item, 'group.extra')` (rendered, 2026.11.3: looks up group.extra, light.kitchen).",
+        ),
+    ),
 )
 
 
@@ -1204,6 +1485,169 @@ SET_VALUE_ROWS: tuple[Construct, ...] = (
             note=f"A key of a mapping in a `set` that is looped over and looked up is a reference ({_RULED}).",
         ),
     ),
+    Construct(
+        "a_member_of_a_mapping_through_an_alias",
+        Family.SET_VALUE,
+        "{% set lamps = {'kitchen': 'light.kitchen'} %}{% set targets = lamps %}{{ states(targets.kitchen) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "an_item_of_a_list_through_an_alias",
+        Family.SET_VALUE,
+        "{% set lamps = ['light.kitchen'] %}{% set targets = lamps %}{{ states(targets[0]) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "a_member_through_an_alias_of_an_alias",
+        Family.SET_VALUE,
+        "{% set lamps = {'kitchen': 'light.kitchen'} %}{% set a = lamps %}{% set b = a %}{{ states(b['kitchen']) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "a_name_given_a_member",
+        Family.SET_VALUE,
+        "{% set lamps = {'kitchen': 'light.kitchen', 'hallway': 'light.hallway'} %}{% set lamp = lamps.kitchen %}{{ states(lamp) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="Rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_loop_over_a_name_given_a_handed_on_list",
+        Family.SET_VALUE,
+        "{% set lamps = ['light.kitchen'] %}{% set targets = lamps | list %}{% for lamp in targets %}{{ states(lamp) }}{% endfor %}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "the_last_item_through_a_with",
+        Family.SET_VALUE,
+        "{% set lamps = ['light.kitchen', 'light.hallway'] %}{% with targets = lamps %}{{ states(targets | last) }}{% endwith %}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="Rendered, 2026.11.3: looks up light.hallway.",
+        ),
+    ),
+    Construct(
+        "a_member_of_a_loop_name",
+        Family.SET_VALUE,
+        "{% for room in [{'lamp': 'light.kitchen'}] %}{{ states(room.lamp) }}{% endfor %}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "an_item_of_a_namespace_attribute_given_a_name",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamps=['light.kitchen']) %}{% set lamps = ns.lamps %}{{ states(lamps[0]) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "a_name_given_by_unpacking_then_again",
+        Family.SET_VALUE,
+        "{% set a, b = 'light.kitchen', 'light.hallway' %}{% set lamp = b %}{{ states(lamp) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="Rendered, 2026.11.3: looks up light.hallway.",
+        ),
+    ),
+    Construct(
+        "a_member_of_a_member_through_an_alias",
+        Family.SET_VALUE,
+        "{% set lamps = {'kitchen': ['light.kitchen', 'light.hallway']} %}{% set t = lamps %}{{ states(t['kitchen'][0]) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="Rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_through_an_alias",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% set alias = ns %}{% set alias.lamp = 'light.new' %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="One namespace under two names (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_read_through_an_alias",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% set alias = ns %}{% set ns.lamp = 'light.new' %}{{ states(alias.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="Rendered, 2026.11.3: looks up light.new.",
+        ),
+    ),
+    Construct(
+        "a_list_built_up_with_plus",
+        Family.SET_VALUE,
+        "{% set lamps = ['light.kitchen'] %}{% set lamps = lamps + ['light.hallway'] %}{{ expand(lamps) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="The old value and the new item (rendered, 2026.11.3: looks up light.hallway, light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_list_built_up_from_nothing_then_picked",
+        Family.SET_VALUE,
+        "{% set lamps = [] %}{% set lamps = lamps + ['light.kitchen'] %}{{ states(lamps | first) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "a_list_built_up_in_a_namespace_in_a_loop",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamps=[]) %}{% for lamp in ['light.kitchen', 'light.hallway'] %}{% set ns.lamps = ns.lamps + [lamp] %}{% endfor %}{{ expand(ns.lamps) | list }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="Rendered, 2026.11.3: looks up light.hallway, light.kitchen.",
+        ),
+    ),
+    Construct(
+        "a_list_built_up_in_a_loop_without_a_namespace",
+        Family.SET_VALUE,
+        "{% set lamps = ['light.kitchen'] %}{% for lamp in ['light.hallway'] %}{% set lamps = lamps + [lamp] %}{% endfor %}{{ expand(lamps) | list }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.kitchen"],
+            note="A `set` in a loop holds in the loop only, so the list after it is the one before (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_name_given_from_itself_again_and_again",
+        Family.SET_VALUE,
+        "{% set lamp = 'light.kitchen' %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{% set lamp = lamp or lamp %}{{ states(lamp) }}",
+        entities=right(
+            "light.kitchen",
+            note="Each `or` is the one before it, either way (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "the_same_literal_set_in_both_branches",
+        Family.SET_VALUE,
+        "{% if flag %}{% set lamp = 'light.kitchen' %}{% else %}{% set lamp = 'light.kitchen' %}{% endif %}{{ states(lamp) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
 )
 
 
@@ -1296,6 +1740,15 @@ TERNARY_ROWS: tuple[Construct, ...] = (
         "{{ is_state('light.kitchen', 'on') if evening else is_state('light.hallway', 'off') }}",
         entities=right("light.hallway", "light.kitchen"),
         states=right(("light.hallway", "off"), ("light.kitchen", "on")),
+    ),
+    Construct(
+        "iif_with_its_test_by_keyword",
+        Family.TERNARY,
+        "{{ iif(value=is_state('light.kitchen', 'on'), if_true='yes', if_false='no') }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+        states=right(("light.kitchen", "on")),
     ),
 )
 
@@ -1639,6 +2092,27 @@ OUTPUT_ROWS: tuple[Construct, ...] = (
         Family.OUTPUT,
         "light.{{ room }}",
         key="entity_id",
+    ),
+    Construct(
+        "a_loop_over_one_item_written_out",
+        Family.OUTPUT,
+        "{% for lamp in ['light.kitchen'] %}{{ lamp }}{% endfor %}",
+        key="entity_id",
+        entities=right(
+            "light.kitchen",
+            note="One item, written once, is the whole output, and `entity_id` takes it (rendered, 2026.11.3: renders light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_loop_over_two_items_written_out",
+        Family.OUTPUT,
+        "{% for lamp in ['light.kitchen', 'light.hallway'] %}{{ lamp }}{% endfor %}",
+        key="entity_id",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=[],
+            note="Written side by side, the output is one text and no entity ID (rendered, 2026.11.3: renders light.kitchenlight.hallway).",
+        ),
     ),
 )
 
@@ -2320,6 +2794,97 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             note="Each item of `for_each` becomes `repeat.item`.",
         ),
     ),
+    Construct(
+        "a_list_joined_before_the_lookup",
+        Family.RESOLUTION,
+        "{{ states(['light.kitchen', 'light.hallway'] | join(',')) }}",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=[],
+            note="Looks up `light.kitchen,light.hallway`, which is no entity ID (rendered, 2026.11.3: looks up light.kitchen,light.hallway).",
+        ),
+    ),
+    Construct(
+        "a_literal_slugified_before_the_lookup",
+        Family.RESOLUTION,
+        "{{ states('light.kitchen' | slugify) }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="Looks up `light_kitchen` (rendered, 2026.11.3: looks up light_kitchen).",
+        ),
+    ),
+    Construct(
+        "a_list_made_text_before_the_lookup",
+        Family.RESOLUTION,
+        "{{ states(['light.kitchen'] | string) }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="Looks up the text `['light.kitchen']` (rendered, 2026.11.3: looks up ['light.kitchen']).",
+        ),
+    ),
+    Construct(
+        "a_literal_as_json_before_the_lookup",
+        Family.RESOLUTION,
+        "{{ states('light.kitchen' | tojson) }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note='Looks up the text with its quotes (rendered, 2026.11.3: looks up "light.kitchen").',
+        ),
+    ),
+    Construct(
+        "a_list_popped_before_the_lookup",
+        Family.RESOLUTION,
+        "{{ states(['light.kitchen'].pop()) }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="Home Assistant's sandbox refuses `pop`: the template raises (rendered, 2026.11.3: looks up nothing).",
+        ),
+    ),
+    Construct(
+        "a_variable_of_the_configuration_looked_up_after_a_loop_of_that_name",
+        Family.RESOLUTION,
+        {
+            "actions": [
+                {
+                    "wait_template": "{% for lamp in [1] %}{% endfor %}{{ is_state(lamp, 'on') }}"
+                }
+            ],
+            "variables": {"lamp": "light.kitchen"},
+        },
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="The loop name holds in the loop only; after it, `lamp` is the variable.",
+        ),
+    ),
+    Construct(
+        "a_template_deep_in_a_variable_handed_out_as_a_response",
+        Family.RESOLUTION,
+        {
+            "sequence": [{"response_variable": "reply", "stop": "Done"}],
+            "variables": {"reply": {"lamp": "{{ 'light.kitchen' }}"}},
+        },
+        entities=right(
+            "light.kitchen", note="The whole mapping goes to whoever called the script."
+        ),
+    ),
+    Construct(
+        "a_templated_variable_with_spaces_around_it",
+        Family.RESOLUTION,
+        {
+            "actions": [{"wait_template": "{{ is_state(lamp, 'on') }}"}],
+            "variables": {"lamp": "{{ ' light.kitchen ' }}"},
+        },
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="Home Assistant strips what a template renders (`Template.async_render`), so the variable holds `light.kitchen`.",
+        ),
+    ),
 )
 
 
@@ -2559,6 +3124,24 @@ SHADOWING_ROWS: tuple[Construct, ...] = (
         Family.SHADOWING,
         "{{ context.user_id == 'abc123' }}",
         shadowed=frozenset(["context"]),
+    ),
+    Construct(
+        "a_macro_named_like_a_lookup_in_a_with",
+        Family.SHADOWING,
+        "{% with %}{% macro states(x) %}{% endmacro %}{% endwith %}{{ states('light.kitchen') }}",
+        entities=right(
+            "light.kitchen",
+            note="The macro holds in the `with` only; after it, `states` is Home Assistant's (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_lookup_by_a_name_shadowed_under_an_if",
+        Family.SHADOWING,
+        "{% if flag %}{% set states = replacement %}{% endif %}{{ states('light.kitchen') }}",
+        entities=right(
+            "light.kitchen",
+            note="Where `flag` is false, `states` is Home Assistant's (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
     ),
 )
 

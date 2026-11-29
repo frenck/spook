@@ -23,14 +23,22 @@ from homeassistant.helpers.template import TemplateEnvironment
 
 from custom_components.spook import template_reading
 from custom_components.spook.template_reading import (
+    HANDING_ON,
     LOOKUPS,
+    MAKES_SOMETHING_ELSE,
+    TAKES_NO_VALUE,
     Arguments,
+    Hands,
     How,
     Kind,
     Span,
+    TemplateReading,
     Unread,
     entity_ids_in_reading,
+    entity_ids_in_template,
     read_template,
+    templates_in_configuration,
+    values_given_to_templates,
 )
 from tests.template_reading_helpers import (
     HARD_CASES,
@@ -354,6 +362,227 @@ async def test_the_lookups_are_home_assistants(hass: HomeAssistant) -> None:
     assert offered_with_hass - set(LOOKUPS) == _LOOKS_UP_NOTHING_BY_NAME
 
 
+async def test_what_hands_a_value_on_is_home_assistants(hass: HomeAssistant) -> None:
+    """Every filter and function is in exactly one table, with its forms.
+
+    A lookup, one that hands a value on, one that makes something else of
+    it, or one that takes no value. A new filter or function in
+    Home Assistant fails this until somebody says which it is.
+    """
+    environment = TemplateEnvironment(hass)
+    tables = [set(LOOKUPS), set(HANDING_ON), MAKES_SOMETHING_ELSE]
+    for number, table in enumerate(tables):
+        for other in tables[number + 1 :]:
+            assert not table & other
+    assert not TAKES_NO_VALUE & (set(LOOKUPS) | set(HANDING_ON))
+
+    for name, entry in HANDING_ON.items():
+        assert (name in environment.filters) is entry.as_filter, name
+        assert not entry.as_function or name in environment.globals, name
+        assert set(entry.handed) <= {*entry.parameters, "*args"}, name
+        assert entry.hands in Hands
+
+    classified = set(LOOKUPS) | set(HANDING_ON) | MAKES_SOMETHING_ELSE
+    assert set(environment.filters) - classified == set()
+    assert set(environment.globals) - classified - TAKES_NO_VALUE == set()
+
+
+# Templates and values built to make a reader raise or hang.
+_HOSTILE_TEMPLATES = [
+    "",
+    " ",
+    "\n\t",
+    "{{",
+    "}}",
+    "{%",
+    "%}",
+    "{#",
+    "{{ }}",
+    "{% %}",
+    "{{ " + "9" * 4301 + " }}",
+    "{{ 0x" + "f" * 20_000 + " }}",
+    "{{ 1e99999 }}",
+    "{{ " + "(" * 5000 + "1" + ")" * 5000 + " }}",
+    "{{ " + "[" * 5000 + "]" * 5000 + " }}",
+    "{{ " + "not " * 5000 + "1 }}",
+    "{{ " + " ~ ".join(["'light.'"] * 5000) + " }}",
+    "{{ lamps" + "[0]" * 3000 + " }}",
+    "{{ lamps" + " | first" * 3000 + " }}",
+    "{% set x = x %}{{ states(x) }}",
+    "{% set x = x[0] %}{{ states(x.y) }}",
+    "{% set ns = namespace(a=ns) %}{% set ns.a = ns %}{{ states(ns.a.a) }}",
+    "{% set x = 'light.kitchen' %}" + "{% set x = x or x %}" * 200 + "{{ states(x) }}",
+    "{% set x = ['light.kitchen'] %}" + "{% set x = x + x %}" * 200 + "{{ expand(x) }}",
+    "{{ states(min()) }}{{ states(shuffle()) }}{{ [][::] }}{{ x | batch }}",
+    "{% macro states() %}{% endmacro %}" * 3 + "{{ states('light.kitchen') }}",
+]
+
+
+@pytest.mark.parametrize("template", _HOSTILE_TEMPLATES)
+def test_nothing_makes_the_reader_raise(template: str) -> None:
+    """Whatever the template, an answer of the right type comes back."""
+    given = {"x": [None, 1, ["light.a"], "light.kitchen"], "lamps": [None]}
+
+    reading = read_template(template)
+    assert isinstance(reading, TemplateReading)
+    assert isinstance(entity_ids_in_reading(reading, given=given), frozenset)
+    assert isinstance(
+        entity_ids_in_reading(reading, written_is_reference=True, given=given),
+        frozenset,
+    )
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        None,
+        1,
+        [],
+        {},
+        {"variables": {None: "{{ x }}", 1: [None]}},
+        {"variables": {"a": {"b": "{{"}}},
+    ],
+)
+def test_nothing_in_a_configuration_makes_the_reader_raise(config: object) -> None:
+    """Whatever the configuration, an answer of the right type comes back."""
+    assert isinstance(templates_in_configuration(config), list)
+    assert isinstance(values_given_to_templates(config), dict)
+
+
+def test_a_value_given_that_is_no_text_finds_nothing() -> None:
+    """A value that is no text is left out, and the text next to it counts."""
+    reading = read_template("{{ states(lamp) }}")
+
+    assert entity_ids_in_reading(
+        reading,
+        given={"lamp": [None, 1, "light.kitchen"]},  # type: ignore[list-item]
+    ) == {"light.kitchen"}
+
+
+def test_a_name_is_followed_once_per_way_it_is_used() -> None:
+    """A name given from itself again and again costs one look per `set`.
+
+    `x or x` is the `x` before it, twice. Followed both ways at every step,
+    25 of them are 33 million looks.
+    """
+    template = "{% set x = 'light.kitchen' %}" + "{% set x = x or x %}" * 25
+    template += "{{ states(x) }}"
+    looks = 0
+    follow = template_reading._Reader._follow  # noqa: SLF001
+
+    def counted(reader: object, *args: object) -> None:
+        nonlocal looks
+        looks += 1
+        follow(reader, *args)  # type: ignore[arg-type]
+
+    with patch.object(template_reading._Reader, "_follow", counted):  # noqa: SLF001
+        found = entity_ids_in_template(template)
+
+    assert found == {"light.kitchen"}
+    assert looks < 100  # noqa: PLR2004 - about two per `set`, not millions
+
+
+def test_a_name_is_followed_so_deep_and_no_deeper() -> None:
+    """Past `_FOLLOWING_LIMIT` names, nothing is found: silence, not a guess."""
+    limit = template_reading._FOLLOWING_LIMIT  # noqa: SLF001
+
+    def chain(length: int) -> str:
+        names = "".join(
+            f"{{% set lamp{number + 1} = lamp{number} %}}" for number in range(length)
+        )
+        return (
+            f"{{% set lamp0 = 'light.kitchen' %}}{names}{{{{ states(lamp{length}) }}}}"
+        )
+
+    assert entity_ids_in_template(chain(limit - 1)) == {"light.kitchen"}
+    assert entity_ids_in_template(chain(limit)) == frozenset()
+
+
+def test_the_same_literal_in_two_places_is_two_findings() -> None:
+    """Equal literals in two branches keep a span each: a rewrite changes both."""
+    template = (
+        "{% if flag %}{% set lamp = 'light.kitchen' %}"
+        "{% else %}{% set lamp = 'light.kitchen' %}{% endif %}{{ states(lamp) }}"
+    )
+    reading = read_template(template)
+
+    first, second = (finding.span for finding in reading.findings)
+    assert first != second
+    for span in (first, second):
+        assert template[span.start : span.end] == "'light.kitchen'"  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(
+    ("template", "uses"),
+    [
+        # The macro holds in the `with` only.
+        (
+            (
+                "{% with %}{% macro states(x) %}{% endmacro %}{% endwith %}"
+                "{{ states('light.kitchen') }}"
+            ),
+            {(How.LOOKED_UP, "states")},
+        ),
+        (
+            "{% macro states(x) %}{% endmacro %}{{ states('light.kitchen') }}",
+            {(How.HANDED_ON, "states")},
+        ),
+        # Either the template's own or Home Assistant's, by `flag`.
+        (
+            (
+                "{% if flag %}{% set states = replacement %}{% endif %}"
+                "{{ states('light.kitchen') }}"
+            ),
+            {(How.HANDED_ON, "states"), (How.LOOKED_UP, "states")},
+        ),
+        (
+            (
+                "{% if flag %}{% set states = a %}{% else %}{% set states = b %}"
+                "{% endif %}{{ states('light.kitchen') }}"
+            ),
+            {(How.HANDED_ON, "states")},
+        ),
+        (
+            "{{ iif(value=is_state('light.kitchen', 'on'), if_true='yes') }}",
+            {(How.LOOKED_UP, "is_state")},
+        ),
+        (
+            "{{ ['light.kitchen'] | map('expand', 'group.extra') | list }}",
+            {(How.LOOKED_UP, "expand")},
+        ),
+    ],
+)
+def test_a_name_is_what_is_in_force_where_it_is_used(
+    template: str, uses: set[tuple[How, str]]
+) -> None:
+    """How a literal is used follows the names in force at that point."""
+    reading = read_template(template)
+
+    assert {(finding.how, finding.lookup) for finding in reading.findings} == uses
+
+
+@pytest.mark.parametrize(
+    ("template", "picked"),
+    [
+        ("{{ states(['light.kitchen', 'light.hallway'] | first) }}", "'light.kitchen'"),
+        (
+            (
+                "{% set lamps = {'kitchen': 'light.kitchen'} %}{% set targets = lamps %}"
+                "{{ states(targets.kitchen) }}"
+            ),
+            "'light.kitchen'",
+        ),
+    ],
+)
+def test_a_value_picked_or_followed_keeps_the_span_of_its_literal(
+    template: str, picked: str
+) -> None:
+    """Found through a pick or a name, a finding points at the literal itself."""
+    (finding,) = read_template(template).findings
+
+    assert template[finding.span.start : finding.span.end] == picked  # type: ignore[union-attr]
+
+
 @pytest.mark.parametrize(
     ("template", "unread"),
     [
@@ -363,6 +592,8 @@ async def test_the_lookups_are_home_assistants(hass: HomeAssistant) -> None:
             "{{ expand(" + "[" * 1000 + "'light.kitchen'" + "]" * 1000 + ") }}",
             Unread.TOO_DEEP,
         ),
+        # More digits than Python turns into a number; Jinja's lexer raises.
+        ("{{ states(" + "9" * 4301 + ") }}", Unread.SYNTAX),
     ],
 )
 def test_a_template_that_cannot_be_read_says_so(template: str, unread: Unread) -> None:
