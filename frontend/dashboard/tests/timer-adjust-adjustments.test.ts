@@ -144,6 +144,11 @@ describe("when to look again", () => {
     expect(nextTurn(running(540), adjustments, NOW, NEW)).toBeUndefined();
   });
 
+  it("counts what is on its way off for the next look", () => {
+    const adjustments = usableAdjustments(["-00:01:00"]);
+    expect(nextTurn(running(122), adjustments, NOW, NEW, 60)).toBe(2_000);
+  });
+
   it("does not look while the timer stands still", () => {
     expect(
       nextTurn(

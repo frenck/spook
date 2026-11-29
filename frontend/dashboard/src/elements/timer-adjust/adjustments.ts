@@ -194,6 +194,7 @@ export const nextTurn = (
   adjustments: Adjustment[],
   now: number,
   version: string | undefined,
+  takenOffAlready = 0,
 ): number | undefined => {
   if (stateObj.state !== "active") {
     return undefined;
@@ -206,7 +207,14 @@ export const nextTurn = (
 
   const longerAllowed = extendsBeyondDuration(version);
   const waits = adjustments
-    .map((adjustment) => turnsAt(adjustment, stateObj, longerAllowed))
+    .map((adjustment) => {
+      const threshold = turnsAt(adjustment, stateObj, longerAllowed);
+      // Taking off turns off earlier by what is on its way off already,
+      // the same as `refusalOf` judges it.
+      return threshold !== undefined && adjustment.seconds < 0
+        ? threshold + takenOffAlready
+        : threshold;
+    })
     .filter((threshold): threshold is number => threshold !== undefined)
     .map((threshold) => finishes - threshold * 1000 - now)
     .filter((wait) => wait > 0);

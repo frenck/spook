@@ -277,6 +277,7 @@ class SpookTimerAdjustFeature extends LitElement {
       usableAdjustments(this._config.adjustments),
       this._drawnAt,
       this.hass.config.version,
+      this._takingOff(),
     );
     if (wait === undefined) {
       return;

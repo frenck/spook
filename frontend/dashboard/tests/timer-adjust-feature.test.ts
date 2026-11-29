@@ -373,6 +373,21 @@ describe("on a tile", () => {
     expect(hass.callService).toHaveBeenCalledTimes(2);
   });
 
+  it("turns -1 min off in time while a minute is on its way off", async () => {
+    vi.useFakeTimers();
+    const element = await show(hassWith(tea("active", 122)));
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+    // 62 seconds once that one lands: on, for two seconds more.
+    expect(offs(element)[0]).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(2_100);
+    await element.updateComplete;
+
+    expect(offs(element)[0]).toBe(true);
+  });
+
   it("gives a minute back that Home Assistant refused", async () => {
     const hass = hassWith(tea("active", 100));
     hass.callService = vi.fn().mockRejectedValue(new Error("refused"));
