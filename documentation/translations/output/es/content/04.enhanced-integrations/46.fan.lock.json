@@ -1,0 +1,119 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/46.fan.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/46.fan.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "71d1d3168051c60f",
+      "source": "423c36bd9f1eff38",
+      "glossary": {
+        "action": "acción",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "intro",
+      "hash": "9a4330934df4abab",
+      "source": "084099f810f46d9f",
+      "glossary": {
+        "integration": "integración",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "5c4caca56790d8dd",
+      "source": "978fa70ec102e474",
+      "glossary": {
+        "action": "acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "4ee0361b2e088d46",
+      "source": "9dee952713f7fb73",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "7966d50d56f14765",
+      "source": "24479fcd56a14eea",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    }
+  ]
+}

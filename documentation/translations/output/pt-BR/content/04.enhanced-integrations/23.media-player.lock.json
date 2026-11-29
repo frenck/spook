@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e58bad27e94f749e",
-      "source": "1609c474e65ab01a",
+      "hash": "b5f08417c13ca919",
+      "source": "e5d3c819741dff08",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "710843783279c24b",
-      "source": "edc11dc34969ceaf",
+      "hash": "82a2f1af49a513eb",
+      "source": "197251472ec5ae4b",
       "glossary": {
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "98e79d6a980e55ce",
-      "source": "c98e968b79566fc0",
+      "hash": "6aa31d438c12e8e9",
+      "source": "262f3876609d5bef",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-volume",
@@ -59,8 +59,8 @@
     },
     {
       "id": "decrease-volume",
-      "hash": "aa199a9a51dbc016",
-      "source": "268a426e76404870",
+      "hash": "cee9d4672cb4267d",
+      "source": "eaeaf912f532d49a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Decrease volume 👻": "Reprodutor de mídia: Diminuir o volume 👻",
@@ -78,7 +78,61 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "9166593706426cb8",
+      "source": "9ce9eedfede93d4f",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "e8886b1c3f999c9a",
+      "source": "6db4ae3fd14b0e3c",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "de844ef613f67601",
-      "source": "1609c474e65ab01a",
+      "hash": "113d0ff3db7d7559",
+      "source": "e5d3c819741dff08",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "b4198a8e40dc7fea",
-      "source": "edc11dc34969ceaf",
+      "hash": "16b1b641ca8d955e",
+      "source": "197251472ec5ae4b",
       "glossary": {
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "c4b9bdc473867836",
-      "source": "c98e968b79566fc0",
+      "hash": "3da832f4e8cb4ccb",
+      "source": "262f3876609d5bef",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-volume",
@@ -58,8 +58,8 @@
     },
     {
       "id": "decrease-volume",
-      "hash": "4ab296fe33f5e672",
-      "source": "268a426e76404870",
+      "hash": "d5d01e3eb8177c83",
+      "source": "eaeaf912f532d49a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Decrease volume 👻": "Mediaspeler: Volume verlagen 👻",
@@ -76,7 +76,57 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "84d165239c9cc7bb",
+      "source": "9ce9eedfede93d4f",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "4c102169bc46bbb5",
+      "source": "6db4ae3fd14b0e3c",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

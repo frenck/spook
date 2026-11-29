@@ -821,6 +821,9 @@
     "hold_not_on_or_off": {
       "message": "Cannot hold {entity_id}: it is {state} rather than on or off, so there is no telling what putting it back would mean."
     },
+    "hold_other_domain": {
+      "message": "Cannot hold {entity_id}: this action only holds {domain} entities."
+    },
     "hold_unavailable": {
       "message": "Cannot hold {entity_id}: it is unavailable or does not exist."
     },
@@ -1679,6 +1682,26 @@
         "effect": {
           "name": "Effect",
           "description": "The name of the effect to set. Effect names differ per manufacturer, so lights that do not have this one are left as they are."
+        }
+      }
+    },
+    "light_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns lights on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "light_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns lights off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
         }
       }
     },
@@ -2872,6 +2895,26 @@
         }
       }
     },
+    "input_boolean_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns input booleans on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "input_boolean_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns input booleans off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
     "input_text_create": {
       "name": "Create an input text",
       "description": "Creates a new input text helper on the fly. Returns the entity ID of the new input text.",
@@ -3394,6 +3437,26 @@
         }
       }
     },
+    "humidifier_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns humidifiers on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "humidifier_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns humidifiers off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
     "cover_increase_position": {
       "name": "Increase position",
       "description": "Moves a cover a step further open, stopping at fully open.",
@@ -3451,6 +3514,106 @@
         "step": {
           "name": "Step",
           "description": "How many percent to change the volume by."
+        }
+      }
+    },
+    "media_player_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns media players on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "media_player_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns media players off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "fan_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns fans on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "fan_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns fans off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "remote_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns remotes on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "remote_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns remotes off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "siren_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns sirens on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "siren_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns sirens off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "switch_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns switches on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "switch_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns switches off for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
         }
       }
     },

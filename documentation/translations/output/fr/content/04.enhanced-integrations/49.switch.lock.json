@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/49.switch.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/49.switch.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "176c479a6d6b11af",
+      "source": "d63c749addd6bcb7",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "intro",
+      "hash": "c6955eef4b92df81",
+      "source": "84aff6ec465f7e06",
+      "glossary": {
+        "integration": "intégration",
+        "restart": "redémarrer"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "8d1cba6c90d9244d",
+      "source": "5fc7337248ce866e",
+      "glossary": {
+        "action": "action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "5757d82a4e8b7bf8",
+      "source": "db55ddd180a78741",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "c57258cbf3257b72",
+      "source": "513f87ee5d8aca23",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    }
+  ]
+}

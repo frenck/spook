@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f11708f252857196",
-      "source": "f2502ef89cdafcfa",
+      "hash": "75d9285d1cdfdbff",
+      "source": "153a06ee4048ed34",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -15,12 +15,12 @@
         "boolean": "booléen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "9502b49524dba78c",
-      "source": "7223843f7c43b55c",
+      "hash": "00aa794605090ca8",
+      "source": "1e76f4dd0a42c7be",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -33,18 +33,18 @@
         "boolean": "booléen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "e1487e342cd8201e",
-      "source": "6fbf57ab0d3babea",
+      "hash": "387fc498254ad595",
+      "source": "1e46280a15adf8de",
       "glossary": {
         "action": "action",
         "boolean": "booléen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "create-an-input-boolean",
@@ -134,6 +134,90 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "ffcb7fea7fa6480b",
+      "source": "d31fdc62bc4baa75",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "ef823c7d9e7d648e",
+      "source": "d69dd0bc48c933cf",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "use-cases",

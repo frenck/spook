@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f2f72796b1445527",
-      "source": "51d8c9478e482e7b",
+      "hash": "32c7b44b9a9ef91d",
+      "source": "7c85858497203b10",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "e5d32ba37c0dee0a",
-      "source": "8b54b85f9c1d8267",
+      "hash": "aa35acd910a3722b",
+      "source": "fb3cf58e551f8043",
       "glossary": {
         "action": "Aktion",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "23ebeacf334325f7",
-      "source": "6478f1a9c84e7fda",
+      "hash": "97d459cbf6ad99d7",
+      "source": "9d824e8559122882",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "set-brightness",
@@ -156,8 +156,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "6c8935e7b4328f9a",
-      "source": "6c539ad29ad73a46",
+      "hash": "3798150b7168bfbd",
+      "source": "5e85476e45169539",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Set effect 👻": "Leuchte: Effekt einstellen 👻",
@@ -175,7 +175,57 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "0953591321e15cf3",
+      "source": "3e3172b45570d5c6",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "4ae47f3363bd6eaa",
+      "source": "05b2338026872f19",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "83a2522b09abdc2a",
-      "source": "78f88ad76edc2758",
+      "hash": "78dfcb59677bab85",
+      "source": "403dd159a4fd2671",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "7fcc3b7893a6b628",
-      "source": "f506a82492f122a9",
+      "hash": "139f292cb2b21649",
+      "source": "1363bb76f300f59d",
       "glossary": {
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "82e8250db4ea4cf8",
-      "source": "d43c734f802f699b",
+      "hash": "9788939c120c8b44",
+      "source": "1a253117ed12c684",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-humidity",
@@ -73,8 +73,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "1cd4b2d52d8a4c1f",
-      "source": "e9ee51a34e1aa2bb",
+      "hash": "490b66dad6ad58cd",
+      "source": "a6be84470cffa342",
       "glossary": {
         "Add action": "添加动作",
         "Humidifier: Decrease humidity 👻": "加湿器: 降低湿度 👻",
@@ -108,7 +108,89 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "356a91a9e0daf435",
+      "source": "6e63c1bd36c48b6d",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "bb3b5248baa03c7b",
+      "source": "39daac7103174a49",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

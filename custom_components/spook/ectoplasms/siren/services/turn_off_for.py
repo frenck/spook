@@ -1,0 +1,16 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from homeassistant.components.siren import DOMAIN
+from homeassistant.const import STATE_OFF
+
+from ....holding import AbstractHoldService
+
+
+class SpookService(AbstractHoldService):
+    """Siren service that turns sirens off for a while, not for good."""
+
+    domain = DOMAIN
+    service = "turn_off_for"
+    state = STATE_OFF

@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "cb378618f5d1a7b5",
-      "source": "51d8c9478e482e7b",
+      "hash": "96af798ce0ea9b3e",
+      "source": "7c85858497203b10",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "3e5d27a1051de23c",
-      "source": "8b54b85f9c1d8267",
+      "hash": "5ebdf232088df1f0",
+      "source": "fb3cf58e551f8043",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "5b238eb768cccf9a",
-      "source": "6478f1a9c84e7fda",
+      "hash": "cf7225d83a8e2915",
+      "source": "9d824e8559122882",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "set-brightness",
@@ -156,8 +156,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "aa1f54b71aeb1b17",
-      "source": "6c539ad29ad73a46",
+      "hash": "72c5109d7b84d580",
+      "source": "5e85476e45169539",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Set effect 👻": "Licht: Effect instellen 👻",
@@ -175,7 +175,57 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "0ba1c6c34dd9bbeb",
+      "source": "3e3172b45570d5c6",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "7325c756fff0a258",
+      "source": "05b2338026872f19",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6738ff9fd9fddebc",
-      "source": "f2502ef89cdafcfa",
+      "hash": "d859485442e2ba75",
+      "source": "153a06ee4048ed34",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -15,12 +15,12 @@
         "boolean": "布尔值"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "7fd23e9fbc23f45f",
-      "source": "7223843f7c43b55c",
+      "hash": "b15c1d7936caec96",
+      "source": "1e76f4dd0a42c7be",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -33,18 +33,18 @@
         "boolean": "布尔值"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "17f5fbbc579a6cb9",
-      "source": "6fbf57ab0d3babea",
+      "hash": "968cdfe9c70d0da9",
+      "source": "1e46280a15adf8de",
       "glossary": {
         "action": "动作",
         "boolean": "布尔值"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "create-an-input-boolean",
@@ -134,6 +134,90 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "74b4528a8a93acaa",
+      "source": "d31fdc62bc4baa75",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "8828404aa4e0001f",
+      "source": "d69dd0bc48c933cf",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "use-cases",

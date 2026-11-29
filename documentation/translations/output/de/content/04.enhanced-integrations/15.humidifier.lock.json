@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c1efe816fb78300c",
-      "source": "78f88ad76edc2758",
+      "hash": "64883b576aafa978",
+      "source": "403dd159a4fd2671",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "088f424ba7ec2418",
-      "source": "f506a82492f122a9",
+      "hash": "2aaf4c69665dd056",
+      "source": "1363bb76f300f59d",
       "glossary": {
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "b1ae8354aeb4e6c0",
-      "source": "d43c734f802f699b",
+      "hash": "1831dd29261d37ff",
+      "source": "1a253117ed12c684",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-humidity",
@@ -58,8 +58,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "c8ea8195ddf156a6",
-      "source": "e9ee51a34e1aa2bb",
+      "hash": "c9cb916eb54c5943",
+      "source": "a6be84470cffa342",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Humidifier: Decrease humidity 👻": "Luftbefeuchter: Luftfeuchtigkeit verringern 👻",
@@ -77,7 +77,57 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "1739387cb5aa064b",
+      "source": "6e63c1bd36c48b6d",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "5f4ba8ec22b13f3b",
+      "source": "39daac7103174a49",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }
