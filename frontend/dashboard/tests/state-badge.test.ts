@@ -88,6 +88,10 @@ const iconOf = (element: BadgeElement) =>
 const colourOf = (element: BadgeElement) =>
   badgeOf(element).style.getPropertyValue("--badge-color");
 const textOf = (element: BadgeElement) => badgeOf(element).textContent?.trim();
+// Home Assistant's own state display, the way the entity badge shows a state.
+const stateDisplayOf = (element: BadgeElement) =>
+  element.shadowRoot!.querySelector("state-display") as
+    (HTMLElement & { stateObj?: HassEntity; name?: string }) | null;
 
 beforeAll(() => {
   register(definition);
@@ -110,13 +114,14 @@ describe("the state badge", () => {
     expect(iconOf(warm)!.icon).toBe("mdi:thermometer-alert");
     expect(colourOf(warm)).toBe("var(--red-color)");
     expect(textOf(warm)).toBe("Too warm");
+    expect(stateDisplayOf(warm)).toBeNull();
 
     document.body.replaceChildren();
     const cold = await show("16");
 
     expect(iconOf(cold)!.icon).toBe("mdi:snowflake-thermometer");
     expect(colourOf(cold)).toBe("var(--blue-color)");
-    expect(textOf(cold)).toBe("16 (shown)");
+    expect(stateDisplayOf(cold)!.stateObj!.state).toBe("16");
   });
 
   it("looks like core's entity badge when no rule holds", async () => {
@@ -124,7 +129,7 @@ describe("the state badge", () => {
 
     expect(iconOf(element)!.icon).toBeUndefined();
     expect(colourOf(element)).toBe("var(--primary-color)");
-    expect(textOf(element)).toBe("21 (shown)");
+    expect(stateDisplayOf(element)!.stateObj!.state).toBe("21");
   });
 
   it("keeps a chosen icon when no rule holds", async () => {
@@ -294,6 +299,23 @@ describe("the state badge", () => {
     const rules = form.schema.find((field) => field.name === "rules")!;
 
     expect(rules.selector!.object!.fields.above.label).toBe("Above");
+  });
+
+  it("tells the action picker which entity, so it offers what it can do", async () => {
+    const form = (await elementClass().getConfigForm()) as unknown as {
+      schema: {
+        name: string;
+        schema?: { name: string; context?: unknown }[];
+      }[];
+    };
+    const interactions = form.schema.find(
+      (field) => field.name === "interactions",
+    )!;
+
+    expect(interactions.schema![0]).toMatchObject({
+      name: "tap_action",
+      context: { entity_id: "entity" },
+    });
   });
 
   it("leaves the words of core's options to Home Assistant", async () => {

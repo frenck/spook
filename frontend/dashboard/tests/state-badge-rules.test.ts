@@ -242,6 +242,19 @@ describe("the colour without a rule, like core's entity badge", () => {
     );
   });
 
+  it("counts a scene that never ran as on, like core", () => {
+    // Its state is when it last ran: unknown only means not yet.
+    expect(normalColour(entity("scene.movie_night", "unknown"))).toBe(
+      "var(--primary-color)",
+    );
+    expect(normalColour(entity("scene.movie_night", "unknown"), "teal")).toBe(
+      "var(--teal-color)",
+    );
+    expect(normalColour(entity("scene.movie_night", "unavailable"))).toBe(
+      "var(--state-unavailable-color)",
+    );
+  });
+
   it("colours a group as what it holds", () => {
     const group = entity("group.downstairs", "on", {
       entity_id: ["light.kitchen", "light.hall"],

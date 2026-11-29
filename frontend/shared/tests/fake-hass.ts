@@ -22,7 +22,6 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
     callService: vi.fn(),
     localize: vi.fn((key: string) => `<${key}>`),
     loadBackendTranslation: vi.fn(),
-    formatEntityState: vi.fn((stateObj) => `${stateObj.state} (shown)`),
     formatEntityName: vi.fn((stateObj, name) =>
       typeof name === "string"
         ? name

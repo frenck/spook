@@ -243,6 +243,9 @@ class SpookStateBadge extends LitElement {
             {
               name: "tap_action",
               selector: { ui_action: { default_action: "more-info" } },
+              // So the action picker leaves out what this entity cannot do,
+              // like toggling a sensor.
+              context: { entity_id: "entity" },
             },
           ],
         },
@@ -312,7 +315,13 @@ class SpookStateBadge extends LitElement {
     const icon = rule?.icon || config.icon;
 
     const name = hass.formatEntityName(stateObj, config.name);
-    const stateText = rule?.text?.trim() || hass.formatEntityState(stateObj);
+    // Without a text of the rule, the state the way the entity badge shows
+    // it: with a light's brightness, a timer counting down. Home
+    // Assistant's own `state-display`, loaded for the entity badge.
+    const ruleText = rule?.text?.trim();
+    const stateText =
+      ruleText ||
+      html`<state-display .stateObj=${stateObj} .name=${name}></state-display>`;
 
     // The defaults of the entity badge: the state and the icon, no name.
     const showState = config.show_state ?? true;
