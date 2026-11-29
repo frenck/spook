@@ -160,8 +160,12 @@ class SpookTimerAdjustFeature extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has("context")) {
-      // Another timer: what was pressed was meant for the one before.
+    // A card can hand over a new context for the same timer. Only another
+    // timer makes what was pressed meant for the one before.
+    if (
+      changed.has("context") &&
+      changed.get("context")?.entity_id !== this.context?.entity_id
+    ) {
       this._waiting = [];
       this._sent = undefined;
     }

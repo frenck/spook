@@ -429,6 +429,18 @@ describe("on a tile", () => {
     expect(offs(element)[0]).toBe(true);
   });
 
+  it("keeps counting a change on its way when the context is new but the timer is not", async () => {
+    const hass = hassWith(tea("active", 100));
+    const element = await show(hass);
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+    element.context = { entity_id: ENTITY_ID };
+    await element.updateComplete;
+
+    expect(offs(element)[0]).toBe(true);
+  });
+
   it("gives a minute back that Home Assistant refused", async () => {
     const hass = hassWith(tea("active", 100));
     hass.callService = vi.fn().mockRejectedValue(new Error("refused"));
