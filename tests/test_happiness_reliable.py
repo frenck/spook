@@ -932,6 +932,28 @@ async def test_a_database_warning_is_not_the_database_check(
     assert not CLAIMS["database"](issue)
 
 
+async def test_a_restart_of_something_else_is_not_restart_waiting(
+    hass: HomeAssistant,
+) -> None:
+    """Test the restart claim is the marketplace's, not every same-named key.
+
+    An integration can raise an error that its own device needs a restart,
+    and that is a repair from an integration.
+    """
+    raise_issue(
+        hass,
+        "hvac_bridge",
+        "controller_offline",
+        translation_key="restart_required",
+        severity=ir.IssueSeverity.ERROR,
+    )
+    issue = ir.async_get(hass).async_get_issue("hvac_bridge", "controller_offline")
+    assert issue is not None
+
+    assert not CLAIMS["restart_waiting"](issue)
+    assert _read(hass, Lasts(hass))[FROM_INTEGRATIONS] == FAILED
+
+
 async def test_lasts_read_back_only_what_makes_sense(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
@@ -947,6 +969,7 @@ async def test_lasts_read_back_only_what_makes_sense(
                 "kept": "2026-11-01T00:00:00+00:00",
                 "no_zone": "2026-11-01T00:00:00",
                 "not_a_time": "yesterday",
+                "not_a_day": "2026-02-30T00:00:00+00:00",
                 "not_a_string": 5,
             },
             SETUP_FAILED: ["not", "a", "mapping"],
@@ -956,7 +979,7 @@ async def test_lasts_read_back_only_what_makes_sense(
     lasts = await async_load_lasts(hass)
 
     assert lasts.async_has_lasted(RETRYING, "kept", timedelta(days=1))
-    for finding in ("no_zone", "not_a_time", "not_a_string"):
+    for finding in ("no_zone", "not_a_time", "not_a_day", "not_a_string"):
         assert not lasts.async_has_lasted(RETRYING, finding, timedelta(days=1))
 
 

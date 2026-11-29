@@ -132,8 +132,12 @@ _RESTART_REQUIRED: Final = frozenset({"restart_required", "restart_required_unin
 
 
 def _is_restart_waiting(issue: ir.IssueEntry) -> bool:
-    """Return whether an issue is something waiting for a restart."""
-    return issue.translation_key in _RESTART_REQUIRED
+    """Return whether an issue is something waiting for a restart.
+
+    From the marketplace only: another integration can use the same key for
+    a restart of something else, like a device of its own.
+    """
+    return issue.domain == "marketplace" and issue.translation_key in _RESTART_REQUIRED
 
 
 #: What each check with a name reads from the issue registry, by its key.

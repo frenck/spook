@@ -50,8 +50,12 @@ def _read_first_seen(stored: object) -> dict[str, dict[str, datetime]]:
             if not isinstance(finding, str) or not isinstance(seen, str):
                 continue
 
-            # Without a zone it is no moment at all.
-            parsed = dt_util.parse_datetime(seen)
+            # Without a zone it is no moment at all. One that looks like a
+            # date but is none, like the 30th of February, raises.
+            try:
+                parsed = dt_util.parse_datetime(seen)
+            except ValueError:
+                continue
             if parsed is None or parsed.tzinfo is None:
                 continue
 
