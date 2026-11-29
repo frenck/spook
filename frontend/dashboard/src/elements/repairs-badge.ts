@@ -17,6 +17,7 @@ import {
 import { defineBadge } from "../registration";
 import {
   ISSUES_OPTIONS,
+  issuesField,
   REPAIRS_PATH,
   isPlainClick,
   openIssues,
@@ -70,33 +71,12 @@ class SpookRepairsBadge extends LitElement {
   }
 
   public static async getConfigForm() {
-    const hass = latestHass;
-    if (hass) {
-      await loadTranslations(hass).catch(() => {
-        // Without them, the fields go by their names.
-      });
-    }
-
+    const issues = await issuesField(latestHass);
     const field = (schema: FormField, part: "name" | "description") =>
       `repairs_card.editor.${schema.name}.${part}`;
 
     return {
-      schema: [
-        {
-          name: "issues",
-          selector: {
-            select: {
-              mode: "list",
-              options: ISSUES_OPTIONS.map((value) => ({
-                value,
-                label:
-                  (hass && localize(hass, `repairs_card.issues.${value}`)) ||
-                  value,
-              })),
-            },
-          },
-        },
-      ],
+      schema: [issues],
       computeLabel: (schema: FormField, localizeFunc: LocalizeFunc) =>
         localizeFunc(translationKey(field(schema, "name"))),
       computeHelper: (schema: FormField, localizeFunc: LocalizeFunc) =>

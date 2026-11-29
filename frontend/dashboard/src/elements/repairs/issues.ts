@@ -9,6 +9,7 @@
  * polled.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
+import { loadTranslations, translationKey } from "@spook/shared/localize";
 import {
   followRepairsIssues,
   sortIssues,
@@ -22,6 +23,34 @@ type Connection = HomeAssistant["connection"];
 export type IssuesOption = "all" | "spook";
 
 export const ISSUES_OPTIONS: IssuesOption[] = ["all", "spook"];
+
+/**
+ * The `issues` field of an editor form, the card's and the badge's alike.
+ *
+ * The labels of a select are fixed when the form is made, so they need
+ * Spook's strings loaded by then. With the `localize` the load hands back:
+ * the one of `hass` is from before the load.
+ */
+export const issuesField = async (hass: HomeAssistant | undefined) => {
+  const translate = hass
+    ? await loadTranslations(hass).catch(() => hass.localize)
+    : undefined;
+
+  return {
+    name: "issues",
+    selector: {
+      select: {
+        mode: "list",
+        options: ISSUES_OPTIONS.map((value) => ({
+          value,
+          label:
+            translate?.(translationKey(`repairs_card.issues.${value}`)) ||
+            value,
+        })),
+      },
+    },
+  };
+};
 
 /** What the card and the badge get: the list, once it is read. */
 export interface RepairsSnapshot {

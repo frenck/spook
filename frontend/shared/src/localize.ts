@@ -6,7 +6,7 @@
  * Assistant hands out that section like any other, and it is the section
  * made for an integration's own panel.
  */
-import type { HomeAssistant, LocalizeValues } from "./hass";
+import type { HomeAssistant, LocalizeFunc, LocalizeValues } from "./hass";
 
 const DOMAIN = "spook";
 const CATEGORY = "config_panel";
@@ -14,10 +14,14 @@ const CATEGORY = "config_panel";
 /**
  * Loads Spook's strings for the language of the frontend. Call it before
  * the first `localize`, and again when the language changes.
+ *
+ * Resolves with the `localize` that has them. The `hass` it was given keeps
+ * its old one until Home Assistant hands out a new `hass`, so code that
+ * needs the strings straight away, like an editor form, uses this one.
  */
-export const loadTranslations = async (hass: HomeAssistant): Promise<void> => {
-  await hass.loadBackendTranslation(CATEGORY, DOMAIN);
-};
+export const loadTranslations = async (
+  hass: HomeAssistant,
+): Promise<LocalizeFunc> => hass.loadBackendTranslation(CATEGORY, DOMAIN);
 
 /**
  * The full key Home Assistant knows one of Spook's strings by. For where the

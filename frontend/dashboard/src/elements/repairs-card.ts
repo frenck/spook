@@ -35,6 +35,7 @@ import { defineCard } from "../registration";
 import type { ghostMarkup } from "./repairs/ghost";
 import {
   ISSUES_OPTIONS,
+  issuesField,
   REPAIRS_PATH,
   isPlainClick,
   openIssues,
@@ -119,33 +120,14 @@ class SpookRepairsCard extends LitElement {
 
   /** The editor, a form Home Assistant draws itself. */
   public static async getConfigForm() {
-    const hass = latestHass;
-    if (hass) {
-      await loadTranslations(hass).catch(() => {
-        // Without them, the fields go by their names.
-      });
-    }
-
+    const issues = await issuesField(latestHass);
     const field = (schema: FormField, part: "name" | "description") =>
       `repairs_card.editor.${schema.name}.${part}`;
 
     return {
       schema: [
         { name: "title", selector: { text: {} } },
-        {
-          name: "issues",
-          selector: {
-            select: {
-              mode: "list",
-              options: ISSUES_OPTIONS.map((value) => ({
-                value,
-                label:
-                  (hass && localize(hass, `repairs_card.issues.${value}`)) ||
-                  value,
-              })),
-            },
-          },
-        },
+        issues,
         {
           name: "max_issues",
           selector: { number: { min: 1, max: 50, mode: "box" } },

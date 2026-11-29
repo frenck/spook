@@ -101,6 +101,23 @@ describe("in the card picker", () => {
     ).toBe("component.spook.config_panel.repairs_card.editor.show_empty.name");
   });
 
+  it("labels the choices with the strings it just loaded", async () => {
+    // The `hass` the card was drawn with has none of Spook's strings yet.
+    const { hass } = repairsHass();
+    await show(hass);
+    hass.localize = vi.fn(() => "");
+    hass.loadBackendTranslation = vi.fn(async () =>
+      vi.fn((key: string) => `<${key}>`),
+    );
+
+    const form = await elementClass().getConfigForm();
+
+    expect(form.schema[1].selector.select.options?.[1]).toEqual({
+      value: "spook",
+      label: "<component.spook.config_panel.repairs_card.issues.spook>",
+    });
+  });
+
   it("takes the whole width of a section, as high as the list is", async () => {
     const { hass } = repairsHass();
     const element = await show(hass);
