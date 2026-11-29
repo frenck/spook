@@ -74,8 +74,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "ef39b6f4c8bce100",
-      "source": "11011be53cdfde1d",
+      "hash": "4d2cdf7836a17c98",
+      "source": "f78d6f530fc40ec2",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -91,6 +91,7 @@
         "cover": "copertura",
         "device": "dispositivo",
         "floor": "piano",
+        "helper": "aiutante",
         "integration": "integrazione",
         "label": "etichetta",
         "restart": "riavviare",
@@ -114,7 +115,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "turn-off-for",

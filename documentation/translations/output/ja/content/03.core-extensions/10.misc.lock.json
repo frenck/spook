@@ -74,8 +74,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "ec42b9f8692bac76",
-      "source": "11011be53cdfde1d",
+      "hash": "097a2e7f55e8c95b",
+      "source": "f78d6f530fc40ec2",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -91,6 +91,7 @@
         "cover": "カバー",
         "device": "デバイス",
         "floor": "フロア",
+        "helper": "ヘルパー",
         "integration": "統合",
         "label": "ラベル",
         "restart": "再起動",
@@ -114,7 +115,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "turn-off-for",

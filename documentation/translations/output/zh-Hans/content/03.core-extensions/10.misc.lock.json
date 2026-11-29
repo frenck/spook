@@ -74,8 +74,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "754a121b9f907716",
-      "source": "11011be53cdfde1d",
+      "hash": "5aee93dc3f7470c5",
+      "source": "f78d6f530fc40ec2",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -91,6 +91,7 @@
         "cover": "卷帘",
         "device": "设备",
         "floor": "楼层",
+        "helper": "辅助元素",
         "integration": "集成",
         "label": "标签",
         "restart": "重启",
@@ -114,7 +115,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "turn-off-for",

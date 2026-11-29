@@ -59,8 +59,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "a1076fbbd6ba7dfa",
-      "source": "11011be53cdfde1d",
+      "hash": "4598cd63480e7243",
+      "source": "f78d6f530fc40ec2",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -75,6 +75,7 @@
         "automation": "Automation",
         "device": "Gerät",
         "floor": "Etage",
+        "helper": "Helfer",
         "integration": "Integration",
         "label": "Label",
         "restart": "neu starten",
@@ -82,7 +83,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "turn-off-for",

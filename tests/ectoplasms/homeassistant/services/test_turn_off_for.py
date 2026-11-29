@@ -273,6 +273,57 @@ async def test_a_fan_that_switches_both_ways_is_held(hass: HomeAssistant) -> Non
     register(hass).async_stop()
 
 
+async def test_a_light_group_is_held_lamp_by_lamp(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Each lamp comes back the way it was, not the group as a whole.
+
+    Home Assistant leaves a group helper as one entity. Held as one, the
+    porch light that was off would come on with the hallway at the end.
+    """
+    lights = await async_set_up_holding(hass)
+    er.async_get(hass).async_get_or_create(
+        "light", "group", "outside", suggested_object_id="outside"
+    )
+    hass.states.async_set("light.outside", "on", {"entity_id": [PORCH, HALLWAY]})
+
+    await _turn_off_for(hass, {"entity_id": "light.outside"})
+
+    assert hass.states.get(HALLWAY).state == "off"
+    assert register(hass).async_until(HALLWAY) is not None
+    assert register(hass).async_until("light.outside") is None
+    assert not lights[PORCH].calls, "it touched the one that was already off"
+
+    await async_pass(hass, freezer, A_BIT_LONGER)
+
+    assert hass.states.get(HALLWAY).state == "on"
+    assert hass.states.get(PORCH).state == "off"
+    assert not lights[PORCH].calls
+
+    register(hass).async_stop()
+
+
+async def test_a_light_group_passes_over_what_cannot_be_held(
+    hass: HomeAssistant,
+) -> None:
+    """Its members were picked up, not named, so one out of reach is skipped."""
+    lights = await async_set_up_holding(hass)
+    lights[BULB].reach(available=False)
+    er.async_get(hass).async_get_or_create(
+        "light", "group", "inside", suggested_object_id="inside"
+    )
+    hass.states.async_set("light.inside", "on", {"entity_id": [HALLWAY, BULB]})
+    await hass.async_block_till_done()
+
+    await _turn_off_for(hass, {"entity_id": "light.inside"})
+
+    assert hass.states.get(HALLWAY).state == "off"
+    assert register(hass).async_until(BULB) is None
+
+    register(hass).async_stop()
+
+
 async def test_somebody_without_control_is_refused(
     hass: HomeAssistant,
     hass_read_only_user: MockUser,

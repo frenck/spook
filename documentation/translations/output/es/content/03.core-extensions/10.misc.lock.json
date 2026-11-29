@@ -74,8 +74,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "1554c8c1a2e00459",
-      "source": "11011be53cdfde1d",
+      "hash": "a8587595304b281f",
+      "source": "f78d6f530fc40ec2",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -91,6 +91,7 @@
         "cover": "persiana",
         "device": "dispositivo",
         "floor": "planta",
+        "helper": "ayudante",
         "integration": "integración",
         "label": "etiqueta",
         "restart": "reiniciar",
@@ -113,7 +114,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "turn-off-for",

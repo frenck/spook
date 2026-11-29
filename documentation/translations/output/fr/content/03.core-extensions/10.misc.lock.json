@@ -74,8 +74,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "e375cfd2e4e72095",
-      "source": "11011be53cdfde1d",
+      "hash": "65c2a632d03d4d20",
+      "source": "f78d6f530fc40ec2",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -91,6 +91,7 @@
         "cover": "ouverture",
         "device": "appareil",
         "floor": "étage",
+        "helper": "entrée",
         "integration": "intégration",
         "label": "étiquette",
         "restart": "redémarrer",
@@ -114,7 +115,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "turn-off-for",

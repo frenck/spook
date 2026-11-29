@@ -13,6 +13,7 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
 )
 from homeassistant.components.fan import DOMAIN as FAN_DOMAIN, FanEntityFeature
+from homeassistant.components.group import DOMAIN as GROUP_DOMAIN
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.components.media_player import (
     DOMAIN as MEDIA_PLAYER_DOMAIN,
@@ -35,7 +36,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback, split_entity_id
 from homeassistant.exceptions import ServiceValidationError, Unauthorized, UnknownUser
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.target import (
     TargetSelection,
     async_extract_referenced_entity_ids,
@@ -106,7 +107,12 @@ class AbstractHoldService(AbstractSpookService):
         referenced = async_extract_referenced_entity_ids(
             self.hass, TargetSelection(call.data)
         )
-        everything = referenced.referenced | referenced.indirectly_referenced
+        named, members = self._async_split_group_helpers(referenced.referenced)
+        indirect, indirect_members = self._async_split_group_helpers(
+            referenced.indirectly_referenced
+        )
+        picked_up = members | indirect | indirect_members
+        everything = named | picked_up
 
         # All of it checked before anything is touched, the way Home
         # Assistant does it for an entity action: an area with one light the
@@ -126,7 +132,7 @@ class AbstractHoldService(AbstractSpookService):
         # an area holds a thermostat and a motion sensor next to its lights,
         # and refusing the room for those makes the action useless for rooms.
         # `homeassistant.turn_on` draws the line in the same place.
-        for entity_id in sorted(referenced.referenced):
+        for entity_id in sorted(named):
             if (refusal := self._async_why_not_holdable(entity_id)) is not None:
                 raise refusal
 
@@ -151,6 +157,50 @@ class AbstractHoldService(AbstractSpookService):
                 for entity_id in holding
             )
         )
+
+    @callback
+    def _async_split_group_helpers(
+        self, entity_ids: set[str]
+    ) -> tuple[set[str], set[str]]:
+        """Return the entities that are not group helpers, and the helpers' members.
+
+        Home Assistant hands an old-style group over as its members, and
+        leaves a group helper, like a light group, as one entity. Held as one,
+        a light group with one lamp on and one off goes back to on as a whole,
+        and the lamp that was off comes on with it. Held member by member,
+        each goes back to where it was, and the one already off is left alone.
+
+        The members are picked up rather than named: the group was named, not
+        them, so one that cannot be held is passed over.
+        """
+        registry = er.async_get(self.hass)
+        plain: set[str] = set()
+        members: set[str] = set()
+        seen: set[str] = set()
+        pending = [(entity_id, False) for entity_id in entity_ids]
+
+        while pending:
+            entity_id, is_member = pending.pop()
+            if entity_id in seen:
+                continue
+            seen.add(entity_id)
+
+            entry = registry.async_get(entity_id)
+            state = self.hass.states.get(entity_id)
+            group_members = (
+                state.attributes.get(ATTR_ENTITY_ID) if state is not None else None
+            )
+            if (
+                entry is not None
+                and entry.platform == GROUP_DOMAIN
+                and isinstance(group_members, list)
+            ):
+                pending.extend((member, True) for member in group_members)
+                continue
+
+            (members if is_member else plain).add(entity_id)
+
+        return plain, members
 
     @callback
     def _async_why_not_holdable(self, entity_id: str) -> ServiceValidationError | None:
