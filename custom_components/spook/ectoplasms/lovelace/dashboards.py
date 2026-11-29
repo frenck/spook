@@ -120,3 +120,32 @@ def async_setup_forgetting_changed_dashboards(hass: HomeAssistant) -> CALLBACK_T
         async_forget_changed_dashboard(hass, event)
 
     return hass.bus.async_listen(EVENT_LOVELACE_UPDATED, _async_dashboard_changed)
+
+
+def has_views(config: Any) -> bool:
+    """Return whether a dashboard config holds views of its own.
+
+    What the dashboard repairs read. The Overview Home Assistant makes up by
+    itself has no config at all, and a dashboard run by a strategy, like the
+    map that onboarding adds, stores only the strategy. A home with only
+    those has nothing for them to look at.
+    """
+    return (
+        isinstance(config, dict)
+        and isinstance(views := config.get("views"), list)
+        and bool(views)
+    )
+
+
+def has_strategy_options(config: Any) -> bool:
+    """Return whether a dashboard run by a strategy is given anything to go on.
+
+    Some repairs read the options of the strategy too, like the areas it
+    shows. A strategy with nothing but its type, like the map onboarding
+    adds, names nothing.
+    """
+    return (
+        isinstance(config, dict)
+        and isinstance(strategy := config.get("strategy"), dict)
+        and any(key != "type" for key in strategy)
+    )

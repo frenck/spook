@@ -17,7 +17,7 @@ from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_themes_from_dashboard_view
 from ....repairs import AbstractSpookRepair, CouldNotLook
-from ..dashboards import async_dashboard_configs
+from ..dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -71,11 +71,17 @@ class SpookRepair(AbstractSpookRepair):
             msg = "The themes of the frontend could not be read"
             raise CouldNotLook(msg)
 
+        # Whether any dashboard had anything of its own to read.
+        anything_to_look_at = False
+
         async for dashboard, url_path, config in async_dashboard_configs(
             self._dashboards
         ):
             if config is None:
                 continue
+
+            if has_views(config):
+                anything_to_look_at = True
 
             with reading_dashboard(dashboard):
                 themes = self.__async_extract_themes(config)
@@ -108,6 +114,9 @@ class SpookRepair(AbstractSpookRepair):
                     "edit": f"/{url_path}/{first_view_path}?edit=1",
                 },
             )
+
+        if not anything_to_look_at:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_themes(self, config: Any) -> dict[str, int | str]:

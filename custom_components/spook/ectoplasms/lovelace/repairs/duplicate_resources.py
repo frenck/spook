@@ -23,6 +23,9 @@ class SpookRepair(AbstractSpookDashboardResourcesRepair):
     async def _async_inspect_resources(self, resources: Any) -> None:
         """Report every resource that is listed more than once."""
         items = list(resources.async_items() or [])
+        if not items:
+            self.async_found_nothing_to_look_at()
+
         for key, urls in find_duplicates(items).items():
             self.possible_issue_ids.add(key)
             self.async_create_issue(

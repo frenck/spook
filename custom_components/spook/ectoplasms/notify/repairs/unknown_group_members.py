@@ -47,12 +47,15 @@ class SpookRepair(AbstractSpookRepair):
         """Trigger an inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
+        found_a_group = False
         for services in self.hass.data.get(NOTIFY_SERVICES, {}).values():
             for service in services:
                 # Picked out by type rather than by the key they are stored
                 # under, so a group set up through discovery is found too.
                 if not isinstance(service, GroupNotifyPlatform):
                     continue
+
+                found_a_group = True
 
                 # The name the group is called by: `notify.<name>`. Private,
                 # but it is the only thing tying a notify service back to the
@@ -88,3 +91,6 @@ class SpookRepair(AbstractSpookRepair):
                     name,
                     ", ".join(unknown),
                 )
+
+        if not found_a_group:
+            self.async_found_nothing_to_look_at()

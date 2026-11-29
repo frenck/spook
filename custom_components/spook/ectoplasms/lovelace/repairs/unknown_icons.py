@@ -14,7 +14,7 @@ from ....const import LOGGER
 from ....dashboard_extraction import extract_icons_from_dashboard_node
 from ....icon_checking import async_require_mdi_icons, async_suggest
 from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ..dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -57,11 +57,17 @@ class SpookRepair(AbstractSpookRepair):
 
         icons = await async_require_mdi_icons(self.hass)
 
+        # Whether any dashboard had an icon in the sidebar, or views to read.
+        anything_to_look_at = False
+
         async for dashboard, url_path, config in async_dashboard_configs(
             self._dashboards
         ):
             # The icon in the sidebar is set with the dashboard, not in it.
             sidebar_icon = (dashboard.config or {}).get("icon")
+            if sidebar_icon or has_views(config):
+                anything_to_look_at = True
+
             if icons.unknown_name(sidebar_icon) is None:
                 sidebar_icon = None
 
@@ -105,6 +111,9 @@ class SpookRepair(AbstractSpookRepair):
                     "version": icons.version,
                 },
             )
+
+        if not anything_to_look_at:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_icons(self, config: Any) -> dict[str, int | str]:

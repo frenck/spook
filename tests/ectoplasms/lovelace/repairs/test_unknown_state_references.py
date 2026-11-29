@@ -18,10 +18,14 @@ from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_state_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 from tests.entity_objects import give_entity_objects
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
     async_assert_waits_for_the_recorder,
+    async_last_look_on,
     dashboard,
+    stored,
 )
 from tests.repair_helpers import async_issue_about
 
@@ -781,3 +785,30 @@ async def test_a_number_shaped_like_an_entity_id_is_still_a_state(
     )
 
     assert found == "- `1.0` for `light.kitchen`"
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE

@@ -1,4 +1,7 @@
-"""Shared helpers for the dashboard attribute and state repair tests."""
+"""Shared helpers for the dashboard repair tests."""
+
+# ruff: noqa: SLF001
+# pylint: disable=protected-access
 
 from __future__ import annotations
 
@@ -8,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_fire_time_changed
 
+from homeassistant.components.lovelace.const import ConfigNotFound
 from homeassistant.util import dt as dt_util
 
 from tests.repair_helpers import async_issue_about
@@ -15,6 +19,8 @@ from tests.repair_helpers import async_issue_about
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.spook.repairs import AbstractSpookRepair, LookOutcome
 
 
 def dashboard(*cards: Any, **view: Any) -> SimpleNamespace:
@@ -64,3 +70,53 @@ async def async_assert_waits_for_the_recorder(
     assert async_issue_about(issue_registry, issue_id)
 
     await repair.async_deactivate()
+
+
+def stored(
+    config: dict[str, Any] | None,
+    *,
+    url_path: str = "lovelace",
+    sidebar_icon: str | None = None,
+) -> SimpleNamespace:
+    """Return a dashboard with this config, or none stored at all.
+
+    None is the Overview Home Assistant makes up by itself, until somebody
+    takes control of it.
+    """
+
+    async def async_load(*, force: bool) -> dict[str, Any]:
+        """Return the config, or say there is none, the way Home Assistant does."""
+        del force
+        if config is None:
+            raise ConfigNotFound
+        return config
+
+    settings: dict[str, Any] = {"title": "Overview"}
+    if sidebar_icon is not None:
+        settings["icon"] = sidebar_icon
+    return SimpleNamespace(
+        url_path=url_path, config=settings, mode="storage", async_load=async_load
+    )
+
+
+#: Homes whose dashboards hold nothing a dashboard repair reads: only the
+#: Overview Home Assistant makes up, and the map onboarding adds, which is a
+#: strategy and nothing else.
+NOTHING_TO_LOOK_AT = {
+    "only the made up overview": {None: stored(None)},
+    "and the onboarding map": {
+        None: stored(None),
+        "map": stored({"strategy": {"type": "map"}}, url_path="map"),
+    },
+}
+
+
+async def async_last_look_on(
+    repair: AbstractSpookRepair, dashboards: dict[str | None, SimpleNamespace]
+) -> LookOutcome:
+    """Let the repair look at these dashboards, and return how the look went."""
+    repair._dashboards = dashboards  # type: ignore[attr-defined]
+    await repair._async_inspect_with_cleanup()
+
+    assert repair.last_look
+    return repair.last_look.outcome

@@ -9,6 +9,13 @@ from typing import TYPE_CHECKING, Any
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_area_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
+import pytest
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    async_last_look_on,
+    stored,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -363,3 +370,49 @@ async def test_card_placeholders_are_no_areas(
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views or the options of a strategy has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_strategy_given_options_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard run by a strategy with options of its own looks fine.
+
+    The repair reads those options, like the areas a strategy shows.
+    """
+    dashboards = {
+        "areas": stored(
+            {"strategy": {"type": "areas", "areas_display": {"hidden": []}}},
+            url_path="areas",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE

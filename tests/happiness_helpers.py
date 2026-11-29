@@ -28,12 +28,14 @@ def stand_in_rule(  # noqa: PLR0913  # pylint: disable=too-many-arguments
     finds: tuple[str, ...] = (),
     fails_with: type[Exception] | None = None,
     fails_to_set_up: bool = False,
+    finds_nothing_to_look_at: bool = False,
     first_look_after: timedelta | None = None,
 ) -> type[AbstractSpookRepair]:
     """Return a repair under the name of one of Spook's rules.
 
     It reports what it is told to find, or fails its look, or fails to set
-    up at all, or waits this long before its first look.
+    up at all, or waits this long before its first look. Told it finds
+    nothing to look at, it says so on every look.
     """
 
     class _StandIn(AbstractSpookRepair):
@@ -48,6 +50,9 @@ def stand_in_rule(  # noqa: PLR0913  # pylint: disable=too-many-arguments
 
         async def async_inspect(self) -> None:
             """Report what it is told to find, or fail."""
+            if finds_nothing_to_look_at:
+                self.async_found_nothing_to_look_at()
+
             if fails_with is not None:
                 msg = "Told to fail looking"
                 raise fails_with(msg)

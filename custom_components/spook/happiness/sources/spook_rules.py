@@ -48,6 +48,18 @@ def _looked_fine(repair: AbstractSpookRepair | None) -> bool:
     return repair.last_look.outcome is LookOutcome.FINE
 
 
+def _found_nothing_to_look_at(repair: AbstractSpookRepair | None) -> bool:
+    """Return whether the last look of a running repair had nothing to inspect.
+
+    The rule says so itself, like a dashboard rule in a home without a
+    dashboard of its own.
+    """
+    if repair is None or repair.last_look is None:
+        return False
+
+    return repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
 @callback
 def async_read_spook_rules(
     hass: HomeAssistant, manager: SpookRepairManager, issues: Issues
@@ -57,7 +69,8 @@ def async_read_spook_rules(
     In this order. Off is off. A finding that is open fails the rule, also
     when its last look went wrong: not being able to look never makes a home
     better. Then a rule with only ignored findings. Then whether there is
-    anything for it to look at. And only then whether it could look: a rule
+    anything for it to look at: the domain it is about, then what its last
+    look said it found. And only then whether it could look: a rule
     that did not load, did not set up, has not looked yet, or whose last look
     failed or could not be done.
     """
@@ -85,7 +98,12 @@ def async_read_spook_rules(
             readings[rule_id] = Reading(CheckState.NOTHING_TO_LOOK_AT)
             continue
 
-        if not _looked_fine(running.get(rule_id)):
+        repair = running.get(rule_id)
+        if _found_nothing_to_look_at(repair):
+            readings[rule_id] = Reading(CheckState.NOTHING_TO_LOOK_AT)
+            continue
+
+        if not _looked_fine(repair):
             readings[rule_id] = Reading(CheckState.COULD_NOT_LOOK)
             continue
 

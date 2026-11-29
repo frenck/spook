@@ -13,7 +13,7 @@ from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....repairs import AbstractSpookRepair
 from ....user_references import async_get_user_ids, extract_user_ids_from_view
-from ..dashboards import async_dashboard_configs
+from ..dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -57,11 +57,17 @@ class SpookRepair(AbstractSpookRepair):
 
         known_user_ids = await async_get_user_ids(self.hass)
 
+        # Whether any dashboard had anything of its own to read.
+        anything_to_look_at = False
+
         async for dashboard, url_path, config in async_dashboard_configs(
             self._dashboards
         ):
             if config is None:
                 continue
+
+            if has_views(config):
+                anything_to_look_at = True
 
             with reading_dashboard(dashboard):
                 users = self.__async_extract_users(config)
@@ -85,6 +91,9 @@ class SpookRepair(AbstractSpookRepair):
                     "edit": f"/{url_path}/{first_view_path}?edit=1",
                 },
             )
+
+        if not anything_to_look_at:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_users(self, config: Any) -> dict[str, int | str]:

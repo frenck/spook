@@ -1,6 +1,7 @@
 """Tests for the scene unknown entity references repair."""
 
-# pylint: disable=wrong-import-order
+# ruff: noqa: SLF001
+# pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -9,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from custom_components.spook.ectoplasms.scene.repairs.unknown_entity_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 import pytest
 from tests.repair_helpers import async_issue_about
 
@@ -54,3 +56,38 @@ async def test_issue_edit_url(
     assert issue.translation_placeholders
     assert issue.translation_placeholders["edit"] == expected_edit_url
     assert issue.translation_placeholders["entities"] == "- `light.ghost`"
+
+
+@pytest.mark.parametrize(
+    "scenes",
+    [
+        pytest.param(None, id="no_scenes_loaded"),
+        pytest.param({}, id="no_scene_at_all"),
+    ],
+)
+async def test_no_scene_is_nothing_to_look_at(
+    hass: HomeAssistant, scenes: dict[str, Any] | None
+) -> None:
+    """Test a home without a scene of its own has nothing to judge."""
+    if scenes is not None:
+        hass.data["homeassistant_scene"] = SimpleNamespace(entities=scenes)
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_scene_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a scene setting only entities that exist is a look that went fine."""
+    hass.states.async_set("light.ghost", "on")
+    hass.data["homeassistant_scene"] = SimpleNamespace(
+        entities={"scene.movie_night": _mock_scene("abc123")}
+    )
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

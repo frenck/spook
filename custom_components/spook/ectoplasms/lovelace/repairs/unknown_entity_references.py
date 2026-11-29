@@ -23,7 +23,11 @@ from ....dashboard_extraction import (
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
 from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ..dashboards import (
+    async_dashboard_configs,
+    has_strategy_options,
+    has_views,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -135,6 +139,9 @@ class SpookRepair(AbstractSpookRepair):
 
         known_entity_ids = async_get_all_entity_ids(self.hass, include_all_none=True)
 
+        # Whether any dashboard had anything of its own to read.
+        anything_to_look_at = False
+
         # Loop over all dashboards and check if there are unknown entities
         # referenced in the dashboards.
         async for dashboard, url_path, config in async_dashboard_configs(
@@ -142,6 +149,9 @@ class SpookRepair(AbstractSpookRepair):
         ):
             if config is None:
                 continue
+
+            if has_views(config) or has_strategy_options(config):
+                anything_to_look_at = True
 
             with reading_dashboard(dashboard):
                 extracted_entities = self.__async_extract_entities(config)
@@ -178,6 +188,9 @@ class SpookRepair(AbstractSpookRepair):
                     title,
                     ", ".join(unknown_entities | not_entity_ids),
                 )
+
+        if not anything_to_look_at:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_entities(self, config: dict[str, Any]) -> dict[str, int | str]:

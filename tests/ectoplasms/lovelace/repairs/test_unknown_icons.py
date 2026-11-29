@@ -10,13 +10,18 @@ from custom_components.spook import icon_checking
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_icons import (
     SpookRepair,
 )
-from custom_components.spook.repairs import CouldNotLook
+from custom_components.spook.repairs import CouldNotLook, LookOutcome
 import pytest
 from tests.icon_helpers import (
     ICON_NAMES,
     ICON_VERSION,
     install_frontend,
     uninstall_frontend,
+)
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    async_last_look_on,
+    stored,
 )
 from tests.repair_helpers import async_issue_about
 
@@ -263,3 +268,48 @@ async def test_icons_that_cannot_be_read_keep_what_was_reported(
     await repair._async_inspect_with_cleanup()  # noqa: SLF001
 
     assert async_issue_about(issue_registry, _ISSUE) is None
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views or an icon in the sidebar has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_an_icon_in_the_sidebar_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard with no views but an icon in the sidebar looks fine.
+
+    The icon is set with the dashboard, not in it, and is read all the same.
+    """
+    dashboards = {
+        "map": stored(
+            {"strategy": {"type": "map"}}, url_path="map", sidebar_icon="mdi:home"
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
