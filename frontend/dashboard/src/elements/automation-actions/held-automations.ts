@@ -14,7 +14,17 @@ import {
 } from "@spook/shared/websocket/held-automations-subscribe";
 
 type Connection = HomeAssistant["connection"];
-type Listener = (held: HeldAutomations) => void;
+
+/**
+ * How much the list can be trusted.
+ *
+ * - `waiting`: not read yet, or Spook is away and asked again soon. Empty.
+ * - `known`: what Spook holds right now.
+ * - `refused`: Home Assistant said no, and nobody asks again. Empty.
+ */
+export type HeldStatus = "waiting" | "known" | "refused";
+
+type Listener = (held: HeldAutomations, status: HeldStatus) => void;
 
 /** How long to wait before asking a Spook that is not there (yet) again. */
 export const RETRY_AFTER = 5_000;
@@ -35,6 +45,8 @@ const isUnknownCommand = (error: unknown): boolean =>
 
 class SharedSubscription {
   private _held: HeldAutomations = {};
+
+  private _status: HeldStatus = "waiting";
 
   private readonly _listeners = new Set<Listener>();
 
@@ -61,7 +73,7 @@ class SharedSubscription {
     this._lingerTimer = undefined;
 
     this._listeners.add(listener);
-    listener(this._held);
+    listener(this._held, this._status);
 
     if (this._unsubscribe === undefined && this._retryTimer === undefined) {
       this._subscribe();
@@ -88,12 +100,12 @@ class SharedSubscription {
         // Spook went, and with it whoever puts these automations back. A
         // tile saying "back at" would be a promise nobody keeps.
         this._drop();
-        this._publish({});
+        this._publish({}, "waiting");
         this._retryLater();
         return;
       }
 
-      this._publish(event.held);
+      this._publish(event.held, "known");
     }).catch((error: unknown) => {
       if (generation === this._generation) {
         this._unsubscribe = undefined;
@@ -101,11 +113,12 @@ class SharedSubscription {
         // Whatever was heard before, like over the connection before a
         // reconnect, nobody keeps up to date any more. A tile saying "back
         // at" from that would hide its durations for good.
-        this._publish({});
-
         if (isNotLoaded(error) || isUnknownCommand(error)) {
+          this._publish({}, "waiting");
           this._retryLater();
         } else {
+          this._publish({}, "refused");
+
           // Like a Home Assistant that refuses. The buttons work without
           // the times, so the tiles carry on without them.
           console.error("Spook could not follow its held automations", error);
@@ -155,10 +168,11 @@ class SharedSubscription {
     this._subscribe();
   };
 
-  private _publish(held: HeldAutomations): void {
+  private _publish(held: HeldAutomations, status: HeldStatus): void {
     this._held = held;
+    this._status = status;
     for (const listener of this._listeners) {
-      listener(held);
+      listener(held, status);
     }
   }
 
@@ -175,8 +189,8 @@ class SharedSubscription {
 const shared = new WeakMap<Connection, SharedSubscription>();
 
 /**
- * Calls back with the automations Spook holds, right away and on every
- * change. Returns what stops it.
+ * Calls back with the automations Spook holds, and how far that can be
+ * trusted, right away and on every change. Returns what stops it.
  */
 export const watchHeldAutomations = (
   hass: HomeAssistant,

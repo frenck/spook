@@ -16,6 +16,7 @@ import {
   type RepairsIssuesFollower,
   type RepairsIssue,
 } from "@spook/shared/repairs";
+import { fireTapAction } from "../common/cards";
 
 type Connection = HomeAssistant["connection"];
 
@@ -187,53 +188,7 @@ export const openIssues = (
  * `hass-action`, so Home Assistant navigates itself.
  */
 export const openRepairs = (element: HTMLElement): void => {
-  element.dispatchEvent(
-    new CustomEvent("hass-action", {
-      bubbles: true,
-      composed: true,
-      detail: {
-        config: {
-          tap_action: { action: "navigate", navigation_path: REPAIRS_PATH },
-        },
-        action: "tap",
-      },
-    }),
-  );
-};
-
-/**
- * Whether a click is a plain one. One with a modifier, or the middle
- * button, is somebody opening a new tab: the link does that by itself.
- */
-export const isPlainClick = (event: MouseEvent): boolean =>
-  event.button === 0 &&
-  !event.metaKey &&
-  !event.ctrlKey &&
-  !event.shiftKey &&
-  !event.altKey;
-
-/**
- * Hides a card or a badge, or shows it again, so it takes no room at all.
- *
- * The way Home Assistant's own cards and badges do it, like its repairs
- * card: the element sets `hidden`, and tells the card or badge around it,
- * which then hides itself. The section closes the gap.
- */
-export const setShown = (
-  element: HTMLElement,
-  kind: "card" | "badge",
-  shown: boolean,
-): void => {
-  if (element.hidden === !shown) {
-    return;
-  }
-
-  element.hidden = !shown;
-  element.dispatchEvent(
-    new CustomEvent(`${kind}-visibility-changed`, {
-      bubbles: true,
-      composed: true,
-      detail: { value: shown },
-    }),
-  );
+  fireTapAction(element, {
+    tap_action: { action: "navigate", navigation_path: REPAIRS_PATH },
+  });
 };

@@ -3914,6 +3914,25 @@
         "too_long": "At most {max} characters.",
         "pattern": "Not in the format this entity takes."
       }
+    },
+    "held_automations_card": {
+      "wake": "Wake",
+      "turn_off": "Turn off",
+      "empty": "No automation is on hold.",
+      "failed": "The automations on hold could not be read.",
+      "editor": {
+        "title": {
+          "name": "Title",
+          "description": "Above the list. None if left empty."
+        },
+        "show_empty": {
+          "name": "Stay when nothing is on hold",
+          "description": "Off, the card is not there at all while no automation is snoozed or on for a while."
+        }
+      }
+    },
+    "held_automations_badge": {
+      "label": "Automations on hold: {count}"
     }
   },
   "preview_features": {
