@@ -10,7 +10,7 @@ from ....const import LOGGER
 from ....customize_reloads import async_follow_customize_reloads
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -28,6 +28,7 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_CORE_CONFIG_UPDATE,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     # An entity a script sets after startup never reaches the registry, so
     # without this its customization stayed reported long after it arrived.
     # #1622.

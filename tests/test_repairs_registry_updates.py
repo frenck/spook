@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_fire_time_changed
 
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from custom_components.spook.repairs import AbstractSpookRepair
 import pytest
@@ -24,11 +24,12 @@ if TYPE_CHECKING:
 
 
 class _RegistryRepair(AbstractSpookRepair):
-    """Repair that looks again on every entity registry update it is told of."""
+    """Repair that reads the area and the labels of an entity."""
 
     domain = "mock"
     repair = "mock_repair"
     inspect_events = {er.EVENT_ENTITY_REGISTRY_UPDATED}
+    inspect_entity_registry_fields = frozenset({"area_id", "labels"})
 
     inspections = 0
 
@@ -70,19 +71,23 @@ async def _activated(
     [
         {"capabilities": {"source_list": ["HDMI 1", "HDMI 2"]}},
         {"supported_features": 2},
-        {"capabilities": {"source_list": ["HDMI 2"]}, "supported_features": 3},
+        {"name": "Lounge"},
+        {"icon": "mdi:television"},
+        {"disabled_by": er.RegistryEntryDisabler.USER},
+        {"capabilities": {"source_list": ["HDMI 2"]}, "name": "Lounge"},
     ],
 )
-async def test_what_no_repair_looks_at_is_let_go(
+async def test_what_the_repair_does_not_read_is_let_go(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     entity_registry: er.EntityRegistry,
     changes: dict[str, Any],
 ) -> None:
-    """A media player's sources changing names nothing, and goes unlooked at.
+    """A media player's sources, or a name picked in the UI, go unlooked at.
 
-    Integrations write these all day long, and every one of them had every
-    repair listening to the registry go through the whole house again.
+    Integrations write these all day long, and a name, an icon or an area
+    picked in the UI was a look of the whole house for every repair
+    listening. None of it changes what this repair reads.
     """
     repair, entry = await _activated(hass, freezer, entity_registry)
 
@@ -96,20 +101,25 @@ async def test_what_no_repair_looks_at_is_let_go(
 @pytest.mark.parametrize(
     "changes",
     [
+        {"area_id": "living_room"},
+        {"labels": {"tv"}},
         {"new_entity_id": "media_player.lounge"},
-        {"name": "Lounge"},
-        {"icon": "mdi:television"},
-        {"disabled_by": er.RegistryEntryDisabler.USER},
-        {"capabilities": {"source_list": ["HDMI 2"]}, "name": "Lounge"},
+        {"name": "Lounge", "area_id": "living_room"},
     ],
 )
-async def test_anything_else_written_is_looked_at(
+async def test_what_the_repair_reads_is_looked_at(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     entity_registry: er.EntityRegistry,
+    area_registry: ar.AreaRegistry,
     changes: dict[str, Any],
 ) -> None:
-    """Anything more than that, even alongside it, is looked at again."""
+    """A field the repair reads is looked at again, even alongside others.
+
+    So is another entity ID, which every repair names entities by, without
+    a repair saying so.
+    """
+    area_registry.async_create("Living room")
     repair, entry = await _activated(hass, freezer, entity_registry)
 
     entity_registry.async_update_entity(entry.entity_id, **changes)

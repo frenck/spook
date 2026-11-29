@@ -13,13 +13,39 @@ from homeassistant.helpers import translation
 from custom_components.spook import static_files
 from custom_components.spook.const import DOMAIN
 
+from . import registry_reads
+
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from syrupy.assertion import SnapshotAssertion
 
     from homeassistant.core import HomeAssistant
     from homeassistant.loader import Integration
+
+
+def pytest_configure() -> None:
+    """Note what the looks of the repairs read of the entity registry."""
+    registry_reads.install()
+
+
+@pytest.fixture(autouse=True)
+def entity_registry_reads_declared() -> Iterator[None]:
+    """Fail a test in which a repair read a field it does not declare.
+
+    That repair gets no look when the field changes. See `registry_reads`.
+    """
+    registry_reads.undeclared.clear()
+    yield
+    assert not registry_reads.undeclared, (
+        "A repair read entity registry fields it does not declare in "
+        "`inspect_entity_registry_fields`: "
+        + ", ".join(
+            f"{repair} read {field} at {where}"
+            for repair, field, where in sorted(set(registry_reads.undeclared))
+        )
+    )
 
 
 @pytest.fixture(autouse=True)

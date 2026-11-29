@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from ....const import LOGGER
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from homeassistant.components.proximity.coordinator import (
@@ -28,6 +28,7 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "proximity"
     # A zone from YAML has no unique ID: it arrives as a state, without
     # the entity registry hearing.

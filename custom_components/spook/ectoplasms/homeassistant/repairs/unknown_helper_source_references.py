@@ -11,7 +11,7 @@ from ....helper_sources import (
     async_helper_sources,
     async_unknown_helper_sources,
 )
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -28,6 +28,7 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = True
     # A source can be state-only, a YAML sensor without a unique ID, which
     # arrives long after the helper that reads it, without the entity

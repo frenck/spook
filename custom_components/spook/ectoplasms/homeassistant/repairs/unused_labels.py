@@ -43,6 +43,7 @@ class SpookRepair(AbstractSpookRepair):
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_entity_registry_fields = frozenset({"labels"})
     inspect_on_entity_added_or_removed = "script"
     # Once a day: one younger than `_MINIMUM_AGE` is left alone, and nothing
     # that happens to the label says when it is old enough to look at.

@@ -8,7 +8,7 @@ from homeassistant.helpers import entity_registry as er
 from ....entity_filtering import async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
 from ....helper_sources import async_unknown_min_max_members
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -25,6 +25,9 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    # Its own entities, which are never suggested for what it lacks.
+    inspect_entity_registry_fields = frozenset({"config_entry_id"})
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "min_max"
     # A member can be state-only, a YAML sensor without a unique ID, which
     # arrives long after the helper that reads it, without the entity
