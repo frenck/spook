@@ -374,6 +374,34 @@ async def test_a_member_left_out_stays_out(hass: HomeAssistant) -> None:
     register(hass).async_stop()
 
 
+async def test_a_group_left_out_leaves_its_members_out(hass: HomeAssistant) -> None:
+    """Excluding a group inside a group keeps its lamps out too."""
+    inner = "light.inside"
+    assert await async_setup_component(
+        hass,
+        "light",
+        {
+            "light": [
+                {"platform": "group", "name": "inside", "entities": [BULB]},
+                {"platform": "group", "name": "all", "entities": [HALLWAY, inner]},
+            ]
+        },
+    )
+    lights = await async_set_up_holding(hass)
+    lights[BULB].flip(on=True)
+    await hass.async_block_till_done()
+
+    await _turn_off_for(
+        hass, {"entity_id": "light.all", "exclude": {"entity_id": inner}}
+    )
+
+    assert hass.states.get(HALLWAY).state == "off"
+    assert hass.states.get(BULB).state == "on"
+    assert not lights[BULB].calls
+
+    register(hass).async_stop()
+
+
 async def test_somebody_without_control_is_refused(
     hass: HomeAssistant,
     hass_read_only_user: MockUser,

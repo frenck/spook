@@ -106,26 +106,7 @@ class AbstractHoldService(AbstractSpookService):
 
         may_control = await self._async_permission_check(call)
 
-        # Groups opened up here rather than by Home Assistant, which would
-        # count the members of an old-style group as named, and refuse the
-        # whole call for one of them that is out of reach. Opened up here, an
-        # old-style group and a group helper go the same way.
-        referenced = async_extract_referenced_entity_ids(
-            self.hass, TargetSelection(call.data), expand_group=False
-        )
-        named, members = self._async_split_group_helpers(referenced.referenced)
-        indirect, indirect_members = self._async_split_group_helpers(
-            referenced.indirectly_referenced
-        )
-
-        # Home Assistant took the excluded ones out before the group helpers
-        # were opened up, so a member left out on purpose would be back in
-        # through its group. And one named outright stays named, also when a
-        # group it is in was named next to it.
-        excluded = async_extract_excluded_entity_ids(call)
-        named -= excluded
-        picked_up = (members | indirect | indirect_members) - named - excluded
-        everything = named | picked_up
+        named, everything = self._async_targets(call)
 
         # All of it checked before anything is touched, the way Home
         # Assistant does it for an entity action: an area with one light the
@@ -142,10 +123,9 @@ class AbstractHoldService(AbstractSpookService):
 
         # Named outright, it has to be holdable, or the call says why. Picked
         # up through an area, a device, a floor, a label or a group, it is
-        # passed over:
-        # an area holds a thermostat and a motion sensor next to its lights,
-        # and refusing the room for those makes the action useless for rooms.
-        # `homeassistant.turn_on` draws the line in the same place.
+        # passed over: an area holds a thermostat and a motion sensor next to
+        # its lights, and refusing the room for those makes the action useless
+        # for rooms. `homeassistant.turn_on` draws the line in the same place.
         for entity_id in sorted(named):
             if (refusal := self._async_why_not_holdable(entity_id)) is not None:
                 raise refusal
@@ -171,6 +151,38 @@ class AbstractHoldService(AbstractSpookService):
                 for entity_id in holding
             )
         )
+
+    @callback
+    def _async_targets(self, call: ServiceCall) -> tuple[set[str], set[str]]:
+        """Return the entities named outright, and everything the call is aimed at.
+
+        Groups are opened up here rather than by Home Assistant, which would
+        count the members of an old-style group as named, and refuse the
+        whole call for one of them that is out of reach. Opened up here, an
+        old-style group and a group helper go the same way.
+        """
+        referenced = async_extract_referenced_entity_ids(
+            self.hass, TargetSelection(call.data), expand_group=False
+        )
+        named, members = self._async_split_group_helpers(referenced.referenced)
+        indirect, indirect_members = self._async_split_group_helpers(
+            referenced.indirectly_referenced
+        )
+
+        # Home Assistant took the excluded ones out before the groups were
+        # opened up, so a member left out on purpose would be back in through
+        # its group. A group left out is its members left out, the same way
+        # it is its members held when it is not.
+        excluded = async_extract_excluded_entity_ids(call)
+        excluded_plain, excluded_members = self._async_split_group_helpers(excluded)
+        excluded |= excluded_plain | excluded_members
+
+        # And one named outright stays named, also when a group it is in was
+        # named next to it.
+        named -= excluded
+        picked_up = (members | indirect | indirect_members) - named - excluded
+
+        return named, named | picked_up
 
     @callback
     def _async_split_group_helpers(
