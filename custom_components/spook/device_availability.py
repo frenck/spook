@@ -329,6 +329,9 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         #: How a card tells that every device of one integration is gone.
         self.judged: dict[str, list[Judged]] = {}
 
+        #: The device of each own entity, as of the last look.
+        self._owners: dict[str, str] = {}
+
         self._listeners: dict[object, tuple[CALLBACK_TYPE, CALLBACK_TYPE]] = {}
         self._debouncer: Debouncer[None] = Debouncer(
             hass,
@@ -463,20 +466,31 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         self._debouncer.async_schedule_call()
 
     @callback
-    def _async_entity_changed(self, *_: Any) -> None:
-        """Note the moment the entities change of devices that report, and look.
+    def _async_entity_changed(
+        self, event: Event[er.EventEntityRegistryUpdatedData]
+    ) -> None:
+        """Note the moment a device loses an entity that reports, and look again.
 
-        An entity disabled or removed can leave a device with only entities
-        that were unavailable for days. That device went now, not days ago.
-        Every device that reported at the last look, as a removed entity
-        says nothing of the device it was on.
+        Disabled or removed, it can leave the device with only entities that
+        were unavailable for days. That device went now, not days ago. A
+        rename, or an entity that was unavailable itself, changes nothing.
         """
-        # The memory, not the last look: a device back since then is back.
-        now = dt_util.utcnow()
-        for judged in self.judged.values():
-            for device in judged:
-                if device.device_id not in self._memory.gone:
-                    self._memory.reported_at[device.device_id] = now
+        data = event.data
+        entity_id = data["entity_id"]
+        leaves = data["action"] == "remove" or (
+            data["action"] == "update" and "disabled_by" in data["changes"]
+        )
+        # Whose it was from the last look: a removed entity is gone from the
+        # registry, with the device it was on.
+        device_id = self._owners.get(entity_id)
+        state = self._hass.states.get(entity_id)
+        if (
+            leaves
+            and device_id is not None
+            and device_id not in self._memory.gone
+            and (state is None or state.state != STATE_UNAVAILABLE)
+        ):
+            self._memory.reported_at[device_id] = dt_util.utcnow()
 
         self._debouncer.async_schedule_call()
 
@@ -600,6 +614,11 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         gone: dict[str, GoneDevice] = {}
         judged: dict[str, list[Judged]] = {}
         own = self._async_own_entities()
+        self._owners = {
+            entity_id: device_id
+            for device_id, entity_ids in own.items()
+            for entity_id in entity_ids
+        }
 
         for device_id, entity_ids in own.items():
             if (config_entry := self._async_entry_to_judge(device_id)) is None:
@@ -654,14 +673,11 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
 
         memory.async_forget_all_but(own, dr.async_get(self._hass))
 
-        # Also while the home settles: an entity disabled or removed then
-        # notes the moment for the devices that report, see
-        # `_async_entity_changed`. Nobody is told of it before it settled.
-        self.judged = judged
         if not self.settled:
             return
 
         self.gone = gone
+        self.judged = judged
         for listener_changed, _stopped in list(self._listeners.values()):
             listener_changed()
 

@@ -598,6 +598,54 @@ async def test_back_and_its_entity_disabled_before_a_look_is_no_outage_back_in_t
     assert availability.gone[sensor].since == disabled_at
 
 
+async def test_a_device_seen_just_now_and_its_entity_disabled_went_now(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device Spook first saw since the last look, then left, went now.
+
+    The last look did not judge it: never seen, and nothing reported.
+    """
+    home = _Home(hass)
+    sensor = home.device("multisensor")
+    temperature = home.entity(sensor, "temperature", STATE_UNAVAILABLE)
+    home.entity(sensor, "illuminance", STATE_UNAVAILABLE)
+    availability = _tracker(hass)
+    availability._async_look()
+
+    freezer.tick(timedelta(days=2))
+    hass.states.async_set(temperature, "21")
+    disabled_at = dt_util.utcnow()
+    er.async_get(hass).async_update_entity(
+        temperature, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    hass.states.async_remove(temperature)
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {sensor}
+    assert availability.gone[sensor].since == disabled_at
+
+
+async def test_a_rename_after_a_device_went_does_not_move_its_since(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a rename before the next look leaves the moment the device went."""
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light")
+    power = home.entity(lamp, "power", STATE_UNAVAILABLE)
+    availability = _tracker(hass)
+    availability._async_look()
+
+    hass.states.async_set(light, STATE_UNAVAILABLE)
+    went = hass.states.get(light).last_changed
+    freezer.tick(timedelta(seconds=2))
+    er.async_get(hass).async_update_entity(power, name="Power use")
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {lamp}
+    assert availability.gone[lamp].since == went
+
+
 async def test_one_entity_unavailable_is_not_a_device_gone(hass: HomeAssistant) -> None:
     """Test case 4: a device with one unavailable entity and the rest fine reports."""
     home = _Home(hass)
