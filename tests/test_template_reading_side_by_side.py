@@ -5,7 +5,8 @@ every row it gives the right answer, or the row is in one of two tables.
 A row in either that starts to pass fails, so neither can rot.
 
 `NOT_YET` holds the rows a later, planned piece of work owns. Each names
-that piece of work, and what the reader does until then.
+that piece of work, and what the reader answers until then: a change to
+that answer fails too, so a known wrong answer cannot turn into another.
 
 `LEFT_ON_PURPOSE` holds the rows nobody plans to get right: getting them
 right costs a mechanism of its own that the shape does not earn. Each says
@@ -54,10 +55,11 @@ def auto_enable_custom_integrations() -> None:
 
 @dataclass(frozen=True, slots=True)
 class NotYet:
-    """A matrix row the new reader does not get right yet, and who will."""
+    """A matrix row the new reader does not get right yet, who will, and its answer."""
 
     owner: str
     why: str
+    today: tuple[str, ...] = ()
 
 
 _FOLDING = "Plan 5.5, constant-folded values"
@@ -90,11 +92,15 @@ NOT_YET: dict[str, NotYet] = {
     "the_smallest_of_a_list": NotYet(
         _FOLDING,
         "Only by working out `min`. The new reader finds both lamps: either may be the smallest as far as it goes.",
+        ("light.hallway", "light.kitchen"),
     ),
-    "the_smallest_of_values_one_by_one": NotYet(_FOLDING, "Only by working out `min`."),
+    "the_smallest_of_values_one_by_one": NotYet(
+        _FOLDING, "Only by working out `min`.", ("light.hallway", "light.kitchen")
+    ),
     "a_slice_into_expand": NotYet(
         _FOLDING,
         "Only by working out the slice. The new reader finds every item of the list sliced.",
+        ("light.hallway", "light.kitchen", "light.porch"),
     ),
 }
 
@@ -135,6 +141,26 @@ LEFT_ON_PURPOSE: dict[str, LeftOnPurpose] = {
         _NOBODY_WRITES
         + " The walk over the output does not follow `break`, so it takes the loop for two values written side by side, which make no item of the output, and counts nothing written. The reader errs to the miss.",
     ),
+    "the_first_item_of_the_first_batch": LeftOnPurpose(
+        Verdict.MISS,
+        _NOBODY_WRITES
+        + " The reader takes a batch for the items of the list, not for a list of lists, so the second `first` picks a character. Telling the levels apart is a step of its own for each filter that groups. The reader errs to the miss.",
+    ),
+    "the_first_item_of_the_first_slice": LeftOnPurpose(
+        Verdict.MISS,
+        _NOBODY_WRITES
+        + " The same as a batch: the reader takes a slice for the items of the list, not for a list of lists. The reader errs to the miss.",
+    ),
+    "the_first_item_of_a_flattened_list": LeftOnPurpose(
+        Verdict.MISS,
+        _NOBODY_WRITES
+        + " The reader takes what `flatten` gives for the items of the list it is handed, not for the items of the lists in it; that needs the nesting followed level by level. The reader errs to the miss.",
+    ),
+    "a_namespace_attribute_set_through_an_alias_of_a_name_given_again": LeftOnPurpose(
+        Verdict.OTHER_WRONG,
+        _NOBODY_WRITES
+        + " A `set` on a namespace is kept by the name the namespace has, so once that name is given another namespace, the `set` through the alias is lost to it and the alias reads what the namespace was given with. Keeping each `set` by which namespace it is needs every merge of branches and scopes to carry that along.",
+    ),
     "an_or_chain_too_long_for_core": LeftOnPurpose(
         Verdict.FALSE_POSITIVE,
         "Jinja parses it, Python cannot compile what Jinja makes of it. The reader parses, it does not compile; telling those apart means compiling every template.",
@@ -166,8 +192,11 @@ def test_the_new_reader_is_right(construct: Construct) -> None:
     answer = new_answer(construct)
     right = _right(construct)
 
-    if construct.name in NOT_YET:
+    if (not_yet := NOT_YET.get(construct.name)) is not None:
         assert answer != right, f"{construct.name} is right now: out of NOT_YET"
+        assert answer == frozenset(not_yet.today), (
+            f"{construct.name} answers otherwise than NOT_YET says"
+        )
     elif (left := LEFT_ON_PURPOSE.get(construct.name)) is not None:
         assert verdict_of(answer, right) is left.verdict, (
             f"{construct.name} is no longer the {left.verdict} LEFT_ON_PURPOSE says"
@@ -381,7 +410,8 @@ def _kinds_answer(construct: Construct) -> Found:
                 continue
             kinds = [kind.value for kind in finding.kinds]
             if finding.lookup in _BY_THE_DOT:
-                kinds = [kinds[0] if "." in finding.value else kinds[1]]
+                # With a dot, what `device_id` takes; without, a device ID.
+                kinds = kinds[:2] if "." in finding.value else kinds[2:]
             found.add((finding.value, ", ".join(kinds)))
     return frozenset(found)
 

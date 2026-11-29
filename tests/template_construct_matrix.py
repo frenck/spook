@@ -338,6 +338,18 @@ def _rooms(prefix: str, count: int) -> list[str]:
 # The note of every `lookups` reading: what they hold is decided, nothing
 # reads it yet.
 _NO_READER_BY_KIND = "No reader takes a lookup with every kind it may be yet; a later slice of plan 5.3 does (ruling by Frenck, 2026-11-29)."
+_AREA_MEMBERS = (
+    _NO_READER_BY_KIND
+    + " An area ID, name or alias, never an entity or device ID: `AreaExtension.area_entities` and `area_devices` take the value itself as the area ID whenever `area_name` finds an area for it, so an entity in an area lists nothing (rendered in a test, 2026-11-29)."
+)
+_FLOOR_MEMBERS = (
+    _NO_READER_BY_KIND
+    + " A floor ID, name or alias, never what `area_id` takes: `FloorExtension._floor_id_or_name` takes the value itself as the floor ID whenever `floor_name` finds a floor for it, so an entity or an area on a floor lists nothing (rendered in a test, 2026-11-29)."
+)
+_DEVICE_BY_THE_DOT = (
+    _NO_READER_BY_KIND
+    + " With a dot, `DeviceExtension.device_attr` asks `device_id`, which takes an entity ID and then a device name: a device named `Kitchen.Lamp` is found by its name (rendered in a test, 2026-11-29)."
+)
 
 # The rulings by Frenck of 2026-11-29 on the rows the matrix left unsure.
 _RULED = "Ruling by Frenck, 2026-11-29"
@@ -487,7 +499,9 @@ LOOKUP_ARGUMENT_ROWS: tuple[Construct, ...] = (
         "{{ device_attr('light.kitchen', 'manufacturer') }}",
         entities=right("light.kitchen"),
         lookups=miss(
-            today=[], right=[("light.kitchen", "entity ID")], note=_NO_READER_BY_KIND
+            today=[],
+            right=[("light.kitchen", "entity ID, device name")],
+            note=_DEVICE_BY_THE_DOT,
         ),
     ),
     Construct(
@@ -496,7 +510,9 @@ LOOKUP_ARGUMENT_ROWS: tuple[Construct, ...] = (
         "{{ is_device_attr('light.kitchen', 'manufacturer', 'Acme') }}",
         entities=right("light.kitchen"),
         lookups=miss(
-            today=[], right=[("light.kitchen", "entity ID")], note=_NO_READER_BY_KIND
+            today=[],
+            right=[("light.kitchen", "entity ID, device name")],
+            note=_DEVICE_BY_THE_DOT,
         ),
     ),
     Construct(
@@ -868,8 +884,8 @@ KEYWORD_ARGUMENT_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -893,10 +909,10 @@ KEYWORD_ARGUMENT_ROWS: tuple[Construct, ...] = (
             right=[
                 (
                     "upstairs",
-                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                    "floor ID, floor name, floor alias",
                 )
             ],
-            note=_NO_READER_BY_KIND,
+            note=_FLOOR_MEMBERS,
         ),
     ),
 )
@@ -1228,9 +1244,37 @@ FLOWING_LIST_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_member_of_combined_mappings_that_both_hold_it",
+        Family.FLOWING_LIST,
+        "{{ states(combine({'lamp': 'light.old'}, {'lamp': 'light.new'}).lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="The later mapping goes over the earlier one (`combine`, extensions/functional.py; rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_lookup_mapped_over_nothing",
+        Family.FLOWING_LIST,
+        "{{ [] | map('expand', 'group.extra') | list }}",
+        entities=false_positive(
+            today=["group.extra"],
+            right=[],
+            note="`map` runs `expand` once per item, and there is none (rendered, 2026.11.3: writes []).",
+        ),
+    ),
+    Construct(
         "a_member_of_a_dict_call",
         Family.FLOWING_LIST,
         "{{ states(dict(kitchen='light.kitchen').kitchen) }}",
+        entities=right(
+            "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
+        "the_values_of_a_dict_call",
+        Family.FLOWING_LIST,
+        "{{ states(dict(lamp='light.kitchen').values() | first) }}",
         entities=right(
             "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
         ),
@@ -1614,6 +1658,16 @@ SET_VALUE_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_namespace_attribute_set_through_an_alias_of_a_name_given_again",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% set alias = ns %}{% set alias.lamp = 'light.new' %}{% set ns = namespace(lamp='light.other') %}{{ states(alias.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old", "light.other"],
+            right=["light.new"],
+            note="`alias` still names the first namespace, which the `set` through it changed; `ns` names another since (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
         "a_list_built_up_with_plus",
         Family.SET_VALUE,
         "{% set lamps = ['light.kitchen'] %}{% set lamps = lamps + ['light.hallway'] %}{{ expand(lamps) | list }}",
@@ -1869,8 +1923,8 @@ COMPARISON_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -2054,8 +2108,8 @@ OUTPUT_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -2893,6 +2947,43 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "stop_and_response_variable_as_keys_of_an_event",
+        Family.RESOLUTION,
+        {
+            "sequence": [
+                {
+                    "event": "lamp_noted",
+                    "event_data": {"response_variable": "reply", "stop": "noted"},
+                }
+            ],
+            "variables": {"reply": "{{ 'light.kitchen' }}"},
+        },
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="Keys of the data the event is fired with, not a `stop` step (`_async_step_stop`, helpers/script.py, runs for a step only): `reply` goes to nobody, and what its template writes is text.",
+        ),
+    ),
+    Construct(
+        "variables_as_a_key_of_an_event",
+        Family.RESOLUTION,
+        {
+            "sequence": [
+                {
+                    "event": "lamp_noted",
+                    "event_data": {"variables": {"lamp": "light.other"}},
+                },
+                {"wait_template": "{{ is_state(lamp, 'on') }}"},
+            ],
+            "variables": {"lamp": "light.kitchen"},
+        },
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="`variables` under `event_data` is a key of the data the event is fired with, not a variable block (`_async_step_event`, helpers/script.py): `lamp` is the script's variable.",
+        ),
+    ),
+    Construct(
         "a_templated_variable_with_spaces_around_it",
         Family.RESOLUTION,
         {
@@ -2979,6 +3070,26 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_loop_that_writes_items_or_text_instead",
+        Family.RESOLUTION,
+        "{% for lamp in lamps %}{{ 'light.kitchen' }},{% else %}none{% endfor %}",
+        key="entity_id",
+        entities=right(
+            "light.kitchen",
+            note="The body writes items, the `else` text instead of them, never both (rendered, 2026.11.3: `light.kitchen,light.kitchen,` over two lamps). Home Assistant refuses the empty item after the last comma; the template means light.kitchen all the same.",
+        ),
+    ),
+    Construct(
+        "a_loop_over_a_mapping_with_a_key_written_twice",
+        Family.RESOLUTION,
+        "{% for room in {'kitchen': 1, 'kitchen': 2} %}{{ 'light.kitchen' }}{% endfor %}",
+        key="entity_id",
+        entities=right(
+            "light.kitchen",
+            note="A mapping holds a key once, so the body runs once (rendered, 2026.11.3: writes light.kitchen).",
+        ),
+    ),
+    Construct(
         "a_namespace_attribute_set_in_a_loop_over_several",
         Family.RESOLUTION,
         "{% set ns = namespace(lamp='light.old') %}{% for lamp in ['light.kitchen', 'light.hallway'] %}{% set ns.lamp = lamp %}{% endfor %}{{ states(ns.lamp) }}",
@@ -2996,6 +3107,33 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             today=["light.hallway", "light.kitchen"],
             right=["light.kitchen"],
             note="The first batch of one holds the first item alone (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "the_first_item_of_the_first_batch",
+        Family.RESOLUTION,
+        "{{ states((['light.kitchen'] | batch(1) | first) | first) }}",
+        entities=right(
+            "light.kitchen",
+            note="A batch is a list of items; the first of the first is light.kitchen (rendered, 2026.11.3).",
+        ),
+    ),
+    Construct(
+        "the_first_item_of_the_first_slice",
+        Family.RESOLUTION,
+        "{{ states((['light.kitchen'] | slice(1) | first) | first) }}",
+        entities=right(
+            "light.kitchen",
+            note="A slice is a list of items; the first of the first is light.kitchen (rendered, 2026.11.3).",
+        ),
+    ),
+    Construct(
+        "the_first_item_of_a_flattened_list",
+        Family.RESOLUTION,
+        "{{ states([['light.kitchen']] | flatten | first) }}",
+        entities=right(
+            "light.kitchen",
+            note="`flatten` takes the items out of the inner list (`flatten`, extensions/collection.py; rendered, 2026.11.3: looks up light.kitchen).",
         ),
     ),
 )
@@ -3808,8 +3946,8 @@ DEVICE_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -3860,8 +3998,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -3871,8 +4009,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -3882,8 +4020,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         areas=right("kitchen"),
         lookups=miss(
             today=[],
-            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("kitchen", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -3893,10 +4031,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         areas=right("Living room"),
         lookups=miss(
             today=[],
-            right=[
-                ("Living room", "area ID, area name, area alias, entity ID, device ID")
-            ],
-            note=_NO_READER_BY_KIND,
+            right=[("Living room", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -3906,8 +4042,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         areas=right(""),
         lookups=miss(
             today=[],
-            right=[("", "area ID, area name, area alias, entity ID, device ID")],
-            note=_NO_READER_BY_KIND,
+            right=[("", "area ID, area name, area alias")],
+            note=_AREA_MEMBERS,
         ),
     ),
     Construct(
@@ -3961,10 +4097,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=[
                 (
                     "upstairs",
-                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                    "floor ID, floor name, floor alias",
                 )
             ],
-            note=_NO_READER_BY_KIND,
+            note=_FLOOR_MEMBERS,
         ),
     ),
     Construct(
@@ -3977,10 +4113,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=[
                 (
                     "upstairs",
-                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                    "floor ID, floor name, floor alias",
                 )
             ],
-            note=_NO_READER_BY_KIND,
+            note=_FLOOR_MEMBERS,
         ),
     ),
     Construct(
@@ -3993,10 +4129,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=[
                 (
                     "upstairs",
-                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                    "floor ID, floor name, floor alias",
                 )
             ],
-            note=_NO_READER_BY_KIND,
+            note=_FLOOR_MEMBERS,
         ),
     ),
     Construct(
@@ -4009,10 +4145,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=[
                 (
                     "1",
-                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                    "floor ID, floor name, floor alias",
                 )
             ],
-            note=_NO_READER_BY_KIND,
+            note=_FLOOR_MEMBERS,
         ),
     ),
     Construct(

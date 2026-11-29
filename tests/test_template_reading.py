@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import sys
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -370,15 +371,14 @@ async def test_what_hands_a_value_on_is_home_assistants(hass: HomeAssistant) -> 
     Home Assistant fails this until somebody says which it is.
     """
     environment = TemplateEnvironment(hass)
-    tables = [set(LOOKUPS), set(HANDING_ON), MAKES_SOMETHING_ELSE]
+    tables = [set(LOOKUPS), set(HANDING_ON), MAKES_SOMETHING_ELSE, TAKES_NO_VALUE]
     for number, table in enumerate(tables):
         for other in tables[number + 1 :]:
             assert not table & other
-    assert not TAKES_NO_VALUE & (set(LOOKUPS) | set(HANDING_ON))
 
     for name, entry in HANDING_ON.items():
         assert (name in environment.filters) is entry.as_filter, name
-        assert not entry.as_function or name in environment.globals, name
+        assert (name in environment.globals) is entry.as_function, name
         assert set(entry.handed) <= {*entry.parameters, "*args"}, name
         assert entry.hands in Hands
 
@@ -415,6 +415,17 @@ _HOSTILE_TEMPLATES = [
     "{% set x = ['light.kitchen'] %}" + "{% set x = x + x %}" * 200 + "{{ expand(x) }}",
     "{{ states(min()) }}{{ states(shuffle()) }}{{ [][::] }}{{ x | batch }}",
     "{% macro states() %}{% endmacro %}" * 3 + "{{ states('light.kitchen') }}",
+    # Each way to `x` is used another way, so none is followed once only.
+    "{% set x = "
+    + "[" * 25
+    + "'light.a'"
+    + "]" * 25
+    + " %}"
+    + "{% set x = x[0] or x[1] %}" * 25
+    + "{{ states(x) }}",
+    "{% set x = trigger.state %}"
+    + "{% if a %}{% set x = x %}{% else %}{% set x = x %}{% endif %}" * 25
+    + "{{ x == 'light.a' }}",
 ]
 
 
@@ -635,8 +646,6 @@ def test_a_value_picked_or_followed_keeps_the_span_of_its_literal(
             "{{ expand(" + "[" * 1000 + "'light.kitchen'" + "]" * 1000 + ") }}",
             Unread.TOO_DEEP,
         ),
-        # More digits than Python turns into a number; Jinja's lexer raises.
-        ("{{ states(" + "9" * 4301 + ") }}", Unread.SYNTAX),
     ],
 )
 def test_a_template_that_cannot_be_read_says_so(template: str, unread: Unread) -> None:
@@ -651,6 +660,60 @@ def test_a_template_that_cannot_be_read_says_so(template: str, unread: Unread) -
     assert reading.findings == reading.written == reading.names == ()
     assert entity_ids_in_reading(reading) == frozenset()
     assert read_template("{{ 1 }}").unread is None
+
+
+def test_a_number_too_long_for_python_leaves_the_template_unread() -> None:
+    """More digits than Python turns into a number: Jinja's lexer raises.
+
+    How many that is can be set when Python starts, so the test sets it.
+    """
+    limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(4300)
+    try:
+        reading = read_template("{{ states(" + "9" * 4301 + ") }}")
+    finally:
+        sys.set_int_max_str_digits(limit)
+
+    assert reading.unread is Unread.SYNTAX
+    assert reading.findings == reading.written == reading.names == ()
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # `x` is used two ways, and each `set` doubles the ways to the first
+        # one: 25 of them are 33 million follows.
+        "{% set x = "
+        + "[" * 25
+        + "'light.a'"
+        + "]" * 25
+        + " %}"
+        + "{% set x = x[0] or x[1] %}" * 25
+        + "{{ states(x) }}",
+        # Two branches give `x` from the `x` before them, 25 times over.
+        "{% set x = trigger.state %}"
+        + "{% if a %}{% set x = x %}{% else %}{% set x = x %}{% endif %}" * 25
+        + "{{ x == 'light.a' }}",
+    ],
+)
+def test_a_template_that_takes_too_much_following_is_given_up_on(
+    template: str,
+) -> None:
+    """Past its budget of follows, a template is unread: not read in part."""
+    follows = 0
+    spend = template_reading._Reader._spend_a_follow  # noqa: SLF001
+
+    def counted(reader: object) -> None:
+        nonlocal follows
+        follows += 1
+        spend(reader)  # type: ignore[arg-type]
+
+    with patch.object(template_reading._Reader, "_spend_a_follow", counted):  # noqa: SLF001
+        reading = read_template(template)
+
+    assert reading.unread is Unread.TOO_MUCH_WORK
+    assert reading.findings == reading.written == reading.names == ()
+    assert follows < 3000  # noqa: PLR2004 - the budget of this template, not millions
 
 
 def test_spans_that_do_not_add_up_leave_the_template_unread(

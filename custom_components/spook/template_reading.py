@@ -133,6 +133,9 @@ class Unread(StrEnum):
     # An extension of Home Assistant's environment rewrites the source
     # before Jinja reads it, so the source is not what is parsed.
     REWRITTEN = "rewritten"
+    # Its names go so many ways that following each would take longer than
+    # the reader allows one template. Given up on, not read in part.
+    TOO_MUCH_WORK = "too much work"
 
 
 class Output(StrEnum):
@@ -213,6 +216,10 @@ _ENTITY = (Kind.ENTITY_ID,)
 _AREA_LOOKUP = (Kind.AREA_NAME, Kind.AREA_ALIAS, Kind.ENTITY_ID, Kind.DEVICE_ID)
 # What `floor_id` takes: a floor by name or alias, then what `area_id` takes.
 _FLOOR_LOOKUP = (Kind.FLOOR_NAME, Kind.FLOOR_ALIAS, *_AREA_LOOKUP)
+# What the members of an area or a floor are listed by. An entity or device
+# ID is tried on the way, and finds no members either way: see the entries.
+_AREA_MEMBERS = (Kind.AREA_ID, Kind.AREA_NAME, Kind.AREA_ALIAS)
+_FLOOR_MEMBERS = (Kind.FLOOR_ID, Kind.FLOOR_NAME, Kind.FLOOR_ALIAS)
 _LABEL_ID_OR_NAME = (Kind.LABEL_ID, Kind.LABEL_NAME)
 
 # Every function, filter and test of Home Assistant's that looks something
@@ -318,11 +325,13 @@ LOOKUPS: dict[str, Lookup] = {
         1,
         as_test=True,
     ),
-    # extensions/devices.py, `DeviceExtension`. `device_attr` takes an entity
-    # ID when the value has a dot in it, a device ID when it has none.
+    # extensions/devices.py, `DeviceExtension`. `device_attr` takes a value
+    # with a dot in it the way `device_id` does, as an entity ID and then as
+    # a device name, and one without a dot as a device ID: the first two
+    # kinds are for the one, the last for the other.
     "device_attr": Lookup(
         "extensions/devices.py DeviceExtension.device_attr",
-        {"device_or_entity_id": (Kind.ENTITY_ID, Kind.DEVICE_ID)},
+        {"device_or_entity_id": (Kind.ENTITY_ID, Kind.DEVICE_NAME, Kind.DEVICE_ID)},
         ("device_or_entity_id", "attr_name"),
         2,
         as_filter=True,
@@ -351,23 +360,26 @@ LOOKUPS: dict[str, Lookup] = {
     ),
     "is_device_attr": Lookup(
         "extensions/devices.py DeviceExtension.is_device_attr",
-        {"device_or_entity_id": (Kind.ENTITY_ID, Kind.DEVICE_ID)},
+        {"device_or_entity_id": (Kind.ENTITY_ID, Kind.DEVICE_NAME, Kind.DEVICE_ID)},
         ("device_or_entity_id", "attr_name", "attr_value"),
         3,
         as_test=True,
     ),
     # extensions/areas.py, `AreaExtension`. `area_entities` and
-    # `area_devices` try the value as an area ID, then as `area_id` would.
+    # `area_devices` take the value itself as the area ID whenever
+    # `area_name` finds an area for it, and else what `area_id` makes of it.
+    # So an entity or device ID in an area is taken as an area ID nobody
+    # has, and one in none finds no area either: neither lists anything.
     "area_devices": Lookup(
         "extensions/areas.py AreaExtension.area_devices",
-        {"area_id_or_name": (Kind.AREA_ID, *_AREA_LOOKUP)},
+        {"area_id_or_name": _AREA_MEMBERS},
         ("area_id_or_name",),
         1,
         as_filter=True,
     ),
     "area_entities": Lookup(
         "extensions/areas.py AreaExtension.area_entities",
-        {"area_id_or_name": (Kind.AREA_ID, *_AREA_LOOKUP)},
+        {"area_id_or_name": _AREA_MEMBERS},
         ("area_id_or_name",),
         1,
         as_filter=True,
@@ -387,17 +399,20 @@ LOOKUPS: dict[str, Lookup] = {
         1,
         as_filter=True,
     ),
-    # extensions/floors.py, `FloorExtension`.
+    # extensions/floors.py, `FloorExtension`. `floor_areas` and
+    # `floor_entities` go by `_floor_id_or_name`, which is `area_entities`
+    # over again: the value itself whenever `floor_name` finds a floor for
+    # it, and else what `floor_id` makes of it.
     "floor_areas": Lookup(
         "extensions/floors.py FloorExtension.floor_areas",
-        {"floor_id_or_name": (Kind.FLOOR_ID, *_FLOOR_LOOKUP)},
+        {"floor_id_or_name": _FLOOR_MEMBERS},
         ("floor_id_or_name",),
         1,
         as_filter=True,
     ),
     "floor_entities": Lookup(
         "extensions/floors.py FloorExtension.floor_entities",
-        {"floor_id_or_name": (Kind.FLOOR_ID, *_FLOOR_LOOKUP)},
+        {"floor_id_or_name": _FLOOR_MEMBERS},
         ("floor_id_or_name",),
         1,
         as_filter=True,
@@ -704,6 +719,9 @@ METHODS: dict[str, HandingOn] = {
 
 # What a container made in the template holds by keyword.
 _CONTAINER_FUNCTIONS = frozenset({"dict", "namespace"})
+_DICT = "dict"
+# What makes one mapping of several, the later ones over the earlier.
+_COMBINE = "combine"
 
 # The name everything in Home Assistant's state machine hangs off.
 _STATES = "states"
@@ -766,6 +784,14 @@ _LINE_BREAK = re.compile(r"(\r\n|\r|\n)")
 # more than templates use. Each binding is followed once per use already;
 # this is the backstop, and past it nothing is found.
 _FOLLOWING_LIMIT = 32
+
+# How many times one read may follow a name to what it stands for: so many
+# per node of the template, and never fewer than the floor. Real templates
+# follow less than one name per node; a template that uses each part of a
+# value another way can make every way to it a new one, and those double
+# with each `set`. Past the budget the template is given up on.
+_FOLLOWS_PER_NODE = 4
+_FOLLOWS_AT_LEAST = 1000
 
 # A template that cannot be read is said once at debug, not on every look.
 # Bounded, so a house full of broken templates cannot make it grow forever.
@@ -1195,9 +1221,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._findings: dict[tuple[Any, ...], Finding] = {}
         self._written: dict[tuple[Any, ...], Finding] = {}
         self._names: dict[tuple[Any, ...], Finding] = {}
-        # The bindings followed so far, and how many names deep the reader is.
+        # The bindings followed so far, how many names deep the reader is,
+        # and how many more times it may follow one.
         self._followed: dict[tuple[int, _Use, int], _Bound] = {}
         self._following = 0
+        self._follows_left = _FOLLOWS_AT_LEAST
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
@@ -1226,8 +1254,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         )
 
     def _collect_definitions(self, tree: nodes.Template) -> None:
-        """Note every name the template gives a value, and its imports."""
+        """Note every name the template gives a value, and its imports.
+
+        And how many nodes it has, which is what following its names may cost.
+        """
         for node in _every_node(tree):
+            self._follows_left += _FOLLOWS_PER_NODE
             if (
                 isinstance(node, nodes.Name) and node.ctx in ("store", "param")
             ) or isinstance(node, nodes.Macro):
@@ -1624,6 +1656,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         bound the way that call is: `select('is_state')` lacks the state and
         runs nothing, `map('expand', 'group.extra')` expands both.
         """
+        if _is_empty(node.node):
+            # Run on no item at all, it never runs.
+            return
+
         each_item = nodes.Filter(
             node.node, name, node.args[1:], node.kwargs, node.dyn_args, node.dyn_kwargs
         )
@@ -1687,6 +1723,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Name):
             bound = _bound_to(node.name, env) or ()
+            self._spend_a_follow()
             return any(self._holds_entity_ids(each.node, each.env) for each in bound)
 
         return False
@@ -1857,6 +1894,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if (handing := self._handing_on(node, env)) is not None:
             entry, handed = handing
+            if entry is HANDING_ON[_COMBINE] and use.path:
+                handed = _combined_from(handed, use.path[0], node)
             return [
                 passed for part in handed for passed in _handed(entry.hands, part, use)
             ]
@@ -1939,13 +1978,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         Each binding is followed once per use and depth: a name given again
         and again from itself (`{% set lamps = lamps + lamps %}`) is gone
         over once per `set`, not once per way to it. No further than
-        `_FOLLOWING_LIMIT` names deep; past that, nothing is found.
+        `_FOLLOWING_LIMIT` names deep; past that, nothing is found. Where
+        each way to a binding is used another way, that does not bound the
+        ways: the budget of the read does.
         """
         key = (id(bound), use, self._following)
         if self._following >= _FOLLOWING_LIMIT or key in self._followed:
             return
         # Kept, so no other binding is given its `id` while this one counts.
         self._followed[key] = bound
+        self._spend_a_follow()
 
         if bound.each == "item":
             use = _with_step(use, _Pick.ANY)
@@ -1957,6 +1999,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._reference(bound.node, bound.env, use)
         finally:
             self._following -= 1
+
+    def _spend_a_follow(self) -> None:
+        """Count one follow of a name, and give up on the template past its budget.
+
+        Given up on as a whole: what was found so far is not all of it, and
+        a part of a reading must not pass for all of it.
+        """
+        self._follows_left -= 1
+        if self._follows_left < 0:
+            msg = "following its names takes more than its budget"
+            raise _CouldNotRead(Unread.TOO_MUCH_WORK, msg)
 
     def _found(self, value: str, span: Span | None, use: _Use) -> None:
         """Note one value a template names."""
@@ -2287,6 +2340,11 @@ def _is_name(node: nodes.Node, name: str) -> bool:
     return isinstance(node, nodes.Name) and node.name == name
 
 
+def _is_empty(node: nodes.Node) -> bool:
+    """Return whether an expression is a list or a mapping written here with nothing in it."""
+    return isinstance(node, (nodes.List, nodes.Tuple, nodes.Dict)) and not node.items
+
+
 def _is_literal(node: nodes.Node) -> bool:
     """Return whether an expression is made of literals alone."""
     return not any(
@@ -2370,6 +2428,25 @@ def _member_of(
     return None
 
 
+def _combined_from(
+    handed: list[nodes.Node], step: _Step, node: nodes.Filter | nodes.Call
+) -> list[nodes.Node]:
+    """Return the mappings `combine` may take the member at one key from.
+
+    Each mapping goes over the ones before it (`combine`,
+    extensions/functional.py), so a mapping written here that surely holds
+    the key is the last one that counts. With `recursive`, a mapping under
+    the key is merged with the ones before it, so they all count.
+    """
+    if not isinstance(step, _Key) or _keyword(node.kwargs, "recursive") is not None:
+        return handed
+
+    for position in range(len(handed) - 1, -1, -1):
+        if _has_key(handed[position], step):
+            return handed[position:]
+    return handed
+
+
 def _has_key(container: nodes.Node, key: _Key) -> bool:
     """Return whether a mapping written here surely holds a key.
 
@@ -2427,6 +2504,10 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
     if isinstance(container, nodes.Call) and any(
         _is_name(container.node, name) for name in _CONTAINER_FUNCTIONS
     ):
+        # A `dict` is a mapping like one written here; a namespace has no
+        # values to go over.
+        if step is _Pick.VALUE and _is_name(container.node, _DICT):
+            return [keyword.value for keyword in container.kwargs]
         if not isinstance(step, _Key):
             return []
         return [
@@ -2607,11 +2688,14 @@ class _OutputWalk:  # pylint: disable=too-few-public-methods
                 states = self._statements(node.body, states)
             return states if count else self._statements(node.else_, states)
 
-        # Never, the `else` instead, or any number of times.
-        reached = states | self._statements(node.else_, states)
+        # The `else` instead, or the body any number of times from where the
+        # loop starts. Never both: the `else` runs only when the body never
+        # does, so what it writes is not where the body starts.
+        instead = self._statements(node.else_, states)
+        reached = self._statements(node.body, states)
         while (more := reached | self._statements(node.body, reached)) != reached:
             reached = more
-        return reached
+        return reached | instead
 
     def _value(self, states: frozenset[str]) -> frozenset[str]:
         if states - {_NOTHING}:
@@ -2634,9 +2718,16 @@ def _known_count(node: nodes.For) -> int | None:
     """Return how often a loop runs, when it goes over a list written here."""
     if node.test is not None or node.recursive:
         return None
-    if not isinstance(node.iter, (nodes.List, nodes.Tuple, nodes.Dict)):
+    if isinstance(node.iter, (nodes.List, nodes.Tuple)):
+        return len(node.iter.items)
+    if not isinstance(node.iter, nodes.Dict):
         return None
-    return len(node.iter.items)
+
+    # A mapping holds each key once, however often it is written. A key
+    # worked out when it renders may be one written next to it.
+    if not all(isinstance(pair.key, nodes.Const) for pair in node.iter.items):
+        return None
+    return len(_kept_pairs(node.iter))
 
 
 def read_template(
@@ -2799,14 +2890,17 @@ def entity_ids_in_template(
 
 
 # Where a configuration gives its templates a value, and where it does not:
-# what is handed to an action belongs to whatever is called.
+# what is handed to an action, or fired with an event, belongs to whatever
+# gets it.
 _VARIABLE_BLOCKS = frozenset({"trigger_variables", "variables"})
-_PAYLOAD_KEYS = frozenset({"data", "data_template", "service_data"})
+_PAYLOAD_KEYS = frozenset(
+    {"data", "data_template", "event_data", "event_data_template", "service_data"}
+)
 
 # Where Home Assistant takes what a template writes out as entity IDs.
 _ENTITY_ID_KEY = "entity_id"
 # `stop` with `response_variable` hands that variable to whoever called the
-# script (`_async_stop_step`, helpers/script.py). What it holds is used out
+# script (`_async_step_stop`, helpers/script.py). What it holds is used out
 # of sight, like what is handed to a macro.
 _STOP = "stop"
 _RESPONSE_VARIABLE = "response_variable"
@@ -2828,7 +2922,11 @@ def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
 
 
 def _collect_responses(node: Any, responses: set[str]) -> None:
-    """Collect the variables a configuration hands out as a script's response."""
+    """Collect the variables a configuration hands out as a script's response.
+
+    Only from a step. Under a payload or a variable block, `stop` and
+    `response_variable` are keys of somebody's own data.
+    """
     if isinstance(node, list):
         for item in node:
             _collect_responses(item, responses)
@@ -2838,8 +2936,9 @@ def _collect_responses(node: Any, responses: set[str]) -> None:
 
     if _STOP in node and isinstance(name := node.get(_RESPONSE_VARIABLE), str):
         responses.add(name)
-    for value in node.values():
-        _collect_responses(value, responses)
+    for key, value in node.items():
+        if key not in _PAYLOAD_KEYS and key not in _VARIABLE_BLOCKS:
+            _collect_responses(value, responses)
 
 
 @dataclass(frozen=True, slots=True)
