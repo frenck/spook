@@ -167,6 +167,12 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             ),
         ]
 
+        # Every entry once, now. One that loaded before this listened sends
+        # nothing more, and a timer it kept from before a restart would
+        # count its next retry at once, rather than a day later. Nothing is
+        # told: the home has not settled.
+        async_read_config_entries(self.hass, self._lasts)
+
     @callback
     def async_stop(self) -> None:
         """Stop following the home, for Spook going."""

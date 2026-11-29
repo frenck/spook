@@ -36,6 +36,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.happiness.catalogue import CHECKS_BY_KEY, Lens
+from custom_components.spook.happiness.gathering import async_setup_happiness
 from custom_components.spook.happiness.lasts import (
     DATA_HAPPINESS_LASTS,
     STORAGE_KEY,
@@ -55,7 +56,12 @@ from custom_components.spook.happiness.sources.integration_issues import (
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
 
-from .happiness_helpers import pass_time, raise_issue, restart_the_issue_registry
+from .happiness_helpers import (
+    StandInRepairManager,
+    pass_time,
+    raise_issue,
+    restart_the_issue_registry,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -504,6 +510,40 @@ async def test_a_restart_keeps_how_long_it_retried(
 
     await _pass_hours(hass, freezer, 0.5)
     assert _read(hass, restarted)[RETRYING] == FAILED
+
+
+async def test_an_entry_loaded_before_spook_starts_over(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    flaky: _Flaky,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a timer from before a restart goes, for an entry that loaded since.
+
+    Spook sets up while the other entries do, so one can be loaded before
+    the gathering listens, and never send it a change again.
+    """
+    flaky.fails_with = None
+    entry = await _flaky_entry(hass)
+    assert entry.state is ConfigEntryState.LOADED
+
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {RETRYING: {entry.entry_id: "2026-01-01T00:00:00+00:00"}},
+    }
+    stop = await async_setup_happiness(hass, StandInRepairManager(hass))
+    lasts = hass.data[DATA_HAPPINESS_LASTS]
+
+    flaky.fails_with = ConfigEntryNotReady("Gone again")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+    await _pass_hours(hass, freezer, 1)
+    assert _read(hass, lasts)[RETRYING] == PASSED
+
+    stop()
 
 
 @pytest.mark.usefixtures("flaky")
