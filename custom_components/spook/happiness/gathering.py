@@ -24,12 +24,14 @@ from ..repairs import RepairSetupState
 from ..settings import SIGNAL_RULES_CHANGED
 from .lasts import async_load_lasts
 from .model import measure_happiness
+from .sources.batteries import async_read_batteries
 from .sources.config_entries import (
     async_config_entry_changed,
     async_read_config_entries,
 )
 from .sources.integration_issues import async_read_integration_issues
 from .sources.issues import async_read_issues
+from .sources.mesh import async_read_mesh_devices
 from .sources.not_loading import async_read_not_loading
 from .sources.spook_rules import async_read_spook_rules, async_rules_still_to_look
 
@@ -92,6 +94,8 @@ def async_read_home(
         | async_read_not_loading(hass, issues)
         | async_read_config_entries(hass, lasts)
         | async_read_integration_issues(issues)
+        | async_read_mesh_devices(hass, lasts)
+        | async_read_batteries(hass, lasts)
     )
 
 

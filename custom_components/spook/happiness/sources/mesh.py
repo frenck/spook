@@ -1,0 +1,185 @@
+"""Spook - Your homie. Zigbee and Z-Wave devices their own network gave up on.
+
+Neither ZHA nor Z-Wave JS hands this out other than through its own internals,
+so both are read the way their own interface reads them. Should one change
+under Spook, the check could not look: it never passes or fails on a guess.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import TYPE_CHECKING, Final
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
+
+from ...const import LOGGER
+from ..readings import CheckState, Reading, share_reading
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+    from ..lasts import Lasts
+
+MESH_DEVICES_OFFLINE: Final = "mesh_devices_offline"
+
+# ZHA already waits 2 hours for a device on mains and 6 for one on a battery
+# before it calls it unavailable (`zha` 2.4.3, `application/const.py:78-79`).
+# A Z-Wave node can be dead for an evening and come back by itself. The day
+# is Spook's.
+_LASTS: Final = timedelta(hours=24)
+
+ZHA: Final = "zha"
+ZWAVE_JS: Final = "zwave_js"
+
+# Z-Wave JS's node status for a node that stopped answering
+# (`zwave_js_server` 0.74.0, `const/__init__.py:204-212`). An IntEnum, so the
+# number is the status; asleep is not dead.
+_NODE_STATUS_DEAD: Final = 3
+
+
+class _CouldNotReadError(Exception):
+    """The network is loaded, but what it knows is not where Spook reads it."""
+
+
+def _async_read_zha(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, bool]:
+    """Return whether each Zigbee device is offline, by its device ID.
+
+    The same as ZHA's own `zha/devices` websocket command hands the frontend
+    (`components/zha/websocket_api.py:224-232`): `available` and
+    `active_coordinator` of every device proxy (`components/zha/helpers.py:518`,
+    `:528`). ZHA keeps the gateway proxy in `hass.data["zha"]` while its entry
+    is loaded (`components/zha/__init__.py:250`, `:311`, `const.py:61`), and
+    gives each device proxy its device registry ID (`helpers.py:1116`).
+    """
+    gateway_proxy = hass.data[ZHA].gateway_proxy
+    if gateway_proxy is None or gateway_proxy.config_entry.entry_id != entry.entry_id:
+        msg = "ZHA is loaded, but has no gateway for this entry"
+        raise _CouldNotReadError(msg)
+
+    # The coordinator is Home Assistant's own end of the network, and ZHA
+    # always calls the active one available (`zha` 2.4.3,
+    # `zigbee/device.py:629-631`). It is not a device that went offline.
+    return {
+        proxy.device_id: not proxy.device.available
+        for proxy in gateway_proxy.device_proxies.values()
+        if not proxy.device.is_active_coordinator
+    }
+
+
+def _async_read_zwave_js(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, bool]:
+    """Return whether each Z-Wave node is dead, by its device ID.
+
+    The client lives in the entry's runtime data (`components/zwave_js/
+    models.py:31-34`, `__init__.py:282-287`), and only has a driver while it
+    is connected (`zwave_js_server` 0.74.0, `client.py:74`). A node's device
+    is found by the identifier Z-Wave JS gives it
+    (`components/zwave_js/helpers.py:243-245`).
+    """
+    driver = entry.runtime_data.client.driver
+    if driver is None:
+        msg = "Z-Wave JS is loaded, but its client has no driver"
+        raise _CouldNotReadError(msg)
+
+    controller = driver.controller
+    device_registry = dr.async_get(hass)
+    found: dict[str, bool] = {}
+    for node in controller.nodes.values():
+        # The controller is the stick in Home Assistant's own machine.
+        if node.is_controller_node:
+            continue
+
+        device = device_registry.async_get_device_by_identifier(
+            (ZWAVE_JS, f"{controller.home_id}-{node.node_id}"), entry.entry_id
+        )
+        # A node Home Assistant has no device for has nothing to judge.
+        if device is None:
+            continue
+
+        found[device.id] = node.status == _NODE_STATUS_DEAD
+
+    return found
+
+
+_READERS: Final[dict[str, Callable[[HomeAssistant, ConfigEntry], dict[str, bool]]]] = {
+    ZHA: _async_read_zha,
+    ZWAVE_JS: _async_read_zwave_js,
+}
+
+
+@callback
+def _async_read_networks(
+    hass: HomeAssistant,
+) -> tuple[dict[str, bool], set[str]] | None:
+    """Return the devices judged now, and the devices whose timer stays.
+
+    Only a loaded entry is judged. One that is not loaded right now, like
+    one reloading or retrying, keeps the timers of its devices: its network
+    is not saying anything, either way. None when a loaded network could
+    not be read: a share over half the home is not the home.
+    """
+    device_registry = dr.async_get(hass)
+    judged: dict[str, bool] = {}
+    kept: set[str] = set()
+
+    for domain, read in _READERS.items():
+        for entry in hass.config_entries.async_entries(
+            domain, include_ignore=False, include_disabled=False
+        ):
+            if entry.state is not ConfigEntryState.LOADED:
+                kept.update(
+                    device.id
+                    for device in dr.async_entries_for_config_entry(
+                        device_registry, entry.entry_id
+                    )
+                )
+                continue
+
+            try:
+                found = read(hass, entry)
+            except _CouldNotReadError, AttributeError, KeyError, TypeError, ValueError:
+                LOGGER.debug(
+                    "Spook could not read which %s devices are offline",
+                    domain,
+                    exc_info=True,
+                )
+                return None
+
+            for device_id, offline in found.items():
+                device = device_registry.async_get(device_id)
+                if device is None or device.disabled:
+                    continue
+
+                judged[device_id] = offline
+
+    return judged, kept
+
+
+@callback
+def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading]:
+    """Return the share of Zigbee and Z-Wave devices that are not offline.
+
+    A device counts once it has been offline for a day. The device registry
+    ID is the finding: it is the same kind of ID for both networks, is kept
+    over a restart, and is what tells whether the device is disabled.
+    """
+    if (networks := _async_read_networks(hass)) is None:
+        # Every timer stays: nothing was learned about any device.
+        return {MESH_DEVICES_OFFLINE: Reading(CheckState.COULD_NOT_LOOK)}
+
+    judged, kept = networks
+    lasts.async_forget_all_but(MESH_DEVICES_OFFLINE, judged.keys() | kept)
+
+    healthy = 0
+    for device_id, offline in judged.items():
+        if not offline:
+            lasts.async_forget(MESH_DEVICES_OFFLINE, device_id)
+            healthy += 1
+        elif not lasts.async_has_lasted(MESH_DEVICES_OFFLINE, device_id, _LASTS):
+            healthy += 1
+
+    return {MESH_DEVICES_OFFLINE: share_reading(healthy, len(judged))}
