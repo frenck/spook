@@ -130,14 +130,7 @@ class SpookStateBadge extends LitElement {
       /^(binary_sensor|sensor)\./.test(entityId),
     );
 
-    // Spelled out, so the switches in the editor show what the badge does.
-    return {
-      entity: entity ?? "",
-      show_name: false,
-      show_state: true,
-      show_icon: true,
-      rules: [],
-    };
+    return { entity: entity ?? "", rules: [] };
   }
 
   /** The editor, a form Home Assistant draws itself. */
@@ -228,9 +221,19 @@ class SpookStateBadge extends LitElement {
                     ui_color: { default_color: "state", include_state: true },
                   },
                 },
-                { name: "show_name", selector: { boolean: {} } },
-                { name: "show_state", selector: { boolean: {} } },
-                { name: "show_icon", selector: { boolean: {} } },
+                // The switches show the default when the option is not
+                // set, the way the badge falls back to it below.
+                ...(
+                  [
+                    ["show_name", false],
+                    ["show_state", true],
+                    ["show_icon", true],
+                  ] as const
+                ).map(([name, shown]) => ({
+                  name,
+                  default: shown,
+                  selector: { boolean: {} },
+                })),
               ],
             },
           ],

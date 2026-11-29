@@ -248,7 +248,7 @@ describe("the state badge", () => {
     ).toThrow(message);
   });
 
-  it("starts in the picker with a sensor, and the switches spelled out", () => {
+  it("starts in the picker with a sensor, and no rules yet", () => {
     const hass = fakeHass({
       states: {
         "light.kitchen": sensor("on"),
@@ -258,11 +258,23 @@ describe("the state badge", () => {
 
     expect(elementClass().getStubConfig(hass)).toEqual({
       entity: TEMPERATURE,
-      show_name: false,
-      show_state: true,
-      show_icon: true,
       rules: [],
     });
+  });
+
+  it("shows the switches of the editor at what the badge does when unset", async () => {
+    const form = (await elementClass().getConfigForm()) as unknown as {
+      schema: { name: string; schema?: { schema?: unknown[] }[] }[];
+    };
+    const content = form.schema.find((field) => field.name === "content")!;
+
+    expect(content.schema![1].schema).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "show_name", default: false }),
+        expect.objectContaining({ name: "show_state", default: true }),
+        expect.objectContaining({ name: "show_icon", default: true }),
+      ]),
+    );
   });
 
   it("has an editor with a list of rules, a dialog for each", async () => {
