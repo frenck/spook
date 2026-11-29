@@ -5,21 +5,21 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ed68d22503fb86e5",
-      "source": "537c02554b756640",
+      "hash": "62789e05313e260b",
+      "source": "60437f5efa3bafb9",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "f1be28043f5b3082",
-      "source": "1bde8882bcb3b98d",
+      "hash": "2787d500881ca5a6",
+      "source": "0f9eca82bddb68c5",
       "glossary": {
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "spook-theme",
@@ -74,14 +74,35 @@
     },
     {
       "id": "dimmed",
-      "hash": "b886f278458fb0b7",
-      "source": "9e1095a497eaeef9",
+      "hash": "fe76a6d7b0dd9903",
+      "source": "c6c623336bfc902f",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "classics",
+      "hash": "b9d9bac8c13e96b4",
+      "source": "0cffb161d3c71f3e",
+      "glossary": {
+        "person": "人"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "solarized",
+      "hash": "4ee4827c8328dbff",
+      "source": "a59406672df5dd40",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

@@ -39,6 +39,7 @@ _SPOOK_THEMES = {
     "Home Assistant Colour Blind Red-Green",
     "Home Assistant Colour Blind Blue-Yellow",
     "Home Assistant Dimmed",
+    "Solarized",
 }
 
 # A theme of somebody's own, in their `configuration.yaml`.
@@ -123,6 +124,7 @@ def test_theme_files_are_themes() -> None:
         "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
+        "solarized.yaml",
         "spook.yaml",
         "spook_colour_blind_blue_yellow.yaml",
         "spook_colour_blind_red_green.yaml",
@@ -408,6 +410,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
         ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Solarized", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -635,6 +638,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     [
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed",
+        "Solarized",
     ],
 )
 def test_code_reads_on_the_active_line(theme: str) -> None:
@@ -653,6 +657,58 @@ def test_code_reads_on_the_active_line(theme: str) -> None:
         f"{name}: {ratio:.2f}"
         for name, default in _FRONTEND_DARK_CODE.items()
         if (ratio := _contrast(colours.get(name, default), active_line)) < _AA_TEXT
+    ]
+    assert not too_low
+
+
+# Every colour of the code editor. The frontend spells one `string2`, next
+# to `string-2`, and reads both.
+_CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
+
+
+@pytest.mark.parametrize("theme", ["Solarized"])
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
+    """A classic sets every code colour, in both modes, and each one reads.
+
+    The frontend's own are made for white and for its own dark, not for the
+    backgrounds of a classic: one left out falls back to a colour that can
+    be too faint. Each reads at level AA on the card, and on the line the
+    cursor is on.
+    """
+    colours = _theme_colours(theme, mode)
+    assert not set(_CODE_COLOURS) - set(colours)
+
+    active_line = _blend(
+        colours["secondary-text-color"], colours["card-background-color"], 0.1
+    )
+    too_low = [
+        f"{name} on {background}: {ratio:.2f}"
+        for name in _CODE_COLOURS
+        for background in (colours["card-background-color"], active_line)
+        if (ratio := _contrast(colours[name], background)) < _AA_TEXT
+    ]
+    assert not too_low
+
+
+@pytest.mark.parametrize("theme", ["Solarized"])
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_text_reads_on_the_primary_and_accent(theme: str, mode: str) -> None:
+    """Text on the primary and accent colour reads at level AA.
+
+    Both carry text, like a button on the primary colour, or the count next
+    to Settings in the sidebar on the accent. White, unless the theme picks
+    a text colour of its own.
+    """
+    colours = _theme_colours(theme, mode)
+    text = colours.get("text-primary-color", "#ffffff")
+    too_low = [
+        f"text on {fill}: {ratio:.2f}"
+        for fill, foreground in (
+            ("primary-color", text),
+            ("accent-color", colours.get("text-accent-color", text)),
+        )
+        if (ratio := _contrast(foreground, colours[fill])) < _AA_TEXT
     ]
     assert not too_low
 

@@ -5,21 +5,21 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ed68d22503fb86e5",
-      "source": "537c02554b756640",
+      "hash": "62789e05313e260b",
+      "source": "60437f5efa3bafb9",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "7a17df094a74bf6a",
-      "source": "1bde8882bcb3b98d",
+      "hash": "78b8cbb392ee91f7",
+      "source": "0f9eca82bddb68c5",
       "glossary": {
         "sidebar": "侧边栏"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "spook-theme",
@@ -74,14 +74,33 @@
     },
     {
       "id": "dimmed",
-      "hash": "6229ddf1e609befd",
-      "source": "9e1095a497eaeef9",
+      "hash": "b157118c28f8d675",
+      "source": "c6c623336bfc902f",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "classics",
+      "hash": "b28fa4403662c50e",
+      "source": "0cffb161d3c71f3e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "solarized",
+      "hash": "51d97f7d3f603a5a",
+      "source": "a59406672df5dd40",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

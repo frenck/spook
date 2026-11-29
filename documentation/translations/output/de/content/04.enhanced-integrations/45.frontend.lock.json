@@ -5,21 +5,21 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ed68d22503fb86e5",
-      "source": "537c02554b756640",
+      "hash": "62789e05313e260b",
+      "source": "60437f5efa3bafb9",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "0701cc2a0c62d044",
-      "source": "1bde8882bcb3b98d",
+      "hash": "0a907eecb381f250",
+      "source": "0f9eca82bddb68c5",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "spook-theme",
@@ -70,14 +70,33 @@
     },
     {
       "id": "dimmed",
-      "hash": "d3fa2f04130d21d6",
-      "source": "9e1095a497eaeef9",
+      "hash": "3ff5e6bb6cd1629a",
+      "source": "c6c623336bfc902f",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "classics",
+      "hash": "b28fa4403662c50e",
+      "source": "0cffb161d3c71f3e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "solarized",
+      "hash": "f0d31d8b2380c7d0",
+      "source": "a59406672df5dd40",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }
