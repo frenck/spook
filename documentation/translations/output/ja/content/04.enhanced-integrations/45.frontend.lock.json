@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "123245c7da1f83dd",
-      "source": "357b2f3066fbb8b3",
+      "hash": "26ca7116ab168b59",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "e5e86e6dda453ec0",
-      "source": "c8a5675f479695b6",
+      "hash": "cc636ad51c37f588",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "テーマ",
         "Theme mode": "テーマモード",
@@ -46,36 +46,36 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "fc80dbebbbe83e62",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "05addc2d3318c18f",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "icon": "アイコン"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "2a4d1a24034580ce",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "a124b4e130971ce5",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "fe76a6d7b0dd9903",
-      "source": "c6c623336bfc902f",
+      "hash": "35d7b2cb82feff78",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード"

@@ -1637,82 +1637,82 @@ const shots: Shot[] = [
     // The Spook theme, on a dashboard and in the automation editor.
     name: "theme-spook-dashboard",
     path: "/lovelace/0",
-    theme: "Spook",
+    theme: "Spook 👻",
   },
   {
     name: "theme-spook-automations",
     path: "/config/automation/dashboard",
-    theme: "Spook",
+    theme: "Spook 👻",
   },
   {
     // The high contrast themes, in both looks.
     name: "theme-spook-high-contrast-dashboard",
     path: "/lovelace/0",
-    theme: "Spook High Contrast",
+    theme: "Spook High Contrast 👻",
   },
   {
     name: "theme-home-assistant-high-contrast-dashboard",
     path: "/lovelace/0",
-    theme: "Home Assistant High Contrast",
+    theme: "Home Assistant High Contrast 👻",
   },
   {
     // The colour blind themes, in both looks.
     name: "theme-spook-colour-blind-red-green-dashboard",
     path: "/lovelace/0",
-    theme: "Spook Colour Blind Red-Green",
+    theme: "Spook Colour Blind Red-Green 👻",
   },
   {
     name: "theme-home-assistant-colour-blind-red-green-dashboard",
     path: "/lovelace/0",
-    theme: "Home Assistant Colour Blind Red-Green",
+    theme: "Home Assistant Colour Blind Red-Green 👻",
   },
   {
     name: "theme-spook-colour-blind-blue-yellow-dashboard",
     path: "/lovelace/0",
-    theme: "Spook Colour Blind Blue-Yellow",
+    theme: "Spook Colour Blind Blue-Yellow 👻",
   },
   {
     name: "theme-home-assistant-colour-blind-blue-yellow-dashboard",
     path: "/lovelace/0",
-    theme: "Home Assistant Colour Blind Blue-Yellow",
+    theme: "Home Assistant Colour Blind Blue-Yellow 👻",
   },
   {
     // The dimmed themes: dark mode only differs, so the dark shot is the
     // one that shows them.
     name: "theme-spook-dimmed-dashboard",
     path: "/lovelace/0",
-    theme: "Spook Dimmed",
+    theme: "Spook Dimmed 👻",
   },
   {
     name: "theme-home-assistant-dimmed-dashboard",
     path: "/lovelace/0",
-    theme: "Home Assistant Dimmed",
+    theme: "Home Assistant Dimmed 👻",
   },
   {
     // The classics.
     name: "theme-solarized-dashboard",
     path: "/lovelace/0",
-    theme: "Solarized",
+    theme: "Solarized 👻",
   },
   {
     name: "theme-gruvbox-dashboard",
     path: "/lovelace/0",
-    theme: "Gruvbox",
+    theme: "Gruvbox 👻",
   },
   {
     name: "theme-nord-dashboard",
     path: "/lovelace/0",
-    theme: "Nord",
+    theme: "Nord 👻",
   },
   {
     name: "theme-tokyo-night-dashboard",
     path: "/lovelace/0",
-    theme: "Tokyo Night",
+    theme: "Tokyo Night 👻",
   },
   {
     name: "theme-shades-of-purple-dashboard",
     path: "/lovelace/0",
-    theme: "Shades of Purple",
+    theme: "Shades of Purple 👻",
   },
 ];
 

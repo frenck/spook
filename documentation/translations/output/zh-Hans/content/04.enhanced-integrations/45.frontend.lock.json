@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "116db2532cfd9968",
-      "source": "357b2f3066fbb8b3",
+      "hash": "29f3f76b8e8606f7",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "0265c05c19f33ba2",
-      "source": "c8a5675f479695b6",
+      "hash": "5b2d3d65b9da4c90",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "主题",
         "Theme mode": "主题模式",
@@ -46,36 +46,36 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "81c8649eedb987fe",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "d165abe3d993945e",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
         "icon": "图标"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "94681211d0189afc",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "1f985ca8d599f034",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "b157118c28f8d675",
-      "source": "c6c623336bfc902f",
+      "hash": "7a75acf399d2bdc8",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘"

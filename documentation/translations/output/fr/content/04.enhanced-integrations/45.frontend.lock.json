@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "451b5fa473c2b597",
-      "source": "357b2f3066fbb8b3",
+      "hash": "a4581b4c5499a2d5",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "2bd818789464c607",
-      "source": "c8a5675f479695b6",
+      "hash": "e1fffd7ca7b6e3db",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "Thème",
         "Theme mode": "Mode du thème",
@@ -46,36 +46,36 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "3c95514a92a4af21",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "f0245cfe61f90a43",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
         "icon": "icône"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "b6aef85b2c07f9a1",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "589494c8022f3f3d",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
         "state": "état"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "16594d8c5f23a08a",
-      "source": "c6c623336bfc902f",
+      "hash": "c1d47e9f17156d23",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord"

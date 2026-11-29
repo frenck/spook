@@ -10,7 +10,7 @@
 #
 # Every variable set here is one to keep up with the frontend. Fewer is
 # better: leave out what the scales already get right.
-Spook:
+Spook 👻:
   # Cyan. Step 40 is links and small text in light mode, so it is the dark
   # cyan the design system uses for text there: the brand cyan, and even
   # the cyan of its buttons, are too light to read on white.

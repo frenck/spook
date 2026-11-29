@@ -9,7 +9,7 @@
 #
 # Each new colour has exactly the lightness of the one it replaces, so
 # every contrast stays what it was; only the hue moves.
-Home Assistant Colour Blind Blue-Yellow:
+Home Assistant Colour Blind Blue-Yellow 👻:
   # Success: a pure green.
   ha-color-green-05: "#031603"
   ha-color-green-10: "#052305"

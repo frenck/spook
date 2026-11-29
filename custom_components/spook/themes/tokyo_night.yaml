@@ -7,7 +7,7 @@
 # read at level AA, 4.5:1 or more, nearly as they are. Only its comment
 # gray is too faint for text: the secondary text is its foreground
 # instead. Grayed-out text is exempt.
-Tokyo Night:
+Tokyo Night 👻:
   # Blue: Tokyo Night Light's at step 40, Tokyo Night's at 60, and the
   # steps of the frontend around them. Step 40 is links and small text in
   # light mode.

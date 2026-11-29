@@ -8,7 +8,7 @@
 # yellow, green and cyan are under 3:1 on its cream. So the shades move
 # where they fall short, along Solarized's own ramp and in its own hues,
 # until every bit of text reads at 4.5:1. Grayed-out text is exempt.
-Solarized:
+Solarized 👻:
   # Blue, Solarized's own at step 50, and the steps of the frontend around
   # it. Step 40 is links and small text in light mode.
   ha-color-primary-05: "#00182b"

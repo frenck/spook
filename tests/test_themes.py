@@ -31,20 +31,20 @@ if TYPE_CHECKING:
 
 # Every theme Spook ships.
 _SPOOK_THEMES = {
-    "Spook",
-    "Spook High Contrast",
-    "Spook Colour Blind Red-Green",
-    "Spook Colour Blind Blue-Yellow",
-    "Spook Dimmed",
-    "Home Assistant High Contrast",
-    "Home Assistant Colour Blind Red-Green",
-    "Home Assistant Colour Blind Blue-Yellow",
-    "Home Assistant Dimmed",
-    "Gruvbox",
-    "Nord",
-    "Shades of Purple",
-    "Solarized",
-    "Tokyo Night",
+    "Spook 👻",
+    "Spook High Contrast 👻",
+    "Spook Colour Blind Red-Green 👻",
+    "Spook Colour Blind Blue-Yellow 👻",
+    "Spook Dimmed 👻",
+    "Home Assistant High Contrast 👻",
+    "Home Assistant Colour Blind Red-Green 👻",
+    "Home Assistant Colour Blind Blue-Yellow 👻",
+    "Home Assistant Dimmed 👻",
+    "Gruvbox 👻",
+    "Nord 👻",
+    "Shades of Purple 👻",
+    "Solarized 👻",
+    "Tokyo Night 👻",
 }
 
 # A theme of somebody's own, in their `configuration.yaml`.
@@ -143,6 +143,9 @@ def test_theme_files_are_themes() -> None:
 
     themes = load_themes()
     assert set(themes) == _SPOOK_THEMES
+    # The ghost tells Spook's themes apart in the picker, from somebody's
+    # own Nord too.
+    assert all(name.endswith(" 👻") for name in themes)
     assert validate_themes(themes) == themes
     for theme in themes.values():
         assert set(theme["modes"]) == {"light", "dark"}
@@ -411,34 +414,34 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
     [
         # Level AA. Disabled text is exempt, and the card border is a hairline
         # for looks: the Themes page promises neither.
-        ("Spook", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Spook 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         (
-            "Spook Colour Blind Red-Green",
+            "Spook Colour Blind Red-Green 👻",
             4.5,
             3,
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
         (
-            "Spook Colour Blind Blue-Yellow",
+            "Spook Colour Blind Blue-Yellow 👻",
             4.5,
             3,
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
-        ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
-        ("Gruvbox", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
-        ("Nord", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
-        ("Shades of Purple", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
-        ("Solarized", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
-        ("Tokyo Night", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Spook Dimmed 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Solarized 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Tokyo Night 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
-            "Spook High Contrast",
+            "Spook High Contrast 👻",
             7,
             4.5,
             (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS, *_STATE_COLOURS),
         ),
         (
-            "Home Assistant High Contrast",
+            "Home Assistant High Contrast 👻",
             7,
             4.5,
             (*_TEXT, *_DISABLED_TEXT, *_BORDERS_AND_ICONS, *_STATE_COLOURS),
@@ -485,7 +488,7 @@ def test_themes_keep_their_contrast(
 
 
 @pytest.mark.parametrize(
-    "theme", ["Spook High Contrast", "Home Assistant High Contrast"]
+    "theme", ["Spook High Contrast 👻", "Home Assistant High Contrast 👻"]
 )
 def test_high_contrast_themes_set_every_state_colour(theme: str) -> None:
     """In light mode, a high contrast theme sets every colour of a state.
@@ -504,8 +507,8 @@ def test_variant_builds_on_its_base() -> None:
     other dark colours. The `extends` key itself never reaches the frontend.
     """
     themes = load_themes()
-    spook = themes["Spook"]
-    variant = themes["Spook Colour Blind Red-Green"]
+    spook = themes["Spook 👻"]
+    variant = themes["Spook Colour Blind Red-Green 👻"]
 
     assert "extends" not in variant
     assert variant["ha-color-primary-40"] == spook["ha-color-primary-40"]
@@ -531,11 +534,11 @@ _SAME_LIGHTNESS = 1.02
 @pytest.mark.parametrize(
     ("theme", "scale"),
     [
-        ("Home Assistant Colour Blind Red-Green", "red"),
-        ("Home Assistant Colour Blind Red-Green", "green"),
-        ("Home Assistant Colour Blind Red-Green", "orange"),
-        ("Home Assistant Colour Blind Blue-Yellow", "green"),
-        ("Home Assistant Colour Blind Blue-Yellow", "orange"),
+        ("Home Assistant Colour Blind Red-Green 👻", "red"),
+        ("Home Assistant Colour Blind Red-Green 👻", "green"),
+        ("Home Assistant Colour Blind Red-Green 👻", "orange"),
+        ("Home Assistant Colour Blind Blue-Yellow 👻", "green"),
+        ("Home Assistant Colour Blind Blue-Yellow 👻", "orange"),
     ],
 )
 def test_colour_blind_keeps_the_lightness(theme: str, scale: str) -> None:
@@ -590,7 +593,7 @@ _FRONTEND_STATUS = {
 _DIMMED_AT_LEAST = 7
 
 
-@pytest.mark.parametrize("theme", ["Spook Dimmed", "Home Assistant Dimmed"])
+@pytest.mark.parametrize("theme", ["Spook Dimmed 👻", "Home Assistant Dimmed 👻"])
 def test_dimmed_takes_the_glare_off(theme: str) -> None:
     """A dimmed theme softens dark mode, and every text it sets still reads.
 
@@ -656,12 +659,12 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     "theme",
     [
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
-        "Home Assistant Dimmed",
-        "Gruvbox",
-        "Nord",
-        "Shades of Purple",
-        "Solarized",
-        "Tokyo Night",
+        "Home Assistant Dimmed 👻",
+        "Gruvbox 👻",
+        "Nord 👻",
+        "Shades of Purple 👻",
+        "Solarized 👻",
+        "Tokyo Night 👻",
     ],
 )
 def test_code_reads_on_the_active_line(theme: str) -> None:
@@ -690,7 +693,8 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 
 
 @pytest.mark.parametrize(
-    "theme", ["Gruvbox", "Nord", "Shades of Purple", "Solarized", "Tokyo Night"]
+    "theme",
+    ["Gruvbox 👻", "Nord 👻", "Shades of Purple 👻", "Solarized 👻", "Tokyo Night 👻"],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
@@ -720,7 +724,7 @@ def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
 # Home Assistant looks keep Home Assistant's own, and promise nothing more.
 _OWN_ACCENT = [
     *sorted(name for name in _SPOOK_THEMES if not name.startswith("Home Assistant")),
-    "Home Assistant High Contrast",
+    "Home Assistant High Contrast 👻",
 ]
 
 
@@ -770,7 +774,8 @@ _TELL_APART = 10
 
 
 @pytest.mark.parametrize(
-    "theme", ["Gruvbox", "Nord", "Shades of Purple", "Solarized", "Tokyo Night"]
+    "theme",
+    ["Gruvbox 👻", "Nord 👻", "Shades of Purple 👻", "Solarized 👻", "Tokyo Night 👻"],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
@@ -810,8 +815,8 @@ async def test_themes_reach_browsers(
     assert response["success"]
     assert set(response["result"]["themes"]) == {"Midnight", *_SPOOK_THEMES}
 
-    await _async_set_theme(hass, name="Spook", name_dark="Spook")
-    assert _defaults(hass) == ("Spook", "Spook")
+    await _async_set_theme(hass, name="Spook 👻", name_dark="Spook 👻")
+    assert _defaults(hass) == ("Spook 👻", "Spook 👻")
 
 
 async def test_themes_back_after_a_reload(
@@ -841,11 +846,11 @@ async def test_default_back_after_a_reload(hass: HomeAssistant, tmp_path: Path) 
     """A reload resets a default that is Spook's theme, and it is put back."""
     await _async_setup_frontend(hass, tmp_path)
     await async_setup_themes(hass)
-    await _async_set_theme(hass, name="Spook", name_dark="Spook")
+    await _async_set_theme(hass, name="Spook 👻", name_dark="Spook 👻")
 
     await _async_reload_themes(hass)
 
-    assert _defaults(hass) == ("Spook", "Spook")
+    assert _defaults(hass) == ("Spook 👻", "Spook 👻")
 
 
 @pytest.mark.usefixtures("configuration_yaml")
@@ -853,7 +858,7 @@ async def test_default_picked_since_stays(hass: HomeAssistant, tmp_path: Path) -
     """A default somebody moved away from Spook's theme is not taken back."""
     await _async_setup_frontend(hass, tmp_path)
     await async_setup_themes(hass)
-    await _async_set_theme(hass, name="Spook", name_dark="Spook")
+    await _async_set_theme(hass, name="Spook 👻", name_dark="Spook 👻")
     await _async_set_theme(hass, name="Midnight", name_dark="none")
 
     await _async_reload_themes(hass)
@@ -869,8 +874,8 @@ async def test_default_back_after_a_restart(
         "version": 1,
         "key": "frontend_theme",
         "data": {
-            DATA_DEFAULT_THEME: "Spook",
-            DATA_DEFAULT_DARK_THEME: "Spook",
+            DATA_DEFAULT_THEME: "Spook 👻",
+            DATA_DEFAULT_DARK_THEME: "Spook 👻",
         },
     }
     await _async_setup_frontend(hass, tmp_path)
@@ -878,7 +883,7 @@ async def test_default_back_after_a_restart(
 
     await async_setup_themes(hass)
 
-    assert _defaults(hass) == ("Spook", "Spook")
+    assert _defaults(hass) == ("Spook 👻", "Spook 👻")
 
 
 async def test_stored_default_of_another_theme_stays(
@@ -900,13 +905,13 @@ async def test_stored_default_of_another_theme_stays(
 async def test_own_theme_by_that_name_wins(hass: HomeAssistant, tmp_path: Path) -> None:
     """Somebody's own theme named Spook stays theirs, and stays on unload."""
     theirs = {"primary-color": "#ff00ff"}
-    await _async_setup_frontend(hass, tmp_path, {"Spook": theirs})
+    await _async_setup_frontend(hass, tmp_path, {"Spook 👻": theirs})
 
     stop = await async_setup_themes(hass)
-    assert hass.data[DATA_THEMES]["Spook"] == theirs
+    assert hass.data[DATA_THEMES]["Spook 👻"] == theirs
 
     stop()
-    assert hass.data[DATA_THEMES]["Spook"] == theirs
+    assert hass.data[DATA_THEMES]["Spook 👻"] == theirs
 
 
 @pytest.mark.usefixtures("configuration_yaml")
@@ -919,7 +924,7 @@ async def test_unload(hass: HomeAssistant, tmp_path: Path) -> None:
     """
     await _async_setup_frontend(hass, tmp_path)
     stop = await async_setup_themes(hass)
-    await _async_set_theme(hass, name="Spook", name_dark="Spook")
+    await _async_set_theme(hass, name="Spook 👻", name_dark="Spook 👻")
 
     fired = _count_themes_updated(hass)
     stop()
@@ -945,16 +950,16 @@ async def test_loaded_again_brings_the_default_back(
     """
     await _async_setup_frontend(hass, tmp_path)
     stop = await async_setup_themes(hass)
-    await _async_set_theme(hass, name="Spook")
+    await _async_set_theme(hass, name="Spook 👻")
     await hass.data["frontend_themes_store"].async_save(
-        {DATA_DEFAULT_THEME: "Spook", DATA_DEFAULT_DARK_THEME: None}
+        {DATA_DEFAULT_THEME: "Spook 👻", DATA_DEFAULT_DARK_THEME: None}
     )
 
     stop()
     assert _defaults(hass) == ("default", None)
 
     await async_setup_themes(hass)
-    assert _defaults(hass) == ("Spook", None)
+    assert _defaults(hass) == ("Spook 👻", None)
 
 
 async def test_unloaded_before_the_frontend_stored_the_pick(
@@ -967,21 +972,21 @@ async def test_unloaded_before_the_frontend_stored_the_pick(
     """
     await _async_setup_frontend(hass, tmp_path)
     stop = await async_setup_themes(hass)
-    await _async_set_theme(hass, name="Spook", name_dark="Spook")
+    await _async_set_theme(hass, name="Spook 👻", name_dark="Spook 👻")
 
     stop()
     assert _defaults(hass) == ("default", None)
 
     await async_setup_themes(hass)
-    assert _defaults(hass) == ("Spook", "Spook")
+    assert _defaults(hass) == ("Spook 👻", "Spook 👻")
 
 
 @pytest.mark.parametrize(
     ("pick", "expected"),
     [
-        ({"name": "none"}, ("default", "Spook")),
-        ({"name_dark": "none"}, ("Spook", None)),
-        ({"name": "none", "mode": "dark"}, ("Spook", None)),
+        ({"name": "none"}, ("default", "Spook 👻")),
+        ({"name_dark": "none"}, ("Spook 👻", None)),
+        ({"name": "none", "mode": "dark"}, ("Spook 👻", None)),
     ],
     ids=["light", "dark", "dark-the-older-way"],
 )
@@ -1000,7 +1005,7 @@ async def test_default_picked_while_setting_up_stays(
     hass_storage["frontend_theme"] = {
         "version": 1,
         "key": "frontend_theme",
-        "data": {DATA_DEFAULT_THEME: "Spook", DATA_DEFAULT_DARK_THEME: "Spook"},
+        "data": {DATA_DEFAULT_THEME: "Spook 👻", DATA_DEFAULT_DARK_THEME: "Spook 👻"},
     }
     await _async_setup_frontend(hass, tmp_path)
     load_stored = spook_themes.async_load_stored_default_themes

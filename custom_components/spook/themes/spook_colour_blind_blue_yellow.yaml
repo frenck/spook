@@ -9,8 +9,8 @@
 #
 # Each new colour has exactly the lightness of the one it replaces, so
 # every contrast stays what it was; only the hue moves.
-Spook Colour Blind Blue-Yellow:
-  extends: Spook
+Spook Colour Blind Blue-Yellow 👻:
+  extends: Spook 👻
 
   # Success: a pure green.
   ha-color-green-05: "#031603"

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "9fc5e3db438d998c",
-      "source": "357b2f3066fbb8b3",
+      "hash": "2013303c41f5c460",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "barra lateral"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "457b947556c88711",
-      "source": "c8a5675f479695b6",
+      "hash": "95e6451120aa1bb6",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "Tema",
         "Theme mode": "Modo do tema",
@@ -42,36 +42,36 @@
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "a06357b43f1e78c4",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "61a23a7c7fab9f74",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard",
         "icon": "ícone"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "3801f38df282f95d",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "7f321db28f490770",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "3976745b2c0d1df8",
-      "source": "c6c623336bfc902f",
+      "hash": "4162aa001965021c",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard"
