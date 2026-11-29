@@ -574,16 +574,16 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
             ]
             complete = len(states) == len(entity_ids)
 
-            # One that talks counts for its integration, seen or not, all its
-            # states there or not: with it there, the integration is not gone
-            # as a whole.
-            if not reporting and (not complete or device_id not in memory.seen):
+            # One that talks counts for its integration, seen or not. One seen
+            # before counts too, all its states there or not: not known to be
+            # gone, the integration is not known to be gone as a whole.
+            if not reporting and device_id not in memory.seen:
                 continue
 
             judged.setdefault(config_entry.entry_id, []).append(
                 Judged(device_id, config_entry.entry_id, tuple(entity_ids))
             )
-            if reporting or not self.settled:
+            if reporting or not complete or not self.settled:
                 continue
 
             gone[device_id] = GoneDevice(

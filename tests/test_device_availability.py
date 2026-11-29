@@ -746,6 +746,33 @@ async def test_a_device_that_talks_keeps_its_integration_off_one_row(
     }
 
 
+async def test_a_device_not_known_to_be_gone_keeps_its_integration_off_one_row(
+    hass: HomeAssistant,
+) -> None:
+    """Test a seen device with an entity that has no state yet is no device gone.
+
+    Nor is its integration gone as a whole: whether this one is, is not
+    known yet.
+    """
+    home = _Home(hass)
+    devices = [home.device(name) for name in ("lamp", "plug")]
+    entities = [home.entity(device_id, "main") for device_id in devices]
+    garage = home.device("garage")
+    door = home.entity(garage, "door")
+    availability = _tracker(hass)
+    availability._async_look()
+    home.entity(garage, "battery", state=None)
+
+    for entity_id in (*entities, door):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    assert garage not in availability.gone
+    folded = async_unavailable_devices(hass, availability, _everything)
+    assert folded["integrations"] == []
+    assert {row["device_id"] for row in folded["devices"]} == set(devices)
+
+
 async def test_the_label_on_the_area_of_the_device_counts(hass: HomeAssistant) -> None:
     """Test the label on the device's area keeps it out, whatever its entities say.
 
