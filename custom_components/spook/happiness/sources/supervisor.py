@@ -13,6 +13,11 @@ if TYPE_CHECKING:
 
 HASSIO: Final = "hassio"
 
+# Where the hassio integration keeps what the Supervisor reported
+# (`components/hassio/const.py:157-159`). By name: importing its constants
+# imports the integration, and that needs the Supervisor's client library.
+DATA_SUPERVISOR_ISSUES: Final = "supervisor_issues"
+
 
 class Supervisor(StrEnum):
     """Where the Supervisor stands, for a check that reads it."""
@@ -32,11 +37,21 @@ def async_supervisor(hass: HomeAssistant) -> Supervisor:
     says, its issues and its reboot flag, arrives with its config entry
     (`components/hassio/__init__.py:498-534`, `:619-623`). Until that entry
     is loaded, nothing it said is there to read.
+
+    A loaded entry is not enough: setup asks for the issues once and goes
+    on when that fails (`components/hassio/__init__.py:619-623`,
+    `helpers/update_coordinator.py:430-433`). Its data stays None until an
+    ask gets through (`helpers/update_coordinator.py:125`, `:457`), and
+    until then no unsupported version and no reboot reads the same as none.
     """
     if not is_hassio(hass):
         return Supervisor.NOT_THERE
 
     if not hass.config_entries.async_loaded_entries(HASSIO):
+        return Supervisor.NOT_LOADED
+
+    issues = hass.data.get(DATA_SUPERVISOR_ISSUES)
+    if issues is None or issues.data is None:
         return Supervisor.NOT_LOADED
 
     return Supervisor.LOADED

@@ -7,8 +7,9 @@ old, and how the restart and reboot flags behave.
 
 The Supervisor cannot load in a test: its client library is not installed.
 So it is stood in for at exactly the boundary Spook reads: `hassio` among
-the loaded components, a loaded config entry of it, its Core update entity
-in the registry, and the reboot flag it mirrors into the system state. What
+the loaded components, a loaded config entry of it, the issues it reported,
+its Core update entity in the registry, and the reboot flag it mirrors into
+the system state. What
 the Supervisor's code does at that boundary is pinned on its source.
 """
 
@@ -17,6 +18,7 @@ from __future__ import annotations
 from datetime import timedelta
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -61,6 +63,9 @@ from custom_components.spook.happiness.sources.integration_issues import (
     async_read_integration_issues,
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
+from custom_components.spook.happiness.sources.supervisor import (
+    DATA_SUPERVISOR_ISSUES,
+)
 from custom_components.spook.happiness.sources.versions import (
     CORE_UPDATE_UNIQUE_ID,
     FIRMWARE_REJECTED,
@@ -68,6 +73,7 @@ from custom_components.spook.happiness.sources.versions import (
     async_read_versions,
 )
 from custom_components.spook.happiness.sources.waiting import (
+    DATA_RESTART_READ,
     REBOOT_FLAG,
     REBOOT_WAITING,
     RESTART_FLAG,
@@ -163,10 +169,14 @@ async def _unload(_: HomeAssistant, __: Any) -> bool:
     return True
 
 
-def _with_supervisor(hass: HomeAssistant, *, loaded: bool = True) -> None:
+def _with_supervisor(
+    hass: HomeAssistant, *, loaded: bool = True, issues_read: bool = True
+) -> None:
     """Stand in for a Supervisor, with its config entry loaded or not yet.
 
     The stand-in integration only lets the test unload its entry at the end.
+    Its issues coordinator is only what Spook asks of it: whether it holds
+    data. Its issues themselves are in the issue registry, as in a real home.
     """
     mock_integration(hass, MockModule("hassio", async_unload_entry=_unload))
     hass.config.components.add("hassio")
@@ -174,6 +184,9 @@ def _with_supervisor(hass: HomeAssistant, *, loaded: bool = True) -> None:
         domain="hassio",
         state=ConfigEntryState.LOADED if loaded else ConfigEntryState.SETUP_RETRY,
     ).add_to_hass(hass)
+    hass.data[DATA_SUPERVISOR_ISSUES] = SimpleNamespace(
+        data=object() if issues_read else None
+    )
 
 
 def _with_core_update(
@@ -217,6 +230,7 @@ async def _restart_lasts(hass: HomeAssistant, lasts: Lasts) -> Lasts:
 def _restart_home_assistant_state(hass: HomeAssistant) -> None:
     """Start the system state over, the way a new instance does."""
     hass.data.pop(system_state.DATA_SYSTEM_STATE, None)
+    hass.data.pop(DATA_RESTART_READ, None)
 
 
 def test_the_checks_are_the_up_to_date_lens_of_the_catalogue() -> None:
@@ -415,6 +429,34 @@ async def test_unsupported_before_the_supervisor_loaded(hass: HomeAssistant) -> 
     _with_supervisor(hass, loaded=False)
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == COULD_NOT_LOOK
+
+
+async def test_unsupported_before_the_supervisor_was_read(
+    hass: HomeAssistant,
+) -> None:
+    """Test a loaded Supervisor whose first ask for issues failed could not be asked."""
+    _with_supervisor(hass, issues_read=False)
+
+    assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == COULD_NOT_LOOK
+
+
+def test_the_supervisor_may_load_without_its_issues() -> None:
+    """Test the hassio integration sets up whether its first ask got through.
+
+    An ordinary refresh, not the first refresh that fails the setup, and a
+    coordinator that holds None until an ask gets through.
+    """
+    hassio = _core("components/hassio/__init__.py")
+    assert "issues_coordinator.async_refresh()," in hassio
+    assert "issues_coordinator.async_config_entry_first_refresh" not in hassio
+    assert "hass.data[DATA_KEY_SUPERVISOR_ISSUES] = issues_coordinator" in hassio
+    assert (
+        f'DATA_KEY_SUPERVISOR_ISSUES: HassKey[SupervisorIssuesCoordinator] = HassKey(\n    "{DATA_SUPERVISOR_ISSUES}"\n)'
+        in _core("components/hassio/const.py")
+    )
+
+    coordinator = _core("helpers/update_coordinator.py")
+    assert "self.data: _DataT = None  # type: ignore[assignment]" in coordinator
 
 
 async def test_supported(hass: HomeAssistant) -> None:
@@ -652,25 +694,46 @@ async def test_a_restart_clears_the_flag_and_its_timer(
     assert _read(hass, lasts)[RESTART_WAITING] == PASSED
 
 
-async def test_the_restart_timer_is_kept_on_disk(
+async def test_a_restart_asked_again_before_the_first_read_waits_a_day(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     hass_storage: dict[str, Any],
 ) -> None:
-    """Test the timer of the flag is in the lasts, under its own ID."""
+    """Test a timer on disk from before a restart is not the new ask's.
+
+    The restart cleared the flag, but no read saw it down. An update asking
+    again before the first read is a new ask, and waits its own day.
+    """
     lasts = await async_load_lasts(hass)
     system_state.async_set_home_assistant_restart_required(hass, "update")
     _read(hass, lasts)
-    freezer.tick(timedelta(hours=12))
-    restarted = await _restart_lasts(hass, lasts)
+    freezer.tick(timedelta(hours=30))
+    assert _read(hass, lasts)[RESTART_WAITING] == FAILED
 
+    restarted = await _restart_lasts(hass, lasts)
     assert set(hass_storage[STORAGE_KEY]["data"][RESTART_WAITING]) == {RESTART_FLAG}
 
-    freezer.tick(timedelta(hours=11, minutes=59))
+    _restart_home_assistant_state(hass)
+    system_state.async_set_home_assistant_restart_required(hass, "update")
+    assert _read(hass, restarted)[RESTART_WAITING] == PASSED
+
+    freezer.tick(timedelta(hours=23, minutes=59))
     assert _read(hass, restarted)[RESTART_WAITING] == PASSED
 
     freezer.tick(timedelta(minutes=1))
     assert _read(hass, restarted)[RESTART_WAITING] == FAILED
+
+
+async def test_a_reload_of_spook_keeps_how_long_a_restart_waited(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reload of Spook, in the same run, keeps the restart timer."""
+    lasts = await async_load_lasts(hass)
+    system_state.async_set_home_assistant_restart_required(hass, "update")
+    _read(hass, lasts)
+    freezer.tick(timedelta(hours=24))
+
+    assert _read(hass, await async_load_lasts(hass))[RESTART_WAITING] == FAILED
 
 
 def _raise_marketplace_restart(hass: HomeAssistant) -> None:
@@ -836,6 +899,28 @@ async def test_a_reboot_before_the_supervisor_loaded_keeps_its_timer(
     assert _read(hass, lasts)[REBOOT_WAITING] == COULD_NOT_LOOK
 
     entry.mock_state(hass, ConfigEntryState.LOADED)
+    system_state.async_set_host_reboot_required(hass, required=True)
+    freezer.tick(timedelta(hours=12))
+
+    assert _read(hass, lasts)[REBOOT_WAITING] == FAILED
+
+
+async def test_a_reboot_before_the_supervisor_was_read_keeps_its_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test no snapshot of the Supervisor's issues reads as no reboot flag yet."""
+    _with_supervisor(hass)
+    lasts = Lasts(hass)
+    system_state.async_set_host_reboot_required(hass, required=True)
+    _read(hass, lasts)
+    freezer.tick(timedelta(hours=12))
+
+    hass.data[DATA_SUPERVISOR_ISSUES].data = None
+    _restart_home_assistant_state(hass)
+
+    assert _read(hass, lasts)[REBOOT_WAITING] == COULD_NOT_LOOK
+
+    hass.data[DATA_SUPERVISOR_ISSUES].data = object()
     system_state.async_set_host_reboot_required(hass, required=True)
     freezer.tick(timedelta(hours=12))
 

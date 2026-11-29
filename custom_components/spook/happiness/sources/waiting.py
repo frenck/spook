@@ -14,7 +14,9 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.core import callback
 from homeassistant.helpers import system_state
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
+from ...const import DOMAIN
 from ..readings import CheckState, Reading
 from .claims import CLAIMS
 from .supervisor import Supervisor, async_supervisor
@@ -35,6 +37,10 @@ _LASTS: Final = timedelta(hours=24)
 # Each flag is one finding, under an ID of its own in the lasts.
 RESTART_FLAG: Final = "home_assistant_restart_required"
 REBOOT_FLAG: Final = "host_reboot_required"
+
+# Set once the restart flag was first read in this run of Home Assistant.
+# Gone with a restart, kept over a reload of Spook, just like the flag.
+DATA_RESTART_READ: HassKey[bool] = HassKey(f"{DOMAIN}_happiness_restart_read")
 
 
 @dataclass(slots=True)
@@ -98,6 +104,13 @@ def _async_read_restart(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Re
     marketplace raises them again (`helpers/issue_registry.py:292-297`,
     `:320-330`), so they need no timer.
     """
+    # A timer on disk is from before the restart, of a flag that restart
+    # cleared. A new ask before this first read would inherit it, and fail
+    # at once instead of after a day.
+    if not hass.data.get(DATA_RESTART_READ):
+        lasts.async_forget(RESTART_WAITING, RESTART_FLAG)
+        hass.data[DATA_RESTART_READ] = True
+
     state = system_state.async_get(hass)
     waiting = _Waiting()
     _async_count_flag(
