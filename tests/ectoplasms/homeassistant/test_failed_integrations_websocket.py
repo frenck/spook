@@ -14,7 +14,6 @@ from homeassistant.config_entries import (
     SOURCE_IGNORE,
     ConfigEntryDisabler,
     ConfigEntryState,
-    ConfigFlow,
 )
 from homeassistant.core import CoreState
 from homeassistant.exceptions import (
@@ -28,9 +27,7 @@ import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
     MockModule,
-    mock_config_flow,
     mock_integration,
-    mock_platform,
 )
 
 from custom_components import spook
@@ -44,13 +41,15 @@ from custom_components.spook.repairs import RepairSetupState
 
 from ...happiness_helpers import pass_time
 
+from ...flaky_integration import mock_flaky_integration
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 COMMAND = "spook/failed_integrations/subscribe"
@@ -124,32 +123,7 @@ class _Flaky:
 def fixture_flaky(hass: HomeAssistant) -> Iterator[_Flaky]:
     """Provide an integration that sets up the way the test says."""
     behaviour = _Flaky()
-    mock_integration(
-        hass,
-        MockModule(
-            FLAKY,
-            async_setup_entry=behaviour.async_setup_entry,
-            async_unload_entry=behaviour.async_unload_entry,
-        ),
-    )
-    mock_platform(hass, f"{FLAKY}.config_flow", None)
-
-    class _Flow(ConfigFlow, domain=FLAKY):
-        """A config flow that asks to log in again."""
-
-        VERSION = 1
-
-        async def async_step_reauth(self, _: dict[str, Any]) -> ConfigFlowResult:
-            """Ask to log in again."""
-            return await self.async_step_reauth_confirm()
-
-        async def async_step_reauth_confirm(
-            self, _: dict[str, Any] | None = None
-        ) -> ConfigFlowResult:
-            """Show the form that asks for it."""
-            return self.async_show_form(step_id="reauth_confirm")
-
-    with mock_config_flow(FLAKY, _Flow):
+    with mock_flaky_integration(hass, FLAKY, behaviour):
         yield behaviour
 
 

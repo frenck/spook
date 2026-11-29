@@ -63,12 +63,14 @@ from .happiness_helpers import (
     restart_the_issue_registry,
 )
 
+from .flaky_integration import mock_flaky_integration
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from freezegun.api import FrozenDateTimeFactory
 
-    from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
 SETUP_FAILED = "integration_setup_failed"
@@ -125,32 +127,7 @@ class _Flaky:
 def fixture_flaky(hass: HomeAssistant) -> Iterator[_Flaky]:
     """Provide an integration that sets up the way the test says."""
     behaviour = _Flaky()
-    mock_integration(
-        hass,
-        MockModule(
-            FLAKY,
-            async_setup_entry=behaviour.async_setup_entry,
-            async_unload_entry=behaviour.async_unload_entry,
-        ),
-    )
-    mock_platform(hass, f"{FLAKY}.config_flow", None)
-
-    class _Flow(ConfigFlow, domain=FLAKY):
-        """A config flow that asks to log in again."""
-
-        VERSION = 1
-
-        async def async_step_reauth(self, _: dict[str, Any]) -> ConfigFlowResult:
-            """Ask to log in again."""
-            return await self.async_step_reauth_confirm()
-
-        async def async_step_reauth_confirm(
-            self, _: dict[str, Any] | None = None
-        ) -> ConfigFlowResult:
-            """Show the form that asks for it."""
-            return self.async_show_form(step_id="reauth_confirm")
-
-    with mock_config_flow(FLAKY, _Flow):
+    with mock_flaky_integration(hass, FLAKY, behaviour):
         yield behaviour
 
 
