@@ -104,8 +104,10 @@ class SpookUnavailableDevicesBadge extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this._watch();
-    this._now = Date.now();
-    this._scheduleWake();
+    // Back on the page: time went by while it was away, and a device may
+    // have been gone long enough since. The update looks again, and sets
+    // the wake.
+    this.requestUpdate();
   }
 
   public disconnectedCallback(): void {

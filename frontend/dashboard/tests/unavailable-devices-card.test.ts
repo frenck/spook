@@ -320,6 +320,26 @@ describe("nothing to show", () => {
     expect(wakeTimer()).toBeUndefined();
   });
 
+  it("looks again when it is back on the page", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const { hass, send } = unavailableHass({ devices });
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: TAG, unavailable_for: { hours: 3 } });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    send(event({ devices: [gone("lamp", 2)] }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(names(element)).toEqual([]);
+
+    element.remove();
+    vi.setSystemTime(NOW + 2 * 3_600_000);
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(names(element)).toEqual(["Desk lamp"]);
+  });
+
   it("says so when Home Assistant refuses", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { hass } = unavailableHass({

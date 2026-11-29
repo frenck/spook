@@ -34,8 +34,11 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.device_availability import (
+    DATA_DEVICE_MEMORY,
     SETTLE_AFTER_START,
+    STORAGE_KEY,
     DeviceAvailability,
+    _async_load_memory,
     _Memory,
 )
 from custom_components.spook.ectoplasms.homeassistant.websocket.unavailable_devices_subscribe import (
@@ -328,6 +331,43 @@ async def test_since_is_kept_over_a_restart(hass: HomeAssistant) -> None:
     assert _gone(availability) == {lamp}
     assert availability.gone[lamp].since == A_MONTH_AGO
     assert availability.gone[lamp].since < hass.states.get(light).last_changed
+
+
+async def test_since_goes_through_the_disk(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test what is written down is what a restart reads back.
+
+    Through Home Assistant's storage, not a memory handed over: a restart
+    is a new run, with nothing in memory but what is on disk.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light")
+    memory = await _async_load_memory(hass)
+    availability = _tracker(hass, memory)
+    availability._async_look()
+    hass.states.async_set(light, STATE_UNAVAILABLE)
+    went = hass.states.get(light).last_changed
+    availability._async_look()
+
+    freezer.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "seen": [lamp],
+        "gone": {lamp: went.isoformat()},
+    }
+
+    # The next run: nothing in memory, the disk as it was.
+    availability.async_stop()
+    del hass.data[DATA_DEVICE_MEMORY]
+    restarted = await _async_load_memory(hass)
+    assert restarted is not memory
+    assert restarted.seen == {lamp}
+    assert restarted.gone == {lamp: went}
 
 
 async def test_what_was_written_down_survives_a_bad_file() -> None:
