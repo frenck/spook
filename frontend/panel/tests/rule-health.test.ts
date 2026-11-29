@@ -288,6 +288,21 @@ describe("rule health on the rules page", () => {
     ]);
   });
 
+  it("follows the filter in the address on the same page", async () => {
+    const { hass } = homeAssistant([], RULES);
+    const { wrapper, router } = await mountPanel(hass, "/rules");
+    const shown = () => wrapper.findAll("[data-rule]").length;
+    expect(shown()).toBe(RULES.length);
+
+    await router.push("/rules?filter=attention");
+    await flushPromises();
+    expect(shown()).toBe(2);
+
+    await router.push("/rules");
+    await flushPromises();
+    expect(shown()).toBe(RULES.length);
+  });
+
   it("looks again at one rule, looking from the press on", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { hass, callWS, fireRules } = homeAssistant([], RULES);

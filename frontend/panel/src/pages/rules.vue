@@ -4,7 +4,7 @@
  * Switched here, in another tab or by another administrator, it shows up
  * by itself.
  */
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import PanelCard from "../components/PanelCard.vue";
 import RuleRow from "../components/RuleRow.vue";
@@ -35,8 +35,17 @@ const isFilter = (value: unknown): value is RuleFilter =>
   RULE_FILTERS.includes(value as RuleFilter);
 
 const search = ref("");
-const filter = ref<RuleFilter>(
-  isFilter(route.query.filter) ? route.query.filter : "all",
+const filterOf = (value: unknown): RuleFilter =>
+  isFilter(value) ? value : "all";
+const filter = ref<RuleFilter>(filterOf(route.query.filter));
+
+// Back and forward between `/rules` and `/rules?filter=attention` keep this
+// page, and only change the address.
+watch(
+  () => route.query.filter,
+  (value) => {
+    filter.value = filterOf(value);
+  },
 );
 
 // What each group looks at, by its domain. A domain without one of its own
