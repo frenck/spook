@@ -996,7 +996,9 @@ def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
     }
 
 
-_PICTURE = re.compile(rf"url\('{re.escape(THEME_PICTURES_URL)}/([^']+)'\)")
+_PICTURE = re.compile(
+    rf"url\('{re.escape(THEME_PICTURES_URL)}/([^'?]+)\?v=[0-9a-f]{{12}}'\)"
+)
 
 
 def _pictures(background: str) -> list[Path]:
@@ -1027,7 +1029,8 @@ def test_backgrounds_name_pictures_that_exist() -> None:
     """A picture a theme names is there, under the URL Spook serves them on.
 
     Anything else in `url()` would be a picture from somewhere else, or one
-    that is missing: either way, not one the contrast test has seen.
+    that is missing: either way, not one the contrast test has seen. Each
+    carries its version, so a browser fetches it again when it changes.
     """
     for background in _backgrounds():
         assert background.count("url(") == len(_pictures(background))
@@ -1323,3 +1326,43 @@ async def test_without_a_frontend(hass: HomeAssistant) -> None:
     stop()
 
     assert DATA_THEMES not in hass.data
+
+
+def test_a_changed_picture_gets_a_new_url(tmp_path: Path) -> None:
+    """A picture's URL changes with what is in it, and only then.
+
+    Browsers keep a picture for a month. Without a new URL, an update of
+    Spook that redraws a scene would show the old one until then.
+    """
+    (tmp_path / "night.yaml").write_text(
+        f"""\
+Night:
+  lovelace-background: "url('{THEME_PICTURES_URL}/night.svg') center"
+  modes:
+    dark:
+      lovelace-background: "url('{THEME_PICTURES_URL}/night.svg')"
+""",
+        encoding="utf-8",
+    )
+    picture = tmp_path / "night.svg"
+    picture.write_text("<svg/>", encoding="utf-8")
+
+    with (
+        patch.object(spook_themes, "THEMES_PATH", tmp_path),
+        patch.object(spook_themes, "THEME_PICTURES_PATH", tmp_path),
+    ):
+        first = load_themes()["Night"]
+        again = load_themes()["Night"]
+        picture.write_text("<svg><circle/></svg>", encoding="utf-8")
+        changed = load_themes()["Night"]
+
+    assert first == again
+    assert first["lovelace-background"] != changed["lovelace-background"]
+    assert (
+        first["modes"]["dark"]["lovelace-background"]
+        != (changed["modes"]["dark"]["lovelace-background"])
+    )
+    assert re.fullmatch(
+        rf"url\('{re.escape(THEME_PICTURES_URL)}/night\.svg\?v=[0-9a-f]{{12}}'\) center",
+        first["lovelace-background"],
+    )
