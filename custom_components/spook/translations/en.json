@@ -3863,6 +3863,38 @@
           "description": "Home Assistant asks first, and only acts on a yes."
         }
       }
+    },
+    "repairs_card": {
+      "reported": "{time} by {integration}",
+      "ignore": "Ignore",
+      "more": "And {count} more",
+      "empty": "Nothing to repair. All is well.",
+      "failed": "The repairs could not be read. They show up again by themselves.",
+      "issues": {
+        "all": "All repairs",
+        "spook": "Only Spook's"
+      },
+      "editor": {
+        "title": {
+          "name": "Title",
+          "description": "Above the list. None if left empty."
+        },
+        "issues": {
+          "name": "Repairs",
+          "description": "Everything in Settings, Repairs, or only what is under Spook there."
+        },
+        "max_issues": {
+          "name": "At most",
+          "description": "The worst ones first, and a link to the rest. All of them if left empty."
+        },
+        "show_empty": {
+          "name": "Stay when all is well",
+          "description": "Off, the card is not there at all while nothing needs repairing."
+        }
+      }
+    },
+    "repairs_badge": {
+      "label": "Open repairs: {count}"
     }
   },
   "preview_features": {
