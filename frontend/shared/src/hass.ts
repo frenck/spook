@@ -90,6 +90,8 @@ export interface HomeAssistant {
   config: {
     /** The time zone of Home Assistant, like `Europe/Amsterdam`. */
     time_zone: string;
+    /** The version of Home Assistant, like `2026.11.3` or `2026.12.0b2`. */
+    version?: string;
   };
 
   /** Who is looking. */

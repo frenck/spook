@@ -1,0 +1,254 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
+import { fakeHass } from "../../shared/tests/fake-hass";
+import definition from "../src/elements/timer-adjust-feature";
+import { register } from "../src/registration";
+
+const TAG = "spook-timer-adjust-feature";
+const ENTITY_ID = "timer.tea";
+
+// What a feature element is to the tile card that holds it.
+type FeatureElement = HTMLElement & {
+  hass?: HomeAssistant;
+  context?: { entity_id?: string; area_id?: string };
+  setConfig(config: Record<string, unknown>): void;
+  updateComplete: Promise<boolean>;
+};
+
+/** A timer of ten minutes, with this many seconds left while it runs. */
+const tea = (state: string, left = 300): HassEntity => ({
+  entity_id: ENTITY_ID,
+  state,
+  attributes: {
+    duration: "0:10:00",
+    remaining: state === "idle" ? undefined : "0:10:00",
+    ...(state === "active"
+      ? { finishes_at: new Date(Date.now() + left * 1000).toISOString() }
+      : {}),
+  },
+  last_changed: "",
+  last_updated: "",
+});
+
+const hassWith = (stateObj: HassEntity, version = "2026.12.0") =>
+  fakeHass({
+    states: { [ENTITY_ID]: stateObj },
+    config: { time_zone: "Europe/Amsterdam", version },
+    callService: vi.fn().mockResolvedValue({}),
+  });
+
+/** Puts the feature on a page, the way the tile card does. */
+const show = async (
+  hass: HomeAssistant,
+  config: Record<string, unknown> = {},
+): Promise<FeatureElement> => {
+  const element = document.createElement(TAG) as FeatureElement;
+  element.setConfig({ type: `custom:${TAG}`, ...config });
+  element.hass = hass;
+  element.context = { entity_id: ENTITY_ID };
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+};
+
+const buttons = (element: FeatureElement) => [
+  ...element.shadowRoot!.querySelectorAll("button"),
+];
+
+const texts = (element: FeatureElement) =>
+  buttons(element).map((button) =>
+    button.querySelector(".text")!.textContent!.trim(),
+  );
+
+const offs = (element: FeatureElement) =>
+  buttons(element).map((button) => button.disabled);
+
+beforeAll(() => {
+  register(definition);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+describe("in the features editor", () => {
+  it("is listed with the tag the naming rule asks for", () => {
+    expect(window.customCardFeatures).toContainEqual(
+      expect.objectContaining({ type: TAG, configurable: true }),
+    );
+  });
+
+  it("is offered for a timer, and for nothing else", () => {
+    const hass = fakeHass({
+      states: {
+        [ENTITY_ID]: tea("idle"),
+        "light.porch": { ...tea("on"), entity_id: "light.porch" },
+      },
+    });
+    const isSupported = definition.isSupported!;
+
+    expect(isSupported(hass, { entity_id: ENTITY_ID })).toBe(true);
+    expect(isSupported(hass, { entity_id: "light.porch" })).toBe(false);
+    expect(isSupported(hass, { entity_id: "timer.gone" })).toBe(false);
+    // The area card hands its features an area, not an entity.
+    expect(isSupported(hass, { area_id: "kitchen" })).toBe(false);
+  });
+
+  it("starts with the default buttons, under the type a dashboard uses", () => {
+    const element = customElements.get(TAG) as unknown as {
+      getStubConfig(): Record<string, unknown>;
+    };
+
+    expect(element.getStubConfig()).toEqual({
+      type: `custom:${TAG}`,
+      adjustments: ["-00:01:00", "00:01:00", "00:05:00"],
+    });
+  });
+
+  it("has a form, labelled with Spook's own strings", () => {
+    const element = customElements.get(TAG) as unknown as {
+      getConfigForm(): {
+        schema: { name: string; selector: { select: { options: unknown } } }[];
+        computeLabel(schema: { name: string }, localize: unknown): string;
+      };
+    };
+    const form = element.getConfigForm();
+    const localize = vi.fn((key: string) => `<${key}>`);
+
+    expect(form.schema.map((field) => field.name)).toEqual(["adjustments"]);
+    expect(form.schema[0].selector.select.options).toContainEqual({
+      value: "-00:01:00",
+      label: "-1 minute",
+    });
+    expect(form.computeLabel({ name: "adjustments" }, localize)).toBe(
+      "<component.spook.config_panel.timer_adjust_feature.editor.adjustments.name>",
+    );
+  });
+});
+
+describe("on a tile", () => {
+  it("shows the buttons, most taken off first", async () => {
+    const element = await show(hassWith(tea("active")));
+
+    expect(texts(element)).toEqual(["-1 min", "+1 min", "+5 min"]);
+    expect(offs(element)).toEqual([false, false, false]);
+  });
+
+  it("says what a button does", async () => {
+    const hass = hassWith(tea("active"));
+    await show(hass);
+
+    expect(hass.localize).toHaveBeenCalledWith(
+      "component.spook.config_panel.timer_adjust_feature.take_off",
+      { duration: "1 minute" },
+    );
+    expect(hass.localize).toHaveBeenCalledWith(
+      "component.spook.config_panel.timer_adjust_feature.add",
+      { duration: "5 minutes" },
+    );
+  });
+
+  it("changes the timer with what the button says", async () => {
+    const hass = hassWith(tea("active"));
+    const element = await show(hass);
+
+    buttons(element)[0].click();
+
+    expect(hass.callService).toHaveBeenCalledWith(
+      "timer",
+      "change",
+      { duration: "-00:01:00" },
+      { entity_id: ENTITY_ID },
+    );
+  });
+
+  it("does not tap the tile under it", async () => {
+    const element = await show(hassWith(tea("active")));
+    const tapped = vi.fn();
+    document.body.addEventListener("click", tapped);
+
+    buttons(element)[1].click();
+    document.body.removeEventListener("click", tapped);
+
+    expect(tapped).not.toHaveBeenCalled();
+  });
+
+  it("is off while the timer is paused or idle, and says why", async () => {
+    for (const state of ["paused", "idle"]) {
+      const element = await show(hassWith(tea(state)));
+
+      expect(offs(element)).toEqual([true, true, true]);
+      expect(buttons(element)[0].title).toBe(
+        "<component.spook.config_panel.timer_adjust_feature.refused.not_running>",
+      );
+    }
+  });
+
+  it("is off while the timer is unavailable", async () => {
+    const element = await show(hassWith(tea("unavailable")));
+
+    expect(offs(element)).toEqual([true, true, true]);
+  });
+
+  it("does not take off more than is left", async () => {
+    const element = await show(hassWith(tea("active", 45)));
+
+    expect(offs(element)).toEqual([true, false, false]);
+    expect(buttons(element)[0].title).toBe(
+      "<component.spook.config_panel.timer_adjust_feature.refused.too_little_left>",
+    );
+  });
+
+  it("adds only what ran already, before 2026.12", async () => {
+    // Ten minutes, three gone: one minute fits, five do not.
+    const element = await show(hassWith(tea("active", 420), "2026.11.3"));
+
+    expect(offs(element)).toEqual([false, false, true]);
+    expect(buttons(element)[2].title).toBe(
+      "<component.spook.config_panel.timer_adjust_feature.refused.beyond_duration>",
+    );
+  });
+
+  it("turns a button off the moment too little is left, by itself", async () => {
+    vi.useFakeTimers();
+    const element = await show(hassWith(tea("active", 70)));
+    expect(offs(element)[0]).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(10_100);
+    await element.updateComplete;
+
+    expect(offs(element)[0]).toBe(true);
+  });
+
+  it("stops looking once it is off the page", async () => {
+    vi.useFakeTimers();
+    const element = await show(hassWith(tea("active", 70)));
+    expect(vi.getTimerCount()).toBe(1);
+
+    element.remove();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not look again while the timer stands still", async () => {
+    vi.useFakeTimers();
+    await show(hassWith(tea("paused")));
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows nothing on what is not a timer", async () => {
+    const hass = fakeHass({
+      states: { "light.porch": { ...tea("on"), entity_id: "light.porch" } },
+    });
+    const element = document.createElement(TAG) as FeatureElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    element.context = { entity_id: "light.porch" };
+    document.body.append(element);
+    await element.updateComplete;
+
+    expect(buttons(element)).toEqual([]);
+  });
+});
