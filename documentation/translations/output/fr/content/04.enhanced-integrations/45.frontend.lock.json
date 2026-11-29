@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "112d10982a375e89",
-      "source": "57dc739236dc904b",
+      "hash": "ea80b5fe9c4ca082",
+      "source": "855d6b1df410ad80",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -115,12 +115,23 @@
     },
     {
       "id": "nord",
-      "hash": "1bba050568b5a70f",
-      "source": "cf2e7a97ada06024",
+      "hash": "c42d5817c7d9b1c6",
+      "source": "daab22e6c4fe3f03",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
         "label": "étiquette"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "tokyo-night",
+      "hash": "dda4609da7ab6bd0",
+      "source": "e2619012c2bfabff",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord"
       },
       "model": "manual",
       "date": "2026-11-29"
