@@ -269,6 +269,46 @@ describe("with issues", () => {
   });
 });
 
+describe("as a preview", () => {
+  it("does nothing when pressed, not with a keyboard either", async () => {
+    const { hass, callWS } = repairsHass([issue()]);
+    const element = await show(hass, {}, { preview: true });
+    const actions: Event[] = [];
+    window.addEventListener("hass-action", (event) => actions.push(event));
+
+    const card = element.shadowRoot!.querySelector("ha-card")!;
+    expect(card.hasAttribute("inert")).toBe(true);
+
+    element
+      .shadowRoot!.querySelector<HTMLButtonElement>("button.ignore")!
+      .click();
+    element.shadowRoot!.querySelector<HTMLAnchorElement>("a.issue")!.click();
+    await settle(element);
+
+    expect(callWS).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "repairs/ignore_issue" }),
+    );
+    expect(actions).toHaveLength(0);
+  });
+});
+
+describe("its strings", () => {
+  it("asks again on the next update while loading them fails", async () => {
+    const { hass } = repairsHass([issue()]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const load = hass.loadBackendTranslation as ReturnType<typeof vi.fn>;
+    load.mockRejectedValue(new Error("offline"));
+
+    const element = await show(hass);
+    const asked = load.mock.calls.length;
+    element.hass = { ...hass };
+    await settle(element);
+
+    expect(load.mock.calls.length).toBeGreaterThan(asked);
+    vi.restoreAllMocks();
+  });
+});
+
 describe("for somebody who is not an administrator", () => {
   it("lists the issues, with nothing to press", async () => {
     const { hass } = repairsHass(

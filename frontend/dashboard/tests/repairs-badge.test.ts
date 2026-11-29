@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { HomeAssistant } from "@spook/shared/hass";
 import definition from "../src/elements/repairs-badge";
 import { register } from "../src/registration";
@@ -133,5 +133,28 @@ describe("the repairs badge", () => {
     await show(hass, { issues: "spook" });
 
     expect(hass.connection.subscribeEvents).toHaveBeenCalledOnce();
+  });
+
+  it("stays, and says so, when the repairs cannot be read", async () => {
+    const { hass, callWS } = repairsHass();
+    callWS.mockRejectedValue({ code: "unknown_error", message: "Nope" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const element = await show(hass);
+
+    expect(element.hidden).toBe(false);
+    expect(count(element)).toBe("?");
+    expect(
+      element.shadowRoot!.querySelector(".badge")!.getAttribute("aria-label"),
+    ).toBe("<component.spook.config_panel.repairs_card.failed>");
+    vi.restoreAllMocks();
+  });
+
+  it("is no link as a preview, so a keyboard cannot follow it", async () => {
+    const { hass } = repairsHass([issue()]);
+
+    const element = await show(hass, {}, { preview: true });
+
+    expect(element.shadowRoot!.querySelector("a")).toBeNull();
   });
 });

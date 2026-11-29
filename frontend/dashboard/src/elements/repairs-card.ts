@@ -88,7 +88,7 @@ class SpookRepairsCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
 
   /** True in the card editor and while the dashboard is edited. */
-  @property({ type: Boolean, reflect: true }) public preview = false;
+  @property({ type: Boolean }) public preview = false;
 
   /** Hidden, the card keeps following, so it comes back by itself. */
   public connectedWhileHidden = true;
@@ -224,7 +224,10 @@ class SpookRepairsCard extends LitElement {
     const isAdmin = this.hass.user?.is_admin ?? false;
 
     return html`
-      <ha-card .header=${this._config.title || undefined}>
+      <ha-card
+        .header=${this._config.title || undefined}
+        ?inert=${this.preview}
+      >
         ${
           failed
             ? html`<p class="problem">
@@ -328,6 +331,10 @@ class SpookRepairsCard extends LitElement {
   }
 
   private readonly _openRepairs = (event: MouseEvent): void => {
+    if (this.preview) {
+      event.preventDefault();
+      return;
+    }
     if (!isPlainClick(event)) {
       return;
     }
@@ -341,6 +348,11 @@ class SpookRepairsCard extends LitElement {
    * Settings, Repairs, where it can be taken back.
    */
   private async _ignore(issue: RepairsIssue, key: string): Promise<void> {
+    // A preview shows the button, and an Ignore there would ignore for real.
+    if (this.preview) {
+      return;
+    }
+
     this._ignoring = new Set(this._ignoring).add(key);
 
     try {
@@ -388,6 +400,11 @@ class SpookRepairsCard extends LitElement {
       domains.length ? loadIssueTranslations(hass, domains) : undefined,
     ]).catch((error: unknown) => {
       console.error("Spook could not load its strings", error);
+
+      // Asked again on the next update, rather than never.
+      if (this._translationsFor === wanted) {
+        this._translationsFor = undefined;
+      }
     });
   }
 
@@ -440,12 +457,6 @@ class SpookRepairsCard extends LitElement {
     }
     :host([hidden]) {
       display: none;
-    }
-    /* A preview, like in the card picker, shows what is there, and does
-       nothing when pressed: an Ignore there would ignore for real. */
-    :host([preview]) a,
-    :host([preview]) button {
-      pointer-events: none;
     }
     ha-card {
       height: 100%;

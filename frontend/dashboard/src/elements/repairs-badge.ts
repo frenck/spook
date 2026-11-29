@@ -52,7 +52,7 @@ class SpookRepairsBadge extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
 
   /** True in the badge editor and while the dashboard is edited. */
-  @property({ type: Boolean, reflect: true }) public preview = false;
+  @property({ type: Boolean }) public preview = false;
 
   /** Hidden, the badge keeps following, so it comes back by itself. */
   public connectedWhileHidden = true;
@@ -136,13 +136,25 @@ class SpookRepairsBadge extends LitElement {
 
       if (this.hass.language !== this._translationsLanguage) {
         this._translationsLanguage = this.hass.language;
+        const language = this.hass.language;
         loadTranslations(this.hass).catch((error: unknown) => {
           console.error("Spook could not load its strings", error);
+
+          // Asked again on the next update, rather than never.
+          if (this._translationsLanguage === language) {
+            this._translationsLanguage = undefined;
+          }
         });
       }
     }
 
-    setShown(this, "badge", this.preview || this._open().length > 0);
+    // A badge that could not read the repairs stays, and says so: gone
+    // would read as nothing to repair.
+    setShown(
+      this,
+      "badge",
+      this.preview || this._snapshot.failed || this._open().length > 0,
+    );
   }
 
   protected render() {
@@ -153,17 +165,22 @@ class SpookRepairsBadge extends LitElement {
     const open = this._open();
     const count = open.length;
     const worst = open[0]?.severity ?? "warning";
+    const unknown = this._snapshot.issues === undefined;
     // A number needs no translation, and a plural would: the words are for
     // a screen reader and on hover.
-    const label = localize(this.hass, "repairs_badge.label", { count });
+    const label = unknown
+      ? localize(this.hass, "repairs_card.failed")
+      : localize(this.hass, "repairs_badge.label", { count });
     const content = html`
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d=${ICON_WRENCH}></path>
       </svg>
-      <span class="content" aria-hidden="true">${count}</span>
+      <span class="content" aria-hidden="true">${unknown ? "?" : count}</span>
     `;
 
-    if (!this.hass.user?.is_admin) {
+    // A preview, like in the badge picker, shows what is there, and does
+    // nothing when pressed: not with a mouse, not with a keyboard.
+    if (!this.hass.user?.is_admin || this.preview) {
       return html`<div
         class="badge ${worst}"
         role="img"
@@ -181,7 +198,7 @@ class SpookRepairsBadge extends LitElement {
         aria-label=${label}
         title=${label}
         @click=${(event: MouseEvent) => {
-          if (isPlainClick(event)) {
+          if (isPlainClick(event) && !this.preview) {
             event.preventDefault();
             openRepairs(this);
           }
@@ -216,12 +233,6 @@ class SpookRepairsBadge extends LitElement {
     }
     :host([hidden]) {
       display: none;
-    }
-    /* A preview, like in the card picker, shows what is there, and does
-       nothing when pressed: an Ignore there would ignore for real. */
-    :host([preview]) a,
-    :host([preview]) button {
-      pointer-events: none;
     }
     .badge {
       --badge-color: var(--warning-color);
