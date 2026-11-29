@@ -9,8 +9,10 @@ import pytest
 
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.loader import async_get_integration
+from homeassistant.helpers.typing import UNDEFINED
 
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.happiness.entity import HappinessSpookEntity
 from custom_components.spook.ectoplasms.homeassistant.entity import (
     HomeAssistantSpookEntity,
 )
@@ -30,13 +32,16 @@ if TYPE_CHECKING:
             "https://spook.boo/devices-entities",
         ),
         (RepairsSpookEntity, "Repairs", "https://spook.boo/repairs"),
+        (HappinessSpookEntity, "Happiness", None),
     ],
 )
 async def test_device_is_spooks_and_runs_its_version(
     hass: HomeAssistant,
-    entity_class: type[HomeAssistantSpookEntity | RepairsSpookEntity],
+    entity_class: type[
+        HomeAssistantSpookEntity | RepairsSpookEntity | HappinessSpookEntity
+    ],
     name: str,
-    documentation_url: str,
+    documentation_url: str | None,
 ) -> None:
     """Test the device says Spook made it, and shows Spook's version.
 
@@ -56,5 +61,9 @@ async def test_device_is_spooks_and_runs_its_version(
     assert device_info["manufacturer"] == "Spook 👻"
     assert device_info["name"] == name
     assert device_info["sw_version"] == str(integration.version)
-    assert device_info["configuration_url"] == documentation_url
+    # Not set reads as UNDEFINED in the dataclass, and as missing in the dict.
+    configuration_url = device_info.get("configuration_url")
+    if configuration_url is UNDEFINED:
+        configuration_url = None
+    assert configuration_url == documentation_url
     assert device_info["entry_type"] is DeviceEntryType.SERVICE

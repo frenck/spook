@@ -656,6 +656,34 @@
       },
       "repairs_active_issues": {
         "name": "Active"
+      },
+      "happiness_mood": {
+        "name": "Mood",
+        "state": {
+          "over_the_moon": "Over the moon",
+          "happy": "Happy",
+          "okay": "Okay",
+          "uneasy": "Uneasy",
+          "spooked": "Spooked"
+        }
+      },
+      "happiness_configuration": {
+        "name": "Configuration"
+      },
+      "happiness_reliable": {
+        "name": "Reliable"
+      },
+      "happiness_up_to_date": {
+        "name": "Up to date"
+      },
+      "happiness_recoverable": {
+        "name": "Recoverable"
+      },
+      "happiness_secure": {
+        "name": "Secure"
+      },
+      "happiness_system": {
+        "name": "System"
       }
     },
     "switch": {
