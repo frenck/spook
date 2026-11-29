@@ -5,6 +5,7 @@
  * by itself.
  */
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 import PanelCard from "../components/PanelCard.vue";
 import RuleRow from "../components/RuleRow.vue";
 import SpookGhost from "../components/SpookGhost.vue";
@@ -24,10 +25,18 @@ import {
 const hass = useHass();
 const t = useStrings();
 const toast = useToast();
-const { loaded, problem, rules, busy, setRules } = useSpookRules();
+const route = useRoute();
+const { loaded, problem, rules, busy, setRules, asked, inspect } =
+  useSpookRules();
+
+// Overview links here with a filter on, like `?filter=attention`.
+const isFilter = (value: unknown): value is RuleFilter =>
+  RULE_FILTERS.includes(value as RuleFilter);
 
 const search = ref("");
-const filter = ref<RuleFilter>("all");
+const filter = ref<RuleFilter>(
+  isFilter(route.query.filter) ? route.query.filter : "all",
+);
 
 // What each group looks at, by its domain. A domain without one of its own
 // gets the ghost.
@@ -76,16 +85,40 @@ const groups = computed(() =>
       shown: group.rules.filter(visible),
       on: group.rules.filter((rule) => rule.enabled).length,
       busy: group.rules.some((rule) => busy.value.has(rule.rule_id)),
+      running: group.rules
+        .filter((rule) => rule.state === "set_up")
+        .map((rule) => rule.rule_id),
+      // Every one of them already looks, or is about to: pressing again
+      // would only give each one more look after this one.
+      looking: group.rules
+        .filter((rule) => rule.state === "set_up")
+        .every((rule) => rule.looking || asked.value.has(rule.rule_id)),
     }))
     .filter((group) => group.shown.length > 0),
 );
 
 const filters = computed(() =>
   RULE_FILTERS.map((value) => ({
-    label: t(`rules_page.filter.${value}`),
+    label:
+      value === "attention"
+        ? t("rule_health.filter")
+        : t(`rules_page.filter.${value}`),
     value,
   })),
 );
+
+const lookAgain = async (ruleIds: string[]) => {
+  try {
+    await inspect(ruleIds);
+  } catch (error) {
+    toast.add({
+      color: "error",
+      icon: "i-mdi-alert-circle-outline",
+      title: t("rule_health.refused"),
+      description: (error as { message?: string } | undefined)?.message,
+    });
+  }
+};
 
 const change = async (switches: Record<string, boolean>) => {
   try {
@@ -179,6 +212,18 @@ const change = async (switches: Record<string, boolean>) => {
               }}
             </span>
             <UButton
+              v-if="group.running.length > 0"
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-mdi-refresh"
+              :disabled="group.looking"
+              :aria-label="t('rule_health.look_again_group')"
+              :title="t('rule_health.look_again_group')"
+              data-inspect-group
+              @click="lookAgain(group.running)"
+            />
+            <UButton
               size="xs"
               variant="soft"
               color="neutral"
@@ -203,7 +248,9 @@ const change = async (switches: Record<string, boolean>) => {
           :rule="rule"
           :icon="iconOf(group.domain)"
           :busy="busy.has(rule.rule_id)"
+          :asked="asked.has(rule.rule_id)"
           @switch="(enabled) => change({ [rule.rule_id]: enabled })"
+          @inspect="lookAgain([rule.rule_id])"
         />
       </PanelCard>
     </template>

@@ -1,30 +1,82 @@
 <script setup lang="ts">
 /**
- * Overview: how things are, at a glance. What Spook found, by severity, and
- * which Spook is running.
+ * Overview: how things are, at a glance. What Spook found, by severity,
+ * when it last looked, and which Spook is running.
  */
 import { SEVERITIES } from "@spook/shared/repairs";
+import { timeAgo } from "@spook/shared/time";
 import { computed } from "vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookIssues } from "../composables/issues";
 import { useSpookRules } from "../composables/rules";
+import { useNow } from "../composables/now";
 import { useSpookInfo } from "../composables/spook-info";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
 import { MOODS, stateOf } from "../mood";
+import { needsAttention, newestLook, notLookedYet } from "../rule-health";
 
 const hass = useHass();
 const t = useStrings();
 const { loaded, problem, counts, ignored } = useSpookIssues();
 const info = useSpookInfo();
-const { loaded: rulesLoaded, problem: rulesProblem, rules } = useSpookRules();
+const {
+  loaded: rulesLoaded,
+  problem: rulesProblem,
+  rules,
+  asked,
+  round,
+  inspect,
+} = useSpookRules();
+const toast = useToast();
+const now = useNow();
 
 const state = computed(() => stateOf(counts.value));
 const dark = computed(() => hass.value.themes.darkMode);
 const rulesOn = computed(
   () => rules.value.filter((rule) => rule.enabled).length,
 );
+
+const rulesReady = computed(() => rulesLoaded.value && !rulesProblem.value);
+
+// Pressed, or a look of many rules runs: the button waits for it to end.
+// Pressing again would give every rule only one more look after this one,
+// so the button does not offer it.
+const scanning = computed(
+  () => asked.value.size > 0 || round.value !== undefined,
+);
+const progress = computed(() =>
+  round.value
+    ? { done: round.value.done.size, total: round.value.rules.size }
+    : undefined,
+);
+
+const lastLook = computed(() => {
+  const newest = newestLook(rules.value);
+  return newest
+    ? t("rule_health.scan.last_look", {
+        time: timeAgo(newest, hass.value.language, now.value),
+      })
+    : t("rule_health.scan.no_look_yet");
+});
+const notYet = computed(() => notLookedYet(rules.value));
+const attention = computed(
+  () => rules.value.filter((rule) => needsAttention(rule)).length,
+);
+
+const lookAgain = async () => {
+  try {
+    await inspect();
+  } catch (error) {
+    toast.add({
+      color: "error",
+      icon: "i-mdi-alert-circle-outline",
+      title: t("rule_health.refused"),
+      description: (error as { message?: string } | undefined)?.message,
+    });
+  }
+};
 
 const cells = computed(() => [
   ...SEVERITIES.map((severity) => ({
@@ -70,16 +122,67 @@ const cells = computed(() => [
           <p class="text-sm/relaxed text-muted">
             {{ t(`overview.state.${state}.text`) }}
           </p>
-        </div>
-        <div class="flex flex-col items-end gap-2">
-          <UButton
-            v-if="state !== 'clear'"
-            to="/repairs"
-            :color="state === 'error' ? 'error' : 'primary'"
-            icon="i-mdi-wrench-outline"
+          <div
+            v-if="progress"
+            class="mt-3 flex max-w-90 items-center gap-3"
+            data-progress
           >
-            {{ t("overview.show_repairs") }}
-          </UButton>
+            <UProgress
+              :model-value="progress.done"
+              :max="progress.total"
+              size="sm"
+              class="flex-1"
+            />
+            <span
+              class="font-mono text-[11px] whitespace-nowrap text-muted tabular-nums"
+            >
+              {{ t("rule_health.scan.progress", progress) }}
+            </span>
+          </div>
+        </div>
+        <div
+          class="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-start"
+        >
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              v-if="state !== 'clear'"
+              to="/repairs"
+              :color="state === 'error' ? 'error' : 'neutral'"
+              :variant="state === 'error' ? 'solid' : 'outline'"
+              icon="i-mdi-wrench-outline"
+            >
+              {{ t("overview.show_repairs") }}
+            </UButton>
+            <UButton
+              color="primary"
+              icon="i-mdi-ghost-outline"
+              :loading="scanning"
+              loading-icon="i-mdi-loading"
+              :disabled="!rulesReady || scanning"
+              data-scan
+              @click="lookAgain"
+            >
+              {{
+                scanning
+                  ? t("rule_health.scan.looking")
+                  : t("rule_health.scan.look_again")
+              }}
+            </UButton>
+          </div>
+          <span
+            class="font-mono text-[11px] whitespace-nowrap text-dimmed"
+            data-last-look
+          >
+            <template v-if="rulesReady">
+              {{ lastLook }}
+              <template v-if="notYet > 0">
+                · {{ t("rule_health.scan.not_looked_yet", { count: notYet }) }}
+              </template>
+            </template>
+            <template v-else-if="rulesProblem">
+              {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
+            </template>
+          </span>
           <span
             v-if="info"
             class="font-mono text-[11px] whitespace-nowrap text-dimmed"
@@ -115,7 +218,17 @@ const cells = computed(() => [
         </div>
       </div>
       <RouterLink
-        v-if="rulesLoaded && !rulesProblem"
+        v-if="rulesReady && attention > 0"
+        :to="{ path: '/rules', query: { filter: 'attention' } }"
+        class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-warning transition-colors hover:bg-muted"
+        data-attention
+      >
+        <UIcon name="i-mdi-eye-off-outline" class="size-4" />
+        {{ t("rule_health.attention", { count: attention }) }}
+        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
+      </RouterLink>
+      <RouterLink
+        v-if="rulesReady"
         to="/rules"
         class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted"
         data-rules-on
