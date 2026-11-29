@@ -415,6 +415,20 @@ describe("on a tile", () => {
     );
   });
 
+  it("still counts a change on its way after being put back on the page", async () => {
+    const hass = hassWith(tea("active", 100));
+    const element = await show(hass);
+
+    buttons(element)[0].click();
+    await element.updateComplete;
+    element.remove();
+    document.body.append(element);
+    await element.updateComplete;
+
+    // 40 seconds once the first lands: a second would finish the timer.
+    expect(offs(element)[0]).toBe(true);
+  });
+
   it("gives a minute back that Home Assistant refused", async () => {
     const hass = hassWith(tea("active", 100));
     hass.callService = vi.fn().mockRejectedValue(new Error("refused"));

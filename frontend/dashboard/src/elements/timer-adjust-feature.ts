@@ -141,6 +141,11 @@ class SpookTimerAdjustFeature extends LitElement {
     // Back on the page: the buttons may have changed while it was away, and
     // `updated` sets up the next look.
     this.requestUpdate();
+
+    // What was on its way may have shown in the state while it was away.
+    if (this.hass && this._sent && this._timerState() !== this._sent.from) {
+      this._sendNext();
+    }
   }
 
   public disconnectedCallback(): void {
@@ -148,9 +153,10 @@ class SpookTimerAdjustFeature extends LitElement {
     clearTimeout(this._lookAgain);
     this._lookAgain = undefined;
 
-    // Off the page, pressed is forgotten. What was sent arrives anyway.
+    // Off the page, what waits is forgotten. What was sent arrives anyway,
+    // and counts until the state shows it: back on the page before that,
+    // a press is judged with it.
     this._waiting = [];
-    this._sent = undefined;
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
