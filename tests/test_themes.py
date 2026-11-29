@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from pathlib import Path
 import re
@@ -870,27 +871,55 @@ _GRADIENT_HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
 _GRADIENT_RGBA = re.compile(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)")
 
 
+# Steps along a gradient, and through the strength of a layer, at which to
+# look: enough to catch the browser's blend between two stops dipping
+# below both, which it can, as it blends the stored values, not the light.
+_GRADIENT_STEPS = 20
+
+
 def _spots_under_gradient(background: str) -> list[str]:
     """Return the colours a gradient can show under the text on the page.
 
-    Every solid stop of the gradient: bare, where the see-through layers
-    have faded out; under each layer on its own; and under all of them at
-    once, at full strength. No spot the browser draws strays further from
-    these, so text that reads on all of them reads on the whole page.
+    The solid stops and the blends between them, every step of the way.
+    Each of those bare, where the see-through layers have faded out; under
+    each layer on its own, at every strength up to its own; and under all
+    of them at once, at full strength. Text that reads on all of these
+    reads on the whole page.
     """
     layers = [
         (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
         for red, green, blue, alpha in _GRADIENT_RGBA.findall(background)
     ]
+    stops = _GRADIENT_HEX.findall(background)
+    fractions = [step / _GRADIENT_STEPS for step in range(_GRADIENT_STEPS + 1)]
+    bases = [*stops]
+    for first, second in itertools.pairwise(stops):
+        bases.extend(_blend(second, first, fraction) for fraction in fractions)
+
     spots = []
-    for stop in _GRADIENT_HEX.findall(background):
-        spots.append(stop)
-        spots.extend(_blend(layer, stop, alpha) for layer, alpha in layers)
-        stacked = stop
+    for base in bases:
+        spots.append(base)
+        spots.extend(
+            _blend(layer, base, alpha * fraction)
+            for layer, alpha in layers
+            for fraction in fractions
+        )
+        stacked = base
         for layer, alpha in layers:
             stacked = _blend(layer, stacked, alpha)
         spots.append(stacked)
     return spots
+
+
+def test_gradient_spots_include_the_blends() -> None:
+    """The colours between two stops are looked at, not only the stops.
+
+    Halfway from black to white the browser shows a middle gray, and so
+    does the list of spots the dashboard test checks text against.
+    """
+    spots = _spots_under_gradient("linear-gradient(180deg, #000000 0%, #ffffff 100%)")
+
+    assert "#808080" in spots
 
 
 def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
@@ -935,12 +964,13 @@ def test_text_reads_over_the_dashboard_background(theme: str, mode: str) -> None
     if "gradient" not in background:
         return
 
-    too_low = [
+    text = _page_text(_theme_colours(theme, mode), mode)
+    too_low = {
         f"{name} on {spot}: {ratio:.2f}"
         for spot in _spots_under_gradient(background)
-        for name, colour in _page_text(_theme_colours(theme, mode), mode).items()
+        for name, colour in text.items()
         if (ratio := _contrast(colour, spot)) < _AA_TEXT
-    ]
+    }
     assert not too_low
 
 
