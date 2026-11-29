@@ -46,6 +46,9 @@ describe("how a rule is doing", () => {
       "could_not_look",
     );
     expect(healthOf(rule({ last_look: look("failed") }))).toBe("failed");
+    expect(healthOf(rule({ last_look: look("nothing_to_look_at") }))).toBe(
+      "nothing_to_look_at",
+    );
     expect(healthOf(rule())).toBe("not_looked_yet");
   });
 
@@ -81,11 +84,12 @@ describe("how a rule is doing", () => {
     const fine = [
       rule(),
       rule({ last_look: look("fine") }),
+      rule({ last_look: look("nothing_to_look_at") }),
       rule({ state: "switched_off", enabled: false }),
     ];
 
     expect(attention.map(needsAttention)).toEqual([true, true, true]);
-    expect(fine.map(needsAttention)).toEqual([false, false, false]);
+    expect(fine.map(needsAttention)).toEqual([false, false, false, false]);
     expect(attention.map((item) => passesFilter(item, "attention"))).toEqual([
       true,
       true,

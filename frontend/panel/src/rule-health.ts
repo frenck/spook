@@ -16,12 +16,14 @@ export type RuleHealth =
   | "looking"
   | "not_looked_yet"
   | "fine"
+  | "nothing_to_look_at"
   | "could_not_look"
   | "failed"
   | "looked";
 
 const KNOWN_OUTCOMES: ReadonlySet<string> = new Set([
   "fine",
+  "nothing_to_look_at",
   "could_not_look",
   "failed",
 ]);

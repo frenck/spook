@@ -4014,6 +4014,7 @@
         "looking": "Looking now",
         "not_looked_yet": "Not looked yet",
         "fine": "Looked fine",
+        "nothing_to_look_at": "Nothing to look at",
         "could_not_look": "Could not look",
         "failed": "The look failed",
         "looked": "Looked",

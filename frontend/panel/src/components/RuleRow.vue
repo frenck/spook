@@ -33,6 +33,10 @@ const LOOKS: Record<
   looking: { icon: "i-mdi-loading", color: "text-primary" },
   not_looked_yet: { icon: "i-mdi-clock-outline", color: "text-dimmed" },
   fine: { icon: "i-mdi-check-circle-outline", color: "text-dimmed" },
+  nothing_to_look_at: {
+    icon: "i-mdi-checkbox-blank-circle-outline",
+    color: "text-dimmed",
+  },
   looked: { icon: "i-mdi-eye-outline", color: "text-dimmed" },
   could_not_look: { icon: "i-mdi-eye-off-outline", color: "text-warning" },
   failed: { icon: "i-mdi-alert-circle-outline", color: "text-error" },
