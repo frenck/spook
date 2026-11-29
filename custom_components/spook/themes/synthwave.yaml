@@ -163,12 +163,12 @@ Synthwave 👻:
 
     dark:
       # Hot pink for links and buttons, with the night as text on it.
-      ha-color-primary-60: "#fd5fac"
-      ha-color-fill-primary-loud-resting: "#fd5fac"
-      ha-color-fill-primary-loud-hover: "#ff87bc"
+      ha-color-primary-60: "#fd7ab5"
+      ha-color-fill-primary-loud-resting: "#fd7ab5"
+      ha-color-fill-primary-loud-hover: "#fe9ac4"
       ha-color-fill-primary-loud-active: "#ff3fa4"
       ha-color-on-primary-loud: "#1d0b3b"
-      ha-color-border-primary-loud: "#fd5fac"
+      ha-color-border-primary-loud: "#fd7ab5"
 
       # Neon cyan for the focus ring.
       ha-color-focus: "#35e8ff"
@@ -207,7 +207,7 @@ Synthwave 👻:
       ha-color-on-success-normal: "#3dffbe"
       ha-color-border-success-loud: "#3dffbe"
 
-      primary-color: "#fd5fac"
+      primary-color: "#fd7ab5"
       # The accent is the second neon, like the count next to Settings.
       accent-color: "#35e8ff"
       text-accent-color: "#1d0b3b"

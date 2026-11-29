@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -861,6 +862,60 @@ def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
         < _TELL_APART
     ]
     assert not too_close
+
+
+_GRADIENT_HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
+_GRADIENT_RGBA = re.compile(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)")
+
+
+def _brightest_under_gradient(background: str) -> list[str]:
+    """Return the colours a gradient can show under the text on the page.
+
+    Every solid stop of the gradient, with every see-through layer of it
+    laid on top at its full strength, all at once. No spot the browser draws
+    strays further from the stops toward those layers, so text that reads
+    on these reads on the whole page.
+    """
+    layers = [
+        (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
+        for red, green, blue, alpha in _GRADIENT_RGBA.findall(background)
+    ]
+    results = []
+    for stop in _GRADIENT_HEX.findall(background):
+        colour = stop
+        for layer, alpha in layers:
+            colour = _blend(layer, colour, alpha)
+        results.append(colour)
+    return results
+
+
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_text_reads_over_the_dashboard_background(theme: str, mode: str) -> None:
+    """Text on the page of a dashboard reads over the gradient behind it.
+
+    A theme can paint a gradient behind the dashboard, like a glow or a
+    sunset. Headings, secondary text and links sit right on it, so each
+    reads at level AA on its brightest spot.
+    """
+    config = load_themes()[theme]
+    background = {**config, **config["modes"][mode]}.get("lovelace-background", "")
+    if "gradient" not in background:
+        return
+
+    colours = _theme_colours(theme, mode)
+    text = {
+        name: colours[name]
+        for name in ("primary-text-color", "secondary-text-color", "primary-color")
+        if name in colours
+    }
+    too_low = [
+        f"{name} on {spot}: {ratio:.2f}"
+        for spot in _brightest_under_gradient(background)
+        for name, colour in text.items()
+        if (ratio := _contrast(colour, spot)) < _AA_TEXT
+    ]
+    assert not too_low
 
 
 async def test_themes_reach_browsers(
