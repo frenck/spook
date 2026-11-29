@@ -5,35 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e56f77f03c8794cc",
-      "source": "4fb4fb11723de416",
+      "hash": "a9c3d87b65b21acc",
+      "source": "69297da90a744ee1",
       "glossary": {
-        "action": "动作"
+        "action": "动作",
+        "restart": "重启"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "bc0bd2ed0f6a5255",
-      "source": "d947b279a6930c2a",
+      "hash": "30ed04065d879090",
+      "source": "65765ef5570731e1",
       "glossary": {
         "condition": "条件",
         "integration": "集成",
+        "restart": "重启",
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "b1b559d7d4ec31f6",
-      "source": "a70709c54b22e3f1",
+      "hash": "4af20b7c6af32bf4",
+      "source": "9385c05f9289f31b",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-temperature",
@@ -78,8 +80,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "ad88874cbc631ece",
-      "source": "a57961ead2e330fb",
+      "hash": "204cbde423b8ce99",
+      "source": "3e99bad91cbcffaa",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Decrease temperature 👻": "空调: 降低温度 👻",
@@ -113,7 +115,130 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "set-hvac-mode-for",
+      "hash": "ff372960d198ed39",
+      "source": "197078263db9d296",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "d4cd42170cca9fb0",
+      "source": "f7d3fc1fbcbe9ebf",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "3c6dfead06947dac",
+      "source": "a7aa8d2e1f02d96b",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

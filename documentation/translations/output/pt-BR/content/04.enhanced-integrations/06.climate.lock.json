@@ -5,35 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "28ea6fd471e47757",
-      "source": "4fb4fb11723de416",
+      "hash": "645affb99ba7ea58",
+      "source": "69297da90a744ee1",
       "glossary": {
-        "action": "ação"
+        "action": "ação",
+        "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "bc623bbee691df3a",
-      "source": "d947b279a6930c2a",
+      "hash": "a731e8f4b1689aef",
+      "source": "65765ef5570731e1",
       "glossary": {
         "condition": "condição",
         "integration": "integração",
+        "restart": "reiniciar",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "4cb8f032a10d88e6",
-      "source": "a70709c54b22e3f1",
+      "hash": "7e73d04aaf4696b7",
+      "source": "9385c05f9289f31b",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-temperature",
@@ -63,8 +65,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "4e10bae263f4052a",
-      "source": "a57961ead2e330fb",
+      "hash": "3dae8ac9bfc29519",
+      "source": "3e99bad91cbcffaa",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Decrease temperature 👻": "Climatização: Diminuir a temperatura 👻",
@@ -83,7 +85,88 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "set-hvac-mode-for",
+      "hash": "1ad69e7bf3f087df",
+      "source": "197078263db9d296",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "dcfc15e950a55647",
+      "source": "f7d3fc1fbcbe9ebf",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "3607fcc2342f14f5",
+      "source": "a7aa8d2e1f02d96b",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

@@ -127,6 +127,15 @@
     "climate_increase_temperature": {
       "service": "mdi:thermometer-plus"
     },
+    "climate_set_hvac_mode_for": {
+      "service": "mdi:thermostat-auto"
+    },
+    "climate_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "climate_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "counter_create": {
       "service": "mdi:counter"
     },

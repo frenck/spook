@@ -5,35 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "09bfe9de2aa4a749",
-      "source": "4fb4fb11723de416",
+      "hash": "98cb28247be9dea1",
+      "source": "69297da90a744ee1",
       "glossary": {
-        "action": "Aktion"
+        "action": "Aktion",
+        "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "0d1eebda65a37c2d",
-      "source": "d947b279a6930c2a",
+      "hash": "bad45d24138fc2a6",
+      "source": "65765ef5570731e1",
       "glossary": {
         "condition": "Bedingung",
         "integration": "Integration",
+        "restart": "neu starten",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "a4adf3ef5393b2f5",
-      "source": "a70709c54b22e3f1",
+      "hash": "8c860ff72d16e9ad",
+      "source": "9385c05f9289f31b",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-temperature",
@@ -62,8 +64,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "e4960520dd108899",
-      "source": "a57961ead2e330fb",
+      "hash": "a8beba56ef4b0ba8",
+      "source": "3e99bad91cbcffaa",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Decrease temperature 👻": "Klima: Temperatur verringern 👻",
@@ -81,7 +83,82 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "set-hvac-mode-for",
+      "hash": "3f6c26ad8e5332e8",
+      "source": "197078263db9d296",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "c5de26928bf3bb9f",
+      "source": "f7d3fc1fbcbe9ebf",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "0361c24d030ae21c",
+      "source": "a7aa8d2e1f02d96b",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

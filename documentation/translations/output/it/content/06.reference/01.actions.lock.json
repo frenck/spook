@@ -321,6 +321,42 @@
       "date": "2026-11-25"
     },
     {
+      "id": "climate-set-hvac-mode-for",
+      "hash": "e57659b070db1a0e",
+      "source": "c124c9520afb82f1",
+      "glossary": {
+        "action": "azione",
+        "restart": "riavviare",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "climate-turn-on-for",
+      "hash": "0ce032f3395a85ae",
+      "source": "394bd9d86e61c84a",
+      "glossary": {
+        "action": "azione",
+        "restart": "riavviare",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "climate-turn-off-for",
+      "hash": "8f5f6e684f9c7766",
+      "source": "a7e47cc85b9847dc",
+      "glossary": {
+        "action": "azione",
+        "restart": "riavviare",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "counter-create",
       "hash": "3e57f3b05ea44ca3",
       "source": "f0df5c3077f1c9cc",

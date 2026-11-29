@@ -130,6 +130,43 @@ Data:
 
 Documentation: https://spook.boo/climate#increase-temperature
 
+### `climate.set_hvac_mode_for`: Set HVAC mode for
+
+Puts thermostats in a mode for a while, and back in the mode each had when the time is up.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `hvac_mode` (required, state): The mode they are in for a while, like heat or cool. Example: `heat`.
+- `duration` (required, duration): How long they stay in that mode. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included. Example: `08:00:00`.
+
+Documentation: https://spook.boo/climate#set-hvac-mode-for
+
+### `climate.turn_off_for`: Turn off for
+
+Turns thermostats off for a while, and back in the mode each had when the time is up.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/climate#turn-off-for
+
+### `climate.turn_on_for`: Turn on for
+
+Turns thermostats on for a while, and turns them back off when the time is up.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `01:00:00`.
+
+Documentation: https://spook.boo/climate#turn-on-for
+
 ## counter
 
 ### `counter.create`: Create a counter

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from homeassistant.components.automation import AutomationEntity
+from homeassistant.components.climate import HVACMode
 from homeassistant.const import (
     EVENT_CALL_SERVICE,
     EVENT_HOMEASSISTANT_STARTED,
@@ -42,6 +43,13 @@ from custom_components.spook.timed_states import (
     TimedStates,
     _Held,
     async_setup_timed_states,
+)
+
+from tests.thermostat_helpers import (
+    BEDROOM,
+    LIVING_ROOM,
+    Thermostat,
+    async_set_up_thermostats,
 )
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
@@ -2898,5 +2906,438 @@ async def test_an_old_snooze_with_a_time_that_cannot_be_read_wakes_now(
     assert hass.states.get(SLEEPER).state == "on", "it was left snoozed for good"
     assert hass_storage[STORAGE_KEY]["data"] == {}
     assert LEGACY_STORAGE_KEY not in hass_storage
+
+    timed_states.async_stop()
+
+
+async def _thermostats(hass: HomeAssistant) -> dict[str, Thermostat]:
+    """Set up a living room on `cool`, and a bedroom that is off."""
+    return await async_set_up_thermostats(
+        hass,
+        Thermostat("living room", HVACMode.COOL),
+        Thermostat("bedroom", HVACMode.OFF),
+    )
+
+
+async def test_a_thermostat_goes_back_to_the_mode_it_had(
+    hass: HomeAssistant,
+    hass_storage: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a thermostat held in a mode is written down with the one it had.
+
+    And put back in that one through `climate.set_hvac_mode`, both ways.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "heat")
+
+    assert hass.states.get(LIVING_ROOM).state == "heat"
+    assert hass_storage[STORAGE_KEY]["data"][LIVING_ROOM] == {
+        **_record(timed_states.async_until(LIVING_ROOM), "heat"),
+        "any_entity": True,
+        "restore_to": "cool",
+    }
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(LIVING_ROOM).state == "cool", "it was not put back"
+    assert thermostats[LIVING_ROOM].calls == ["heat", "cool"]
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_held_off_goes_back_to_the_mode_it_had(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test off is a mode like any other, and the way back is not `turn_on`.
+
+    Turned on, the thermostat picks a mode of its own: `auto`, here.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "off")
+
+    assert hass.states.get(LIVING_ROOM).state == "off"
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(LIVING_ROOM).state == "cool"
+    assert thermostats[LIVING_ROOM].calls == ["off", "cool"]
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_held_on_is_written_down_like_a_light(
+    hass: HomeAssistant,
+    hass_storage: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a thermostat held on has nothing to remember, and goes back off.
+
+    Its record has the shape a light's has, so an older Spook reads it too.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(BEDROOM, AN_HOUR, STATE_ON)
+
+    assert hass.states.get(BEDROOM).state == "auto"
+    assert hass_storage[STORAGE_KEY]["data"][BEDROOM] == {
+        **_record(timed_states.async_until(BEDROOM), STATE_ON),
+        "any_entity": True,
+    }
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(BEDROOM).state == "off"
+    assert thermostats[BEDROOM].calls == ["turn_on", "turn_off"]
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_held_on_in_another_mode_is_still_held(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a hand moving it from one mode to another leaves it on.
+
+    So still held, and turned off when the time is up.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(BEDROOM, AN_HOUR, STATE_ON)
+    thermostats[BEDROOM].flip(HVACMode.COOL)
+    await hass.async_block_till_done()
+
+    assert timed_states.async_until(BEDROOM) is not None, "a change of mode ended it"
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(BEDROOM).state == "off"
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_held_on_and_turned_off_by_hand_is_let_go(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test turning it off by hand ends the hold, as for a light."""
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(BEDROOM, AN_HOUR, STATE_ON)
+    thermostats[BEDROOM].flip(HVACMode.OFF)
+    await hass.async_block_till_done()
+    thermostats[BEDROOM].flip(HVACMode.HEAT)
+    await hass.async_block_till_done()
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(BEDROOM).state == "heat", "it was let go, then touched"
+    assert thermostats[BEDROOM].calls == ["turn_on"]
+
+    timed_states.async_stop()
+
+
+@pytest.mark.parametrize("by_hand", [HVACMode.AUTO, HVACMode.OFF, HVACMode.COOL])
+async def test_a_mode_changed_by_hand_ends_the_hold(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    by_hand: HVACMode,
+) -> None:
+    """Test any other mode, the one it goes back to included, ends the hold.
+
+    Somebody on `auto` during "heat for an hour" wants `auto`, and an hour
+    later Spook leaves it there.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "heat")
+    thermostats[LIVING_ROOM].flip(by_hand)
+    await hass.async_block_till_done()
+
+    assert timed_states.async_until(LIVING_ROOM) is None
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(LIVING_ROOM).state == by_hand
+    assert thermostats[LIVING_ROOM].calls == ["heat"]
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_away_at_the_deadline_goes_back_once_available(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test out of reach is away, not changed, and back is the second chance."""
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "heat")
+    thermostats[LIVING_ROOM].reach(available=False)
+    await hass.async_block_till_done()
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert timed_states.async_until(LIVING_ROOM) is not None, "it was let go"
+
+    thermostats[LIVING_ROOM].reach(available=True)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LIVING_ROOM).state == "cool", "it was never put back"
+    assert timed_states.async_until(LIVING_ROOM) is None
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_that_says_nothing_for_a_while_is_still_held(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a mode it does not report is unknown, which is away, not changed."""
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "heat")
+    thermostats[LIVING_ROOM].flip(None)
+    await hass.async_block_till_done()
+    assert hass.states.get(LIVING_ROOM).state == "unknown"
+    thermostats[LIVING_ROOM].flip(HVACMode.HEAT)
+    await hass.async_block_till_done()
+
+    assert timed_states.async_until(LIVING_ROOM) is not None, "unknown ended it"
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(LIVING_ROOM).state == "cool"
+
+    timed_states.async_stop()
+
+
+@pytest.mark.parametrize(
+    "later", [pytest.param(AN_HOUR, id="later"), pytest.param(-AN_HOUR, id="passed")]
+)
+async def test_a_thermostat_goes_back_to_its_mode_across_a_restart(
+    hass: HomeAssistant,
+    hass_storage: dict,
+    freezer: FrozenDateTimeFactory,
+    later: timedelta,
+) -> None:
+    """Test the mode to go back to is read back, and acted on."""
+    until = dt_util.utcnow() + later
+    record = {**_record(until, "heat"), "any_entity": True, "restore_to": "cool"}
+    _on_disk(hass_storage, STORAGE_KEY, {LIVING_ROOM: record})
+    await async_set_up_thermostats(hass, Thermostat("living room", HVACMode.HEAT))
+
+    timed_states = await _register(hass)
+    await hass.async_block_till_done()
+
+    if later > timedelta(0):
+        assert timed_states.async_held()[LIVING_ROOM] == _Held(until, "heat", "cool")
+        assert hass_storage[STORAGE_KEY]["data"] == {LIVING_ROOM: record}
+        assert hass.states.get(LIVING_ROOM).state == "heat", "put back early"
+        await _pass(hass, freezer, later + timedelta(minutes=1))
+
+    assert hass.states.get(LIVING_ROOM).state == "cool", "it was left on heat"
+    assert timed_states.async_until(LIVING_ROOM) is None
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_moved_to_another_mode_while_down_is_let_go(
+    hass: HomeAssistant,
+    hass_storage: dict,
+) -> None:
+    """Test somebody choosing `auto` while Home Assistant was down ends it."""
+    until = dt_util.utcnow() - AN_HOUR
+    record = {**_record(until, "heat"), "any_entity": True, "restore_to": "cool"}
+    _on_disk(hass_storage, STORAGE_KEY, {LIVING_ROOM: record})
+    thermostats = await async_set_up_thermostats(
+        hass, Thermostat("living room", HVACMode.AUTO)
+    )
+
+    timed_states = await _register(hass)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LIVING_ROOM).state == "auto"
+    assert not thermostats[LIVING_ROOM].calls
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+    timed_states.async_stop()
+
+
+async def test_asking_for_longer_keeps_the_mode_it_found(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the mode to go back to is the one before the hold, not the hold's."""
+    await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "heat")
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR * 2, "heat")
+
+    assert timed_states.async_held()[LIVING_ROOM].restore_to == "cool"
+
+    await _pass(hass, freezer, AN_HOUR * 2 + timedelta(minutes=1))
+
+    assert hass.states.get(LIVING_ROOM).state == "cool"
+
+    timed_states.async_stop()
+
+
+async def test_a_hold_made_while_one_turns_it_on_is_not_undone_by_that(
+    hass: HomeAssistant,
+) -> None:
+    """Test Spook's own turning on is not read as a hand, whatever mode it lands in.
+
+    A newer "heat for two hours" arrives while the turning on is still on its
+    way. The thermostat lands on `auto`, which is no mode anybody holds it
+    in, and read as somebody changing it, that would end the newer hold and
+    take the older one back off.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    turning_on = asyncio.Event()
+    let_go = asyncio.Event()
+    real_turn_on = Thermostat.async_turn_on
+
+    async def _held_open(self: Thermostat) -> None:
+        turning_on.set()
+        await let_go.wait()
+
+        await real_turn_on(self)
+
+    with patch.object(Thermostat, "async_turn_on", _held_open):
+        held_on = hass.async_create_task(
+            timed_states.async_hold(BEDROOM, AN_HOUR, STATE_ON)
+        )
+
+        async with asyncio.timeout(5):
+            await turning_on.wait()
+
+        await timed_states.async_hold(BEDROOM, AN_HOUR * 2, "heat")
+        let_go.set()
+
+        async with asyncio.timeout(5):
+            await held_on
+
+    await hass.async_block_till_done()
+
+    assert hass.states.get(BEDROOM).state == "heat", "the newer hold was undone"
+    assert timed_states.async_held()[BEDROOM].state == "heat"
+    assert timed_states.async_held()[BEDROOM].restore_to == "off"
+    assert thermostats[BEDROOM].calls == ["heat", "turn_on", "heat"]
+
+    timed_states.async_stop()
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "record"),
+    [
+        pytest.param(
+            LAMP, {"state": "heat", "restore_to": "cool"}, id="on-something-else"
+        ),
+        pytest.param(
+            LIVING_ROOM, {"state": "heat", "restore_to": "sideways"}, id="no-mode"
+        ),
+        pytest.param(
+            LIVING_ROOM,
+            {"state": "sideways", "restore_to": "cool"},
+            id="held-in-no-mode",
+        ),
+        pytest.param(
+            LIVING_ROOM, {"state": "heat", "restore_to": "heat"}, id="the-same-mode"
+        ),
+        pytest.param(LIVING_ROOM, {"state": "on", "restore_to": "cool"}, id="held-on"),
+        pytest.param(
+            LIVING_ROOM, {"state": "heat", "restore_to": ["cool"]}, id="a-list"
+        ),
+        pytest.param(LIVING_ROOM, {"state": "heat"}, id="a-mode-without-one"),
+        pytest.param(LIVING_ROOM, {"state": "off"}, id="off-without-a-mode"),
+    ],
+)
+async def test_a_mode_to_go_back_to_that_makes_no_sense_is_dropped(
+    hass: HomeAssistant,
+    hass_storage: dict,
+    caplog: pytest.LogCaptureFixture,
+    entity_id: str,
+    record: dict[str, Any],
+) -> None:
+    """Test a damaged record moves nothing, and says so."""
+    until = dt_util.utcnow() - AN_HOUR
+    _on_disk(
+        hass_storage,
+        STORAGE_KEY,
+        {entity_id: {"until": until.isoformat(), "any_entity": True, **record}},
+    )
+    await _lamp(hass, on=True)
+    thermostats = await async_set_up_thermostats(
+        hass, Thermostat("living room", HVACMode.HEAT)
+    )
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+
+    timed_states = await _register(hass)
+    await hass.async_block_till_done()
+
+    assert timed_states.async_until(entity_id) is None
+    assert not calls, "it moved on a damaged file"
+    assert not thermostats[LIVING_ROOM].calls
+    assert f"could not read what it wrote down about holding {entity_id}" in (
+        caplog.text
+    )
+
+    timed_states.async_stop()
+
+
+async def test_a_thermostat_in_no_mode_is_left_alone(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test one that does not say which mode it is in has none to go back to."""
+    thermostats = await _thermostats(hass)
+    thermostats[LIVING_ROOM].reach(available=False)
+    await hass.async_block_till_done()
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LIVING_ROOM, AN_HOUR, "heat")
+
+    assert timed_states.async_until(LIVING_ROOM) is None
+    assert not thermostats[LIVING_ROOM].calls
+    assert "cannot tell which mode it is in" in caplog.text
+
+    timed_states.async_stop()
+
+
+async def test_a_mode_it_is_already_in_while_held_on_is_left_alone(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test heat for a while, while on `heat` and held on, changes nothing.
+
+    Held in it, it would go back to it. The hold it is in stands.
+    """
+    thermostats = await _thermostats(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(BEDROOM, AN_HOUR, STATE_ON)
+    thermostats[BEDROOM].flip(HVACMode.HEAT)
+    await hass.async_block_till_done()
+
+    await timed_states.async_hold(BEDROOM, AN_HOUR * 2, "heat")
+
+    assert timed_states.async_held()[BEDROOM].state == STATE_ON
+    assert thermostats[BEDROOM].calls == ["turn_on"]
+    assert f"Spook left {BEDROOM} alone because it is already heat" in caplog.text
 
     timed_states.async_stop()

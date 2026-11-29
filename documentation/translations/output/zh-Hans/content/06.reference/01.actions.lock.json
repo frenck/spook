@@ -321,6 +321,42 @@
       "date": "2026-11-25"
     },
     {
+      "id": "climate-set-hvac-mode-for",
+      "hash": "482d3c8608783d3f",
+      "source": "c124c9520afb82f1",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "climate-turn-on-for",
+      "hash": "9fb4312089ba8dce",
+      "source": "394bd9d86e61c84a",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "climate-turn-off-for",
+      "hash": "bf43bdae309f5451",
+      "source": "a7e47cc85b9847dc",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "counter-create",
       "hash": "86f3e9c99bc78d3b",
       "source": "f0df5c3077f1c9cc",
