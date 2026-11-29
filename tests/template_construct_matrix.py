@@ -927,7 +927,11 @@ SET_VALUE_ROWS: tuple[Construct, ...] = (
         "a_name_set_twice",
         Family.SET_VALUE,
         "{% set lamp = 'light.kitchen' %}{% set lamp = 'light.hallway' %}{{ states(lamp) }}",
-        entities=right("light.hallway", "light.kitchen"),
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="The second `set` takes the place of the first before anything looks the name up, so only `light.hallway` is. The reader takes every quoted literal, wherever it ends up.",
+        ),
     ),
     Construct(
         "a_with_value_looked_up",
@@ -3009,6 +3013,7 @@ REPORTED_ROWS: tuple[Construct, ...] = (
         "a_placeholder_never_reported",
         Family.REPORTED,
         "this.entity_id",
+        reported=right(),
     ),
     Construct(
         "an_action_name_in_a_template_never_reported",
@@ -3019,6 +3024,7 @@ REPORTED_ROWS: tuple[Construct, ...] = (
             right=[],
             note="Written out as text in a message. Not a reference (plan 5.3).",
         ),
+        reported=right(),
     ),
 )
 
@@ -3103,7 +3109,11 @@ ROBUSTNESS_ROWS: tuple[Construct, ...] = (
         "break_and_continue_tags",
         Family.ROBUSTNESS,
         "{% for lamp in ['light.kitchen'] %}{% if loop.first %}{% break %}{% endif %}{% continue %}{% endfor %}{{ states('light.hallway') }}",
-        entities=right("light.hallway", "light.kitchen"),
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=["light.hallway"],
+            note="The loop never hands `lamp` to anything, so the list is gone over and nothing in it is looked up. Only `light.hallway` is. The reader takes every quoted literal.",
+        ),
     ),
     Construct(
         "an_escaped_quote_in_a_literal",
