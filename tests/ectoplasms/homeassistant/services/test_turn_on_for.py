@@ -428,6 +428,30 @@ async def test_a_group_is_held_member_by_member(
     register(hass).async_stop()
 
 
+async def test_an_old_style_group_passes_over_what_cannot_be_held(
+    hass: HomeAssistant,
+) -> None:
+    """Its members were picked up, not named, the same as for a light group.
+
+    Home Assistant itself would count them as named, and one out of reach
+    would refuse the porch light along with it.
+    """
+    lights = await async_set_up_holding(hass)
+    lights[BULB].reach(available=False)
+    assert await async_setup_component(
+        hass, "group", {"group": {"outside": {"entities": [PORCH, BULB]}}}
+    )
+    await hass.async_block_till_done()
+
+    await _turn_on_for(hass, {"entity_id": "group.outside"})
+
+    assert hass.states.get(PORCH).state == "on"
+    assert register(hass).async_until(PORCH) is not None
+    assert register(hass).async_until(BULB) is None
+
+    register(hass).async_stop()
+
+
 @pytest.mark.parametrize(
     ("entity_id", "state", "features", "reason"),
     [

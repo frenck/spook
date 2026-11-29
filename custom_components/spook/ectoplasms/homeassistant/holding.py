@@ -106,8 +106,12 @@ class AbstractHoldService(AbstractSpookService):
 
         may_control = await self._async_permission_check(call)
 
+        # Groups opened up here rather than by Home Assistant, which would
+        # count the members of an old-style group as named, and refuse the
+        # whole call for one of them that is out of reach. Opened up here, an
+        # old-style group and a group helper go the same way.
         referenced = async_extract_referenced_entity_ids(
-            self.hass, TargetSelection(call.data)
+            self.hass, TargetSelection(call.data), expand_group=False
         )
         named, members = self._async_split_group_helpers(referenced.referenced)
         indirect, indirect_members = self._async_split_group_helpers(
@@ -137,7 +141,8 @@ class AbstractHoldService(AbstractSpookService):
                     )
 
         # Named outright, it has to be holdable, or the call says why. Picked
-        # up through an area, a device, a floor or a label, it is passed over:
+        # up through an area, a device, a floor, a label or a group, it is
+        # passed over:
         # an area holds a thermostat and a motion sensor next to its lights,
         # and refusing the room for those makes the action useless for rooms.
         # `homeassistant.turn_on` draws the line in the same place.
@@ -173,17 +178,21 @@ class AbstractHoldService(AbstractSpookService):
     ) -> tuple[set[str], set[str]]:
         """Return the entities that are not group helpers, and the helpers' members.
 
-        Home Assistant hands an old-style group over as its members, and
+        Home Assistant would hand an old-style group over as its members, and
         leaves a group helper, like a light group, as one entity. Held as one,
         a light group with one lamp on and one off goes back to on as a whole,
         and the lamp that was off comes on with it. Held member by member,
         each goes back to where it was, and the one already off is left alone.
 
-        A group helper is anything the group integration set up, from the
-        interface or from YAML, with or without a unique ID. Its members are
+        A group is anything the group integration set up: an old-style group,
+        or a helper from the interface or from YAML, with or without a unique
+        ID. Its members are
         picked up rather than named: the group was named, not them, so one
         that cannot be held is passed over.
         """
+        # An old-style group lives in the group domain, and is told apart by
+        # that, the way Home Assistant does. A helper lives in the domain of
+        # what it groups, and only the group integration knows it set it up.
         group_helpers = {
             entity_id
             for platform in async_get_platforms(self.hass, GROUP_DOMAIN)
@@ -205,7 +214,11 @@ class AbstractHoldService(AbstractSpookService):
             group_members = (
                 state.attributes.get(ATTR_ENTITY_ID) if state is not None else None
             )
-            if entity_id in group_helpers and isinstance(group_members, list):
+            is_group = (
+                entity_id in group_helpers
+                or split_entity_id(entity_id)[0] == GROUP_DOMAIN
+            )
+            if is_group and isinstance(group_members, (list, tuple)):
                 pending.extend(group_members)
                 continue
 
