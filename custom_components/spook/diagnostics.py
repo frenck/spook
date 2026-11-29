@@ -91,7 +91,8 @@ def _look(look: LastLook | None) -> dict[str, Any] | None:
 
     A failure is told by the type of its error alone. Its message can name an
     entity, a path or a URL. The reason a repair could not look is written by
-    Spook, so that one is told as it is.
+    Spook, so that one is told as it is. How many owners Spook's label kept
+    out is a count, and names nothing.
     """
     if look is None:
         return None
@@ -99,6 +100,7 @@ def _look(look: LastLook | None) -> dict[str, Any] | None:
     described: dict[str, Any] = {
         "finished": look.finished.isoformat(),
         "outcome": look.outcome.value,
+        "left_out": look.left_out,
     }
     if look.outcome is LookOutcome.FAILED:
         described["error"] = look.detail

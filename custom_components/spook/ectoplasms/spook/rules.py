@@ -148,6 +148,9 @@ def _describe_look(look: LastLook | None) -> dict[str, Any] | None:
     type of the error of a look that failed, never its message, which can
     name an entity or a path. For a look that could not be done it is the
     reason the repair gave, in Spook's own words.
+
+    `left_out` counts the owners Spook's label kept out of this look, so a
+    rule that found only excluded things does not read as a clean one.
     """
     if look is None:
         return None
@@ -156,6 +159,7 @@ def _describe_look(look: LastLook | None) -> dict[str, Any] | None:
         "finished": look.finished.isoformat(),
         "outcome": look.outcome.value,
         "detail": look.detail,
+        "left_out": look.left_out,
     }
 
 

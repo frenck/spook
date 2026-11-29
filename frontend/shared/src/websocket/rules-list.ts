@@ -78,6 +78,14 @@ export interface SpookLastLook {
    * translated. Null for `fine` and `nothing_to_look_at`.
    */
   detail: string | null;
+  /**
+   * How many things Spook's label kept out of this look: they had a
+   * finding, and got no issue. Counted per thing, not per issue. A rule
+   * whose every finding is excluded looks `fine` with this above zero,
+   * not clean. For `failed` and `could_not_look` it is what was counted
+   * until the look stopped, so it can be short.
+   */
+  left_out: number;
 }
 
 /** What `spook/rules/list` answers: every rule, sorted by its ID. */

@@ -130,7 +130,7 @@ async def test_how_the_repairs_did(hass: HomeAssistant) -> None:
 
     finished = dt_util.utcnow()
     looks = {
-        "fine": LastLook(finished, LookOutcome.FINE),
+        "fine": LastLook(finished, LookOutcome.FINE, left_out=2),
         "failed": LastLook(finished, LookOutcome.FAILED, "KeyError"),
         "could_not_look": LastLook(
             finished, LookOutcome.COULD_NOT_LOOK, "The icons could not be read"
@@ -179,14 +179,20 @@ async def test_how_the_repairs_did(hass: HomeAssistant) -> None:
             "mock.could_not_look": {
                 "finished": finished.isoformat(),
                 "outcome": "could_not_look",
+                "left_out": 0,
                 "reason": "The icons could not be read",
             },
             "mock.failed": {
                 "finished": finished.isoformat(),
                 "outcome": "failed",
+                "left_out": 0,
                 "error": "KeyError",
             },
-            "mock.fine": {"finished": finished.isoformat(), "outcome": "fine"},
+            "mock.fine": {
+                "finished": finished.isoformat(),
+                "outcome": "fine",
+                "left_out": 2,
+            },
             "mock.not_looked_yet": None,
         },
     }

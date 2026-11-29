@@ -281,7 +281,7 @@ def _fingerprint(references: Iterable[str]) -> str:
     return digest.hexdigest()[:_FINGERPRINT_LENGTH]
 
 
-class AbstractSpookRepairBase(ABC):
+class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attributes
     """Abstract base class to hold a Spook repairs."""
 
     domain: str
@@ -310,6 +310,7 @@ class AbstractSpookRepairBase(ABC):
         self.device_registry = dr.async_get(hass)
         self.entity_registry = er.async_get(hass)
         self.issue_ids = set()
+        self._left_out: set[str] = set()
         self._deactivated = False
 
     @final
@@ -367,6 +368,9 @@ class AbstractSpookRepairBase(ABC):
         if self.excluded_by_label is not None and async_get_exclusions(
             self.hass
         ).is_excluded(self.excluded_by_label, owner):
+            # By owner, not by issue: the score asks how many things the
+            # label kept out, and one owner can file more than one issue.
+            self._left_out.add(owner)
             self._async_keep_the_dismissal(f"{self.repair}_{issue_id}", owner, findings)
             return
 
@@ -534,11 +538,19 @@ class LastLook:
     Nothing decides anything on it. `detail` is the type of the error for a
     look that failed, never its message, which can name an entity or a path.
     For a look that could not be done it is the reason the repair gave.
+
+    `left_out` is how many owners carried Spook's label and got no issue in
+    this look. Without it, a rule whose every finding is excluded reads as
+    a clean pass. A look that failed or could not look keeps what it
+    counted until it stopped, which can be halfway: a floor, not a total.
+    The outcome says how far to trust it, and zero would claim the label
+    kept nothing out, which is no more true.
     """
 
     finished: datetime
     outcome: LookOutcome
     detail: str | None = None
+    left_out: int = 0
 
 
 class _InspectionDebouncer(Debouncer[Coroutine[Any, Any, None]]):
@@ -750,6 +762,10 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             # Whatever was asked for until now, this round reads after it.
             self._asked_for_a_look = False
 
+            # Counted afresh by every look that runs, so the count belongs to
+            # this one look and a look given up on above leaves it alone.
+            self._left_out.clear()
+
             # Whatever asked for this round, it is the look once more a
             # failed one was waiting for. Also when it turns out it could not
             # look: no failure, but no look that landed either, so the one
@@ -863,7 +879,9 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         self, outcome: LookOutcome, detail: str | None = None
     ) -> None:
         """Write down how the look that just finished went."""
-        self.last_look = LastLook(dt_util.utcnow(), outcome, detail)
+        self.last_look = LastLook(
+            dt_util.utcnow(), outcome, detail, left_out=len(self._left_out)
+        )
 
     @callback
     def _async_look_once_more(self, _: datetime) -> None:

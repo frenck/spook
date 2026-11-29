@@ -26,6 +26,7 @@ const emptyAreas: SpookRule = {
     finished: "2026-11-29T12:00:00+00:00",
     outcome: "could_not_look",
     detail: "The frontend has no icon list",
+    left_out: 0,
   },
 };
 
