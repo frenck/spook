@@ -467,10 +467,29 @@ describe("Spook's own list, without the page", () => {
     expect(candidates.map((candidate) => candidate.name)).toEqual([
       "Bed light",
     ]);
+
+    // One only the registry knows, like of an integration not loaded now.
+    const known = house();
+    known.entities["sensor.unloaded"] = { entity_id: "sensor.unloaded" };
+    expect(
+      candidatesOf("entity", answer(), known, {}).map(
+        (candidate) => candidate.id,
+      ),
+    ).toContain("sensor.unloaded");
     expect(isReported("automation.wake")).toBe(true);
     expect(isReported("light.bed")).toBe(false);
   });
 });
+
+/** Selects the option of the open dialog that holds this text. */
+const select = async (text: string) => {
+  const option = [...document.querySelectorAll('[role="option"]')].find(
+    (element) => element.textContent?.includes(text),
+  ) as HTMLElement | undefined;
+  expect(option, text).toBeDefined();
+  option!.click();
+  await flushPromises();
+};
 
 describe("changing the list on the page", () => {
   it("takes a thing off the list with one select, no questions", async () => {
@@ -535,14 +554,6 @@ describe("changing the list on the page", () => {
 
     await wrapper.find("[data-keep-out-open]").trigger("click");
     await flushPromises();
-    const select = async (text: string) => {
-      const option = [...document.querySelectorAll('[role="option"]')].find(
-        (element) => element.textContent?.includes(text),
-      ) as HTMLElement | undefined;
-      expect(option, text).toBeDefined();
-      option!.click();
-      await flushPromises();
-    };
     await select("exclusions_page.kinds.dashboard");
     await select("Shed");
 
@@ -557,6 +568,46 @@ describe("changing the list on the page", () => {
     expect(
       wrapper.find('[data-thing="dashboard-shed"] [data-name]').text(),
     ).toBe("Shed");
+  });
+
+  it("opens once it knows what the house has now", async () => {
+    const { hass, state: ha, holdDashboards } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    // Made after the page asked. The dialog asks again, and waits for it:
+    // a kind opened before the answer would keep what it had.
+    ha.dashboards = [{ url_path: "dashboard-new", title: "Brand new" }];
+    const release = holdDashboards();
+    await wrapper.find("[data-keep-out-open]").trigger("click");
+    await flushPromises();
+    expect(document.querySelector("[data-keep-out]")).toBeNull();
+
+    release();
+    await flushPromises();
+    await select("exclusions_page.kinds.dashboard");
+
+    expect(document.body.textContent).toContain("Brand new");
+  });
+
+  it("takes one pick at a time", async () => {
+    const { hass, state: ha, callWS, holdChanges } = homeAssistant();
+    ha.dashboards = [{ url_path: "dashboard-shed", title: "Shed" }];
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+    await wrapper.find("[data-keep-out-open]").trigger("click");
+    await flushPromises();
+    await select("exclusions_page.kinds.dashboard");
+
+    const release = holdChanges();
+    await select("Shed");
+    await select("Shed");
+    release();
+    await flushPromises();
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/exclusions/add",
+      ),
+    ).toHaveLength(1);
   });
 
   it("makes the label again, and goes back to showing it", async () => {

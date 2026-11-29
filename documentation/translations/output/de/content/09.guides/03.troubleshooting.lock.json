@@ -75,8 +75,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "3bac49e58147d062",
-      "source": "00a8afa3ee0da5b8",
+      "hash": "d48abe7669fc1ed4",
+      "source": "7f0e00a35ddeba9c",
       "glossary": {
         "Settings": "Einstellungen",
         "System": "System",
@@ -88,6 +88,7 @@
         "dashboard": "Dashboard",
         "device": "Gerät",
         "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "floor": "Etage",
         "helper": "Helfer",
         "integration": "Integration",
@@ -103,8 +104,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "0d5ef2b3309522bc",
-      "source": "86c3db2249eb2e92",
+      "hash": "41d1fe254182c9f9",
+      "source": "a4abca8a27c971f1",
       "glossary": {
         "area": "Bereich",
         "device": "Gerät",

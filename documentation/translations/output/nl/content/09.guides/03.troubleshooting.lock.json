@@ -75,8 +75,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "7a666be8412156be",
-      "source": "00a8afa3ee0da5b8",
+      "hash": "6b4bde4bbd0530cb",
+      "source": "7f0e00a35ddeba9c",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
@@ -88,6 +88,7 @@
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "floor": "verdieping",
         "helper": "helper",
         "integration": "integratie",
@@ -103,8 +104,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "75a2c15d11ce2ce3",
-      "source": "86c3db2249eb2e92",
+      "hash": "8339243a2c3f5c4c",
+      "source": "a4abca8a27c971f1",
       "glossary": {
         "area": "ruimte",
         "device": "apparaat",

@@ -57,11 +57,20 @@ const labelIntro = computed(() =>
 );
 
 const picking = ref(false);
+const opening = ref(false);
 const adding = ref(false);
 
-const startPicking = () => {
+// The names first, then the dialog. Nuxt UI keeps the things of a kind
+// from the moment it is opened, so a dashboard made since the page asked
+// would stay missing in a kind opened before the names came.
+const startPicking = async () => {
+  opening.value = true;
+  try {
+    await loadAllNames();
+  } finally {
+    opening.value = false;
+  }
   picking.value = true;
-  void loadAllNames();
 };
 
 const refused = (error: unknown) =>
@@ -73,6 +82,11 @@ const refused = (error: unknown) =>
   });
 
 const pick = async (candidate: Candidate) => {
+  // The palette takes a second select while the first is on its way.
+  if (adding.value) {
+    return;
+  }
+
   adding.value = true;
   try {
     await add(candidate.kind, candidate.id);
@@ -131,6 +145,9 @@ const manageLabels = (event: MouseEvent) => {
           <UButton
             size="xs"
             icon="i-mdi-plus"
+            :loading="opening"
+            loading-icon="i-mdi-loading"
+            :disabled="opening"
             data-keep-out-open
             @click="startPicking"
           >

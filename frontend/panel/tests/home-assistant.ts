@@ -124,6 +124,10 @@ export const homeAssistant = (
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
+  // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
+  let holdChange: Promise<void> | undefined;
+  // What `lovelace/dashboards/list` waits for, when a test holds it.
+  let holdDashboards: Promise<void> | undefined;
 
   const callWS = vi.fn(async (message: Record<string, unknown>) => {
     switch (message.type) {
@@ -150,6 +154,7 @@ export const homeAssistant = (
         return structuredClone(state.exclusions);
       case "spook/exclusions/add":
       case "spook/exclusions/remove": {
+        await holdChange;
         if (state.refuseChange) {
           throw state.refuseChange;
         }
@@ -174,6 +179,7 @@ export const homeAssistant = (
       case "config/floor_registry/list":
         return state.floors.map((floor) => ({ ...floor }));
       case "lovelace/dashboards/list":
+        await holdDashboards;
         return state.dashboards.map((dashboard) => ({ ...dashboard }));
       case "config_entries/get":
         return state.configEntries.map((entry) => ({ ...entry }));
@@ -265,6 +271,28 @@ export const homeAssistant = (
     listensTo: (eventType: string) => listeners.has(eventType),
     /** Sends an event of `spook/rules/subscribe`, like another tab would. */
     fireRules: (event: SpookRulesEvent) => onRules?.(event),
+    /** Holds every list of dashboards until the returned call lets go. */
+    holdDashboards: () => {
+      let release!: () => void;
+      holdDashboards = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdDashboards = undefined;
+        release();
+      };
+    },
+    /** Holds every change to the list until the returned call lets go. */
+    holdChanges: () => {
+      let release!: () => void;
+      holdChange = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdChange = undefined;
+        release();
+      };
+    },
     /** Holds every `spook/rules/update` until the returned call lets go. */
     holdUpdates: () => {
       let release!: () => void;

@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "2771ced4cd23348f",
-      "source": "00a8afa3ee0da5b8",
+      "hash": "d4eb72e264a7ad6d",
+      "source": "7f0e00a35ddeba9c",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
@@ -89,6 +89,7 @@
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "floor": "フロア",
         "helper": "ヘルパー",
         "integration": "統合",
@@ -106,8 +107,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "514833fbcec985bb",
-      "source": "86c3db2249eb2e92",
+      "hash": "f8e9a906ae3102e5",
+      "source": "a4abca8a27c971f1",
       "glossary": {
         "area": "エリア",
         "device": "デバイス",

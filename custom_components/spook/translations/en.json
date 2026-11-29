@@ -4346,7 +4346,7 @@
       "label": "Batteries that need attention: {count}"
     },
     "exclusions_page": {
-      "intro": "What is on this list, I leave out of my repairs: no issue for it, and nothing ignored. Take it off, and its repairs come back the way they were. On a floor, an area or a device, that goes for everything in it too.",
+      "intro": "What is on this list, I leave out of my repairs: no issue for it, and nothing ignored. Take it off, and its repairs come back the way they were, unless my label keeps it out too. On a floor, an area or a device, that goes for everything in it too.",
       "title": "Kept out",
       "how": "Put it on something in Home Assistant, in its settings, or on many at once under Settings, Entities or Devices. Only an entity, a device or an area can carry a label: the rest goes on the list.",
       "limits": "Five rules cannot leave anything out: they file one issue for everything they find, like the one about energy. Ignore a finding in it, or switch the rule off on the Rules page.",

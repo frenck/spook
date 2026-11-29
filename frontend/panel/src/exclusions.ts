@@ -298,7 +298,14 @@ const toCandidate = (
 const idsOf = (kind: PickableKind, hass: HomeAssistant, names: Names) => {
   switch (kind) {
     case "entity":
-      return Object.keys(hass.states);
+      // An entity with a state, or one only the registry knows, like one
+      // of an integration that is not loaded right now.
+      return [
+        ...new Set([
+          ...Object.keys(hass.states),
+          ...Object.keys(hass.entities),
+        ]),
+      ];
     case "device":
       return Object.keys(hass.devices);
     case "area":

@@ -75,8 +75,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "eceeb837255fcfa8",
-      "source": "00a8afa3ee0da5b8",
+      "hash": "a39002b0b372dadf",
+      "source": "7f0e00a35ddeba9c",
       "glossary": {
         "Settings": "Configurações",
         "System": "Sistema",
@@ -88,6 +88,7 @@
         "dashboard": "dashboard",
         "device": "dispositivo",
         "entity": "entidade",
+        "entity ID": "ID da entidade",
         "floor": "andar",
         "helper": "helper",
         "integration": "integração",
@@ -103,8 +104,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "89b4f1b450423456",
-      "source": "86c3db2249eb2e92",
+      "hash": "4505378e37352bea",
+      "source": "a4abca8a27c971f1",
       "glossary": {
         "area": "área",
         "device": "dispositivo",

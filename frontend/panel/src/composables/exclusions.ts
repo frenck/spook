@@ -183,12 +183,24 @@ export const useSpookExclusions = () => {
   // started is recognised and dropped.
   let generation = 0;
 
+  // Which ask of names was the last for each kind. Two asks overlap, like
+  // the dialog's and one after a registry event: what the older one got
+  // must not win over what the newer one got.
+  const lastNameAsk: Partial<Record<NamedKind, number>> = {};
+  let nameAskCount = 0;
+
   /**
-   * Asks the names of these kinds, and keeps what it got. A kind whose ask
-   * fails keeps what it had: its things go by their ID, and are not said
-   * to be gone.
+   * Asks the names of these kinds, and returns what it got, for the caller
+   * to keep straight away. A kind whose ask fails keeps what it had: its
+   * things go by their ID, and are not said to be gone. A kind asked again
+   * meanwhile is left out: the newer ask has it.
    */
   const fetchAllNames = async (kinds: readonly NamedKind[]) => {
+    const ask = ++nameAskCount;
+    for (const kind of kinds) {
+      lastNameAsk[kind] = ask;
+    }
+
     const fetched = await Promise.all(
       kinds.map(async (kind) => {
         try {
@@ -206,7 +218,9 @@ export const useSpookExclusions = () => {
       }),
     );
     return Object.fromEntries(
-      fetched.filter(([, found]) => found !== undefined),
+      fetched.filter(
+        ([kind, found]) => found !== undefined && lastNameAsk[kind] === ask,
+      ),
     ) as Names;
   };
 

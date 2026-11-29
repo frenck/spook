@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "f3476f333a986c71",
-      "source": "00a8afa3ee0da5b8",
+      "hash": "586c77849634e532",
+      "source": "7f0e00a35ddeba9c",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
@@ -89,6 +89,7 @@
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "floor": "楼层",
         "helper": "辅助元素",
         "integration": "集成",
@@ -105,8 +106,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "b87931ea6bb8c6e1",
-      "source": "86c3db2249eb2e92",
+      "hash": "7e3755eea19bd11e",
+      "source": "a4abca8a27c971f1",
       "glossary": {
         "area": "区域",
         "device": "设备",
