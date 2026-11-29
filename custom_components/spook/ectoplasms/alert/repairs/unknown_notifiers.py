@@ -39,7 +39,8 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_SERVICE_REMOVED,
     }
     automatically_clean_up_issues = True
-    excluded_by_label = "entity"
+    # Not kept out by Spook's label: Home Assistant gives an alert no unique
+    # ID, so it has no registry entry to carry a label.
     # A configuration that could not be read is read again on the next look,
     # and nothing about a broken file says when that is. Once a day, so it
     # is not left to whatever happens to come along. Cheap, as a read that

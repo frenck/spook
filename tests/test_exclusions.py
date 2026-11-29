@@ -359,6 +359,61 @@ async def test_a_removed_label_is_not_made_again(
     }
 
 
+async def test_a_label_made_again_by_hand_is_taken(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    spook_entry: MockConfigEntry,
+    label_registry: lr.LabelRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a deleted label made again under its name is Spook's again, live.
+
+    Spook does not make it again itself. Somebody who does is the way back,
+    without a reload: Home Assistant makes a label's ID from its name, so the
+    new one has the ID Spook remembers.
+    """
+    _ = spook_entry
+    label_registry.async_delete(_spook_label(hass).label_id)
+
+    made_again = label_registry.async_create(_ENGLISH_NAME)
+    assert async_get_settings(hass).exclusion_label_id == made_again.label_id
+
+    er.async_get(hass).async_update_entity(_AUTOMATION, labels={made_again.label_id})
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+
+async def test_an_alert_cannot_carry_the_label(hass: HomeAssistant) -> None:
+    """Test the alert repairs do not offer what an alert can never have.
+
+    Home Assistant gives an alert no unique ID, so there is no registry
+    entry to put a label on.
+    """
+    assert await async_setup_component(
+        hass,
+        "alert",
+        {
+            "alert": {
+                "haunted": {
+                    "name": "Haunted",
+                    "entity_id": "binary_sensor.door",
+                    "repeat": 30,
+                }
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get("alert.haunted") is not None, "the premise"
+    assert er.async_get(hass).async_get("alert.haunted") is None, "the premise"
+    repairs = "custom_components.spook.ectoplasms.alert.repairs"
+    entities = import_module(f"{repairs}.unknown_entity_references").SpookRepair
+    notifiers = import_module(f"{repairs}.unknown_notifiers").SpookRepair
+    assert entities.excluded_by_label is None
+    assert notifiers.excluded_by_label is None
+
+
 def _ghost_device(hass: HomeAssistant) -> dr.DeviceEntry:
     """Return a new device, with the automation on it."""
     config_entry = MockConfigEntry(domain="mock")
