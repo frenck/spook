@@ -4,6 +4,7 @@
   "after_dependencies": [
     "assist_pipeline",
     "automation",
+    "backup",
     "blueprint",
     "calendar",
     "climate",
