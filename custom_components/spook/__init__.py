@@ -25,6 +25,7 @@ from .dismissals import async_remove_dismissals, async_setup_dismissals
 from .ectoplasms.lovelace.dashboards import (
     async_setup_forgetting_changed_dashboards,
 )
+from .ectoplasms.scene.snapshots import async_setup_scene_snapshots
 from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
 from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
 from .exclusions import async_setup_exclusions
@@ -135,6 +136,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # automation keeps whatever state it had, so without this a snooze that
     # spanned a restart would be a disable nobody remembers making.
     entry.async_on_unload(await async_setup_timed_states(hass))
+
+    # Before the services as well, for the same reason: `scene.snapshot`
+    # and `scene.restore` reach for the snapshots the moment they are called.
+    entry.async_on_unload(await async_setup_scene_snapshots(hass))
 
     # Set up services. Unloading is registered first: setting up starts
     # listening before it is done, and Home Assistant runs these callbacks
@@ -277,7 +282,9 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     """Remove a config entry, and what Spook wrote down for itself.
 
     Not the automations held in a state: that is somebody's snooze, and
-    added again, Spook puts them back when their time is up.
+    added again, Spook puts them back when their time is up. Nor the scene
+    snapshots: those are somebody's too, and added again, Spook still has
+    them to put back.
     """
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)

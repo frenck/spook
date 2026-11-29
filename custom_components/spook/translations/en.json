@@ -875,6 +875,15 @@
     "restart_failed": {
       "message": "Spook encountered an error while restarting Home Assistant."
     },
+    "scene_snapshot_everything": {
+      "message": "Cannot snapshot everything at once: name the entities, areas, devices, floors or labels to record."
+    },
+    "scene_snapshot_nothing": {
+      "message": "Nothing to snapshot as {snapshot_id}: the target has no entity that can be recorded and put back later. A snapshot already stored under that ID is kept."
+    },
+    "scene_snapshot_unknown": {
+      "message": "There is no snapshot stored as {snapshot_id}."
+    },
     "schedule_blocks_invalid": {
       "message": "Those time blocks do not work for {entity_id}: {error}. Nothing has been changed."
     },
@@ -3230,6 +3239,40 @@
         "domain": {
           "name": "Domain",
           "description": "Only unignore the issues raised by these integrations."
+        }
+      }
+    },
+    "scene_snapshot": {
+      "name": "Snapshot",
+      "description": "Records how entities are right now, their state and attributes, under an ID, to put them back later with Restore. Spook stores the snapshot, so it survives a restart of Home Assistant.",
+      "fields": {
+        "snapshot_id": {
+          "name": "Snapshot ID",
+          "description": "The ID to store the snapshot under. A snapshot already stored under this ID is replaced."
+        }
+      }
+    },
+    "scene_restore": {
+      "name": "Restore",
+      "description": "Puts every entity a snapshot recorded back the way it was. The snapshot stays stored, to put back again.",
+      "fields": {
+        "snapshot_id": {
+          "name": "Snapshot ID",
+          "description": "The ID the snapshot was stored under."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "How long the lights take to get back to how they were, in seconds."
+        }
+      }
+    },
+    "scene_forget": {
+      "name": "Forget",
+      "description": "Removes a snapshot stored with Snapshot. The entities in it stay the way they are now.",
+      "fields": {
+        "snapshot_id": {
+          "name": "Snapshot ID",
+          "description": "The ID the snapshot was stored under."
         }
       }
     },

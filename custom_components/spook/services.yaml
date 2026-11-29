@@ -1913,6 +1913,62 @@ recorder_import_statistics:
       selector:
         object:
 
+scene_snapshot:
+  name: Snapshot 👻
+  description: >-
+    Records how entities are right now, their state and attributes, under an
+    ID, to put them back later with Restore. Spook stores it, so it survives
+    a restart of Home Assistant.
+  target:
+  fields:
+    snapshot_id:
+      name: Snapshot ID
+      description: >-
+        The ID to store the snapshot under. A snapshot already stored under
+        this ID is replaced.
+      required: true
+      example: living_room
+      selector:
+        text:
+
+scene_restore:
+  name: Restore 👻
+  description: >-
+    Puts back every entity a snapshot recorded, the way it was. The snapshot
+    stays stored, to put back again.
+  fields:
+    snapshot_id:
+      name: Snapshot ID
+      description: The ID the snapshot was stored under.
+      required: true
+      example: living_room
+      selector:
+        text:
+    transition:
+      name: Transition
+      description: >-
+        How long the lights take to get back to how they were, in seconds.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+
+scene_forget:
+  name: Forget 👻
+  description: >-
+    Removes a snapshot stored with Snapshot. The entities in it stay the way
+    they are now.
+  fields:
+    snapshot_id:
+      name: Snapshot ID
+      description: The ID the snapshot was stored under.
+      required: true
+      example: living_room
+      selector:
+        text:
+
 select_random:
   name: Select random option 👻
   description: >-

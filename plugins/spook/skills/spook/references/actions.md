@@ -1603,6 +1603,45 @@ Data:
 
 Documentation: https://spook.boo/repairs#unignore-all-issues
 
+## scene
+
+### `scene.forget`: Forget
+
+Removes a snapshot stored with Snapshot. The entities in it stay the way they are now.
+
+Data:
+
+- `snapshot_id` (required, text): The ID the snapshot was stored under. Example: `living_room`.
+
+Documentation: https://spook.boo/scene#forget
+
+### `scene.restore`: Restore
+
+Puts every entity a snapshot recorded back the way it was. The snapshot stays stored, to put back again.
+
+Response: on request.
+
+Data:
+
+- `snapshot_id` (required, text): The ID the snapshot was stored under. Example: `living_room`.
+- `transition` (optional, number, 0 to 300 seconds): How long the lights take to get back to how they were, in seconds.
+
+Documentation: https://spook.boo/scene#restore
+
+### `scene.snapshot`: Snapshot
+
+Records how entities are right now, their state and attributes, under an ID, to put them back later with Restore. Spook stores the snapshot, so it survives a restart of Home Assistant.
+
+Response: on request.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `snapshot_id` (required, text): The ID to store the snapshot under. A snapshot already stored under this ID is replaced. Example: `living_room`.
+
+Documentation: https://spook.boo/scene#snapshot
+
 ## schedule
 
 ### `schedule.create`: Create a schedule

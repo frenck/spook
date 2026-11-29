@@ -1,0 +1,134 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import voluptuous as vol
+
+from homeassistant.components.scene import DOMAIN
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ENTITY_MATCH_ALL,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
+from homeassistant.core import SupportsResponse, split_entity_id
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.loader import IntegrationNotFound, async_get_integration
+
+from ....const import DOMAIN as SPOOK_DOMAIN
+from ....services import AbstractSpookService
+from ....targets import async_ensure_may_control, async_targets
+from ..snapshots import ATTR_SNAPSHOT_ID, as_written_down, async_get_scene_snapshots
+
+if TYPE_CHECKING:
+    from homeassistant.core import ServiceCall, ServiceResponse, State
+
+# Why an entity was left out of a snapshot, as the response says it.
+REASON_MISSING = "missing"
+REASON_UNAVAILABLE = "unavailable"
+REASON_UNKNOWN = "unknown"
+REASON_CANNOT_BE_REPRODUCED = "cannot_be_reproduced"
+REASON_CANNOT_BE_STORED = "cannot_be_stored"
+
+
+class SpookService(AbstractSpookService):
+    """Scene service that records how entities are, to put them back later.
+
+    Home Assistant's own `scene.create` can take a snapshot too, of entity
+    IDs only, and keeps it in memory: a restart takes it away. This one
+    takes what any action target takes, an area, a floor, a label, and
+    writes the snapshot down.
+
+    A plain action that finds its own entities, rather than an entity
+    action: it records any domain, and makes no scene entity to act on.
+    """
+
+    domain = DOMAIN
+    service = "snapshot"
+    supports_response = SupportsResponse.OPTIONAL
+    schema = cv.make_entity_service_schema({vol.Required(ATTR_SNAPSHOT_ID): cv.slug})
+
+    async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
+        """Record every entity the call is aimed at, and keep it."""
+        if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
+            # Everything in the house, put back the way it was an hour ago,
+            # automations included, is not something to do because a
+            # selector said "all".
+            raise ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="scene_snapshot_everything",
+            )
+
+        # Named or picked up makes no difference here. A snapshot of a room
+        # should not fail on the one sensor in it, so whatever cannot be
+        # recorded is left out either way, and the response says why.
+        _named, everything = async_targets(self.hass, call)
+
+        recorded: list[State] = []
+        left_out: dict[str, str] = {}
+
+        for entity_id in sorted(everything):
+            state = self.hass.states.get(entity_id)
+
+            if not await self._async_can_be_reproduced(entity_id):
+                left_out[entity_id] = REASON_CANNOT_BE_REPRODUCED
+            elif state is None:
+                left_out[entity_id] = REASON_MISSING
+            elif state.state == STATE_UNAVAILABLE:
+                left_out[entity_id] = REASON_UNAVAILABLE
+            elif state.state == STATE_UNKNOWN:
+                # Put back, it would be told to be in a state nobody knows.
+                left_out[entity_id] = REASON_UNKNOWN
+            elif (written := as_written_down(state)) is None:
+                left_out[entity_id] = REASON_CANNOT_BE_STORED
+            else:
+                recorded.append(written)
+
+        snapshot_id = call.data[ATTR_SNAPSHOT_ID]
+        if not recorded:
+            # Kept as an empty snapshot, putting it back would do nothing,
+            # and say nothing about it either. And one taken earlier under
+            # the same ID would be gone.
+            raise ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="scene_snapshot_nothing",
+                translation_placeholders={"snapshot_id": snapshot_id},
+            )
+
+        # Putting it back moves these, so only somebody who may move them
+        # takes the snapshot.
+        await async_ensure_may_control(
+            self.hass, call, (state.entity_id for state in recorded)
+        )
+
+        await async_get_scene_snapshots(self.hass).async_record(snapshot_id, recorded)
+
+        return {
+            "recorded": [state.entity_id for state in recorded],
+            "left_out": left_out,
+        }
+
+    async def _async_can_be_reproduced(self, entity_id: str) -> bool:
+        """Return whether Home Assistant knows how to put this entity back.
+
+        Asked the way Home Assistant's own state reproduction finds out: its
+        domain has a `reproduce_state` platform, or it is skipped with a line
+        in the log. Recorded anyway, it would be skipped on the way back too,
+        which is a snapshot that quietly does not put back what it says.
+        """
+        try:
+            integration = await async_get_integration(
+                self.hass, split_entity_id(entity_id)[0]
+            )
+        except IntegrationNotFound:
+            return False
+
+        try:
+            await integration.async_get_platform("reproduce_state")
+        except ImportError:
+            return False
+
+        return True

@@ -35,22 +35,15 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
 )
 from homeassistant.core import callback, split_entity_id
-from homeassistant.exceptions import ServiceValidationError, Unauthorized, UnknownUser
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.entity_platform import async_get_platforms
-from homeassistant.helpers.target import (
-    TargetSelection,
-    async_extract_referenced_entity_ids,
-)
 
 from .const import DOMAIN as SPOOK_DOMAIN
-from .core_compat import async_extract_excluded_entity_ids
 from .services import AbstractSpookService
+from .targets import async_named_as_given, async_permission_check, async_targets
 from .timed_states import a_stretch_of_time, async_get_timed_states
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from homeassistant.core import ServiceCall
 
 CONF_DURATION = "duration"
@@ -113,9 +106,9 @@ class AbstractHoldService(AbstractSpookService):
                 translation_key="hold_everything",
             )
 
-        may_control = await self._async_permission_check(call)
+        may_control = await async_permission_check(self.hass, call)
 
-        named, everything = self._async_targets(call)
+        named, everything = async_targets(self.hass, call)
 
         # An action a domain has for itself holds that domain alone. Named
         # from another, the call says so: a light group named in
@@ -125,7 +118,7 @@ class AbstractHoldService(AbstractSpookService):
         # an area or a group, another domain is passed over, so
         # `light.turn_on_for` on a room holds its lights, and the rest of the
         # room is none of its business: its permissions included.
-        for entity_id in sorted(self._async_named_as_given(call)):
+        for entity_id in sorted(async_named_as_given(self.hass, call)):
             if split_entity_id(entity_id)[0] == GROUP_DOMAIN:
                 continue
             if not self._async_holds_domain_of(entity_id):
@@ -207,110 +200,6 @@ class AbstractHoldService(AbstractSpookService):
         return self.domain in (HOMEASSISTANT_DOMAIN, split_entity_id(entity_id)[0])
 
     @callback
-    def _async_named_as_given(self, call: ServiceCall) -> set[str]:
-        """Return the entities named outright, groups not opened up.
-
-        Less what was left out, through a group helper too: one excluded is
-        not named, so it is no reason to refuse the call either.
-        """
-        referenced = async_extract_referenced_entity_ids(
-            self.hass, TargetSelection(call.data), expand_group=False
-        )
-        return referenced.referenced - self._async_excluded(call)
-
-    @callback
-    def _async_excluded(self, call: ServiceCall) -> set[str]:
-        """Return everything the call leaves out, its groups opened up.
-
-        Home Assistant takes the excluded ones out before the groups are
-        opened up, so a member left out on purpose would be back in through
-        its group. A group left out is its members left out, the same way it
-        is its members held when it is not.
-        """
-        excluded = async_extract_excluded_entity_ids(call)
-        plain, members = self._async_split_group_helpers(excluded)
-        return excluded | plain | members
-
-    @callback
-    def _async_targets(self, call: ServiceCall) -> tuple[set[str], set[str]]:
-        """Return the entities named outright, and everything the call is aimed at.
-
-        Groups are opened up here rather than by Home Assistant, which would
-        count the members of an old-style group as named, and refuse the
-        whole call for one of them that is out of reach. Opened up here, an
-        old-style group and a group helper go the same way.
-        """
-        referenced = async_extract_referenced_entity_ids(
-            self.hass, TargetSelection(call.data), expand_group=False
-        )
-        named, members = self._async_split_group_helpers(referenced.referenced)
-        indirect, indirect_members = self._async_split_group_helpers(
-            referenced.indirectly_referenced
-        )
-
-        excluded = self._async_excluded(call)
-
-        # And one named outright stays named, also when a group it is in was
-        # named next to it.
-        named -= excluded
-        picked_up = (members | indirect | indirect_members) - named - excluded
-
-        return named, named | picked_up
-
-    @callback
-    def _async_split_group_helpers(
-        self, entity_ids: set[str]
-    ) -> tuple[set[str], set[str]]:
-        """Return the entities that are not group helpers, and the helpers' members.
-
-        Home Assistant would hand an old-style group over as its members, and
-        leaves a group helper, like a light group, as one entity. Held as one,
-        a light group with one lamp on and one off goes back to on as a whole,
-        and the lamp that was off comes on with it. Held member by member,
-        each goes back to where it was, and the one already off is left alone.
-
-        A group is anything the group integration set up: an old-style group,
-        or a helper from the interface or from YAML, with or without a unique
-        ID. Its members are picked up rather than named: the group was named,
-        not them, so one that cannot be held is passed over.
-        """
-        # An old-style group lives in the group domain, and is told apart by
-        # that, the way Home Assistant does. A helper lives in the domain of
-        # what it groups, and only the group integration knows it set it up.
-        group_helpers = {
-            entity_id
-            for platform in async_get_platforms(self.hass, GROUP_DOMAIN)
-            for entity_id in platform.entities
-        }
-        plain: set[str] = set()
-        members: set[str] = set()
-        seen: set[str] = set()
-        # Sorted, so the same call is worked out the same way every time.
-        pending = sorted(entity_ids)
-
-        while pending:
-            entity_id = pending.pop()
-            if entity_id in seen:
-                continue
-            seen.add(entity_id)
-
-            state = self.hass.states.get(entity_id)
-            group_members = (
-                state.attributes.get(ATTR_ENTITY_ID) if state is not None else None
-            )
-            is_group = (
-                entity_id in group_helpers
-                or split_entity_id(entity_id)[0] == GROUP_DOMAIN
-            )
-            if is_group and isinstance(group_members, (list, tuple)):
-                pending.extend(group_members)
-                continue
-
-            (plain if entity_id in entity_ids else members).add(entity_id)
-
-        return plain, members
-
-    @callback
     def _async_why_not_holdable(
         self,
         entity_id: str,
@@ -363,22 +252,3 @@ class AbstractHoldService(AbstractSpookService):
             )
 
         return None
-
-    async def _async_permission_check(
-        self, call: ServiceCall
-    ) -> Callable[[str, str], bool] | None:
-        """Return the check for who called, or nothing when anything goes.
-
-        What Home Assistant does for an entity action: an administrator, or
-        an automation with nobody behind it, may control everything; anybody
-        else what their rights allow.
-        """
-        if not call.context.user_id:
-            return None
-
-        user = await self.hass.auth.async_get_user(call.context.user_id)
-        if user is None:
-            raise UnknownUser(context=call.context)
-        if user.is_admin:
-            return None
-        return user.permissions.check_entity
