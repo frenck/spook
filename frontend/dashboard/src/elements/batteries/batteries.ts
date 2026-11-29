@@ -43,6 +43,8 @@ export const SILENT_AFTER = 24 * 60 * 60 * 1000;
 
 const MOBILE_APP = "mobile_app";
 
+const HOUR = 60 * 60 * 1000;
+
 /** One device, or one entity without a device, whose battery needs attention. */
 export interface BatteryRow {
   /** The device ID, or the entity ID of a battery without a device. */
@@ -82,10 +84,27 @@ export const isCharging = (stateObj: HassEntity): boolean =>
   stateObj.attributes.device_class === "battery_charging";
 
 /**
+ * The area an entity is in, the way Home Assistant counts it: its own, or
+ * else its device's, or else, for a device that is part of another, the
+ * area of that one (`async_entries_for_area` in Home Assistant, and
+ * `devicesInEffectiveArea` in its frontend).
+ */
+const effectiveArea = (
+  hass: HomeAssistant,
+  entityId: string,
+): string | undefined => {
+  const entry = hass.entities[entityId];
+  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
+  const parent = device?.parent_device_id
+    ? hass.devices[device.parent_device_id]
+    : undefined;
+  return entry?.area_id ?? device?.area_id ?? parent?.area_id ?? undefined;
+};
+
+/**
  * Whether Spook's label keeps it out: on the entity, its device, the device
- * that one is part of, or its area. An entity without an area of its own is
- * in the area of its device. One without a registry entry cannot carry a
- * label, so it never is.
+ * that one is part of, or its area. One without a registry entry cannot
+ * carry a label, so it never is.
  */
 export const isExcluded = (
   hass: HomeAssistant,
@@ -116,7 +135,7 @@ export const isExcluded = (
     return true;
   }
 
-  const areaId = entry.area_id ?? device?.area_id;
+  const areaId = effectiveArea(hass, entityId);
   return Boolean(areaId && carries(hass.areas[areaId]?.labels));
 };
 
@@ -157,9 +176,7 @@ const nameOf = (hass: HomeAssistant, stateObj: HassEntity): string => {
 };
 
 const areaOf = (hass: HomeAssistant, entityId: string): string | undefined => {
-  const entry = hass.entities[entityId];
-  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  const areaId = entry?.area_id ?? device?.area_id;
+  const areaId = effectiveArea(hass, entityId);
   return areaId ? hass.areas[areaId]?.name : undefined;
 };
 
@@ -395,11 +412,15 @@ export class BatteryReader {
     }
 
     let count = 0;
+    let arrived = false;
     for (const entityId in after) {
       count++;
       const stateObj = after[entityId];
       if (stateObj === before[entityId]) {
         continue;
+      }
+      if (!(entityId in before)) {
+        arrived = true;
       }
       if (
         this._watched.has(entityId) ||
@@ -410,11 +431,27 @@ export class BatteryReader {
       }
     }
 
-    // Something went. A battery, if one of those is gone.
+    // Something went: fewer entities, or as many with one new among them.
+    // A battery, if one of those is gone.
     return (
-      count !== Object.keys(before).length &&
+      (arrived || count !== Object.keys(before).length) &&
       [...this._watched].some((entityId) => !(entityId in after))
     );
+  }
+
+  /**
+   * When a card should look again by itself, with no state change to wake
+   * it: when the next battery goes silent, and every full hour while one
+   * is, so its "last heard" does not stand still.
+   */
+  public nextWake(now: number): number | undefined {
+    const hourly = this._rows.some((row) => row.silentSince)
+      ? Math.floor(now / HOUR + 1) * HOUR
+      : undefined;
+    const wakes = [this.nextSilence, hourly].filter(
+      (at): at is number => at !== undefined,
+    );
+    return wakes.length ? Math.min(...wakes) : undefined;
   }
 
   private _nextSilence(hass: HomeAssistant, now: number): number | undefined {

@@ -107,6 +107,10 @@ class SpookBatteriesBadge extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this._watch();
+
+    // Put back on the page, after its timer was cleared. An update that
+    // changes nothing is skipped, so it would not come back by itself.
+    this._scheduleSilence();
   }
 
   public disconnectedCallback(): void {
@@ -208,7 +212,7 @@ class SpookBatteriesBadge extends LitElement {
 
   /** Wakes itself when the next battery goes silent, like the card. */
   private _scheduleSilence(): void {
-    const at = this._reader.nextSilence;
+    const at = this._reader.nextWake(Date.now());
     if (at === this._silenceAt) {
       return;
     }

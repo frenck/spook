@@ -311,6 +311,42 @@ describe("with every battery fine", () => {
   });
 });
 
+describe("a battery going silent", () => {
+  it("turns up a day after it went unavailable, also after being put back", async () => {
+    const start = Date.parse("2026-11-29T12:00:00+00:00");
+    vi.useFakeTimers({
+      now: start,
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+    const { hass } = batteriesHass({
+      states: [
+        entity(
+          "sensor.door",
+          "unavailable",
+          { device_class: "battery" },
+          new Date(start - 1000).toISOString(),
+        ),
+      ],
+    });
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(element.hidden).toBe(true);
+
+    // Taken off the page and put back, like switching views.
+    element.remove();
+    document.body.append(element);
+
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    await element.updateComplete;
+
+    expect(names(element)).toEqual(["sensor.door"]);
+  });
+});
+
 describe("what it costs", () => {
   it("does not draw again for a state change that is not a battery", async () => {
     const { hass } = batteriesHass({

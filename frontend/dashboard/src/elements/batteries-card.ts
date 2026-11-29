@@ -155,6 +155,10 @@ class SpookBatteriesCard extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this._watch();
+
+    // Put back on the page, after its timer was cleared. An update that
+    // changes nothing is skipped, so it would not come back by itself.
+    this._scheduleSilence();
   }
 
   public disconnectedCallback(): void {
@@ -329,11 +333,11 @@ class SpookBatteriesCard extends LitElement {
   }
 
   /**
-   * A battery that is unavailable goes silent a day later, with no state
-   * change to tell. So the card wakes itself then.
+   * A battery that is unavailable goes silent a day later, and its "last
+   * heard" ages, with no state change to tell. So the card wakes itself.
    */
   private _scheduleSilence(): void {
-    const at = this._reader.nextSilence;
+    const at = this._reader.nextWake(Date.now());
     if (at === this._silenceAt) {
       return;
     }

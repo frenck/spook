@@ -271,6 +271,22 @@ describe("Spook's label", () => {
     ).toEqual([]);
   });
 
+  it("leaves out an entity of a child device in its parent's area that carries it", () => {
+    // Home Assistant counts a child device without an area of its own where
+    // its parent is, and so does Spook's backend.
+    expect(
+      keys({
+        states,
+        entities: [{ entity_id: "sensor.remote", device_id: "child" }],
+        devices: [
+          { id: "child", parent_device_id: "hub" },
+          { id: "hub", area_id: "shed" },
+        ],
+        areas: [{ area_id: "shed", name: "Shed", labels: [LABEL] }],
+      }),
+    ).toEqual([]);
+  });
+
   it("keeps an entity with an area of its own, when only its device's area carries it", () => {
     expect(
       keys({
@@ -440,6 +456,45 @@ describe("what it costs", () => {
     const states = { ...hass.states };
     delete states["sensor.remote"];
     expect(reader.rows({ ...hass, states }, options())).toEqual([]);
+  });
+
+  it("notices a battery that went away while another entity came", () => {
+    const reader = new BatteryReader();
+    const hass = home();
+    reader.rows(hass, options());
+
+    const states: HomeAssistant["states"] = {
+      ...hass.states,
+      "light.new": entity("light.new", "on"),
+    };
+    delete states["sensor.remote"];
+    expect(reader.rows({ ...hass, states }, options())).toEqual([]);
+  });
+
+  it("wakes every full hour while a battery is silent, so its time ages", () => {
+    const reader = new BatteryReader();
+    const hass = batteriesHass({
+      states: [
+        entity(
+          "sensor.door",
+          "unavailable",
+          { device_class: "battery" },
+          new Date(NOW - 2 * SILENT_AFTER).toISOString(),
+        ),
+      ],
+    }).hass;
+    reader.rows(hass, options());
+
+    const hour = 60 * 60 * 1000;
+    expect(reader.nextWake(NOW + 1)).toBe(NOW + hour);
+    expect(reader.nextWake(NOW + hour - 1)).toBe(NOW + hour);
+  });
+
+  it("does not wake at all with nothing silent and nothing on its way", () => {
+    const reader = new BatteryReader();
+    reader.rows(home(), options());
+
+    expect(reader.nextWake(NOW)).toBeUndefined();
   });
 
   it("knows when the next battery goes silent, and reads again then", () => {
