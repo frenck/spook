@@ -63,7 +63,9 @@ export const toMilliseconds = (duration: unknown): number | undefined => {
     }
     total += value * SECONDS_PER[unit];
   }
-  return total * 1000;
+
+  // Every part a number, the whole too big for one: not a duration either.
+  return Number.isFinite(total * 1000) ? total * 1000 : undefined;
 };
 
 /** Refuses what is not a duration of a minute or more, the way `setConfig` refuses. */

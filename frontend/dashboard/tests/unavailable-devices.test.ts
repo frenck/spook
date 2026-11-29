@@ -31,6 +31,8 @@ describe("how long a device is gone before it is a row", () => {
     expect(toMilliseconds(24)).toBeUndefined();
     expect(toMilliseconds({ hours: Number.NaN })).toBeUndefined();
     expect(toMilliseconds({ hours: Infinity })).toBeUndefined();
+    // Every part a number, the whole too big for one.
+    expect(toMilliseconds({ days: 1e308 })).toBeUndefined();
   });
 
   it("is a day by default, like the silence of the batteries card", () => {
