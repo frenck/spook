@@ -8,7 +8,7 @@ import { computed } from "vue";
 import { useNow } from "../composables/now";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
-import { healthOf, leftOutOf, type RuleHealth } from "../rule-health";
+import { healthOf, type RuleHealth } from "../rule-health";
 import type { DescribedRule } from "../rules";
 
 const props = defineProps<{
@@ -69,7 +69,9 @@ const detail = computed(() => {
 const runs = computed(() => props.rule.state === "set_up");
 
 // A fact about the last look, not a warning: quiet, next to its time.
-const leftOut = computed(() => (runs.value ? leftOutOf(props.rule) : 0));
+const leftOut = computed(() =>
+  runs.value ? (props.rule.last_look?.left_out ?? 0) : 0,
+);
 </script>
 
 <template>

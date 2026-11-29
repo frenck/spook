@@ -357,7 +357,7 @@ describe("the label on the rules page", () => {
     ).toBe(true);
   });
 
-  it("says what the label kept out of the last look, when it counts", async () => {
+  it("says what the label kept out of the last look, when anything", async () => {
     const look = {
       finished: "2026-11-29T12:00:00+00:00",
       outcome: "fine" as const,
@@ -366,16 +366,8 @@ describe("the label on the rules page", () => {
     const { hass } = homeAssistant(
       [],
       [
-        rule({
-          rule_id: "counted",
-          last_look: { ...look, left_out: 3 } as typeof look,
-        }),
-        rule({
-          rule_id: "none",
-          last_look: { ...look, left_out: 0 } as typeof look,
-        }),
-        // A Spook that does not count yet.
-        rule({ rule_id: "older", last_look: look }),
+        rule({ rule_id: "counted", last_look: { ...look, left_out: 3 } }),
+        rule({ rule_id: "none", last_look: { ...look, left_out: 0 } }),
       ],
     );
 
@@ -385,9 +377,6 @@ describe("the label on the rules page", () => {
       wrapper.find('[data-rule="counted"] [data-left-out]').text(),
     ).toContain('exclusions_page.left_out {"count":3}');
     expect(wrapper.find('[data-rule="none"] [data-left-out]').exists()).toBe(
-      false,
-    );
-    expect(wrapper.find('[data-rule="older"] [data-left-out]').exists()).toBe(
       false,
     );
   });
