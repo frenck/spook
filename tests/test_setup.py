@@ -55,6 +55,7 @@ from custom_components.spook.entity_renames import (
     async_get_entity_renames,
 )
 from custom_components.spook.llm import LLM_API_HOME_ASSISTANT, async_get_tools
+from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.run_history import async_get_run_history
 from custom_components.spook.timed_states import (
     DATA_TIMED_STATES,
@@ -91,6 +92,11 @@ class _NoopSpookServiceManager:
 
 class _NoopSpookRepairManager:
     """No-op repair manager for setup lifecycle tests."""
+
+    # What Spook's happiness reads of a repair manager: no rules at all.
+    setup_state = RepairSetupState.SET_UP
+    repairs: frozenset[Any] = frozenset()
+    rules: dict[str, Any] = {}
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the no-op repair manager."""
@@ -144,6 +150,11 @@ class _FailingSpookServiceManager:
 
 class _RecordingSpookRepairManager:
     """Repair manager that records whether it was set up."""
+
+    # What Spook's happiness reads of a repair manager: no rules at all.
+    setup_state = RepairSetupState.SET_UP
+    repairs: frozenset[Any] = frozenset()
+    rules: dict[str, Any] = {}
 
     setups = 0
     spread: list[bool] = []
