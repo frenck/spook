@@ -522,6 +522,37 @@ describe("the scan on Overview", () => {
     expect(button().attributes("disabled")).toBeUndefined();
   });
 
+  it("starts the scan over when every rule comes anew", async () => {
+    const { hass, state, fireRules } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/");
+    const addEventListener = vi.mocked(hass.connection.addEventListener);
+    // Every page part that follows Home Assistant hears it came back.
+    const reconnected = () => {
+      for (const [event, listener] of addEventListener.mock.calls) {
+        if (event === "ready") {
+          (listener as () => void)();
+        }
+      }
+    };
+
+    fireRules({ rules: RULES.map((item) => ({ ...item, looking: true })) });
+    await flushPromises();
+    expect(wrapper.find("[data-progress]").text()).toContain(
+      '{"done":0,"total":5}',
+    );
+
+    // Back with two rules less, two of them looking: a scan of their own.
+    state.rules = RULES.slice(0, 3).map((item, index) => ({
+      ...item,
+      looking: index < 2,
+    }));
+    reconnected();
+    await flushPromises();
+    expect(wrapper.find("[data-progress]").text()).toContain(
+      '{"done":0,"total":2}',
+    );
+  });
+
   it("links to what needs attention, and says nothing when all is fine", async () => {
     const { hass, fireRules } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/");

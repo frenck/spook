@@ -103,6 +103,12 @@ export const useSpookRules = () => {
     }
     rules.value = next;
 
+    // Every rule anew, like after Spook reloaded: a scan from before counts
+    // rules that may be gone. What still looks starts one of its own.
+    if (replace) {
+      round.value = undefined;
+    }
+
     // The look of a rule asked for started, is done, or will not come.
     const stillAsked = new Map(asked.value);
     for (const [ruleId, { finished }] of asked.value) {
