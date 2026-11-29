@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "1d0fb1409d4e73a1",
-      "source": "3f86015fe2801225",
+      "hash": "454ae9259fb9ad85",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "barra lateral"
       },
@@ -202,13 +202,26 @@
     },
     {
       "id": "halloween",
-      "hash": "cd5b8fc8a31f6785",
-      "source": "1dbf0ae41a2d4a2d",
+      "hash": "7c0349ca19c90f02",
+      "source": "3c242a9e37f5edc3",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard",
         "device": "dispositivo",
         "scene": "cena"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "1963aea396a50dc4",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "scene": "cena",
+        "string": "texto"
       },
       "model": "manual",
       "date": "2026-11-29"

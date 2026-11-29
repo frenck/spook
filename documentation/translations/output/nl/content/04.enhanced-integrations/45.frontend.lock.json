@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "2022b7611ef74adb",
-      "source": "3f86015fe2801225",
+      "hash": "d1b040d1ab45767d",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -200,12 +200,24 @@
     },
     {
       "id": "halloween",
-      "hash": "889824d378d3dc9c",
-      "source": "1dbf0ae41a2d4a2d",
+      "hash": "8b85ca54fc93640c",
+      "source": "3c242a9e37f5edc3",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "scene": "scène"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "1a21d072b2d4dbdd",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
         "scene": "scène"
       },
       "model": "manual",

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "a3b31e30ecef7b92",
-      "source": "3f86015fe2801225",
+      "hash": "ea503ffa584a3f17",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -207,14 +207,27 @@
     },
     {
       "id": "halloween",
-      "hash": "9d5d66ad5b2a33bf",
-      "source": "1dbf0ae41a2d4a2d",
+      "hash": "a0f39c6619037d13",
+      "source": "3c242a9e37f5edc3",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "scene": "シーン",
         "float": "浮動小数点数"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "979c1ffcf4d03db6",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "scene": "シーン",
+        "string": "文字列"
       },
       "model": "manual",
       "date": "2026-11-29"
