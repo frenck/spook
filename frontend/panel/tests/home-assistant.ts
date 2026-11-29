@@ -82,6 +82,9 @@ const LIST_KEYS: Record<string, keyof SpookExclusionList> = {
   blueprint: "blueprints",
   assist_pipeline: "assist_pipelines",
   label: "labels",
+  notify_service: "notify_services",
+  dashboard_resource: "dashboard_resources",
+  www_folder: "www_folders",
 };
 
 export const homeAssistant = (
@@ -158,7 +161,11 @@ export const homeAssistant = (
         if (state.refuseChange) {
           throw state.refuseChange;
         }
-        const key = LIST_KEYS[message.kind as string]!;
+        const key = LIST_KEYS[message.kind as string];
+        if (!key) {
+          // Like the backend: a kind it does not know is no success.
+          throw { code: "invalid_format", message: "Unknown kind" };
+        }
         const ids = new Set(state.exclusions.excluded[key]);
         if (message.type === "spook/exclusions/add") {
           ids.add(message.thing_id as string);

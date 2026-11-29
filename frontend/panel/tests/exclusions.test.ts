@@ -530,6 +530,24 @@ describe("changing the list on the page", () => {
     ).toBe(false);
   });
 
+  it("takes off a kind the dialog cannot add, like a folder in www", async () => {
+    const { hass, state: ha, callWS } = homeAssistant();
+    ha.exclusions.excluded = listed({ www_folders: ["old-cards"] });
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    await wrapper
+      .find('[data-thing="old-cards"] [data-remove]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/exclusions/remove",
+      kind: "www_folder",
+      thing_id: "old-cards",
+    });
+    expect(wrapper.find('[data-thing="old-cards"]').exists()).toBe(false);
+  });
+
   it("says so when Home Assistant refuses, and keeps the row", async () => {
     const { hass, state: ha } = homeAssistant();
     ha.exclusions.excluded = listed({ dashboards: ["shed"] });
