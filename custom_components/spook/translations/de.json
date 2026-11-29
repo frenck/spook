@@ -459,6 +459,18 @@
         },
         "device_disabled_by_integration_entry": {
             "message": "Das Gerät {device_id} kann nicht aktiviert werden, solange der Integrationseintrag {entry} deaktiviert ist. Aktiviere stattdessen diesen Integrationseintrag."
+        },
+        "automation_run_no_triggers": {
+            "message": "Für {entity_id} ist kein Trigger aktiviert, über den es ausgeführt werden könnte. Um die zugehörigen Aktionen ohne Trigger auszuführen, verwenden Sie automation.trigger."
+        },
+        "automation_run_trigger_data_identity": {
+            "message": "Triggerdaten können {keys} nicht festlegen: Die Angabe, um welchen Trigger es sich handelt, stammt aus dem Trigger, durch den die Automatisierung ausgeführt wird."
+        },
+        "automation_run_trigger_disabled": {
+            "message": "Der Trigger {trigger} von {entity_id} ist deaktiviert, also wird er nie ausgeführt. Seine aktivierten Trigger sind: {triggers}."
+        },
+        "automation_run_trigger_required": {
+            "message": "{entity_id} hat mehr als einen aktivierten Trigger, also nenne den, mit dem das ausgeführt werden soll: {triggers}."
         }
     },
     "issues": {
