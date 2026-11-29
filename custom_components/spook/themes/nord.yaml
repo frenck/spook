@@ -9,7 +9,7 @@
 # dark mode. The red moves most: a hovered field in dark mode is nord2,
 # and Nord's red is only 2.1:1 on it. Grayed-out text is exempt. The gray
 # button of dark mode is the one compromise, see there.
-Nord:
+Nord 👻:
   # Frost, from dark to light: nord10, nord9 and nord8 at steps 50, 60 and
   # 70, and the steps of the frontend around them. Step 40 is links and
   # small text in light mode.

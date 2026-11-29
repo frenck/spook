@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "fe97be1ccfdfa664",
-      "source": "357b2f3066fbb8b3",
+      "hash": "78d0ab9c4442cefb",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "a7e155c5ec4eaec4",
-      "source": "c8a5675f479695b6",
+      "hash": "4fb882f1b5aff6ad",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "Thema",
         "Theme mode": "Themamodus",
@@ -41,36 +41,36 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "3eb11c1e0f54c4f1",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "8ed37a4a2319e9d9",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
         "icon": "icoon"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "2e1cb8378724cd1e",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "c81676f01901e898",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "6edb664a0412ba4b",
-      "source": "c6c623336bfc902f",
+      "hash": "55a6c8cadc73c693",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard"

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "600b0c76bd71894c",
-      "source": "357b2f3066fbb8b3",
+      "hash": "ce8c3c98857169b0",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "panel lateral"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "66bcc78701ab7964",
-      "source": "c8a5675f479695b6",
+      "hash": "a088dba0b0fdadf5",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "Tema",
         "Theme mode": "Modo del tema",
@@ -45,36 +45,36 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "b4632dfb50456261",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "fa17e125e922e329",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control",
         "icon": "icono"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "c5dfe83dfa5d5fd4",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "09f7b38e1bfea32b",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "49fe5e02c614f9f2",
-      "source": "c6c623336bfc902f",
+      "hash": "f9f6f76e3473eb44",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control"

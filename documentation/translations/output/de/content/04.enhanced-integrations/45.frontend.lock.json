@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "25b0f0006c2a8ffd",
-      "source": "357b2f3066fbb8b3",
+      "hash": "b247cbe5dd3b6805",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "eb2d608466ac74d2",
-      "source": "c8a5675f479695b6",
+      "hash": "9b0db5f50aca15dd",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "Design",
         "Theme mode": "Design-Modus",
@@ -42,36 +42,36 @@
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "6d453574195069fb",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "a2cd972a91ca06c3",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
         "icon": "Symbol"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "7f8328cfeaedcfef",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "a53d75d3b1569c75",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "3ff5e6bb6cd1629a",
-      "source": "c6c623336bfc902f",
+      "hash": "67bf067416b3e174",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard"

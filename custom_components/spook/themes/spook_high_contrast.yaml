@@ -11,7 +11,7 @@
 # a different thing in light than in dark. So this sets the colours the
 # frontend reads for text, borders and buttons directly, per mode, and the
 # contrast of each is the contrast you get.
-Spook High Contrast:
+Spook High Contrast 👻:
   # The same cyan, ink and red as the Spook theme, for everything that
   # builds on the scales and is not set below.
   ha-color-primary-05: "#021a1f"

@@ -9,7 +9,7 @@
 # Home Assistant's own scales stay. Only the steps that are too light for
 # text on white move, and the colours the frontend reads for text, borders
 # and buttons are set directly, per mode.
-Home Assistant High Contrast:
+Home Assistant High Contrast 👻:
   # Links and small text in light mode use step 40: dark enough for 7:1.
   ha-color-primary-40: "#004156"
   ha-color-red-40: "#8a132c"

@@ -7,8 +7,8 @@
 # bit of text still reads at level AA, 4.5:1 or more, apart from grayed-out
 # text, which the guidelines exempt. Light mode is the Spook theme's own:
 # dimming is for the dark.
-Spook Dimmed:
-  extends: Spook
+Spook Dimmed 👻:
+  extends: Spook 👻
 
   modes:
     dark:

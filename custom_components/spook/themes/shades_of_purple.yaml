@@ -11,7 +11,7 @@
 # 4.5:1 or more, it moves in its own hue until it reads. Grayed-out text
 # is exempt. The gray button of dark mode is the one compromise, see
 # there.
-Shades of Purple:
+Shades of Purple 👻:
   # Purple: Shades of Purple's own at step 60, and the steps of the
   # frontend around it. Step 40 is links and small text in light mode.
   ha-color-primary-05: "#260140"

@@ -6,7 +6,7 @@
 # they read at level AA, 4.5:1 or more. A few fall short on the hovered
 # field of dark mode, or on the cream of light mode: those move, in their
 # own hue, just far enough to read. Grayed-out text is exempt.
-Gruvbox:
+Gruvbox 👻:
   # Blue: Gruvbox's faded, neutral and bright at steps 40, 50 and 60, and
   # the steps of the frontend around them. Step 40 is links and small text
   # in light mode.

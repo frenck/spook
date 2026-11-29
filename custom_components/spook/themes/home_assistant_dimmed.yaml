@@ -8,7 +8,7 @@
 # it has there, short of AA in places like its gray buttons: no text reads
 # worse than in Home Assistant's own dark mode. Light mode is Home
 # Assistant's own: dimming is for the dark.
-Home Assistant Dimmed:
+Home Assistant Dimmed 👻:
   modes:
     light: {}
     dark:

@@ -8,7 +8,7 @@
 #
 # Each new colour has exactly the lightness of the one it replaces, so
 # every contrast stays what it was; only the hue moves.
-Home Assistant Colour Blind Red-Green:
+Home Assistant Colour Blind Red-Green 👻:
   # Danger and errors: vermillion, on the scale the red was on.
   ha-color-red-05: "#1e0e03"
   ha-color-red-10: "#301807"

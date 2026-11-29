@@ -7,8 +7,8 @@
 #
 # Each new colour has exactly the lightness of the one it replaces, so
 # every contrast stays what it was; only the hue moves.
-Spook Colour Blind Red-Green:
-  extends: Spook
+Spook Colour Blind Red-Green 👻:
+  extends: Spook 👻
 
   # Danger and errors: vermillion, on the scale the red was on.
   ha-color-red-05: "#1e0e03"

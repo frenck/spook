@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "e8bd777647491385",
-      "source": "357b2f3066fbb8b3",
+      "hash": "aa85be4f4ff752f7",
+      "source": "5d832786e2b1b1e6",
       "glossary": {
         "sidebar": "barra laterale"
       },
@@ -23,8 +23,8 @@
     },
     {
       "id": "spook-theme",
-      "hash": "8e529ba26241ae2d",
-      "source": "c8a5675f479695b6",
+      "hash": "35621d3b04b61a03",
+      "source": "4271d17a0287a196",
       "glossary": {
         "Theme": "Tema",
         "Theme mode": "Modalità tema",
@@ -46,36 +46,36 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "high-contrast",
-      "hash": "5fdca3daf38f40c6",
-      "source": "89af5c9ba6d7cd86",
+      "hash": "5b86363e315db397",
+      "source": "498e99780d15c3d5",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia",
         "icon": "icona"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "colour-blind",
-      "hash": "d12c447ec938c0ec",
-      "source": "8fffa5acc7e15ae0",
+      "hash": "396dcdbf37531bda",
+      "source": "24740f5096c1835a",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia",
         "state": "stato"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "dimmed",
-      "hash": "39a45406751d3238",
-      "source": "c6c623336bfc902f",
+      "hash": "29e04d71a9c5e9ef",
+      "source": "75d9fd07eb2dfcd1",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia"
