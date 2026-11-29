@@ -65,14 +65,27 @@ async def test_no_word_while_the_repairs_are_not_set_up(
     while after Spook itself is set up.
     """
     sent = _follow(hass)
-    stop = async_setup_happiness(hass, StandInRepairManager(hass))
+    manager = StandInRepairManager(hass)
+    manager.stand_ins = (stand_in_rule(RULE, RULE_DOMAIN),)
+    stop = async_setup_happiness(hass, manager)
 
-    await pass_time(hass, freezer, QUIET_FOR * 3)
+    # Not even once the latest has passed: it counts from the repairs.
+    await pass_time(hass, freezer, SETTLED_AT_THE_LATEST + QUIET_FOR)
 
     assert async_get_happiness(hass) is None
     assert not sent
 
+    # Once they are and the rules looked, it comes on the next ask: no
+    # entity appeared all that time.
+    await manager.async_setup()
+    await pass_time(hass, freezer, timedelta(seconds=5))
+    await pass_time(hass, freezer, timedelta(seconds=10))
+    happiness = async_get_happiness(hass)
+    assert happiness is not None
+    assert happiness.checks[RULE].state is CheckState.PASSED
+
     stop()
+    await manager.async_on_unload()
 
 
 async def test_settled_once_every_rule_looked_and_it_was_quiet(

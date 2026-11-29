@@ -28,6 +28,7 @@ from .sources.spook_rules import async_read_spook_rules, async_rules_still_to_lo
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from datetime import datetime
 
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
@@ -48,8 +49,8 @@ SIGNAL_HAPPINESS_CHANGED: SignalType[Happiness] = SignalType(
 # that tried one found a home where it was wrong.
 QUIET_FOR: Final = timedelta(minutes=1)
 
-# And at the latest after this, whatever is still on its way. A rule that has
-# not looked by then could not look.
+# And at the latest this long after the repairs are set up, whatever is still
+# on its way. A rule that has not looked by then could not look.
 SETTLED_AT_THE_LATEST: Final = timedelta(minutes=15)
 
 # How often to ask whether the home settled, while it has not.
@@ -94,8 +95,11 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
         #: The happiness as last worked out. None until the home settled.
         self.happiness: Happiness | None = None
 
-        self._started = dt_util.utcnow()
-        self._last_entity_appeared = self._started
+        now = dt_util.utcnow()
+        self._last_entity_appeared = now
+        self._repairs_set_up_at: datetime | None = (
+            now if repairs.setup_state is RepairSetupState.SET_UP else None
+        )
         self._settled = False
 
         self._stop_settling: list[CALLBACK_TYPE] = []
@@ -174,13 +178,21 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
     @callback
     def _async_has_settled(self) -> bool:
         """Return whether the home is done starting."""
+        # Without the repairs there are no rules to read at all, not even
+        # ones that could not look. Home Assistant can take a long while to
+        # start, so the latest counts from here, not from Spook's setup.
+        if self._repairs.setup_state is not RepairSetupState.SET_UP:
+            return False
+
         now = dt_util.utcnow()
-        if now - self._started >= SETTLED_AT_THE_LATEST:
+        if self._repairs_set_up_at is None:
+            self._repairs_set_up_at = now
+
+        if now - self._repairs_set_up_at >= SETTLED_AT_THE_LATEST:
             return True
 
         return (
-            self._repairs.setup_state is RepairSetupState.SET_UP
-            and not async_rules_still_to_look(self._repairs)
+            not async_rules_still_to_look(self._repairs)
             and now - self._last_entity_appeared >= QUIET_FOR
         )
 

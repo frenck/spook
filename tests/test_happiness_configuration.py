@@ -51,6 +51,9 @@ RULE_DOMAIN = "homeassistant"
 # A rule about automations, for whether the home has any.
 AUTOMATION_RULE = "automation_unknown_entity_references"
 
+# A rule about groups, of any kind.
+GROUP_RULE = "group_unknown_members"
+
 
 def _read(hass: HomeAssistant, manager: SpookRepairManager) -> dict[str, Reading]:
     """Return what the stand-in rules found."""
@@ -351,6 +354,33 @@ async def test_automation_rules_in_a_home_with_automations(
     )
 
     assert _read(hass, manager)[AUTOMATION_RULE] == Reading(CheckState.PASSED)
+
+    await manager.async_on_unload()
+
+
+async def test_group_rules_see_a_light_group(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a light group counts as a group, while it is no `group.` entity."""
+    manager = await set_up_rules(hass, freezer, stand_in_rule(GROUP_RULE, "group"))
+    assert _read(hass, manager)[GROUP_RULE] == Reading(CheckState.NOTHING_TO_LOOK_AT)
+
+    assert await async_setup_component(
+        hass,
+        "light",
+        {
+            "light": {
+                "platform": "group",
+                "name": "Living",
+                "entities": ["light.one", "light.two"],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    assert hass.states.async_entity_ids("group") == []
+    assert hass.states.get("light.living") is not None
+
+    assert _read(hass, manager)[GROUP_RULE] == Reading(CheckState.PASSED)
 
     await manager.async_on_unload()
 
