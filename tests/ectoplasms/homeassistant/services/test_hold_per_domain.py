@@ -190,6 +190,41 @@ async def test_a_group_helper_of_another_domain_named_outright_is_refused(
     register(hass).async_stop()
 
 
+async def test_another_domain_left_out_through_its_group_is_not_refused(
+    hass: HomeAssistant,
+) -> None:
+    """A switch excluded through a switch group is not named, so no mistake."""
+    assert await async_setup_component(
+        hass,
+        "switch",
+        {
+            "switch": [
+                {"platform": "group", "name": "excluded", "entities": [KITCHEN_SWITCH]}
+            ]
+        },
+    )
+    switch_calls = await _async_set_up_light_holding(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.excluded") is not None
+
+    await hass.services.async_call(
+        "light",
+        "turn_on_for",
+        {
+            "entity_id": [PORCH, KITCHEN_SWITCH],
+            "exclude": {"entity_id": "switch.excluded"},
+            "duration": FIFTEEN_MINUTES,
+        },
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    assert set(register(hass).async_held()) == {PORCH}
+    assert not switch_calls
+
+    register(hass).async_stop()
+
+
 async def test_an_old_style_group_named_outright_is_not_refused(
     hass: HomeAssistant,
 ) -> None:

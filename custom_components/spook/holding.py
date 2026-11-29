@@ -197,11 +197,28 @@ class AbstractHoldService(AbstractSpookService):
 
     @callback
     def _async_named_as_given(self, call: ServiceCall) -> set[str]:
-        """Return the entities named outright, groups not opened up."""
+        """Return the entities named outright, groups not opened up.
+
+        Less what was left out, through a group helper too: one excluded is
+        not named, so it is no reason to refuse the call either.
+        """
         referenced = async_extract_referenced_entity_ids(
             self.hass, TargetSelection(call.data), expand_group=False
         )
-        return referenced.referenced
+        return referenced.referenced - self._async_excluded(call)
+
+    @callback
+    def _async_excluded(self, call: ServiceCall) -> set[str]:
+        """Return everything the call leaves out, its groups opened up.
+
+        Home Assistant takes the excluded ones out before the groups are
+        opened up, so a member left out on purpose would be back in through
+        its group. A group left out is its members left out, the same way it
+        is its members held when it is not.
+        """
+        excluded = async_extract_excluded_entity_ids(call)
+        plain, members = self._async_split_group_helpers(excluded)
+        return excluded | plain | members
 
     @callback
     def _async_targets(self, call: ServiceCall) -> tuple[set[str], set[str]]:
@@ -220,13 +237,7 @@ class AbstractHoldService(AbstractSpookService):
             referenced.indirectly_referenced
         )
 
-        # Home Assistant took the excluded ones out before the groups were
-        # opened up, so a member left out on purpose would be back in through
-        # its group. A group left out is its members left out, the same way
-        # it is its members held when it is not.
-        excluded = async_extract_excluded_entity_ids(call)
-        excluded_plain, excluded_members = self._async_split_group_helpers(excluded)
-        excluded |= excluded_plain | excluded_members
+        excluded = self._async_excluded(call)
 
         # And one named outright stays named, also when a group it is in was
         # named next to it.
