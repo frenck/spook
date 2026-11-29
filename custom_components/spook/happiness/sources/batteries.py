@@ -111,6 +111,21 @@ def _async_battery_devices(hass: HomeAssistant) -> dict[str, _BatteryDevice]:
     }
 
 
+def _low_or_cannot_say(readings: list[bool | None]) -> bool | None:
+    """Return whether any battery is low, or None if the rest cannot say.
+
+    One that says low is low, whatever a sibling that is unavailable would
+    have said. Only without one does an unknown leave it open.
+    """
+    if any(readings):
+        return True
+
+    if None in readings:
+        return None
+
+    return False
+
+
 @callback
 def _async_is_low(hass: HomeAssistant, device: _BatteryDevice) -> bool | None:
     """Return whether the battery of a device is low, or None if it cannot say.
@@ -119,31 +134,32 @@ def _async_is_low(hass: HomeAssistant, device: _BatteryDevice) -> bool | None:
     level does.
     """
     if device.low_sensors:
-        low_states = [hass.states.get(entity_id) for entity_id in device.low_sensors]
-        if any(
-            state is None or state.state not in (STATE_ON, STATE_OFF)
-            for state in low_states
-        ):
-            return None
+        low: list[bool | None] = []
+        for entity_id in device.low_sensors:
+            state = hass.states.get(entity_id)
+            if state is None or state.state not in (STATE_ON, STATE_OFF):
+                low.append(None)
+            else:
+                low.append(state.state == STATE_ON)
 
-        return any(state.state == STATE_ON for state in low_states if state)
+        return _low_or_cannot_say(low)
 
-    levels: list[float] = []
+    levels: list[bool | None] = []
     for entity_id in device.level_sensors:
-        if (state := hass.states.get(entity_id)) is None:
-            return None
-
         # Unavailable and unknown are no number either.
         try:
-            level = float(state.state)
+            level = (
+                float(state.state) if (state := hass.states.get(entity_id)) else None
+            )
         except ValueError:
-            return None
-        if not math.isfinite(level):
-            return None
+            level = None
 
-        levels.append(level)
+        if level is None or not math.isfinite(level):
+            levels.append(None)
+        else:
+            levels.append(level <= LOW_AT_OR_BELOW)
 
-    return any(level <= LOW_AT_OR_BELOW for level in levels)
+    return _low_or_cannot_say(levels)
 
 
 @callback

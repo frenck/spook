@@ -383,6 +383,37 @@ async def test_a_battery_that_cannot_say_is_not_judged(
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
 
 
+@pytest.mark.parametrize("sensor", [_level, _low], ids=["level", "binary"])
+async def test_an_unavailable_sibling_does_not_hide_a_low_battery(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entry: MockConfigEntry,
+    sensor: Any,
+) -> None:
+    """Test a device with two batteries is low when the one that says so is.
+
+    The other one being unavailable leaves nothing open: one is low.
+    """
+    _batteries_at(hass, entry, "90", "90", "90", "90")
+    device_id = _device(hass, entry, "two-batteries")
+    low = "5" if sensor is _level else STATE_ON
+    sensor(hass, device_id, low)
+    _entity(
+        hass,
+        device_id,
+        Platform.SENSOR if sensor is _level else Platform.BINARY_SENSOR,
+        f"{device_id}-second",
+        STATE_UNAVAILABLE,
+        device_class="battery",
+        unit_of_measurement=PERCENTAGE if sensor is _level else None,
+    )
+    lasts = Lasts(hass)
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(A_DAY)
+    assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(4, 5))
+
+
 async def test_an_entity_without_a_device_is_left_out(hass: HomeAssistant) -> None:
     """Test a battery is a device's battery, not an entity on its own."""
     _level(hass, None, "5")
