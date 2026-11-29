@@ -92,6 +92,9 @@ Spook:
 
       primary-color: "#156875"
       accent-color: "#0a99aa"
+      # Text on the accent, like the count next to Settings in the sidebar:
+      # ink, like on a cyan button. White on this cyan is only 3.4:1.
+      text-accent-color: "#17191b"
       primary-background-color: "#f6f7f8"
       secondary-background-color: "#eceef1"
       card-background-color: "#ffffff"
