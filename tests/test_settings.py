@@ -254,6 +254,66 @@ async def test_what_is_sound_in_a_damaged_store_is_kept(
     assert not settings.is_enabled("empty_floors")
 
 
+async def test_a_file_from_before_the_label_loads(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a file written before Spook had a label loads, without one."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False}}},
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.exclusion_label_id is None
+    assert not settings.is_enabled("empty_areas")
+
+
+@pytest.mark.parametrize("label_id", [None, "", 42, ["spook"]])
+async def test_a_label_id_that_makes_no_sense_is_none(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    label_id: Any,
+) -> None:
+    """Test anything but an ID there reads as no label, and costs no rule."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {"empty_areas": {"enabled": False}},
+            "exclusion_label_id": label_id,
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.exclusion_label_id is None
+    assert not settings.is_enabled("empty_areas")
+
+
+async def test_the_label_is_written_down_next_to_the_rules(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the ID of the label goes on disk, and rules switched off stay."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    settings.async_set_rules_enabled({"empty_areas": False})
+
+    settings.async_set_exclusion_label_id("excluded_from_spook")
+    await _write_it_down(hass, freezer)
+
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {"empty_areas": {"enabled": False}},
+        "exclusion_label_id": "excluded_from_spook",
+    }
+
+
 async def test_a_reload_before_it_is_written_loses_nothing(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

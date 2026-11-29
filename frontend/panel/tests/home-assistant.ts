@@ -38,6 +38,7 @@ export const rule = (overrides: Partial<SpookRule> = {}): SpookRule => ({
   open_issues: 0,
   ignored_issues: 0,
   documentation_url: "https://spook.boo/automation#unknown-entity-references",
+  excludable: true,
   state: "set_up",
   looking: false,
   last_look: null,

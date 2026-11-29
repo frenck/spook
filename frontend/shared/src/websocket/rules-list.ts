@@ -30,6 +30,12 @@ export interface SpookRule {
   ignored_issues: number;
   /** Where the documentation explains it, or null when it has none. */
   documentation_url: string | null;
+  /**
+   * Whether Spook's label keeps things out of it: true for a rule about
+   * entities or areas, which a label can be on. Known for a rule that does
+   * not run too.
+   */
+  excludable: boolean;
   /** Whether it runs, and when not, why not. */
   state: SpookRuleState;
   /**

@@ -14,6 +14,7 @@ from homeassistant.helpers import (
 from homeassistant.util import dt as dt_util
 
 from ....const import LOGGER
+from ....exclusions import async_label_id
 from ....reference_extraction import async_collect_mentioned_strings
 from ....registry_usage import async_label_in_use
 from ....repairs import AbstractSpookRepair
@@ -56,10 +57,16 @@ class SpookRepair(AbstractSpookRepair):
 
         label_registry = lr.async_get(self.hass)
 
+        # Spook's own label is on nothing in most houses, and that is fine:
+        # nothing is kept out of Spook's sight. Removing it is not tidying.
+        spook_label_id = async_label_id(self.hass)
+
         cutoff = dt_util.utcnow() - _MINIMUM_AGE
         for label in label_registry.async_list_labels():
             self.possible_issue_ids.add(label.label_id)
 
+            if label.label_id == spook_label_id:
+                continue
             if label.created_at > cutoff:
                 # Just created; leave time to apply it to something.
                 continue
