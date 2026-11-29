@@ -1640,6 +1640,44 @@
       "date": "2026-11-25"
     },
     {
+      "id": "scene-snapshot",
+      "hash": "648791fc8ab6ade7",
+      "source": "054024683ecac7b3",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "scene": "scène",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-restore",
+      "hash": "6b4373ccd2fedeb9",
+      "source": "512b93f2a87be025",
+      "glossary": {
+        "action": "action",
+        "entity": "entité",
+        "scene": "scène",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-forget",
+      "hash": "47c43e5e9c15bddd",
+      "source": "049747b0de130f15",
+      "glossary": {
+        "action": "action",
+        "scene": "scène",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "schedule-create",
       "hash": "4a1e39851713893b",
       "source": "93397dde51f95061",

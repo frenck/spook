@@ -5,27 +5,119 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "0cf146d798345154",
-      "source": "4a4f620be50447ae",
+      "hash": "8cf1dfce714459e5",
+      "source": "f2a6a77fe28f0632",
       "glossary": {
+        "action": "Aktion",
+        "restart": "neu starten",
         "scene": "Szene",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "0a56e8b17614e04a",
-      "source": "998fdd7874d917f4",
+      "hash": "2b06c185f5990741",
+      "source": "e93503b4a4d81ba7",
       "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "label": "Label",
         "repair": "Reparatur",
+        "restart": "neu starten",
         "scene": "Szene"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "8e4ca64fa5b1c157",
+      "source": "50f645b66c071c7e",
+      "glossary": {
+        "action": "Aktion",
+        "entity": "Entität",
+        "scene": "Szene"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "snapshot",
+      "hash": "b9445d25905a2c82",
+      "source": "09ef1b736543b692",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "restore",
+      "hash": "e4476766020f6393",
+      "source": "2269a8a32d9f3bc8",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Transition": "Übergang",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "integration": "Integration",
+        "label": "Label",
+        "scene": "Szene",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "forget",
+      "hash": "9701c823b3c8d301",
+      "source": "11a2479e2dfee351",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "repairs",

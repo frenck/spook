@@ -81,10 +81,13 @@ class SwitchedLight(LightEntity):
         self.async_write_ha_state()
 
 
-async def async_set_up_lights(hass: HomeAssistant) -> dict[str, SwitchedLight]:
+async def async_set_up_lights(
+    hass: HomeAssistant, more: dict[str, LightEntity] | None = None
+) -> dict[str, SwitchedLight]:
     """Set up a porch light that is off, a hallway light that is on, a bulb.
 
-    The bulb is off, and is the one the tests take out of reach.
+    The bulb is off, and is the one the tests take out of reach. More lights
+    can come along, for a test that needs another kind.
     """
     lights = {
         PORCH: SwitchedLight("porch", on=False),
@@ -100,7 +103,7 @@ async def async_set_up_lights(hass: HomeAssistant) -> dict[str, SwitchedLight]:
         _entry: ConfigEntry,
         add: AddConfigEntryEntitiesCallback,
     ) -> None:
-        add(list(lights.values()))
+        add([*lights.values(), *(more or {}).values()])
 
     mock_integration(hass, MockModule("fake", async_setup_entry=_setup_entry))
     mock_platform(hass, "fake.config_flow")

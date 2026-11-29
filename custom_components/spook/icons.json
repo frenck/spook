@@ -502,6 +502,15 @@
     "repairs_unignore_all": {
       "service": "mdi:checkbox-multiple-marked"
     },
+    "scene_forget": {
+      "service": "mdi:camera-off"
+    },
+    "scene_restore": {
+      "service": "mdi:backup-restore"
+    },
+    "scene_snapshot": {
+      "service": "mdi:camera"
+    },
     "schedule_create": {
       "service": "mdi:calendar-plus"
     },

@@ -1487,6 +1487,41 @@
       "date": "2026-11-25"
     },
     {
+      "id": "scene-snapshot",
+      "hash": "ec0ebfe8b77abcb6",
+      "source": "054024683ecac7b3",
+      "glossary": {
+        "action": "ação",
+        "restart": "reiniciar",
+        "scene": "cena"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-restore",
+      "hash": "e31d9c432123d7e8",
+      "source": "512b93f2a87be025",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade",
+        "scene": "cena"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-forget",
+      "hash": "33f05b24029f7c03",
+      "source": "049747b0de130f15",
+      "glossary": {
+        "action": "ação",
+        "scene": "cena"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "schedule-create",
       "hash": "033cb19519240abf",
       "source": "93397dde51f95061",

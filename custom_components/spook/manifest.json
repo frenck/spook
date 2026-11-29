@@ -22,6 +22,7 @@
     "media_player",
     "proximity",
     "remote",
+    "scene",
     "schedule",
     "script",
     "sensor",

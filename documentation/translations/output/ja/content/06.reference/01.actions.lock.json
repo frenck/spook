@@ -1630,6 +1630,44 @@
       "date": "2026-11-25"
     },
     {
+      "id": "scene-snapshot",
+      "hash": "c3a1bd5ba18afb98",
+      "source": "054024683ecac7b3",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "scene": "シーン",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-restore",
+      "hash": "54aac1ef4dac28e5",
+      "source": "512b93f2a87be025",
+      "glossary": {
+        "action": "アクション",
+        "entity": "エンティティ",
+        "scene": "シーン",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-forget",
+      "hash": "0250eba28c12156a",
+      "source": "049747b0de130f15",
+      "glossary": {
+        "action": "アクション",
+        "scene": "シーン",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "schedule-create",
       "hash": "05d6ffd159f2b1df",
       "source": "93397dde51f95061",
