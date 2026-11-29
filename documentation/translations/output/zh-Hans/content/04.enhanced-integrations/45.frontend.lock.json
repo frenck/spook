@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "2b26ece13f5e187f",
-      "source": "855d6b1df410ad80",
+      "hash": "116db2532cfd9968",
+      "source": "357b2f3066fbb8b3",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -127,11 +127,24 @@
     },
     {
       "id": "tokyo-night",
-      "hash": "d4b1a316e7849c26",
-      "source": "e2619012c2bfabff",
+      "hash": "4d8209b30ee4ecb7",
+      "source": "089bfda2c6e7d5f6",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "shades-of-purple",
+      "hash": "4274e3556e721417",
+      "source": "24be0c20746e1951",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "label": "标签",
+        "sidebar": "侧边栏"
       },
       "model": "manual",
       "date": "2026-11-29"
