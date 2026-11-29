@@ -181,12 +181,13 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "962da4ac752af113",
-      "source": "9aad2f7ab38d7aa8",
+      "hash": "ff805fb7ec1a9167",
+      "source": "6650449ed83de740",
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control",
-        "device": "dispositivo"
+        "device": "dispositivo",
+        "sidebar": "panel lateral"
       },
       "model": "manual",
       "date": "2026-11-29"

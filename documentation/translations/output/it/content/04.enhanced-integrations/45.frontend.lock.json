@@ -182,12 +182,13 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "95dd07c73bd28f61",
-      "source": "9aad2f7ab38d7aa8",
+      "hash": "ab8835f885db395f",
+      "source": "6650449ed83de740",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia",
-        "device": "dispositivo"
+        "device": "dispositivo",
+        "sidebar": "barra laterale"
       },
       "model": "manual",
       "date": "2026-11-29"

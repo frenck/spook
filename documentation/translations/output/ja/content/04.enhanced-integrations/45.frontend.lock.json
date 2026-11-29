@@ -184,12 +184,13 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "81a0b2903eb4c639",
-      "source": "9aad2f7ab38d7aa8",
+      "hash": "297878ab1bbcd0e0",
+      "source": "6650449ed83de740",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
-        "device": "デバイス"
+        "device": "デバイス",
+        "sidebar": "サイドバー"
       },
       "model": "manual",
       "date": "2026-11-29"

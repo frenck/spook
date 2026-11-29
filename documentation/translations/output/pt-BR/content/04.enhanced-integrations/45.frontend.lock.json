@@ -178,12 +178,13 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "e0970b7e6a43ce48",
-      "source": "9aad2f7ab38d7aa8",
+      "hash": "25627e066b1169e4",
+      "source": "6650449ed83de740",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard",
-        "device": "dispositivo"
+        "device": "dispositivo",
+        "sidebar": "barra lateral"
       },
       "model": "manual",
       "date": "2026-11-29"
