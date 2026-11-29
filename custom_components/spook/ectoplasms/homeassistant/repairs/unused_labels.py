@@ -52,6 +52,8 @@ class SpookRepair(AbstractSpookRepair):
     # that happens to the label says when it is old enough to look at.
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    # By the ID of the label every issue is filed under.
+    excluded_by_label = "label"
 
     async def async_activate(self) -> None:
         """Also look again once another label is Spook's own.

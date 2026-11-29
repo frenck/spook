@@ -40,10 +40,24 @@ export interface SpookExclusionList {
   devices: string[];
   /** Area IDs. */
   areas: string[];
+  /** Floor IDs. A floor reaches its areas, and what is in them. */
+  floors: string[];
   /** URL paths of dashboards, `lovelace` for the default one. */
   dashboards: string[];
   /** Config entry IDs, like those of helpers made in the UI. */
   config_entries: string[];
+  /** Blueprints, as `domain:path`, like `automation:motion_light.yaml`. */
+  blueprints: string[];
+  /** Assist pipeline IDs. */
+  assist_pipelines: string[];
+  /** Label IDs, kept out of the rule about unused labels. */
+  labels: string[];
+  /** Notify services, by the `<name>` in `notify.<name>`. */
+  notify_services: string[];
+  /** Dashboard resources, as `type|target`, like `module|/local/card.js`. */
+  dashboard_resources: string[];
+  /** Folders straight in `www`, by their name. `.` is `www` itself. */
+  www_folders: string[];
 }
 
 /**
@@ -55,11 +69,22 @@ export interface SpookExclusionsAnswer extends SpookExclusions {
 }
 
 /**
- * What Spook's own exclusion list can hold. A dashboard and a config entry
- * never carry the label, so only the list has them.
+ * What Spook's own exclusion list can hold. Only an entity, a device and an
+ * area carry the label, so only the list has the rest.
  */
 export type SpookExclusionKind =
-  "entity" | "device" | "area" | "dashboard" | "config_entry";
+  | "entity"
+  | "device"
+  | "area"
+  | "floor"
+  | "dashboard"
+  | "config_entry"
+  | "blueprint"
+  | "assist_pipeline"
+  | "label"
+  | "notify_service"
+  | "dashboard_resource"
+  | "www_folder";
 
 export const fetchSpookExclusions = (
   hass: HomeAssistant,

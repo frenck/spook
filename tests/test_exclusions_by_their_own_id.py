@@ -9,29 +9,31 @@ from YAML, so the kind goes with each issue.
 
 from __future__ import annotations
 
-from datetime import timedelta
 from importlib import import_module
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 
-from custom_components import spook
-from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.template.repairs.unknown_attribute_references import (
     SpookRepair as TemplateAttributesRepair,
 )
 from custom_components.spook.ectoplasms.template.repairs.unknown_service_references import (
     SpookRepair as TemplateActionsRepair,
 )
-from custom_components.spook.repairs import (
-    AbstractSpookRepair,
-    LastLook,
-    SpookRepairManager,
+from custom_components.spook.repairs import AbstractSpookRepair
+from tests.exclusion_helpers import (
+    ask,
+    async_exclude,
+    async_include,
+    async_let_the_repairs_look,
+    async_set_up_spook,
+    chosen_repair_manager,
+    last_look,
+    rules_woken,
+    stand_in_module,
 )
 from tests.repair_helpers import async_issue_about
 
@@ -40,9 +42,8 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     from freezegun.api import FrozenDateTimeFactory
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
 
@@ -74,40 +75,18 @@ class _EntityRepair(AbstractSpookRepair):
         """Find nothing."""
 
 
-class _ChosenRepairManager(SpookRepairManager):
-    """Repair manager with one real repair of each kind, and a stand-in."""
-
-    async def _async_load_repair_modules(self) -> list[ModuleType]:
-        """Return the real repair modules and the stand-in."""
-        repairs = "custom_components.spook.ectoplasms"
-        return [
-            import_module(f"{repairs}.lovelace.repairs.unknown_entity_references"),
-            import_module(f"{repairs}.homeassistant.repairs.min_max_unknown_sources"),
-            import_module(f"{repairs}.template.repairs.unknown_entity_references"),
-            SimpleNamespace(  # type: ignore[list-item]
-                __name__=f"mock.{_ENTITY_RULE}", SpookRepair=_EntityRepair
-            ),
-        ]
+def _chosen_repair_modules() -> list[ModuleType]:
+    """Return one real repair module of each kind, and a stand-in."""
+    repairs = "custom_components.spook.ectoplasms"
+    return [
+        import_module(f"{repairs}.lovelace.repairs.unknown_entity_references"),
+        import_module(f"{repairs}.homeassistant.repairs.min_max_unknown_sources"),
+        import_module(f"{repairs}.template.repairs.unknown_entity_references"),
+        stand_in_module(_EntityRepair),  # type: ignore[list-item]
+    ]
 
 
-class _NoServices:
-    """Service manager that sets up no actions."""
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the service manager."""
-        self.hass = hass
-
-    async def async_setup(self) -> None:
-        """Set up no services."""
-
-    def async_on_unload(self) -> None:
-        """Unload no services."""
-
-
-async def _async_forward_no_platforms(
-    _hass: HomeAssistant, _entry: ConfigEntry
-) -> None:
-    """Forward no ectoplasm setup."""
+_ChosenRepairManager = chosen_repair_manager(_chosen_repair_modules)
 
 
 def _stored_dashboard(dashboard_id: str) -> dict[str, Any]:
@@ -199,15 +178,6 @@ async def _async_set_up_the_haunted_house(
     ).add_to_hass(hass)
 
 
-async def _async_let_the_repairs_look(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Let one debounce pass, and the looks it brings end."""
-    freezer.tick(timedelta(seconds=4))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
-
-
 @pytest.fixture(name="spook_entry")
 async def fixture_spook_entry(
     hass: HomeAssistant,
@@ -220,59 +190,7 @@ async def fixture_spook_entry(
     _ = skip_dependency_setup
     await _async_set_up_the_haunted_house(hass, hass_storage)
 
-    # With dependencies skipped, the websocket API would find no web server.
-    assert await async_setup_component(hass, "http", {})
-
-    monkeypatch.setattr(spook, "PLATFORMS", [])
-    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
-    monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
-
-    hass.set_state(CoreState.running)
-    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await _async_let_the_repairs_look(hass, freezer)
-
-    return entry
-
-
-async def _ask(
-    client: MockHAClientWebSocket, message: dict[str, Any]
-) -> dict[str, Any]:
-    """Send one command the way the frontend does, and return the answer."""
-    await client.send_json_auto_id(message)
-    return await client.receive_json()
-
-
-async def _async_exclude(
-    client: MockHAClientWebSocket, kind: str, thing_id: str
-) -> dict[str, Any]:
-    """Put one on Spook's own list, the way the panel does."""
-    return await _ask(
-        client, {"type": "spook/exclusions/add", "kind": kind, "thing_id": thing_id}
-    )
-
-
-async def _async_include(
-    client: MockHAClientWebSocket, kind: str, thing_id: str
-) -> dict[str, Any]:
-    """Take one off Spook's own list, the way the panel does."""
-    return await _ask(
-        client,
-        {"type": "spook/exclusions/remove", "kind": kind, "thing_id": thing_id},
-    )
-
-
-def _last_look(hass: HomeAssistant, rule_id: str) -> LastLook:
-    """Return how the running repair of this rule last looked."""
-    (entry,) = hass.config_entries.async_entries(DOMAIN)
-    manager = entry.runtime_data
-    assert isinstance(manager, SpookRepairManager)
-    repair = next(repair for repair in manager.repairs if repair.repair == rule_id)
-    assert repair.last_look is not None
-    return repair.last_look
+    return await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -302,17 +220,17 @@ async def test_a_dashboard_on_the_list_gets_no_issue_until_it_is_off(
     # The premise: both dashboards are reported, and nothing was left out.
     assert async_issue_about(issue_registry, issue)
     assert async_issue_about(issue_registry, other)
-    assert _last_look(hass, _DASHBOARD_RULE).left_out == 0
+    assert last_look(hass, _DASHBOARD_RULE).left_out == 0
 
-    await _async_exclude(client, "dashboard", excluded)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "dashboard", excluded)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue) is None
     assert async_issue_about(issue_registry, other)
-    assert _last_look(hass, _DASHBOARD_RULE).left_out == 1
+    assert last_look(hass, _DASHBOARD_RULE).left_out == 1
 
-    await _async_include(client, "dashboard", excluded)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_include(client, "dashboard", excluded)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue)
 
@@ -329,13 +247,13 @@ async def test_a_config_entry_on_the_list_gets_no_issue_until_it_is_off(
     issue = f"{_MIN_MAX_RULE}_{_MIN_MAX_ENTRY_ID}"
     assert async_issue_about(issue_registry, issue), "the premise"
 
-    await _async_exclude(client, "config_entry", _MIN_MAX_ENTRY_ID)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "config_entry", _MIN_MAX_ENTRY_ID)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue) is None
 
-    await _async_include(client, "config_entry", _MIN_MAX_ENTRY_ID)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_include(client, "config_entry", _MIN_MAX_ENTRY_ID)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue)
 
@@ -356,13 +274,13 @@ async def test_a_template_from_the_ui_goes_by_its_config_entry(
     issue = f"{_TEMPLATE_RULE}_{_TEMPLATE_ENTRY_ID}"
     assert async_issue_about(issue_registry, issue), "the premise"
 
-    await _async_exclude(client, "entity", _TEMPLATE_ENTRY_ID)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "entity", _TEMPLATE_ENTRY_ID)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue)
 
-    await _async_exclude(client, "config_entry", _TEMPLATE_ENTRY_ID)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "config_entry", _TEMPLATE_ENTRY_ID)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue) is None
     # The template from YAML names the same sensor, and is no config entry.
@@ -381,13 +299,13 @@ async def test_a_template_from_yaml_goes_by_its_entity(
     issue = f"{_TEMPLATE_RULE}_{_YAML_TEMPLATE}"
     assert async_issue_about(issue_registry, issue), "the premise"
 
-    await _async_exclude(client, "config_entry", _YAML_TEMPLATE)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "config_entry", _YAML_TEMPLATE)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue)
 
-    await _async_exclude(client, "entity", _YAML_TEMPLATE)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "entity", _YAML_TEMPLATE)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, issue) is None
     # The template helper names the same sensor, and is no entity.
@@ -397,14 +315,7 @@ async def test_a_template_from_yaml_goes_by_its_entity(
 def _last_looks(hass: HomeAssistant) -> dict[str, datetime]:
     """Return when each of the running repairs last looked, by rule."""
     rules = (_DASHBOARD_RULE, _MIN_MAX_RULE, _TEMPLATE_RULE, _ENTITY_RULE)
-    return {rule_id: _last_look(hass, rule_id).finished for rule_id in rules}
-
-
-def _woken(before: dict[str, datetime], after: dict[str, datetime]) -> set[str]:
-    """Return the rules that looked again in between."""
-    return {
-        rule_id for rule_id, finished in after.items() if finished != before[rule_id]
-    }
+    return {rule_id: last_look(hass, rule_id).finished for rule_id in rules}
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -433,13 +344,13 @@ async def test_a_list_change_wakes_only_the_repairs_of_its_kind(
     client = await hass_ws_client(hass)
     # Connecting loads what the websocket API needs, and a component loaded
     # is something most repairs look again for. That look first.
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     before = _last_looks(hass)
 
-    await _async_exclude(client, kind, "not_there_yet")
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, kind, "not_there_yet")
+    await async_let_the_repairs_look(hass, freezer)
 
-    assert _woken(before, _last_looks(hass)) == woken
+    assert rules_woken(before, _last_looks(hass)) == woken
 
 
 async def test_every_template_repair_files_under_both_kinds() -> None:
@@ -465,19 +376,26 @@ async def test_the_answer_holds_dashboards_and_config_entries(
     Neither can carry the label, so they are in `excluded` only.
     """
     client = await hass_ws_client(hass)
-    await _async_exclude(client, "dashboard", _GHOST_HOUSE)
-    await _async_exclude(client, "dashboard", _DEFAULT_DASHBOARD)
-    await _async_exclude(client, "config_entry", _TEMPLATE_ENTRY_ID)
-    await _async_exclude(client, "config_entry", _MIN_MAX_ENTRY_ID)
+    await async_exclude(client, "dashboard", _GHOST_HOUSE)
+    await async_exclude(client, "dashboard", _DEFAULT_DASHBOARD)
+    await async_exclude(client, "config_entry", _TEMPLATE_ENTRY_ID)
+    await async_exclude(client, "config_entry", _MIN_MAX_ENTRY_ID)
 
-    listed = await _ask(client, {"type": "spook/exclusions/list"})
+    listed = await ask(client, {"type": "spook/exclusions/list"})
 
     assert listed["result"]["excluded"] == {
         "entities": [],
         "devices": [],
         "areas": [],
+        "floors": [],
         "dashboards": [_GHOST_HOUSE, _DEFAULT_DASHBOARD],
         "config_entries": [_MIN_MAX_ENTRY_ID, _TEMPLATE_ENTRY_ID],
+        "blueprints": [],
+        "assist_pipelines": [],
+        "labels": [],
+        "notify_services": [],
+        "dashboard_resources": [],
+        "www_folders": [],
     }
     assert (
         listed["result"]["entities"],

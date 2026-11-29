@@ -20,8 +20,15 @@ const exclusions: SpookExclusionsAnswer = {
     entities: ["alert.haunted"],
     devices: ["a_device"],
     areas: [],
+    floors: ["attic"],
     dashboards: ["ghost-house", "lovelace"],
     config_entries: ["01JGHOSTMINMAXXXXXXXXXXXXX"],
+    blueprints: ["automation:spooky/motion_light.yaml"],
+    assist_pipelines: [],
+    labels: ["haunted"],
+    notify_services: ["everyone"],
+    dashboard_resources: ["module|/local/card.js"],
+    www_folders: ["."],
   },
 };
 
@@ -107,6 +114,55 @@ describe("addSpookExclusion and removeSpookExclusion", () => {
       type: "spook/exclusions/add",
       kind: "config_entry",
       thing_id: "01JGHOSTMINMAXXXXXXXXXXXXX",
+    });
+  });
+});
+
+describe("addSpookExclusion and removeSpookExclusion, the other kinds", () => {
+  it("put a blueprint on the list as domain:path", async () => {
+    const hass = fakeHass({
+      callWS: vi.fn().mockResolvedValue(exclusions),
+    });
+
+    await expect(
+      addSpookExclusion(
+        hass,
+        "blueprint",
+        "automation:spooky/motion_light.yaml",
+      ),
+    ).resolves.toEqual(exclusions);
+    expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({
+      type: "spook/exclusions/add",
+      kind: "blueprint",
+      thing_id: "automation:spooky/motion_light.yaml",
+    });
+  });
+
+  it("put the files straight in www on the list as a dot", async () => {
+    const hass = fakeHass({
+      callWS: vi.fn().mockResolvedValue(exclusions),
+    });
+
+    await addSpookExclusion(hass, "www_folder", ".");
+
+    expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({
+      type: "spook/exclusions/add",
+      kind: "www_folder",
+      thing_id: ".",
+    });
+  });
+
+  it("take a floor off the list by its ID", async () => {
+    const hass = fakeHass({
+      callWS: vi.fn().mockResolvedValue(exclusions),
+    });
+
+    await removeSpookExclusion(hass, "floor", "attic");
+
+    expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({
+      type: "spook/exclusions/remove",
+      kind: "floor",
+      thing_id: "attic",
     });
   });
 });

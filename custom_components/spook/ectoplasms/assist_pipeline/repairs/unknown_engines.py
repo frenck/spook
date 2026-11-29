@@ -82,6 +82,8 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_interval = LOOK_AT_LEAST_DAILY
     automatically_clean_up_issues = True
+    # By the ID of the pipeline every issue is filed under.
+    excluded_by_label = "assist_pipeline"
 
     _following_pipelines = False
 

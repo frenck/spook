@@ -12,7 +12,6 @@ from __future__ import annotations
 from datetime import timedelta
 from importlib import import_module
 import threading
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -44,14 +43,24 @@ from custom_components.spook.exclusions import LABEL_ICON, async_get_exclusions
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     CouldNotLook,
-    LastLook,
     LookOutcome,
-    SpookRepairManager,
 )
 from custom_components.spook.settings import (
     STORAGE_KEY,
     async_get_settings,
     async_setup_settings,
+)
+from tests.exclusion_helpers import (
+    NoServices,
+    ask,
+    async_exclude,
+    async_forward_no_platforms,
+    async_include,
+    async_let_the_repairs_look,
+    async_set_up_spook,
+    chosen_repair_manager,
+    last_look,
+    stand_in_module,
 )
 from tests.repair_helpers import async_issue_about
 
@@ -62,7 +71,6 @@ if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 pytestmark = pytest.mark.usefixtures("skip_dependency_setup")
@@ -76,8 +84,15 @@ _NOTHING_LISTED: dict[str, list[str]] = {
     "entities": [],
     "devices": [],
     "areas": [],
+    "floors": [],
     "dashboards": [],
     "config_entries": [],
+    "blueprints": [],
+    "assist_pipelines": [],
+    "labels": [],
+    "notify_services": [],
+    "dashboard_resources": [],
+    "www_folders": [],
 }
 
 # Issues one look files, to tell a cost per look from a cost per issue.
@@ -138,50 +153,23 @@ class _UnlabelledRepair(AbstractSpookRepair):
         self.async_create_issue(issue_id=_AUTOMATION, references=["light.ghost"])
 
 
-def _module(repair_class: type[AbstractSpookRepair]) -> SimpleNamespace:
-    """Return a stand-in repair module for the repair manager."""
-    return SimpleNamespace(
-        __name__=f"mock.{repair_class.repair}", SpookRepair=repair_class
-    )
+def _chosen_repair_modules() -> list[ModuleType]:
+    """Return two real repair modules, and the stand-in ones."""
+    return [
+        import_module(
+            "custom_components.spook.ectoplasms.automation.repairs."
+            "unknown_entity_references"
+        ),
+        import_module(
+            "custom_components.spook.ectoplasms.homeassistant.repairs.empty_areas"
+        ),
+        stand_in_module(_CountingRepair),  # type: ignore[list-item]
+        stand_in_module(_CountingAreaRepair),  # type: ignore[list-item]
+        stand_in_module(_UnlabelledRepair),  # type: ignore[list-item]
+    ]
 
 
-class _ChosenRepairManager(SpookRepairManager):
-    """Repair manager with two real repairs, and the stand-ins."""
-
-    async def _async_load_repair_modules(self) -> list[ModuleType]:
-        """Return the real repair modules and the stand-in ones."""
-        return [
-            import_module(
-                "custom_components.spook.ectoplasms.automation.repairs."
-                "unknown_entity_references"
-            ),
-            import_module(
-                "custom_components.spook.ectoplasms.homeassistant.repairs.empty_areas"
-            ),
-            _module(_CountingRepair),  # type: ignore[list-item]
-            _module(_CountingAreaRepair),  # type: ignore[list-item]
-            _module(_UnlabelledRepair),  # type: ignore[list-item]
-        ]
-
-
-class _NoServices:
-    """Service manager that sets up no actions."""
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the service manager."""
-        self.hass = hass
-
-    async def async_setup(self) -> None:
-        """Set up no services."""
-
-    def async_on_unload(self) -> None:
-        """Unload no services."""
-
-
-async def _async_forward_no_platforms(
-    _hass: HomeAssistant, _entry: ConfigEntry
-) -> None:
-    """Forward no ectoplasm setup."""
+_ChosenRepairManager = chosen_repair_manager(_chosen_repair_modules)
 
 
 @pytest.fixture(autouse=True)
@@ -190,39 +178,6 @@ def _fresh_counts(monkeypatch: pytest.MonkeyPatch) -> None:
     for repair_class in (_CountingRepair, _CountingAreaRepair, _UnlabelledRepair):
         monkeypatch.setattr(repair_class, "looks", 0)
     monkeypatch.setattr(_CountingRepair, "reports", ())
-
-
-async def _async_let_the_repairs_look(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Let one debounce pass, and the looks it brings end."""
-    freezer.tick(timedelta(seconds=4))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
-
-
-async def _async_set_up_spook(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
-    monkeypatch: pytest.MonkeyPatch,
-) -> MockConfigEntry:
-    """Set up a running Spook, with the chosen repairs and nothing else."""
-    # With dependencies skipped, the websocket API would find no web server.
-    assert await async_setup_component(hass, "http", {})
-
-    monkeypatch.setattr(spook, "PLATFORMS", [])
-    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
-    monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
-
-    hass.set_state(CoreState.running)
-    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await _async_let_the_repairs_look(hass, freezer)
-
-    return entry
 
 
 async def _async_set_up_the_haunted_automation(hass: HomeAssistant) -> None:
@@ -244,14 +199,6 @@ async def _async_set_up_the_haunted_automation(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
 
-async def _ask(
-    client: MockHAClientWebSocket, message: dict[str, Any]
-) -> dict[str, Any]:
-    """Send one command the way the frontend does, and return the answer."""
-    await client.send_json_auto_id(message)
-    return await client.receive_json()
-
-
 def _spook_label(hass: HomeAssistant) -> lr.LabelEntry:
     """Return the label Spook remembers."""
     label_id = async_get_settings(hass).exclusion_label_id
@@ -271,7 +218,7 @@ async def fixture_spook_entry(
     """Set up the haunted automation, and a running Spook to report it."""
     _ = skip_dependency_setup
     await _async_set_up_the_haunted_automation(hass)
-    return await _async_set_up_spook(hass, freezer, monkeypatch)
+    return await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
 
 
 async def test_the_label_is_made_once_in_english(
@@ -284,7 +231,7 @@ async def test_the_label_is_made_once_in_english(
     """Test Spook makes its label at setup, remembers it, and not again on reload."""
     assert not list(label_registry.async_list_labels())
 
-    entry = await _async_set_up_spook(hass, freezer, monkeypatch)
+    entry = await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
 
     (label,) = label_registry.async_list_labels()
     assert label.name == _ENGLISH_NAME
@@ -327,7 +274,7 @@ async def test_the_label_is_named_in_the_language_of_the_house(
     monkeypatch.setattr(exclusions, "async_get_translations", _async_get_translations)
     hass.config.language = "nl"
 
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
 
     assert asked == [("nl", "config_panel")]
     label = _spook_label(hass)
@@ -347,7 +294,7 @@ async def test_a_label_by_that_name_is_taken_as_spooks(
     """
     existing = label_registry.async_create(_ENGLISH_NAME, color="red")
 
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
 
     assert list(label_registry.async_list_labels()) == [existing]
     assert async_get_settings(hass).exclusion_label_id == existing.label_id
@@ -368,7 +315,7 @@ async def test_a_removed_label_is_not_made_again(
 
     assert not list(label_registry.async_list_labels())
     assert async_get_settings(hass).exclusion_label_id == label_id
-    response = await _ask(await hass_ws_client(hass), {"type": "spook/exclusions/list"})
+    response = await ask(await hass_ws_client(hass), {"type": "spook/exclusions/list"})
     assert response["result"] == {
         "label_id": None,
         "entities": [],
@@ -398,7 +345,7 @@ async def test_a_label_made_again_by_hand_is_taken(
     assert async_get_settings(hass).exclusion_label_id == made_again.label_id
 
     er.async_get(hass).async_update_entity(_AUTOMATION, labels={made_again.label_id})
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -449,7 +396,7 @@ async def test_an_alert_on_the_list_gets_no_issue(
     assert er.async_get(hass).async_get("alert.haunted") is None, "the premise"
     repair = AlertEntitiesRepair(hass)
 
-    await _ask(
+    await ask(
         client,
         {"type": "spook/exclusions/add", "kind": "entity", "thing_id": "alert.haunted"},
     )
@@ -459,7 +406,7 @@ async def test_an_alert_on_the_list_gets_no_issue(
     assert async_issue_about(issue_registry, _ALERT_ISSUE) is None
 
     # And the premise the other way around: off the list, it is reported.
-    await _ask(
+    await ask(
         client,
         {
             "type": "spook/exclusions/remove",
@@ -588,7 +535,7 @@ async def test_an_automation_with_the_label_gets_no_issue(
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE), "the premise"
 
     put_on(hass, _spook_label(hass).label_id)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -606,7 +553,7 @@ async def test_a_renamed_label_still_excludes(
     label_registry.async_update(label_id, name="Leave it, Spook")
 
     entity_registry.async_update_entity(_AUTOMATION, labels={label_id})
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -625,11 +572,11 @@ async def test_taking_the_label_off_brings_the_finding_back_still_ignored(
     label_id = _spook_label(hass).label_id
 
     entity_registry.async_update_entity(_AUTOMATION, labels={label_id})
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
     entity_registry.async_update_entity(_AUTOMATION, labels=set())
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     back = async_issue_about(issue_registry, _AUTOMATION_ISSUE)
     assert back is not None
@@ -646,12 +593,12 @@ async def test_an_area_with_the_label_gets_no_issue(
     """Test an area repair leaves an area carrying the label alone."""
     area = area_registry.async_create("Ghost Room")
     freezer.tick(_AGED)
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
     issue_id = f"empty_areas_{area.id}"
     assert issue_registry.async_get_issue(DOMAIN, issue_id), "the premise"
 
     area_registry.async_update(area.id, labels={_spook_label(hass).label_id})
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
@@ -683,11 +630,11 @@ async def test_an_ignore_only_on_the_issue_survives_the_label(
     ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
     freezer.tick(_AGED)
 
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None, "the premise"
 
     area_registry.async_update(area.id, labels=set())
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     back = issue_registry.async_get_issue(DOMAIN, issue_id)
     assert back is not None
@@ -706,13 +653,13 @@ async def test_a_repair_about_something_else_is_not_excluded(
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     # The premise: the label does keep the automation out of a repair about it.
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
     looks = _UnlabelledRepair.looks
 
     hass.bus.async_fire(_WAKE_UP)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert _UnlabelledRepair.looks == looks + 1
     assert async_issue_about(issue_registry, issue_id)
@@ -736,7 +683,7 @@ async def test_a_label_change_wakes_only_the_repairs_it_touches(
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert (
         _CountingRepair.looks,
@@ -770,7 +717,7 @@ async def test_what_is_excluded_is_not_worked_out_per_issue(
     )
 
     hass.bus.async_fire(_WAKE_UP)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     # The premise: the look filed all twenty, each asking whether it may.
     assert (
@@ -791,16 +738,6 @@ async def test_what_is_excluded_is_not_worked_out_per_issue(
     assert resolved == 1
 
 
-def _last_look(hass: HomeAssistant, rule_id: str) -> LastLook:
-    """Return how the running repair of this rule last looked."""
-    (entry,) = hass.config_entries.async_entries(DOMAIN)
-    manager = entry.runtime_data
-    assert isinstance(manager, SpookRepairManager)
-    repair = next(repair for repair in manager.repairs if repair.repair == rule_id)
-    assert repair.last_look is not None
-    return repair.last_look
-
-
 @pytest.mark.usefixtures("spook_entry")
 async def test_an_automation_with_the_label_is_counted_as_left_out(
     hass: HomeAssistant,
@@ -815,15 +752,15 @@ async def test_an_automation_with_the_label_is_counted_as_left_out(
     """
     # The premise: the automation is reported, and nothing was left out.
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE)
-    assert _last_look(hass, _AUTOMATION_RULE).left_out == 0
+    assert last_look(hass, _AUTOMATION_RULE).left_out == 0
 
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
-    look = _last_look(hass, _AUTOMATION_RULE)
+    look = last_look(hass, _AUTOMATION_RULE)
     assert look.outcome is LookOutcome.FINE
     assert look.left_out == 1
 
@@ -839,15 +776,15 @@ async def test_the_count_belongs_to_one_look(
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     # The premise: the look with the label on counted the automation.
-    assert _last_look(hass, _AUTOMATION_RULE).left_out == 1
+    assert last_look(hass, _AUTOMATION_RULE).left_out == 1
 
     entity_registry.async_update_entity(_AUTOMATION, labels=set())
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE)
-    assert _last_look(hass, _AUTOMATION_RULE).left_out == 0
+    assert last_look(hass, _AUTOMATION_RULE).left_out == 0
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -866,7 +803,7 @@ async def test_an_owner_left_out_twice_counts_once(
 
     monkeypatch.setattr(_CountingRepair, "async_inspect", _async_inspect_twice)
     hass.bus.async_fire(_WAKE_UP)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     # The premise: one owner, two issues of its own.
     assert (
         len(
@@ -883,9 +820,9 @@ async def test_an_owner_left_out_twice_counts_once(
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
-    assert _last_look(hass, _CountingRepair.repair).left_out == 1
+    assert last_look(hass, _CountingRepair.repair).left_out == 1
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -920,17 +857,17 @@ async def test_a_look_that_stops_keeps_what_it_left_out(
     looking_to_the_end = _CountingRepair.async_inspect
     monkeypatch.setattr(_CountingRepair, "async_inspect", _async_leave_out_and_stop)
     hass.bus.async_fire(_WAKE_UP)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
-    stopped = _last_look(hass, _CountingRepair.repair)
+    stopped = last_look(hass, _CountingRepair.repair)
     assert stopped.outcome is outcome
     assert stopped.left_out == 1
 
     monkeypatch.setattr(_CountingRepair, "async_inspect", looking_to_the_end)
     hass.bus.async_fire(_WAKE_UP)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
-    finished = _last_look(hass, _CountingRepair.repair)
+    finished = last_look(hass, _CountingRepair.repair)
     assert finished.outcome is LookOutcome.FINE
     assert finished.left_out == 0
 
@@ -947,11 +884,11 @@ async def test_a_repair_about_something_else_leaves_nothing_out(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
     hass.bus.async_fire(_WAKE_UP)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     # The premise: the labelled automation is reported by this repair.
     assert async_issue_about(issue_registry, f"mock_unlabelled_{_AUTOMATION}")
 
-    assert _last_look(hass, _UnlabelledRepair.repair).left_out == 0
+    assert last_look(hass, _UnlabelledRepair.repair).left_out == 0
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -965,9 +902,9 @@ async def test_the_rules_tell_what_was_left_out(
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
-    response = await _ask(await hass_ws_client(hass), {"type": "spook/rules/list"})
+    response = await ask(await hass_ws_client(hass), {"type": "spook/rules/list"})
 
     assert response["success"]
     rules = {rule["rule_id"]: rule for rule in response["result"]["rules"]}
@@ -985,7 +922,7 @@ async def test_the_diagnostics_tell_what_was_left_out(
     entity_registry.async_update_entity(
         _AUTOMATION, labels={_spook_label(hass).label_id}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     result = await diagnostics.async_get_config_entry_diagnostics(hass, spook_entry)
 
@@ -1001,7 +938,7 @@ async def test_the_unused_labels_repair_leaves_spooks_label_alone(
     label_registry: lr.LabelRegistry,
 ) -> None:
     """Test a label on nothing is fine when it is Spook's: nothing is excluded."""
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
     spook_label = _spook_label(hass)
     other = label_registry.async_create("Haunted")
     freezer.tick(_AGED)
@@ -1035,7 +972,7 @@ async def test_list_tells_what_carries_the_label(
     light = entity_registry.async_get_or_create("light", "mock", "ghost")
     entity_registry.async_update_entity(light.entity_id, area_id=attic.id)
 
-    response = await _ask(await hass_ws_client(hass), {"type": "spook/exclusions/list"})
+    response = await ask(await hass_ws_client(hass), {"type": "spook/exclusions/list"})
 
     assert response["success"]
     assert response["result"] == {
@@ -1056,7 +993,7 @@ async def test_list_is_for_administrators(
     """Test somebody without admin rights is refused."""
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
-    response = await _ask(client, {"type": "spook/exclusions/list"})
+    response = await ask(client, {"type": "spook/exclusions/list"})
 
     assert response["error"]["code"] == "unauthorized"
 
@@ -1070,15 +1007,15 @@ async def test_list_waits_for_the_rules(
     assert await async_setup_component(hass, "http", {})
     monkeypatch.setattr(spook, "PLATFORMS", [])
     monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", NoServices)
     monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
     hass.set_state(CoreState.starting)
     entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
 
-    response = await _ask(await hass_ws_client(hass), {"type": "spook/exclusions/list"})
+    response = await ask(await hass_ws_client(hass), {"type": "spook/exclusions/list"})
 
     assert response["error"]["code"] == ERR_NOT_SET_UP
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -1098,7 +1035,7 @@ async def test_label_is_told_to_everybody(
     assert spook_entry
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
-    response = await _ask(client, {"type": "spook/exclusions/label"})
+    response = await ask(client, {"type": "spook/exclusions/label"})
 
     assert response["success"]
     assert response["result"] == {"label_id": _spook_label(hass).label_id}
@@ -1115,9 +1052,7 @@ async def test_label_follows_a_rename(
     label = _spook_label(hass)
     label_registry.async_update(label.label_id, name="Not for Spook's eyes")
 
-    response = await _ask(
-        await hass_ws_client(hass), {"type": "spook/exclusions/label"}
-    )
+    response = await ask(await hass_ws_client(hass), {"type": "spook/exclusions/label"})
 
     assert response["result"] == {"label_id": label.label_id}
 
@@ -1132,9 +1067,7 @@ async def test_label_removed_is_none(
     assert spook_entry
     label_registry.async_delete(_spook_label(hass).label_id)
 
-    response = await _ask(
-        await hass_ws_client(hass), {"type": "spook/exclusions/label"}
-    )
+    response = await ask(await hass_ws_client(hass), {"type": "spook/exclusions/label"})
 
     assert response["result"] == {"label_id": None}
 
@@ -1152,17 +1085,15 @@ async def test_label_is_known_before_home_assistant_started(
     assert await async_setup_component(hass, "http", {})
     monkeypatch.setattr(spook, "PLATFORMS", [])
     monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", NoServices)
     monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
     hass.set_state(CoreState.starting)
     entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
 
-    response = await _ask(
-        await hass_ws_client(hass), {"type": "spook/exclusions/label"}
-    )
+    response = await ask(await hass_ws_client(hass), {"type": "spook/exclusions/label"})
 
     assert response["success"]
     assert response["result"] == {"label_id": _spook_label(hass).label_id}
@@ -1179,7 +1110,7 @@ async def test_label_not_loaded(
     assert await hass.config_entries.async_unload(spook_entry.entry_id)
     await hass.async_block_till_done()
 
-    response = await _ask(client, {"type": "spook/exclusions/label"})
+    response = await ask(client, {"type": "spook/exclusions/label"})
 
     assert response["error"]["code"] == "not_loaded"
 
@@ -1210,7 +1141,7 @@ async def _async_make_it_again_in_dutch(
     """Remove Spook's English label, and ask for it back in a Dutch house."""
     lr.async_get(hass).async_delete(_spook_label(hass).label_id)
     _speak_dutch(hass, monkeypatch)
-    return await _ask(client, {"type": "spook/exclusions/make_label"})
+    return await ask(client, {"type": "spook/exclusions/make_label"})
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -1222,7 +1153,7 @@ async def test_make_label_leaves_a_label_that_is_there(
     """Test a label that is there is answered, and nothing is made."""
     label = _spook_label(hass)
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
     )
 
@@ -1245,7 +1176,7 @@ async def test_make_label_makes_a_removed_label_again(
     label_registry.async_delete(removed.label_id)
     assert label_registry.async_get_label(removed.label_id) is None, "the premise"
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
     )
 
@@ -1289,7 +1220,7 @@ async def test_make_label_whose_id_is_taken_gets_another(
     other = label_registry.async_create("Uitgesloten-van Spook")
     assert other.label_id == _DUTCH_ID, "the premise"
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
     )
 
@@ -1315,13 +1246,13 @@ async def test_make_label_takes_a_label_by_that_name(
     _speak_dutch(hass, monkeypatch)
     existing = label_registry.async_create(_DUTCH_NAME, color="red")
     _label_the_automation(hass, existing.label_id)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE), "the premise"
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert response["result"] == {"label_id": existing.label_id}
     assert list(label_registry.async_list_labels()) == [existing]
@@ -1341,12 +1272,12 @@ async def test_a_label_made_again_excludes_without_a_reload(
     response = await _async_make_it_again_in_dutch(
         hass, monkeypatch, await hass_ws_client(hass)
     )
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     # The premise: nothing carries it yet, so the automation is reported.
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE)
 
     _label_the_automation(hass, response["result"]["label_id"])
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -1361,7 +1292,7 @@ async def test_list_follows_a_label_made_again(
     client = await hass_ws_client(hass)
     await _async_make_it_again_in_dutch(hass, monkeypatch, client)
 
-    response = await _ask(client, {"type": "spook/exclusions/list"})
+    response = await ask(client, {"type": "spook/exclusions/list"})
 
     assert response["result"] == {
         "label_id": _DUTCH_ID,
@@ -1382,7 +1313,7 @@ async def test_label_follows_a_label_made_again(
     client = await hass_ws_client(hass)
     await _async_make_it_again_in_dutch(hass, monkeypatch, client)
 
-    response = await _ask(client, {"type": "spook/exclusions/label"})
+    response = await ask(client, {"type": "spook/exclusions/label"})
 
     assert response["result"] == {"label_id": _DUTCH_ID}
 
@@ -1404,7 +1335,7 @@ async def test_make_label_without_a_name_makes_none(
         exclusions, "async_get_translations", _async_get_no_translations
     )
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
     )
 
@@ -1423,7 +1354,7 @@ async def test_make_label_is_for_administrators(
     label_registry.async_delete(_spook_label(hass).label_id)
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
-    response = await _ask(client, {"type": "spook/exclusions/make_label"})
+    response = await ask(client, {"type": "spook/exclusions/make_label"})
 
     assert response["error"]["code"] == "unauthorized"
     assert not list(label_registry.async_list_labels())
@@ -1438,15 +1369,15 @@ async def test_make_label_waits_for_the_rules(
     assert await async_setup_component(hass, "http", {})
     monkeypatch.setattr(spook, "PLATFORMS", [])
     monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", NoServices)
     monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
     hass.set_state(CoreState.starting)
     entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
     )
 
@@ -1492,7 +1423,7 @@ async def test_a_label_taken_over_is_no_longer_reported_unused(
         "async_schedule_call",
         lambda: asked.append(threading.get_ident() == hass.loop_thread_id),
     )
-    response = await _ask(client, {"type": "spook/exclusions/make_label"})
+    response = await ask(client, {"type": "spook/exclusions/make_label"})
     assert response["result"] == {"label_id": spectre.label_id}
 
     # Asked for a look, on the loop, which nothing else would have done.
@@ -1501,25 +1432,6 @@ async def test_a_label_taken_over_is_no_longer_reported_unused(
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
     await unused_labels.async_deactivate()
-
-
-async def _async_exclude(
-    client: MockHAClientWebSocket, kind: str, thing_id: str
-) -> dict[str, Any]:
-    """Put one on Spook's own list, the way the panel does."""
-    return await _ask(
-        client, {"type": "spook/exclusions/add", "kind": kind, "thing_id": thing_id}
-    )
-
-
-async def _async_include(
-    client: MockHAClientWebSocket, kind: str, thing_id: str
-) -> dict[str, Any]:
-    """Take one off Spook's own list, the way the panel does."""
-    return await _ask(
-        client,
-        {"type": "spook/exclusions/remove", "kind": kind, "thing_id": thing_id},
-    )
 
 
 @pytest.mark.usefixtures("spook_entry")
@@ -1535,12 +1447,12 @@ async def test_an_automation_on_the_list_gets_no_issue_until_it_is_off(
     assert issue is not None, "the premise"
     ir.async_ignore_issue(hass, DOMAIN, issue.issue_id, ignore=True)
 
-    await _async_exclude(client, "entity", _AUTOMATION)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "entity", _AUTOMATION)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
-    await _async_include(client, "entity", _AUTOMATION)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_include(client, "entity", _AUTOMATION)
+    await async_let_the_repairs_look(hass, freezer)
 
     back = async_issue_about(issue_registry, _AUTOMATION_ISSUE)
     assert back is not None
@@ -1605,11 +1517,11 @@ async def test_a_device_or_area_on_the_list_covers_the_automation(
     """Test a device or area on the list reaches what is in it, like the label."""
     client = await hass_ws_client(hass)
     kind, thing_id = put_in(hass)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE), "the premise"
 
-    await _async_exclude(client, kind, thing_id)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, kind, thing_id)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -1627,12 +1539,12 @@ async def test_an_area_on_the_list_gets_no_issue(
     assert await async_setup_component(hass, "http", {})
     client = await hass_ws_client(hass)
     freezer.tick(_AGED)
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
     issue_id = f"empty_areas_{area.id}"
     assert issue_registry.async_get_issue(DOMAIN, issue_id), "the premise"
 
-    await _async_exclude(client, "area", area.id)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "area", area.id)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
@@ -1647,15 +1559,15 @@ async def test_a_deleted_label_leaves_the_list_alone(
 ) -> None:
     """Test the list does not lean on the label: removing it excludes as before."""
     client = await hass_ws_client(hass)
-    await _async_exclude(client, "entity", _AUTOMATION)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "entity", _AUTOMATION)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None, "the premise"
 
     label_registry.async_delete(_spook_label(hass).label_id)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
-    response = await _ask(client, {"type": "spook/exclusions/list"})
+    response = await ask(client, {"type": "spook/exclusions/list"})
     assert response["result"] == {
         "label_id": None,
         "entities": [],
@@ -1675,12 +1587,12 @@ async def test_off_the_list_the_label_still_excludes(
     """Test both ways in count apart: one gone, the other still keeps it out."""
     client = await hass_ws_client(hass)
     _label_the_automation(hass, _spook_label(hass).label_id)
-    await _async_exclude(client, "entity", _AUTOMATION)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "entity", _AUTOMATION)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None, "the premise"
 
-    await _async_include(client, "entity", _AUTOMATION)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_include(client, "entity", _AUTOMATION)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -1696,12 +1608,12 @@ async def test_off_the_label_the_list_still_excludes(
     """Test the label coming off leaves what the list keeps out, out."""
     client = await hass_ws_client(hass)
     _label_the_automation(hass, _spook_label(hass).label_id)
-    await _async_exclude(client, "entity", _AUTOMATION)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "entity", _AUTOMATION)
+    await async_let_the_repairs_look(hass, freezer)
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None, "the premise"
 
     entity_registry.async_update_entity(_AUTOMATION, labels=set())
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
@@ -1716,7 +1628,7 @@ async def test_a_rename_moves_the_exclusion_along(
 ) -> None:
     """Test an excluded entity stays excluded under its new ID, on disk too."""
     client = await hass_ws_client(hass)
-    await _async_exclude(client, "entity", _AUTOMATION)
+    await async_exclude(client, "entity", _AUTOMATION)
     settings = async_get_settings(hass)
     assert settings.excluded("entity") == {_AUTOMATION}, "the premise"
 
@@ -1758,7 +1670,7 @@ async def test_a_rename_while_not_followed_is_caught_up_on(
     await hass.async_block_till_done()
     assert async_get_settings(hass).excluded("entity") == {_AUTOMATION}, "the premise"
 
-    await _async_set_up_spook(hass, freezer, monkeypatch)
+    await async_set_up_spook(hass, freezer, monkeypatch, _ChosenRepairManager)
 
     assert async_get_settings(hass).excluded("entity") == {"automation.spooky"}
     assert async_get_exclusions(hass).is_excluded("entity", "automation.spooky")
@@ -1780,7 +1692,7 @@ async def test_an_old_id_put_on_the_list_after_its_rename_stays(
     client = await hass_ws_client(hass)
     entity_registry.async_update_entity(_AUTOMATION, new_entity_id="automation.spooky")
     await hass.async_block_till_done()
-    await _async_exclude(client, "entity", _AUTOMATION)
+    await async_exclude(client, "entity", _AUTOMATION)
 
     freezer.tick(timedelta(minutes=1))
     assert await hass.config_entries.async_reload(spook_entry.entry_id)
@@ -1810,8 +1722,8 @@ async def test_a_list_change_wakes_only_the_repairs_it_touches(
     # The premise: each of them looked once already, so each can look.
     assert looks == (1, 1, 1)
 
-    await _async_exclude(client, "area", area.id)
-    await _async_let_the_repairs_look(hass, freezer)
+    await async_exclude(client, "area", area.id)
+    await async_let_the_repairs_look(hass, freezer)
 
     assert (
         _CountingRepair.looks,
@@ -1830,8 +1742,8 @@ async def test_add_and_remove_answer_like_the_list(
     label_id = _spook_label(hass).label_id
     _label_the_automation(hass, label_id)
 
-    added = await _async_exclude(client, "device", "not_there_yet")
-    removed = await _async_include(client, "device", "not_there_yet")
+    added = await async_exclude(client, "device", "not_there_yet")
+    removed = await async_include(client, "device", "not_there_yet")
 
     assert added["result"] == {
         "label_id": label_id,
@@ -1847,7 +1759,7 @@ async def test_add_and_remove_answer_like_the_list(
         "areas": [],
         "excluded": _NOTHING_LISTED,
     }
-    listed = await _ask(client, {"type": "spook/exclusions/list"})
+    listed = await ask(client, {"type": "spook/exclusions/list"})
     assert listed["result"] == removed["result"]
 
 
@@ -1859,7 +1771,7 @@ async def test_a_kind_spook_does_not_know_is_refused(
     command: str,
 ) -> None:
     """Test a kind outside the list fails the schema, and changes nothing."""
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass),
         {"type": command, "kind": "poltergeist", "thing_id": "boo"},
     )
@@ -1879,7 +1791,7 @@ async def test_changing_the_list_is_for_administrators(
     """Test somebody without admin rights is refused, and nothing changes."""
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
-    response = await _ask(
+    response = await ask(
         client, {"type": command, "kind": "entity", "thing_id": _AUTOMATION}
     )
 
@@ -1898,15 +1810,15 @@ async def test_changing_the_list_waits_for_the_rules(
     assert await async_setup_component(hass, "http", {})
     monkeypatch.setattr(spook, "PLATFORMS", [])
     monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", NoServices)
     monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
     hass.set_state(CoreState.starting)
     entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
 
-    response = await _ask(
+    response = await ask(
         await hass_ws_client(hass),
         {"type": command, "kind": "entity", "thing_id": _AUTOMATION},
     )
