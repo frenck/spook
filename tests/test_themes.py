@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
 # Every theme Spook ships.
 _SPOOK_THEMES = {
+    "Christmas 👻",
     "Spook 👻",
     "Spook High Contrast 👻",
     "Spook Colour Blind Red-Green 👻",
@@ -139,6 +140,7 @@ def test_theme_files_are_themes() -> None:
     them through the schema, so a broken one would just be missing.
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "christmas.yaml",
         "cyberpunk.yaml",
         "gruvbox.yaml",
         "halloween.yaml",
@@ -458,6 +460,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ),
         ("Spook Dimmed 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Spook Midnight 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Christmas 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Cyberpunk 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Halloween 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -735,6 +738,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed 👻",
         "Home Assistant Midnight 👻",
+        "Christmas 👻",
         "Cyberpunk 👻",
         "Gruvbox 👻",
         "Halloween 👻",
@@ -775,6 +779,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 @pytest.mark.parametrize(
     "theme",
     [
+        "Christmas 👻",
         "Cyberpunk 👻",
         "Gruvbox 👻",
         "Halloween 👻",
@@ -867,6 +872,7 @@ _TELL_APART = 10
 @pytest.mark.parametrize(
     "theme",
     [
+        "Christmas 👻",
         "Cyberpunk 👻",
         "Gruvbox 👻",
         "Halloween 👻",

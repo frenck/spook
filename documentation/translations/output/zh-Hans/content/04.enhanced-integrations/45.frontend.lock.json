@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "63340b8d570299e5",
-      "source": "3f86015fe2801225",
+      "hash": "c668d61d5351085c",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -205,14 +205,27 @@
     },
     {
       "id": "halloween",
-      "hash": "f80d4dbaca59df41",
-      "source": "1dbf0ae41a2d4a2d",
+      "hash": "5335636fde74bbb1",
+      "source": "3c242a9e37f5edc3",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
         "device": "设备",
         "scene": "场景",
         "float": "浮点数"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "01aa4d1c446dfd92",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "string": "字符串"
       },
       "model": "manual",
       "date": "2026-11-29"

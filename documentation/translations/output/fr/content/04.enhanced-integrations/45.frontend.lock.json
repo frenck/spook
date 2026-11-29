@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "7356e5308a577ba9",
-      "source": "3f86015fe2801225",
+      "hash": "80f0527d987fcf51",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -205,14 +205,27 @@
     },
     {
       "id": "halloween",
-      "hash": "c8e7a86fd2bce7e7",
-      "source": "1dbf0ae41a2d4a2d",
+      "hash": "69079f4bd5b77a18",
+      "source": "3c242a9e37f5edc3",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "scene": "scène",
         "float": "nombre décimal"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "3ee7339a555e8e5f",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "scene": "scène",
+        "string": "chaîne"
       },
       "model": "manual",
       "date": "2026-11-29"
