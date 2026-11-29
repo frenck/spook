@@ -7,6 +7,8 @@ from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING
 
+from homeassistant.components.fan import FanEntityFeature
+from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import area_registry as ar, entity_registry as er
@@ -37,6 +39,9 @@ if TYPE_CHECKING:
 
 HALF_AN_HOUR = timedelta(minutes=30)
 A_BIT_LONGER = HALF_AN_HOUR + timedelta(minutes=1)
+SWITCHES_BOTH_WAYS = (
+    MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF
+)
 
 
 async def _turn_off_for(
@@ -203,7 +208,11 @@ async def test_something_not_plainly_on_or_off_is_refused(hass: HomeAssistant) -
     lights = await async_set_up_holding(hass)
     async_mock_service(hass, "media_player", "turn_on")
     async_mock_service(hass, "media_player", "turn_off")
-    hass.states.async_set("media_player.kitchen", "playing")
+    hass.states.async_set(
+        "media_player.kitchen",
+        "playing",
+        {"supported_features": SWITCHES_BOTH_WAYS},
+    )
 
     with pytest.raises(ServiceValidationError) as refused:
         await _turn_off_for(hass, {"entity_id": [HALLWAY, "media_player.kitchen"]})
@@ -214,6 +223,52 @@ async def test_something_not_plainly_on_or_off_is_refused(hass: HomeAssistant) -
         "state": "playing",
     }
     assert not lights[HALLWAY].calls
+
+    register(hass).async_stop()
+
+
+async def test_a_player_that_cannot_be_turned_back_on_is_refused(
+    hass: HomeAssistant,
+) -> None:
+    """Turned off, it would stay off: the way back is not one it supports.
+
+    The domain has both actions, so only the entity can say. Home Assistant
+    turns down `media_player.turn_on` for a player without the feature.
+    """
+    lights = await async_set_up_holding(hass)
+    async_mock_service(hass, "media_player", "turn_on")
+    turned_off = async_mock_service(hass, "media_player", "turn_off")
+    hass.states.async_set(
+        "media_player.kitchen",
+        "on",
+        {"supported_features": MediaPlayerEntityFeature.TURN_OFF},
+    )
+
+    with pytest.raises(ServiceValidationError) as refused:
+        await _turn_off_for(hass, {"entity_id": [HALLWAY, "media_player.kitchen"]})
+
+    assert refused.value.translation_key == "hold_cannot_switch"
+    assert not turned_off
+    assert not lights[HALLWAY].calls
+
+    register(hass).async_stop()
+
+
+async def test_a_fan_that_switches_both_ways_is_held(hass: HomeAssistant) -> None:
+    """The check is on what it supports, not on it being a fan."""
+    await async_set_up_holding(hass)
+    async_mock_service(hass, "fan", "turn_on")
+    turned_off = async_mock_service(hass, "fan", "turn_off")
+    hass.states.async_set(
+        "fan.bathroom",
+        "on",
+        {"supported_features": FanEntityFeature.TURN_ON | FanEntityFeature.TURN_OFF},
+    )
+
+    await _turn_off_for(hass, {"entity_id": "fan.bathroom"})
+
+    assert [call.data["entity_id"] for call in turned_off] == ["fan.bathroom"]
+    assert register(hass).async_until("fan.bathroom") is not None
 
     register(hass).async_stop()
 

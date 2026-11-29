@@ -91,8 +91,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "5e2677d99d692731",
-      "source": "b8e48494af000527",
+      "hash": "0c6a28d7021ef5f7",
+      "source": "f460e7c13dfd50f4",
       "glossary": {
         "Add action": "Ajouter une action",
         "Automation: Turn on for 👻": "Automatisation: Activer pendant 👻",
@@ -128,7 +128,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "run",

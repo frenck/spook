@@ -91,8 +91,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "c6231845622fb27c",
-      "source": "b8e48494af000527",
+      "hash": "d65b69762123a6dc",
+      "source": "f460e7c13dfd50f4",
       "glossary": {
         "Add action": "アクションを追加",
         "Automation: Turn on for 👻": "オートメーション: 一定時間オンにする 👻",
@@ -128,7 +128,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "run",

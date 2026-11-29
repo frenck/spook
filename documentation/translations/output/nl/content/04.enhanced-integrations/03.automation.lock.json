@@ -74,8 +74,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "75ff0219dc7d2b4c",
-      "source": "b8e48494af000527",
+      "hash": "5de15abacbadd82a",
+      "source": "f460e7c13dfd50f4",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Automation: Turn on for 👻": "Automatisering: Aanzetten voor 👻",
@@ -95,7 +95,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-11-29"
     },
     {
       "id": "run",

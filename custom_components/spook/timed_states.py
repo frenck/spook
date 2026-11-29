@@ -886,6 +886,13 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
             return
 
+        old_state = event.data["old_state"]
+        if old_state is not None and old_state.state == new_state.state:
+            # Only an attribute changed. A light reporting its brightness
+            # while it is still off, halfway through being turned on, is not
+            # somebody turning it off.
+            return
+
         if new_state.state in self._moving.get(entity_id, ()):
             # Spook's own doing, which is neither somebody changing their mind
             # nor something coming back.

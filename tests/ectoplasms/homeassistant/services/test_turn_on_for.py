@@ -7,6 +7,9 @@ from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING
 
+from homeassistant.components.climate import ClimateEntityFeature
+from homeassistant.components.fan import FanEntityFeature
+from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.core import Context, State
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import area_registry as ar, entity_registry as er
@@ -40,6 +43,7 @@ if TYPE_CHECKING:
 
 FIFTEEN_MINUTES = timedelta(minutes=15)
 A_BIT_LONGER = FIFTEEN_MINUTES + timedelta(minutes=1)
+CLIMATE_SWITCHES = ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
 
 
 async def _turn_on_for(
@@ -151,6 +155,38 @@ async def test_a_deadline_that_passed_while_down_is_caught_up(
 
     assert hass.states.get(PORCH).state == "off", "it was left on for good"
     assert register(hass).async_until(PORCH) is None
+
+    register(hass).async_stop()
+
+
+async def test_a_report_while_still_off_does_not_end_the_hold(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Only a change of state is somebody putting it back.
+
+    A light can report an attribute while it is still off, halfway through
+    being turned on. That is an `off` to `off` state event, and read as a hand
+    on the switch it ended the hold and turned the light straight back off.
+    """
+    lights = await async_set_up_holding(hass)
+    porch = lights[PORCH]
+    turn_on = porch.async_turn_on
+
+    async def _warm_up_first(**kwargs: object) -> None:
+        hass.states.async_set(PORCH, "off", {"warming_up": True})
+        await turn_on(**kwargs)
+
+    porch.async_turn_on = _warm_up_first  # type: ignore[method-assign]
+
+    await _turn_on_for(hass, {"entity_id": PORCH})
+
+    assert hass.states.get(PORCH).state == "on"
+    assert register(hass).async_until(PORCH) is not None
+
+    await async_pass(hass, freezer, A_BIT_LONGER)
+
+    assert hass.states.get(PORCH).state == "off"
+    assert porch.calls == ["on", "off"]
 
     register(hass).async_stop()
 
@@ -393,14 +429,53 @@ async def test_a_group_is_held_member_by_member(
 
 
 @pytest.mark.parametrize(
-    ("entity_id", "state", "reason"),
+    ("entity_id", "state", "features", "reason"),
     [
-        pytest.param("climate.bedroom", "heat", "hold_not_on_or_off", id="heating"),
-        pytest.param("climate.bedroom", "unknown", "hold_not_on_or_off", id="unknown"),
-        pytest.param("sensor.bedroom", "on", "hold_cannot_switch", id="a-sensor"),
-        pytest.param("climate.bedroom", None, "hold_unavailable", id="missing"),
         pytest.param(
-            "climate.bedroom", "unavailable", "hold_unavailable", id="unavailable"
+            "climate.bedroom",
+            "heat",
+            CLIMATE_SWITCHES,
+            "hold_not_on_or_off",
+            id="heating",
+        ),
+        pytest.param(
+            "climate.bedroom",
+            "unknown",
+            CLIMATE_SWITCHES,
+            "hold_not_on_or_off",
+            id="unknown",
+        ),
+        pytest.param("sensor.bedroom", "on", 0, "hold_cannot_switch", id="a-sensor"),
+        pytest.param(
+            "climate.bedroom", None, CLIMATE_SWITCHES, "hold_unavailable", id="missing"
+        ),
+        pytest.param(
+            "climate.bedroom",
+            "unavailable",
+            CLIMATE_SWITCHES,
+            "hold_unavailable",
+            id="unavailable",
+        ),
+        pytest.param(
+            "fan.bedroom",
+            "off",
+            FanEntityFeature.TURN_ON,
+            "hold_cannot_switch",
+            id="a-fan-that-cannot-be-turned-off",
+        ),
+        pytest.param(
+            "media_player.bedroom",
+            "off",
+            MediaPlayerEntityFeature.TURN_ON,
+            "hold_cannot_switch",
+            id="a-player-that-cannot-be-turned-off",
+        ),
+        pytest.param(
+            "climate.bedroom",
+            "off",
+            0,
+            "hold_cannot_switch",
+            id="a-thermostat-that-cannot-be-switched",
         ),
     ],
 )
@@ -408,18 +483,24 @@ async def test_something_that_cannot_be_held_named_outright_is_refused(
     hass: HomeAssistant,
     entity_id: str,
     state: str | None,
+    features: int,
     reason: str,
 ) -> None:
     """Named outright, the call says why, and nothing else moves either.
 
     A thermostat on `heat` turned off and back on comes back as whatever it
-    decides, which is not putting it back.
+    decides, which is not putting it back. A fan that can be turned on but not
+    off would be turned on with no way back: the domain has both actions, but
+    Home Assistant only runs them for an entity that supports them.
     """
     lights = await async_set_up_holding(hass)
-    async_mock_service(hass, "climate", "turn_on")
-    async_mock_service(hass, "climate", "turn_off")
+    domain = entity_id.split(".", maxsplit=1)[0]
+    if domain != "sensor":
+        # A sensor is the one that has no actions to switch it at all.
+        async_mock_service(hass, domain, "turn_on")
+        async_mock_service(hass, domain, "turn_off")
     if state is not None:
-        hass.states.async_set(entity_id, state)
+        hass.states.async_set(entity_id, state, {"supported_features": features})
 
     with pytest.raises(ServiceValidationError) as refused:
         await _turn_on_for(hass, {"entity_id": [PORCH, entity_id]})

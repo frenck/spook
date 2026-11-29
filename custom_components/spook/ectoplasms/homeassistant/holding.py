@@ -8,9 +8,24 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL
+from homeassistant.components.climate import (
+    DOMAIN as CLIMATE_DOMAIN,
+    ClimateEntityFeature,
+)
+from homeassistant.components.fan import DOMAIN as FAN_DOMAIN, FanEntityFeature
 from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.components.media_player import (
+    DOMAIN as MEDIA_PLAYER_DOMAIN,
+    MediaPlayerEntityFeature,
+)
+from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN, SirenEntityFeature
+from homeassistant.components.water_heater import (
+    DOMAIN as WATER_HEATER_DOMAIN,
+    WaterHeaterEntityFeature,
+)
 from homeassistant.const import (
     ATTR_ENTITY_ID,
+    ATTR_SUPPORTED_FEATURES,
     ENTITY_MATCH_ALL,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
@@ -36,6 +51,21 @@ if TYPE_CHECKING:
     from homeassistant.core import ServiceCall
 
 CONF_DURATION = "duration"
+
+# The domains whose `turn_on` and `turn_off` are only there for an entity that
+# says it supports them, with what each needs for both ways. A fan that can be
+# switched on but not off would be turned on and stay on: the way back raises.
+# Home Assistant keeps this per action where an action cannot be asked about
+# it, so it is written down here.
+SWITCHING_FEATURES: dict[str, int] = {
+    CLIMATE_DOMAIN: ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF,
+    FAN_DOMAIN: FanEntityFeature.TURN_ON | FanEntityFeature.TURN_OFF,
+    MEDIA_PLAYER_DOMAIN: (
+        MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF
+    ),
+    SIREN_DOMAIN: SirenEntityFeature.TURN_ON | SirenEntityFeature.TURN_OFF,
+    WATER_HEATER_DOMAIN: WaterHeaterEntityFeature.ON_OFF,
+}
 
 
 class AbstractHoldService(AbstractSpookService):
@@ -126,10 +156,12 @@ class AbstractHoldService(AbstractSpookService):
     def _async_why_not_holdable(self, entity_id: str) -> ServiceValidationError | None:
         """Return why an entity cannot be held, or nothing when it can.
 
-        It has to be switchable both ways, or there is no way back. And it
-        has to be plainly on or off right now: a thermostat on `heat` or a
-        player on `playing` turned off and back on comes back as whatever it
-        decides, which is not putting it back.
+        It has to be switchable both ways, or there is no way back: its
+        domain has to have both actions, and the entity has to support both
+        where its domain asks that. And it has to be plainly on or off right
+        now: a thermostat on `heat` or a player on `playing` turned off and
+        back on comes back as whatever it decides, which is not putting it
+        back.
         """
         domain = split_entity_id(entity_id)[0]
         if domain == DOMAIN or not (
@@ -147,6 +179,14 @@ class AbstractHoldService(AbstractSpookService):
             return ServiceValidationError(
                 translation_domain=SPOOK_DOMAIN,
                 translation_key="hold_unavailable",
+                translation_placeholders={"entity_id": entity_id},
+            )
+
+        needed = SWITCHING_FEATURES.get(domain, 0)
+        if (state.attributes.get(ATTR_SUPPORTED_FEATURES, 0) & needed) != needed:
+            return ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="hold_cannot_switch",
                 translation_placeholders={"entity_id": entity_id},
             )
 
