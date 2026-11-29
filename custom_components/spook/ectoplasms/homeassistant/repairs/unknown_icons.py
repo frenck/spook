@@ -23,7 +23,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from ....const import LOGGER
 from ....customize_reloads import async_follow_customize_reloads
 from ....icon_checking import async_require_mdi_icons, async_suggest
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -75,6 +75,8 @@ class SpookRepair(AbstractSpookRepair):
         lr.EVENT_LABEL_REGISTRY_UPDATED,
         cr.EVENT_CATEGORY_REGISTRY_UPDATED,
     }
+    inspect_entity_registry_fields = frozenset({"icon"})
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_on_reload = True
     automatically_clean_up_issues = True
 

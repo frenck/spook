@@ -28,7 +28,7 @@ from ....reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 from ....template_extraction import async_extract_entities_from_config
 from ...automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -78,6 +78,10 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_TEMPLATE_RELOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    # A helper's own entities: never suggested for what it lacks, and how
+    # the issue says where to find it.
+    inspect_entity_registry_fields = frozenset({"config_entry_id"})
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "template"
     inspect_on_reload = "template"
     automatically_clean_up_issues = True

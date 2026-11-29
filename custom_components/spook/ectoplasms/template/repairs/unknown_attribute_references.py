@@ -25,7 +25,10 @@ from ....reference_extraction import (
     extract_attribute_references_from_config,
 )
 from ....repairs import AbstractSpookRepair
-from ...spook.triggers.state_changed import async_watched_entity_ids
+from ...spook.triggers.state_changed import (
+    WATCHED_ENTITY_REGISTRY_FIELDS,
+    async_watched_entity_ids,
+)
 from ..configuration import (
     EVENT_TEMPLATE_RELOADED,
     YamlTemplateEntity,
@@ -104,6 +107,14 @@ class SpookRepair(AbstractSpookRepair):
     first_inspection_delay = timedelta(minutes=10)
     inspect_interval = timedelta(days=1)
     inspect_when_attributes_appear = True
+
+    # What Spook's own trigger reads to know what it watches, whether an
+    # entity is disabled, which takes its state away, and the entities of a
+    # helper, by which the issue says where to find it.
+    inspect_entity_registry_fields = WATCHED_ENTITY_REGISTRY_FIELDS | {
+        "config_entry_id",
+        "disabled_by",
+    }
 
     _named: dict[str, tuple[Mapping[str, Any], NamedReferences]]
     _named_in_yaml: dict[str, tuple[YamlTemplateEntity, NamedReferences]]

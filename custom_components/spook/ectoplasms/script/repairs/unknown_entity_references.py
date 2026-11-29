@@ -24,7 +24,10 @@ from ....reference_extraction import (
     names_given_to_templates,
     without_never_rendered,
 )
-from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
+from ....repairs import (
+    LOOK_AT_LEAST_DAILY,
+    AbstractSpookEntityComponentUnknownReferencesRepair,
+)
 from ....template_extraction import (
     async_extract_entities_from_config,
 )
@@ -81,6 +84,7 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
         EVENT_SERVICE_REMOVED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = True
     inspect_on_entity_added_or_removed = True
 

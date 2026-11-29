@@ -100,6 +100,10 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
     first_inspection_delay = timedelta(minutes=10)
     inspect_interval = timedelta(days=1)
 
+    # An entity disabled loses its state, and one without a state is passed
+    # over.
+    inspect_entity_registry_fields = frozenset({"disabled_by"})
+
     #: Translation placeholder holding the findings.
     reference_label: str
     #: How one finding reads in the issue, with `{name}` and `{entity_id}`.

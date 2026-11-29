@@ -75,7 +75,10 @@ from .const import DOMAIN, LOGGER, YIELD_AFTER
 from .dashboard_resources import is_yaml_managed, redundant_item_ids
 from .dismissals import async_get_dismissals
 from .ectoplasms.lovelace.dashboards import async_forget_changed_dashboard
-from .ectoplasms.spook.triggers.state_changed import async_watched_entity_ids
+from .ectoplasms.spook.triggers.state_changed import (
+    WATCHED_ENTITY_REGISTRY_FIELDS,
+    async_watched_entity_ids,
+)
 from .energy_preferences import (
     async_unknown_energy_entities,
     energy_preferences_without,
@@ -168,6 +171,13 @@ FIRST_INSPECTIONS_SPREAD_OVER = timedelta(minutes=2)
 # reported before does not stay up wrong for long.
 LOOK_ONCE_MORE_AFTER = timedelta(minutes=1)
 
+# How often a repair looks that wakes for only some of what the entity
+# registry writes, when nothing else brings a look. A field it reads and does
+# not say it reads leaves a finding stale for this long at worst, and no
+# longer. A look of these is cheap: what it asks is warm from the round
+# before, and none of them asks the recorder.
+LOOK_AT_LEAST_DAILY = timedelta(days=1)
+
 # Whose turn it is to inspect: one repair at a time, for all of them. Each
 # round hands the loop back every few milliseconds, but the loop runs every
 # task that is ready before it gets back to Home Assistant's own I/O. With
@@ -179,15 +189,6 @@ LOOK_ONCE_MORE_AFTER = timedelta(minutes=1)
 # This one is for repairs made on their own. The repairs Spook sets up get
 # one of their own from the repair manager, see `inspection_turn`.
 _INSPECTION_TURN: HassKey[asyncio.Lock] = HassKey("spook_inspection_turn")
-
-# What an entity registry entry can have written to it that no repair looks
-# at. Integrations write these all day long: a media player's sources, a
-# select's options or a climate entity's modes go in `capabilities` every
-# time they change, along with the features that come with them. None of it
-# changes which entities there are or what they are called, and every one of
-# them had every repair listening to the registry look at the whole house
-# again.
-REGISTRY_CHANGES_NO_REPAIR_LOOKS_AT = frozenset({"capabilities", "supported_features"})
 
 
 def _entity_added_or_removed(
@@ -232,20 +233,6 @@ def _plural(items: Sized) -> str:
 def _bulleted(items: Iterable[str]) -> str:
     """Return the markdown list a repair puts its findings in."""
     return "\n".join(f"- `{item}`" for item in items)
-
-
-@callback
-def _registry_entry_changed_something_looked_at(
-    event_data: er.EventEntityRegistryUpdatedData,
-) -> bool:
-    """Return whether a registry event is worth another look.
-
-    An entry created or removed always is, and so is any update with more in
-    it than what no repair looks at.
-    """
-    if event_data["action"] != "update":
-        return True
-    return not event_data["changes"].keys() <= REGISTRY_CHANGES_NO_REPAIR_LOOKS_AT
 
 
 def format_config_entry_references(
@@ -543,9 +530,22 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
     """Abstract base class to hold a Spook repairs."""
 
     #: Re-run the inspection when one of these is fired. Entity registry
-    #: updates writing only what no repair looks at are let go, see
-    #: `REGISTRY_CHANGES_NO_REPAIR_LOOKS_AT`.
+    #: updates only when they change what the repair reads, see
+    #: `inspect_entity_registry_fields`.
     inspect_events: set[EventType[Any] | str] | None = None
+
+    #: The fields of an entity registry entry a look reads, apart from its
+    #: entity ID. With the entity registry in `inspect_events`, an entity
+    #: registered, removed or given another entity ID always brings a look.
+    #: An update of anything else only when it changes one of these.
+    #: Integrations write their entries all day long, and a name, an icon or
+    #: an area picked in the UI was a look of the whole house for every
+    #: repair listening. A field read and left out here makes a finding stale
+    #: until the next look, so a repair narrowed this way looks at least once
+    #: a day as well: `inspect_interval`. Field names as Home Assistant has
+    #: them on `RegistryEntry`.
+    inspect_entity_registry_fields: frozenset[str] = frozenset()
+
     inspect_debouncer: Debouncer[Coroutine[Any, Any, None]]
     inspect_config_entry_changed: bool | str = False
     inspect_on_reload: bool | str = False
@@ -912,7 +912,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                         event,
                         _async_call_inspect_debouncer,
                         event_filter=(
-                            _registry_entry_changed_something_looked_at
+                            self._entity_registry_event_worth_a_look
                             if event == er.EVENT_ENTITY_REGISTRY_UPDATED
                             else self._device_registry_event_worth_a_look
                             if event == dr.EVENT_DEVICE_REGISTRY_UPDATED
@@ -922,18 +922,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 )
 
         if self.inspect_interval is not None:
-
-            async def _async_call_inspect_debouncer_interval(_: datetime) -> None:
-                # Trigger an inspection when the interval timer fires.
-                await self.inspect_debouncer.async_call()
-
-            self._event_subs.add(
-                async_track_time_interval(
-                    self.hass,
-                    _async_call_inspect_debouncer_interval,
-                    self.inspect_interval,
-                ),
-            )
+            self._look_on_the_clock(self.inspect_interval)
 
         if self.inspect_on_entity_added_or_removed:
 
@@ -1051,6 +1040,38 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             )
 
     @callback
+    def _look_on_the_clock(self, interval: timedelta) -> None:
+        """Look again every interval, counted from the first look.
+
+        Not from now. Every repair is activated at the same moment, and a
+        clock started then has every daily look of the house come due at
+        once, a day later. The first looks are spread already, see
+        `_first_inspection_delays`.
+        """
+
+        async def _async_call_inspect_debouncer_interval(_: datetime) -> None:
+            # Trigger an inspection when the interval timer fires.
+            await self.inspect_debouncer.async_call()
+
+        @callback
+        def _async_start_the_clock(_: datetime | None = None) -> None:
+            self._event_subs.add(
+                async_track_time_interval(
+                    self.hass, _async_call_inspect_debouncer_interval, interval
+                ),
+            )
+
+        if self.first_inspection_delay is None:
+            _async_start_the_clock()
+            return
+
+        self._event_subs.add(
+            async_call_later(
+                self.hass, self.first_inspection_delay, _async_start_the_clock
+            )
+        )
+
+    @callback
     def _listen_for_awaited_attributes(self) -> None:
         """Look again once an entity gets an attribute this repair waits on."""
 
@@ -1090,6 +1111,26 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 _async_attribute_appeared,
                 event_filter=_an_awaited_attribute_appeared,
             ),
+        )
+
+    @callback
+    def _entity_registry_event_worth_a_look(
+        self,
+        event_data: er.EventEntityRegistryUpdatedData,
+    ) -> bool:
+        """Return whether an entity registry event is worth another look.
+
+        An entity registered or removed always is, and so is one that got
+        another entity ID: every repair names entities by it. Anything else
+        only when it changed a field this repair reads.
+        """
+        if event_data["action"] != "update":
+            return True
+
+        changes = event_data["changes"]
+        return (
+            "entity_id" in changes
+            or not self.inspect_entity_registry_fields.isdisjoint(changes)
         )
 
     @callback
@@ -1460,6 +1501,11 @@ class AbstractSpookUnknownEntityNamesRepair(
 
     first_inspection_delay = timedelta(minutes=10)
     inspect_interval = timedelta(days=1)
+
+    # What Spook's own trigger reads to know what it watches, and whether an
+    # entity is disabled: that takes its state away, and an entity without
+    # one is passed over.
+    inspect_entity_registry_fields = WATCHED_ENTITY_REGISTRY_FIELDS | {"disabled_by"}
 
     #: How one finding reads in the issue, with ``{name}`` and ``{entity_id}``.
     finding_line: str

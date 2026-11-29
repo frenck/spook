@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from ....const import LOGGER
 from ....entity_filtering import async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -80,6 +80,7 @@ class SpookRepair(AbstractSpookRepair):
     inspect_events = {
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     automatically_clean_up_issues = True
 
     _following_pipelines = False

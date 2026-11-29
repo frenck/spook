@@ -803,6 +803,27 @@ class _StateWatcher(StateChangeWatcher):
         self._states.clear()
 
 
+# What `async_watched_entity_ids` reads of an entity registry entry, for the
+# repairs that ask it: a target by area, device or label, hidden and config
+# or diagnostic entities left out, disabled ones too for a device, and the
+# integration, entry and device class filters. Next to the reader, so a new
+# filter comes with its field. The entity ID wakes a repair anyway.
+WATCHED_ENTITY_REGISTRY_FIELDS = frozenset(
+    {
+        "area_id",
+        "config_entry_id",
+        "device_class",
+        "device_id",
+        "disabled_by",
+        "entity_category",
+        "hidden_by",
+        "labels",
+        "original_device_class",
+        "platform",
+    }
+)
+
+
 @callback
 def async_watched_entity_ids(hass: HomeAssistant, config: ConfigType) -> set[str]:
     """Return the entities a trigger configured like this would watch now.

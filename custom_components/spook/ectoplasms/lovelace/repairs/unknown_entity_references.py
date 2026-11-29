@@ -22,7 +22,7 @@ from ....dashboard_extraction import (
 )
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 from ..dashboards import async_dashboard_configs
 
 if TYPE_CHECKING:
@@ -118,6 +118,7 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_SERVICE_REMOVED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = True
     inspect_on_entity_added_or_removed = True
     automatically_clean_up_issues = True

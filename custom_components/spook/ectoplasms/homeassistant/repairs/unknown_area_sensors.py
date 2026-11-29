@@ -7,7 +7,7 @@ from homeassistant.helpers import area_registry as ar, entity_registry as er
 from ....const import LOGGER
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 # The area settings that name a sensor.
 AREA_SENSOR_FIELDS = ("temperature_entity_id", "humidity_entity_id")
@@ -38,6 +38,7 @@ class SpookRepair(AbstractSpookRepair):
         ar.EVENT_AREA_REGISTRY_UPDATED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     # Home Assistant only takes a sensor for an area, so only a sensor
     # coming or going changes the answer. One without a unique ID arrives as
     # a state, without the entity registry hearing.
