@@ -154,6 +154,12 @@ class SpookTimerAdjustFeature extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("context")) {
+      // Another timer: what was pressed was meant for the one before.
+      this._waiting = [];
+      this._sent = undefined;
+    }
+
     if (!changed.has("hass") || !this.hass) {
       return;
     }

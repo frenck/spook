@@ -388,6 +388,33 @@ describe("on a tile", () => {
     expect(offs(element)[0]).toBe(true);
   });
 
+  it("forgets what waits in line when the tile shows another timer", async () => {
+    const hass = hassWith(tea("active", 300));
+    hass.states["timer.pasta"] = {
+      ...tea("active", 400),
+      entity_id: "timer.pasta",
+    };
+    const element = await show(hass);
+
+    buttons(element)[2].click();
+    await element.updateComplete;
+    buttons(element)[2].click();
+    await element.updateComplete;
+
+    element.context = { entity_id: "timer.pasta" };
+    element.hass = { ...hass };
+    await element.updateComplete;
+
+    // Only the first, to the tea: the second was meant for it too.
+    expect(hass.callService).toHaveBeenCalledTimes(1);
+    expect(hass.callService).toHaveBeenCalledWith(
+      "timer",
+      "change",
+      { duration: "00:05:00" },
+      { entity_id: ENTITY_ID },
+    );
+  });
+
   it("gives a minute back that Home Assistant refused", async () => {
     const hass = hassWith(tea("active", 100));
     hass.callService = vi.fn().mockRejectedValue(new Error("refused"));
