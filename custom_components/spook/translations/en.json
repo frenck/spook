@@ -4007,6 +4007,37 @@
           "description": "Shown in place of the state while the rule holds, like Open or Too warm."
         }
       }
+    },
+    "rule_health": {
+      "filter": "Need attention",
+      "look": {
+        "looking": "Looking now",
+        "not_looked_yet": "Not looked yet",
+        "fine": "Looked fine",
+        "nothing_to_look_at": "Nothing to look at",
+        "could_not_look": "Could not look",
+        "failed": "The look failed",
+        "looked": "Looked",
+        "failed_to_set_up": "Did not set up, so it does not look"
+      },
+      "not_running": "failed",
+      "look_again": "Look again now",
+      "look_again_group": "Look again at all of these",
+      "refused": "I could not ask for that look. Try again in a moment.",
+      "attention": "Rules that could not look: {count}",
+      "scan": {
+        "look_again": "Look again now",
+        "looking": "Looking",
+        "progress": "{done} of {total}",
+        "last_look": "last look · {time}",
+        "no_look_yet": "no look yet",
+        "not_looked_yet": "{count} not looked yet",
+        "problems": {
+          "not_set_up": "waiting for Home Assistant to start",
+          "not_loaded": "Spook is not there right now",
+          "failed": "could not read the rules"
+        }
+      }
     }
   },
   "preview_features": {
