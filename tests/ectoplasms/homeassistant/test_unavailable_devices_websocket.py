@@ -15,6 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.device_availability import SETTLE_AFTER_START
 from custom_components.spook.repairs import RepairSetupState
 
 if TYPE_CHECKING:
@@ -85,9 +86,14 @@ async def fixture_spook_entry(
     monkeypatch: pytest.MonkeyPatch,
     skip_dependency_setup: None,
     lamp: tuple[str, str],
+    freezer: FrozenDateTimeFactory,
 ) -> MockConfigEntry:
-    """Set up Spook, with only what the command needs, in a home that runs."""
-    _ = skip_dependency_setup, lamp
+    """Set up Spook, with only what the command needs, in a home that runs.
+
+    With the clock frozen first: frozen after, it jumps, and the wait for
+    the home to settle is over at once.
+    """
+    _ = skip_dependency_setup, lamp, freezer
     assert await async_setup_component(hass, "http", {})
 
     async def _async_forward_no_platforms(
@@ -137,11 +143,19 @@ async def test_a_user_without_admin_rights_follows_what_dropped_off(
 ) -> None:
     """Test the first event is the whole picture, and a device that goes follows.
 
-    For a user without admin rights: a dashboard is for everybody.
+    For a user without admin rights: a dashboard is for everybody. Spook
+    was just added to a home that runs, so it waits for the home first.
     """
     device_id, entity_id = lamp
     client = await hass_ws_client(hass, hass_read_only_access_token)
     msg_id = await _subscribe(client)
+
+    waiting = await _next_event(client, msg_id)
+    assert waiting["settled"] is False
+
+    freezer.tick(SETTLE_AFTER_START)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
 
     first = await _next_event(client, msg_id)
     assert first["settled"] is True
