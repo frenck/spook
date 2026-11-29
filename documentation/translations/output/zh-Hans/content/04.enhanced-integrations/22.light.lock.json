@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2f332a905535ece9",
-      "source": "7c85858497203b10",
+      "hash": "6e1ea43630c048f6",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "动作"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "e53d5915bdbde38d",
-      "source": "fb3cf58e551f8043",
+      "hash": "3036aef96fe44f3e",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "动作",
         "integration": "集成"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "4f10a6e4bc99cf88",
-      "source": "9d824e8559122882",
+      "hash": "4aaaf99b8c1089ec",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "动作"
       },
@@ -313,8 +313,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "782f77496e92bf71",
-      "source": "05b2338026872f19",
+      "hash": "94f1207e00ec9157",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -347,6 +347,81 @@
         "newly added action": "新增动作",
         "no response": "无响应",
         "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "efc1582faa98a007",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Brightness": "亮度",
+        "Color temperature": "色温",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "optional": "可选",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "4254fa29bbb4711e",
+      "source": "47915c87bb8f0409",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Save": "保存",
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "snooze": "打盹",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
         "try this action": "试试这个动作"
       },
       "model": "manual",

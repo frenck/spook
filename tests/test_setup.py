@@ -44,6 +44,7 @@ import custom_components
 from custom_components import spook
 from custom_components.spook.automation_runs import async_get_automation_runs
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.light.fading import DATA_LIGHT_FADES
 from custom_components.spook.dismissals import (
     DATA_DISMISSALS,
     STORAGE_KEY as DISMISSALS_KEY,
@@ -124,8 +125,10 @@ class _RegisterCheckingServiceManager:
         self.hass = hass
 
     async def async_setup(self) -> None:
-        """Record whether the timed-state register was already there."""
-        type(self).had_the_register = DATA_TIMED_STATES in self.hass.data
+        """Record whether the timed-state register and the fades were there."""
+        type(self).had_the_register = (
+            DATA_TIMED_STATES in self.hass.data and DATA_LIGHT_FADES in self.hass.data
+        )
 
     def async_on_unload(self) -> None:
         """Unload no services."""
@@ -362,6 +365,7 @@ async def test_setup_entry_has_the_register_before_the_actions(
     await hass.async_block_till_done()
 
     assert DATA_TIMED_STATES not in hass.data, "the register outlived the entry"
+    assert DATA_LIGHT_FADES not in hass.data, "the fades outlived the entry"
 
 
 async def test_setup_entry_starts_and_stops_the_run_history(

@@ -1409,6 +1409,28 @@
       "date": "2026-11-29"
     },
     {
+      "id": "light-fade",
+      "hash": "004a1d458e05dd7e",
+      "source": "c8d8198baa0123c3",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-stop-fade",
+      "hash": "0d9a8a97c275ce10",
+      "source": "ea4b6b54ffc3a64f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "c1997f0fb5566908",
       "source": "e3877319b2187f0a",

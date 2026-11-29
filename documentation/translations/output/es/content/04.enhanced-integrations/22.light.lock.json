@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a8a515f7ca68014e",
-      "source": "7c85858497203b10",
+      "hash": "e1c6e44e28e93c9c",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "acción"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "4e7ec978b562646e",
-      "source": "fb3cf58e551f8043",
+      "hash": "acbbd0fdf47d166d",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "acción",
         "integration": "integración"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "ac3eba1c4f7a1e9b",
-      "source": "9d824e8559122882",
+      "hash": "e5ef92474011d095",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "acción"
       },
@@ -306,8 +306,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "c5383eb4009bfc07",
-      "source": "05b2338026872f19",
+      "hash": "b6b2ea94c5f2bec1",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -339,6 +339,79 @@
         "no response": "sin respuesta",
         "newly added action": "acción nueva",
         "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "41a72e7e2e2652fe",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Brightness": "Brillo",
+        "Color temperature": "Temperatura de color",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "115b787c757c918a",
+      "source": "47915c87bb8f0409",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Save": "Guardar",
+        "action": "acción",
+        "area": "área",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "script": "script",
+        "snooze": "posponer",
+        "technical details": "detalles técnicos",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
         "try this action": "prueba esta acción"
       },
       "model": "manual",

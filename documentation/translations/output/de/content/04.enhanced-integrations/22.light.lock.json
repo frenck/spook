@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "32c7b44b9a9ef91d",
-      "source": "7c85858497203b10",
+      "hash": "6fe3176da27d4d67",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "Aktion"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "aa35acd910a3722b",
-      "source": "fb3cf58e551f8043",
+      "hash": "da2c254746e70d13",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "Aktion",
         "integration": "Integration"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "97d459cbf6ad99d7",
-      "source": "9d824e8559122882",
+      "hash": "3f30d2f51a7e0ece",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "Aktion"
       },
@@ -204,8 +204,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "4ae47f3363bd6eaa",
-      "source": "05b2338026872f19",
+      "hash": "793c508b08493513",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -223,6 +223,52 @@
         "label": "Label",
         "restart": "neu starten",
         "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "f5959748df5c5ab6",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Brightness": "Helligkeit",
+        "Color temperature": "Farbtemperatur",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "4f2ee68a14d066db",
+      "source": "47915c87bb8f0409",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Save": "Speichern",
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript",
+        "snooze": "schlummern"
       },
       "model": "manual",
       "date": "2026-11-29"

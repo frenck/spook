@@ -22,6 +22,7 @@ from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
 from .dashboard_bundle import async_setup_dashboard_bundle
 from .dismissals import async_remove_dismissals, async_setup_dismissals
+from .ectoplasms.light.fading import async_setup_light_fades
 from .ectoplasms.lovelace.dashboards import (
     async_setup_forgetting_changed_dashboards,
 )
@@ -140,6 +141,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Before the services as well, for the same reason: `scene.snapshot`
     # and `scene.restore` reach for the snapshots the moment they are called.
     entry.async_on_unload(await async_setup_scene_snapshots(hass))
+
+    # And the fades `light.fade` starts. Unloading stops them where they are:
+    # one that carried on after Spook was gone would have no
+    # `light.stop_fade` left to stop it.
+    entry.async_on_unload(async_setup_light_fades(hass))
 
     # Set up services. Unloading is registered first: setting up starts
     # listening before it is done, and Home Assistant runs these callbacks

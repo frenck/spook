@@ -794,6 +794,27 @@
     "event_whole_days": {
       "message": "{summary} lasts whole days, so it can only be moved by whole days."
     },
+    "fade_everything": {
+      "message": "Cannot fade every light at once, or stop every fade: name the lights, areas, devices, floors or labels."
+    },
+    "fade_no_brightness": {
+      "message": "Cannot fade {entity_id}: it only turns on and off, it has no brightness to fade."
+    },
+    "fade_no_color_temperature": {
+      "message": "Cannot fade the color temperature of {entity_id}: it has no color temperature to set."
+    },
+    "fade_not_a_light": {
+      "message": "Cannot fade {entity_id}: only lights fade."
+    },
+    "fade_nothing_asked": {
+      "message": "Say where to fade to: give a brightness, a color temperature, or both."
+    },
+    "fade_off_color_temperature_only": {
+      "message": "Cannot fade {entity_id}: it is off, and changing its color temperature would turn it on at whatever brightness it picks. Give a brightness to fade it up to as well."
+    },
+    "fade_unavailable": {
+      "message": "Cannot fade {entity_id}: it is unavailable, does not exist, or does not say whether it is on or off."
+    },
     "floor_name_taken": {
       "message": "The name {name} is already taken by floor {floor_id}."
     },
@@ -1719,6 +1740,32 @@
           "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
         }
       }
+    },
+    "light_fade": {
+      "name": "Fade",
+      "description": "Fades lights from where they are to a brightness or color temperature, in steps, over minutes or hours.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long the fade takes. Somebody else changing a light, or turning it off, stops its fade there."
+        },
+        "brightness_pct": {
+          "name": "Brightness",
+          "description": "The brightness to end at, as a percentage. 0 ends with the lights off. A light that is off comes on at the first step."
+        },
+        "color_temp_kelvin": {
+          "name": "Color temperature",
+          "description": "The color temperature to end at, in kelvin. Every light is held to its own range."
+        },
+        "interval": {
+          "name": "Interval",
+          "description": "The shortest time between two steps, in seconds. The steps are spread evenly over the duration, and a light that supports transitions moves through each one until the next."
+        }
+      }
+    },
+    "light_stop_fade": {
+      "name": "Stop fade",
+      "description": "Stops the fades running on lights, leaving each where it is."
     },
     "calendar_delete_event": {
       "name": "Delete event",

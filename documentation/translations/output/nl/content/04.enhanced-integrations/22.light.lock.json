@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "96af798ce0ea9b3e",
-      "source": "7c85858497203b10",
+      "hash": "fd6eb8c06ebdab27",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "actie"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "5ebdf232088df1f0",
-      "source": "fb3cf58e551f8043",
+      "hash": "4aee7f0c888d9f34",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "cf7225d83a8e2915",
-      "source": "9d824e8559122882",
+      "hash": "889fc6262bb5c818",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "actie"
       },
@@ -204,8 +204,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "7325c756fff0a258",
-      "source": "05b2338026872f19",
+      "hash": "5199cb38843a2de4",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -223,6 +223,52 @@
         "label": "label",
         "restart": "herstarten",
         "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "fd993d88cf555441",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Brightness": "Helderheid",
+        "Color temperature": "Kleurtemperatuur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "a03c1ad3d5e4a47e",
+      "source": "47915c87bb8f0409",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Save": "Opslaan",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "snooze": "snoozen"
       },
       "model": "manual",
       "date": "2026-11-29"
