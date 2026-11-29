@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
+import { parseAst } from "vite";
 
 const BUDGET_IN_KB = 50;
 
@@ -25,11 +26,29 @@ const directory = fileURLToPath(
 );
 const entry = join(directory, "spook.js");
 
-// `import{a as b}from"./chunks/x.js"`, `export*from"./x.js"` and
-// `import"./x.js"`, as the minified build writes them. Not `import("...")`:
-// that one loads later. Only relative paths, the build's own chunks.
-const STATIC_IMPORT =
-  /(?:^|[;}\s])(?:import|export)\s*(?:[^;("'`]*?\bfrom\s*)?["'`](\.\.?\/[^"'`]+)["'`]/g;
+/**
+ * What a module imports statically: `import ... from`, `export ... from` and
+ * a bare `import "..."`. Those sit at the top level of a module, always. An
+ * `import()` is an expression and loads later. Only relative paths, the
+ * build's own chunks. Parsed, not searched: the same words in a string are
+ * not an import.
+ */
+function staticImports(path: string, source: Buffer): string[] {
+  const { body } = parseAst(source.toString("utf8"));
+
+  return body.flatMap((node) => {
+    if (
+      (node.type === "ImportDeclaration" ||
+        node.type === "ExportAllDeclaration" ||
+        node.type === "ExportNamedDeclaration") &&
+      typeof node.source?.value === "string" &&
+      /^\.\.?\//.test(node.source.value)
+    ) {
+      return [join(dirname(path), node.source.value)];
+    }
+    return [];
+  });
+}
 
 interface Weighed {
   path: string;
@@ -76,9 +95,7 @@ function eager(path: string, seen = new Set<string>()): Weighed[] {
   seen.add(path);
 
   const source = read(path);
-  const imports = [...source.toString("utf8").matchAll(STATIC_IMPORT)].map(
-    (match) => join(dirname(path), match[1]),
-  );
+  const imports = staticImports(path, source);
 
   return [
     weigh(path, source),
