@@ -387,6 +387,53 @@ def _label_the_area_of_its_device(hass: HomeAssistant, label_id: str) -> None:
     dr.async_get(hass).async_update_device(device.id, area_id=area.id)
 
 
+def _label_the_parent_of_its_device(hass: HomeAssistant, label_id: str) -> None:
+    """Put the label on a device, and the automation on a child device of it."""
+    device_registry = dr.async_get(hass)
+    config_entry = MockConfigEntry(domain="mock")
+    config_entry.add_to_hass(hass)
+    parent = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("mock", "parent")}
+    )
+    device_registry.async_update_device(parent.id, labels={label_id})
+    child = device_registry.async_get_or_create_child(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("mock", "child")},
+        parent_device_id=parent.id,
+    )
+    er.async_get(hass).async_update_entity(_AUTOMATION, device_id=child.id)
+
+
+def _make_its_device_a_child_of_a_labelled_device(
+    hass: HomeAssistant, label_id: str
+) -> None:
+    """Turn the device of the automation into a child of a labelled device.
+
+    Home Assistant converts a device into a child device in place, and says
+    only that its parent changed: not its labels, not its area.
+    """
+    device_registry = dr.async_get(hass)
+    config_entry = MockConfigEntry(domain="mock")
+    config_entry.add_to_hass(hass)
+    device = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("mock", "ghost")}
+    )
+    er.async_get(hass).async_update_entity(_AUTOMATION, device_id=device.id)
+    parent = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("mock", "parent")}
+    )
+    device_registry.async_update_device(parent.id, labels={label_id})
+
+    # Home Assistant converts only a device from an earlier setup of its
+    # integration, the way Core's own tests start one.
+    device_registry.async_config_entry_unloaded(config_entry.entry_id)
+    device_registry.async_get_or_create_child(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("mock", "ghost")},
+        parent_device_id=parent.id,
+    )
+
+
 @pytest.mark.usefixtures("spook_entry")
 @pytest.mark.parametrize(
     "put_on",
@@ -395,8 +442,17 @@ def _label_the_area_of_its_device(hass: HomeAssistant, label_id: str) -> None:
         _label_its_device,
         _label_its_area,
         _label_the_area_of_its_device,
+        _label_the_parent_of_its_device,
+        _make_its_device_a_child_of_a_labelled_device,
     ],
-    ids=["itself", "its device", "its area", "the area of its device"],
+    ids=[
+        "itself",
+        "its device",
+        "its area",
+        "the area of its device",
+        "the parent of its device",
+        "its device becoming a child",
+    ],
 )
 async def test_an_automation_with_the_label_gets_no_issue(
     hass: HomeAssistant,

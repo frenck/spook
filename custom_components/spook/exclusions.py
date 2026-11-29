@@ -7,8 +7,9 @@ the way they were, still ignored where they were ignored.
 
 What carries the label, and so what is excluded:
 
-- An entity, when its registry entry, its device, or its area carries it.
-  An entity without an area of its own is in the area of its device.
+- An entity, when its registry entry, its device, its device's parent, or
+  its area carries it. An entity without an area of its own is in the area
+  of its device.
 - An area, when it carries it.
 
 Only what a registry knows can carry a label. An entity without a unique ID
@@ -52,8 +53,10 @@ DATA_EXCLUSIONS: HassKey[Exclusions] = HassKey("spook_exclusions")
 # its area. And its ID, which is how the repairs know it.
 _ENTITY_CHANGES = frozenset({"labels", "area_id", "device_id", "entity_id"})
 
-# What decides it for the entities of a device: its labels and its area.
-_DEVICE_CHANGES = frozenset({"labels", "area_id"})
+# What decides it for the entities of a device: its labels, its area, and
+# the parent it gets both from. A device that becomes a child changes only
+# that last one.
+_DEVICE_CHANGES = frozenset({"labels", "area_id", "parent_device_id"})
 
 _NOTHING_EXCLUDED: Mapping[ExcludedKind, frozenset[str]] = {
     "entity": frozenset(),
@@ -116,8 +119,17 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
     entity_registry = er.async_get(hass)
     device_registry = dr.async_get(hass)
 
-    entity_ids = set(carriers.entity_ids)
+    # A device carrying the label covers its child devices too, the way Home
+    # Assistant itself targets a labelled device: children included.
+    device_ids = set(carriers.device_ids)
     for device_id in carriers.device_ids:
+        device_ids.update(
+            child.id
+            for child in dr.async_entries_for_parent_device(device_registry, device_id)
+        )
+
+    entity_ids = set(carriers.entity_ids)
+    for device_id in device_ids:
         entity_ids.update(
             entry.entity_id
             for entry in er.async_entries_for_device(
