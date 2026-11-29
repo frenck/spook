@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6e3d5fff70c0b532",
-      "source": "b2a974a074fd7e11",
+      "hash": "ed68d22503fb86e5",
+      "source": "537c02554b756640",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "7828e7f6ac68af3f",
-      "source": "ee713e588dd1e8ce",
+      "hash": "0701cc2a0c62d044",
+      "source": "1bde8882bcb3b98d",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
@@ -58,12 +58,23 @@
     },
     {
       "id": "colour-blind",
-      "hash": "78ef76e68fae59a1",
-      "source": "0f72a67c62fced44",
+      "hash": "7f8328cfeaedcfef",
+      "source": "8fffa5acc7e15ae0",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
         "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "dimmed",
+      "hash": "d3fa2f04130d21d6",
+      "source": "9e1095a497eaeef9",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
       },
       "model": "manual",
       "date": "2026-11-28"

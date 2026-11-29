@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6e3d5fff70c0b532",
-      "source": "b2a974a074fd7e11",
+      "hash": "ed68d22503fb86e5",
+      "source": "537c02554b756640",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "eeba3173d9c4f1fa",
-      "source": "ee713e588dd1e8ce",
+      "hash": "ff472648b265345f",
+      "source": "1bde8882bcb3b98d",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -57,12 +57,23 @@
     },
     {
       "id": "colour-blind",
-      "hash": "9de47c8a3d421393",
-      "source": "0f72a67c62fced44",
+      "hash": "2e1cb8378724cd1e",
+      "source": "8fffa5acc7e15ae0",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
         "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "dimmed",
+      "hash": "247e42c2737b7b32",
+      "source": "9e1095a497eaeef9",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
       },
       "model": "manual",
       "date": "2026-11-28"

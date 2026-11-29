@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6e3d5fff70c0b532",
-      "source": "b2a974a074fd7e11",
+      "hash": "ed68d22503fb86e5",
+      "source": "537c02554b756640",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-28"
     },
     {
       "id": "intro",
-      "hash": "6c63613baaa937e1",
-      "source": "ee713e588dd1e8ce",
+      "hash": "f1be28043f5b3082",
+      "source": "1bde8882bcb3b98d",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -62,12 +62,23 @@
     },
     {
       "id": "colour-blind",
-      "hash": "bc771919aedf57f5",
-      "source": "0f72a67c62fced44",
+      "hash": "2a4d1a24034580ce",
+      "source": "8fffa5acc7e15ae0",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "state": "状態"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "dimmed",
+      "hash": "b886f278458fb0b7",
+      "source": "9e1095a497eaeef9",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード"
       },
       "model": "manual",
       "date": "2026-11-28"

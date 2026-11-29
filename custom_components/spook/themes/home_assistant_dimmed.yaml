@@ -1,0 +1,55 @@
+# Home Assistant Dimmed: Home Assistant's own look with the glare taken
+# off its dark mode, for a wall tablet in the bedroom or a phone at night.
+#
+# Home Assistant's dark mode puts near-white text on almost black: about
+# 15:1. Dimmed lifts the darkest grays a notch and softens the text, to
+# about 10:1 at most. The text, status and code colours set here read at
+# level AA, 4.5:1 or more. The rest is Home Assistant's own and keeps what
+# it has there, short of AA in places like its gray buttons: no text reads
+# worse than in Home Assistant's own dark mode. Light mode is Home
+# Assistant's own: dimming is for the dark.
+Home Assistant Dimmed:
+  modes:
+    light: {}
+    dark:
+      # The darkest grays, a notch lighter: less of a hole to stare into.
+      ha-color-neutral-05: "#1f1f1f"
+      ha-color-neutral-10: "#262626"
+      ha-color-neutral-20: "#323232"
+      ha-color-neutral-30: "#3a3a3a"
+      ha-color-form-background-hover: "#3a3a3a"
+
+      # Text: a soft white, and a gray that still reads on a hovered field.
+      ha-color-text-primary: "#cccccc"
+      ha-color-text-secondary: "#ababab"
+      primary-text-color: "#cccccc"
+      secondary-text-color: "#ababab"
+      ha-color-on-neutral-normal: "#ababab"
+      state-icon-color: "#ababab"
+
+      primary-background-color: "#1f1f1f"
+      secondary-background-color: "#323232"
+      card-background-color: "#262626"
+      clear-background-color: "#1f1f1f"
+
+      # Status colours, lifted just enough for 4.5:1 on the lighter grays.
+      # Home Assistant's own red is already below that on its own dark.
+      error-color: "#e88980"
+      success-color: "#54b859"
+      info-color: "#08acfc"
+
+      # Text on those colours, like an error from Assist, and on the blue of
+      # a button: dark, like Spook's own dark mode does it. White on the
+      # lifted red would be 2.5:1, and on the blue it is only 3.3:1.
+      text-primary-color: "#141414"
+
+      # Comments in the code editor: Home Assistant's own gray is too dark
+      # to read even on its own dark mode. The secondary text gray instead.
+      codemirror-comment: "#ababab"
+
+      # Code colours a hair lighter, so they read on the highlighted line
+      # of the editor too, not only on the card.
+      codemirror-variable: "#f1787f"
+      codemirror-string-2: "#f1787f"
+      codemirror-number: "#ff6d85"
+      codemirror-tag: "#ff6d85"

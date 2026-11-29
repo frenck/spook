@@ -1676,6 +1676,18 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Home Assistant Colour Blind Blue-Yellow",
   },
+  {
+    // The dimmed themes: dark mode only differs, so the dark shot is the
+    // one that shows them.
+    name: "theme-spook-dimmed-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Dimmed",
+  },
+  {
+    name: "theme-home-assistant-dimmed-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Dimmed",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */

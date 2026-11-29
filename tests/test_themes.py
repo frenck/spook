@@ -34,9 +34,11 @@ _SPOOK_THEMES = {
     "Spook High Contrast",
     "Spook Colour Blind Red-Green",
     "Spook Colour Blind Blue-Yellow",
+    "Spook Dimmed",
     "Home Assistant High Contrast",
     "Home Assistant Colour Blind Red-Green",
     "Home Assistant Colour Blind Blue-Yellow",
+    "Home Assistant Dimmed",
 }
 
 # A theme of somebody's own, in their `configuration.yaml`.
@@ -119,10 +121,12 @@ def test_theme_files_are_themes() -> None:
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
         "home_assistant_colour_blind_blue_yellow.yaml",
         "home_assistant_colour_blind_red_green.yaml",
+        "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
         "spook.yaml",
         "spook_colour_blind_blue_yellow.yaml",
         "spook_colour_blind_red_green.yaml",
+        "spook_dimmed.yaml",
         "spook_high_contrast.yaml",
     ]
 
@@ -403,6 +407,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             3,
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
+        ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -494,6 +499,9 @@ def test_variant_builds_on_its_base() -> None:
         )
 
 
+# Level AA for text.
+_AA_TEXT = 4.5
+
 # Two colours this close in lightness have the same contrast to anything.
 _SAME_LIGHTNESS = 1.02
 
@@ -520,6 +528,133 @@ def test_colour_blind_keeps_the_lightness(theme: str, scale: str) -> None:
         replaced = variant[f"ha-color-{scale}-{step}"]
         assert replaced != original
         assert _contrast(replaced, original) < _SAME_LIGHTNESS
+
+
+# The brightest text on the page of a dimmed theme: well below the 15:1 of
+# a dark mode at full strength, and still well above the 4.5:1 of AA.
+_DIMMED_AT_MOST = 11
+
+# The status colours as Home Assistant ships them, for a theme that leaves
+# them alone (`src/resources/theme/color/color.globals.ts` in the frontend).
+# The colours of the code editor in Home Assistant's own dark mode
+# (`darkColorStyles` in the same file), for a dimmed theme that leaves them
+# alone: on lighter grays, they have to stay readable too.
+_FRONTEND_DARK_CODE = {
+    "codemirror-keyword": "#c792ea",
+    "codemirror-operator": "#89ddff",
+    "codemirror-variable": "#f07178",
+    "codemirror-variable-2": "#eeffff",
+    "codemirror-variable-3": "#decb6b",
+    "codemirror-builtin": "#ffcb6b",
+    "codemirror-atom": "#f78c6c",
+    "codemirror-number": "#ff5370",
+    "codemirror-def": "#82aaff",
+    "codemirror-string": "#c3e88d",
+    "codemirror-string-2": "#f07178",
+    "codemirror-comment": "#545454",
+    "codemirror-tag": "#ff5370",
+    "codemirror-meta": "#ffcb6b",
+    "codemirror-attribute": "#c792ea",
+    "codemirror-property": "#c792ea",
+    "codemirror-qualifier": "#decb6b",
+    "codemirror-type": "#decb6b",
+}
+_FRONTEND_STATUS = {
+    "error-color": "#db4437",
+    "warning-color": "#ffa600",
+    "success-color": "#43a047",
+    "info-color": "#039be5",
+}
+_DIMMED_AT_LEAST = 7
+
+
+@pytest.mark.parametrize("theme", ["Spook Dimmed", "Home Assistant Dimmed"])
+def test_dimmed_takes_the_glare_off(theme: str) -> None:
+    """A dimmed theme softens dark mode, and every text it sets still reads.
+
+    Its main text on its page lands between the two limits above. Every
+    text colour, its own or the status and code colours it inherits, reads at level
+    AA on every background it sets; the rest of the look, and light mode,
+    are the theme it dims.
+    """
+    colours = _theme_colours(theme, "dark")
+    for name, colour in {**_FRONTEND_STATUS, **_FRONTEND_DARK_CODE}.items():
+        colours.setdefault(name, colour)
+
+    # Links: step 60 of the primary scale in dark mode, the way the
+    # frontend maps them, the theme's own step or Home Assistant's.
+    colours.setdefault("ha-color-text-link", _scale_step(colours, "primary", "60"))
+
+    brightest = _contrast(
+        colours["primary-text-color"], colours["primary-background-color"]
+    )
+    assert _DIMMED_AT_LEAST < brightest < _DIMMED_AT_MOST
+
+    backgrounds = [name for name in _BACKGROUNDS if name in colours]
+    too_low = [
+        f"{name} on {background}: {ratio:.2f}"
+        for name in _TEXT
+        if name in colours
+        for background in backgrounds
+        if (ratio := _contrast(colours[name], colours[background])) < _AA_TEXT
+    ]
+
+    # Text on a coloured fill, like an error from Assist on the error
+    # colour, or the label of a button on the primary colour.
+    foreground = colours.get("text-primary-color", "#ffffff")
+    too_low.extend(
+        f"text-primary-color on {fill}: {ratio:.2f}"
+        for fill in (*_FRONTEND_STATUS, "primary-color")
+        if (ratio := _contrast(foreground, colours.get(fill, "#009ac7"))) < _AA_TEXT
+    )
+
+    # The code editor sits on a card.
+    too_low.extend(
+        f"{name}: {ratio:.2f}"
+        for name in _FRONTEND_DARK_CODE
+        if (ratio := _contrast(colours[name], colours["card-background-color"]))
+        < _AA_TEXT
+    )
+    assert not too_low
+
+
+def _blend(colour: str, under: str, alpha: float) -> str:
+    """Return a colour laid over another at a given opacity."""
+    channels = (
+        round(
+            int(colour[index : index + 2], 16) * alpha
+            + int(under[index : index + 2], 16) * (1 - alpha)
+        )
+        for index in (1, 3, 5)
+    )
+    return "#" + "".join(f"{channel:02x}" for channel in channels)
+
+
+@pytest.mark.parametrize(
+    "theme",
+    [
+        *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
+        "Home Assistant Dimmed",
+    ],
+)
+def test_code_reads_on_the_active_line(theme: str) -> None:
+    """In dark mode, code reads at level AA on the line the cursor is on.
+
+    The editor marks that line with the secondary text colour at a tenth of
+    its strength, over the card: a shade lighter than the card itself, and
+    enough to tip a code colour that only just made it on the card. The
+    theme's own code colours, or Home Assistant's where it leaves them.
+    """
+    colours = _theme_colours(theme, "dark")
+    active_line = _blend(
+        colours["secondary-text-color"], colours["card-background-color"], 0.1
+    )
+    too_low = [
+        f"{name}: {ratio:.2f}"
+        for name, default in _FRONTEND_DARK_CODE.items()
+        if (ratio := _contrast(colours.get(name, default), active_line)) < _AA_TEXT
+    ]
+    assert not too_low
 
 
 async def test_themes_reach_browsers(
