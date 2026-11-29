@@ -263,6 +263,68 @@ describe("the exclusions page", () => {
     expect(wrapper.find("[data-empty]").exists()).toBe(true);
   });
 
+  it("opens where the label comes off, in Home Assistant itself", async () => {
+    const navigate = vi.fn();
+    const dispatchEvent = vi.fn();
+    const parent = {
+      customPanel: { navigate, dispatchEvent },
+      CustomEvent,
+    } as unknown as Window;
+    vi.spyOn(window, "parent", "get").mockReturnValue(
+      parent as Window & typeof globalThis,
+    );
+    const { hass, state: ha } = homeAssistant();
+    ha.exclusions = {
+      label_id: "excluded_from_spook",
+      // A disabled one: not in `hass`, and its settings open all the same.
+      entities: ["sensor.disabled"],
+      devices: ["heatpump"],
+      areas: ["kitchen"],
+    };
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    await wrapper.find('[data-thing="kitchen"] [data-open]').trigger("click");
+    await wrapper.find('[data-thing="heatpump"] [data-open]').trigger("click");
+    await wrapper
+      .find('[data-thing="sensor.disabled"] [data-open]')
+      .trigger("click");
+    await wrapper.find("[data-manage-labels]").trigger("click");
+
+    expect(navigate.mock.calls).toEqual([
+      ["/config/areas/area/kitchen"],
+      ["/config/devices/device/heatpump"],
+      ["/config/labels"],
+    ]);
+    expect(dispatchEvent).toHaveBeenCalledOnce();
+    const event = dispatchEvent.mock.calls[0]![0] as CustomEvent;
+    expect(event.type).toBe("hass-more-info");
+    expect(event.bubbles && event.composed).toBe(true);
+    expect(event.detail).toEqual({
+      entityId: "sensor.disabled",
+      view: "settings",
+    });
+    vi.restoreAllMocks();
+  });
+
+  it("leaves a link be outside Home Assistant", async () => {
+    const { hass, state: ha } = homeAssistant();
+    ha.exclusions = {
+      label_id: "excluded_from_spook",
+      entities: [],
+      devices: [],
+      areas: ["kitchen"],
+    };
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    const link = wrapper.find('[data-thing="kitchen"] a[data-open]');
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.element.dispatchEvent(click);
+
+    // No Home Assistant around it, like in `npm run dev`: the link opens.
+    expect(click.defaultPrevented).toBe(false);
+    expect(link.attributes("href")).toBe("/config/areas/area/kitchen");
+  });
+
   it("stops listening when the page goes", async () => {
     const { hass, listensTo } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/exclusions");
