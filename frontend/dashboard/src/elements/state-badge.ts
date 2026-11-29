@@ -14,6 +14,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
+import { styleMap } from "lit/directives/style-map.js";
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { loadTranslations, translationKey } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
@@ -331,7 +332,7 @@ class SpookStateBadge extends LitElement {
         .label=${label}
         .accessibleLabel=${name}
         .iconOnly=${!content}
-        style="--badge-color: ${colour}"
+        style=${styleMap({ "--badge-color": colour })}
         @click=${pressable ? this._press : nothing}
         @keydown=${pressable ? this._pressByKey : nothing}
       >

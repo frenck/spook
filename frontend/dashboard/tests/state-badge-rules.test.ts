@@ -232,6 +232,16 @@ describe("the colour without a rule, like core's entity badge", () => {
     );
   });
 
+  it("keeps a device class to a variable name", () => {
+    const odd = entity("binary_sensor.odd", "on", {
+      device_class: "door); color: red; --x: (",
+    });
+
+    expect(normalColour(odd)).toContain(
+      "var(--state-binary_sensor-door_color_red_x_-on-color,",
+    );
+  });
+
   it("colours a group as what it holds", () => {
     const group = entity("group.downstairs", "on", {
       entity_id: ["light.kitchen", "light.hall"],

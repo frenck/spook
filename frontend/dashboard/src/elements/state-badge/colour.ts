@@ -145,7 +145,7 @@ const stateProperties = (stateObj: HassEntity): string[] | undefined => {
 
   return [
     ...(typeof deviceClass === "string"
-      ? [`--state-${colouredAs}-${deviceClass}-${stateKey}-color`]
+      ? [`--state-${colouredAs}-${slug(deviceClass)}-${stateKey}-color`]
       : []),
     `--state-${colouredAs}-${stateKey}-color`,
     `--state-${colouredAs}-${activeKey}-color`,
