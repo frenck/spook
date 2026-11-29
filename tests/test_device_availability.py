@@ -692,6 +692,42 @@ async def test_a_hub_off_on_purpose_takes_what_is_behind_it(
     assert async_unavailable_devices(hass, availability, _everything)["devices"] == []
 
 
+async def test_spooks_own_list_keeps_out_what_is_behind_a_hub(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a hub on Spook's own list keeps out what is behind it, without a label.
+
+    And the list changing makes Spook look again, so a card that is open
+    hears of it.
+    """
+    home = _Home(hass)
+    hub = home.device("bridge")
+    behind = home.device("sensor", via_device_id=hub)
+    home.entity(hub, "main")
+    sensor = home.entity(behind, "main")
+    availability = _tracker(hass)
+    availability._async_look()
+    hass.states.async_set(sensor, STATE_UNAVAILABLE)
+    availability._async_look()
+    exclusions = hass.data[DATA_EXCLUSIONS] = Exclusions(hass)
+    freezer.tick(timedelta(seconds=10))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    told: list[object] = []
+    availability.async_listen(lambda: told.append(True), lambda: None)
+
+    async_get_settings(hass).async_add_exclusion("device", hub)
+    exclusions.async_update()
+    freezer.tick(timedelta(seconds=10))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert told
+    folded = async_unavailable_devices(hass, availability, _everything)
+    assert folded["devices"] == []
+    assert folded["label"] is None
+
+
 async def test_a_device_is_on_one_row_only(hass: HomeAssistant) -> None:
     """Test a device of another integration behind a hub that went is counted once.
 

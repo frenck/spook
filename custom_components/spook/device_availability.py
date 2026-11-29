@@ -60,6 +60,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
+from .settings import SIGNAL_EXCLUSION_LABEL_CHANGED, SIGNAL_EXCLUSIONS_CHANGED
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -330,7 +331,8 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
                 dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_something_changed
             ),
             # Not for the gone devices, for what a frontend leaves out: the
-            # label, on a device or an area, or the label itself.
+            # label, on a device or an area, or the label itself. And the
+            # list, below.
             self._hass.bus.async_listen(
                 ar.EVENT_AREA_REGISTRY_UPDATED, self._async_something_changed
             ),
@@ -340,6 +342,15 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
             # Every state an entry goes through, and one added or removed.
             async_dispatcher_connect(
                 self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._async_something_changed
+            ),
+            # Spook's own list, and which label is Spook's.
+            async_dispatcher_connect(
+                self._hass, SIGNAL_EXCLUSIONS_CHANGED, self._async_something_changed
+            ),
+            async_dispatcher_connect(
+                self._hass,
+                SIGNAL_EXCLUSION_LABEL_CHANGED,
+                self._async_something_changed,
             ),
         ]
 
