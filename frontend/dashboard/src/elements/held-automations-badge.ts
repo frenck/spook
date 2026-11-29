@@ -114,7 +114,9 @@ class SpookHeldAutomationsBadge extends LitElement {
     const label = refused
       ? localize(hass, "held_automations_card.failed")
       : localize(hass, "held_automations_badge.label", { count: rows.length });
-    // On hover, which ones and until when, one per line.
+    // Which ones and until when: on hover, one per line, and read out with
+    // the count. Not a stop for the keyboard, for something that does
+    // nothing: the card is where a hold is seen and ended.
     const details = rows.map((row) => {
       const until = localize(
         hass,
@@ -128,7 +130,7 @@ class SpookHeldAutomationsBadge extends LitElement {
       <div
         class="badge"
         role="img"
-        aria-label=${label}
+        aria-label=${[label, ...details].join(". ")}
         title=${[label, ...details].join("\n")}
       >
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">

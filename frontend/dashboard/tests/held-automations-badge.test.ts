@@ -74,8 +74,9 @@ describe("the held automations badge", () => {
     expect(count(element)).toBe("2");
     expect(element.hidden).toBe(false);
     const badge = element.shadowRoot!.querySelector(".badge")!;
-    expect(badge.getAttribute("aria-label")).toBe(
-      '<component.spook.config_panel.held_automations_badge.label {"count":2}>',
+    // Read out with the names, not just the count.
+    expect(badge.getAttribute("aria-label")).toMatch(
+      /^<component\.spook\.config_panel\.held_automations_badge\.label \{"count":2\}>\. Alarm: .*\. Porch: /,
     );
     expect(badge.getAttribute("title")).toContain("Alarm: ");
 
