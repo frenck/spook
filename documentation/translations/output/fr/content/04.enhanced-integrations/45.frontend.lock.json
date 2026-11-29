@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "9fd2fc4469c60895",
-      "source": "ff26c85f89edc35d",
+      "hash": "67ea05e4f8dd4d50",
+      "source": "77768d92af40a1b8",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -171,11 +171,23 @@
     },
     {
       "id": "synthwave",
-      "hash": "242a069177ba96db",
-      "source": "e58d7ba7696f1ce7",
+      "hash": "432d7d809bffc3cf",
+      "source": "f9ad3dc767e33034",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "cyberpunk",
+      "hash": "54b927d1c1f62be8",
+      "source": "9aad2f7ab38d7aa8",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "device": "appareil"
       },
       "model": "manual",
       "date": "2026-11-29"

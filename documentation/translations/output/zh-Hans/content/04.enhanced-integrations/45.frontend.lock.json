@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "578b35422ff2143a",
-      "source": "ff26c85f89edc35d",
+      "hash": "7463ef5350f3ba79",
+      "source": "77768d92af40a1b8",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -171,11 +171,23 @@
     },
     {
       "id": "synthwave",
-      "hash": "09c00c5e2c5809f8",
-      "source": "e58d7ba7696f1ce7",
+      "hash": "6f4ffc25ea3fdabe",
+      "source": "f9ad3dc767e33034",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "cyberpunk",
+      "hash": "cb650fd01a434aef",
+      "source": "9aad2f7ab38d7aa8",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备"
       },
       "model": "manual",
       "date": "2026-11-29"

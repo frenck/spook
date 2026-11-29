@@ -44,6 +44,7 @@ _SPOOK_THEMES = {
     "Home Assistant Colour Blind Blue-Yellow 👻",
     "Home Assistant Dimmed 👻",
     "Home Assistant Midnight 👻",
+    "Cyberpunk 👻",
     "Gruvbox 👻",
     "Nord 👻",
     "Shades of Purple 👻",
@@ -51,6 +52,9 @@ _SPOOK_THEMES = {
     "Synthwave 👻",
     "Tokyo Night 👻",
 }
+
+# The themes without a light mode. The frontend shows them dark, always.
+_NIGHT_ONLY = {"Cyberpunk 👻"}
 
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
@@ -126,10 +130,14 @@ def _defaults(hass: HomeAssistant) -> tuple[str, str | None]:
 def test_theme_files_are_themes() -> None:
     """Every file is a theme core's own schema takes, with both modes.
 
+    Apart from the themes that are night only: those have dark mode alone,
+    and the frontend shows them dark, whatever the device prefers.
+
     Core skips a theme it does not like and only logs it. Spook does not run
     them through the schema, so a broken one would just be missing.
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "cyberpunk.yaml",
         "gruvbox.yaml",
         "home_assistant_colour_blind_blue_yellow.yaml",
         "home_assistant_colour_blind_red_green.yaml",
@@ -155,8 +163,10 @@ def test_theme_files_are_themes() -> None:
     # own Nord too.
     assert all(name.endswith(" 👻") for name in themes)
     assert validate_themes(themes) == themes
-    for theme in themes.values():
-        assert set(theme["modes"]) == {"light", "dark"}
+    for name, theme in themes.items():
+        assert set(theme["modes"]) == (
+            {"dark"} if name in _NIGHT_ONLY else {"light", "dark"}
+        )
 
 
 # The backgrounds a theme sets, and what it sets on top of them.
@@ -373,6 +383,14 @@ def _contrast(first: str, second: str) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
+def _shown_mode(theme: str, mode: str) -> str:
+    """Return the mode the frontend shows a theme in, when the device asks for one.
+
+    A theme without a light mode is shown dark, in light mode too.
+    """
+    return "dark" if theme in _NIGHT_ONLY else mode
+
+
 def _theme_colours(theme: str, mode: str) -> dict[str, str]:
     """Return the colours a theme sets in one mode, by name."""
     config = load_themes()[theme]
@@ -437,6 +455,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ),
         ("Spook Dimmed 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Spook Midnight 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Cyberpunk 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -469,6 +488,7 @@ def test_themes_keep_their_contrast(
     The frontend derives more colours than these from the scales; this
     covers what the theme decides itself.
     """
+    mode = _shown_mode(theme, mode)
     colours = _theme_colours(theme, mode)
     backgrounds = [name for name in _BACKGROUNDS if name in colours]
 
@@ -711,6 +731,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed 👻",
         "Home Assistant Midnight 👻",
+        "Cyberpunk 👻",
         "Gruvbox 👻",
         "Nord 👻",
         "Shades of Purple 👻",
@@ -749,6 +770,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 @pytest.mark.parametrize(
     "theme",
     [
+        "Cyberpunk 👻",
         "Gruvbox 👻",
         "Nord 👻",
         "Shades of Purple 👻",
@@ -766,6 +788,7 @@ def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
     be too faint. Each reads at level AA on the card, and on the line the
     cursor is on.
     """
+    mode = _shown_mode(theme, mode)
     colours = _theme_colours(theme, mode)
     assert not set(_CODE_COLOURS) - set(colours)
 
@@ -798,6 +821,7 @@ def test_text_reads_on_the_primary_and_accent(theme: str, mode: str) -> None:
     to Settings in the sidebar on the accent. White, unless the theme picks
     a text colour of its own.
     """
+    mode = _shown_mode(theme, mode)
     colours = _theme_colours(theme, mode)
     text = colours.get("text-primary-color", "#ffffff")
     too_low = [
@@ -837,6 +861,7 @@ _TELL_APART = 10
 @pytest.mark.parametrize(
     "theme",
     [
+        "Cyberpunk 👻",
         "Gruvbox 👻",
         "Nord 👻",
         "Shades of Purple 👻",
@@ -853,6 +878,7 @@ def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
     for dark mode, an orange becomes its red; darkened for light mode, a
     green becomes its yellow. Each pair stays clearly apart.
     """
+    mode = _shown_mode(theme, mode)
     colours = _theme_colours(theme, mode)
     status = ("error-color", "warning-color", "success-color")
     too_close = [
@@ -972,6 +998,7 @@ def test_text_reads_over_the_dashboard_background(theme: str, mode: str) -> None
     sunset. Headings, secondary text and links sit right on it, so each
     reads at level AA on every spot of it.
     """
+    mode = _shown_mode(theme, mode)
     config = load_themes()[theme]
     background = {**config, **config["modes"][mode]}.get("lovelace-background", "")
     if "gradient" not in background:
