@@ -661,6 +661,36 @@ def test_code_reads_on_the_active_line(theme: str) -> None:
     assert not too_low
 
 
+# Every colour of the code editor. The frontend spells one `string2`, next
+# to `string-2`, and reads both.
+_CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
+
+
+@pytest.mark.parametrize("theme", ["Solarized"])
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
+    """A classic sets every code colour, in both modes, and each one reads.
+
+    The frontend's own are made for white and for its own dark, not for the
+    backgrounds of a classic: one left out falls back to a colour that can
+    be too faint. Each reads at level AA on the card, and on the line the
+    cursor is on.
+    """
+    colours = _theme_colours(theme, mode)
+    assert not set(_CODE_COLOURS) - set(colours)
+
+    active_line = _blend(
+        colours["secondary-text-color"], colours["card-background-color"], 0.1
+    )
+    too_low = [
+        f"{name} on {background}: {ratio:.2f}"
+        for name in _CODE_COLOURS
+        for background in (colours["card-background-color"], active_line)
+        if (ratio := _contrast(colours[name], background)) < _AA_TEXT
+    ]
+    assert not too_low
+
+
 async def test_themes_reach_browsers(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
 ) -> None:

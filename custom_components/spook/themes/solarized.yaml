@@ -135,13 +135,19 @@ Solarized:
       success-color: "#5a6807"
       info-color: "#096e67"
 
-      # YAML and templates, in Solarized's colours for code.
+      # YAML and templates, in Solarized's colours for code. All of them:
+      # the frontend's own for light mode are too faint on cream.
       codemirror-property: "#0066a1"
       codemirror-variable: "#0066a1"
       codemirror-def: "#0066a1"
       codemirror-keyword: "#5a6807"
       codemirror-string: "#096e67"
       codemirror-string-2: "#096e67"
+      codemirror-string2: "#096e67"
+      codemirror-variable-2: "#5659aa"
+      codemirror-variable-3: "#7b5d07"
+      codemirror-qualifier: "#7b5d07"
+      codemirror-attribute: "#0066a1"
       codemirror-number: "#ba156d"
       codemirror-atom: "#5659aa"
       codemirror-builtin: "#7b5d07"
@@ -222,6 +228,11 @@ Solarized:
       codemirror-keyword: "#9eb433"
       codemirror-string: "#4bbbb1"
       codemirror-string-2: "#4bbbb1"
+      codemirror-string2: "#4bbbb1"
+      codemirror-variable-2: "#9ba3fa"
+      codemirror-variable-3: "#d0a434"
+      codemirror-qualifier: "#d0a434"
+      codemirror-attribute: "#52b1fa"
       codemirror-number: "#fd82b4"
       codemirror-atom: "#9ba3fa"
       codemirror-builtin: "#d0a434"
