@@ -116,11 +116,16 @@ class AbstractHoldService(AbstractSpookService):
         named, everything = self._async_targets(call)
 
         # An action a domain has for itself holds that domain alone. Named
-        # from another, the call says so. Picked up through an area or a
-        # group, it is passed over, so `light.turn_on_for` on a room holds
-        # its lights, and the rest of the room is none of its business: its
-        # permissions included.
-        for entity_id in sorted(named):
+        # from another, the call says so: a light group named in
+        # `switch.turn_on_for` too, which is why this reads what was named
+        # before the groups were opened up. An old-style group belongs to no
+        # domain of its own, so it is not refused for that. Picked up through
+        # an area or a group, another domain is passed over, so
+        # `light.turn_on_for` on a room holds its lights, and the rest of the
+        # room is none of its business: its permissions included.
+        for entity_id in sorted(self._async_named_as_given(call)):
+            if split_entity_id(entity_id)[0] == GROUP_DOMAIN:
+                continue
             if not self._async_holds_domain_of(entity_id):
                 raise ServiceValidationError(
                     translation_domain=SPOOK_DOMAIN,
@@ -189,6 +194,14 @@ class AbstractHoldService(AbstractSpookService):
         itself holds that one only.
         """
         return self.domain in (HOMEASSISTANT_DOMAIN, split_entity_id(entity_id)[0])
+
+    @callback
+    def _async_named_as_given(self, call: ServiceCall) -> set[str]:
+        """Return the entities named outright, groups not opened up."""
+        referenced = async_extract_referenced_entity_ids(
+            self.hass, TargetSelection(call.data), expand_group=False
+        )
+        return referenced.referenced
 
     @callback
     def _async_targets(self, call: ServiceCall) -> tuple[set[str], set[str]]:

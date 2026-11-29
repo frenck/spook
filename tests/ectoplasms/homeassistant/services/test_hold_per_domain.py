@@ -154,6 +154,68 @@ async def test_something_of_another_domain_named_outright_is_refused(
     register(hass).async_stop()
 
 
+async def test_a_group_helper_of_another_domain_named_outright_is_refused(
+    hass: HomeAssistant,
+) -> None:
+    """A light group named to `switch.turn_on_for` is the same mistake.
+
+    Opened up, its lamps would be passed over as picked up, and the switch
+    named next to it held, so the domain is read before that.
+    """
+    assert await async_setup_component(
+        hass,
+        "light",
+        {"light": [{"platform": "group", "name": "lamps", "entities": [PORCH]}]},
+    )
+    switch_calls = await _async_set_up_light_holding(hass)
+    _async_register_actions(hass, "switch")
+    await hass.async_block_till_done()
+
+    with pytest.raises(ServiceValidationError) as refused:
+        await hass.services.async_call(
+            "switch",
+            "turn_on_for",
+            {
+                "entity_id": ["light.lamps", KITCHEN_SWITCH],
+                "duration": FIFTEEN_MINUTES,
+            },
+            blocking=True,
+        )
+
+    assert refused.value.translation_key == "hold_other_domain"
+    assert refused.value.translation_placeholders["entity_id"] == "light.lamps"
+    assert not switch_calls
+    assert not register(hass).async_held()
+
+    register(hass).async_stop()
+
+
+async def test_an_old_style_group_named_outright_is_not_refused(
+    hass: HomeAssistant,
+) -> None:
+    """It belongs to no domain of its own, so only its members are judged."""
+    switch_calls = await _async_set_up_light_holding(hass)
+    _async_register_actions(hass, "switch")
+    assert await async_setup_component(
+        hass, "group", {"group": {"outside": {"entities": [PORCH, KITCHEN_SWITCH]}}}
+    )
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        "switch",
+        "turn_on_for",
+        {"entity_id": "group.outside", "duration": FIFTEEN_MINUTES},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    assert set(register(hass).async_held()) == {KITCHEN_SWITCH}
+    assert len(switch_calls) == 1
+    assert hass.states.get(PORCH).state == "off"
+
+    register(hass).async_stop()
+
+
 async def test_an_area_holds_only_the_domains_own(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
