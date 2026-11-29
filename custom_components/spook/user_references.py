@@ -145,8 +145,13 @@ def extract_user_ids_from_dashboard_node(node: Any) -> set[str]:
     return found
 
 
+@per_dashboard_node
 def extract_user_ids_from_view(view: Any) -> set[str]:
-    """Return the user IDs named anywhere in a view, its own `visible` too."""
+    """Return the user IDs named anywhere in a view, its own `visible` too.
+
+    Remembered apart from `extract_user_ids_from_dashboard_node`: the same
+    view read as any other part of a dashboard leaves its `visible` out.
+    """
     found: set[str] = set()
     _walk(view, found, is_view=True)
     return found

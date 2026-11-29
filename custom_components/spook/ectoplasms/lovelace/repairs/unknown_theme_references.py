@@ -13,6 +13,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_themes_from_dashboard_view
 from ....repairs import AbstractSpookRepair, CouldNotLook
@@ -76,7 +77,8 @@ class SpookRepair(AbstractSpookRepair):
             if config is None:
                 continue
 
-            themes = self.__async_extract_themes(config)
+            with reading_dashboard(dashboard):
+                themes = self.__async_extract_themes(config)
             unknown_themes = {
                 theme
                 for theme in themes

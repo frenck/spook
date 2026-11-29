@@ -9,6 +9,7 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_icons_from_dashboard_node
 from ....icon_checking import async_require_mdi_icons, async_suggest
@@ -64,11 +65,12 @@ class SpookRepair(AbstractSpookRepair):
             if icons.unknown_name(sidebar_icon) is None:
                 sidebar_icon = None
 
-            in_views = {
-                icon: view_path
-                for icon, view_path in self.__async_extract_icons(config).items()
-                if icons.unknown_name(icon) is not None
-            }
+            with reading_dashboard(dashboard):
+                in_views = {
+                    icon: view_path
+                    for icon, view_path in self.__async_extract_icons(config).items()
+                    if icons.unknown_name(icon) is not None
+                }
 
             found = list(in_views)
             if sidebar_icon is not None:

@@ -9,6 +9,7 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....repairs import AbstractSpookRepair
 from ....user_references import async_get_user_ids, extract_user_ids_from_view
@@ -62,7 +63,8 @@ class SpookRepair(AbstractSpookRepair):
             if config is None:
                 continue
 
-            users = self.__async_extract_users(config)
+            with reading_dashboard(dashboard):
+                users = self.__async_extract_users(config)
             if not (unknown_users := set(users) - known_user_ids):
                 continue
 

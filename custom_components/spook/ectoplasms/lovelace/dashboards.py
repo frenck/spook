@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.lovelace import DOMAIN
 from homeassistant.components.lovelace.const import ConfigNotFound
+from homeassistant.const import EVENT_LOVELACE_UPDATED
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util.hass_dict import HassKey
 
+from ...configuration_cache import forget_dashboard, forget_dashboards
 from ...const import LOGGER
 
 if TYPE_CHECKING:
@@ -16,8 +22,12 @@ if TYPE_CHECKING:
         LovelaceStorage,
         LovelaceYAML,
     )
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 type Dashboard = LovelaceStorage | LovelaceYAML
+
+# The change of a dashboard last forgotten for, so each is forgotten once.
+_FORGOTTEN_FOR: HassKey[Event] = HassKey("spook_dashboard_forgotten_for")
 
 
 async def async_dashboard_configs(
@@ -60,3 +70,53 @@ async def async_dashboard_configs(
             yield dashboard, url_path, None
         else:
             yield dashboard, url_path, config
+
+        # Reading a dashboard is CPU-bound, and one can be big. Loading one
+        # Home Assistant stores hands the event loop no turn at all once it
+        # was loaded before, so without this a round held it for all of them.
+        await asyncio.sleep(0)
+
+
+@callback
+def async_forget_changed_dashboard(hass: HomeAssistant, event: Event) -> None:
+    """Forget what was read from the dashboard Home Assistant says changed.
+
+    Only that one: the others are still what they were. When the change does
+    not say which dashboard, or names one that is not there (any more), all
+    of them are forgotten, rather than one that changed being read stale.
+
+    Every repair about dashboards hears the same change, and the first one to
+    hear it forgets for all of them. Forgetting again for the same change
+    could throw away what another repair already read anew since.
+    """
+    if hass.data.get(_FORGOTTEN_FOR) is event:
+        return
+    hass.data[_FORGOTTEN_FOR] = event
+
+    if (
+        (lovelace := hass.data.get(DOMAIN)) is None
+        or "url_path" not in event.data
+        or (dashboard := lovelace.dashboards.get(event.data["url_path"])) is None
+    ):
+        forget_dashboards()
+        return
+
+    forget_dashboard(dashboard)
+
+
+@callback
+def async_setup_forgetting_changed_dashboards(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Forget what was read from a dashboard whenever one changes.
+
+    The repairs about dashboards do so when they hear of a change, but each
+    of them can be switched off, and a dashboard is read for more than
+    repairs: finding where something is used reads them as well. With nobody
+    forgetting, every save left what was read from the dashboard before it,
+    kept with that dashboard for as long as it lived.
+    """
+
+    @callback
+    def _async_dashboard_changed(event: Event) -> None:
+        async_forget_changed_dashboard(hass, event)
+
+    return hass.bus.async_listen(EVENT_LOVELACE_UPDATED, _async_dashboard_changed)

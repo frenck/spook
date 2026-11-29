@@ -9,7 +9,6 @@ naming the same thing get the same answer.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +23,7 @@ from ...attribute_checking import (
     did_you_mean,
     names_the_state,
 )
+from ...configuration_cache import reading_dashboard
 from ...const import LOGGER
 from ...dashboard_names import (
     DashboardNames,
@@ -148,14 +148,13 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
 
         # Per dashboard, the config read and its groups by view, in view order.
         read: dict[str, tuple[dict[str, Any], list[tuple[int | str, Group]]]] = {}
-        async for _dashboard, url_path, config in async_dashboard_configs(
+        async for dashboard, url_path, config in async_dashboard_configs(
             self._dashboards
         ):
             if config is None:
                 continue
-            read[url_path] = (config, self._groups_by_view(config))
-            # Reading a dashboard is CPU-bound, and one can be big.
-            await asyncio.sleep(0)
+            with reading_dashboard(dashboard):
+                read[url_path] = (config, self._groups_by_view(config))
 
         unknown = await self._async_unknown(
             {

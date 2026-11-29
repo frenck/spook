@@ -13,6 +13,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_actions_from_dashboard_node
 from ....entity_filtering import async_filter_known_services, async_get_all_services
@@ -63,7 +64,8 @@ class SpookRepair(AbstractSpookRepair):
             if config is None:
                 continue
 
-            extracted_actions = self.__async_extract_actions(config)
+            with reading_dashboard(dashboard):
+                extracted_actions = self.__async_extract_actions(config)
             if unknown_actions := async_filter_known_services(
                 self.hass,
                 services=set(extracted_actions),

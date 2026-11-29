@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 
@@ -11,6 +12,7 @@ from homeassistant.components.lovelace.const import MODE_STORAGE
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import (
     TEMPLATE_MARKERS,
@@ -153,10 +155,15 @@ class SpookRepair(AbstractSpookRepair):
         views_by_dashboard = self.__async_views_by_dashboard(dashboards)
 
         for dashboard, url_path, config in dashboards:
+            # Each dashboard is read in a turn of its own, the way they were
+            # loaded: reading one is CPU-bound, and one can be big.
+            await asyncio.sleep(0)
+
             if config is None:
                 continue
 
-            navigation = self.__async_extract_navigation(config)
+            with reading_dashboard(dashboard):
+                navigation = self.__async_extract_navigation(config)
             unknown_paths = {
                 path
                 for path in navigation

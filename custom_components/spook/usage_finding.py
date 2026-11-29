@@ -21,7 +21,7 @@ from .action_extraction import (
     async_extract_entities_from_action_config,
     async_extract_entities_from_helper_actions,
 )
-from .configuration_cache import read_once, reading_for
+from .configuration_cache import read_once, reading_dashboard, reading_for
 from .dashboard_extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
@@ -337,11 +337,12 @@ async def _async_find_in_dashboards(
 
         title = (dashboard.config or {}).get("title", url_path)
         found: dict[ReferenceType, int | str] = {}
-        for view_index, view in enumerate(config.get("views") or []):
-            if not isinstance(view, dict):
-                continue
-            for matched_as in _matches(_named_by_view(view, wanted), reference):
-                found.setdefault(matched_as, view.get("path") or view_index)
+        with reading_dashboard(dashboard):
+            for view_index, view in enumerate(config.get("views") or []):
+                if not isinstance(view, dict):
+                    continue
+                for matched_as in _matches(_named_by_view(view, wanted), reference):
+                    found.setdefault(matched_as, view.get("path") or view_index)
 
         usages.extend(
             Usage(

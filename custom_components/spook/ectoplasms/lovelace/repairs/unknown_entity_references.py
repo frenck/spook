@@ -14,6 +14,7 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import (
     extract_entities_from_dashboard_node,
@@ -142,17 +143,19 @@ class SpookRepair(AbstractSpookRepair):
             if config is None:
                 continue
 
-            extracted_entities = self.__async_extract_entities(config)
-            not_entity_ids = extract_not_entity_ids_from_dashboard_node(config)
+            with reading_dashboard(dashboard):
+                extracted_entities = self.__async_extract_entities(config)
+                not_entity_ids = extract_not_entity_ids_from_dashboard_node(config)
             unknown_entities = async_filter_known_entity_ids(
                 self.hass,
                 entity_ids=set(extracted_entities.keys()),
                 known_entity_ids=known_entity_ids,
             ) | _async_miscased_entity_ids(self.hass, extracted_entities)
             if unknown_entities or not_entity_ids:
-                first_view_path = _first_view_with(
-                    config, unknown_entities, not_entity_ids
-                )
+                with reading_dashboard(dashboard):
+                    first_view_path = _first_view_with(
+                        config, unknown_entities, not_entity_ids
+                    )
                 title = "Overview"
                 if dashboard.config:
                     title = dashboard.config.get("title", url_path)

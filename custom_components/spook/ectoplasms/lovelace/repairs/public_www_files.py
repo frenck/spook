@@ -258,6 +258,11 @@ class SpookRepair(AbstractSpookRepair):
 
             self._unreadable_dashboards.discard(url_path)
             _collect_local_links(config, in_use)
+
+            # Every text of a dashboard is looked at, and loading one Home
+            # Assistant stores hands the event loop no turn of its own.
+            await asyncio.sleep(0)
+
         _collect_local_links(self.hass.data.get(DATA_THEMES, {}), in_use)
         await self._async_collect_running_links(in_use)
 

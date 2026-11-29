@@ -22,6 +22,9 @@ from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
 from .dashboard_bundle import async_setup_dashboard_bundle
 from .dismissals import async_remove_dismissals, async_setup_dismissals
+from .ectoplasms.lovelace.dashboards import (
+    async_setup_forgetting_changed_dashboards,
+)
 from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
 from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
 from .happiness.gathering import async_setup_happiness
@@ -161,6 +164,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Spook's themes, in the theme picker. Before the repairs, so the one
     # that looks for unknown themes on dashboards already finds them.
     entry.async_on_unload(await async_setup_themes(hass))
+
+    # For as long as Spook runs, not only while a repair about dashboards
+    # does: finding where something is used reads dashboards as well.
+    entry.async_on_unload(async_setup_forgetting_changed_dashboards(hass))
 
     # Who you gonna call? SpookRepairManager!
     repairs = SpookRepairManager(hass)

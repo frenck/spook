@@ -29,11 +29,11 @@ the repairs that were taken down, see `forget_reader`.
 from __future__ import annotations
 
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from functools import wraps
 from typing import TYPE_CHECKING, Any
-from weakref import WeakKeyDictionary
+from weakref import WeakKeyDictionary, WeakSet
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -175,23 +175,62 @@ def per_configuration[**P, R](func: Callable[P, R]) -> Callable[P, R]:
 # What has been read from dashboards, to be forgotten whenever one changes.
 _DASHBOARD_READERS: list[Callable[[], None]] = []
 
+# The dashboards readings are kept with, see `reading_dashboard`. Held weakly,
+# like the readings themselves.
+_DASHBOARDS: WeakSet[Any] = WeakSet()
+
 
 def per_dashboard_node[**P, R](func: Callable[P, R]) -> Callable[P, R]:
     """Remember what ``func`` reads from a part of a dashboard, per part.
 
-    The same as `per_configuration`, with one difference: all of it is
-    forgotten when Home Assistant says a dashboard changed. Home Assistant
-    hands out a new configuration when a dashboard is saved, so the old
-    readings would not be asked for again anyway. But a dashboard is shared
-    with whatever else runs in the house, and one that changes in place under
-    the same object would otherwise keep its old readings.
+    The same as `per_configuration`, with one difference: it is forgotten
+    when Home Assistant says a dashboard changed. Home Assistant hands out a
+    new configuration when a dashboard is saved, so the old readings would
+    not be asked for again anyway. But a dashboard is shared with whatever
+    else runs in the house, and one that changes in place under the same
+    object would otherwise keep its old readings.
+
+    Inside `reading_dashboard` it is kept with that dashboard, and only a
+    change of that one forgets it. Anywhere else, any change forgets it.
     """
     remembering = per_configuration(func)
     _DASHBOARD_READERS.append(remembering.cache_clear)  # type: ignore[attr-defined]
     return remembering
 
 
+@contextmanager
+def reading_dashboard(dashboard: Any) -> Iterator[None]:
+    """Keep what is read in here with ``dashboard``, until it changes.
+
+    Like `reading_for`, and known to be a dashboard, so forgetting all of
+    them takes it along too. See `forget_dashboard`.
+    """
+    # One that cannot be held weakly is no owner, see `owned_readings`, and
+    # what is read from it is forgotten with every change.
+    with suppress(TypeError):
+        _DASHBOARDS.add(dashboard)
+
+    with reading_for(dashboard):
+        yield
+
+
+def forget_dashboard(dashboard: Any) -> None:
+    """Forget what was read from ``dashboard``.
+
+    What was read outside `reading_dashboard` is not known to belong to any
+    one dashboard, so that goes as well.
+    """
+    for forget in _DASHBOARD_READERS:
+        forget()
+
+    with suppress(TypeError):
+        _READINGS.pop(dashboard, None)
+
+
 def forget_dashboards() -> None:
     """Forget everything read from dashboards."""
     for forget in _DASHBOARD_READERS:
         forget()
+
+    for dashboard in list(_DASHBOARDS):
+        _READINGS.pop(dashboard, None)

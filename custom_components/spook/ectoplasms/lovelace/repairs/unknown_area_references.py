@@ -9,6 +9,7 @@ from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 from homeassistant.helpers import area_registry as ar
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_areas_from_dashboard_node
 from ....entity_filtering import async_filter_known_area_ids, async_get_all_area_ids
@@ -54,7 +55,8 @@ class SpookRepair(AbstractSpookRepair):
             if config is None:
                 continue
 
-            extracted_areas = self.__async_extract_areas(config)
+            with reading_dashboard(dashboard):
+                extracted_areas = self.__async_extract_areas(config)
             if unknown_areas := async_filter_known_area_ids(
                 self.hass,
                 area_ids=set(extracted_areas),
