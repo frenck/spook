@@ -74,6 +74,14 @@ NOT_YET: dict[str, NotYet] = {
         "Only by running `regex_replace`. The new reader finds nothing, the old one the literal as written, which is wrong.",
     ),
     "lower_case_filter_before_the_lookup": NotYet(_FOLDING, "Only by running `lower`."),
+    "a_templated_variable_with_a_suffix": NotYet(
+        _FOLDING,
+        "Only by joining what the template writes to the text around it. The new reader finds nothing here, where the old one finds the constant alone, which is wrong.",
+    ),
+    "a_namespace_attribute_set_by_a_macro": NotYet(
+        "None planned",
+        "The reader does not follow where a macro is called, so what its body sets on a namespace is one of two: that, or what the namespace held before.",
+    ),
     "repeat_items_looked_up": NotYet(
         "The plan's decision list, `variables:` and `repeat.for_each` literals",
         "`repeat.item` is filled in by the run, from the configuration around the template.",

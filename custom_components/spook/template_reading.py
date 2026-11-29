@@ -131,12 +131,27 @@ class Unread(StrEnum):
     REWRITTEN = "rewritten"
 
 
+class Output(StrEnum):
+    """How what a template writes out makes up the text it renders to."""
+
+    # Each value written out is all of it, whichever way the template goes.
+    # Home Assistant strips the whitespace around it.
+    WHOLE = "whole"
+    # Each is one whole item of comma separated text, as `entity_id` takes.
+    ITEMS = "items"
+    # Written next to other text or another value: none of them is the
+    # output, nor an item of it. `{{ 'light.kitchen' }}_lamp` is not
+    # `light.kitchen`.
+    JOINED = "joined"
+
+
 @dataclass(frozen=True, slots=True)
 class TemplateReading:
     """Everything one template names, read once.
 
     `findings` are references wherever the template sits. `written` is what
-    it writes out, a reference only where its output is taken as one.
+    it writes out, a reference only where its output is taken as one, and
+    then only as far as `output` says it is that output.
     `names` are the names it uses the same ways without the template giving
     them a value: those are for whoever renders it to fill in. For those,
     `value` is the name.
@@ -149,6 +164,7 @@ class TemplateReading:
     findings: tuple[Finding, ...] = ()
     written: tuple[Finding, ...] = ()
     names: tuple[Finding, ...] = ()
+    output: Output = Output.WHOLE
     unread: Unread | None = None
 
 
@@ -836,6 +852,33 @@ class _Env:
     parent: _Env | None
 
 
+def _live_branches(
+    node: nodes.If,
+) -> tuple[list[nodes.Node], list[list[nodes.Node]]]:
+    """Return the tests an `if` runs, and the branches it may take.
+
+    A branch a constant test never takes is left out, and so is everything
+    after one it takes every time.
+    """
+    tests: list[nodes.Node] = []
+    branches: list[list[nodes.Node]] = []
+    for test, body in [
+        (node.test, node.body),
+        *((elif_.test, elif_.body) for elif_ in node.elif_),
+    ]:
+        truth = _constant_truth(test)
+        if truth is None:
+            tests.append(test)
+            branches.append(body)
+            continue
+        if truth:
+            branches.append(body)
+            break
+    else:
+        branches.append(node.else_)
+    return tests, branches
+
+
 def _bound_to(name: str, env: _Env | None) -> tuple[_Bound, ...] | None:
     """Return what a name stands for where it is used, or `None` if unbound."""
     while env is not None:
@@ -895,10 +938,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
+        # How many macro bodies deep the reader is.
+        self._in_macro = 0
 
-        # Every name the template gives a value anywhere. Called, it is not
-        # Home Assistant's function of that name, and `states.x.y` on one
-        # named `states` is not the state machine.
+        # Every name the template gives a value anywhere. A name it leaves
+        # open is for the renderer, unless the template gives it one
+        # somewhere: then nobody can tell from here which it is.
         self._local: set[str] = set()
         # What a template calls that is its own: macros, imported ones, and
         # modules of macros.
@@ -916,6 +961,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             findings=_in_order(self._findings),
             written=_in_order(self._written),
             names=_in_order(self._names),
+            output=_output_of(self._tree.body),
         )
 
     def _collect_definitions(self, tree: nodes.Template) -> None:
@@ -937,9 +983,22 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             elif isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
                 self._calls[node.node.name].append(node)
 
-    def _is_home_assistants(self, name: str) -> bool:
-        """Return whether a name called here is Home Assistant's function."""
-        return name not in self._local and name not in self._shadowed
+    def _is_home_assistants(self, name: str, env: _Env | None) -> bool:
+        """Return whether a name used here is Home Assistant's own.
+
+        Called, Home Assistant's function of that name; `states` with a dot
+        after it, the state machine. Not where the configuration gives the
+        name a meaning, nor where the template gives it one in force here:
+        a macro parameter, a loop name or a `with` stop at the end of their
+        scope, a `set` at the top only holds from where it is given on.
+
+        A macro sees the names where it is called, not where it is written,
+        so in a macro body a name the template gives a value anywhere may be
+        the template's own.
+        """
+        if name in self._shadowed or _bound_to(name, env) is not None:
+            return False
+        return not (self._in_macro and name in self._local)
 
     # Statements.
 
@@ -965,12 +1024,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Assign):
             self._expression(node.node, env)
-            return _assigned(node.target, node.node, env)
+            return _assigned(node.target, node.node, env, env)
 
         if isinstance(node, nodes.AssignBlock):
             # The value is the text the block writes, not a literal. Its
             # lookups count; what it writes is not followed (yet).
-            self._quietly(node.body, env)
+            env = _carried_out(env, self._quietly(node.body, env))
             if node.filter is not None:
                 self._expression(node.filter, env)
             return _unknown(node.target, env)
@@ -979,32 +1038,43 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return self._if(node, env)
 
         if isinstance(node, nodes.For):
-            self._for(node, env)
-            return env
+            return self._for(node, env)
 
         if isinstance(node, nodes.Macro):
-            self._macro(node, env)
-            return _Env(node.name, (), env)
+            # What the body sets on a namespace holds after any call of it,
+            # or none.
+            after = _carried_out(env, self._macro(node, env))
+            return _Env(node.name, (), _merged(env, [env, after]))
 
         if isinstance(node, nodes.CallBlock):
             self._expression(node.call, env)
             inner = env
             for parameter in node.args:
                 inner = _Env(parameter.name, (), inner)
-            self._quietly(node.body, inner)
-            return env
+            # The body runs as often as the macro calls `caller`: maybe never.
+            after = _carried_out(env, self._quietly(node.body, inner))
+            return _merged(env, [env, after])
 
         if isinstance(node, nodes.FilterBlock):
             self._expression(node.filter, env)
-            self._quietly(node.body, env)
-            return env
+            return _carried_out(env, self._quietly(node.body, env))
 
         if isinstance(node, nodes.With):
+            # Every value is worked out with the names in force before the
+            # `with`, not with the ones it gives before it.
             inner = env
             for target, value in zip(node.targets, node.values, strict=False):
                 self._expression(value, env)
-                inner = _assigned(target, value, inner)
-            self._statements(node.body, inner)
+                inner = _assigned(target, value, env, inner)
+            return _carried_out(env, self._statements(node.body, inner))
+
+        if isinstance(node, nodes.Import):
+            return _Env(node.target, (), env)
+
+        if isinstance(node, nodes.FromImport):
+            for imported in node.names:
+                name = imported if isinstance(imported, str) else imported[1]
+                env = _Env(name, (), env)
             return env
 
         if isinstance(node, nodes.ExprStmt):
@@ -1015,56 +1085,58 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._statements(node.body, env)
             return env
 
-        # `include`, `extends`, `import`, `from`: the name of a template,
-        # not a reference. `break`, `continue` and the rest name nothing.
+        # `include` and `extends`: the name of a template, not a reference.
+        # `break`, `continue` and the rest name nothing.
         return env
 
-    def _quietly(self, body: list[nodes.Node], env: _Env | None) -> None:
+    def _quietly(self, body: list[nodes.Node], env: _Env | None) -> _Env | None:
         """Read statements whose output goes somewhere other than the output."""
         writing, self._writing = self._writing, False
         try:
-            self._statements(body, env)
+            return self._statements(body, env)
         finally:
             self._writing = writing
 
     def _if(self, node: nodes.If, env: _Env | None) -> _Env | None:
         """Read an `if`, leaving out a branch a constant test never takes."""
-        branches: list[list[nodes.Node]] = []
-        tests = [
-            (node.test, node.body),
-            *((elif_.test, elif_.body) for elif_ in node.elif_),
-        ]
-        for test, body in tests:
-            truth = _constant_truth(test)
-            if truth is None:
-                self._expression(test, env)
-                branches.append(body)
-                continue
-            if truth:
-                # Taken every time: what comes after it never is.
-                branches.append(body)
-                break
-        else:
-            branches.append(node.else_)
+        tests, branches = _live_branches(node)
+        for test in tests:
+            self._expression(test, env)
 
         afterwards = [self._statements(body, env) for body in branches]
         return _merged(env, afterwards)
 
-    def _for(self, node: nodes.For, env: _Env | None) -> None:
-        """Read a loop: its name stands for each item of what it goes over."""
+    def _for(self, node: nodes.For, env: _Env | None) -> _Env | None:
+        """Read a loop: its name stands for each item of what it goes over.
+
+        Returns the names in force after it: those before, and what the body
+        or the `else` set on a namespace. The body may run any number of
+        times, the `else` instead of it. Over a list written here that holds
+        something, the body runs.
+        """
         self._expression(node.iter, env)
         inner = _loop_names(node.target, node.iter, env)
         if node.test is not None:
             self._expression(node.test, inner)
-        self._statements(node.body, inner)
-        self._statements(node.else_, env)
+        after_body = _carried_out(env, self._statements(node.body, inner))
+        after_else = _carried_out(env, self._statements(node.else_, env))
 
-    def _macro(self, node: nodes.Macro, env: _Env | None) -> None:
+        runs = (
+            node.test is None
+            and isinstance(node.iter, (nodes.List, nodes.Tuple, nodes.Dict))
+            and bool(node.iter.items)
+        )
+        if runs:
+            return after_body
+        return _merged(env, [env, after_body, after_else])
+
+    def _macro(self, node: nodes.Macro, env: _Env | None) -> _Env | None:
         """Read a macro body, its parameters followed to literal arguments.
 
         A parameter stands for its default and for every literal handed to
         it by a call in this template. One handed anything else stands for
-        what nobody can tell from here.
+        what nobody can tell from here. Returns the names in force at the
+        end of the body.
         """
         defaults = dict(
             zip(
@@ -1089,10 +1161,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             inner = _Env(parameter.name, literal, inner)
 
         writing, self._writing = self._writing, False
+        self._in_macro += 1
         try:
-            self._statements(node.body, inner)
+            return self._statements(node.body, inner)
         finally:
             self._writing = writing
+            self._in_macro -= 1
 
     # Expressions, read for whatever they look up.
 
@@ -1140,7 +1214,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         callee = node.node
         if isinstance(callee, nodes.Name):
             name = callee.name
-            if name in self._macros or not self._is_home_assistants(name):
+            if name in self._macros or not self._is_home_assistants(name, env):
                 self._hand_on(name, node, env)
                 return [callee]
             if (lookup := LOOKUPS.get(name)) is not None and lookup.as_function:
@@ -1349,7 +1423,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Return whether a call or a filter gives entity IDs back."""
         if isinstance(node, nodes.Call):
             if not isinstance(node.node, nodes.Name) or not self._is_home_assistants(
-                node.node.name
+                node.node.name, env
             ):
                 return False
             # Called, the entity comes first; as a filter, it is in front.
@@ -1390,7 +1464,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         the object ID (states.py). Subscripting is the same. An invalid
         domain raises, so it looks nothing up.
         """
-        states_is_home_assistants = self._is_home_assistants(_STATES)
+        states_is_home_assistants = self._is_home_assistants(_STATES, env)
         if (
             isinstance(node, nodes.Getitem)
             and _is_name(node.node, _STATES)
@@ -1534,30 +1608,45 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         Returns whether the node was one.
         """
+        choices = self._iif_choices(node, env)
+        if choices is None:
+            return False
+
+        # The first is the test; the block of `{% filter iif %}` has none.
+        if isinstance(node, nodes.Filter):
+            test = node.node
+        else:
+            test = node.args[0] if node.args else None  # type: ignore[attr-defined]
+        if read_the_rest and test is not None:
+            self._expression(test, env)
+
+        for choice in choices:
+            self._reference(choice, env, use, read_the_rest=read_the_rest)
+        return True
+
+    def _iif_choices(
+        self, node: nodes.Node, env: _Env | None
+    ) -> list[nodes.Node] | None:
+        """Return what `iif` may hand on, or `None` when the node is no `iif`."""
         if isinstance(node, nodes.Filter) and node.name == _IIF:
             positional = [node.node, *node.args]
         elif (
             isinstance(node, nodes.Call)
             and _is_name(node.node, _IIF)
-            and self._is_home_assistants(_IIF)
+            and self._is_home_assistants(_IIF, env)
         ):
             positional = list(node.args)
         else:
-            return False
+            return None
 
-        # The first is the test; the block of `{% filter iif %}` has none.
-        if read_the_rest and positional and positional[0] is not None:
-            self._expression(positional[0], env)
-
-        choices = positional[1:]
-        choices += [
-            value
-            for name in _IIF_CHOICES
-            if (value := _keyword(node.kwargs, name)) is not None
+        return [
+            *positional[1:],
+            *(
+                value
+                for name in _IIF_CHOICES
+                if (value := _keyword(node.kwargs, name)) is not None
+            ),
         ]
-        for choice in choices:
-            self._reference(choice, env, use, read_the_rest=read_the_rest)
-        return True
 
     def _member(self, node: nodes.Node, env: _Env | None, use: _Use) -> bool:
         """Read one value of a mapping, namespace or list the template made.
@@ -1570,19 +1659,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if container is None or key is None:
             return False
 
-        values = []
-        if isinstance(container, nodes.Name):
-            for bound in _bound_to(container.name, env) or ():
-                if bound.each is None:
-                    values.extend(
-                        (value, bound.env) for value in _members(bound.node, key)
-                    )
-            if isinstance(key, str):
-                set_on_namespace = _bound_to(f"{container.name}.{key}", env) or ()
-                values.extend((bound.node, bound.env) for bound in set_on_namespace)
-        else:
-            values.extend((value, env) for value in _members(container, key))
-
+        values = _values_at(container, key, env)
         for value, value_env in values:
             self._reference(value, value_env, use, read_the_rest=False)
         return bool(values)
@@ -1607,27 +1684,61 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._items(each.node, each.env, use, each.each)
 
     def _items(self, node: nodes.Node, env: _Env | None, use: _Use, each: str) -> None:
-        """Read what a loop name stands for: each item, key or value."""
-        if isinstance(node, (nodes.List, nodes.Tuple)) and each == "item":
-            for item in node.items:
-                self._reference(item, env, use, read_the_rest=False)
-            return
+        """Read what a loop name stands for: each item, key or value.
 
-        if isinstance(node, nodes.Dict):
-            for pair in node.items:
-                part = pair.key if each == "item" else pair.value
-                self._reference(part, env, use, read_the_rest=False)
-            return
+        Of whatever the loop may go over: through `default`, `or`, a
+        ternary, `iif`, a name and a member, the way a lookup is followed.
+        """
+        for iterable, iterable_env in self._iterables(node, env):
+            if isinstance(iterable, (nodes.List, nodes.Tuple)) and each == "item":
+                for item in iterable.items:
+                    self._reference(item, iterable_env, use, read_the_rest=False)
+            elif isinstance(iterable, nodes.Dict):
+                for pair in iterable.items:
+                    part = pair.key if each == "item" else pair.value
+                    self._reference(part, iterable_env, use, read_the_rest=False)
 
+    def _iterables(
+        self, node: nodes.Node, env: _Env | None
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return the lists and mappings written here an expression may be."""
+        found: list[tuple[nodes.Node, _Env | None]] = []
+        stack = [(node, env)]
+        while stack:
+            node, env = stack.pop()
+            if isinstance(node, (nodes.List, nodes.Tuple, nodes.Dict)):
+                found.append((node, env))
+            else:
+                stack.extend(self._may_be(node, env))
+        return found
+
+    def _may_be(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
+        self, node: nodes.Node, env: _Env | None
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return what an expression may hand on as it is, and where it is read."""
         if isinstance(node, nodes.Filter) and node.name in _HANDING_ON_FILTERS:
-            if node.node is not None:
-                self._items(node.node, env, use, each)
-            return
+            return [(part, env) for part in _handed_on_by(node)]
+
+        if isinstance(node, nodes.CondExpr):
+            return [(branch, env) for branch in _branches(node)]
+
+        if isinstance(node, (nodes.And, nodes.Or)):
+            return [(operand, env) for operand in _operands(node)]
+
+        if (choices := self._iif_choices(node, env)) is not None:
+            return [(choice, env) for choice in choices]
 
         if isinstance(node, nodes.Name):
-            for bound in _bound_to(node.name, env) or ():
-                if bound.each is None:
-                    self._items(bound.node, bound.env, use, each)
+            return [
+                (bound.node, bound.env)
+                for bound in _bound_to(node.name, env) or ()
+                if bound.each is None
+            ]
+
+        container, key = _container_and_key(node)
+        if container is None or key is None:
+            return []
+        return _values_at(container, key, env)
 
     def _found(self, value: str, span: Span | None, use: _Use) -> None:
         """Note one value a template names."""
@@ -1713,25 +1824,32 @@ def _closest_arguments(
     return []
 
 
-def _assigned(target: nodes.Node, value: nodes.Node, env: _Env | None) -> _Env | None:
-    """Return the names in force after `{% set target = value %}`."""
+def _assigned(
+    target: nodes.Node, value: nodes.Node, worked_out_in: _Env | None, into: _Env | None
+) -> _Env | None:
+    """Return the names in force after `{% set target = value %}`.
+
+    `value` is worked out with the names `worked_out_in`, and the names it
+    gives are added to `into`. Those differ for `{% set a, b = b, a %}` and
+    for `with`: Jinja works out every value before it gives any name.
+    """
     if isinstance(target, nodes.Name):
-        return _Env(target.name, (_Bound(value, env),), env)
+        return _Env(target.name, (_Bound(value, worked_out_in),), into)
 
     if isinstance(target, nodes.NSRef):
-        return _Env(f"{target.name}.{target.attr}", (_Bound(value, env),), env)
+        name = f"{target.name}.{target.attr}"
+        return _Env(name, (_Bound(value, worked_out_in),), into)
 
     if isinstance(target, nodes.Tuple):
         items = value.items if isinstance(value, (nodes.List, nodes.Tuple)) else None
-        inner = env
         for position, part in enumerate(target.items):
             if items is not None and len(items) == len(target.items):
-                inner = _assigned(part, items[position], inner)
+                into = _assigned(part, items[position], worked_out_in, into)
             else:
-                inner = _unknown(part, inner)
-        return inner
+                into = _unknown(part, into)
+        return into
 
-    return env
+    return into
 
 
 def _unknown(target: nodes.Node, env: _Env | None) -> _Env | None:
@@ -1772,9 +1890,10 @@ def _loop_names(target: nodes.Node, over: nodes.Node, env: _Env | None) -> _Env 
         and len(target.items) == 2  # noqa: PLR2004
         and all(isinstance(part, nodes.Name) for part in target.items)
     ):
+        # Both go over what was in force before the loop, not over the key.
         key, value = target.items
-        env = _Env(key.name, (_Bound(over, env, "item"),), env)  # type: ignore[attr-defined]
-        return _Env(value.name, (_Bound(over, env, "value"),), env)  # type: ignore[attr-defined]
+        inner = _Env(key.name, (_Bound(over, env, "item"),), env)  # type: ignore[attr-defined]
+        return _Env(value.name, (_Bound(over, env, "value"),), inner)  # type: ignore[attr-defined]
 
     return _unknown(target, env)
 
@@ -1810,6 +1929,11 @@ def _merged(before: _Env | None, branches: list[_Env | None]) -> _Env | None:
 
     A name set in a branch stands for any of what it was given, and for what
     it stood for before when a branch did not set it.
+
+    A namespace attribute stands for what `ns.attr` reads after each
+    branch: what the branch set, or else what the namespace held before,
+    its initializer too. Those go on top, so a later read finds them
+    before a namespace given in a branch.
     """
     if len(branches) == 1:
         return branches[0]
@@ -1821,16 +1945,95 @@ def _merged(before: _Env | None, branches: list[_Env | None]) -> _Env | None:
             if env.name not in changed:
                 changed.append(env.name)
             env = env.parent
+    changed.sort(key=lambda name: "." in name)
 
     merged = before
     for name in changed:
         bound: list[_Bound] = []
         for after in branches:
-            for each in _bound_to(name, after) or ():
+            for each in _after_branch(name, after):
                 if each not in bound:
                     bound.append(each)
         merged = _Env(name, tuple(bound), merged)
     return merged
+
+
+def _after_branch(name: str, after: _Env | None) -> tuple[_Bound, ...]:
+    """Return what a name stands for after one branch."""
+    container, dot, attribute = name.partition(".")
+    if not dot:
+        return _bound_to(name, after) or ()
+
+    read = nodes.Getattr(nodes.Name(container, "load"), attribute, "load")
+    return (_Bound(read, after),)
+
+
+def _carried_out(before: _Env | None, after: _Env | None) -> _Env | None:
+    """Return the names in force after a scope: those before, and its namespace sets.
+
+    A loop, a macro, a `with` and a block keep the names they give to
+    themselves. What they set on a namespace from outside is the one thing
+    that holds after them: carrying a value out of a loop is what a
+    namespace is for. A namespace given inside is the scope's own, and so
+    is what is set on it.
+    """
+    inside: list[_Env] = []
+    env = after
+    while env is not None and env is not before:
+        inside.append(env)
+        env = env.parent
+
+    carried = before
+    own: set[str] = set()
+    for each in reversed(inside):
+        container, dot, _attribute = each.name.partition(".")
+        if not dot:
+            own.add(each.name)
+        elif container not in own:
+            carried = _Env(each.name, each.bound, carried)
+    return carried
+
+
+def _set_on_namespace(
+    name: str, attribute: str, env: _Env | None
+) -> tuple[_Bound, ...] | None:
+    """Return what `{% set ns.attr = %}` gave last, where it holds.
+
+    `None` when nothing set it since the namespace was given: then the
+    namespace holds what it was given with.
+    """
+    dotted = f"{name}.{attribute}"
+    while env is not None:
+        if env.name == dotted:
+            return env.bound
+        if env.name == name:
+            return None
+        env = env.parent
+    return None
+
+
+def _handed_on_by(node: nodes.Filter) -> list[nodes.Node]:
+    """Return what a filter that hands on its value may hand on.
+
+    What is in front of it, and the argument of `default`.
+    """
+    parts = [node.node] if node.node is not None else []
+    if node.name in _DEFAULTS:
+        handed = node.args[0] if node.args else None
+        handed = handed or _keyword(node.kwargs, "default_value")
+        if handed is not None:
+            parts.append(handed)
+    return parts
+
+
+def _branches(node: nodes.CondExpr) -> list[nodes.Node]:
+    """Return the branches of a ternary it may take."""
+    truth = _constant_truth(node.test)
+    return [
+        branch
+        for branch, taken in ((node.expr1, True), (node.expr2, False))
+        if branch is not None and truth in (None, taken)
+    ]
 
 
 def _operands(node: nodes.And | nodes.Or) -> list[nodes.Node]:
@@ -1927,6 +2130,30 @@ def _container_and_key(
     return None, None
 
 
+def _values_at(
+    container: nodes.Node, key: str | int, env: _Env | None
+) -> list[tuple[nodes.Node, _Env | None]]:
+    """Return what a container of the template's holds at a key, and where.
+
+    A namespace attribute set since the namespace was given takes the place
+    of what it was given with.
+    """
+    if not isinstance(container, nodes.Name):
+        return [(value, env) for value in _members(container, key)]
+
+    if isinstance(key, str):
+        set_on = _set_on_namespace(container.name, key, env)
+        if set_on is not None:
+            return [(bound.node, bound.env) for bound in set_on]
+
+    return [
+        (value, bound.env)
+        for bound in _bound_to(container.name, env) or ()
+        if bound.each is None
+        for value in _members(bound.node, key)
+    ]
+
+
 def _members(container: nodes.Node, key: str | int) -> list[nodes.Node]:
     """Return what a mapping, namespace or list written here holds at a key."""
     if isinstance(container, nodes.Dict):
@@ -1948,6 +2175,93 @@ def _members(container: nodes.Node, key: str | int) -> list[nodes.Node]:
         return [container.items[key]]
 
     return []
+
+
+# What the output holds so far, since its start or since the last comma.
+_NOTHING, _TEXT, _VALUE = "nothing", "text", "value"
+
+
+def _output_of(body: list[nodes.Node]) -> Output:
+    """Return how what the top of a template writes out makes up its output."""
+    if not _OutputWalk(split=False).joins(body):
+        return Output.WHOLE
+    if not _OutputWalk(split=True).joins(body):
+        return Output.ITEMS
+    return Output.JOINED
+
+
+class _OutputWalk:  # pylint: disable=too-few-public-methods
+    """A walk over what a template writes, along every way it may go.
+
+    Not what it writes, only whether a value ever lands next to text or
+    another value: in the same item when `split`, in the output otherwise.
+    Each step takes the states the output may be in, and returns them.
+    """
+
+    def __init__(self, *, split: bool) -> None:
+        """Walk for whole items of comma separated text, or for the whole."""
+        self._split = split
+        self._joined = False
+
+    def joins(self, body: list[nodes.Node]) -> bool:
+        """Return whether a value is ever written next to something else."""
+        self._statements(body, frozenset({_NOTHING}))
+        return self._joined
+
+    def _statements(
+        self, body: list[nodes.Node], states: frozenset[str]
+    ) -> frozenset[str]:
+        for node in body:
+            states = self._statement(node, states)
+        return states
+
+    def _statement(self, node: nodes.Node, states: frozenset[str]) -> frozenset[str]:
+        if isinstance(node, nodes.Output):
+            for part in node.nodes:
+                if isinstance(part, nodes.TemplateData):
+                    states = self._text(part.data, states)
+                else:
+                    states = self._value(states)
+            return states
+
+        if isinstance(node, nodes.If):
+            _tests, branches = _live_branches(node)
+            return frozenset().union(
+                *(self._statements(body, states) for body in branches)
+            )
+
+        if isinstance(node, nodes.For):
+            # Never, the `else` instead, or any number of times.
+            reached = states | self._statements(node.else_, states)
+            while (more := reached | self._statements(node.body, reached)) != reached:
+                reached = more
+            return reached
+
+        if isinstance(node, (nodes.With, nodes.Scope, nodes.ScopedEvalContextModifier)):
+            return self._statements(node.body, states)
+
+        if isinstance(node, (nodes.CallBlock, nodes.FilterBlock, nodes.Include)):
+            # Writes what nobody can tell from here.
+            return self._value(states)
+
+        # A macro or a block `set` writes into something else.
+        return states
+
+    def _value(self, states: frozenset[str]) -> frozenset[str]:
+        if states - {_NOTHING}:
+            self._joined = True
+        return frozenset({_VALUE})
+
+    def _text(self, text: str, states: frozenset[str]) -> frozenset[str]:
+        pieces = text.split(",") if self._split else [text]
+        for number, piece in enumerate(pieces):
+            if number:
+                states = frozenset({_NOTHING})
+            if piece.strip():
+                if _VALUE in states:
+                    self._joined = True
+                states = frozenset({_TEXT})
+        return states
 
 
 def read_template(
@@ -2006,20 +2320,24 @@ def entity_ids_in_reading(
     `given` holds the values the configuration gives names the template
     leaves open, like a plain `variables:` value. A name not in it, or a
     value that is no text, finds nothing.
+
+    A value written next to other text is not what is looked up, so what is
+    written out only counts where each value is an item of the output.
     """
     given = given or {}
     entity_ids: set[str] = set()
+    written_counts = written_is_reference and reading.output is not Output.JOINED
 
     for finding in reading.findings:
         if Kind.ENTITY_ID in finding.kinds:
             entity_ids.update(_entity_ids(finding.value, any_case=finding.any_case))
 
-    if written_is_reference:
+    if written_counts:
         for finding in reading.written:
             entity_ids.update(_entity_ids(finding.value, any_case=True, split=True))
 
     for finding in reading.names:
-        if finding.how is How.WRITTEN and not written_is_reference:
+        if finding.how is How.WRITTEN and not written_counts:
             continue
         if Kind.ENTITY_ID not in finding.kinds:
             continue
@@ -2139,7 +2457,7 @@ def values_given_to_templates(config: Any) -> dict[str, frozenset[str]]:
     """Return the text each variable of a configuration may hold.
 
     A plain value is what it says. A templated one is what its template
-    writes out, when that is a literal. A list of plain values is each of
+    writes out, when that is a literal and all of the output. A list of plain values is each of
     them. Anything else is left out, and a name it gives finds nothing.
     A name given in several places may hold any of what it is given.
     """
@@ -2178,4 +2496,8 @@ def _text_held(value: Any) -> set[str]:
         return set()
     if not is_template_string(value):
         return {value}
-    return {finding.value for finding in read_template(value).written}
+
+    reading = read_template(value)
+    if reading.output is not Output.WHOLE:
+        return set()
+    return {finding.value for finding in reading.written}

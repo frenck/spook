@@ -448,8 +448,17 @@ def test_names_are_left_to_whoever_renders_the_template() -> None:
     assert entity_ids_in_reading(reading, given={"target": ["light.a, light.b"]}) == (
         frozenset()
     )
+    # Written next to what `states` gives, the name is no item of the output.
+    assert (
+        entity_ids_in_reading(
+            reading, written_is_reference=True, given={"target": ["light.a, light.b"]}
+        )
+        == frozenset()
+    )
     assert entity_ids_in_reading(
-        reading, written_is_reference=True, given={"target": ["light.a, light.b"]}
+        read_template("{{ target }}"),
+        written_is_reference=True,
+        given={"target": ["light.a, light.b"]},
     ) == {"light.a", "light.b"}
 
 

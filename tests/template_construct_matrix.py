@@ -1073,6 +1073,129 @@ SET_VALUE_ROWS: tuple[Construct, ...] = (
         entities=right("light.kitchen"),
     ),
     Construct(
+        "a_with_value_worked_out_before_the_with",
+        Family.SET_VALUE,
+        "{% set a = 'light.outer' %}{% with a = 'light.inner', b = a %}{{ states(b) }}{% endwith %}",
+        entities=false_positive(
+            today=["light.inner", "light.outer"],
+            right=["light.outer"],
+            note="Jinja works out every value of a `with` before it gives any name, so `b` is the `a` from before (rendered, 2026.11.3: looks up light.outer).",
+        ),
+    ),
+    Construct(
+        "a_tuple_swap_looked_up",
+        Family.SET_VALUE,
+        "{% set a = 'light.a' %}{% set b = 'light.b' %}{% set a, b = b, a %}{{ states(b) }}",
+        entities=false_positive(
+            today=["light.a", "light.b"],
+            right=["light.a"],
+            note="The values are worked out before either name is given, like Python (rendered, 2026.11.3: looks up light.a).",
+        ),
+    ),
+    Construct(
+        "a_loop_over_the_items_of_the_name_it_gives",
+        Family.SET_VALUE,
+        "{% set lamp = {'light.a': 'light.b'} %}{% for lamp, target in lamp.items() %}{{ states(target) }}{% endfor %}",
+        entities=false_positive(
+            today=["light.a", "light.b"],
+            right=["light.b"],
+            note="Both loop names go over the mapping in force before the loop, not over the key (rendered, 2026.11.3: looks up light.b).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_after_it_was_given",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% set ns.lamp = 'light.new' %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="The `set` takes the place of what the namespace was given (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_under_an_if",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% if evening %}{% set ns.lamp = 'light.new' %}{% endif %}{{ states(ns.lamp) }}",
+        entities=right(
+            "light.new",
+            "light.old",
+            note="Either, by `evening` (rendered, 2026.11.3: looks up light.old with `evening` left open).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_in_a_loop",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% for lamp in ['light.new'] %}{% set ns.lamp = lamp %}{% endfor %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="A namespace is how a value gets out of a loop; a loop over a list that holds something runs (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_under_an_if_in_a_loop",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% for lamp in ['light.kitchen', 'light.hallway'] %}{% if is_state(lamp, 'on') %}{% set ns.lamp = lamp %}{% endif %}{% endfor %}{{ states(ns.lamp) }}",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            "light.old",
+            note="What the namespace was given holds when no lamp is on (rendered, 2026.11.3: light.old when both are off).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_in_a_with",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% with %}{% set ns.lamp = 'light.new' %}{% endwith %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="A `with` keeps its names to itself, not what it sets on a namespace from outside (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_in_a_filter_block",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% filter upper %}{% set ns.lamp = 'light.new' %}{% endfilter %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="rendered, 2026.11.3: looks up light.new.",
+        ),
+    ),
+    Construct(
+        "a_namespace_given_again_after_a_set",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% set ns.lamp = 'light.new' %}{% set ns = namespace(lamp='light.kitchen') %}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.kitchen", "light.new", "light.old"],
+            right=["light.kitchen"],
+            note="A namespace given again holds what it is given with (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "a_namespace_attribute_set_by_a_macro",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamp='light.old') %}{% macro pick() %}{% set ns.lamp = 'light.new' %}{% endmacro %}{{ pick() }}{{ states(ns.lamp) }}",
+        entities=false_positive(
+            today=["light.new", "light.old"],
+            right=["light.new"],
+            note="The macro sets it when it is called, before the lookup (rendered, 2026.11.3: looks up light.new).",
+        ),
+    ),
+    Construct(
+        "a_loop_over_a_namespace_list",
+        Family.SET_VALUE,
+        "{% set ns = namespace(lamps=['light.kitchen']) %}{% for lamp in ns.lamps %}{{ states(lamp) }}{% endfor %}",
+        entities=right("light.kitchen"),
+    ),
+    Construct(
+        "a_loop_over_a_list_in_a_mapping",
+        Family.SET_VALUE,
+        "{% set lamps = {'kitchen': ['light.kitchen']} %}{% for lamp in lamps.kitchen %}{{ states(lamp) }}{% endfor %}",
+        entities=right("light.kitchen"),
+    ),
+    Construct(
         "a_mapping_key_looped_over",
         Family.SET_VALUE,
         "{% set lamps = {'light.kitchen': 'Kitchen'} %}{% for lamp in lamps %}{{ states(lamp) }}{% endfor %}",
@@ -1106,6 +1229,23 @@ DEFAULT_ROWS: tuple[Construct, ...] = (
         entities=right("light.kitchen"),
     ),
     Construct(
+        "a_loop_over_a_default_list",
+        Family.DEFAULT,
+        "{% for lamp in lamps | default(['light.kitchen']) %}{{ states(lamp) }}{% endfor %}",
+        entities=right(
+            "light.kitchen",
+            note="With `lamps` left open, the loop goes over the default (rendered, 2026.11.3).",
+        ),
+    ),
+    Construct(
+        "a_loop_over_an_or_list",
+        Family.DEFAULT,
+        "{% for lamp in lamps or ['light.kitchen'] %}{{ states(lamp) }}{% endfor %}",
+        entities=right(
+            "light.kitchen", note="rendered, 2026.11.3: looks up light.kitchen."
+        ),
+    ),
+    Construct(
         "a_default_after_an_attribute",
         Family.DEFAULT,
         "{{ state_attr('light.kitchen', 'brightness') | default(0) }}",
@@ -1136,6 +1276,18 @@ TERNARY_ROWS: tuple[Construct, ...] = (
         Family.TERNARY,
         "{{ iif(evening, 'light.kitchen', 'light.hallway') }}",
         key="entity_id",
+        entities=right("light.hallway", "light.kitchen"),
+    ),
+    Construct(
+        "a_loop_over_a_ternary_list",
+        Family.TERNARY,
+        "{% for lamp in (['light.kitchen'] if evening else ['light.hallway']) %}{{ states(lamp) }}{% endfor %}",
+        entities=right("light.hallway", "light.kitchen"),
+    ),
+    Construct(
+        "a_loop_over_an_iif_list",
+        Family.TERNARY,
+        "{% for lamp in iif(evening, ['light.kitchen'], ['light.hallway']) %}{{ states(lamp) }}{% endfor %}",
         entities=right("light.hallway", "light.kitchen"),
     ),
     Construct(
@@ -1431,6 +1583,55 @@ OUTPUT_ROWS: tuple[Construct, ...] = (
             today=[],
             right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
             note=_NO_READER_BY_KIND,
+        ),
+    ),
+    Construct(
+        "a_constant_written_into_text_as_the_entity_id_of_a_target",
+        Family.OUTPUT,
+        "{{ 'light.kitchen' }} lamp",
+        key="entity_id",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="The output is `light.kitchen lamp`, which `cv.comp_entity_ids` refuses (rendered, 2026.11.3).",
+        ),
+    ),
+    Construct(
+        "two_constants_side_by_side_as_the_entity_id_of_a_target",
+        Family.OUTPUT,
+        "{{ 'light.kitchen' }}{{ 'light.hallway' }}",
+        key="entity_id",
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=[],
+            note="The output is `light.kitchenlight.hallway` (rendered, 2026.11.3).",
+        ),
+    ),
+    Construct(
+        "two_constants_comma_separated_as_the_entity_id_of_a_target",
+        Family.OUTPUT,
+        "{{ 'light.kitchen' }}, {{ 'light.hallway' }}",
+        key="entity_id",
+        entities=right(
+            "light.hallway",
+            "light.kitchen",
+            note="The output is `light.kitchen, light.hallway`, which `cv.comp_entity_ids` splits (rendered, 2026.11.3).",
+        ),
+    ),
+    Construct(
+        "a_variable_written_into_text_as_the_entity_id_of_a_target",
+        Family.OUTPUT,
+        {
+            "variables": {"lamp": "light.kitchen"},
+            "actions": [
+                {
+                    "action": "light.turn_on",
+                    "target": {"entity_id": "{{ lamp }} lamp"},
+                }
+            ],
+        },
+        entities=right(
+            note="The output is `light.kitchen lamp` (rendered, 2026.11.3)."
         ),
     ),
     Construct(
@@ -2055,6 +2256,45 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "a_templated_variable_written_into_text",
+        Family.RESOLUTION,
+        {
+            "variables": {"lamp": "{{ 'light.kitchen' }} lamp"},
+            "actions": [{"wait_template": "{{ is_state(lamp, 'on') }}"}],
+        },
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="The variable holds all its template writes, `light.kitchen lamp`, which is no entity ID (rendered, 2026.11.3). The old reader finds the constant in the variable itself.",
+        ),
+    ),
+    Construct(
+        "a_templated_variable_with_a_suffix",
+        Family.RESOLUTION,
+        {
+            "variables": {"lamp": "{{ 'light.kitchen' }}_suffix"},
+            "actions": [{"wait_template": "{{ is_state(lamp, 'on') }}"}],
+        },
+        entities=other_wrong(
+            today=["light.kitchen"],
+            right=["light.kitchen_suffix"],
+            note="The variable holds `light.kitchen_suffix`, and that is what is looked up (rendered, 2026.11.3). Not `light.kitchen`.",
+        ),
+    ),
+    Construct(
+        "two_templated_values_side_by_side_in_a_variable",
+        Family.RESOLUTION,
+        {
+            "variables": {"lamp": "{{ 'light.kitchen' }}{{ 'light.hallway' }}"},
+            "actions": [{"wait_template": "{{ is_state(lamp, 'on') }}"}],
+        },
+        entities=false_positive(
+            today=["light.hallway", "light.kitchen"],
+            right=[],
+            note="The variable holds `light.kitchenlight.hallway`, no entity ID (rendered, 2026.11.3). Neither value alone is what it holds.",
+        ),
+    ),
+    Construct(
         "repeat_items_looked_up",
         Family.RESOLUTION,
         {
@@ -2206,6 +2446,96 @@ SHADOWING_ROWS: tuple[Construct, ...] = (
         Family.SHADOWING,
         "{{ device_attr('0123456789abcdef0123456789abcdef', 'name') }}",
         shadowed=frozenset(["device_attr"]),
+    ),
+    Construct(
+        "states_named_by_a_macro_parameter_outside_the_macro",
+        Family.SHADOWING,
+        "{% macro lamp(states) %}{% endmacro %}{{ states.light.kitchen.state }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="A parameter is the macro's own; outside it, `states` is Home Assistant's (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "states_named_by_a_macro_parameter_inside_the_macro",
+        Family.SHADOWING,
+        "{% macro lamp(states) %}{{ states.light.kitchen.state }}{% endmacro %}{{ lamp(1) }}",
+    ),
+    Construct(
+        "states_named_by_an_import",
+        Family.SHADOWING,
+        "{% import 'lamps.jinja' as states %}{{ states.light.kitchen.state }}",
+    ),
+    Construct(
+        "states_named_by_a_loop_after_the_loop",
+        Family.SHADOWING,
+        "{% for states in [1] %}{% endfor %}{{ states.light.kitchen.state }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "states_named_by_a_loop_inside_the_loop",
+        Family.SHADOWING,
+        "{% for states in [1] %}{{ states.light.kitchen.state }}{% endfor %}",
+    ),
+    Construct(
+        "states_named_by_a_with_after_it",
+        Family.SHADOWING,
+        "{% with states = 1 %}{% endwith %}{{ states.light.kitchen.state }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "states_set_in_a_loop_after_the_loop",
+        Family.SHADOWING,
+        "{% for lamp in [1] %}{% set states = 1 %}{% endfor %}{{ states.light.kitchen.state }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="A `set` in a loop holds in the loop only (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "states_set_in_a_macro_outside_it",
+        Family.SHADOWING,
+        "{% macro lamp() %}{% set states = 1 %}{% endmacro %}{{ states.light.kitchen.state }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "states_set_in_a_filter_block_after_it",
+        Family.SHADOWING,
+        "{% filter upper %}{% set states = 1 %}{% endfilter %}{{ states.light.kitchen.state }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+    ),
+    Construct(
+        "states_used_before_a_set_at_the_top",
+        Family.SHADOWING,
+        "{{ states.light.kitchen.state }}{% set states = 1 %}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="A `set` holds from where it is given on (rendered, 2026.11.3: looks up light.kitchen).",
+        ),
+    ),
+    Construct(
+        "states_set_after_a_macro_that_reads_it",
+        Family.SHADOWING,
+        "{% macro lamp() %}{{ states.light.kitchen.state }}{% endmacro %}{% set states = {'light': {'kitchen': {'state': 'on'}}} %}{{ lamp() }}",
     ),
     Construct(
         "trigger_in_the_variables_of_an_automation",
