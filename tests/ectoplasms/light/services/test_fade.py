@@ -545,6 +545,65 @@ async def test_the_latest_of_two_waiting_fades_wins(
     assert _brightnesses(lights.lamp)[-1] == half
 
 
+async def test_an_older_request_leaves_a_newer_fade_on_its_next_light(
+    hass: HomeAssistant,
+) -> None:
+    """Test a request that waited on the lamp does not stop the shelf's newer fade.
+
+    Asked for after it, the shelf's fade is the newer word on the shelf.
+    """
+    lights = await _async_set_up(hass)
+    gate = await _async_hold_a_step(hass, lights)
+
+    older = hass.async_create_background_task(
+        hass.services.async_call(
+            "light",
+            "fade",
+            {
+                "entity_id": [LAMP, SHELF],
+                "duration": {"seconds": 10},
+                "brightness_pct": 100,
+            },
+            blocking=True,
+        ),
+        "an older fade",
+    )
+    await asyncio.sleep(0)
+    await hass.services.async_call(
+        "light",
+        "fade",
+        {"entity_id": SHELF, "duration": {"seconds": 10}, "brightness_pct": 50},
+        blocking=True,
+    )
+    gate.set()
+    async with asyncio.timeout(5):
+        await older
+    await hass.async_block_till_done()
+
+    assert SHELF in async_get_light_fades(hass).async_fading(), "it was stopped"
+
+    lights.stop()
+
+
+async def test_a_light_passed_over_keeps_the_fade_it_has(
+    hass: HomeAssistant,
+) -> None:
+    """Test a color temperature for a group leaves the candle's brightness fade.
+
+    The candle has no color temperature, so the new fade passes it over, and
+    what it was doing before goes on.
+    """
+    lights = await _async_set_up(hass)
+    await async_set_up_group(hass, [LAMP, CANDLE])
+
+    await _fade(hass, CANDLE, duration={"seconds": 10}, brightness_pct=0)
+    await _fade(hass, GROUP, duration={"seconds": 10}, color_temp_kelvin=4000)
+
+    assert async_get_light_fades(hass).async_fading() == {LAMP, CANDLE}
+
+    lights.stop()
+
+
 async def test_a_fade_waiting_when_spook_goes_does_not_start(
     hass: HomeAssistant,
 ) -> None:

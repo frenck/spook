@@ -93,9 +93,26 @@ class SpookService(AbstractSpookService):
             None if brightness_pct is None else round(255 * brightness_pct / 100)
         )
 
+        # Only the lights this fade can take: one it passes over keeps the
+        # fade it has. A color temperature for the room is no reason to stop
+        # the brightness fade of the lamp in it that has no color temperature.
+        fadeable = sorted(
+            entity_id
+            for entity_id in lights
+            if not isinstance(
+                self._async_fadeable(entity_id, brightness_pct, kelvin),
+                ServiceValidationError,
+            )
+        )
+
         fades = async_get_light_fades(self.hass)
-        turns = {entity_id: fades.async_ask(entity_id) for entity_id in lights}
-        for entity_id in sorted(lights):
+        turns = {entity_id: fades.async_ask(entity_id) for entity_id in fadeable}
+        for entity_id in fadeable:
+            # Asked for since, while this was waiting on a light before it:
+            # that one is newer, and stopping its fade is not this call's to do.
+            if not fades.async_has_turn(entity_id, turns[entity_id]):
+                continue
+
             # A fade it replaces is let go first, and its step on the way is
             # waited for, so where the light is gets read after that landed.
             # Somebody asking for the light meanwhile, or Spook going away,
