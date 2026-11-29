@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "7c47a760480095ab",
-      "source": "18839bf0fefd342b",
+      "hash": "2771ced4cd23348f",
+      "source": "00a8afa3ee0da5b8",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
@@ -91,12 +91,29 @@
         "entity": "エンティティ",
         "floor": "フロア",
         "helper": "ヘルパー",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "issue": "問題",
         "label": "ラベル",
         "person": "人",
         "repair": "修復",
         "scene": "シーン",
         "script": "スクリプト",
-        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "514833fbcec985bb",
+      "source": "86c3db2249eb2e92",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "repair": "修復",
         "list": "リスト"
       },
       "model": "manual",

@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "ecbd5d1f8397aec8",
-      "source": "53425f0c06837301",
+      "hash": "8e854c5f6287048c",
+      "source": "41305b0ffaef266e",
       "glossary": {
         "area": "pièce",
         "blueprint": "blueprint",
@@ -76,7 +76,8 @@
         "floor": "étage",
         "label": "étiquette",
         "repair": "correction",
-        "repairs dashboard": "page des corrections"
+        "repairs dashboard": "page des corrections",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-11-29"

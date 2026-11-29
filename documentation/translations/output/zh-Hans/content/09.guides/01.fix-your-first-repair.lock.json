@@ -110,16 +110,18 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "556cd9a87d351e1b",
-      "source": "7fc3364c4729cfc7",
+      "hash": "739bbc4469a7d5d1",
+      "source": "5c31db8fce3fbb07",
       "glossary": {
         "Ignore": "忽略",
         "area": "区域",
         "automation": "自动化",
+        "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
         "label": "标签",
-        "repair": "修复"
+        "repair": "修复",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-11-29"

@@ -4346,27 +4346,29 @@
       "label": "Batteries that need attention: {count}"
     },
     "exclusions_page": {
-      "intro": "Put my label {label} on an entity, a device or an area, and I stop reporting on it. On a device or an area, that goes for everything in it too.",
-      "intro_gone": "Put my label on an entity, a device or an area, and I stop reporting on it. On a device or an area, that goes for everything in it too.",
-      "title": "How it works",
-      "how": "To put it on something, open it in Home Assistant and add the label in its settings. For many at once, select them under Settings, Entities or Devices, and add it from there.",
-      "limits": "What cannot carry a label, I cannot leave out this way: dashboards, integrations, and what comes from YAML without a unique ID. For those, switch the rule off on the Rules page.",
+      "intro": "What is on this list, I leave out of my repairs: no issue for it, and nothing ignored. Take it off, and its repairs come back the way they were. On a floor, an area or a device, that goes for everything in it too.",
+      "title": "Kept out",
+      "how": "Put it on something in Home Assistant, in its settings, or on many at once under Settings, Entities or Devices. Only an entity, a device or an area can carry a label: the rest goes on the list.",
+      "limits": "Five rules cannot leave anything out: they file one issue for everything they find, like the one about energy. Ignore a finding in it, or switch the rule off on the Rules page.",
       "manage_labels": "Manage labels",
-      "gone": {
-        "title": "My label is gone",
-        "text": "Somebody removed it, and I do not make it again by myself. Until it is back, I leave nothing out.",
-        "back": "A new label under the exact name it first had brings it back: Home Assistant makes its ID from that name. Under any other name, it is a label like any other."
-      },
       "empty": {
         "title": "Nothing left out",
-        "text": "Nothing carries my label yet, so I look at everything."
+        "text": "Nothing is on my list, and nothing carries my label, so I look at everything."
       },
       "kinds": {
+        "floor": "Floors",
         "area": "Areas",
         "device": "Devices",
-        "entity": "Entities"
+        "entity": "Entities",
+        "dashboard": "Dashboards",
+        "config_entry": "Integration entries",
+        "blueprint": "Blueprints",
+        "assist_pipeline": "Assist pipelines",
+        "label": "Labels",
+        "notify_service": "Notify services",
+        "dashboard_resource": "Dashboard resources",
+        "www_folder": "Folders in www"
       },
-      "count": "{count} with the label",
       "everything_in_it": "And everything in it",
       "not_loaded": "Disabled, or not loaded right now",
       "open": {
@@ -4377,10 +4379,30 @@
       "problems": {
         "not_set_up": "Home Assistant is still starting. I show what I leave out once it runs.",
         "not_loaded": "Spook is not loaded right now. I show what I leave out again once it is back.",
-        "failed": "Spook could not ask Home Assistant what carries its label. Reload this page to try again."
+        "failed": "Spook could not ask Home Assistant what it keeps out. Reload this page to try again."
       },
       "left_out": "{count} kept out",
-      "not_excludable": "my label does not reach this rule"
+      "not_excludable": "nothing can be kept out of this rule: it files one issue for everything it finds",
+      "via_label": "via label",
+      "remove": "Take off",
+      "nothing_has_it": "Nothing has this ID right now. It stays on the list, for when it is back.",
+      "refused": "Home Assistant did not take that",
+      "default_dashboard": "Overview",
+      "label": {
+        "title": "My label, a second way in",
+        "intro": "Whatever carries my label {label} counts as on this list. Handy for many things at once, from Home Assistant's own label pickers.",
+        "gone": "My label is gone. Nothing is wrong: the list above works without it. Want the shortcut back? I make it again.",
+        "make": "Make my label again"
+      },
+      "keep_out": {
+        "button": "Keep something out",
+        "title": "Keep something out",
+        "description": "Pick what kind of thing, then the thing itself.",
+        "pick_kind": "What kind of thing?",
+        "search": "Search…",
+        "every_entity": "Every other entity",
+        "nothing_left": "Nothing left to keep out"
+      }
     }
   },
   "preview_features": {

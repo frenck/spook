@@ -1,108 +1,341 @@
 /**
- * The exclusions page without the page: what carries Spook's label, by
- * kind, with the names Home Assistant shows for it, and where to go to take
- * the label off. Plain functions, so the tests need no Home Assistant.
+ * The exclusions page without the page: what Spook keeps out, by kind, with
+ * the names Home Assistant shows for it. On Spook's own list, by its label,
+ * or both. And what could go on the list, for the dialog that puts it
+ * there. Plain functions, so the tests need no Home Assistant.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
-import type { SpookExclusions } from "@spook/shared/websocket/exclusions-list";
+import type {
+  SpookExclusionKind,
+  SpookExclusionList,
+  SpookExclusionsAnswer,
+} from "@spook/shared/websocket/exclusions-list";
 
-/** What can carry Spook's label, broadest first: the order of the page. */
-export const EXCLUDED_KINDS = ["area", "device", "entity"] as const;
+/** Every kind Spook's list holds, broadest first: the order of the page. */
+export const EXCLUDED_KINDS = [
+  "floor",
+  "area",
+  "device",
+  "entity",
+  "dashboard",
+  "config_entry",
+  "blueprint",
+  "assist_pipeline",
+  "label",
+  "notify_service",
+  "dashboard_resource",
+  "www_folder",
+] as const satisfies readonly SpookExclusionKind[];
 export type ExcludedKind = (typeof EXCLUDED_KINDS)[number];
+
+/** Where each kind is in the answer of `spook/exclusions/list`. */
+export const LIST_KEYS: Record<ExcludedKind, keyof SpookExclusionList> = {
+  floor: "floors",
+  area: "areas",
+  device: "devices",
+  entity: "entities",
+  dashboard: "dashboards",
+  config_entry: "config_entries",
+  blueprint: "blueprints",
+  assist_pipeline: "assist_pipelines",
+  label: "labels",
+  notify_service: "notify_services",
+  dashboard_resource: "dashboard_resources",
+  www_folder: "www_folders",
+};
 
 /** What each kind looks like on the page. */
 export const KIND_ICONS: Record<ExcludedKind, string> = {
+  floor: "i-mdi-home-floor-1",
   area: "i-mdi-texture-box",
   device: "i-mdi-devices",
   entity: "i-mdi-shape-outline",
+  dashboard: "i-mdi-view-dashboard-outline",
+  config_entry: "i-mdi-puzzle-outline",
+  blueprint: "i-mdi-file-document-outline",
+  assist_pipeline: "i-mdi-microphone-message",
+  label: "i-mdi-label-outline",
+  notify_service: "i-mdi-message-badge-outline",
+  dashboard_resource: "i-mdi-file-code-outline",
+  www_folder: "i-mdi-folder-outline",
 };
 
-/** One thing that carries the label. */
+/**
+ * The kinds the dialog can put on the list: those Home Assistant tells the
+ * frontend about. A notify service, a dashboard resource and a folder in
+ * `www` are not among them yet. On the list, they show and come off all
+ * the same.
+ */
+export const PICKABLE_KINDS = [
+  "floor",
+  "area",
+  "device",
+  "entity",
+  "dashboard",
+  "config_entry",
+  "blueprint",
+  "assist_pipeline",
+  "label",
+] as const satisfies readonly ExcludedKind[];
+
+/**
+ * The kinds whose names come from a registry over the websocket, not from
+ * `hass`. Entities, devices and areas are in `hass` already.
+ */
+export const NAMED_KINDS = [
+  "floor",
+  "dashboard",
+  "config_entry",
+  "blueprint",
+  "assist_pipeline",
+  "label",
+] as const satisfies readonly ExcludedKind[];
+export type NamedKind = (typeof NAMED_KINDS)[number];
+
+/** What a registry calls one thing, and what it is, in a few words. */
+export interface Named {
+  name: string;
+  detail?: string;
+}
+
+/**
+ * The names of the things of each named kind, by ID. A kind not in it was
+ * not asked, or the ask failed: its things go by their ID then, and are not
+ * said to be gone.
+ */
+export type Names = Partial<Record<NamedKind, ReadonlyMap<string, Named>>>;
+
+/**
+ * The entities Spook's rules report on: an automation that uses something
+ * gone, a scene, a group, a person. The dialog offers these first, rather
+ * than every sensor of the house.
+ */
+export const REPORTED_DOMAINS = [
+  "automation",
+  "script",
+  "scene",
+  "group",
+  "person",
+  "alert",
+];
+
+/** One thing Spook keeps out. */
 export interface ExcludedThing {
   kind: ExcludedKind;
-  /** Its ID: an entity ID, a device ID, an area ID. */
+  /** The ID it is excluded by: an entity ID, a URL path, `domain:path`. */
   id: string;
-  /** Its name the way Home Assistant shows it, or its ID when unknown. */
+  /** Its name the way Home Assistant shows it, or its ID when it has none. */
   name: string;
+  /** Whether the name is the ID itself, shown as the ID it is. */
+  raw: boolean;
   /** What it is, in a few words, like the maker and model of a device. */
   detail: string | undefined;
   /**
-   * Whether `hass` knows it. A disabled entity carries the label and is
-   * left out too, but the frontend does not hold it.
+   * Whether anything has this ID right now, as far as the frontend can
+   * tell. A disabled entity is not in `hass`; an entity on the list can be
+   * there only some of the time. Both stay excluded.
    */
   known: boolean;
+  /** Whether it is on Spook's own list, and comes off with a button here. */
+  listed: boolean;
+  /** Whether it carries Spook's label, and comes off in Home Assistant. */
+  viaLabel: boolean;
 }
 
-/** Everything of one kind that carries the label. */
+/** Everything of one kind that is kept out. */
 export interface ExcludedGroup {
   kind: ExcludedKind;
   things: ExcludedThing[];
 }
 
-const entity = (hass: HomeAssistant, entityId: string): ExcludedThing => {
+type Described = Pick<ExcludedThing, "name" | "raw" | "detail" | "known">;
+
+const byId = (id: string): Described => ({
+  name: id,
+  raw: true,
+  detail: undefined,
+  known: true,
+});
+
+const describeEntity = (hass: HomeAssistant, entityId: string): Described => {
   const state = hass.states[entityId];
   const friendlyName = state?.attributes.friendly_name;
   const named = typeof friendlyName === "string";
   return {
-    kind: "entity",
-    id: entityId,
     name: named ? friendlyName : entityId,
+    raw: !named,
     // Under its name, the ID. Once is enough when the ID is all there is.
     detail: named ? entityId : undefined,
     known: entityId in hass.entities || state !== undefined,
   };
 };
 
-const device = (hass: HomeAssistant, deviceId: string): ExcludedThing => {
+const describeDevice = (hass: HomeAssistant, deviceId: string): Described => {
   const found = hass.devices[deviceId];
+  const name = found?.name_by_user || found?.name;
   const madeBy = [found?.manufacturer, found?.model].filter(Boolean);
   return {
-    kind: "device",
-    id: deviceId,
-    name: found?.name_by_user || found?.name || deviceId,
+    name: name || deviceId,
+    raw: !name,
     detail: madeBy.length > 0 ? madeBy.join(" · ") : undefined,
     known: found !== undefined,
   };
 };
 
-const area = (hass: HomeAssistant, areaId: string): ExcludedThing => {
+const describeArea = (hass: HomeAssistant, areaId: string): Described => {
   const found = hass.areas[areaId];
   return {
-    kind: "area",
-    id: areaId,
     name: found?.name || areaId,
+    raw: !found?.name,
     detail: undefined,
     known: found !== undefined,
   };
 };
 
+const describeNamed = (
+  names: Names,
+  kind: NamedKind,
+  id: string,
+): Described => {
+  const known = names[kind];
+  if (!known) {
+    return byId(id);
+  }
+
+  const found = known.get(id);
+  if (!found) {
+    return { ...byId(id), known: false };
+  }
+  return { name: found.name, raw: false, detail: found.detail, known: true };
+};
+
+/** What one thing of a kind is called, and whether anything has its ID. */
+export const describe = (
+  kind: ExcludedKind,
+  id: string,
+  hass: HomeAssistant,
+  names: Names,
+): Described => {
+  switch (kind) {
+    case "entity":
+      return describeEntity(hass, id);
+    case "device":
+      return describeDevice(hass, id);
+    case "area":
+      return describeArea(hass, id);
+    case "notify_service":
+    case "dashboard_resource":
+    case "www_folder":
+      // No registry the frontend can ask: the ID is what there is.
+      return byId(id);
+    default:
+      return describeNamed(names, kind, id);
+  }
+};
+
+/** What carries the label, for the kinds that can carry it. */
+const labelledOf = (
+  answer: SpookExclusionsAnswer,
+  kind: ExcludedKind,
+): string[] => {
+  switch (kind) {
+    case "entity":
+      return answer.entities;
+    case "device":
+      return answer.devices;
+    case "area":
+      return answer.areas;
+    default:
+      return [];
+  }
+};
+
 /**
- * What carries the label, by kind, each sorted by name the way a person
- * reads them. A kind nothing carries the label of is left out.
+ * Everything Spook keeps out, by kind, each sorted by name the way a person
+ * reads them. What is on the list and carries the label is one row, with
+ * both said. A kind with nothing kept out is left out.
  */
 export const groupExclusions = (
-  exclusions: SpookExclusions,
+  answer: SpookExclusionsAnswer,
   hass: HomeAssistant,
+  names: Names = {},
 ): ExcludedGroup[] => {
   const byName = (a: ExcludedThing, b: ExcludedThing) =>
     a.name.localeCompare(b.name, hass.language);
 
-  const things: Record<ExcludedKind, ExcludedThing[]> = {
-    area: exclusions.areas.map((id) => area(hass, id)),
-    device: exclusions.devices.map((id) => device(hass, id)),
-    entity: exclusions.entities.map((id) => entity(hass, id)),
-  };
-
-  return EXCLUDED_KINDS.map((kind) => ({
-    kind,
-    things: things[kind].sort(byName),
-  })).filter((group) => group.things.length > 0);
+  return EXCLUDED_KINDS.map((kind) => {
+    const listed = new Set(answer.excluded[LIST_KEYS[kind]]);
+    const labelled = new Set(labelledOf(answer, kind));
+    const things = [...new Set([...listed, ...labelled])].map((id) => ({
+      kind,
+      id,
+      ...describe(kind, id, hass, names),
+      listed: listed.has(id),
+      viaLabel: labelled.has(id),
+    }));
+    return { kind, things: things.sort(byName) };
+  }).filter((group) => group.things.length > 0);
 };
 
+/** One thing the dialog can put on the list. */
+export interface Candidate {
+  kind: ExcludedKind;
+  id: string;
+  name: string;
+  detail: string | undefined;
+}
+
+const toCandidate = (
+  kind: ExcludedKind,
+  id: string,
+  hass: HomeAssistant,
+  names: Names,
+): Candidate => {
+  const { name, detail } = describe(kind, id, hass, names);
+  return { kind, id, name, detail: detail ?? (name === id ? undefined : id) };
+};
+
+const idsOf = (kind: PickableKind, hass: HomeAssistant, names: Names) => {
+  switch (kind) {
+    case "entity":
+      return Object.keys(hass.states);
+    case "device":
+      return Object.keys(hass.devices);
+    case "area":
+      return Object.keys(hass.areas);
+    default:
+      return [...(names[kind]?.keys() ?? [])];
+  }
+};
+
+export type PickableKind = (typeof PICKABLE_KINDS)[number];
+
 /**
- * Where in Home Assistant the label comes off a device or an area: its own
- * page, with the pencil. An entity has no page: it gets its settings in the
- * more info dialog.
+ * What of a kind can go on the list: everything Home Assistant knows of it
+ * that is not on the list yet, sorted by name. What only carries the label
+ * is offered too: on the list, it stays out once the label comes off.
+ */
+export const candidatesOf = (
+  kind: PickableKind,
+  answer: SpookExclusionsAnswer,
+  hass: HomeAssistant,
+  names: Names,
+): Candidate[] => {
+  const listed = new Set(answer.excluded[LIST_KEYS[kind]]);
+  return idsOf(kind, hass, names)
+    .filter((id) => !listed.has(id))
+    .map((id) => toCandidate(kind, id, hass, names))
+    .sort((a, b) => a.name.localeCompare(b.name, hass.language));
+};
+
+/** Whether an entity is one Spook's rules report on, offered first. */
+export const isReported = (entityId: string): boolean =>
+  REPORTED_DOMAINS.includes(entityId.split(".", 1)[0]!);
+
+/**
+ * Where in Home Assistant a device or an area is: its own page, with the
+ * pencil, where the label comes off too. An entity has no page: it gets its
+ * settings in the more info dialog. The rest has no page to go to.
  */
 export const pathOf = (thing: ExcludedThing): string | undefined => {
   switch (thing.kind) {
@@ -114,6 +347,10 @@ export const pathOf = (thing: ExcludedThing): string | undefined => {
       return undefined;
   }
 };
+
+/** Whether a thing of this kind can be opened in Home Assistant from here. */
+export const opens = (kind: ExcludedKind): boolean =>
+  kind === "area" || kind === "device" || kind === "entity";
 
 /** Settings, Labels, where Home Assistant manages its labels. */
 export const LABELS_PATH = "/config/labels";

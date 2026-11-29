@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "196f996efd1905fa",
-      "source": "18839bf0fefd342b",
+      "hash": "f3476f333a986c71",
+      "source": "00a8afa3ee0da5b8",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
@@ -91,11 +91,28 @@
         "entity": "实体",
         "floor": "楼层",
         "helper": "辅助元素",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "issue": "问题",
         "label": "标签",
         "repair": "修复",
         "scene": "场景",
         "script": "脚本",
-        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "b87931ea6bb8c6e1",
+      "source": "86c3db2249eb2e92",
+      "glossary": {
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
         "list": "列表"
       },
       "model": "manual",

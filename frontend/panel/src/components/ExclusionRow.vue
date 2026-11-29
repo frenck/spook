@@ -1,21 +1,30 @@
 <script setup lang="ts">
 /**
- * One thing that carries Spook's label: what it is, and a way to where the
- * label comes off in Home Assistant.
+ * One thing Spook keeps out: what it is, whether it is on Spook's own list,
+ * carries its label, or both. Off the list with one button, no questions:
+ * putting it back is one more. The label comes off in Home Assistant, which
+ * this links to.
  */
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
-import { KIND_ICONS, pathOf, type ExcludedThing } from "../exclusions";
+import { KIND_ICONS, opens, pathOf, type ExcludedThing } from "../exclusions";
 import {
   navigateInHomeAssistant,
   openEntitySettingsInHomeAssistant,
 } from "../hass";
 
-const props = defineProps<{ thing: ExcludedThing }>();
+const props = defineProps<{ thing: ExcludedThing; busy: boolean }>();
+const emit = defineEmits<{ remove: [] }>();
 
 const t = useStrings();
 
 const path = computed(() => pathOf(props.thing));
+
+// A floor, an area or a device reaches what is in it.
+const reaches = computed(
+  () =>
+    props.thing.known && ["floor", "area", "device"].includes(props.thing.kind),
+);
 
 const open = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.
@@ -47,14 +56,26 @@ const open = (event: MouseEvent) => {
     </span>
 
     <div class="min-w-0 flex-1">
-      <div class="text-sm font-medium break-words text-highlighted" data-name>
-        {{ thing.name }}
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span
+          class="text-sm font-medium break-all text-highlighted"
+          :class="{ 'font-mono text-[13px]': thing.raw }"
+          data-name
+        >
+          {{ thing.name }}
+        </span>
+        <UBadge
+          v-if="thing.viaLabel"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-mdi-ghost-off"
+          data-via-label
+        >
+          {{ t("exclusions_page.via_label") }}
+        </UBadge>
       </div>
-      <p
-        v-if="thing.kind !== 'entity'"
-        class="text-[13px]/snug text-muted"
-        data-everything
-      >
+      <p v-if="reaches" class="text-[13px]/snug text-muted" data-everything>
         {{ t("exclusions_page.everything_in_it") }}
       </p>
       <p
@@ -62,7 +83,11 @@ const open = (event: MouseEvent) => {
         class="text-[13px]/snug text-muted"
         data-not-loaded
       >
-        {{ t("exclusions_page.not_loaded") }}
+        {{
+          thing.kind === "entity"
+            ? t("exclusions_page.not_loaded")
+            : t("exclusions_page.nothing_has_it")
+        }}
       </p>
       <div
         v-if="thing.detail"
@@ -73,8 +98,9 @@ const open = (event: MouseEvent) => {
       </div>
     </div>
 
-    <div class="flex shrink-0 items-start">
+    <div class="flex shrink-0 items-start gap-1">
       <UButton
+        v-if="opens(thing.kind)"
         :href="path"
         :external="path !== undefined"
         size="xs"
@@ -86,6 +112,20 @@ const open = (event: MouseEvent) => {
         data-open
         @click="open"
       />
+      <UButton
+        v-if="thing.listed"
+        size="xs"
+        variant="soft"
+        color="neutral"
+        icon="i-mdi-close"
+        :loading="busy"
+        loading-icon="i-mdi-loading"
+        :disabled="busy"
+        data-remove
+        @click="emit('remove')"
+      >
+        {{ t("exclusions_page.remove") }}
+      </UButton>
     </div>
   </div>
 </template>
