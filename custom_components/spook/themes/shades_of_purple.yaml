@@ -1,0 +1,258 @@
+# Shades of Purple, by Ahmad Awais: a dark purple with a bold yellow for
+# buttons and a bright purple for links and comments.
+# https://github.com/ahmadawais/shades-of-purple-vscode, MIT licence,
+# Copyright (c) 2015-∞ Ahmad Awais. Its licence asks that anything
+# built with it is MIT licensed too: Spook is.
+#
+# Dark mode is Shades of Purple itself. It has no light mode of its own,
+# so this one is made from its colours: white cards on a pale lavender,
+# its dark purple for text, and its purple for buttons and links, as the
+# yellow does not show on white. Where a colour falls short of level AA,
+# 4.5:1 or more, it moves in its own hue until it reads. Grayed-out text
+# is exempt. The gray button of dark mode is the one compromise, see
+# there.
+Shades of Purple:
+  # Purple: Shades of Purple's own at step 60, and the steps of the
+  # frontend around it. Step 40 is links and small text in light mode.
+  ha-color-primary-05: "#260140"
+  ha-color-primary-10: "#37015c"
+  ha-color-primary-20: "#500482"
+  ha-color-primary-30: "#6e08ae"
+  ha-color-primary-40: "#852cca"
+  ha-color-primary-50: "#9e4be7"
+  ha-color-primary-60: "#b362ff"
+  ha-color-primary-70: "#c99cfd"
+  ha-color-primary-80: "#dcc0fe"
+  ha-color-primary-90: "#eee3fe"
+  ha-color-primary-95: "#f7f2ff"
+
+  # Purple grays. In dark mode, cards are its #2d2b55 on the #1e1e3f of
+  # its title bar. In light mode, white cards on a pale lavender.
+  ha-color-neutral-05: "#1e1e3f"
+  ha-color-neutral-10: "#2d2b55"
+  ha-color-neutral-20: "#393763"
+  ha-color-neutral-30: "#41416d"
+  ha-color-neutral-40: "#565776"
+  ha-color-neutral-50: "#6c6d8e"
+  ha-color-neutral-60: "#8587a9"
+  ha-color-neutral-70: "#b1b2c4"
+  ha-color-neutral-80: "#d1d2e4"
+  ha-color-neutral-90: "#e9e9f4"
+  ha-color-neutral-95: "#f2f3fe"
+
+  # Red, its error colour at step 50.
+  ha-color-red-05: "#360102"
+  ha-color-red-10: "#4d0104"
+  ha-color-red-20: "#6e0409"
+  ha-color-red-30: "#950710"
+  ha-color-red-40: "#bd0816"
+  ha-color-red-50: "#ec3a37"
+  ha-color-red-60: "#ff5f56"
+  ha-color-red-70: "#fd9286"
+  ha-color-red-80: "#ffbbb3"
+  ha-color-red-90: "#ffe1dc"
+  ha-color-red-95: "#fff1ef"
+
+  # Orange, for warnings: its keyword orange at step 70. Its yellow is for
+  # buttons here, as in Shades of Purple itself.
+  ha-color-orange-05: "#241200"
+  ha-color-orange-10: "#351d00"
+  ha-color-orange-20: "#4d2d02"
+  ha-color-orange-30: "#693f04"
+  ha-color-orange-40: "#875104"
+  ha-color-orange-50: "#a8670b"
+  ha-color-orange-60: "#d4830b"
+  ha-color-orange-70: "#ff9d00"
+  ha-color-orange-80: "#fcc083"
+  ha-color-orange-90: "#fee3c7"
+  ha-color-orange-95: "#fff2e5"
+
+  # Green, for success, from its string green.
+  ha-color-green-05: "#031b00"
+  ha-color-green-10: "#082901"
+  ha-color-green-20: "#0d3d00"
+  ha-color-green-30: "#165400"
+  ha-color-green-40: "#226c07"
+  ha-color-green-50: "#2f8810"
+  ha-color-green-60: "#50a83a"
+  ha-color-green-70: "#6cc457"
+  ha-color-green-80: "#a6d99a"
+  ha-color-green-90: "#d1f0ca"
+  ha-color-green-95: "#e7f9e3"
+
+  modes:
+    light:
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#852cca"
+      ha-color-on-primary-normal: "#6e08ae"
+      ha-color-on-neutral-quiet: "#565776"
+      ha-color-on-neutral-normal: "#474773"
+      ha-color-on-danger-quiet: "#bd0816"
+      ha-color-on-danger-normal: "#950710"
+      ha-color-on-warning-quiet: "#875104"
+      ha-color-on-warning-normal: "#693f04"
+      ha-color-on-success-quiet: "#226c07"
+      ha-color-on-success-normal: "#165400"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#8587a9"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#bd0816"
+      ha-color-fill-danger-loud-hover: "#950710"
+      ha-color-fill-danger-loud-active: "#bd0816"
+
+      # Warning, one step darker: white on its button.
+      ha-color-fill-warning-loud-resting: "#875104"
+      ha-color-fill-warning-loud-hover: "#693f04"
+      ha-color-fill-warning-loud-active: "#875104"
+      ha-color-on-warning-loud: "#ffffff"
+
+      # Purple for links, buttons, the accent and the focus ring, dark
+      # enough to carry white text.
+      primary-color: "#852cca"
+      accent-color: "#852cca"
+      ha-color-focus: "#852cca"
+      primary-background-color: "#f2f3fe"
+      secondary-background-color: "#e9e9f4"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+      ha-card-border-color: "#e9e9f4"
+      lovelace-background: "#f2f3fe"
+
+      ha-color-text-primary: "#2d2b55"
+      ha-color-text-secondary: "#6457a0"
+      primary-text-color: "#2d2b55"
+      secondary-text-color: "#6457a0"
+      disabled-text-color: "#8587a9"
+      state-icon-color: "#6457a0"
+
+      error-color: "#c50918"
+      warning-color: "#8c5504"
+      success-color: "#217100"
+      info-color: "#056d6d"
+
+      # YAML and templates, in its colours for code, comments in purple.
+      # All of them: the frontend's own for light mode are made for white
+      # on their own.
+      codemirror-property: "#746004"
+      codemirror-variable: "#2d2b55"
+      codemirror-def: "#746004"
+      codemirror-keyword: "#8c5504"
+      codemirror-string: "#217100"
+      codemirror-string-2: "#6e6205"
+      codemirror-string2: "#6e6205"
+      codemirror-number: "#bb1b55"
+      codemirror-atom: "#bb1b55"
+      codemirror-builtin: "#077045"
+      codemirror-type: "#077045"
+      codemirror-qualifier: "#056d6d"
+      codemirror-variable-2: "#056d6d"
+      codemirror-variable-3: "#077045"
+      codemirror-tag: "#056d6d"
+      codemirror-meta: "#8c5504"
+      codemirror-attribute: "#746004"
+      codemirror-operator: "#8c5504"
+      codemirror-comment: "#8931cf"
+
+    dark:
+      # Fields sit inset, darker than the card, like its sidebar.
+      ha-color-form-background: "#222244"
+      ha-color-form-background-hover: "#28284e"
+
+      # Links in its purple, a touch lighter to read on the card.
+      ha-color-primary-60: "#ba79fd"
+
+      # Buttons and the focus ring in its yellow, with its dark purple
+      # text, like Shades of Purple's own buttons.
+      ha-color-fill-primary-loud-resting: "#fad000"
+      ha-color-fill-primary-loud-hover: "#fee070"
+      ha-color-fill-primary-loud-active: "#fad000"
+      ha-color-on-primary-loud: "#222244"
+      ha-color-border-primary-loud: "#fad000"
+      ha-color-focus: "#fad000"
+
+      # Gray buttons keep white text, at 4.5:1. On its card, no gray
+      # carries that and also stands out 3:1: this one does 2.9:1. Its
+      # label says what it is, so the text wins.
+      ha-color-fill-neutral-loud-resting: "#737495"
+      ha-color-fill-neutral-loud-hover: "#737495"
+      ha-color-fill-neutral-loud-active: "#737495"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#c693fe"
+      ha-color-on-neutral-normal: "#aba0f0"
+
+      # The gray border of a field, light enough to find it by.
+      ha-color-border-neutral-normal: "#7b7c9d"
+
+      # Danger, warning and success like the yellow: a light fill with
+      # dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ff645a"
+      ha-color-fill-danger-loud-hover: "#fe8c80"
+      ha-color-fill-danger-loud-active: "#ff645a"
+      ha-color-on-danger-loud: "#222244"
+      ha-color-on-danger-normal: "#fe887d"
+      ha-color-border-danger-normal: "#ff645a"
+      ha-color-border-danger-loud: "#ff645a"
+      ha-color-fill-warning-loud-resting: "#ff9d00"
+      ha-color-fill-warning-loud-hover: "#feb667"
+      ha-color-fill-warning-loud-active: "#ff9d00"
+      ha-color-on-warning-loud: "#222244"
+      ha-color-on-warning-normal: "#ff9d00"
+      ha-color-border-warning-normal: "#ff9d00"
+      ha-color-border-warning-loud: "#ff9d00"
+      ha-color-fill-success-loud-resting: "#a5ff90"
+      ha-color-fill-success-loud-hover: "#a3fd8f"
+      ha-color-fill-success-loud-active: "#a5ff90"
+      ha-color-on-success-loud: "#222244"
+      ha-color-on-success-normal: "#a5ff90"
+      ha-color-border-success-loud: "#a5ff90"
+
+      primary-color: "#ba79fd"
+      # The accent is its yellow, like its badges, with dark text on it.
+      accent-color: "#fad000"
+      text-accent-color: "#222244"
+      text-primary-color: "#222244"
+      primary-background-color: "#1e1e3f"
+      secondary-background-color: "#222244"
+      card-background-color: "#2d2b55"
+      clear-background-color: "#1e1e3f"
+      ha-card-border-color: "#41416d"
+      lovelace-background: "#1e1e3f"
+
+      ha-color-text-primary: "#ffffff"
+      ha-color-text-secondary: "#a599e9"
+      primary-text-color: "#ffffff"
+      secondary-text-color: "#a599e9"
+      disabled-text-color: "#6c6d8e"
+      state-icon-color: "#a599e9"
+
+      error-color: "#ff645a"
+      warning-color: "#ff9d00"
+      success-color: "#a5ff90"
+      info-color: "#9effff"
+
+      codemirror-property: "#fad000"
+      codemirror-variable: "#e1efff"
+      codemirror-def: "#fad000"
+      codemirror-keyword: "#ff9d00"
+      codemirror-string: "#a5ff90"
+      codemirror-string-2: "#ffee80"
+      codemirror-string2: "#ffee80"
+      codemirror-number: "#ff809d"
+      codemirror-atom: "#ff809d"
+      codemirror-builtin: "#80ffbb"
+      codemirror-type: "#80ffbb"
+      codemirror-qualifier: "#9effff"
+      codemirror-variable-2: "#9effff"
+      codemirror-variable-3: "#80ffbb"
+      codemirror-tag: "#9effff"
+      codemirror-meta: "#ff9d00"
+      codemirror-attribute: "#fad000"
+      codemirror-operator: "#ff9d00"
+      codemirror-comment: "#c590ff"

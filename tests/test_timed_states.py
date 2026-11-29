@@ -1,4 +1,4 @@
-"""Tests for holding automations in a state for a while."""
+"""Tests for holding automations, and anything else, in a state for a while."""
 
 # The register's own bookkeeping is what one of these is about, and there is no
 # public way at it.
@@ -2708,6 +2708,140 @@ async def test_one_damaged_record_leaves_the_others_alone(
     await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
 
     assert hass.states.get(SLEEPER).state == "on", "the sound one never woke up"
+
+    timed_states.async_stop()
+
+
+LAMP = "input_boolean.lamp"
+
+
+async def _lamp(hass: HomeAssistant, *, on: bool = False) -> None:
+    """Set up something that is not an automation, to hold."""
+    assert await async_setup_component(
+        hass, "input_boolean", {"input_boolean": {"lamp": {"initial": on}}}
+    )
+    await hass.async_block_till_done()
+
+
+async def test_anything_else_is_held_through_its_own_action(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test something that is not an automation is moved by its own domain.
+
+    And without the field only `automation.turn_off` knows: handed to an
+    input boolean, that refuses the call outright.
+    """
+    await _lamp(hass)
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LAMP, AN_HOUR, STATE_ON)
+
+    assert hass.states.get(LAMP).state == "on"
+    assert [(call.data["domain"], call.data["service"]) for call in calls] == [
+        ("input_boolean", "turn_on")
+    ]
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(LAMP).state == "off"
+    assert calls[-1].data["service_data"] == {"entity_id": LAMP}
+
+    timed_states.async_stop()
+
+
+async def test_anything_else_is_written_down_saying_so(
+    hass: HomeAssistant,
+    hass_storage: dict,
+) -> None:
+    """Test only a record for something else carries the field.
+
+    An automation's record keeps the shape it always had, so a Spook from
+    before still reads it back after a downgrade.
+    """
+    await _lamp(hass)
+    mock_restore_cache(hass, (State(SLEEPER, "off"),))
+    await _automations(hass)
+    timed_states = await _register(hass)
+
+    await timed_states.async_hold(LAMP, AN_HOUR, STATE_ON)
+    await timed_states.async_hold(SLEEPER, AN_HOUR, STATE_ON)
+
+    stored = hass_storage[STORAGE_KEY]["data"]
+    assert stored[LAMP] == {
+        **_record(timed_states.async_until(LAMP), STATE_ON),
+        "any_entity": True,
+    }
+    assert stored[SLEEPER] == _record(timed_states.async_until(SLEEPER), STATE_ON)
+
+    timed_states.async_stop()
+
+
+async def test_a_record_for_anything_else_saying_so_is_put_back(
+    hass: HomeAssistant,
+    hass_storage: dict,
+) -> None:
+    """Test a record this version wrote for something else is acted on."""
+    until = dt_util.utcnow() - AN_HOUR
+    _on_disk(
+        hass_storage,
+        STORAGE_KEY,
+        {LAMP: {**_record(until, STATE_ON), "any_entity": True}},
+    )
+    await _lamp(hass, on=True)
+
+    timed_states = await _register(hass)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LAMP).state == "off", "it was left on for good"
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+    timed_states.async_stop()
+
+
+@pytest.mark.parametrize(
+    "any_entity",
+    [
+        pytest.param(None, id="missing"),
+        pytest.param("true", id="text"),
+        pytest.param(1, id="a-number"),
+        pytest.param(False, id="false"),
+    ],
+)
+async def test_records_from_when_only_automations_were_held_still_load(
+    hass: HomeAssistant,
+    hass_storage: dict,
+    freezer: FrozenDateTimeFactory,
+    any_entity: Any,
+) -> None:
+    """Test an old file loads as it did, and only names automations.
+
+    Back then the entity ID was all a record said. A record for anything
+    else without the field cannot have come from Spook, so it moves nothing.
+    """
+    later = dt_util.utcnow() + AN_HOUR
+    lamp = _record(dt_util.utcnow() - AN_HOUR, STATE_OFF)
+    if any_entity is not None:
+        lamp["any_entity"] = any_entity
+    _on_disk(hass_storage, STORAGE_KEY, {SLEEPER: _record(later), LAMP: lamp})
+    mock_restore_cache(hass, (State(SLEEPER, "off"),))
+    await _lamp(hass)
+    await _automations(hass)
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+
+    timed_states = await _register(hass)
+    await hass.async_block_till_done()
+
+    assert timed_states.async_until(SLEEPER) == later
+    assert timed_states.async_until(LAMP) is None
+    assert hass.states.get(LAMP).state == "off", "it moved on a damaged file"
+    assert not calls
+    assert hass_storage[STORAGE_KEY]["data"] == {SLEEPER: _record(later)}
+
+    await _pass(hass, freezer, AN_HOUR + timedelta(minutes=1))
+
+    assert hass.states.get(SLEEPER).state == "on"
 
     timed_states.async_stop()
 

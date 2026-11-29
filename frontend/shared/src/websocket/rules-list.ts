@@ -30,6 +30,12 @@ export interface SpookRule {
   ignored_issues: number;
   /** Where the documentation explains it, or null when it has none. */
   documentation_url: string | null;
+  /**
+   * Whether Spook's label keeps things out of it: true for a rule about
+   * entities or areas, which a label can be on. Known for a rule that does
+   * not run too.
+   */
+  excludable: boolean;
   /** Whether it runs, and when not, why not. */
   state: SpookRuleState;
   /**
@@ -55,8 +61,11 @@ export type SpookRuleState = "set_up" | "switched_off" | "failed_to_set_up";
  * How a look went: `fine`, `failed` with an error, or `could_not_look`,
  * when something it needs to tell right from wrong is not there. A look
  * that failed or could not look keeps what the rule reported before.
+ * `nothing_to_look_at` went fine on a home with none of what the rule
+ * reads, like no dashboard of its own: it cleans up like `fine` does.
  */
-export type SpookLookOutcome = "fine" | "failed" | "could_not_look";
+export type SpookLookOutcome =
+  "fine" | "failed" | "could_not_look" | "nothing_to_look_at";
 
 /** How the last look of a rule went. */
 export interface SpookLastLook {
@@ -66,7 +75,7 @@ export interface SpookLastLook {
   /**
    * For `failed`, the type of the error, like `KeyError`, never its
    * message. For `could_not_look`, Spook's reason, in English: it is not
-   * translated. Null for `fine`.
+   * translated. Null for `fine` and `nothing_to_look_at`.
    */
   detail: string | null;
 }

@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ef3b309bf66bc6dc",
-      "source": "78f874ef0659a63c",
+      "hash": "ca13d6d822903a9b",
+      "source": "c20dca196f9d3aa1",
       "glossary": {
         "action": "action",
         "restart": "redémarrer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "e70926c5ac74aa34",
-      "source": "15a8df31fc83316a",
+      "hash": "14f574b41c8052ef",
+      "source": "63f2d8be3d3feb2b",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "restart",
@@ -73,16 +73,103 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "65c2a632d03d4d20",
+      "source": "f78d6f530fc40ec2",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "cover": "ouverture",
+        "device": "appareil",
+        "floor": "étage",
+        "helper": "entrée",
+        "integration": "intégration",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "scene": "scène",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "e2ae8b9fa99ad650",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "integration": "intégration",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "snooze": "mettre en veille",
+        "state": "état",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "0a477e4c93c13822",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "a77c6fc22770f738",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "action",
         "blueprint": "blueprint",
         "blueprints & tutorials": "blueprints et tutoriels"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

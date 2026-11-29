@@ -65,6 +65,7 @@ jobs:
       - name: 🚀 Build
         run: npm run build
 
+      # Over what loads on every page, as it goes over the wire.
       - name: ⚖️ Check the size of the dashboard bundle
         run: npm run size
 
@@ -103,12 +104,14 @@ jobs:
       # What Home Assistant is going to be told to load has to be in the zip,
       # at the path Spook serves it from. The panel links its stylesheet,
       # which links the fonts: a panel without them looks broken, not empty.
+      # The compressed copies too: Home Assistant compresses nothing itself.
       - name: 📦 Check the zip has the dashboard bundle and the panel
         working-directory: ./custom_components/spook
         run: |
           zip --quiet spook.zip -r ./
           unzip -Z1 spook.zip > "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/dashboard/spook.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/dashboard/spook.js.br" "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/panel/spook-panel.js" "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/panel/spook-panel.css" "${RUNNER_TEMP}/files.txt"
           grep --extended-regexp --line-regexp \

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "17872b2aab57c552",
-      "source": "125fed7c3ff6de62",
+      "hash": "e8bd777647491385",
+      "source": "357b2f3066fbb8b3",
       "glossary": {
         "sidebar": "barra laterale"
       },
@@ -104,11 +104,47 @@
     },
     {
       "id": "gruvbox",
-      "hash": "d2055bc7b6ca442d",
-      "source": "6d0d493519e799bb",
+      "hash": "967a6c5aaacef1b5",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "1bb990aadf4681ac",
+      "source": "daab22e6c4fe3f03",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "label": "etichetta"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "tokyo-night",
+      "hash": "3cf029995a57c035",
+      "source": "089bfda2c6e7d5f6",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "shades-of-purple",
+      "hash": "c2d5edb633a3b94b",
+      "source": "24be0c20746e1951",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "label": "etichetta",
+        "sidebar": "barra laterale"
       },
       "model": "manual",
       "date": "2026-11-29"

@@ -44,6 +44,7 @@ class SpookRepair(AbstractSpookRepair):
     # a state, without the entity registry hearing.
     inspect_on_entity_added_or_removed = "sensor"
     automatically_clean_up_issues = True
+    excluded_by_label = "area"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

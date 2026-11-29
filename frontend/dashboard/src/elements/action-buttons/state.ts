@@ -59,6 +59,29 @@ const RESTING_STATES: Record<string, string[]> = {
   valve: ["closed"],
 };
 
+/**
+ * The domains whose state is the time they last did something, like a
+ * scene or a button. Active unless unavailable: `unknown` only means they
+ * never did anything yet. From `src/common/const.ts` in the frontend.
+ */
+const TIMESTAMP_DOMAINS = new Set([
+  "ai_task",
+  "button",
+  "conversation",
+  "datetime",
+  "event",
+  "image",
+  "infrared",
+  "input_button",
+  "notify",
+  "radio_frequency",
+  "scene",
+  "stt",
+  "tag",
+  "tts",
+  "wake_word",
+]);
+
 const domainOf = (entityId: string): string => entityId.split(".", 1)[0];
 
 /** Whether the entity is on, open, playing: doing its thing. */
@@ -66,6 +89,9 @@ export const isActive = (stateObj: HassEntity): boolean => {
   const domain = domainOf(stateObj.entity_id);
   const { state } = stateObj;
 
+  if (TIMESTAMP_DOMAINS.has(domain)) {
+    return state !== "unavailable";
+  }
   if (state === "unavailable" || state === "unknown") {
     return false;
   }

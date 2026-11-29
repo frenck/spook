@@ -812,6 +812,18 @@
     "helpers_unreachable": {
       "message": "Could not reach the {domain} helpers Home Assistant keeps."
     },
+    "hold_cannot_switch": {
+      "message": "Cannot hold {entity_id}: it cannot be turned both on and off."
+    },
+    "hold_everything": {
+      "message": "Cannot hold everything at once: name the entities, areas, devices, floors or labels to hold."
+    },
+    "hold_not_on_or_off": {
+      "message": "Cannot hold {entity_id}: it is {state} rather than on or off, so there is no telling what putting it back would mean."
+    },
+    "hold_unavailable": {
+      "message": "Cannot hold {entity_id}: it is unavailable or does not exist."
+    },
     "hold_until_nonexistent_time": {
       "message": "Cannot hold {entity_id} until a time that does not exist."
     },
@@ -2576,6 +2588,26 @@
         }
       }
     },
+    "homeassistant_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns on lights, switches, fans and anything else that is on or off, for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "homeassistant_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns off lights, switches, fans and anything else that is on or off, for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
     "recorder_import_statistics": {
       "name": "Import statistics",
       "description": "Import long-term statistics.",
@@ -3933,6 +3965,79 @@
     },
     "held_automations_badge": {
       "label": "Automations on hold: {count}"
+    },
+    "exclusions": {
+      "label": {
+        "name": "Excluded from Spook",
+        "description": "Spook leaves anything with this label out of its repairs. On a device or an area, that is everything in it too."
+      }
+    },
+    "state_badge": {
+      "editor": {
+        "rules": {
+          "name": "Rules",
+          "description": "The first rule that holds sets the look. When none holds, the badge looks like it always does. Drag to change the order."
+        },
+        "state": {
+          "name": "State is",
+          "description": "Holds while the entity is in one of these states, as Home Assistant stores them: like on, off, open, home."
+        },
+        "state_not": {
+          "name": "State is not",
+          "description": "Holds while the entity is in none of these states."
+        },
+        "above": {
+          "name": "Above",
+          "description": "Holds while the state is a number above this one. With Below too: between the two. A state that is not a number is never above or below."
+        },
+        "below": {
+          "name": "Below",
+          "description": "Holds while the state is a number below this one."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The icon while the rule holds. The usual one if left empty."
+        },
+        "color": {
+          "name": "Color",
+          "description": "The color while the rule holds, also when the entity is off."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Shown in place of the state while the rule holds, like Open or Too warm."
+        }
+      }
+    },
+    "rule_health": {
+      "filter": "Need attention",
+      "look": {
+        "looking": "Looking now",
+        "not_looked_yet": "Not looked yet",
+        "fine": "Looked fine",
+        "nothing_to_look_at": "Nothing to look at",
+        "could_not_look": "Could not look",
+        "failed": "The look failed",
+        "looked": "Looked",
+        "failed_to_set_up": "Did not set up, so it does not look"
+      },
+      "not_running": "failed",
+      "look_again": "Look again now",
+      "look_again_group": "Look again at all of these",
+      "refused": "I could not ask for that look. Try again in a moment.",
+      "attention": "Rules that could not look: {count}",
+      "scan": {
+        "look_again": "Look again now",
+        "looking": "Looking",
+        "progress": "{done} of {total}",
+        "last_look": "last look · {time}",
+        "no_look_yet": "no look yet",
+        "not_looked_yet": "{count} not looked yet",
+        "problems": {
+          "not_set_up": "waiting for Home Assistant to start",
+          "not_loaded": "Spook is not there right now",
+          "failed": "could not read the rules"
+        }
+      }
     }
   },
   "preview_features": {

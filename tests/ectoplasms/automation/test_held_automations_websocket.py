@@ -260,6 +260,40 @@ async def test_turned_on_for_a_while_shows_as_held_on(
     }
 
 
+@pytest.mark.usefixtures("freezer")
+async def test_only_automations_are_sent(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+) -> None:
+    """Test something else held in the same register stays out of it.
+
+    `homeassistant.turn_on_for` holds a light or a switch in the register
+    the automations are in. Leaked, the frontend would hear about the lamp
+    first, as if it were an automation.
+    """
+    await set_up_spook()
+    assert await async_setup_component(
+        hass, "input_boolean", {"input_boolean": {"lamp": {}}}
+    )
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"held": {}}
+
+    await hass.data[DATA_TIMED_STATES].async_hold(
+        "input_boolean.lamp", AN_HOUR, STATE_ON
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("input_boolean.lamp").state == STATE_ON
+
+    until = dt_util.utcnow() + AN_HOUR
+    await _hold(hass, "snooze")
+
+    assert await _next_event(client, msg_id) == {
+        "held": {SLEEPER: _held(STATE_OFF, until)}
+    }
+
+
 async def test_putting_it_back_by_hand_ends_it(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

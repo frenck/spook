@@ -16,6 +16,7 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.lovelace.repairs.duplicate_resources import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -441,3 +442,25 @@ async def test_a_repeat_within_one_type_is_still_caught(
 
     assert _reported(issue_registry, "/local/thing", "css")
     assert _reported(issue_registry, "/local/thing", "module") is None
+
+
+async def test_no_resources_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without dashboard resources has nothing to judge."""
+    _set_resources(hass, [])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_resources_listed_once_each_are_fine(hass: HomeAssistant) -> None:
+    """Test resources that are each listed once are a look that went fine."""
+    _set_resources(hass, ["/local/card.js", "/local/other.js"])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

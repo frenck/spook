@@ -322,6 +322,82 @@ async def test_an_open_finding_fails_also_when_the_look_did_not_land(
     await manager.async_on_unload()
 
 
+async def test_a_rule_that_found_nothing_to_look_at_has_nothing_to_look_at(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a rule that said it had nothing to inspect does not pass.
+
+    Its domain is there, so only the rule itself can tell.
+    """
+    manager = await set_up_rules(
+        hass,
+        freezer,
+        stand_in_rule(RULE, RULE_DOMAIN, finds_nothing_to_look_at=True),
+    )
+
+    assert async_rules_still_to_look(manager) == set()
+    assert _read(hass, manager)[RULE] == Reading(CheckState.NOTHING_TO_LOOK_AT)
+
+    await manager.async_on_unload()
+
+
+async def test_an_open_finding_fails_also_with_nothing_to_look_at(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a finding that is open fails a rule that found nothing to look at."""
+    manager = await set_up_rules(
+        hass,
+        freezer,
+        stand_in_rule(
+            RULE, RULE_DOMAIN, finds=("light.gone",), finds_nothing_to_look_at=True
+        ),
+    )
+
+    assert _read(hass, manager)[RULE] == Reading(CheckState.FAILED)
+
+    await manager.async_on_unload()
+
+
+async def test_an_ignored_finding_comes_before_nothing_to_look_at(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a rule with only an ignored finding is ignored, nothing to look at or not."""
+    manager = await set_up_rules(
+        hass,
+        freezer,
+        stand_in_rule(
+            RULE, RULE_DOMAIN, finds=("light.gone",), finds_nothing_to_look_at=True
+        ),
+    )
+    (issue_id,) = [
+        issue_id for domain, issue_id in issue_registry.issues if domain == DOMAIN
+    ]
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
+
+    assert _read(hass, manager)[RULE] == Reading(CheckState.IGNORED, findings_ignored=1)
+
+    await manager.async_on_unload()
+
+
+async def test_a_look_that_failed_after_nothing_to_look_at_could_not_look(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a look that said it had nothing, and then failed, is no look."""
+    manager = await set_up_rules(
+        hass,
+        freezer,
+        stand_in_rule(
+            RULE, RULE_DOMAIN, finds_nothing_to_look_at=True, fails_with=RuntimeError
+        ),
+    )
+
+    assert _read(hass, manager)[RULE] == Reading(CheckState.COULD_NOT_LOOK)
+
+    await manager.async_on_unload()
+
+
 async def test_automation_rules_in_a_home_without_automations(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

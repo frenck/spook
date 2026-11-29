@@ -215,3 +215,45 @@ async def test_a_reload_serves_what_was_built_since(
 
     response = await (await hass_client_no_auth()).get(BUNDLE)
     assert response.status == HTTPStatus.OK
+
+
+@pytest.mark.parametrize(
+    "asked_and_sent",
+    [
+        ("gzip, deflate, br, zstd", "br", b"brotli"),
+        ("gzip, deflate", "gzip", b"gzip"),
+        ("identity", None, b"// Boo!\n"),
+    ],
+    ids=["brotli", "gzip only", "neither"],
+)
+async def test_a_compressed_file_is_sent_when_the_browser_takes_it(
+    hass: HomeAssistant,
+    hass_client_no_auth: ClientSessionGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+    asked_and_sent: tuple[str, str | None, bytes],
+) -> None:
+    """Test the file a build compressed is sent when the browser asks for it.
+
+    Home Assistant compresses nothing it serves from a static path. It only
+    sends a `.br` or `.gz` that sits next to the file. Browsers ask for
+    Brotli over HTTPS only, so plain `http://` gets the gzip one.
+
+    Not decompressed on the way in, so the bytes say which file was sent.
+    """
+    accept_encoding, content_encoding, body = asked_and_sent
+    _build(static_path)
+    (static_path / "dashboard" / "spook.js.br").write_bytes(b"brotli")
+    (static_path / "dashboard" / "spook.js.gz").write_bytes(b"gzip")
+
+    await _set_up(hass, set_up_spook)
+
+    response = await (await hass_client_no_auth()).get(
+        BUNDLE,
+        headers={hdrs.ACCEPT_ENCODING: accept_encoding},
+        auto_decompress=False,
+    )
+    assert response.status == HTTPStatus.OK
+    assert response.headers.get(hdrs.CONTENT_ENCODING) == content_encoding
+    assert response.content_type == "text/javascript"
+    assert await response.read() == body

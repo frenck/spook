@@ -61,6 +61,7 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = True
 
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the repair."""

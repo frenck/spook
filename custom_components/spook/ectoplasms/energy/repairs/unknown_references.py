@@ -12,6 +12,7 @@ from ....const import LOGGER
 from ....energy_preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
+    async_has_energy_settings,
     async_unknown_energy_entities,
 )
 from ....entity_suggestions import async_describe_unknown_entities
@@ -65,6 +66,7 @@ class SpookRepair(AbstractSpookRepair):
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
         if "energy" not in self.hass.config.components:
+            self.async_found_nothing_to_look_at()
             return  # Energy dashboard is not set up.
 
         LOGGER.debug("Spook is inspecting: %s", self.repair)
@@ -72,6 +74,11 @@ class SpookRepair(AbstractSpookRepair):
         # Asked for here and not when activating: the energy integration may
         # load after Spook, and this is where it is known to be there.
         await async_follow_energy_settings(self.hass)
+
+        # Looked at all the same: a recorder that is migrating still keeps
+        # what is up, the same as it does with energy settings.
+        if not await async_has_energy_settings(self.hass):
+            self.async_found_nothing_to_look_at()
 
         try:
             unknown = await async_unknown_energy_entities(self.hass)

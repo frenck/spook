@@ -45,10 +45,15 @@ class SpookRepair(AbstractSpookRepair):
         # Worked out once for the round, not once per helper.
         known_entity_ids = async_get_all_entity_ids(self.hass)
 
-        for entry in self.hass.config_entries.async_entries():
-            if entry.domain not in self._inspected_domains:
-                continue
+        entries = [
+            entry
+            for entry in self.hass.config_entries.async_entries()
+            if entry.domain in self._inspected_domains
+        ]
+        if not entries:
+            self.async_found_nothing_to_look_at()
 
+        for entry in entries:
             unknown = async_unknown_helper_sources(
                 self.hass, entry, known_entity_ids=known_entity_ids
             )

@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
-from homeassistant.core import callback
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.core import callback, split_entity_id
 
 from ....timed_states import async_get_timed_states
 from ....websocket import AbstractSpookWebSocketCommand
@@ -77,14 +78,18 @@ class _HeldAutomationsSubscription:
         permissions = user.permissions
         sees_everything = user.is_admin or permissions.access_all_entities(POLICY_READ)
 
+        # The register holds lights and switches too, for
+        # `homeassistant.turn_on_for` and `turn_off_for`. This is about the
+        # automations.
         held = {
             entity_id: {"state": holding.state, "until": holding.until.isoformat()}
             for entity_id, holding in self._timed_states.async_held().items()
-            if sees_everything or permissions.check_entity(entity_id, POLICY_READ)
+            if split_entity_id(entity_id)[0] == AUTOMATION_DOMAIN
+            and (sees_everything or permissions.check_entity(entity_id, POLICY_READ))
         }
 
-        # Somebody else's automation changing is no news to a user who may
-        # not see it.
+        # Somebody else's automation changing, or a light, is no news to a
+        # user who may not see it.
         if held == self._last_sent:
             return
 

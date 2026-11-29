@@ -146,6 +146,12 @@ export interface HomeAssistant {
   localize: LocalizeFunc;
 
   /**
+   * The name of an entity, the way Home Assistant shows it. Takes what a
+   * card's `name` option holds: a name, or what the name picker makes.
+   */
+  formatEntityName(stateObj: HassEntity, name?: unknown): string;
+
+  /**
    * Loads one category of the backend's translations into `localize`. Cheap
    * after the first call: the frontend keeps what it loaded.
    */

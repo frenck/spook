@@ -295,6 +295,12 @@
     "homeassistant_set_floor_aliases": {
       "service": "mdi:text-box-edit"
     },
+    "homeassistant_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "homeassistant_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "homeassistant_unexpose_entity": {
       "service": "mdi:microphone-message-off"
     },

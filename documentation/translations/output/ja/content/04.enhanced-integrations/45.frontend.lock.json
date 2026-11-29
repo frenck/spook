@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "6b4fef49878b0627",
-      "source": "125fed7c3ff6de62",
+      "hash": "123245c7da1f83dd",
+      "source": "357b2f3066fbb8b3",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -106,11 +106,47 @@
     },
     {
       "id": "gruvbox",
-      "hash": "56c0fbd7f0d6bd78",
-      "source": "6d0d493519e799bb",
+      "hash": "d865cbe950be4baf",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "d9988289667a9e85",
+      "source": "daab22e6c4fe3f03",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "label": "ラベル"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "tokyo-night",
+      "hash": "2112e1f83eda0f13",
+      "source": "089bfda2c6e7d5f6",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "shades-of-purple",
+      "hash": "c52227df35834c8f",
+      "source": "24be0c20746e1951",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "label": "ラベル",
+        "sidebar": "サイドバー"
       },
       "model": "manual",
       "date": "2026-11-29"

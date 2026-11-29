@@ -42,6 +42,7 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = True
 
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
 
     async def async_inspect(self) -> None:
         """Trigger a inspection."""
@@ -49,11 +50,14 @@ class SpookRepair(AbstractSpookRepair):
 
         # Check if Home Assistant scenes are loaded
         if "homeassistant_scene" not in self.hass.data:
+            self.async_found_nothing_to_look_at()
             return
 
         scenes: list[scene.HomeAssistantScene] = self.hass.data[
             "homeassistant_scene"
         ].entities.values()
+        if not scenes:
+            self.async_found_nothing_to_look_at()
 
         known_entity_ids = async_get_all_entity_ids(self.hass)
 

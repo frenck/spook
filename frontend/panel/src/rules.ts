@@ -3,9 +3,10 @@
  * and a filter keep. Plain functions, so the tests need no Home Assistant.
  */
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
+import { needsAttention } from "./rule-health";
 
 /** What the filter on the rules page can show. */
-export const RULE_FILTERS = ["all", "on", "off", "open"] as const;
+export const RULE_FILTERS = ["all", "on", "off", "open", "attention"] as const;
 export type RuleFilter = (typeof RULE_FILTERS)[number];
 
 /** A rule, with the words a person reads for it. */
@@ -30,6 +31,8 @@ export const passesFilter = (rule: SpookRule, filter: RuleFilter): boolean => {
       return !rule.enabled;
     case "open":
       return rule.open_issues > 0;
+    case "attention":
+      return needsAttention(rule);
     default:
       return true;
   }

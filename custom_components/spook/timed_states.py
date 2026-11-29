@@ -1,4 +1,4 @@
-"""Spook - Your homie. Automations held in a state for a while, not for good."""
+"""Spook - Your homie. Entities held in a state for a while, not for good."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
 )
-from homeassistant.core import CoreState, callback, valid_entity_id
+from homeassistant.core import CoreState, callback, split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.event import (
@@ -65,14 +65,21 @@ _MOVE_INTERRUPTED = (HomeAssistantError, asyncio.CancelledError)
 # away, and cleared the ordinary way once it is.
 _TIME_UP = dt_util.utc_from_timestamp(0)
 
-# The automations named when records are let go. A damaged file can hold any
+# The entities named when records are let go. A damaged file can hold any
 # number of them, and a log line that runs for pages helps nobody.
 _NAMED_AT_MOST = 10
 
+# Spook held automations only, to begin with, and those records say nothing
+# about what they hold: the entity ID did. A record for anything else carries
+# this, so one written back then that names a light is read for what it is, a
+# damaged file, and not as a light to switch. Automation records keep the
+# shape they always had, so an older Spook still reads them back.
+CONF_ANY_ENTITY = "any_entity"
+
 _COULD_NOT_READ_ANY = (
     "Spook could not read what it wrote down about held automations at all, "
-    "so it cannot put any of them back; check whether your automations are "
-    "on or off as you want them"
+    "or about anything else it was holding, so it cannot put any of them "
+    "back; check whether they are on or off as you want them"
 )
 
 
@@ -80,8 +87,8 @@ def a_stretch_of_time(value: Any) -> timedelta:
     """Validate a duration that is actually a duration.
 
     `cv.positive_time_period` counts nothing at all as positive, and holding
-    an automation for nothing is one turned over and straight back: a pulse
-    through everything watching it, in exchange for nothing at all.
+    something for nothing turns it over and straight back: a pulse through
+    everything watching it, in exchange for nothing at all.
     """
     period = cv.positive_time_period(value)
 
@@ -94,7 +101,7 @@ def a_stretch_of_time(value: Any) -> timedelta:
 
 @dataclass(frozen=True, slots=True)
 class _Held:
-    """One automation being kept in a state, and until when."""
+    """One entity being kept in a state, and until when."""
 
     until: datetime
     state: str
@@ -103,8 +110,8 @@ class _Held:
     def restore_to(self) -> str:
         """Return the state it goes back to when the time is up.
 
-        An automation is on or it is off, so the way back is whichever of the
-        two it is not being held in.
+        Only what is plainly on or off is held, so the way back is whichever
+        of the two it is not being held in.
         """
         return STATE_OFF if self.state == STATE_ON else STATE_ON
 
@@ -113,9 +120,9 @@ def _read_until(stored: object) -> datetime:
     """Return when a record comes due, read back from disk.
 
     A time that cannot be read is one that is up. Forgetting the record
-    instead would leave the automation held for good, with nothing left to
-    say so, and that is the one thing this register is here to prevent. Put
-    back early, it runs again a bit sooner than asked, which somebody notices.
+    instead would leave the entity held for good, with nothing left to say
+    so, and that is the one thing this register is here to prevent. Put back
+    early, it is back a bit sooner than asked, which somebody notices.
     """
     if not isinstance(stored, str):
         return _TIME_UP
@@ -148,9 +155,9 @@ def _read_until(stored: object) -> datetime:
 def _read_held(stored: object) -> _Held | None:
     """Return a record read back from disk, or None if it makes no sense.
 
-    Only one that does not say which way the automation is held makes no
-    sense. Guessing a direction would move an automation the wrong way half
-    the time, and anything other than "on" used to read as held off.
+    Only one that does not say which way the entity is held makes no sense.
+    Guessing a direction would move it the wrong way half the time, and
+    anything other than "on" used to read as held off.
     """
     if not isinstance(stored, Mapping):
         return None
@@ -167,7 +174,7 @@ def _read_records(stored: object) -> dict[str, _Held]:
 
     The file can be edited by hand, come back from an old backup, or have
     been written by a version with a bug. Whatever is in it, Spook sets up.
-    What makes no sense goes, but out loud: a record let go is an automation
+    What makes no sense goes, but out loud: a record let go is an entity
     nothing will put back, and the person has to know which ones to check.
     """
     if not isinstance(stored, Mapping):
@@ -177,7 +184,7 @@ def _read_records(stored: object) -> dict[str, _Held]:
     held: dict[str, _Held] = {}
     unreadable: list[str] = []
     unnamed = 0
-    not_automations = 0
+    never_held = 0
 
     for entity_id, record in stored.items():
         if not isinstance(entity_id, str):
@@ -185,13 +192,11 @@ def _read_records(stored: object) -> dict[str, _Held]:
             unnamed += 1
             continue
 
-        if not (
-            valid_entity_id(entity_id) and entity_id.startswith(f"{AUTOMATION_DOMAIN}.")
-        ):
-            # Spook only ever holds automations, so this names nothing it
-            # could put back. Calling an automation action on a light, say,
-            # is not something to do on the word of a damaged file.
-            not_automations += 1
+        if not valid_entity_id(entity_id) or not _may_name(entity_id, record):
+            # Names nothing Spook could have held. Calling an action on a
+            # light, say, is not something to do on the word of a damaged
+            # file.
+            never_held += 1
             continue
 
         if (reading := _read_held(record)) is None:
@@ -200,10 +205,10 @@ def _read_records(stored: object) -> dict[str, _Held]:
 
         held[entity_id] = reading
 
-    if not_automations:
+    if never_held:
         LOGGER.debug(
-            "Spook dropped %s timed states for something other than an automation",
-            not_automations,
+            "Spook dropped %s timed states for something it never held",
+            never_held,
         )
 
     if unreadable or unnamed:
@@ -217,13 +222,26 @@ def _read_records(stored: object) -> dict[str, _Held]:
     return held
 
 
+def _may_name(entity_id: str, record: object) -> bool:
+    """Return whether a record may be for this entity at all.
+
+    An automation, always. Anything else only from a record that says it may
+    be anything, which the ones written when Spook held automations alone
+    never do.
+    """
+    if split_entity_id(entity_id)[0] == AUTOMATION_DOMAIN:
+        return True
+
+    return isinstance(record, Mapping) and record.get(CONF_ANY_ENTITY) is True
+
+
 def _describe_unreadable(entity_ids: list[str], unnamed: int) -> str:
-    """Return the automations whose records were let go, for the log."""
+    """Return the entities whose records were let go, for the log."""
     named = sorted(entity_ids)[:_NAMED_AT_MOST]
     not_named = len(entity_ids) - len(named) + unnamed
 
     if not named:
-        return f"{not_named} automations it cannot name"
+        return f"{not_named} entities it cannot name"
 
     if not_named:
         return f"{', '.join(named)} and {not_named} more"
@@ -235,18 +253,20 @@ def _describe_unreadable(entity_ids: list[str], unnamed: int) -> str:
 # way and at its own moment, so folding them into one bag would cost more than
 # the count saves.
 class TimedStates:  # pylint: disable=too-many-instance-attributes
-    """Keeps automations in a state until their time is up, restarts included.
+    """Keeps entities in a state until their time is up, restarts included.
 
-    An automation keeps whatever state it had across a restart, which is the
-    whole reason this has to be written down rather than left in a timer. Home
-    Assistant coming back up with an automation still held and nothing left to
-    put it back is how a snooze becomes a disable nobody remembers making.
+    An automation keeps whatever state it had across a restart, and so does a
+    switch or a light, which is the whole reason this has to be written down
+    rather than left in a timer. Home Assistant coming back up with something
+    still held and nothing left to put it back is how a snooze becomes a
+    disable nobody remembers making, and "the fan for fifteen minutes" a fan
+    that runs all week.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the register."""
         self._hass = hass
-        self._store: Store[dict[str, dict[str, str]]] = Store(
+        self._store: Store[dict[str, dict[str, Any]]] = Store(
             hass, STORAGE_VERSION, STORAGE_KEY
         )
         self._held: dict[str, _Held] = {}
@@ -286,7 +306,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             er.EVENT_ENTITY_REGISTRY_UPDATED, self._async_registry_changed
         )
 
-        # Putting things back needs the automations to exist, and at setup they
+        # Putting things back needs the entities to exist, and at setup they
         # may not yet. Anything still held waits for Home Assistant to say it
         # has finished starting.
         if self._hass.state is CoreState.running:
@@ -341,7 +361,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         # strength of having asked would, on a full disk say, leave no copy at
         # all, and every snoozed automation off for good after the next
         # restart. Kept, the old file is simply taken over again next time.
-        written = await Store[dict[str, dict[str, str]]](
+        written = await Store[dict[str, dict[str, Any]]](
             self._hass, STORAGE_VERSION, STORAGE_KEY
         ).async_load()
         if written != taken_over:
@@ -389,7 +409,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         state: str,
         context: Context | None = None,
     ) -> None:
-        """Put an automation in a state, and arrange for it to come back.
+        """Put an entity in a state, and arrange for it to come back.
 
         Asking again for one already being held moves the time it comes back,
         rather than being turned away for already being in that state: it is
@@ -434,19 +454,19 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             return
 
         if self._held.get(entity_id) != holding:
-            # Somebody put the automation back while that was saving, which
+            # Somebody put the entity back while that was saving, which
             # cancels the hold. Extending one is where that can happen, the
-            # automation being held and watched at the time. Moving it now
-            # would leave it there with nothing to put it back.
+            # entity being held and watched at the time. Moving it now would
+            # leave it there with nothing to put it back.
             return
 
         # Unloaded while that was saving leaves this refusing, and the
-        # automation is still moved below: it is written down, so the next
+        # entity is still moved below: it is written down, so the next
         # start picks it up. Only the waiting goes.
         self._async_watch()
 
         # Moved every time, including one already held. Skipping it would save
-        # nothing observable and opens a gap: somebody putting the automation
+        # nothing observable and opens a gap: somebody putting the entity
         # back by hand cancels the hold through a state event, and a fresh one
         # arriving before that event lands would find it still written down as
         # held and leave it where it is with a time to come back.
@@ -461,7 +481,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             return
 
         # And only now the waiting, because a hold short enough to come due
-        # while that was happening would otherwise put the automation back
+        # while that was happening would otherwise put the entity back
         # before this moved it, leaving it moved with nothing to put it back.
         # A deadline that has already passed by this point simply fires at
         # once.
@@ -473,7 +493,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         state: str,
         context: Context | None = None,
     ) -> None:
-        """Put an automation in a state and wait for that to have happened.
+        """Put an entity in a state and wait for that to have happened.
 
         Marked with where it is going while it happens, so the state that
         comes of it is not read as somebody reaching for the switch. Marking
@@ -481,9 +501,14 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         during the call is exactly the thing that has to keep counting, and
         that is the one an entity-wide mark would swallow.
 
-        Turning one off leaves whatever it is doing to finish. Snoozing is
-        about an automation not starting again for a while, not about
-        stopping the run that asked, and `automation.turn_off` would
+        Each goes through its own domain's action: `light.turn_off` for a
+        light, `automation.turn_off` for an automation. The same place
+        `homeassistant.turn_off` hands it to, with the caller's rights checked
+        there again, and the only place the automation's extra field exists.
+
+        Turning an automation off leaves whatever it is doing to finish.
+        Snoozing is about an automation not starting again for a while, not
+        about stopping the run that asked, and `automation.turn_off` would
         otherwise stop it: its default is to kill the running actions.
 
         An automation snoozing itself is the plain way to write "not again
@@ -493,14 +518,15 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         writing the snooze down. What was left was an automation switched off
         with nothing anywhere to switch it back on. #1632.
         """
+        domain = split_entity_id(entity_id)[0]
         turning_off = state != STATE_ON
         data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
-        if turning_off:
+        if turning_off and domain == AUTOMATION_DOMAIN:
             data[CONF_STOP_ACTIONS] = False
 
         with self._moving_to(entity_id, state):
             await self._hass.services.async_call(
-                AUTOMATION_DOMAIN,
+                domain,
                 SERVICE_TURN_OFF if turning_off else SERVICE_TURN_ON,
                 data,
                 blocking=True,
@@ -509,10 +535,10 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
     @contextlib.contextmanager
     def _moving_to(self, entity_id: str, state: str) -> Iterator[None]:
-        """Note where Spook is putting an automation, for as long as it takes.
+        """Note where Spook is putting an entity, for as long as it takes.
 
-        A list rather than one state per automation, because two calls can
-        have a move in flight for the same one and each has to take its own
+        A list rather than one state per entity, because two calls can have a
+        move in flight for the same one and each has to take its own
         mark back rather than the other's.
         """
         moves = self._moving.setdefault(entity_id, [])
@@ -542,13 +568,13 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             # Never moved, so this call leaves no trace: the register goes
             # back to whatever it said before, which is an older hold still
             # standing or nothing at all. Keeping this one would have Spook
-            # change an automation it never touched.
+            # change an entity it never touched.
             self._async_put_back(entity_id, before)
             return
 
         # Moved already, by the hold this one was extending. The deadline is
         # written down, and a record with nothing waiting on it is an
-        # automation stuck until a restart: the wait it had was let go to make
+        # entity stuck until a restart: the wait it had was let go to make
         # room for this one.
         self._async_rearm(entity_id)
 
@@ -559,30 +585,30 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         current: _Held | None,
         context: Context | None,
     ) -> None:
-        """Hand the automation over, this call's record having been replaced."""
+        """Hand the entity over, this call's record having been replaced."""
         if current is None:
             # Put back by hand between the last check and the call landing,
             # which cancels the hold. The move went through anyway, so it is
-            # taken back here: leaving it would be an automation held with
+            # taken back here: leaving it would be an entity held with
             # nothing left to put it back.
             await self._async_set(entity_id, holding.restore_to, context)
             return
 
         if not self._is_in(entity_id, current.state):
-            # A newer hold stands, and the automation is not where that one
+            # A newer hold stands, and the entity is not where that one
             # wants it: this move landed after theirs did and undid it.
             # Whichever way round they asked for is the one that counts.
             await self._async_set(entity_id, current.state, context)
 
     @callback
     def _is_in(self, entity_id: str, state: str) -> bool:
-        """Return whether an automation is in a state right now."""
+        """Return whether an entity is in a state right now."""
         current = self._hass.states.get(entity_id)
         return current is not None and current.state == state
 
     @callback
     def async_until(self, entity_id: str) -> datetime | None:
-        """Return when an automation comes back, if it is being held."""
+        """Return when an entity comes back, if it is being held."""
         held = self._held.get(entity_id)
         return held.until if held is not None else None
 
@@ -630,7 +656,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             changed()
 
     async def _async_started(self, _event: Event) -> None:
-        """Home Assistant has finished starting, so the automations are here."""
+        """Home Assistant has finished starting, so the entities are here."""
         self._unsub_started = None
         await self._async_catch_up()
 
@@ -639,7 +665,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         now = dt_util.utcnow()
 
         # Watched from the outset rather than only at the end, because the end
-        # is a store write and somebody putting an automation back during it
+        # is a store write and somebody putting an entity back during it
         # would go unseen, leaving a record counting down for something that
         # is already back.
         self._async_watch()
@@ -691,12 +717,12 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
     @callback
     def _async_due(self, entity_id: str, held: _Held) -> CALLBACK_TYPE:
-        """Return the callback that puts one automation back at this time.
+        """Return the callback that puts one entity back at this time.
 
         Carrying the record it was set for, because cancelling a wait does not
         recall a callback already on its way. One that arrives after somebody
         asked for longer would otherwise drop the new wait and put the
-        automation back at the old time.
+        entity back at the old time.
 
         Nor does cancelling recall one that came due in the same breath as the
         unload, which is why the flag is worth another look here.
@@ -712,18 +738,18 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         return _restore
 
     async def _async_restore(self, entity_id: str, held: _Held) -> None:
-        """Put an automation back, its time being up.
+        """Put an entity back, its time being up.
 
-        The record stays put until the automation is actually back. Removing
+        The record stays put until the entity is actually back. Removing
         it first and putting it back on failure reads the same most of the
         time, but not when the failure is the process going away: a
-        cancellation partway leaves nothing written down, and an automation
-        held with nothing written down is the change-nobody-remembers this
-        whole thing exists to prevent.
+        cancellation partway leaves nothing written down, and an entity held
+        with nothing written down is the change-nobody-remembers this whole
+        thing exists to prevent.
         """
         if self._stopped or self._held.get(entity_id) != held:
             # A second chance is handed to the loop, so both unloading and
-            # somebody putting the automation back can happen between that
+            # somebody putting the entity back can happen between that
             # being arranged and this getting to run.
             return
 
@@ -742,8 +768,9 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         if not self._is_in(entity_id, held.restore_to):
             # Entity services quietly pass over whatever is unavailable and
             # come back as though all was well, so a call landing in the
-            # middle of a reload changes nothing. The record stays, and the
-            # watch below has another go once the automation is back.
+            # middle of a reload, or on a light whose bulb is out of reach,
+            # changes nothing. The record stays, and the watch below has
+            # another go once the entity is back.
             LOGGER.debug(
                 "Spook could not put %s back, which is not there at the moment",
                 entity_id,
@@ -752,12 +779,12 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
         if (asked_for := self._held.get(entity_id)) != held:
             # Asked for again while this was putting it back, so theirs is the
-            # newer word on it and the automation belongs held. It was just
+            # newer word on it and the entity belongs held. It was just
             # put back, so that has to be undone, and in whichever direction
             # the newer record asks for rather than this one's.
             #
             # No record at all does not happen here: losing one midway takes
-            # the automation going with it, and the check above has already
+            # the entity going with it, and the check above has already
             # turned back for that.
             if asked_for is not None:
                 await self._async_set(entity_id, asked_for.state)
@@ -773,11 +800,11 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         self,
         event: Event[er.EventEntityRegistryUpdatedData],
     ) -> None:
-        """Follow a renamed automation, and let go of a removed one.
+        """Follow a renamed entity, and let go of a removed one.
 
         The record is filed under an entity ID, and an entity ID is something
-        people change. Following it here keeps the record on the automation
-        rather than on the name it happened to have.
+        people change. Following it here keeps the record on the entity rather
+        than on the name it happened to have.
         """
         data = event.data
         entity_id = data["entity_id"]
@@ -811,7 +838,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
     @callback
     def _async_forget(self, entity_id: str) -> None:
-        """Drop a record, there being no automation left to put back."""
+        """Drop a record, there being nothing left to put back."""
         if self._held.pop(entity_id, None) is None:
             return
 
@@ -846,8 +873,9 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         A state that is gone usually says nothing here: a rename takes the old
         one away as surely as a delete does, and telling those apart is what
         the registry is for. Usually, because a YAML automation written
-        without an `id` has no registry entry to be renamed in, and for those
-        a state gone for good is the only word there is.
+        without an `id`, or any other entity without a unique ID, has no
+        registry entry to be renamed in, and for those a state gone for good
+        is the only word there is.
         """
         entity_id = event.data[ATTR_ENTITY_ID]
 
@@ -858,9 +886,16 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
             return
 
+        old_state = event.data["old_state"]
+        if old_state is not None and old_state.state == new_state.state:
+            # Only an attribute changed. A light reporting its brightness
+            # while it is still off, halfway through being turned on, is not
+            # somebody turning it off.
+            return
+
         if new_state.state in self._moving.get(entity_id, ()):
             # Spook's own doing, which is neither somebody changing their mind
-            # nor an automation coming back.
+            # nor something coming back.
             return
 
         if (held := self._held.get(entity_id)) is None:
@@ -874,11 +909,14 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
     @callback
     def _async_try_again(self, entity_id: str, held: _Held, state: str) -> None:
-        """Put back an automation that was away when its time came.
+        """Put back an entity that was away when its time came.
 
         Its call found nothing to change and left the record alone, so this is
-        where it gets its second chance: the automation is back, and it is
-        still owed a putting-back.
+        where it gets its second chance: the entity is back, and it is still
+        owed a putting-back. A light can be out of reach for hours, and it is
+        owed the same once it answers again. One that comes back the other way
+        round is caught by the caller first: that is somebody, or the device
+        itself, saying where it stands, and the hold is over.
         """
         if state == STATE_UNAVAILABLE or held.until > dt_util.utcnow():
             return
@@ -892,7 +930,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
     @callback
     def _async_cancel_timer(self, entity_id: str) -> None:
-        """Drop the pending wait for one automation, if there is one."""
+        """Drop the pending wait for one entity, if there is one."""
         if (timer := self._timers.pop(entity_id, None)) is not None:
             timer()
 
@@ -907,10 +945,20 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
 
         await self._store.async_save(
             {
-                entity_id: {"until": held.until.isoformat(), "state": held.state}
+                entity_id: _write_held(entity_id, held)
                 for entity_id, held in self._held.items()
             }
         )
+
+
+def _write_held(entity_id: str, held: _Held) -> dict[str, Any]:
+    """Return one record, the way it goes on disk."""
+    record: dict[str, Any] = {"until": held.until.isoformat(), "state": held.state}
+
+    if split_entity_id(entity_id)[0] != AUTOMATION_DOMAIN:
+        record[CONF_ANY_ENTITY] = True
+
+    return record
 
 
 @callback

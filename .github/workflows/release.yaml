@@ -99,6 +99,7 @@ jobs:
           cd "${{ github.workspace }}/custom_components/spook"
           unzip -Z1 spook.zip > "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/dashboard/spook.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/dashboard/spook.js.br" "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/panel/spook-panel.js" "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/panel/spook-panel.css" "${RUNNER_TEMP}/files.txt"
 

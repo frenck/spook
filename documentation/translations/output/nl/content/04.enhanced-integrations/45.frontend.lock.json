@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "dce613edd40f6ab0",
-      "source": "125fed7c3ff6de62",
+      "hash": "fe97be1ccfdfa664",
+      "source": "357b2f3066fbb8b3",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -99,11 +99,47 @@
     },
     {
       "id": "gruvbox",
-      "hash": "7961b5a2bc0c9c6a",
-      "source": "6d0d493519e799bb",
+      "hash": "eac0bf59dbf038fa",
+      "source": "727790036ad73c88",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "nord",
+      "hash": "b85c4e6dd98a9326",
+      "source": "daab22e6c4fe3f03",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "tokyo-night",
+      "hash": "aed23f8064637666",
+      "source": "089bfda2c6e7d5f6",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "shades-of-purple",
+      "hash": "5fee613c3a15aeec",
+      "source": "24be0c20746e1951",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "label": "label",
+        "sidebar": "zijbalk"
       },
       "model": "manual",
       "date": "2026-11-29"

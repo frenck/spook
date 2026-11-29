@@ -16,9 +16,14 @@ from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_attribute_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
     async_assert_waits_for_the_recorder,
+    async_last_look_on,
     dashboard,
+    stored,
 )
 from tests.repair_helpers import async_issue_about
 
@@ -482,3 +487,43 @@ async def test_draft_card_is_checked_for_attributes(hass: HomeAssistant) -> None
     assert found == {
         "attributes": ["light.kitchen:Brightness (did you mean brightness?)"]
     }
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE

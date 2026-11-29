@@ -93,6 +93,7 @@ from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_warm_rename_suggestions,
 )
+from .exclusions import async_get_exclusions
 from .helper_sources import (
     MIN_MAX_ENTITY_IDS,
     async_helper_sources,
@@ -124,6 +125,8 @@ if TYPE_CHECKING:
 
     from homeassistant.data_entry_flow import FlowResult
     from homeassistant.util.event_type import EventType
+
+    from .exclusions import ExcludedKind
 
 
 # Yield to the event loop after every batch of this many inspected
@@ -284,6 +287,13 @@ class AbstractSpookRepairBase(ABC):
     domain: str
     repair: str
 
+    #: What the issues of this repair are about, for Spook's label: "entity"
+    #: when every issue is filed under an entity ID, "area" when under an
+    #: area ID. A thing that carries the label, or gets it from its device or
+    #: area, gets no issue. `None` for a repair about something else, like a
+    #: dashboard or a config entry, or one that files under either.
+    excluded_by_label: ExcludedKind | None = None
+
     hass: HomeAssistant
     issue_registry: ir.IssueRegistry
     area_registry: ar.AreaRegistry
@@ -351,6 +361,15 @@ class AbstractSpookRepairBase(ABC):
             findings = list(references)
             issue_id = f"{issue_id}_{_fingerprint(findings)}"
 
+        # Not filed and not remembered, so the look takes down what it filed
+        # before. What was ignored stays written down with the dismissals,
+        # for the label coming off again.
+        if self.excluded_by_label is not None and async_get_exclusions(
+            self.hass
+        ).is_excluded(self.excluded_by_label, owner):
+            self._async_keep_the_dismissal(f"{self.repair}_{issue_id}", owner, findings)
+            return
+
         self.issue_ids.add(issue_id)
         ir.async_create_issue(
             self.hass,
@@ -401,6 +420,30 @@ class AbstractSpookRepairBase(ABC):
 
         if set(findings) <= dismissals.async_dismissed(self.repair, owner):
             ir.async_ignore_issue(self.hass, DOMAIN, issue_id, ignore=True)
+
+    @final
+    @callback
+    def _async_keep_the_dismissal(
+        self,
+        issue_id: str,
+        owner: str,
+        findings: list[str],
+    ) -> None:
+        """Write down an ignore that is on the issue alone, before it goes.
+
+        For an issue Spook no longer files, because its owner carries Spook's
+        label. An ignore made before Spook wrote these down is on the issue
+        and nowhere else, and the look about to take the issue down would
+        take the ignore with it. Taking the label off would then bring the
+        finding back as news.
+        """
+        issue = self.issue_registry.async_get_issue(DOMAIN, issue_id)
+        if issue is None or issue.dismissed_version is None:
+            return
+
+        dismissals = async_get_dismissals(self.hass)
+        dismissals.async_offer(issue_id, self.repair, owner, findings)
+        dismissals.async_dismiss_offered(issue_id)
 
     @final
     @callback
@@ -471,11 +514,17 @@ class CouldNotLook(Exception):  # noqa: N818
 
 
 class LookOutcome(StrEnum):
-    """How a look of a repair went."""
+    """How a look of a repair went.
+
+    Nothing to look at is a look that went fine, on a home that has none of
+    what the repair reads, like no dashboard at all. The repair says so
+    itself, see `async_found_nothing_to_look_at`.
+    """
 
     FINE = "fine"
     FAILED = "failed"
     COULD_NOT_LOOK = "could_not_look"
+    NOTHING_TO_LOOK_AT = "nothing_to_look_at"
 
 
 @dataclass(frozen=True, slots=True)
@@ -607,6 +656,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         self._cancel_look_once_more: Callable[[], None] | None = None
         self._round_waiting_for_its_turn: asyncio.Task[Any] | None = None
         self._looks_under_way = 0
+        self._found_nothing_to_look_at = False
         self.last_look: LastLook | None = None
 
     @property
@@ -706,6 +756,10 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             # look once more of that failure stays used up.
             self._async_call_off_the_look_once_more()
 
+            # What the previous look found to look at says nothing about
+            # this one.
+            self._found_nothing_to_look_at = False
+
             try:
                 await self._async_inspect_and_clean_up()
             except CouldNotLook as reason:
@@ -730,7 +784,11 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 self._async_note_the_look(LookOutcome.FAILED, type(err).__name__)
             else:
                 self._looked_once_more = False
-                self._async_note_the_look(LookOutcome.FINE)
+                self._async_note_the_look(
+                    LookOutcome.NOTHING_TO_LOOK_AT
+                    if self._found_nothing_to_look_at
+                    else LookOutcome.FINE
+                )
             finally:
                 # Asked for a look while this one ran: what it was asked about
                 # may have changed after this round read it.
@@ -785,6 +843,20 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         self._cancel_look_once_more = async_call_later(
             self.hass, LOOK_ONCE_MORE_AFTER, self._async_look_once_more
         )
+
+    @callback
+    def async_found_nothing_to_look_at(self) -> None:
+        """Say this look had nothing at all to inspect.
+
+        Called by a rule from its `async_inspect`, when the home has none of
+        what it reads. Not an exception like `CouldNotLook`: the look ends as
+        usual, and the cleanup after it takes down what an earlier look
+        reported, the same as for any look that went fine. Only how the look
+        is noted differs, so Spook's happiness does not count a rule that
+        never had anything to look at as one that passed. A look that fails
+        after this is noted as failed all the same.
+        """
+        self._found_nothing_to_look_at = True
 
     @callback
     def _async_note_the_look(
@@ -1177,6 +1249,7 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
     """
 
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
 
     #: Entity class representing an unavailable/broken instance. Entities of
     #: this type are skipped during issue creation. ``None`` inspects every

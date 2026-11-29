@@ -115,6 +115,28 @@ async def async_follow_energy_settings(hass: HomeAssistant) -> None:
     hass.data[DATA_FOLLOWING_ENERGY_SETTINGS] = True
 
 
+async def async_has_energy_settings(hass: HomeAssistant) -> bool:
+    """Return whether the energy settings hold a source or a device at all.
+
+    Home Assistant has none until somebody saves the energy settings once,
+    and has nothing to validate then.
+    """
+    preferences = (await async_get_manager(hass)).data
+    if preferences is None:
+        return False
+
+    return any(
+        preferences.get(part)
+        for part in (
+            "energy_sources",
+            "device_consumption",
+            "device_consumption_water",
+            # Gas devices only exist from Home Assistant 2026.12.
+            "device_consumption_gas",
+        )
+    )
+
+
 async def _async_entity_settings(hass: HomeAssistant) -> set[str]:
     """Return the energy settings that name an entity, not a statistic.
 

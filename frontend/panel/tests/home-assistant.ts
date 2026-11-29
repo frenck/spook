@@ -38,6 +38,7 @@ export const rule = (overrides: Partial<SpookRule> = {}): SpookRule => ({
   open_issues: 0,
   ignored_issues: 0,
   documentation_url: "https://spook.boo/automation#unknown-entity-references",
+  excludable: true,
   state: "set_up",
   looking: false,
   last_look: null,
@@ -53,6 +54,8 @@ export const homeAssistant = (
     rules: rules.map((item) => ({ ...item })),
     /** Set to make `spook/rules/update` fail with this error. */
     refuseUpdate: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/rules/inspect` fail with this error. */
+    refuseInspect: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/rules/subscribe` fail with this error. */
     refuseSubscribe: undefined as { code: string; message: string } | undefined,
   };
@@ -90,6 +93,18 @@ export const homeAssistant = (
           item.enabled = switches[item.rule_id]!;
         }
         return { rules: switched.map((item) => ({ ...item })) };
+      }
+      case "spook/rules/inspect": {
+        if (state.refuseInspect) {
+          throw state.refuseInspect;
+        }
+        // Like the backend: without rules, every rule that runs.
+        const asked =
+          (message.rules as string[] | undefined) ??
+          state.rules
+            .filter((item) => item.state === "set_up")
+            .map((item) => item.rule_id);
+        return { rules: [...asked].sort() };
       }
       default:
         throw new Error(`Not faked: ${String(message.type)}`);

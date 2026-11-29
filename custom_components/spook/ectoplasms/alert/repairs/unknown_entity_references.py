@@ -38,6 +38,7 @@ class SpookRepair(AbstractSpookRepair):
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
     # A configuration that could not be read is read again on the next look,
     # and nothing about a broken file says when that is. Once a day, so it
     # is not left to whatever happens to come along. Cheap, as a read that

@@ -633,10 +633,14 @@ class MockStumblingRepair(AbstractSpookRepair):
         self.failures_to_come = 0
         self.fails_with: type[Exception] = RuntimeError
         self.current_issue_ids = {"one"}
+        self.finds_nothing_to_look_at = False
 
     async def async_inspect(self) -> None:
         """Inspect the repair, failing if told to."""
         self.inspections += 1
+        if self.finds_nothing_to_look_at:
+            self.async_found_nothing_to_look_at()
+
         if self.failures_to_come:
             self.failures_to_come -= 1
             msg = "Inspection went bump in the night"
@@ -1018,6 +1022,72 @@ async def test_how_each_look_went_is_written_down(
         repairs.LookOutcome.COULD_NOT_LOOK,
         "Inspection went bump in the night",
     )
+
+    await repair.async_deactivate()
+
+
+async def test_a_look_with_nothing_to_look_at_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a repair that says it had nothing to inspect is noted as such.
+
+    Only for that look: the next one that does not say so is fine again.
+    And the look ends as any look that went fine does, so what an earlier
+    look reported is cleaned up the same.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    repair.current_issue_ids = set()
+    repair.finds_nothing_to_look_at = True
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.NOTHING_TO_LOOK_AT
+    )
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one") is None
+
+    repair.finds_nothing_to_look_at = False
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.FINE
+    )
+
+    await repair.async_deactivate()
+
+
+async def test_a_look_that_fails_after_nothing_to_look_at_is_no_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test how a look that raised went wins over it having nothing to look at.
+
+    It failed, or could not look, and keeps what it reported before.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    repair.current_issue_ids = set()
+    repair.finds_nothing_to_look_at = True
+
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.FAILED, "RuntimeError"
+    )
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    repair.fails_with = repairs.CouldNotLook
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(),
+        repairs.LookOutcome.COULD_NOT_LOOK,
+        "Inspection went bump in the night",
+    )
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
 
     await repair.async_deactivate()
 

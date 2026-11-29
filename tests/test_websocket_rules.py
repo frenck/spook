@@ -103,6 +103,9 @@ class _QuietRepair(AbstractSpookRepair):
     domain = "mock"
     repair = "mock_quiet"
 
+    #: Says every look had nothing to look at, when set.
+    finds_nothing_to_look_at = False
+
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the repair."""
         super().__init__(hass)
@@ -111,6 +114,8 @@ class _QuietRepair(AbstractSpookRepair):
     async def async_inspect(self) -> None:
         """Find nothing."""
         self.looks += 1
+        if self.finds_nothing_to_look_at:
+            self.async_found_nothing_to_look_at()
 
 
 class _BrokenRepair(AbstractSpookRepair):
@@ -260,6 +265,7 @@ def _rule(  # noqa: PLR0913
         "open_issues": open_issues,
         "ignored_issues": ignored_issues,
         "documentation_url": None,
+        "excludable": False,
         "state": state,
         "looking": looking,
         "last_look": last_look,
@@ -321,10 +327,13 @@ async def test_list_describes_every_real_rule(
         "documentation_url": (
             "https://spook.boo/automation#unknown-referenced-entities"
         ),
+        "excludable": True,
         "state": "set_up",
         "looking": False,
         "last_look": _fine(dt_util.utcnow()),
     }
+    # The energy dashboard carries no label, so the label keeps nothing out.
+    assert rules["energy_unknown_references"]["excludable"] is False
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -877,6 +886,32 @@ async def test_list_tells_why_a_rule_could_not_look(
             "detail": "The frontend has no icons",
         },
     )
+
+
+@pytest.mark.usefixtures("skip_dependency_setup")
+async def test_list_tells_a_rule_found_nothing_to_look_at(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test a look that had nothing to inspect says so, with no detail."""
+    monkeypatch.setattr(_QuietRepair, "finds_nothing_to_look_at", True)
+    hass.set_state(CoreState.running)
+    entry = await _async_set_up_spook(hass, freezer, monkeypatch)
+
+    rules = await _rules(await hass_ws_client(hass))
+
+    assert rules["mock_quiet"] == _rule(
+        "mock_quiet",
+        last_look={
+            "finished": dt_util.utcnow().isoformat(),
+            "outcome": "nothing_to_look_at",
+            "detail": None,
+        },
+    )
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.usefixtures("spook_entry")

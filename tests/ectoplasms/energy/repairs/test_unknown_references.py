@@ -54,6 +54,17 @@ def _install_validation(
     monkeypatch.setattr(energy_preferences, "async_validate", _async_validate)
 
 
+async def _with_a_source(hass: HomeAssistant) -> None:
+    """Give the energy settings a source, so the repair has something to look at."""
+    manager = await async_get_manager(hass)
+    manager.data = {
+        "energy_sources": [
+            {"type": "gas", "stat_energy_from": "sensor.ghost_meter"},
+        ],
+        "device_consumption": [],
+    }
+
+
 async def test_missing_energy_entity_creates_issue(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
@@ -567,6 +578,7 @@ async def test_a_recorder_migrating_its_database_is_not_asked(
     source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
     result.energy_sources.append(source_issues)
     _install_validation(hass, monkeypatch, result)
+    await _with_a_source(hass)
 
     repair = SpookRepair(hass)
     # pylint: disable-next=protected-access
@@ -599,4 +611,82 @@ async def test_a_recorder_migrating_its_database_is_not_asked(
 
     assert validated
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
+    assert repair.last_look.outcome is LookOutcome.FINE
+
+
+@pytest.mark.parametrize(
+    "preferences",
+    [
+        None,
+        {"energy_sources": [], "device_consumption": []},
+        {
+            "energy_sources": [],
+            "device_consumption": [],
+            "device_consumption_water": [],
+        },
+    ],
+    ids=["never saved", "saved empty", "saved empty with water"],
+)
+async def test_energy_settings_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    preferences: dict[str, Any] | None,
+) -> None:
+    """Test energy settings with no source and no device have nothing to judge."""
+    _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
+    (await async_get_manager(hass)).data = preferences  # type: ignore[assignment]
+
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_energy_not_set_up_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without the energy dashboard has nothing to look at."""
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+@pytest.mark.parametrize(
+    "preferences",
+    [
+        {
+            "energy_sources": [
+                {"type": "gas", "stat_energy_from": "sensor.gas_meter"},
+            ],
+            "device_consumption": [],
+        },
+        {
+            "energy_sources": [],
+            "device_consumption": [{"stat_consumption": "sensor.fridge"}],
+        },
+        {
+            "energy_sources": [],
+            "device_consumption": [],
+            "device_consumption_water": [{"stat_consumption": "sensor.tap"}],
+        },
+    ],
+    ids=["a source", "a device", "a water device"],
+)
+async def test_energy_settings_with_nothing_wrong_are_fine(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    preferences: dict[str, Any],
+) -> None:
+    """Test energy settings with something in them, all of it known, look fine."""
+    _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
+    (await async_get_manager(hass)).data = preferences  # type: ignore[assignment]
+
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
     assert repair.last_look.outcome is LookOutcome.FINE

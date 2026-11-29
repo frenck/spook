@@ -50,6 +50,7 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_interval = LOOK_AT_LEAST_DAILY
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
 
     async def async_activate(self) -> None:
         """Handle activating the repair."""

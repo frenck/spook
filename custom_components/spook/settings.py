@@ -1,4 +1,4 @@
-"""Spook - Your homie. Remembering which rules somebody switched off."""
+"""Spook - Your homie. Remembering what somebody set for Spook."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ DATA_SETTINGS: HassKey[Settings] = HassKey("spook_settings")
 SIGNAL_RULES_CHANGED: SignalType[frozenset[str]] = SignalType(f"{DOMAIN}_rules_changed")
 
 _ENABLED = "enabled"
+_EXCLUSION_LABEL_ID = "exclusion_label_id"
 
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
@@ -73,11 +74,29 @@ def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
     return read
 
 
+def _read_exclusion_label_id(stored: object) -> str | None:
+    """Return the ID of Spook's label, read back from disk, if it makes sense.
+
+    A file from before Spook had a label has none, and neither has one that
+    holds anything but a plain string there. Spook then looks for its label
+    again, and finds it by its name if it is still there.
+    """
+    label_id = stored.get(_EXCLUSION_LABEL_ID) if isinstance(stored, Mapping) else None
+    if label_id is not None and not isinstance(label_id, str):
+        LOGGER.debug("Spook could not read the ID of its label, looking again")
+        return None
+
+    return label_id or None
+
+
 class Settings:
-    """What somebody set for Spook, for now which of its rules are on.
+    """What somebody set for Spook: which of its rules are on, and its label.
 
     A rule is one repair, named the way the repair names itself. Every rule
     is on unless somebody switched it off, so only those are written down.
+
+    The label is the one that keeps things out of Spook's sight, remembered
+    by its ID. Somebody can rename it, and Spook still knows it.
     """
 
     def __init__(
@@ -90,11 +109,30 @@ class Settings:
         self._hass = hass
         self._store = store
         self._rules = _read_rules(stored)
+        self._exclusion_label_id = _read_exclusion_label_id(stored)
 
     @property
     def is_written_down(self) -> bool:
         """Return whether this is the copy that goes to disk."""
         return self._store is not None
+
+    @property
+    def exclusion_label_id(self) -> str | None:
+        """Return the ID of Spook's label, or `None` before it made one.
+
+        The ID stays when somebody removes the label. Spook made it once,
+        and making it again would undo what they did.
+        """
+        return self._exclusion_label_id
+
+    @callback
+    def async_set_exclusion_label_id(self, label_id: str) -> None:
+        """Remember the ID of Spook's label."""
+        if label_id == self._exclusion_label_id:
+            return
+
+        self._exclusion_label_id = label_id
+        self._async_schedule_save()
 
     @callback
     def is_enabled(self, rule_id: str) -> bool:
@@ -155,7 +193,13 @@ class Settings:
     @callback
     def _data_to_save(self) -> dict[str, Any]:
         """Return what goes on disk."""
-        return {"rules": {rule_id: dict(rule) for rule_id, rule in self._rules.items()}}
+        data: dict[str, Any] = {
+            "rules": {rule_id: dict(rule) for rule_id, rule in self._rules.items()}
+        }
+        if self._exclusion_label_id is not None:
+            data[_EXCLUSION_LABEL_ID] = self._exclusion_label_id
+
+        return data
 
 
 @callback
