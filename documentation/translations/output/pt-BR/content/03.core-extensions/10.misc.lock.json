@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c736f8d940e107a8",
-      "source": "78f874ef0659a63c",
+      "hash": "93d790d639644d73",
+      "source": "c20dca196f9d3aa1",
       "glossary": {
         "action": "ação",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "afa255c94f61f765",
-      "source": "15a8df31fc83316a",
+      "hash": "55c36d1d6c16a810",
+      "source": "63f2d8be3d3feb2b",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "restart",
@@ -59,15 +59,75 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "18e3e3556ed43698",
+      "source": "f78d6f530fc40ec2",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "cover": "cobertura",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "scene": "cena",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "1c8e3eef83cc3636",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "snooze": "adiar",
+        "state": "estado",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "94420a97f8292877",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "27c29ed315b8d88c",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "ação",
         "blueprint": "blueprint"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

@@ -723,6 +723,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "home-assistant-turn-on-for",
+      "hash": "45b6e8d4a103ca3a",
+      "source": "54a55c946789f441",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "home-assistant-turn-off-for",
+      "hash": "048a707498dd90e2",
+      "source": "4eb2731598e63bef",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "humidifier-increase-humidity",
       "hash": "f014a73f166d38d6",
       "source": "ee8e1c579fbfe7c1",

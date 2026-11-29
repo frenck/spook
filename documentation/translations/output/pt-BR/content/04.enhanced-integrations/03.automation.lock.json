@@ -76,8 +76,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "5edc1243d1f007a4",
-      "source": "b8dad0715304b049",
+      "hash": "9b37af325356c278",
+      "source": "f460e7c13dfd50f4",
       "glossary": {
         "Add action": "Adicionar ação",
         "Automation: Turn on for 👻": "Automação: Ligar por 👻",
@@ -99,7 +99,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
     },
     {
       "id": "run",

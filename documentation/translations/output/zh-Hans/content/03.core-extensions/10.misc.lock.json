@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a8c9fd4ac06c770e",
-      "source": "78f874ef0659a63c",
+      "hash": "4ddd7d2367aac33a",
+      "source": "c20dca196f9d3aa1",
       "glossary": {
         "action": "动作",
         "restart": "重启"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "c05ca858e02a498c",
-      "source": "15a8df31fc83316a",
+      "hash": "7c44faacd670183f",
+      "source": "63f2d8be3d3feb2b",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "restart",
@@ -73,16 +73,103 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "5aee93dc3f7470c5",
+      "source": "f78d6f530fc40ec2",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "cover": "卷帘",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "restart": "重启",
+        "scene": "场景",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "0f6db4d5ce54f257",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "integration": "集成",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "snooze": "打盹",
+        "state": "状态",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "f69612665052776c",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "f211b5a7936ccc5d",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "动作",
         "blueprint": "蓝图",
         "blueprints & tutorials": "蓝图与教程"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",
