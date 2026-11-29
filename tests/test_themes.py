@@ -603,6 +603,8 @@ _DIMMED_AT_LEAST = 7
 # The text of Home Assistant's own dark mode, for a theme that leaves it
 # alone.
 _FRONTEND_DARK_PRIMARY_TEXT = "#e1e1e1"
+# The primary colour of Home Assistant's own look, in both modes.
+_FRONTEND_PRIMARY = "#009ac7"
 _FRONTEND_DARK_SECONDARY_TEXT = "#9b9b9b"
 
 
@@ -868,25 +870,55 @@ _GRADIENT_HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
 _GRADIENT_RGBA = re.compile(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)")
 
 
-def _brightest_under_gradient(background: str) -> list[str]:
+def _spots_under_gradient(background: str) -> list[str]:
     """Return the colours a gradient can show under the text on the page.
 
-    Every solid stop of the gradient, with every see-through layer of it
-    laid on top at its full strength, all at once. No spot the browser draws
-    strays further from the stops toward those layers, so text that reads
-    on these reads on the whole page.
+    Every solid stop of the gradient: bare, where the see-through layers
+    have faded out; under each layer on its own; and under all of them at
+    once, at full strength. No spot the browser draws strays further from
+    these, so text that reads on all of them reads on the whole page.
     """
     layers = [
         (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
         for red, green, blue, alpha in _GRADIENT_RGBA.findall(background)
     ]
-    results = []
+    spots = []
     for stop in _GRADIENT_HEX.findall(background):
-        colour = stop
+        spots.append(stop)
+        spots.extend(_blend(layer, stop, alpha) for layer, alpha in layers)
+        stacked = stop
         for layer, alpha in layers:
-            colour = _blend(layer, colour, alpha)
-        results.append(colour)
-    return results
+            stacked = _blend(layer, stacked, alpha)
+        spots.append(stacked)
+    return spots
+
+
+def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
+    """Return the text that sits right on the page, the theme's own or not.
+
+    Where a theme leaves one alone, Home Assistant's own, the way the
+    frontend maps it in that mode.
+    """
+    if mode == "light":
+        primary = colours.get(
+            "ha-color-text-primary", _scale_step(colours, "neutral", "05")
+        )
+        secondary = colours.get(
+            "ha-color-text-secondary", _scale_step(colours, "neutral", "40")
+        )
+        link_step = "40"
+    else:
+        primary = _FRONTEND_DARK_PRIMARY_TEXT
+        secondary = _FRONTEND_DARK_SECONDARY_TEXT
+        link_step = "60"
+    return {
+        "primary-text-color": colours.get("primary-text-color", primary),
+        "secondary-text-color": colours.get("secondary-text-color", secondary),
+        "primary-color": colours.get("primary-color", _FRONTEND_PRIMARY),
+        "ha-color-text-link": colours.get(
+            "ha-color-text-link", _scale_step(colours, "primary", link_step)
+        ),
+    }
 
 
 @pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
@@ -896,23 +928,17 @@ def test_text_reads_over_the_dashboard_background(theme: str, mode: str) -> None
 
     A theme can paint a gradient behind the dashboard, like a glow or a
     sunset. Headings, secondary text and links sit right on it, so each
-    reads at level AA on its brightest spot.
+    reads at level AA on every spot of it.
     """
     config = load_themes()[theme]
     background = {**config, **config["modes"][mode]}.get("lovelace-background", "")
     if "gradient" not in background:
         return
 
-    colours = _theme_colours(theme, mode)
-    text = {
-        name: colours[name]
-        for name in ("primary-text-color", "secondary-text-color", "primary-color")
-        if name in colours
-    }
     too_low = [
         f"{name} on {spot}: {ratio:.2f}"
-        for spot in _brightest_under_gradient(background)
-        for name, colour in text.items()
+        for spot in _spots_under_gradient(background)
+        for name, colour in _page_text(_theme_colours(theme, mode), mode).items()
         if (ratio := _contrast(colour, spot)) < _AA_TEXT
     ]
     assert not too_low
