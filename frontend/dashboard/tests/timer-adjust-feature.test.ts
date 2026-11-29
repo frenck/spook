@@ -345,18 +345,31 @@ describe("on a tile", () => {
     expect(hass.callService).toHaveBeenCalledTimes(1);
   });
 
-  it("sends the next one anyway when a change never shows", async () => {
+  it("keeps the line waiting until the change shows, however long", async () => {
     vi.useFakeTimers();
-    const hass = hassWith(tea("active", 300));
+    const stateObj = tea("active", 122);
+    const hass = hassWith(stateObj);
     const element = await show(hass);
 
-    buttons(element)[2].click();
+    buttons(element)[0].click();
     await element.updateComplete;
-    buttons(element)[2].click();
-    await vi.advanceTimersByTimeAsync(4_000);
+    buttons(element)[1].click();
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(hass.callService).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(1_100);
+    element.hass = {
+      ...hass,
+      states: {
+        [ENTITY_ID]: {
+          ...stateObj,
+          attributes: {
+            ...stateObj.attributes,
+            finishes_at: new Date(Date.now() + 2_000).toISOString(),
+          },
+        },
+      },
+    };
+    await element.updateComplete;
     expect(hass.callService).toHaveBeenCalledTimes(2);
   });
 

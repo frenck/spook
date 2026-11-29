@@ -50,10 +50,6 @@ const LONGEST_WAIT_MS = 2 ** 31 - 1;
 // makes sure the button has changed by then.
 const AFTER_THE_MOMENT_MS = 50;
 
-// How long a change Home Assistant took may take to show in the timer's
-// state, before the next one goes anyway.
-const SHOWS_WITHIN_MS = 5000;
-
 export interface TimerAdjustFeatureConfig {
   type: string;
   /** Offered to add, or with a `-` to take off, as `HH:MM:SS`. */
@@ -90,8 +86,6 @@ class SpookTimerAdjustFeature extends LitElement {
   // The change on its way: sent, and not in the timer's state yet. Which
   // state it was sent from tells when it is: the next one.
   @state() private _sent?: { adjustment: Adjustment; from?: string };
-
-  private _sentShowsBy?: ReturnType<typeof setTimeout>;
 
   // The language Spook's strings were last loaded for.
   private _translationsLanguage?: string;
@@ -155,7 +149,6 @@ class SpookTimerAdjustFeature extends LitElement {
     this._lookAgain = undefined;
 
     // Off the page, pressed is forgotten. What was sent arrives anyway.
-    clearTimeout(this._sentShowsBy);
     this._waiting = [];
     this._sent = undefined;
   }
@@ -328,7 +321,6 @@ class SpookTimerAdjustFeature extends LitElement {
    * with its own translated message.
    */
   private _sendNext(): void {
-    clearTimeout(this._sentShowsBy);
     this._sent = undefined;
 
     const version = this.hass?.config.version;
@@ -358,23 +350,17 @@ class SpookTimerAdjustFeature extends LitElement {
       { entity_id: this.context!.entity_id },
     ).then(
       () => {
-        // Usually in the state by now. If not, the next state has it, and
-        // a state that never comes does not hold up the line for good.
-        if (this._sent !== sent) {
-          return;
-        }
-        if (this._timerState() !== sent.from) {
+        // Usually in the state by now. If not, the line waits for the state
+        // that has it: judging the next one by a state without it is what
+        // the line is for. A connection that drops fails the calls, and
+        // one that comes back sends the states again.
+        if (this._sent === sent && this._timerState() !== sent.from) {
           this._sendNext();
-          return;
         }
-        this._sentShowsBy = setTimeout(() => {
-          if (this._sent === sent) {
-            this._sendNext();
-          }
-        }, SHOWS_WITHIN_MS);
       },
       () => {
-        // Shown already, see above. The next one goes, judged on its own.
+        // Shown already, see above. Nothing changed, so the state the next
+        // one is judged by is right.
         if (this._sent === sent) {
           this._sendNext();
         }
