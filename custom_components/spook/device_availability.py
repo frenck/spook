@@ -212,6 +212,14 @@ class _Memory:
         return since
 
     @callback
+    def async_forget(self, device_id: str) -> None:
+        """Forget a device all the way, so it starts over."""
+        if device_id in self.seen or device_id in self.gone:
+            self.seen.discard(device_id)
+            self.gone.pop(device_id, None)
+            self.async_schedule_save()
+
+    @callback
     def async_forget_all_but(
         self, own: Mapping[str, object], device_registry: dr.DeviceRegistry
     ) -> None:
@@ -227,9 +235,7 @@ class _Memory:
 
             device = device_registry.async_get(device_id)
             if device is None or device.disabled_by is not None:
-                self.seen.discard(device_id)
-                self.gone.pop(device_id, None)
-                self.async_schedule_save()
+                self.async_forget(device_id)
             elif self.gone.pop(device_id, None) is not None:
                 self.async_schedule_save()
 
@@ -333,7 +339,7 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
                 er.EVENT_ENTITY_REGISTRY_UPDATED, self._async_something_changed
             ),
             self._hass.bus.async_listen(
-                dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_something_changed
+                dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_changed
             ),
             # Not for the gone devices, for what a frontend leaves out: the
             # label, on a device or an area, or the label itself. And the
@@ -442,6 +448,23 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
     @callback
     def _async_something_changed(self, *_: Any) -> None:
         """Look again, once things are quiet for a moment."""
+        self._debouncer.async_schedule_call()
+
+    @callback
+    def _async_device_changed(
+        self, event: Event[dr.EventDeviceRegistryUpdatedData]
+    ) -> None:
+        """Forget a device that is disabled right away, and look again soon.
+
+        Right away, because one enabled again before the look would still be
+        there to judge, and keep the moment it went before.
+        """
+        data = event.data
+        if data["action"] == "update" and "disabled_by" in data["changes"]:
+            device = dr.async_get(self._hass).async_get(data["device_id"])
+            if device is not None and device.disabled_by is not None:
+                self._memory.async_forget(device.id)
+
         self._debouncer.async_schedule_call()
 
     @callback

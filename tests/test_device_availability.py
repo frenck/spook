@@ -475,6 +475,31 @@ async def test_disabled_is_not_gone(hass: HomeAssistant) -> None:
     assert lamp not in memory.gone
 
 
+async def test_disabled_and_enabled_before_a_look_starts_over(
+    hass: HomeAssistant,
+) -> None:
+    """Test a device disabled and enabled again before the look is forgotten.
+
+    The look comes later: by then the device is enabled again, and would
+    keep the moment it went a month ago.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(None, {"seen": [lamp], "gone": {lamp: A_MONTH_AGO.isoformat()}})
+    _tracker(hass, memory)
+    assert lamp in memory.gone
+
+    registry = dr.async_get(hass)
+    registry.async_update_device(lamp, disabled_by=dr.DeviceEntryDisabler.USER)
+    await hass.async_block_till_done()
+    registry.async_update_device(lamp, disabled_by=None)
+    await hass.async_block_till_done()
+
+    assert lamp not in memory.seen
+    assert lamp not in memory.gone
+
+
 async def test_one_entity_unavailable_is_not_a_device_gone(hass: HomeAssistant) -> None:
     """Test case 4: a device with one unavailable entity and the rest fine reports."""
     home = _Home(hass)
