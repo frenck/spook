@@ -101,6 +101,14 @@ class Lasts:
         return now - first_seen >= lasts
 
     @callback
+    def async_first_seen(self, check: str, finding: str) -> datetime | None:
+        """Return when a finding was first seen, or None if it was not.
+
+        Only reads: asking this is no sighting.
+        """
+        return self._first_seen.get(check, {}).get(finding)
+
+    @callback
     def async_forget(self, check: str, finding: str) -> None:
         """Forget a finding that is gone, so it starts over when it is back."""
         findings = self._first_seen.get(check, {})
