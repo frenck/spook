@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import callback
 from homeassistant.helpers.debounce import Debouncer
@@ -21,7 +22,13 @@ from homeassistant.util.signal_type import SignalType
 from ..const import DOMAIN, LOGGER
 from ..repairs import RepairSetupState
 from ..settings import SIGNAL_RULES_CHANGED
+from .lasts import async_load_lasts
 from .model import measure_happiness
+from .sources.config_entries import (
+    async_config_entry_changed,
+    async_read_config_entries,
+)
+from .sources.integration_issues import async_read_integration_issues
 from .sources.issues import async_read_issues
 from .sources.not_loading import async_read_not_loading
 from .sources.spook_rules import async_read_spook_rules, async_rules_still_to_look
@@ -30,9 +37,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from datetime import datetime
 
+    from homeassistant.config_entries import ConfigEntry, ConfigEntryChange
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
     from ..repairs import SpookRepairManager
+    from .lasts import Lasts
     from .model import Happiness
     from .readings import Reading
 
@@ -58,6 +67,9 @@ _SETTLING_ASKED_EVERY: Final = timedelta(seconds=10)
 
 # A look that found what it found before tells nobody, and some findings
 # only change with time. So it is worked out again on this tick as well.
+# That is how a finding that comes due after its lasts gets counted: nothing
+# changes in the home when it does, and five minutes late on a quarter of an
+# hour or a day is fine.
 WORKED_OUT_EVERY: Final = timedelta(minutes=5)
 
 # A rule that looks raises or clears its issues one by one. Waiting this
@@ -67,7 +79,7 @@ _COOLDOWN: Final = 5
 
 @callback
 def async_read_home(
-    hass: HomeAssistant, repairs: SpookRepairManager
+    hass: HomeAssistant, repairs: SpookRepairManager, lasts: Lasts
 ) -> dict[str, Reading]:
     """Return what every check Spook can read found, by the key of the check.
 
@@ -75,8 +87,11 @@ def async_read_home(
     """
     issues = async_read_issues(hass)
 
-    return async_read_spook_rules(hass, repairs, issues) | async_read_not_loading(
-        hass, issues
+    return (
+        async_read_spook_rules(hass, repairs, issues)
+        | async_read_not_loading(hass, issues)
+        | async_read_config_entries(hass, lasts)
+        | async_read_integration_issues(issues)
     )
 
 
@@ -87,10 +102,13 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
     the few rules that already looked would jump at every restart.
     """
 
-    def __init__(self, hass: HomeAssistant, repairs: SpookRepairManager) -> None:
+    def __init__(
+        self, hass: HomeAssistant, repairs: SpookRepairManager, lasts: Lasts
+    ) -> None:
         """Get ready to gather, without listening to anything yet."""
         self.hass = hass
         self._repairs = repairs
+        self._lasts = lasts
 
         #: The happiness as last worked out. None until the home settled.
         self.happiness: Happiness | None = None
@@ -133,6 +151,14 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             async_dispatcher_connect(
                 self.hass, SIGNAL_RULES_CHANGED, self._async_something_changed
             ),
+            # Home Assistant sends it for every state an entry goes through
+            # (`config_entries.py:1251-1281`), and for one added or removed
+            # (`:2969-2975`).
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_CONFIG_ENTRY_CHANGED,
+                self._async_config_entry_changed,
+            ),
             async_track_time_interval(
                 self.hass,
                 self._async_work_out_now,
@@ -140,6 +166,12 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
                 cancel_on_shutdown=True,
             ),
         ]
+
+        # Every entry once, now. One that loaded before this listened sends
+        # nothing more, and a timer it kept from before a restart would
+        # count its next retry at once, rather than a day later. Nothing is
+        # told: the home has not settled.
+        async_read_config_entries(self.hass, self._lasts)
 
     @callback
     def async_stop(self) -> None:
@@ -161,6 +193,14 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
     def _async_entity_appeared(self, _: Event[Any]) -> None:
         """Note the home is still filling up."""
         self._last_entity_appeared = dt_util.utcnow()
+
+    @callback
+    def _async_config_entry_changed(
+        self, change: ConfigEntryChange, entry: ConfigEntry
+    ) -> None:
+        """Settle the timers of the entry now, and work it out again soon."""
+        async_config_entry_changed(self._lasts, change, entry)
+        self._debouncer.async_schedule_call()
 
     @callback
     def _async_something_changed(self, *_: Any) -> None:
@@ -205,7 +245,9 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             self._async_stop_settling()
             LOGGER.debug("The home has settled, Spook works out its happiness")
 
-        happiness = measure_happiness(async_read_home(self.hass, self._repairs))
+        happiness = measure_happiness(
+            async_read_home(self.hass, self._repairs, self._lasts)
+        )
         if happiness == self.happiness:
             return
 
@@ -227,12 +269,16 @@ def _is_new_entity(event_data: Mapping[str, Any]) -> bool:
     return event_data["old_state"] is None
 
 
-@callback
-def async_setup_happiness(
+async def async_setup_happiness(
     hass: HomeAssistant, repairs: SpookRepairManager
 ) -> CALLBACK_TYPE:
-    """Start gathering Spook's happiness, and return how to stop it."""
-    gathering = hass.data[DATA_HAPPINESS] = HappinessGathering(hass, repairs)
+    """Start gathering Spook's happiness, and return how to stop it.
+
+    How long each finding has been there is loaded first, so a finding that
+    lasted before a restart does not start over after it.
+    """
+    lasts = await async_load_lasts(hass)
+    gathering = hass.data[DATA_HAPPINESS] = HappinessGathering(hass, repairs, lasts)
     gathering.async_start()
 
     @callback

@@ -54,6 +54,8 @@ from custom_components.spook.entity_renames import (
     STORAGE_KEY as RENAMES_KEY,
     async_get_entity_renames,
 )
+from custom_components.spook.happiness.gathering import DATA_HAPPINESS
+from custom_components.spook.happiness.lasts import STORAGE_KEY as LASTS_KEY
 from custom_components.spook.llm import LLM_API_HOME_ASSISTANT, async_get_tools
 from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.run_history import async_get_run_history
@@ -814,8 +816,12 @@ async def test_setup_entry_does_not_restart_for_helpers_not_waiting(
     # The helper only pretends to be loaded. Left that way, the hass fixture
     # unloads it after the stop below, and importing its code for that fails
     # on a stopped Home Assistant. Whether it gets that far depends on the
-    # tests that ran before in the same process.
+    # tests that ran before in the same process. Spook's happiness follows
+    # every entry state, and Spook is never unloaded here, so it is stopped
+    # first: what the change would schedule would outlive the test.
+    hass.data[DATA_HAPPINESS].async_stop()
     helper.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
     monkeypatch.setattr(hass, "state", CoreState.running)
     await original_async_stop()
 
@@ -1103,6 +1109,7 @@ async def test_removing_spook_that_never_loaded_removes_what_it_wrote_down(
         (DISMISSALS_KEY, {"mock_repair": {"script.x": ["light.a"]}}),
         ("spook.kept_statistics", {"statistic_ids": ["sensor.ghost"]}),
         (TIMED_STATES_KEY, {"automation.a": {"until": "2026-12-01", "state": "off"}}),
+        (LASTS_KEY, {"integration_retrying": {"01J000": "2026-11-29T10:00:00+00:00"}}),
     ):
         hass_storage[key] = {"version": 1, "key": key, "data": data}
 
@@ -1120,6 +1127,7 @@ async def test_removing_spook_that_never_loaded_removes_what_it_wrote_down(
     assert RENAMES_KEY not in hass_storage
     assert DISMISSALS_KEY not in hass_storage
     assert "spook.kept_statistics" not in hass_storage
+    assert LASTS_KEY not in hass_storage
     assert TIMED_STATES_KEY in hass_storage
 
 

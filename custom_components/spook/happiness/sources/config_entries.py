@@ -1,0 +1,156 @@
+"""Spook - Your homie. Integrations that did not set up, or would not unload."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import TYPE_CHECKING, Final
+
+from homeassistant.config_entries import (
+    SOURCE_IGNORE,
+    ConfigEntryChange,
+    ConfigEntryState,
+)
+from homeassistant.core import callback
+
+from ..readings import CheckState, Reading
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+    from ..lasts import Lasts
+
+
+@dataclass(frozen=True, slots=True)
+class _EntryCheck:
+    """A check that fails on config entries in one of a few states."""
+
+    key: str
+    failing: frozenset[ConfigEntryState]
+    lasts: timedelta | None
+
+
+# Neither heals itself. Home Assistant sets a setup error when the entry
+# raised or returned that it failed (`config_entries.py:1062-1066`), and a
+# migration error needs a restart (`:1012`). The quarter of an hour is for a
+# home where somebody is still setting the integration up.
+_SETUP_FAILED: Final = _EntryCheck(
+    "integration_setup_failed",
+    frozenset({ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR}),
+    timedelta(minutes=15),
+)
+
+# Home Assistant tries again on its own, with a wait that doubles up to ten
+# minutes (`config_entries.py:827-847`, `:152`). A device that is off for an
+# evening is ordinary, so it takes a day. The day is Spook's.
+_RETRYING: Final = _EntryCheck(
+    "integration_retrying",
+    frozenset({ConfigEntryState.SETUP_RETRY}),
+    timedelta(hours=24),
+)
+
+# Set only when an unload raised or is not supported at all
+# (`config_entries.py:1160-1205`), and only a restart clears it.
+_FAILED_UNLOAD: Final = _EntryCheck(
+    "integration_failed_unload",
+    frozenset({ConfigEntryState.FAILED_UNLOAD}),
+    None,
+)
+
+ENTRY_CHECKS: Final = (_SETUP_FAILED, _RETRYING, _FAILED_UNLOAD)
+
+# What an entry goes through on its way somewhere: every start begins with
+# every entry not loaded (`config_entries.py:497`), every setup and every
+# retry attempt passes through setting up (`:951`), and a reload passes
+# through unloading and not loaded (`:1168`, `:1183`), or of an entry that
+# did not load, straight to not loaded (`:1152-1155`). None of these settles
+# whether a finding is gone. A timer forgotten in them would start over at
+# every retry attempt, and never reach its day.
+_PASSING_THROUGH: Final = frozenset(
+    {
+        ConfigEntryState.NOT_LOADED,
+        ConfigEntryState.SETUP_IN_PROGRESS,
+        ConfigEntryState.UNLOAD_IN_PROGRESS,
+    }
+)
+
+
+def _is_judged(entry: ConfigEntry) -> bool:
+    """Return whether an entry is one Spook judges at all.
+
+    Home Assistant never sets up a disabled or ignored entry, it stays not
+    loaded (`config_entries.py:752-753`).
+    """
+    return entry.disabled_by is None and entry.source != SOURCE_IGNORE
+
+
+@callback
+def _async_counts(lasts: Lasts, check: _EntryCheck, entry: ConfigEntry) -> bool:
+    """Return whether an entry is a finding of this check that counts now.
+
+    Notes the first sighting of one in a failing state, and forgets it in any
+    state that settles it: loaded, or failing in another way. In a state it
+    is only passing through, the timer is kept and nothing counts.
+    """
+    if entry.state in check.failing:
+        if check.lasts is None:
+            return True
+
+        return lasts.async_has_lasted(check.key, entry.entry_id, check.lasts)
+
+    if check.lasts is not None and entry.state not in _PASSING_THROUGH:
+        lasts.async_forget(check.key, entry.entry_id)
+
+    return False
+
+
+@callback
+def async_config_entry_changed(
+    lasts: Lasts, change: ConfigEntryChange, entry: ConfigEntry
+) -> None:
+    """Note or settle the timers of one config entry, the moment it changes.
+
+    Reading the home waits for things to be quiet. An entry that loads and
+    fails again inside that wait has still loaded, and starts over.
+    """
+    for check in ENTRY_CHECKS:
+        if check.lasts is None:
+            continue
+
+        if change is ConfigEntryChange.REMOVED or not _is_judged(entry):
+            lasts.async_forget(check.key, entry.entry_id)
+            continue
+
+        _async_counts(lasts, check, entry)
+
+
+@callback
+def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading]:
+    """Return whether every integration set up, by the key of the check.
+
+    A check with no entry to judge has nothing to look at. A finding still
+    inside its lasts does not count yet, so with only that the check passes.
+    An entry state cannot be ignored, so none of these ever is.
+    """
+    entries = [
+        entry for entry in hass.config_entries.async_entries() if _is_judged(entry)
+    ]
+    judged = {entry.entry_id for entry in entries}
+
+    readings: dict[str, Reading] = {}
+    for check in ENTRY_CHECKS:
+        # Gone, disabled or ignored since: the timer goes with it.
+        if check.lasts is not None:
+            lasts.async_forget_all_but(check.key, judged)
+
+        if not entries:
+            readings[check.key] = Reading(CheckState.NOTHING_TO_LOOK_AT)
+            continue
+
+        failing = [entry for entry in entries if _async_counts(lasts, check, entry)]
+        readings[check.key] = Reading(
+            CheckState.FAILED if failing else CheckState.PASSED
+        )
+
+    return readings
