@@ -96,6 +96,9 @@ _COOLDOWN: Final = 5
 # disk changes nothing.
 _SAVE_DELAY: Final = 10
 
+# What takes an entity away from the device it was its own entity of.
+_TAKES_IT_AWAY: Final = frozenset({"disabled_by", "device_id", "config_entry_id"})
+
 
 @dataclass(frozen=True, slots=True)
 class GoneDevice:
@@ -471,17 +474,19 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
     ) -> None:
         """Note the moment a device loses an entity that reports, and look again.
 
-        Disabled or removed, it can leave the device with only entities that
-        were unavailable for days. That device went now, not days ago. A
-        rename, or an entity that was unavailable itself, changes nothing.
+        Disabled, removed, or moved to another device or integration, it can
+        leave the device with only entities that were unavailable for days.
+        That device went now, not days ago. A rename, or an entity that was
+        unavailable itself, changes nothing.
         """
         data = event.data
         entity_id = data["entity_id"]
         leaves = data["action"] == "remove" or (
-            data["action"] == "update" and "disabled_by" in data["changes"]
+            data["action"] == "update"
+            and not _TAKES_IT_AWAY.isdisjoint(data["changes"])
         )
-        # Whose it was from the last look: a removed entity is gone from the
-        # registry, with the device it was on.
+        # Whose it was before: a removed entity is gone from the registry,
+        # and a moved one is on another device by now.
         device_id = self._owners.get(entity_id)
         state = self._hass.states.get(entity_id)
         if (
@@ -548,6 +553,8 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
             and entry.config_entry_id == config_entry.entry_id
         ):
             self._memory.async_back(device.id, seen=_reports_a_value(new_state))
+            # New since the last look, it may leave before the next one.
+            self._owners[event.data["entity_id"]] = device.id
 
     @callback
     def _async_own_entities(self) -> dict[str, list[str]]:

@@ -625,6 +625,50 @@ async def test_a_device_seen_just_now_and_its_entity_disabled_went_now(
     assert availability.gone[sensor].since == disabled_at
 
 
+async def test_an_entity_moved_to_another_device_went_now(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device whose last reporting entity moved to another device went now."""
+    home = _Home(hass)
+    sensor = home.device("multisensor")
+    temperature = home.entity(sensor, "temperature", "21")
+    home.entity(sensor, "illuminance", STATE_UNAVAILABLE)
+    other = home.device("other")
+    home.entity(other, "main")
+    availability = _tracker(hass)
+    availability._async_look()
+
+    freezer.tick(timedelta(days=2))
+    moved_at = dt_util.utcnow()
+    er.async_get(hass).async_update_entity(temperature, device_id=other)
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {sensor}
+    assert availability.gone[sensor].since == moved_at
+
+
+async def test_an_entity_new_since_the_last_look_that_leaves_went_now(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an entity registered, reporting and removed between looks is noted."""
+    home = _Home(hass)
+    sensor = home.device("multisensor")
+    home.entity(sensor, "illuminance", STATE_UNAVAILABLE)
+    memory = _Memory(None, {"seen": [sensor], "gone": {}})
+    availability = _tracker(hass, memory)
+    availability._async_look()
+
+    freezer.tick(timedelta(days=2))
+    temperature = home.entity(sensor, "temperature", "21")
+    removed_at = dt_util.utcnow()
+    er.async_get(hass).async_remove(temperature)
+    hass.states.async_remove(temperature)
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {sensor}
+    assert availability.gone[sensor].since == removed_at
+
+
 async def test_a_rename_after_a_device_went_does_not_move_its_since(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
