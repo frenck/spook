@@ -273,6 +273,23 @@ async def test_a_fan_that_switches_both_ways_is_held(hass: HomeAssistant) -> Non
     register(hass).async_stop()
 
 
+async def _async_set_up_light_group(
+    hass: HomeAssistant, name: str, members: list[str]
+) -> str:
+    """Set up a light group from YAML, without a unique ID, before the lights.
+
+    No unique ID means no registry entry, so the group can only be told apart
+    by who set it up.
+    """
+    assert await async_setup_component(
+        hass,
+        "light",
+        {"light": [{"platform": "group", "name": name, "entities": members}]},
+    )
+    await hass.async_block_till_done()
+    return f"light.{name}"
+
+
 async def test_a_light_group_is_held_lamp_by_lamp(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -282,17 +299,17 @@ async def test_a_light_group_is_held_lamp_by_lamp(
     Home Assistant leaves a group helper as one entity. Held as one, the
     porch light that was off would come on with the hallway at the end.
     """
+    group = await _async_set_up_light_group(hass, "outside", [PORCH, HALLWAY])
     lights = await async_set_up_holding(hass)
-    er.async_get(hass).async_get_or_create(
-        "light", "group", "outside", suggested_object_id="outside"
-    )
-    hass.states.async_set("light.outside", "on", {"entity_id": [PORCH, HALLWAY]})
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get(group) is None
+    assert hass.states.get(group).state == "on"
 
-    await _turn_off_for(hass, {"entity_id": "light.outside"})
+    await _turn_off_for(hass, {"entity_id": group})
 
     assert hass.states.get(HALLWAY).state == "off"
     assert register(hass).async_until(HALLWAY) is not None
-    assert register(hass).async_until("light.outside") is None
+    assert register(hass).async_until(group) is None
     assert not lights[PORCH].calls, "it touched the one that was already off"
 
     await async_pass(hass, freezer, A_BIT_LONGER)
@@ -308,18 +325,51 @@ async def test_a_light_group_passes_over_what_cannot_be_held(
     hass: HomeAssistant,
 ) -> None:
     """Its members were picked up, not named, so one out of reach is skipped."""
+    group = await _async_set_up_light_group(hass, "inside", [HALLWAY, BULB])
     lights = await async_set_up_holding(hass)
     lights[BULB].reach(available=False)
-    er.async_get(hass).async_get_or_create(
-        "light", "group", "inside", suggested_object_id="inside"
-    )
-    hass.states.async_set("light.inside", "on", {"entity_id": [HALLWAY, BULB]})
     await hass.async_block_till_done()
 
-    await _turn_off_for(hass, {"entity_id": "light.inside"})
+    await _turn_off_for(hass, {"entity_id": group})
 
     assert hass.states.get(HALLWAY).state == "off"
     assert register(hass).async_until(BULB) is None
+
+    register(hass).async_stop()
+
+
+async def test_a_member_named_next_to_its_group_is_still_named(
+    hass: HomeAssistant,
+) -> None:
+    """Named outright, out of reach is refused, whatever group it is in."""
+    group = await _async_set_up_light_group(hass, "inside", [HALLWAY, BULB])
+    lights = await async_set_up_holding(hass)
+    lights[BULB].reach(available=False)
+    await hass.async_block_till_done()
+
+    with pytest.raises(ServiceValidationError) as refused:
+        await _turn_off_for(hass, {"entity_id": [group, BULB]})
+
+    assert refused.value.translation_key == "hold_unavailable"
+    assert refused.value.translation_placeholders["entity_id"] == BULB
+    assert not lights[HALLWAY].calls
+
+    register(hass).async_stop()
+
+
+async def test_a_member_left_out_stays_out(hass: HomeAssistant) -> None:
+    """Excluded is excluded, also when its group is what was asked for."""
+    group = await _async_set_up_light_group(hass, "inside", [HALLWAY, BULB])
+    lights = await async_set_up_holding(hass)
+    lights[BULB].flip(on=True)
+    await hass.async_block_till_done()
+
+    await _turn_off_for(hass, {"entity_id": group, "exclude": {"entity_id": BULB}})
+
+    assert hass.states.get(HALLWAY).state == "off"
+    assert hass.states.get(BULB).state == "on"
+    assert register(hass).async_until(BULB) is None
+    assert not lights[BULB].calls
 
     register(hass).async_stop()
 

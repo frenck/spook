@@ -36,13 +36,15 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback, split_entity_id
 from homeassistant.exceptions import ServiceValidationError, Unauthorized, UnknownUser
-from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.target import (
     TargetSelection,
     async_extract_referenced_entity_ids,
 )
 
 from ...const import DOMAIN as SPOOK_DOMAIN
+from ...core_compat import async_extract_excluded_entity_ids
 from ...services import AbstractSpookService
 from ...timed_states import a_stretch_of_time, async_get_timed_states
 
@@ -111,7 +113,14 @@ class AbstractHoldService(AbstractSpookService):
         indirect, indirect_members = self._async_split_group_helpers(
             referenced.indirectly_referenced
         )
-        picked_up = members | indirect | indirect_members
+
+        # Home Assistant took the excluded ones out before the group helpers
+        # were opened up, so a member left out on purpose would be back in
+        # through its group. And one named outright stays named, also when a
+        # group it is in was named next to it.
+        excluded = async_extract_excluded_entity_ids(call)
+        named -= excluded
+        picked_up = (members | indirect | indirect_members) - named - excluded
         everything = named | picked_up
 
         # All of it checked before anything is touched, the way Home
@@ -170,35 +179,37 @@ class AbstractHoldService(AbstractSpookService):
         and the lamp that was off comes on with it. Held member by member,
         each goes back to where it was, and the one already off is left alone.
 
-        The members are picked up rather than named: the group was named, not
-        them, so one that cannot be held is passed over.
+        A group helper is anything the group integration set up, from the
+        interface or from YAML, with or without a unique ID. Its members are
+        picked up rather than named: the group was named, not them, so one
+        that cannot be held is passed over.
         """
-        registry = er.async_get(self.hass)
+        group_helpers = {
+            entity_id
+            for platform in async_get_platforms(self.hass, GROUP_DOMAIN)
+            for entity_id in platform.entities
+        }
         plain: set[str] = set()
         members: set[str] = set()
         seen: set[str] = set()
-        pending = [(entity_id, False) for entity_id in entity_ids]
+        # Sorted, so the same call is worked out the same way every time.
+        pending = sorted(entity_ids)
 
         while pending:
-            entity_id, is_member = pending.pop()
+            entity_id = pending.pop()
             if entity_id in seen:
                 continue
             seen.add(entity_id)
 
-            entry = registry.async_get(entity_id)
             state = self.hass.states.get(entity_id)
             group_members = (
                 state.attributes.get(ATTR_ENTITY_ID) if state is not None else None
             )
-            if (
-                entry is not None
-                and entry.platform == GROUP_DOMAIN
-                and isinstance(group_members, list)
-            ):
-                pending.extend((member, True) for member in group_members)
+            if entity_id in group_helpers and isinstance(group_members, list):
+                pending.extend(group_members)
                 continue
 
-            (members if is_member else plain).add(entity_id)
+            (plain if entity_id in entity_ids else members).add(entity_id)
 
         return plain, members
 
