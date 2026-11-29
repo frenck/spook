@@ -739,7 +739,7 @@ async def test_a_user_sees_what_they_may_read(hass: HomeAssistant) -> None:
 
 
 async def test_a_device_a_user_may_not_see_still_counts_for_its_integration(
-    hass: HomeAssistant,
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test an integration is not gone as a whole for a user who sees only part.
 
@@ -763,7 +763,9 @@ async def test_a_device_a_user_may_not_see_still_counts_for_its_integration(
     assert folded["integrations"] == []
     assert {row["device_id"] for row in folded["devices"]} == set(devices)
 
+    freezer.tick(timedelta(hours=1))
     hass.states.async_set(hidden, STATE_UNAVAILABLE)
+    went = hass.states.get(hidden).last_changed
     availability._async_look()
     folded = async_unavailable_devices(hass, availability, may_read)
     assert folded["devices"] == []
@@ -771,6 +773,8 @@ async def test_a_device_a_user_may_not_see_still_counts_for_its_integration(
         {member["device_id"] for member in row["devices"]}
         for row in folded["integrations"]
     ] == [set(devices)]
+    # Gone as a whole once the last went, the one they may not see.
+    assert folded["integrations"][0]["since"] == went.isoformat()
 
 
 @pytest.mark.parametrize("seconds", [0, 4])

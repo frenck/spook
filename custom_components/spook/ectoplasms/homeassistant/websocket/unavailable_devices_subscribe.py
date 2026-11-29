@@ -170,9 +170,10 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
                     "config_entry_id": config_entry_id,
                     "domain": self.gone[devices[0]].domain,
                     # When the last of them went: from then on, the whole
-                    # integration is gone.
+                    # integration is gone. Also one this user may not see.
                     "since": max(
-                        self.gone[device_id].since for device_id in devices
+                        self._availability.gone[device_id].since
+                        for device_id in kept_in
                     ).isoformat(),
                     "devices": [self._member(device_id) for device_id in devices],
                 }
