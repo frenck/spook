@@ -691,7 +691,15 @@ def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
     assert not too_low
 
 
-@pytest.mark.parametrize("theme", ["Solarized"])
+# The themes with a primary and an accent colour of their own. The other
+# Home Assistant looks keep Home Assistant's own, and promise nothing more.
+_OWN_ACCENT = [
+    *sorted(name for name in _SPOOK_THEMES if not name.startswith("Home Assistant")),
+    "Home Assistant High Contrast",
+]
+
+
+@pytest.mark.parametrize("theme", _OWN_ACCENT)
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_text_reads_on_the_primary_and_accent(theme: str, mode: str) -> None:
     """Text on the primary and accent colour reads at level AA.
