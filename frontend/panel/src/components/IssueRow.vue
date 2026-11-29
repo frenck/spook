@@ -4,7 +4,7 @@ import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
 import { navigateInHomeAssistant, useHass } from "../hass";
-import { timeAgo } from "../time";
+import { timeAgo } from "@spook/shared/time";
 
 const props = defineProps<{ issue: RepairsIssue }>();
 const emit = defineEmits<{ ignore: []; undo: [] }>();
