@@ -8,7 +8,7 @@ import voluptuous as vol
 
 from homeassistant.components.scene import ATTR_TRANSITION, DOMAIN
 from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.core import SupportsResponse
+from homeassistant.core import State, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.state import async_reproduce_state
 
@@ -18,7 +18,7 @@ from ....targets import async_ensure_may_control
 from ..snapshots import ATTR_SNAPSHOT_ID, SNAPSHOT_ID, async_get_scene_snapshots
 
 if TYPE_CHECKING:
-    from homeassistant.core import ServiceCall, ServiceResponse, State
+    from homeassistant.core import ServiceCall, ServiceResponse
 
 # Why an entity in a snapshot was not put back, as the response says it.
 REASON_MISSING = "missing"
@@ -67,7 +67,7 @@ class SpookService(AbstractSpookService):
             elif current.state == STATE_UNAVAILABLE:
                 skipped[state.entity_id] = REASON_UNAVAILABLE
             else:
-                restoring.append(state)
+                restoring.append(_shaped_like(state, current))
 
         # Each domain's own action would refuse one the caller may not
         # control anyway, but only once others were already put back.
@@ -90,3 +90,22 @@ class SpookService(AbstractSpookService):
             "restored": [state.entity_id for state in restoring],
             "skipped": skipped,
         }
+
+
+def _shaped_like(recorded: State, current: State) -> State:
+    """Return a recorded state with its lists back as tuples where they were.
+
+    Written to disk, a tuple comes back as a list: a light's `rgb_color` of
+    `(255, 0, 0)` reads back as `[255, 0, 0]`. Home Assistant tells whether a
+    light is already as asked by comparing the two as they are, and a list is
+    never equal to a tuple, so a light already the color it was recorded in
+    would be switched once more for nothing. Shaped like what the entity
+    reports now, it is left alone.
+    """
+    attributes = {
+        name: tuple(value)
+        if isinstance(value, list) and isinstance(current.attributes.get(name), tuple)
+        else value
+        for name, value in recorded.attributes.items()
+    }
+    return State(recorded.entity_id, recorded.state, attributes)

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
+    ATTR_RGB_COLOR,
     ColorMode,
     LightEntityFeature,
 )
@@ -79,6 +80,24 @@ class DimmedLight(SwitchedLight):
         await super().async_turn_on()
 
 
+class ColoredLight(SwitchedLight):
+    """A light in a color, that counts every time it is asked to turn on."""
+
+    _attr_supported_color_modes = {ColorMode.RGB}
+    _attr_color_mode = ColorMode.RGB
+
+    def __init__(self, name: str) -> None:
+        """Initialize the light, on and red."""
+        super().__init__(name, on=True)
+        self._attr_brightness = 255
+        self._attr_rgb_color = (255, 0, 0)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the light on, in the color asked for."""
+        self._attr_rgb_color = kwargs.get(ATTR_RGB_COLOR, self._attr_rgb_color)
+        await super().async_turn_on()
+
+
 class _Spook:
     """The snapshots, set up the way Spook does, and how to stop following."""
 
@@ -101,6 +120,7 @@ class _Spook:
 
 async def _async_set_up(
     hass: HomeAssistant,
+    more: dict[str, SwitchedLight] | None = None,
 ) -> tuple[dict[str, SwitchedLight], DimmedLight, _Spook]:
     """Set up the lights, two helpers, the snapshots and the three actions."""
     assert await async_setup_component(hass, "homeassistant", {})
@@ -115,7 +135,7 @@ async def _async_set_up(
     )
 
     lamp = DimmedLight("lamp", brightness=DIMMED)
-    lights = await async_set_up_lights(hass, {LAMP: lamp})
+    lights = await async_set_up_lights(hass, {LAMP: lamp, **(more or {})})
 
     spook = _Spook()
     await spook.async_start(hass)
@@ -411,6 +431,25 @@ async def test_an_unknown_snapshot_is_refused(
 
     assert refused.value.translation_key == "scene_snapshot_unknown"
     assert refused.value.translation_placeholders == {"snapshot_id": "evening"}
+
+
+async def test_a_light_already_as_recorded_is_left_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Its color read back from disk is a list, and still equal to what it is.
+
+    A tuple written down comes back as a list, and Home Assistant compares a
+    light's color as it is: unshaped, the red light would be told to be red.
+    """
+    colored = ColoredLight("tv")
+    await _async_set_up(hass, {"light.tv": colored})
+    assert hass.states.get("light.tv").attributes["rgb_color"] == (255, 0, 0)
+    await _snapshot(hass, "evening", {"entity_id": "light.tv"})
+    colored.calls.clear()
+
+    await _restore(hass, "evening")
+
+    assert not colored.calls, "the light was switched for nothing"
 
 
 @pytest.mark.parametrize(
