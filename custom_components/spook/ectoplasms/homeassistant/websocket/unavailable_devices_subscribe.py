@@ -177,14 +177,17 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
         )
 
     def _root(self, device_id: str) -> str:
-        """Return the device up the chain, for as long as that one is gone too."""
-        visited = {device_id}
-        while (
-            parent_id := _async_parent_id(self._hass, device_id)
-        ) in self.gone and parent_id not in visited:
-            visited.add(parent_id)
-            device_id = parent_id
-        return device_id
+        """Return the device up the chain, for as long as that one is gone too.
+
+        A chain that loops, hubs behind each other, has no top. Every device
+        in or below the loop then gets the same one, so none is counted twice.
+        """
+        chain = [device_id]
+        while (parent_id := _async_parent_id(self._hass, chain[-1])) in self.gone:
+            if parent_id in chain:
+                return min(chain[chain.index(parent_id) :])
+            chain.append(parent_id)
+        return chain[-1]
 
     def fold_behind_hubs(self) -> None:
         """Put each gone device on the row of the device it hangs off."""

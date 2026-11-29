@@ -203,6 +203,7 @@ class SpookUnavailableDevicesBadge extends LitElement {
 
     this._translationsLanguage = hass.language;
     this._titlesFor.clear();
+    this._loadTitles();
     const language = hass.language;
     loadTranslations(hass).catch((error: unknown) => {
       console.error("Spook could not load its strings", error);

@@ -355,6 +355,23 @@ describe("nothing to show", () => {
   });
 });
 
+describe("another language", () => {
+  it("loads the names of the integrations again, without waiting for Spook", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const { hass, send } = unavailableHass({ devices });
+    const element = await show(hass);
+    send(event({ devices: [gone("lamp", 30)] }));
+    await settle(element);
+    const load = vi.mocked(hass.loadBackendTranslation);
+    load.mockClear();
+
+    element.hass = { ...hass, language: "nl" };
+    await settle(element);
+
+    expect(load).toHaveBeenCalledWith("title", ["mqtt"]);
+  });
+});
+
 describe("a state change in the house", () => {
   it("is no reason to draw", async () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });

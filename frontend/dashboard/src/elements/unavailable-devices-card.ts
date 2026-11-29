@@ -394,6 +394,7 @@ class SpookUnavailableDevicesCard extends LitElement {
     this._translationsLanguage = hass.language;
     // Names of integrations come in the language too.
     this._titlesFor.clear();
+    this._loadTitles();
     const language = hass.language;
     loadTranslations(hass).catch((error: unknown) => {
       console.error("Spook could not load its strings", error);

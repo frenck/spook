@@ -860,6 +860,30 @@ async def test_a_device_behind_a_hub_says_its_own_integration(
     assert [member["domain"] for member in folded["devices"][0]["behind"]] == ["others"]
 
 
+async def test_hubs_behind_each_other_are_one_row(hass: HomeAssistant) -> None:
+    """Test a loop of hubs, each behind the other, puts each device on one row."""
+    home = _Home(hass)
+    first = home.device("first")
+    second = home.device("second", via_device_id=first)
+    dr.async_get(hass).async_update_device(first, via_device_id=second)
+    sensor = home.device("sensor", via_device_id=second)
+    entities = [home.entity(device_id, "main") for device_id in (first, second, sensor)]
+    home.entity(home.device("plug"), "main")
+    availability = _tracker(hass)
+    availability._async_look()
+
+    for entity_id in entities:
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    folded = async_unavailable_devices(hass, availability, _everything)
+    root = min(first, second)
+    assert [
+        (row["device_id"], {member["device_id"] for member in row["behind"]})
+        for row in folded["devices"]
+    ] == [(root, {first, second, sensor} - {root})]
+
+
 async def test_a_device_is_on_one_row_only(hass: HomeAssistant) -> None:
     """Test a device of another integration behind a hub that went is counted once.
 
