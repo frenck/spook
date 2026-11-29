@@ -24,6 +24,7 @@ from .dashboard_bundle import async_setup_dashboard_bundle
 from .dismissals import async_remove_dismissals, async_setup_dismissals
 from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
 from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
+from .happiness.gathering import async_setup_happiness
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
 from .llm import async_setup_tools
@@ -167,6 +168,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Kept on the entry for the diagnostics download, which tells from it
     # how setting up the repairs went, and how each of them last looked.
     entry.runtime_data = repairs
+
+    # How happy Spook is with the home. Started with the repairs it reads,
+    # it has no word to say until they and the rest of the home settled.
+    entry.async_on_unload(async_setup_happiness(hass, repairs))
 
     # Starting the repairs takes a moment, and on a normal start that moment
     # comes after this setup is long done. Spook can be disabled or reloaded

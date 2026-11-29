@@ -1,0 +1,244 @@
+"""Spook - Your homie. Keeping Spook's happiness up to date with the home."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import callback
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.issue_registry import EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED
+from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.signal_type import SignalType
+
+from ..const import DOMAIN, LOGGER
+from ..repairs import RepairSetupState
+from ..settings import SIGNAL_RULES_CHANGED
+from .model import measure_happiness
+from .sources.issues import async_read_issues
+from .sources.not_loading import async_read_not_loading
+from .sources.spook_rules import async_read_spook_rules, async_rules_still_to_look
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+
+    from ..repairs import SpookRepairManager
+    from .model import Happiness
+    from .readings import Reading
+
+DATA_HAPPINESS: HassKey[HappinessGathering] = HassKey(f"{DOMAIN}_happiness")
+
+#: Sent with the new happiness, every time it is worked out to something
+#: else than it was. Not sent for a working out that changed nothing.
+SIGNAL_HAPPINESS_CHANGED: SignalType[Happiness] = SignalType(
+    f"{DOMAIN}_happiness_changed"
+)
+
+# After a start, a home is settled once every rule has looked and no entity
+# has appeared for this long. A fixed delay is a guess, and every project
+# that tried one found a home where it was wrong.
+QUIET_FOR: Final = timedelta(minutes=1)
+
+# And at the latest after this, whatever is still on its way. A rule that has
+# not looked by then could not look.
+SETTLED_AT_THE_LATEST: Final = timedelta(minutes=15)
+
+# How often to ask whether the home settled, while it has not.
+_SETTLING_ASKED_EVERY: Final = timedelta(seconds=10)
+
+# A look that found what it found before tells nobody, and some findings
+# only change with time. So it is worked out again on this tick as well.
+WORKED_OUT_EVERY: Final = timedelta(minutes=5)
+
+# A rule that looks raises or clears its issues one by one. Waiting this
+# long works them out once.
+_COOLDOWN: Final = 5
+
+
+@callback
+def async_read_home(
+    hass: HomeAssistant, repairs: SpookRepairManager
+) -> dict[str, Reading]:
+    """Return what every check Spook can read found, by the key of the check.
+
+    A check that is not in here could not look.
+    """
+    issues = async_read_issues(hass)
+
+    return async_read_spook_rules(hass, repairs, issues) | async_read_not_loading(
+        hass, issues
+    )
+
+
+class HappinessGathering:  # pylint: disable=too-many-instance-attributes
+    """Spook's happiness with the home, worked out again when the home changes.
+
+    No word at all until the home has settled after a start. A score over
+    the few rules that already looked would jump at every restart.
+    """
+
+    def __init__(self, hass: HomeAssistant, repairs: SpookRepairManager) -> None:
+        """Get ready to gather, without listening to anything yet."""
+        self.hass = hass
+        self._repairs = repairs
+
+        #: The happiness as last worked out. None until the home settled.
+        self.happiness: Happiness | None = None
+
+        self._started = dt_util.utcnow()
+        self._last_entity_appeared = self._started
+        self._settled = False
+
+        self._stop_settling: list[CALLBACK_TYPE] = []
+        self._stop_following: list[CALLBACK_TYPE] = []
+        self._debouncer: Debouncer[None] = Debouncer(
+            hass,
+            LOGGER,
+            cooldown=_COOLDOWN,
+            immediate=False,
+            function=self._async_work_out,
+        )
+
+    @callback
+    def async_start(self) -> None:
+        """Start following the home."""
+        self._stop_settling = [
+            self.hass.bus.async_listen(
+                EVENT_STATE_CHANGED,
+                self._async_entity_appeared,
+                event_filter=_is_new_entity,
+            ),
+            async_track_time_interval(
+                self.hass,
+                self._async_work_out_now,
+                _SETTLING_ASKED_EVERY,
+                cancel_on_shutdown=True,
+            ),
+        ]
+
+        self._stop_following = [
+            self.hass.bus.async_listen(
+                EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._async_something_changed
+            ),
+            async_dispatcher_connect(
+                self.hass, SIGNAL_RULES_CHANGED, self._async_something_changed
+            ),
+            async_track_time_interval(
+                self.hass,
+                self._async_work_out_now,
+                WORKED_OUT_EVERY,
+                cancel_on_shutdown=True,
+            ),
+        ]
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop following the home, for Spook going."""
+        self._async_stop_settling()
+        for stop in self._stop_following:
+            stop()
+        self._stop_following = []
+        self._debouncer.async_shutdown()
+
+    @callback
+    def _async_stop_settling(self) -> None:
+        """Stop what only matters until the home has settled."""
+        for stop in self._stop_settling:
+            stop()
+        self._stop_settling = []
+
+    @callback
+    def _async_entity_appeared(self, _: Event[Any]) -> None:
+        """Note the home is still filling up."""
+        self._last_entity_appeared = dt_util.utcnow()
+
+    @callback
+    def _async_something_changed(self, *_: Any) -> None:
+        """Work it out again, once things are quiet for a moment."""
+        self._debouncer.async_schedule_call()
+
+    @callback
+    def _async_work_out_now(self, *_: Any) -> None:
+        """Work it out again, now."""
+        self._async_work_out()
+
+    @callback
+    def _async_has_settled(self) -> bool:
+        """Return whether the home is done starting."""
+        now = dt_util.utcnow()
+        if now - self._started >= SETTLED_AT_THE_LATEST:
+            return True
+
+        return (
+            self._repairs.setup_state is RepairSetupState.SET_UP
+            and not async_rules_still_to_look(self._repairs)
+            and now - self._last_entity_appeared >= QUIET_FOR
+        )
+
+    @callback
+    def _async_work_out(self) -> None:
+        """Work out the happiness, and tell who follows it when it moved."""
+        if not self._settled:
+            if not self._async_has_settled():
+                return
+
+            self._settled = True
+            self._async_stop_settling()
+            LOGGER.debug("The home has settled, Spook works out its happiness")
+
+        happiness = measure_happiness(async_read_home(self.hass, self._repairs))
+        if happiness == self.happiness:
+            return
+
+        self.happiness = happiness
+        LOGGER.debug(
+            "Spook's happiness is %s, %s, failing: %s",
+            happiness.number,
+            happiness.mood,
+            ", ".join(
+                key for lens in happiness.lenses.values() for key in lens.failing
+            ),
+        )
+        async_dispatcher_send(self.hass, SIGNAL_HAPPINESS_CHANGED, happiness)
+
+
+@callback
+def _is_new_entity(event_data: Mapping[str, Any]) -> bool:
+    """Return whether a state change is an entity that was not there before."""
+    return event_data["old_state"] is None
+
+
+@callback
+def async_setup_happiness(
+    hass: HomeAssistant, repairs: SpookRepairManager
+) -> CALLBACK_TYPE:
+    """Start gathering Spook's happiness, and return how to stop it."""
+    gathering = hass.data[DATA_HAPPINESS] = HappinessGathering(hass, repairs)
+    gathering.async_start()
+
+    @callback
+    def _async_stop() -> None:
+        """Stop gathering, and forget it."""
+        gathering.async_stop()
+        if hass.data.get(DATA_HAPPINESS) is gathering:
+            del hass.data[DATA_HAPPINESS]
+
+    return _async_stop
+
+
+@callback
+def async_get_happiness(hass: HomeAssistant) -> Happiness | None:
+    """Return Spook's happiness, or None while there is no word on it yet."""
+    if (gathering := hass.data.get(DATA_HAPPINESS)) is None:
+        return None
+
+    return gathering.happiness

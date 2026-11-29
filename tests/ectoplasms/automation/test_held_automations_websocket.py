@@ -27,6 +27,7 @@ from custom_components.spook.ectoplasms.automation.services import (
     snooze,
     turn_on_for,
 )
+from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.timed_states import (
     DATA_TIMED_STATES,
     STORAGE_KEY,
@@ -78,6 +79,11 @@ class _NoServices:
 
 class _NoRepairs:
     """Repair manager that sets up no repairs."""
+
+    # What Spook's happiness reads of a repair manager: no rules at all.
+    setup_state = RepairSetupState.SET_UP
+    repairs: frozenset[Any] = frozenset()
+    rules: dict[str, Any] = {}
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the repair manager."""
