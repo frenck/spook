@@ -4336,7 +4336,7 @@
         "not_loaded": "Spook is not loaded right now. I show what I leave out again once it is back.",
         "failed": "Spook could not ask Home Assistant what carries its label. Reload this page to try again."
       },
-      "left_out": "{count} kept out by my label",
+      "left_out": "{count} kept out",
       "not_excludable": "my label does not reach this rule"
     }
   },

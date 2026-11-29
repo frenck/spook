@@ -28,10 +28,12 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components import spook
 from custom_components.spook import diagnostics, exclusions
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.entity_renames import STORAGE_KEY as RENAMES_KEY
 from custom_components.spook.ectoplasms.alert.repairs.unknown_entity_references import (
     SpookRepair as AlertEntitiesRepair,
 )
@@ -1720,6 +1722,46 @@ async def test_a_rename_moves_the_exclusion_along(
     assert hass_storage[STORAGE_KEY]["data"]["exclusions"] == {
         "entity": ["automation.spooky"]
     }
+
+
+async def test_a_rename_while_not_followed_is_caught_up_on(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_storage: dict[str, Any],
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a rename the list did not see is caught up on from the rename log.
+
+    The list holds the old ID, and the rename log knows where it went: the
+    way it is after a rename in the moment Spook sets up, between loading
+    the list and following renames for it.
+    """
+    await _async_set_up_the_haunted_automation(hass)
+    entity_registry.async_update_entity(_AUTOMATION, new_entity_id="automation.spooky")
+    renamed = entity_registry.async_get("automation.spooky")
+    assert renamed is not None, "the premise"
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, "exclusions": {"entity": [_AUTOMATION]}},
+    }
+    hass_storage[RENAMES_KEY] = {
+        "version": 1,
+        "key": RENAMES_KEY,
+        "data": {
+            _AUTOMATION: {
+                "entity_id": "automation.spooky",
+                "registry_id": renamed.id,
+                "renamed_at": dt_util.utcnow().isoformat(),
+            }
+        },
+    }
+
+    await _async_set_up_spook(hass, freezer, monkeypatch)
+
+    assert async_get_settings(hass).excluded("entity") == {"automation.spooky"}
+    assert async_get_exclusions(hass).is_excluded("entity", "automation.spooky")
 
 
 @pytest.mark.usefixtures("spook_entry")

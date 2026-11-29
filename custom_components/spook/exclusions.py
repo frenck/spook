@@ -35,6 +35,7 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
+from .entity_renames import async_get_entity_renames
 from .settings import (
     SIGNAL_EXCLUSION_LABEL_CHANGED,
     SIGNAL_EXCLUSIONS_CHANGED,
@@ -319,6 +320,21 @@ def _async_move_along(
         )
 
 
+@callback
+def _async_catch_up_on_renames(hass: HomeAssistant) -> None:
+    """Move what is on the list along with renames it was not there to see.
+
+    The rename log follows renames from before the exclusions do, and while
+    Spook sets up there is a moment the list is loaded and not yet followed.
+    A rename in it would leave the list holding a name nothing has any more.
+    """
+    settings = async_get_settings(hass)
+    renames = async_get_entity_renames(hass)
+    for entity_id in settings.excluded("entity"):
+        if (rename := renames.async_renamed_to(entity_id)) is not None:
+            settings.async_rename_excluded_entity(entity_id, rename.entity_id)
+
+
 async def async_setup_exclusions(
     hass: HomeAssistant, repairs: SpookRepairManager
 ) -> CALLBACK_TYPE:
@@ -385,6 +401,9 @@ async def async_setup_exclusions(
         ),
         async_dispatcher_connect(hass, SIGNAL_EXCLUSIONS_CHANGED, _async_look_again),
     ]
+
+    # Once followed, so a rename from here on is not missed either way.
+    _async_catch_up_on_renames(hass)
 
     @callback
     def _async_stop() -> None:
