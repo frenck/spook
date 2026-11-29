@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
+from homeassistant.helpers import issue_registry as ir
+
+from ....const import DOMAIN
 from ....websocket import AbstractSpookWebSocketCommand
 from ..rules import async_set_up_rules
 
@@ -44,14 +47,17 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         if (set_up := async_set_up_rules(hass, connection, msg)) is None:
             return
 
+        # By what the issue registry holds, not by the issues a repair
+        # counts as its own: a look starts that count over and fills it as
+        # it goes, while the issues from the round before are still up.
         _, manager = set_up
+        issue_registry = ir.async_get(hass)
         owners = {
-            f"{repair.repair}_{issue_id}": {
-                "kind": owner.kind,
-                "thing_id": owner.thing_id,
-            }
+            full_issue_id: {"kind": owner.kind, "thing_id": owner.thing_id}
             for repair in manager.repairs
             for issue_id, owner in repair.issue_owners.items()
-            if issue_id in repair.issue_ids
+            if (full_issue_id := f"{repair.repair}_{issue_id}")
+            and (issue := issue_registry.async_get_issue(DOMAIN, full_issue_id))
+            and issue.active
         }
         connection.send_result(msg["id"], {"owners": owners})

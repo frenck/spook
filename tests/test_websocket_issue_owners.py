@@ -6,10 +6,12 @@ the issue was filed under, ready to pass on to `spook/exclusions/add`.
 
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.core import CoreState
 from homeassistant.helpers import issue_registry as ir
@@ -198,6 +200,41 @@ async def test_an_issue_that_went_is_not_told(
 
     assert issue_registry.async_get_issue(DOMAIN, ui_issue) is None
     assert list(await _owners(client)) == [_issue_of(issue_registry, _YAML_TEMPLATE)]
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_an_issue_is_told_while_a_look_is_under_way(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test an issue still up halfway through a look keeps its owner.
+
+    A look starts over on what the repair counts as filed, and fills it as
+    it goes. The issues of the round before are up all that time.
+    """
+    client = await hass_ws_client(hass)
+    before = await _owners(client)
+    may_finish = asyncio.Event()
+    inspect = _TemplateLikeRepair.async_inspect
+
+    async def _async_inspect_slowly(self: _TemplateLikeRepair) -> None:
+        """Wait halfway, before filing anything."""
+        await may_finish.wait()
+        await inspect(self)
+
+    monkeypatch.setattr(_TemplateLikeRepair, "async_inspect", _async_inspect_slowly)
+    hass.bus.async_fire("mock_wake_up")
+    freezer.tick(timedelta(seconds=4))
+    async_fire_time_changed(hass)
+    await asyncio.sleep(0)
+
+    assert await _owners(client) == before
+
+    may_finish.set()
+    await hass.async_block_till_done()
+    assert await _owners(client) == before
 
 
 @pytest.mark.usefixtures("spook_entry")
