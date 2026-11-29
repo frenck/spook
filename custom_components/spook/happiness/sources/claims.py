@@ -67,13 +67,42 @@ def is_integration_missing(issue: ir.IssueEntry) -> bool:
     )
 
 
-def _is_supervisor_unhealthy(issue: ir.IssueEntry) -> bool:
+def _is_unhealthy(issue: ir.IssueEntry) -> bool:
     """Return whether an issue is the Supervisor calling the system unhealthy.
 
     `unhealthy_system_<reason>`, critical (`components/hassio/coordinator.py:345-354`).
-    Docker exposed reads two of these reasons, so this claims them for it too.
+    By the issue ID: the translation key falls back to a plain `unhealthy`
+    for a reason Home Assistant has no text for yet (`:338-343`).
     """
     return issue.domain == "hassio" and issue.issue_id.startswith("unhealthy_system_")
+
+
+# The one unhealthy reason that leaves the home open to others: the
+# Supervisor could not put its firewall in front of the Docker gateway
+# (`components/hassio/strings.json:257-260`). Not `privileged`, whatever its
+# name suggests: that is the Supervisor itself lacking privileged access to
+# Docker (`:273-276`), a system that is broken, not exposed.
+_DOCKER_EXPOSED: Final = "unhealthy_system_docker_gateway_unprotected"
+
+
+def _is_docker_exposed(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is the Supervisor saying Docker is exposed."""
+    return issue.domain == "hassio" and issue.issue_id == _DOCKER_EXPOSED
+
+
+def _is_supervisor_unhealthy(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is any other reason the system is unhealthy."""
+    return _is_unhealthy(issue) and not _is_docker_exposed(issue)
+
+
+def _is_apps_unprotected(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is the Supervisor saying AppArmor does not work.
+
+    `unsupported_system_apparmor`, a warning (`components/hassio/coordinator.py:369-378`),
+    and "apps are running in an unprotected and insecure way" in Home
+    Assistant's own text (`components/hassio/strings.json:293-296`).
+    """
+    return issue.domain == "hassio" and issue.issue_id == "unsupported_system_apparmor"
 
 
 def _is_supervisor_issue(translation_key: str) -> Callable[[ir.IssueEntry], bool]:
@@ -92,10 +121,55 @@ def _is_supervisor_issue(translation_key: str) -> Callable[[ir.IssueEntry], bool
 def _is_under_voltage(issue: ir.IssueEntry) -> bool:
     """Return whether an issue is the Raspberry Pi reporting under-voltage.
 
-    `under_voltage_detected`, critical, there until somebody confirms it
-    (`components/rpi_power/__init__.py:24-33`, `const.py:5`).
+    `under_voltage_detected`, critical, persistent, there until somebody
+    confirms it (`components/rpi_power/binary_sensor.py:71-80`,
+    `__init__.py:24-33`, `const.py:5`).
     """
     return issue.domain == "rpi_power" and issue.issue_id == "under_voltage_detected"
+
+
+def _is_thread_default_passphrase(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is a Thread network on a default key or passphrase.
+
+    One per border router, under its config entry ID, a warning
+    (`components/otbr/util.py:246-256`). So by the translation key.
+    """
+    return issue.domain == "otbr" and issue.translation_key == "insecure_thread_network"
+
+
+def _is_outdated_encryption(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is the web server on an outdated SSL profile.
+
+    `ssl_profile_outdated`, a warning (`components/http/__init__.py:146-162`,
+    `const.py:52`).
+    """
+    return issue.domain == "http" and issue.issue_id == "ssl_profile_outdated"
+
+
+# How Home Assistant is installed, or the hardware it runs on, that it no
+# longer supports. Core raises these for a Core or a Container installation
+# (`components/homeassistant/__init__.py:83-137`), the hassio integration for
+# a Supervised one or the board under the Operating System
+# (`components/hassio/__init__.py:289-339`). Both under the homeassistant
+# domain, with the issue ID as the translation key.
+_DEPRECATED_INSTALLATIONS: Final = frozenset(
+    {
+        "deprecated_architecture",
+        "deprecated_container",
+        "deprecated_method",
+        "deprecated_method_architecture",
+        "deprecated_os_aarch64",
+        "deprecated_os_armv7",
+        "unsupported_local_deps",
+    }
+)
+
+
+def _is_deprecated_installation(issue: ir.IssueEntry) -> bool:
+    """Return whether an issue is an installation Home Assistant stopped supporting."""
+    return (
+        issue.domain == "homeassistant" and issue.issue_id in _DEPRECATED_INSTALLATIONS
+    )
 
 
 def _is_storage_corruption(issue: ir.IssueEntry) -> bool:
@@ -198,6 +272,11 @@ CLAIMS: Final = MappingProxyType(
         "scripts_not_loading": is_script_not_loading,
         "integration_needs_reauth": is_reauth_waiting,
         "integration_missing": is_integration_missing,
+        "leaked_password": _is_supervisor_issue("issue_addon_pwned"),
+        "docker_exposed": _is_docker_exposed,
+        "apps_unprotected": _is_apps_unprotected,
+        "thread_default_passphrase": _is_thread_default_passphrase,
+        "outdated_encryption": _is_outdated_encryption,
         "supervisor_unhealthy": _is_supervisor_unhealthy,
         "low_disk_space": _is_supervisor_issue("issue_system_free_space"),
         "disk_wearing_out": _is_supervisor_issue("issue_system_disk_lifetime"),
@@ -205,6 +284,8 @@ CLAIMS: Final = MappingProxyType(
         "under_voltage": _is_under_voltage,
         "storage_corruption": _is_storage_corruption,
         "database": _is_database_problem,
+        "deprecated_installation": _is_deprecated_installation,
+        "time_not_synchronised": _is_supervisor_issue("issue_system_ntp_sync_failed"),
         "automatic_backup_works": _is_automatic_backup_failed,
         "unsupported_versions": _is_unsupported_version,
         "firmware_rejected": _is_firmware_rejected,

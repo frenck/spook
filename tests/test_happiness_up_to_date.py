@@ -18,15 +18,12 @@ from __future__ import annotations
 from datetime import timedelta
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 
 import homeassistant
 from homeassistant.components.update import ATTR_LATEST_VERSION
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE, STATE_UNAVAILABLE
 from homeassistant.helpers import (
     entity_registry as er,
@@ -80,7 +77,12 @@ from custom_components.spook.happiness.sources.waiting import (
     async_read_waiting,
 )
 
-from .happiness_helpers import raise_issue, restart_the_issue_registry, set_up_rules
+from .happiness_helpers import (
+    raise_issue,
+    restart_the_issue_registry,
+    set_up_rules,
+    with_supervisor,
+)
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -161,31 +163,6 @@ def _issue_keys(domain: str) -> set[str]:
     """Return the translation keys an integration has issue texts for."""
     strings = json.loads(_core(f"components/{domain}/strings.json"))
     return set(strings["issues"])
-
-
-async def _unload(_: HomeAssistant, __: Any) -> bool:
-    """Unload the stand-in Supervisor's entry."""
-    return True
-
-
-def _with_supervisor(
-    hass: HomeAssistant, *, loaded: bool = True, issues_read: bool = True
-) -> None:
-    """Stand in for a Supervisor, with its config entry loaded or not yet.
-
-    The stand-in integration only lets the test unload its entry at the end.
-    Its issues coordinator is only what Spook asks of it: whether it holds
-    data. Its issues themselves are in the issue registry, as in a real home.
-    """
-    mock_integration(hass, MockModule("hassio", async_unload_entry=_unload))
-    hass.config.components.add("hassio")
-    MockConfigEntry(
-        domain="hassio",
-        state=ConfigEntryState.LOADED if loaded else ConfigEntryState.SETUP_RETRY,
-    ).add_to_hass(hass)
-    hass.data[DATA_SUPERVISOR_ISSUES] = SimpleNamespace(
-        data=object() if issues_read else None
-    )
 
 
 def _with_core_update(
@@ -323,7 +300,7 @@ async def test_the_supervisor_knows_better_than_the_date(
     """
     _installed(monkeypatch, 2026, 9)
     freezer.move_to("2026-12-01 12:00:00+00:00")
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _with_core_update(hass, "2026.11.3")
     hass.states.async_set(
         "update.home_assistant_core_update", "on", {ATTR_LATEST_VERSION: "2027.6.0"}
@@ -342,7 +319,7 @@ async def test_a_supervisor_that_says_nothing_leaves_the_date(
     """Test an update entity without a version that reads leaves the date."""
     _installed(monkeypatch, 2026, 9)
     freezer.move_to("2026-11-15 12:00:00+00:00")
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _with_core_update(hass, latest_version)
 
     assert _read(hass, Lasts(hass))[HOME_ASSISTANT_AGE] == age_reading(2)
@@ -359,7 +336,7 @@ async def test_a_beta_is_not_behind(
 
     assert _read(hass, Lasts(hass))[HOME_ASSISTANT_AGE] == age_reading(0)
 
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _with_core_update(hass, "2026.11.3")
 
     assert _read(hass, Lasts(hass))[HOME_ASSISTANT_AGE] == age_reading(0)
@@ -425,7 +402,7 @@ async def test_unsupported_without_a_supervisor(hass: HomeAssistant) -> None:
 
 async def test_unsupported_before_the_supervisor_loaded(hass: HomeAssistant) -> None:
     """Test a Supervisor whose entry is not loaded could not be asked."""
-    _with_supervisor(hass, loaded=False)
+    with_supervisor(hass, loaded=False)
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == COULD_NOT_LOOK
 
@@ -434,7 +411,7 @@ async def test_unsupported_before_the_supervisor_was_read(
     hass: HomeAssistant,
 ) -> None:
     """Test a loaded Supervisor whose first ask for issues failed could not be asked."""
-    _with_supervisor(hass, issues_read=False)
+    with_supervisor(hass, issues_read=False)
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == COULD_NOT_LOOK
 
@@ -460,7 +437,7 @@ def test_the_supervisor_may_load_without_its_issues() -> None:
 
 async def test_supported(hass: HomeAssistant) -> None:
     """Test a Supervisor that raised nothing passes."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == PASSED
 
@@ -481,7 +458,7 @@ def _raise_unsupported(
 @pytest.mark.parametrize("reason", _UNSUPPORTED_VERSION_REASONS)
 async def test_unsupported_versions(hass: HomeAssistant, reason: str) -> None:
     """Test each version the Supervisor calls unsupported fails."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _raise_unsupported(hass, reason)
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == FAILED
@@ -494,7 +471,7 @@ async def test_an_unsupported_reason_without_a_text_still_counts(
 
     A reason Home Assistant has no text for gets the plain `unsupported` key.
     """
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _raise_unsupported(hass, "os_version", "unsupported")
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == FAILED
@@ -505,7 +482,7 @@ async def test_an_unsupported_system_is_not_a_version(
     hass: HomeAssistant, reason: str
 ) -> None:
     """Test unsupported for something else than a version is not this check."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _raise_unsupported(hass, reason)
 
     assert _read(hass, Lasts(hass))[UNSUPPORTED_VERSIONS] == PASSED
@@ -513,7 +490,7 @@ async def test_an_unsupported_system_is_not_a_version(
 
 async def test_an_ignored_unsupported_version(hass: HomeAssistant) -> None:
     """Test a version the user ignored is ignored, not open."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _raise_unsupported(hass, "os_version")
     ir.async_ignore_issue(hass, "hassio", "unsupported_system_os_version", ignore=True)
 
@@ -524,7 +501,7 @@ async def test_an_unsupported_version_from_before_a_restart_is_not_open(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
     """Test the issue comes back inactive, until the Supervisor raises it again."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _raise_unsupported(hass, "os_version")
     await restart_the_issue_registry(hass, hass_storage)
 
@@ -849,7 +826,7 @@ async def test_no_reboot_without_a_supervisor(hass: HomeAssistant) -> None:
 
 async def test_no_reboot_waiting(hass: HomeAssistant) -> None:
     """Test a Supervisor without a reboot waiting passes."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
 
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
@@ -858,7 +835,7 @@ async def test_a_reboot_waiting_counts_after_a_day(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a reboot is a finding once it waited a day."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _ask_for_a_reboot(hass)
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
@@ -873,7 +850,7 @@ async def test_a_reboot_put_off_is_ignored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a reboot the user put off in Home Assistant is ignored."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _ask_for_a_reboot(hass)
     system_state.async_dismiss(hass)
     freezer.tick(timedelta(hours=24))
@@ -885,7 +862,7 @@ async def test_a_reboot_issue_ignored_is_ignored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a reboot whose issue the user ignored is ignored."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _ask_for_a_reboot(hass)
     ir.async_ignore_issue(hass, "hassio", _REBOOT_ISSUE, ignore=True)
     freezer.tick(timedelta(hours=24))
@@ -897,7 +874,7 @@ async def test_a_reboot_asked_again_between_reads_waits_a_day(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a reboot asked for again, with no read in between, is a new ask."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _ask_for_a_reboot(hass)
     freezer.tick(timedelta(hours=30))
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == FAILED
@@ -917,7 +894,7 @@ async def test_a_reboot_before_the_supervisor_loaded_could_not_look(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a reboot says nothing while the Supervisor's entry is not loaded."""
-    _with_supervisor(hass, loaded=False)
+    with_supervisor(hass, loaded=False)
     _ask_for_a_reboot(hass)
     freezer.tick(timedelta(hours=24))
 
@@ -928,7 +905,7 @@ async def test_a_reboot_before_the_supervisor_was_read_could_not_look(
     hass: HomeAssistant,
 ) -> None:
     """Test no snapshot of the Supervisor's issues is no word on a reboot."""
-    _with_supervisor(hass, issues_read=False)
+    with_supervisor(hass, issues_read=False)
 
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == COULD_NOT_LOOK
 
@@ -939,7 +916,7 @@ async def test_a_restart_keeps_how_long_a_reboot_waited(
     hass_storage: dict[str, Any],
 ) -> None:
     """Test the issue keeps when it was first raised over a restart."""
-    _with_supervisor(hass)
+    with_supervisor(hass)
     _ask_for_a_reboot(hass)
     freezer.tick(timedelta(hours=12))
     await restart_the_issue_registry(hass, hass_storage)

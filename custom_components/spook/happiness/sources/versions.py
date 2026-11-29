@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from ..catalogue import HOME_ASSISTANT_AGE
 from ..readings import CheckState, Reading, age_reading
 from .claims import CLAIMS
-from .supervisor import HASSIO, Supervisor, async_supervisor
+from .supervisor import HASSIO, async_read_supervisor_issues
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -112,20 +112,8 @@ def _async_read_age(hass: HomeAssistant) -> Reading:
 
 @callback
 def _async_read_unsupported(hass: HomeAssistant, issues: Issues) -> Reading:
-    """Return whether the Supervisor calls a version in the home unsupported.
-
-    Only a home with a Supervisor has one to ask. Until its config entry is
-    loaded, the issues are not raised yet: they are not persistent, so a
-    start brings them back only when the Supervisor raises them again.
-    """
-    supervisor = async_supervisor(hass)
-    if supervisor is Supervisor.NOT_THERE:
-        return Reading(CheckState.NOTHING_TO_LOOK_AT)
-
-    if supervisor is Supervisor.NOT_LOADED:
-        return Reading(CheckState.COULD_NOT_LOOK)
-
-    return issues.reading(CLAIMS[UNSUPPORTED_VERSIONS])
+    """Return whether the Supervisor calls a version in the home unsupported."""
+    return async_read_supervisor_issues(hass, issues, CLAIMS[UNSUPPORTED_VERSIONS])
 
 
 @callback

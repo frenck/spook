@@ -814,6 +814,36 @@ _CLAIMED: dict[str, tuple[str, str, str | None, ir.IssueSeverity]] = {
         "integration_not_found",
         ir.IssueSeverity.ERROR,
     ),
+    "leaked_password": (
+        "hassio",
+        "3c4d5e6f708192a3b4c5d6e7f8091a2b",
+        "issue_addon_pwned",
+        ir.IssueSeverity.WARNING,
+    ),
+    "docker_exposed": (
+        "hassio",
+        "unhealthy_system_docker_gateway_unprotected",
+        "unhealthy_docker_gateway_unprotected",
+        ir.IssueSeverity.CRITICAL,
+    ),
+    "apps_unprotected": (
+        "hassio",
+        "unsupported_system_apparmor",
+        "unsupported_apparmor",
+        ir.IssueSeverity.WARNING,
+    ),
+    "thread_default_passphrase": (
+        "otbr",
+        "insecure_thread_network_01JOTBR",
+        "insecure_thread_network",
+        ir.IssueSeverity.WARNING,
+    ),
+    "outdated_encryption": (
+        "http",
+        "ssl_profile_outdated",
+        "ssl_profile_outdated",
+        ir.IssueSeverity.WARNING,
+    ),
     "supervisor_unhealthy": (
         "hassio",
         "unhealthy_system_docker",
@@ -855,6 +885,18 @@ _CLAIMED: dict[str, tuple[str, str, str | None, ir.IssueSeverity]] = {
         "maria_db_range_index_regression",
         "maria_db_range_index_regression",
         ir.IssueSeverity.CRITICAL,
+    ),
+    "deprecated_installation": (
+        "homeassistant",
+        "deprecated_method",
+        "deprecated_method",
+        ir.IssueSeverity.WARNING,
+    ),
+    "time_not_synchronised": (
+        "hassio",
+        "708192a3b4c5d6e7f8091a2b3c4d5e6f",
+        "issue_system_ntp_sync_failed",
+        ir.IssueSeverity.WARNING,
     ),
     "automatic_backup_works": (
         "backup",
@@ -909,6 +951,21 @@ async def test_a_claimed_issue_is_not_a_repair_from_an_integration(
     assert CLAIMS[check](issue)
     assert is_claimed(issue)
     assert _read(hass, Lasts(hass))[FROM_INTEGRATIONS] == PASSED
+
+
+@pytest.mark.parametrize("check", sorted(_CLAIMED))
+async def test_a_claimed_issue_belongs_to_one_check(
+    hass: HomeAssistant, check: str
+) -> None:
+    """Test no issue is claimed by two checks, so none counts twice."""
+    domain, issue_id, translation_key, severity = _CLAIMED[check]
+    raise_issue(
+        hass, domain, issue_id, translation_key=translation_key, severity=severity
+    )
+    issue = ir.async_get(hass).async_get_issue(domain, issue_id)
+    assert issue is not None
+
+    assert {key for key, claim in CLAIMS.items() if claim(issue)} == {check}
 
 
 async def test_a_database_warning_is_not_the_database_check(
