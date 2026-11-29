@@ -33,6 +33,12 @@ cd panel && npm run dev # the panel on its own, on http://localhost:5173, withou
 CI runs all of them but the last two, on every pull request that touches
 `frontend/`.
 
+A build writes a `.br` and a `.gz` next to every script, stylesheet, SVG and
+JSON file. Home Assistant compresses nothing it serves for Spook: it sends
+one of those in place of the file when the browser takes it, and the file
+itself otherwise. Any `vite build` writes them, `--watch` included, so a
+stale one never sits next to a fresh file.
+
 ## Adding things
 
 ### A dashboard element
@@ -64,10 +70,16 @@ export default defineCardFeature({
 - Only the files directly in `elements/` count. What an element needs on the
   side goes in a directory of its own next to it, like
   `elements/automation-actions/`.
-- The entry is in the bundle every user downloads on every page. Anything
-  heavy goes behind an `import()` in the element, which puts it in a chunk
-  that loads when the element shows. `npm run size` fails over 30 KB
-  gzipped. Lit itself costs about 6 KB.
+- The entry is in the bundle every user downloads on every page. What it
+  imports statically comes along. `npm run size` adds it all up and fails
+  over 50 KB gzipped. Lit itself costs about 6 KB.
+- Element classes stay in that bundle: Home Assistant creates an element by
+  its tag, and a tag defined late can show as a configuration error. Behind
+  an `import()` goes what Home Assistant asks for through an async call (an
+  icon set, a strategy's `generate`), and any asset, data or dependency over
+  2 KB gzipped that the first render does not need. That puts it in a chunk
+  of its own, which loads when the element needs it, like the ghost in
+  `elements/common/`.
 - Decorators like `@property` work the way Lit documents them for
   TypeScript: `experimentalDecorators` in `dashboard/tsconfig.json`.
 - Registering twice is safe. The bundle can end up on a page twice, like
