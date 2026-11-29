@@ -444,6 +444,59 @@ describe("reload", () => {
     expect(element.hidden).toBe(true);
   });
 
+  it("keeps the row while the reload is under way, even once it set up", async () => {
+    const { hass, report } = failedHass({ strings: HUE });
+    let answer: (value: { require_restart: boolean }) => void = () => {};
+    vi.mocked(hass.callApi).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }) as never,
+    );
+    const element = await show(hass);
+    report([failed()]);
+    await settle(element);
+
+    reloadButtons(element)[0].click();
+    await settle(element);
+    // Set up before Home Assistant answered the reload.
+    report([]);
+    await settle(element);
+
+    expect(element.hidden).toBe(false);
+    expect(text(element, ".status")).toEqual([
+      "<component.spook.config_panel.failed_integrations_card.trying>",
+    ]);
+
+    answer({ require_restart: false });
+    await settle(element);
+
+    expect(text(element, ".status")).toEqual([
+      "<component.spook.config_panel.failed_integrations_card.outcome.working>",
+    ]);
+  });
+
+  it("does not bring an outcome from before a reconnect back", async () => {
+    const { hass, report, reconnect } = failedHass({ strings: HUE });
+    const element = await show(hass);
+    report([failed()]);
+    await settle(element);
+    reloadButtons(element)[0].click();
+    await settle(element);
+    report([]);
+    await settle(element);
+
+    reconnect();
+    await settle(element);
+    // It failed again since, and Spook says so right after.
+    report([failed()]);
+    await settle(element);
+
+    expect(text(element, ".status")).toEqual([
+      "<component.spook.config_panel.failed_integrations_card.state.setup_retry>",
+    ]);
+    expect(reloadButtons(element)).toHaveLength(1);
+  });
+
   it("says so when it is still not working", async () => {
     const { hass, report } = failedHass({
       strings: HUE,

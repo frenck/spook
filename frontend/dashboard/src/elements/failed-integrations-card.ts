@@ -97,8 +97,10 @@ class SpookFailedIntegrationsCard extends LitElement {
 
   @state() private _status: FailedStatus = "waiting";
 
-  // The entries being reloaded right now, so a second press does nothing.
-  @state() private _reloading = new Set<string>();
+  // The entries being reloaded right now, as they were when Reload was
+  // pressed: a second press does nothing, and the row stays until it is
+  // known what came of it.
+  @state() private _reloading = new Map<string, FailedIntegration>();
 
   @state() private _outcomes = new Map<string, Outcome>();
 
@@ -402,17 +404,20 @@ class SpookFailedIntegrationsCard extends LitElement {
       return;
     }
 
-    this._reloading = new Set(this._reloading).add(entry.entry_id);
+    this._reloading = new Map(this._reloading).set(entry.entry_id, entry);
     let outcome: ReloadOutcome;
     try {
       outcome = await reloadEntry(this.hass!, entry);
     } finally {
-      const reloading = new Set(this._reloading);
+      const reloading = new Map(this._reloading);
       reloading.delete(entry.entry_id);
       this._reloading = reloading;
     }
 
-    this._showOutcome(entry, outcome);
+    // Not next to a list nobody vouches for, like during a reconnect.
+    if (this._status === "known") {
+      this._showOutcome(entry, outcome);
+    }
   }
 
   private _showOutcome(entry: FailedIntegration, outcome: ReloadOutcome): void {
@@ -432,6 +437,17 @@ class SpookFailedIntegrationsCard extends LitElement {
     this._outcomes = outcomes;
   }
 
+  private _forgetOutcomes(): void {
+    if (!this._outcomes.size) {
+      return;
+    }
+
+    for (const { timer } of this._outcomes.values()) {
+      clearTimeout(timer);
+    }
+    this._outcomes = new Map();
+  }
+
   private _watch(): void {
     if (!this.hass || !this.isConnected || this._stopWatching) {
       return;
@@ -442,6 +458,12 @@ class SpookFailedIntegrationsCard extends LitElement {
       (entries, status) => {
         this._entries = entries;
         this._status = status;
+
+        // What a reload did was said about the list from before. The next
+        // list, after a reconnect or with Spook back, speaks for itself.
+        if (status !== "known") {
+          this._forgetOutcomes();
+        }
       },
     );
   }
@@ -517,8 +539,8 @@ class SpookFailedIntegrationsCard extends LitElement {
   }
 
   /**
-   * The entries in trouble, and the ones a reload just fixed, for as long
-   * as that is shown on them.
+   * The entries in trouble, the ones being reloaded, and the ones a reload
+   * just fixed, for as long as that is shown on them.
    */
   private _rows(): FailedIntegration[] {
     if (!this.hass) {
@@ -533,11 +555,16 @@ class SpookFailedIntegrationsCard extends LitElement {
       return sortEntries(this.hass, rows);
     }
 
-    for (const [entryId, { outcome, entry }] of this._outcomes) {
-      if (
-        outcome === "working" &&
-        !rows.some((row) => row.entry_id === entryId)
-      ) {
+    const kept = [
+      // A reload under way, of an entry that set up before Home Assistant
+      // answered the reload: the row waits for what came of it.
+      ...this._reloading.values(),
+      ...[...this._outcomes.values()]
+        .filter(({ outcome }) => outcome === "working")
+        .map(({ entry }) => entry),
+    ];
+    for (const entry of kept) {
+      if (!rows.some((row) => row.entry_id === entry.entry_id)) {
         rows.push(entry);
       }
     }
