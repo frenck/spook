@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "911bb004e94cb5ab",
-      "source": "51d8c9478e482e7b",
+      "hash": "a8a515f7ca68014e",
+      "source": "7c85858497203b10",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "2b8270a3acc5d184",
-      "source": "8b54b85f9c1d8267",
+      "hash": "4e7ec978b562646e",
+      "source": "fb3cf58e551f8043",
       "glossary": {
         "action": "acción",
         "integration": "integración"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "2a20452d039821fd",
-      "source": "6478f1a9c84e7fda",
+      "hash": "ac3eba1c4f7a1e9b",
+      "source": "9d824e8559122882",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "set-brightness",
@@ -227,8 +227,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "6837fdfed6d7638a",
-      "source": "6c539ad29ad73a46",
+      "hash": "dd2476a1efbd65e9",
+      "source": "5e85476e45169539",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Set effect 👻": "Luz: Ajustar el efecto 👻",
@@ -262,7 +262,87 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "0172c1420f4dd07b",
+      "source": "3e3172b45570d5c6",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "c5383eb4009bfc07",
+      "source": "05b2338026872f19",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

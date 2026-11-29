@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/46.fan.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/46.fan.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "39874cf467df61b7",
+      "source": "423c36bd9f1eff38",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "intro",
+      "hash": "5e74141bde3dbd84",
+      "source": "084099f810f46d9f",
+      "glossary": {
+        "integration": "統合",
+        "restart": "再起動"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "fd996809f698a174",
+      "source": "978fa70ec102e474",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "390e652b5710ca55",
+      "source": "9dee952713f7fb73",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "448c874eb6bef542",
+      "source": "24479fcd56a14eea",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    }
+  ]
+}

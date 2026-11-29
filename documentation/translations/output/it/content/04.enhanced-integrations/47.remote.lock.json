@@ -1,0 +1,122 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/47.remote.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/47.remote.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2404896283fbe243",
+      "source": "6a1b89e436849e3b",
+      "glossary": {
+        "action": "azione",
+        "restart": "riavviare"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "intro",
+      "hash": "8fab2d7870bff75c",
+      "source": "de22f15a1c595481",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "restart": "riavviare"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "2a502970f223a599",
+      "source": "489d9636c46dc606",
+      "glossary": {
+        "action": "azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "db29be7dcb8468b7",
+      "source": "5637054c7b54f716",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Duration": "Durata",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "9159d1b7d3bed72b",
+      "source": "de38143df93ecf8c",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Duration": "Durata",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    }
+  ]
+}

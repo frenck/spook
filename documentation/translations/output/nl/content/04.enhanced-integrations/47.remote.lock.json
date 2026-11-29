@@ -1,0 +1,90 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/47.remote.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/47.remote.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f0bef6b903302d46",
+      "source": "6a1b89e436849e3b",
+      "glossary": {
+        "action": "actie",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "intro",
+      "hash": "07b2b51aa91e6f9c",
+      "source": "de22f15a1c595481",
+      "glossary": {
+        "device": "apparaat",
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "e4860f9f7794729f",
+      "source": "489d9636c46dc606",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "8e43d3f3e036d68c",
+      "source": "5637054c7b54f716",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "b9409a4d6c5e54b9",
+      "source": "de38143df93ecf8c",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    }
+  ]
+}

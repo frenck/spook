@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "611fd3f23ab7c8c0",
-      "source": "78f88ad76edc2758",
+      "hash": "280a875c8f9dedb8",
+      "source": "403dd159a4fd2671",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "ad0bf895f938b9d8",
-      "source": "f506a82492f122a9",
+      "hash": "1df4d79d43157647",
+      "source": "1363bb76f300f59d",
       "glossary": {
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "db0583422421cf26",
-      "source": "d43c734f802f699b",
+      "hash": "f5a8b58093a478f4",
+      "source": "1a253117ed12c684",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-humidity",
@@ -73,8 +73,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "e77f43ae6e20b3ef",
-      "source": "e9ee51a34e1aa2bb",
+      "hash": "8836ebdbb5b05591",
+      "source": "a6be84470cffa342",
       "glossary": {
         "Add action": "アクションを追加",
         "Humidifier: Decrease humidity 👻": "加湿器: 湿度を下げる 👻",
@@ -108,7 +108,89 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "991f5650fc27b384",
+      "source": "6e63c1bd36c48b6d",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "849c04e15d6ed33d",
+      "source": "39daac7103174a49",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

@@ -579,6 +579,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "fan-turn-on-for",
+      "hash": "027c28e5b0f60708",
+      "source": "0e764423d96cd0c0",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fan-turn-off-for",
+      "hash": "6456f61751ea8e50",
+      "source": "645ccad4302f2acc",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "32b66ddcdd77c268",
       "source": "f013fde69736ec00",
@@ -769,6 +793,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "humidifier-turn-on-for",
+      "hash": "989c7492ea11c5da",
+      "source": "3c3c851cc1115566",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "humidifier-turn-off-for",
+      "hash": "b6a643ae43e37de8",
+      "source": "92f1b86992136b27",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "input-boolean-create",
       "hash": "d831614a5873c3d7",
       "source": "f7812cf040570ee8",
@@ -793,6 +841,32 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-boolean-turn-on-for",
+      "hash": "7d11fd164f5781c1",
+      "source": "558fb6489cf60f16",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "input-boolean-turn-off-for",
+      "hash": "3a4894e6f1412690",
+      "source": "09f3042314858170",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "input-button-create",
@@ -1281,6 +1355,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-turn-on-for",
+      "hash": "842c91bc126991f6",
+      "source": "77bb11112efa52fb",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-turn-off-for",
+      "hash": "fe6552330975668b",
+      "source": "7c502311c84173ca",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "1bea0b2677310d67",
       "source": "e3877319b2187f0a",
@@ -1301,6 +1399,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "media-player-turn-on-for",
+      "hash": "efb6e9e3b2deb85a",
+      "source": "9d6830987f3ad331",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "media-player-turn-off-for",
+      "hash": "ba484b1ba6db0e9d",
+      "source": "8c19ab1e55c88de1",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "number-decrease-value",
@@ -1388,6 +1510,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-turn-on-for",
+      "hash": "4040ede8198cc389",
+      "source": "e45d2804c246c42a",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "remote-turn-off-for",
+      "hash": "2321b161ead86b30",
+      "source": "13e149c7129e3f79",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "repairs-create-issue",
@@ -1517,6 +1663,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "siren-turn-on-for",
+      "hash": "c64884da2ba0b041",
+      "source": "48dded5486870640",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "siren-turn-off-for",
+      "hash": "f3a67d9d8b71e007",
+      "source": "ecc9c4d51d34a7cb",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "wait-for-a-condition",
       "hash": "570a43597c9f3f85",
       "source": "e708f91ce886296e",
@@ -1554,6 +1724,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "switch-turn-on-for",
+      "hash": "668b5fc8c4afdf39",
+      "source": "1e085159091cc5aa",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "switch-turn-off-for",
+      "hash": "bcf58f151661379a",
+      "source": "51a5b2b5769de353",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "timer-create",

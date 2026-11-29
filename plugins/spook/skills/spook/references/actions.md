@@ -187,6 +187,32 @@ Data:
 
 Documentation: https://spook.boo/cover#increase-position
 
+## fan
+
+### `fan.turn_off_for`: Turn off for
+
+Turns fans off for a while, and turns them back on when the time is up.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/fan#turn-off-for
+
+### `fan.turn_on_for`: Turn on for
+
+Turns fans on for a while, and turns them back off when the time is up.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/fan#turn-on-for
+
 ## group
 
 ### `group.add_members`: Add members to a group
@@ -902,6 +928,30 @@ Data:
 
 Documentation: https://spook.boo/humidifier#increase-humidity
 
+### `humidifier.turn_off_for`: Turn off for
+
+Turns humidifiers off for a while, and turns them back on when the time is up.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/humidifier#turn-off-for
+
+### `humidifier.turn_on_for`: Turn on for
+
+Turns humidifiers on for a while, and turns them back off when the time is up.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/humidifier#turn-on-for
+
 ## input_boolean
 
 ### `input_boolean.create`: Create an input boolean
@@ -928,6 +978,30 @@ Data:
 - `entity_id` (required, entity, one or a list): The input boolean(s) to delete.
 
 Documentation: https://spook.boo/input-boolean#delete-an-input-boolean
+
+### `input_boolean.turn_off_for`: Turn off for
+
+Turns input booleans off for a while, and turns them back on when the time is up.
+
+Target: `input_boolean` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/input-boolean#turn-off-for
+
+### `input_boolean.turn_on_for`: Turn on for
+
+Turns input booleans on for a while, and turns them back off when the time is up.
+
+Target: `input_boolean` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/input-boolean#turn-on-for
 
 ## input_button
 
@@ -1247,6 +1321,30 @@ Data:
 
 Documentation: https://spook.boo/light#set-effect
 
+### `light.turn_off_for`: Turn off for
+
+Turns lights off for a while, and turns them back on when the time is up.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/light#turn-off-for
+
+### `light.turn_on_for`: Turn on for
+
+Turns lights on for a while, and turns them back off when the time is up.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/light#turn-on-for
+
 ## media_player
 
 ### `media_player.decrease_volume`: Decrease volume
@@ -1272,6 +1370,30 @@ Data:
 - `step` (required, number, 0.5 to 100 %): How many percent to change the volume by. Example: `5`.
 
 Documentation: https://spook.boo/media-player#increase-volume
+
+### `media_player.turn_off_for`: Turn off for
+
+Turns media players off for a while, and turns them back on when the time is up.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/media-player#turn-off-for
+
+### `media_player.turn_on_for`: Turn on for
+
+Turns media players on for a while, and turns them back off when the time is up.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/media-player#turn-on-for
 
 ## number
 
@@ -1356,6 +1478,32 @@ Data:
 - `stats` (required, object): A list of mappings/dictionaries with statistics to import. The dictionaries must contain a "start" key with a datetime string other valid options are "mean", "sum", "min", "max", "last_reset", and "state". All of those are optional and either an integer or a float, except for "last_reset" which is a datetime string.
 
 Documentation: https://spook.boo/recorder#import-statistics
+
+## remote
+
+### `remote.turn_off_for`: Turn off for
+
+Turns remotes off for a while, and turns them back on when the time is up.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/remote#turn-off-for
+
+### `remote.turn_on_for`: Turn on for
+
+Turns remotes on for a while, and turns them back off when the time is up.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/remote#turn-on-for
 
 ## repairs
 
@@ -1491,6 +1639,32 @@ Data:
 
 Documentation: https://spook.boo/sensor#set-display-precision
 
+## siren
+
+### `siren.turn_off_for`: Turn off for
+
+Turns sirens off for a while, and turns them back on when the time is up.
+
+Target: `siren` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/siren#turn-off-for
+
+### `siren.turn_on_for`: Turn on for
+
+Turns sirens on for a while, and turns them back off when the time is up.
+
+Target: `siren` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/siren#turn-on-for
+
 ## spook
 
 ### `spook.boo`: Boo!
@@ -1517,6 +1691,32 @@ Data:
 - `timeout` (optional, duration): How long to wait before giving up. Waits indefinitely when left out. Example: `00:05:00`.
 
 Documentation: https://spook.boo/other-features#wait-for-a-condition
+
+## switch
+
+### `switch.turn_off_for`: Turn off for
+
+Turns switches off for a while, and turns them back on when the time is up.
+
+Target: `switch` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/switch#turn-off-for
+
+### `switch.turn_on_for`: Turn on for
+
+Turns switches on for a while, and turns them back off when the time is up.
+
+Target: `switch` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/switch#turn-on-for
 
 ## timer
 

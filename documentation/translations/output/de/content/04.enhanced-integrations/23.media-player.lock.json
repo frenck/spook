@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2ec90ca8a264d093",
-      "source": "1609c474e65ab01a",
+      "hash": "14c340ba7f1ff591",
+      "source": "e5d3c819741dff08",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "c206f1e95e2f95c2",
-      "source": "edc11dc34969ceaf",
+      "hash": "f01ec9af86ae1330",
+      "source": "197251472ec5ae4b",
       "glossary": {
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "262ea0c10678fc1f",
-      "source": "c98e968b79566fc0",
+      "hash": "ac9c3c80229c597b",
+      "source": "262f3876609d5bef",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "increase-volume",
@@ -58,8 +58,8 @@
     },
     {
       "id": "decrease-volume",
-      "hash": "bed9bacceb038c38",
-      "source": "268a426e76404870",
+      "hash": "72d930d0231fe590",
+      "source": "eaeaf912f532d49a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Media player: Decrease volume 👻": "Mediaplayer: Lautstärke verringern 👻",
@@ -76,7 +76,57 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "71b442bb3503dbcd",
+      "source": "9ce9eedfede93d4f",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "1411f78b9251b0cc",
+      "source": "6db4ae3fd14b0e3c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

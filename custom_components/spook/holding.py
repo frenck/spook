@@ -14,7 +14,7 @@ from homeassistant.components.climate import (
 )
 from homeassistant.components.fan import DOMAIN as FAN_DOMAIN, FanEntityFeature
 from homeassistant.components.group import DOMAIN as GROUP_DOMAIN
-from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.components.media_player import (
     DOMAIN as MEDIA_PLAYER_DOMAIN,
     MediaPlayerEntityFeature,
@@ -43,10 +43,10 @@ from homeassistant.helpers.target import (
     async_extract_referenced_entity_ids,
 )
 
-from ...const import DOMAIN as SPOOK_DOMAIN
-from ...core_compat import async_extract_excluded_entity_ids
-from ...services import AbstractSpookService
-from ...timed_states import a_stretch_of_time, async_get_timed_states
+from .const import DOMAIN as SPOOK_DOMAIN
+from .core_compat import async_extract_excluded_entity_ids
+from .services import AbstractSpookService
+from .timed_states import a_stretch_of_time, async_get_timed_states
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -80,12 +80,19 @@ class AbstractHoldService(AbstractSpookService):
     the same thing here as they do for an automation.
 
     Plain actions that find their own entities rather than entity actions,
-    because they cross domains, the way `homeassistant.turn_on` does. The
-    moves themselves go through each domain's own action, which is where an
-    entity action would have ended up anyway.
+    because the two in `homeassistant` cross domains, the way
+    `homeassistant.turn_on` does. The moves themselves go through each
+    domain's own action, which is where an entity action would have ended up
+    anyway.
+
+    The ones a domain has for itself, like `light.turn_on_for`, are plain
+    actions too, for a reason of their own: the move is a `light.turn_on`.
+    Called from inside a light entity action, it waits for the platform's
+    parallel updates lock, which that entity action is holding, and never
+    gets it.
     """
 
-    domain = DOMAIN
+    domain = HOMEASSISTANT_DOMAIN
     schema = cv.make_entity_service_schema(
         {vol.Required(CONF_DURATION): a_stretch_of_time}
     )
@@ -107,6 +114,33 @@ class AbstractHoldService(AbstractSpookService):
         may_control = await self._async_permission_check(call)
 
         named, everything = self._async_targets(call)
+
+        # An action a domain has for itself holds that domain alone. Named
+        # from another, the call says so: a light group named in
+        # `switch.turn_on_for` too, which is why this reads what was named
+        # before the groups were opened up. An old-style group belongs to no
+        # domain of its own, so it is not refused for that. Picked up through
+        # an area or a group, another domain is passed over, so
+        # `light.turn_on_for` on a room holds its lights, and the rest of the
+        # room is none of its business: its permissions included.
+        for entity_id in sorted(self._async_named_as_given(call)):
+            if split_entity_id(entity_id)[0] == GROUP_DOMAIN:
+                continue
+            if not self._async_holds_domain_of(entity_id):
+                raise ServiceValidationError(
+                    translation_domain=SPOOK_DOMAIN,
+                    translation_key="hold_other_domain",
+                    translation_placeholders={
+                        "entity_id": entity_id,
+                        "domain": self.domain,
+                    },
+                )
+
+        everything = {
+            entity_id
+            for entity_id in everything
+            if self._async_holds_domain_of(entity_id)
+        }
 
         # All of it checked before anything is touched, the way Home
         # Assistant does it for an entity action: an area with one light the
@@ -153,6 +187,40 @@ class AbstractHoldService(AbstractSpookService):
         )
 
     @callback
+    def _async_holds_domain_of(self, entity_id: str) -> bool:
+        """Return whether this action holds entities of that one's domain.
+
+        The two in `homeassistant` hold any domain. One a domain has for
+        itself holds that one only.
+        """
+        return self.domain in (HOMEASSISTANT_DOMAIN, split_entity_id(entity_id)[0])
+
+    @callback
+    def _async_named_as_given(self, call: ServiceCall) -> set[str]:
+        """Return the entities named outright, groups not opened up.
+
+        Less what was left out, through a group helper too: one excluded is
+        not named, so it is no reason to refuse the call either.
+        """
+        referenced = async_extract_referenced_entity_ids(
+            self.hass, TargetSelection(call.data), expand_group=False
+        )
+        return referenced.referenced - self._async_excluded(call)
+
+    @callback
+    def _async_excluded(self, call: ServiceCall) -> set[str]:
+        """Return everything the call leaves out, its groups opened up.
+
+        Home Assistant takes the excluded ones out before the groups are
+        opened up, so a member left out on purpose would be back in through
+        its group. A group left out is its members left out, the same way it
+        is its members held when it is not.
+        """
+        excluded = async_extract_excluded_entity_ids(call)
+        plain, members = self._async_split_group_helpers(excluded)
+        return excluded | plain | members
+
+    @callback
     def _async_targets(self, call: ServiceCall) -> tuple[set[str], set[str]]:
         """Return the entities named outright, and everything the call is aimed at.
 
@@ -169,13 +237,7 @@ class AbstractHoldService(AbstractSpookService):
             referenced.indirectly_referenced
         )
 
-        # Home Assistant took the excluded ones out before the groups were
-        # opened up, so a member left out on purpose would be back in through
-        # its group. A group left out is its members left out, the same way
-        # it is its members held when it is not.
-        excluded = async_extract_excluded_entity_ids(call)
-        excluded_plain, excluded_members = self._async_split_group_helpers(excluded)
-        excluded |= excluded_plain | excluded_members
+        excluded = self._async_excluded(call)
 
         # And one named outright stays named, also when a group it is in was
         # named next to it.
@@ -198,9 +260,8 @@ class AbstractHoldService(AbstractSpookService):
 
         A group is anything the group integration set up: an old-style group,
         or a helper from the interface or from YAML, with or without a unique
-        ID. Its members are
-        picked up rather than named: the group was named, not them, so one
-        that cannot be held is passed over.
+        ID. Its members are picked up rather than named: the group was named,
+        not them, so one that cannot be held is passed over.
         """
         # An old-style group lives in the group domain, and is told apart by
         # that, the way Home Assistant does. A helper lives in the domain of
@@ -250,7 +311,7 @@ class AbstractHoldService(AbstractSpookService):
         back.
         """
         domain = split_entity_id(entity_id)[0]
-        if domain == DOMAIN or not (
+        if domain == HOMEASSISTANT_DOMAIN or not (
             self.hass.services.has_service(domain, SERVICE_TURN_ON)
             and self.hass.services.has_service(domain, SERVICE_TURN_OFF)
         ):

@@ -139,6 +139,12 @@
     "cover_increase_position": {
       "service": "mdi:arrow-up-box"
     },
+    "fan_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "fan_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "group_add_members": {
       "service": "mdi:playlist-plus"
     },
@@ -331,11 +337,23 @@
     "humidifier_increase_humidity": {
       "service": "mdi:water-plus"
     },
+    "humidifier_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "humidifier_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "input_boolean_create": {
       "service": "mdi:toggle-switch-outline"
     },
     "input_boolean_delete": {
       "service": "mdi:delete"
+    },
+    "input_boolean_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "input_boolean_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "input_button_create": {
       "service": "mdi:gesture-tap-button"
@@ -412,11 +430,23 @@
     "light_set_effect": {
       "service": "mdi:auto-fix"
     },
+    "light_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "light_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "media_player_decrease_volume": {
       "service": "mdi:volume-minus"
     },
     "media_player_increase_volume": {
       "service": "mdi:volume-plus"
+    },
+    "media_player_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "media_player_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "number_decrement": {
       "service": "mdi:minus-box"
@@ -441,6 +471,12 @@
     },
     "recorder_import_statistics": {
       "service": "mdi:chart-box-plus-outline"
+    },
+    "remote_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "remote_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "repairs_create": {
       "service": "mdi:alert-plus"
@@ -471,6 +507,18 @@
     },
     "sensor_set_display_precision": {
       "service": "mdi:decimal"
+    },
+    "siren_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "siren_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "switch_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "switch_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "timer_create": {
       "service": "mdi:timer-plus"

@@ -579,6 +579,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "fan-turn-on-for",
+      "hash": "b6af4c271b93cd73",
+      "source": "0e764423d96cd0c0",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fan-turn-off-for",
+      "hash": "a9e8678f2fc3a7bf",
+      "source": "645ccad4302f2acc",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "2b64501457c47b01",
       "source": "f013fde69736ec00",
@@ -769,6 +793,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "humidifier-turn-on-for",
+      "hash": "2904785a38c86130",
+      "source": "3c3c851cc1115566",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "humidifier-turn-off-for",
+      "hash": "9e2e89d3c0945ed6",
+      "source": "92f1b86992136b27",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "input-boolean-create",
       "hash": "20a9c2f6c6002245",
       "source": "f7812cf040570ee8",
@@ -793,6 +841,32 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-boolean-turn-on-for",
+      "hash": "de36d9a9e7511485",
+      "source": "558fb6489cf60f16",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "input-boolean-turn-off-for",
+      "hash": "e208ae5dbd9860b3",
+      "source": "09f3042314858170",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "input-button-create",
@@ -1273,6 +1347,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-turn-on-for",
+      "hash": "9b2dba8329e08347",
+      "source": "77bb11112efa52fb",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-turn-off-for",
+      "hash": "50ffe7891b1a2733",
+      "source": "7c502311c84173ca",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "0d5ceb06cc05eb86",
       "source": "e3877319b2187f0a",
@@ -1293,6 +1391,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "media-player-turn-on-for",
+      "hash": "a27f43146873c232",
+      "source": "9d6830987f3ad331",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "media-player-turn-off-for",
+      "hash": "0c28fe1f5a76aa0d",
+      "source": "8c19ab1e55c88de1",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "number-decrease-value",
@@ -1378,6 +1500,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-turn-on-for",
+      "hash": "457a6fd8af801264",
+      "source": "e45d2804c246c42a",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "remote-turn-off-for",
+      "hash": "40ff31b37aa8893e",
+      "source": "13e149c7129e3f79",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "repairs-create-issue",
@@ -1508,6 +1654,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "siren-turn-on-for",
+      "hash": "1debbb16bc4684ff",
+      "source": "48dded5486870640",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "siren-turn-off-for",
+      "hash": "98e3eb8730eafe29",
+      "source": "ecc9c4d51d34a7cb",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "wait-for-a-condition",
       "hash": "40b753c90601b10d",
       "source": "e708f91ce886296e",
@@ -1545,6 +1715,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "switch-turn-on-for",
+      "hash": "61095119d6db33b4",
+      "source": "1e085159091cc5aa",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "switch-turn-off-for",
+      "hash": "5f4479b2e1bbe2bc",
+      "source": "51a5b2b5769de353",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "timer-create",
