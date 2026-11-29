@@ -34,6 +34,8 @@ from .sources.issues import async_read_issues
 from .sources.mesh import async_read_mesh_devices
 from .sources.not_loading import async_read_not_loading
 from .sources.spook_rules import async_read_spook_rules, async_rules_still_to_look
+from .sources.versions import async_read_versions
+from .sources.waiting import async_read_waiting
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -96,6 +98,8 @@ def async_read_home(
         | async_read_integration_issues(issues)
         | async_read_mesh_devices(hass, lasts)
         | async_read_batteries(hass, lasts)
+        | async_read_versions(hass, issues)
+        | async_read_waiting(hass, issues, lasts)
     )
 
 

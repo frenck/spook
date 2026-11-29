@@ -862,6 +862,18 @@ _CLAIMED: dict[str, tuple[str, str, str | None, ir.IssueSeverity]] = {
         "automatic_backup_failed_create",
         ir.IssueSeverity.ERROR,
     ),
+    "unsupported_versions": (
+        "hassio",
+        "unsupported_system_home_assistant_core_version",
+        "unsupported_home_assistant_core_version",
+        ir.IssueSeverity.WARNING,
+    ),
+    "firmware_rejected": (
+        "shelly",
+        "firmware_unsupported_shellyplus1-a8032ab12345",
+        "unsupported_firmware",
+        ir.IssueSeverity.ERROR,
+    ),
     "restart_waiting": (
         "marketplace",
         "restart_required_hacs_main",
