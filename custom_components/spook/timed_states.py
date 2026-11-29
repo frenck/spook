@@ -159,6 +159,15 @@ def _remembers(entity_id: str, state: str) -> bool:
     return split_entity_id(entity_id)[0] == CLIMATE_DOMAIN and state != STATE_ON
 
 
+def _asks_for_the_way_back(entity_id: str, held: _Held, state: str) -> bool:
+    """Return whether a hold asks for the mode a held thermostat goes back to."""
+    return (
+        held.state != state
+        and held.restore_to == state
+        and _remembers(entity_id, state)
+    )
+
+
 def _in_state(entity_id: str, actual: str, state: str) -> bool:
     """Return whether what an entity reports is the state it would be held in.
 
@@ -235,6 +244,11 @@ def _read_held(entity_id: str, stored: object) -> _Held | None:
 
     if (remembered := stored.get(CONF_RESTORE_TO)) is None:
         if state not in (STATE_ON, STATE_OFF):
+            return None
+
+        if _remembers(entity_id, state):
+            # A thermostat held off goes back to a mode, and this does not
+            # say which. Back "on" is no mode to put it in.
             return None
 
         return _Held(until=until, state=state)
@@ -366,6 +380,9 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         self._unsub_started: CALLBACK_TYPE | None = None
         self._unsub_registry: CALLBACK_TYPE | None = None
         self._moving: dict[str, list[str]] = {}
+        # Where somebody put an entity when that ended its hold, for a move
+        # of Spook's that lands after it and has to be taken back.
+        self._put_by_hand: dict[str, str] = {}
         self._stopped = False
 
         # Whoever follows what is held, like a dashboard showing when a
@@ -511,6 +528,10 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         for longer, or for another mode, to the one the first hold found it
         in: the mode it is in now is the one a hold put it in.
         """
+        # Whatever a hand did before this call is the past, and no move of
+        # this one's is to be taken back to it.
+        self._put_by_hand.pop(entity_id, None)
+
         held = self._held.get(entity_id)
         if held is None and self._is_in(entity_id, state):
             # Putting it back later would be a change nobody asked for: it was
@@ -518,13 +539,16 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             _log_left_alone(entity_id, state)
             return
 
-        remembered = None
-        if held is not None and held.state == state:
-            remembered = held.remembered
-        elif _remembers(entity_id, state):
-            remembered = self._mode_to_go_back_to(entity_id, state, held)
-            if remembered is None:
-                return
+        if held is not None and _asks_for_the_way_back(entity_id, held, state):
+            # Off for the evening, then asked for heat, the mode it goes back
+            # to: that is putting it back now. Held in it, it would go back
+            # to off, a mode it never had of its own.
+            await self._async_put_back_now(entity_id, held, context)
+            return
+
+        left_alone, remembered = self._way_back(entity_id, held, state)
+        if left_alone:
+            return
 
         try:
             deadline = dt_util.utcnow() + duration
@@ -586,6 +610,36 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         self._async_rearm(entity_id)
 
     @callback
+    def _way_back(
+        self, entity_id: str, held: _Held | None, state: str
+    ) -> tuple[bool, str | None]:
+        """Return whether a new hold is left alone, and the mode it goes back to.
+
+        Nothing to remember for what is plainly on or off. Asked for longer,
+        the one it already remembers.
+        """
+        if held is not None and held.state == state:
+            return False, held.remembered
+
+        if not _remembers(entity_id, state):
+            return False, None
+
+        remembered = self._mode_to_go_back_to(entity_id, state, held)
+        return remembered is None, remembered
+
+    async def _async_put_back_now(
+        self, entity_id: str, held: _Held, context: Context | None
+    ) -> None:
+        """Put a held entity back before its time, and let the hold go.
+
+        Moved first and let go after: a move that fails leaves the hold
+        standing, and it is still put back when its time comes.
+        """
+        await self._async_set(entity_id, held, held.restore_to, context)
+        if self._held.get(entity_id) == held:
+            self._async_forget(entity_id)
+
+    @callback
     def _mode_to_go_back_to(
         self, entity_id: str, state: str, held: _Held | None
     ) -> str | None:
@@ -614,7 +668,11 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             _log_left_alone(entity_id, state)
             return None
 
-        if held is not None and held.restore_to != state:
+        if (
+            held is not None
+            and held.restore_to != state
+            and _is_hvac_mode(held.restore_to)
+        ):
             return held.restore_to
 
         return current.state
@@ -733,8 +791,11 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             # Put back by hand between the last check and the call landing,
             # which cancels the hold. The move went through anyway, so it is
             # taken back here: leaving it would be an entity held with
-            # nothing left to put it back.
-            await self._async_set(entity_id, holding, holding.restore_to, context)
+            # nothing left to put it back. Taken back to where that hand put
+            # it, which for a thermostat need not be the mode it had: put on
+            # `auto` while Spook was putting it on `heat`, it stays on `auto`.
+            back = self._put_by_hand.pop(entity_id, holding.restore_to)
+            await self._async_set(entity_id, holding, back, context)
             return
 
         if not self._is_in(entity_id, current.state):
@@ -1060,6 +1121,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         # Out of what Spook holds it in, by somebody else. Back where it goes
         # back to, or for a thermostat somewhere else entirely: either way the
         # hold is over, and Spook leaves it alone.
+        self._put_by_hand[entity_id] = new_state.state
         self._async_forget(entity_id)
 
     @callback

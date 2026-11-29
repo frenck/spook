@@ -8,6 +8,7 @@ while, and back in the one it had.
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -122,6 +123,32 @@ async def test_another_mode_asked_for_while_held_still_goes_back_to_the_first(
     register(hass).async_stop()
 
 
+async def test_asking_for_the_mode_it_goes_back_to_puts_it_back_now(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Off for the evening, then heat, the mode it had: heat now, and it stays.
+
+    Held in heat, it would go back to off at the end, a mode it never had of
+    its own.
+    """
+    thermostats = await _async_set_up(hass, Thermostat("living room", HVACMode.HEAT))
+
+    await _call(hass, "turn_off_for", {"entity_id": LIVING_ROOM})
+    await _call(
+        hass, "set_hvac_mode_for", {"entity_id": LIVING_ROOM, "hvac_mode": "heat"}
+    )
+
+    assert hass.states.get(LIVING_ROOM).state == "heat"
+    assert register(hass).async_until(LIVING_ROOM) is None
+
+    await async_pass(hass, freezer, A_BIT_LONGER)
+
+    assert hass.states.get(LIVING_ROOM).state == "heat", "it went off at the end"
+    assert thermostats[LIVING_ROOM].calls == ["off", "heat"]
+
+    register(hass).async_stop()
+
+
 async def test_on_for_a_while_then_a_mode_still_goes_back_off(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -136,6 +163,60 @@ async def test_on_for_a_while_then_a_mode_still_goes_back_off(
     await async_pass(hass, freezer, A_BIT_LONGER)
 
     assert hass.states.get(LIVING_ROOM).state == "off"
+
+    register(hass).async_stop()
+
+
+class _SlowThermostat(Thermostat):
+    """A thermostat that takes its time going to a mode, until let go."""
+
+    def __init__(self, name: str, mode: HVACMode) -> None:
+        """Initialize the thermostat, holding every move until let go."""
+        super().__init__(name, mode)
+        self.asked = asyncio.Event()
+        self.let_go = asyncio.Event()
+
+    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        """Go to a mode, once let go."""
+        self.asked.set()
+        await self.let_go.wait()
+        await super().async_set_hvac_mode(hvac_mode)
+
+
+async def test_a_hand_during_a_slow_move_has_the_last_word(
+    hass: HomeAssistant,
+) -> None:
+    """Put on auto while Spook was still putting it on heat: it stays on auto.
+
+    The hand ends the hold, and the move landing after it is taken back. Back
+    to where the hand put it, not to the mode it had before either of them.
+    """
+    slow = _SlowThermostat("living room", HVACMode.COOL)
+    await _async_set_up(hass, slow)
+
+    # In the background, because waiting for Home Assistant to be done would
+    # wait for this very call, which is waiting to be let go.
+    holding = hass.async_create_background_task(
+        hass.services.async_call(
+            "climate",
+            "set_hvac_mode_for",
+            {"entity_id": LIVING_ROOM, "hvac_mode": "heat", "duration": EIGHT_HOURS},
+            blocking=True,
+        ),
+        "a slow hold",
+    )
+    async with asyncio.timeout(5):
+        await slow.asked.wait()
+
+    slow.flip(HVACMode.AUTO)
+    await asyncio.sleep(0)
+    slow.let_go.set()
+    async with asyncio.timeout(5):
+        await holding
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LIVING_ROOM).state == "auto", "the hand was overruled"
+    assert register(hass).async_until(LIVING_ROOM) is None
 
     register(hass).async_stop()
 

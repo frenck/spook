@@ -3264,6 +3264,7 @@ async def test_a_hold_made_while_one_turns_it_on_is_not_undone_by_that(
             LIVING_ROOM, {"state": "heat", "restore_to": ["cool"]}, id="a-list"
         ),
         pytest.param(LIVING_ROOM, {"state": "heat"}, id="a-mode-without-one"),
+        pytest.param(LIVING_ROOM, {"state": "off"}, id="off-without-a-mode"),
     ],
 )
 async def test_a_mode_to_go_back_to_that_makes_no_sense_is_dropped(
