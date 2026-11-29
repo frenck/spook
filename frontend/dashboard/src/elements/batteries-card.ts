@@ -337,6 +337,9 @@ class SpookBatteriesCard extends LitElement {
    * heard" ages, with no state change to tell. So the card wakes itself.
    */
   private _scheduleSilence(): void {
+    // Read first: with nothing else asking for the rows, like a card that
+    // stays anyway, or a preview, the reader would answer from before.
+    this._rows();
     const at = this._reader.nextWake(Date.now());
     if (at === this._silenceAt) {
       return;

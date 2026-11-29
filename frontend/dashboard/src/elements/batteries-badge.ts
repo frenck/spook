@@ -212,6 +212,9 @@ class SpookBatteriesBadge extends LitElement {
 
   /** Wakes itself when the next battery goes silent, like the card. */
   private _scheduleSilence(): void {
+    // Read first: with nothing else asking for the rows, like a card that
+    // stays anyway, or a preview, the reader would answer from before.
+    this._rows();
     const at = this._reader.nextWake(Date.now());
     if (at === this._silenceAt) {
       return;

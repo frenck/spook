@@ -347,6 +347,50 @@ describe("a battery going silent", () => {
   });
 });
 
+describe("a card that stays anyway", () => {
+  it("still wakes when a battery goes silent", async () => {
+    const start = Date.parse("2026-11-29T12:00:00+00:00");
+    vi.useFakeTimers({
+      now: start,
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+    const { hass } = batteriesHass({
+      states: [
+        entity(
+          "sensor.door",
+          "unavailable",
+          { device_class: "battery" },
+          new Date(start - 1000).toISOString(),
+        ),
+      ],
+    });
+    // Spook answers only after the ghost's chunk is in, so the answer is
+    // the last update the card gets.
+    let answer: (value: unknown) => void = () => {};
+    hass.callWS = vi.fn(
+      () => new Promise((resolve) => (answer = resolve)),
+    ) as HomeAssistant["callWS"];
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: `custom:${TAG}`, show_empty: true });
+    element.hass = hass;
+    document.body.append(element);
+    for (let round = 0; round < 5; round++) {
+      await vi.advanceTimersByTimeAsync(0);
+      await element.updateComplete;
+    }
+
+    answer({ label_id: null });
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(names(element)).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    await element.updateComplete;
+
+    expect(names(element)).toEqual(["sensor.door"]);
+  });
+});
+
 describe("what it costs", () => {
   it("does not draw again for a state change that is not a battery", async () => {
     const { hass } = batteriesHass({
