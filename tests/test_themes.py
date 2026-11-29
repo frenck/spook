@@ -39,6 +39,7 @@ _SPOOK_THEMES = {
     "Home Assistant Colour Blind Red-Green",
     "Home Assistant Colour Blind Blue-Yellow",
     "Home Assistant Dimmed",
+    "Gruvbox",
     "Solarized",
 }
 
@@ -120,6 +121,7 @@ def test_theme_files_are_themes() -> None:
     them through the schema, so a broken one would just be missing.
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "gruvbox.yaml",
         "home_assistant_colour_blind_blue_yellow.yaml",
         "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_dimmed.yaml",
@@ -410,6 +412,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
         ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Gruvbox", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Solarized", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
@@ -638,6 +641,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     [
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed",
+        "Gruvbox",
         "Solarized",
     ],
 )
@@ -666,7 +670,7 @@ def test_code_reads_on_the_active_line(theme: str) -> None:
 _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 
 
-@pytest.mark.parametrize("theme", ["Solarized"])
+@pytest.mark.parametrize("theme", ["Gruvbox", "Solarized"])
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
     """A classic sets every code colour, in both modes, and each one reads.

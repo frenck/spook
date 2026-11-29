@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "6c97bbe897c36001",
-      "source": "0f9eca82bddb68c5",
+      "hash": "a32716f4ab773e79",
+      "source": "125fed7c3ff6de62",
       "glossary": {
         "sidebar": "panel lateral"
       },
@@ -92,8 +92,19 @@
     },
     {
       "id": "solarized",
-      "hash": "80a93cfaf6eae3dd",
-      "source": "a59406672df5dd40",
+      "hash": "bebdfc2f307f4e3f",
+      "source": "4c7181ee9a7a94a6",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "gruvbox",
+      "hash": "7bd534da3e1a5937",
+      "source": "6d0d493519e799bb",
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control"

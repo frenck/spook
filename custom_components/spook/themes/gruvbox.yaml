@@ -1,0 +1,244 @@
+# Gruvbox, the retro groove colours by Pavel Pertsev (morhetz): warm
+# grays and creams, faded colours for light mode and bright ones for dark.
+# https://github.com/morhetz/gruvbox, MIT licence.
+#
+# Its backgrounds, its text and its colours are Gruvbox's own, as far as
+# they read at level AA, 4.5:1 or more. A few fall short on the hovered
+# field of dark mode, or on the cream of light mode: those move, in their
+# own hue, just far enough to read. Grayed-out text is exempt.
+Gruvbox:
+  # Blue: Gruvbox's faded, neutral and bright at steps 40, 50 and 60, and
+  # the steps of the frontend around them. Step 40 is links and small text
+  # in light mode.
+  ha-color-primary-05: "#001a1b"
+  ha-color-primary-10: "#002728"
+  ha-color-primary-20: "#023b3d"
+  ha-color-primary-30: "#035154"
+  ha-color-primary-40: "#076678"
+  ha-color-primary-50: "#458588"
+  ha-color-primary-60: "#83a598"
+  ha-color-primary-70: "#7abbbd"
+  ha-color-primary-80: "#add3d4"
+  ha-color-primary-90: "#d6ecec"
+  ha-color-primary-95: "#eaf6f6"
+
+  # The grays, from dark0_hard to light0_soft. In dark mode, the page is
+  # dark0_hard, the cards dark0, and fields dark0_soft. In light mode, the
+  # cards are light0, on a light0_soft page.
+  ha-color-neutral-05: "#1d2021"
+  ha-color-neutral-10: "#282828"
+  ha-color-neutral-20: "#32302f"
+  ha-color-neutral-30: "#3c3836"
+  ha-color-neutral-40: "#665c54"
+  ha-color-neutral-50: "#7c6f64"
+  ha-color-neutral-60: "#928374"
+  ha-color-neutral-70: "#a89984"
+  ha-color-neutral-80: "#d5c4a1"
+  ha-color-neutral-90: "#ebdbb2"
+  ha-color-neutral-95: "#f2e5bc"
+
+  # Red, for danger and errors: faded, neutral and bright at 30, 50, 60.
+  ha-color-red-05: "#360101"
+  ha-color-red-10: "#4d0101"
+  ha-color-red-20: "#6e0404"
+  ha-color-red-30: "#9d0006"
+  ha-color-red-40: "#bd0809"
+  ha-color-red-50: "#cc241d"
+  ha-color-red-60: "#fb4934"
+  ha-color-red-70: "#fd9283"
+  ha-color-red-80: "#ffbcb1"
+  ha-color-red-90: "#ffe1dc"
+  ha-color-red-95: "#fff1ee"
+
+  # Yellow, for warnings: faded, neutral and bright at 50, 60 and 80. Its
+  # orange is too close to its red once both read on a hovered field. The
+  # frontend calls this scale orange.
+  ha-color-orange-05: "#201400"
+  ha-color-orange-10: "#301f00"
+  ha-color-orange-20: "#473002"
+  ha-color-orange-30: "#624204"
+  ha-color-orange-40: "#7d5603"
+  ha-color-orange-50: "#b57614"
+  ha-color-orange-60: "#d79921"
+  ha-color-orange-70: "#e3a432"
+  ha-color-orange-80: "#fabd2f"
+  ha-color-orange-90: "#fbe5c3"
+  ha-color-orange-95: "#fff2df"
+
+  # Aqua, Gruvbox's other green, for success: faded, neutral and bright
+  # at 50, 60 and 70. Its own green is too close to its yellow, the colour
+  # of warnings. The frontend calls this scale green.
+  ha-color-green-05: "#011c03"
+  ha-color-green-10: "#012906"
+  ha-color-green-20: "#053d0e"
+  ha-color-green-30: "#1f5324"
+  ha-color-green-40: "#356939"
+  ha-color-green-50: "#427b58"
+  ha-color-green-60: "#689d6a"
+  ha-color-green-70: "#8ec07c"
+  ha-color-green-80: "#b4d4b4"
+  ha-color-green-90: "#d9edd9"
+  ha-color-green-95: "#ebf7eb"
+
+  modes:
+    light:
+      # Cards in Gruvbox's cream, not in white.
+      ha-color-surface-default: "#fbf1c7"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on cream and on their own tint. The text of the
+      # tinted buttons too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#076678"
+      ha-color-on-primary-normal: "#035154"
+      ha-color-on-neutral-quiet: "#665c54"
+      ha-color-on-neutral-normal: "#504945"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#bd0809"
+      ha-color-fill-danger-loud-hover: "#9d0006"
+      ha-color-fill-danger-loud-active: "#bd0809"
+      ha-color-on-danger-quiet: "#bd0809"
+      ha-color-on-danger-normal: "#9d0006"
+
+      # Warning and success, one step darker for the same reasons: white
+      # on their buttons, and their text on its own tint.
+      ha-color-fill-warning-loud-resting: "#7d5603"
+      ha-color-fill-warning-loud-hover: "#624204"
+      ha-color-fill-warning-loud-active: "#7d5603"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-on-warning-quiet: "#7d5603"
+      ha-color-on-warning-normal: "#624204"
+      ha-color-on-success-quiet: "#356939"
+      ha-color-on-success-normal: "#1f5324"
+
+      # Blue for links, the accent and the focus ring, dark enough to carry
+      # white text, like the count next to Settings in the sidebar.
+      primary-color: "#076678"
+      accent-color: "#076678"
+      ha-color-focus: "#076678"
+      primary-background-color: "#f2e5bc"
+      secondary-background-color: "#ebdbb2"
+      card-background-color: "#fbf1c7"
+      clear-background-color: "#fbf1c7"
+      ha-card-border-color: "#d5c4a1"
+      lovelace-background: "#f2e5bc"
+
+      ha-color-text-primary: "#3c3836"
+      ha-color-text-secondary: "#665c54"
+      primary-text-color: "#3c3836"
+      secondary-text-color: "#665c54"
+      disabled-text-color: "#928374"
+      state-icon-color: "#665c54"
+
+      error-color: "#9d0006"
+      warning-color: "#7f5807"
+      success-color: "#376b3a"
+      info-color: "#076678"
+
+      # YAML and templates, in Gruvbox's colours for code. All of them: the
+      # frontend's own for light mode are too faint on cream.
+      codemirror-property: "#076678"
+      codemirror-variable: "#076678"
+      codemirror-def: "#636305"
+      codemirror-keyword: "#9d0006"
+      codemirror-string: "#636305"
+      codemirror-string-2: "#636305"
+      codemirror-string2: "#636305"
+      codemirror-number: "#8f3f71"
+      codemirror-atom: "#8f3f71"
+      codemirror-builtin: "#a04306"
+      codemirror-type: "#7f5807"
+      codemirror-qualifier: "#7f5807"
+      codemirror-variable-2: "#a04306"
+      codemirror-variable-3: "#7f5807"
+      codemirror-tag: "#9d0006"
+      codemirror-meta: "#376b3a"
+      codemirror-attribute: "#376b3a"
+      codemirror-operator: "#665c54"
+      codemirror-comment: "#665c54"
+
+    dark:
+      # Gruvbox's bright blue, for links, buttons and the focus ring, with
+      # dark text on it.
+      ha-color-primary-50: "#87aa9c"
+      ha-color-primary-60: "#9dc0b2"
+      ha-color-fill-primary-loud-resting: "#87aa9c"
+      ha-color-fill-primary-loud-hover: "#9dc0b2"
+      ha-color-fill-primary-loud-active: "#83a598"
+      ha-color-on-primary-loud: "#282828"
+      ha-color-border-primary-loud: "#87aa9c"
+      ha-color-focus: "#87aa9c"
+
+      # Gray buttons keep white text, on Gruvbox's dark4: dark enough for
+      # it, and light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#7c6f64"
+      ha-color-fill-neutral-loud-hover: "#7e7165"
+      ha-color-fill-neutral-loud-active: "#7c6f64"
+
+      ha-color-on-neutral-normal: "#bdae93"
+
+      # Danger, warning and success the same way as the blue: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ff7a66"
+      ha-color-fill-danger-loud-hover: "#ff9f8e"
+      ha-color-fill-danger-loud-active: "#fd624d"
+      ha-color-on-danger-loud: "#282828"
+      ha-color-on-danger-normal: "#ff7a66"
+      ha-color-border-danger-normal: "#ff7a66"
+      ha-color-border-danger-loud: "#ff7a66"
+      ha-color-fill-warning-loud-resting: "#fabd2f"
+      ha-color-fill-warning-loud-hover: "#ffcf70"
+      ha-color-fill-warning-loud-active: "#d79921"
+      ha-color-on-warning-loud: "#282828"
+      ha-color-on-warning-normal: "#fabd2f"
+      ha-color-border-warning-normal: "#fabd2f"
+      ha-color-border-warning-loud: "#fabd2f"
+      ha-color-fill-success-loud-resting: "#8ec07c"
+      ha-color-fill-success-loud-hover: "#9fd28d"
+      ha-color-fill-success-loud-active: "#689d6a"
+      ha-color-on-success-loud: "#282828"
+      ha-color-on-success-normal: "#8ec07c"
+      ha-color-border-success-loud: "#8ec07c"
+
+      primary-color: "#87aa9c"
+      accent-color: "#87aa9c"
+      text-primary-color: "#282828"
+      primary-background-color: "#1d2021"
+      secondary-background-color: "#32302f"
+      card-background-color: "#282828"
+      clear-background-color: "#1d2021"
+      ha-card-border-color: "#3c3836"
+      lovelace-background: "#1d2021"
+
+      ha-color-text-primary: "#ebdbb2"
+      ha-color-text-secondary: "#bdae93"
+      primary-text-color: "#ebdbb2"
+      secondary-text-color: "#bdae93"
+      disabled-text-color: "#7c6f64"
+      state-icon-color: "#bdae93"
+
+      error-color: "#ff7a66"
+      warning-color: "#fabd2f"
+      success-color: "#8ec07c"
+      info-color: "#87aa9c"
+
+      codemirror-property: "#87aa9c"
+      codemirror-variable: "#87aa9c"
+      codemirror-def: "#b8bb26"
+      codemirror-keyword: "#ff7a66"
+      codemirror-string: "#b8bb26"
+      codemirror-string-2: "#b8bb26"
+      codemirror-string2: "#b8bb26"
+      codemirror-number: "#d98ca1"
+      codemirror-atom: "#d98ca1"
+      codemirror-builtin: "#fe8019"
+      codemirror-type: "#fabd2f"
+      codemirror-qualifier: "#fabd2f"
+      codemirror-variable-2: "#fe8019"
+      codemirror-variable-3: "#fabd2f"
+      codemirror-tag: "#ff7a66"
+      codemirror-meta: "#8ec07c"
+      codemirror-attribute: "#8ec07c"
+      codemirror-operator: "#bdae93"
+      codemirror-comment: "#bdae93"
