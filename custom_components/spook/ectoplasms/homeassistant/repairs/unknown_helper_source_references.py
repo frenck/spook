@@ -36,6 +36,8 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = True
 
     automatically_clean_up_issues = True
+    # By the ID of the config entry every issue is filed under.
+    excluded_by_label = "config_entry"
 
     #: Helper domains this repair inspects.
     _inspected_domains = frozenset({*SOURCE_OPTION_KEYS, "bayesian"})

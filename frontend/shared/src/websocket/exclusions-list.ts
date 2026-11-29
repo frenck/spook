@@ -40,6 +40,10 @@ export interface SpookExclusionList {
   devices: string[];
   /** Area IDs. */
   areas: string[];
+  /** URL paths of dashboards, `lovelace` for the default one. */
+  dashboards: string[];
+  /** Config entry IDs, like those of helpers made in the UI. */
+  config_entries: string[];
 }
 
 /**
@@ -50,8 +54,12 @@ export interface SpookExclusionsAnswer extends SpookExclusions {
   excluded: SpookExclusionList;
 }
 
-/** What Spook's own exclusion list can hold. */
-export type SpookExclusionKind = "entity" | "device" | "area";
+/**
+ * What Spook's own exclusion list can hold. A dashboard and a config entry
+ * never carry the label, so only the list has them.
+ */
+export type SpookExclusionKind =
+  "entity" | "device" | "area" | "dashboard" | "config_entry";
 
 export const fetchSpookExclusions = (
   hass: HomeAssistant,

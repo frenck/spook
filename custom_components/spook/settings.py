@@ -35,11 +35,18 @@ SIGNAL_EXCLUSION_LABEL_CHANGED: SignalType[str] = SignalType(
     f"{DOMAIN}_exclusion_label_changed"
 )
 
-#: What Spook's own exclusion list holds: entities, devices and areas, each
-#: by the ID Home Assistant knows it by.
-type ExclusionKind = Literal["entity", "device", "area"]
+#: What Spook's own exclusion list holds, each by the ID Home Assistant knows
+#: it by: entities, devices and areas, dashboards by their URL path (the
+#: default one is `lovelace`), and config entries.
+type ExclusionKind = Literal["entity", "device", "area", "dashboard", "config_entry"]
 
-EXCLUSION_KINDS: Final[tuple[ExclusionKind, ...]] = ("entity", "device", "area")
+EXCLUSION_KINDS: Final[tuple[ExclusionKind, ...]] = (
+    "entity",
+    "device",
+    "area",
+    "dashboard",
+    "config_entry",
+)
 
 #: Sent after something went on or off Spook's own exclusion list, or moved
 #: on it with a rename, with its kind. Not sent for a change that changed

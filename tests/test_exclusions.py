@@ -72,7 +72,13 @@ _AUTOMATION_RULE = "automation_unknown_entity_references"
 _AUTOMATION_ISSUE = f"{_AUTOMATION_RULE}_{_AUTOMATION}"
 _WAKE_UP = "mock_wake_up"
 _ENGLISH_NAME = "Excluded from Spook"
-_NOTHING_LISTED: dict[str, list[str]] = {"entities": [], "devices": [], "areas": []}
+_NOTHING_LISTED: dict[str, list[str]] = {
+    "entities": [],
+    "devices": [],
+    "areas": [],
+    "dashboards": [],
+    "config_entries": [],
+}
 
 # Issues one look files, to tell a cost per look from a cost per issue.
 _MANY = 20
@@ -1655,7 +1661,7 @@ async def test_a_deleted_label_leaves_the_list_alone(
         "entities": [],
         "devices": [],
         "areas": [],
-        "excluded": {"entities": [_AUTOMATION], "devices": [], "areas": []},
+        "excluded": {**_NOTHING_LISTED, "entities": [_AUTOMATION]},
     }
 
 
@@ -1832,7 +1838,7 @@ async def test_add_and_remove_answer_like_the_list(
         "entities": [_AUTOMATION],
         "devices": [],
         "areas": [],
-        "excluded": {"entities": [], "devices": ["not_there_yet"], "areas": []},
+        "excluded": {**_NOTHING_LISTED, "devices": ["not_there_yet"]},
     }
     assert removed["result"] == {
         "label_id": label_id,
@@ -1855,7 +1861,7 @@ async def test_a_kind_spook_does_not_know_is_refused(
     """Test a kind outside the list fails the schema, and changes nothing."""
     response = await _ask(
         await hass_ws_client(hass),
-        {"type": command, "kind": "dashboard", "thing_id": "lovelace"},
+        {"type": command, "kind": "poltergeist", "thing_id": "boo"},
     )
 
     assert response["error"]["code"] == "invalid_format"

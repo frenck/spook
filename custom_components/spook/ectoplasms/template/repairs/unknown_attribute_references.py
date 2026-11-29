@@ -104,6 +104,10 @@ class SpookRepair(AbstractSpookRepair):
     inspect_config_entry_changed = "template"
     inspect_on_entity_added_or_removed = True
     automatically_clean_up_issues = True
+    # A template from the UI is filed under its config entry, one from YAML
+    # under its entity, and each issue says which. Kept out by either.
+    excluded_by_label = "config_entry"
+    excluded_as_well = frozenset({"entity"})
     first_inspection_delay = timedelta(minutes=10)
     inspect_interval = timedelta(days=1)
     inspect_when_attributes_appear = True
@@ -256,6 +260,7 @@ class SpookRepair(AbstractSpookRepair):
 
             self.async_create_issue(
                 issue_id=entry.entry_id,
+                excluded_as="config_entry",
                 references=[
                     _reference(finding.entity_id, finding.attribute)
                     for finding in findings
@@ -286,6 +291,7 @@ class SpookRepair(AbstractSpookRepair):
 
             self.async_create_issue(
                 issue_id=template_entity.entity_id,
+                excluded_as="entity",
                 references=[
                     _reference(finding.entity_id, finding.attribute)
                     for finding in findings

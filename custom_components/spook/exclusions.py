@@ -1,17 +1,23 @@
 """Spook - Your homie. Keeping what is excluded out of Spook's repairs.
 
 Two ways in, and they count the same. Spook keeps a list of its own, of
-entities, devices and areas. And Spook has one label of its own: somebody
-puts it on an automation, a device or an area, and that counts as if it
-were on the list. Either way Spook stops reporting on it, and on what is in
-it. Nothing is ignored for it: the issues go, and taking it off brings them
-back the way they were, still ignored where they were ignored.
+entities, devices, areas, dashboards and config entries. And Spook has one
+label of its own: somebody puts it on an automation, a device or an area,
+and that counts as if it were on the list. Either way Spook stops reporting
+on it, and on what is in it. Nothing is ignored for it: the issues go, and
+taking it off brings them back the way they were, still ignored where they
+were ignored.
 
 What is excluded, when it is on the list or carries the label:
 
 - An entity, when it is itself, its device, its device's parent, or its
   area. An entity without an area of its own is in the area of its device.
 - An area, when it is itself.
+- A dashboard or a config entry, when it is itself, on the list. Neither can
+  carry a label, and neither reaches anything else. Excluding a config entry
+  means no issue about that entry, like a helper naming a source that is
+  gone. The devices and entities it set up are not covered: they are not
+  what those issues are about, and they can be excluded themselves.
 
 Only what a registry knows can carry a label. An entity without a unique ID,
 like an alert, never does, and the list is the only way to exclude it. The
@@ -51,8 +57,9 @@ if TYPE_CHECKING:
 
     from .repairs import SpookRepairManager
 
-#: What a repair reports on, as far as exclusions go: an entity, an area.
-type ExcludedKind = Literal["entity", "area"]
+#: What a repair reports on, as far as exclusions go: an entity, an area, a
+#: dashboard by its URL path, a config entry by its ID.
+type ExcludedKind = Literal["entity", "area", "dashboard", "config_entry"]
 
 LABEL_ICON = "mdi:ghost-off"
 
@@ -70,6 +77,8 @@ _DEVICE_CHANGES = frozenset({"labels", "area_id", "parent_device_id"})
 _NOTHING_EXCLUDED: Mapping[ExcludedKind, frozenset[str]] = {
     "entity": frozenset(),
     "area": frozenset(),
+    "dashboard": frozenset(),
+    "config_entry": frozenset(),
 }
 
 
@@ -135,6 +144,13 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
     From the registries' own indexes, so it costs what is excluded itself,
     not the size of the house.
     """
+    # Only ever on the list, and covering nothing but themselves.
+    settings = async_get_settings(hass)
+    by_their_own_id: Mapping[ExcludedKind, frozenset[str]] = {
+        "dashboard": settings.excluded("dashboard"),
+        "config_entry": settings.excluded("config_entry"),
+    }
+
     carriers = _async_listed(hass)
     if (label_id := async_label_id(hass)) is not None:
         labelled = async_carriers(hass, label_id)
@@ -145,7 +161,7 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
         )
 
     if not (carriers.entity_ids or carriers.device_ids or carriers.area_ids):
-        return _NOTHING_EXCLUDED
+        return {**_NOTHING_EXCLUDED, **by_their_own_id}
 
     entity_registry = er.async_get(hass)
     device_registry = dr.async_get(hass)
@@ -185,7 +201,11 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
                 if entry.area_id is None
             )
 
-    return {"entity": frozenset(entity_ids), "area": carriers.area_ids}
+    return {
+        "entity": frozenset(entity_ids),
+        "area": carriers.area_ids,
+        **by_their_own_id,
+    }
 
 
 class Exclusions:
@@ -370,7 +390,9 @@ async def async_setup_exclusions(
             return
 
         for repair in repairs.repairs:
-            if repair.excluded_by_label in changed:
+            if repair.excluded_by_label in changed or not changed.isdisjoint(
+                repair.excluded_as_well
+            ):
                 repair.inspect_debouncer.async_schedule_call()
 
     @callback
