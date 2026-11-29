@@ -838,7 +838,7 @@ async def test_spook_theme_is_known_right_after_a_reload(
 
     try:
         repair = await _async_activate(
-            hass, _with({"type": "entities", "theme": "Spook", "entities": []})
+            hass, _with({"type": "entities", "theme": "Spook 👻", "entities": []})
         )
         await hass.services.async_call("frontend", "reload_themes", blocking=True)
         await _async_settle(hass)
@@ -847,7 +847,7 @@ async def test_spook_theme_is_known_right_after_a_reload(
         stop()
         configuration.unlink()
 
-    assert "Spook" not in hass.data[DATA_THEMES]
+    assert "Spook 👻" not in hass.data[DATA_THEMES]
     assert async_issue_about(issue_registry, _ISSUE) is None
 
 
