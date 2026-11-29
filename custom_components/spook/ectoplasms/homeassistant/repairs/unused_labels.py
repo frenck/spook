@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from homeassistant.components import automation
+from homeassistant.core import callback
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -62,11 +63,14 @@ class SpookRepair(AbstractSpookRepair):
         await super().async_activate()
         self._event_subs.add(
             async_dispatcher_connect(
-                self.hass,
-                SIGNAL_EXCLUSION_LABEL_CHANGED,
-                lambda _: self.inspect_debouncer.async_schedule_call(),
+                self.hass, SIGNAL_EXCLUSION_LABEL_CHANGED, self._async_label_is_spooks
             )
         )
+
+    @callback
+    def _async_label_is_spooks(self, _label_id: str) -> None:
+        """Look again, on the event loop: the debouncer is not thread safe."""
+        self.inspect_debouncer.async_schedule_call()
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

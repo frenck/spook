@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from importlib import import_module
+import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -1424,17 +1425,18 @@ async def test_a_label_taken_over_is_no_longer_reported_unused(
     issue_id = f"unused_labels_{spectre.label_id}"
     assert issue_registry.async_get_issue(DOMAIN, issue_id), "the premise"
 
-    asked: list[None] = []
+    # Where it was asked from, too: the debouncer is only safe on the loop.
+    asked: list[bool] = []
     monkeypatch.setattr(
         unused_labels.inspect_debouncer,
         "async_schedule_call",
-        lambda: asked.append(None),
+        lambda: asked.append(threading.get_ident() == hass.loop_thread_id),
     )
     response = await _ask(client, {"type": "spook/exclusions/make_label"})
     assert response["result"] == {"label_id": spectre.label_id}
 
-    # Asked for a look, which nothing else would have done.
-    assert asked == [None]
+    # Asked for a look, on the loop, which nothing else would have done.
+    assert asked == [True]
     await look()
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
