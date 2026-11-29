@@ -33,7 +33,8 @@ Nothing is right for a template core cannot compile, or for a branch it can
 never reach: neither looks anything up.
 
 `right` is None where a row cannot be decided from Home Assistant alone. The
-note asks the question.
+note asks the question. Frenck ruled on every such row on 2026-11-29; the
+note of each says so.
 
 A second reader plugs in the way today's do in the test: a function from a
 row to the answer of one `Reader`, held to `reading(reader).right` where that
@@ -73,6 +74,15 @@ class Reader(StrEnum):
     # template names there all the same.
     CONFIG_ENTRIES = "config_entries"
     INTEGRATIONS = "integrations"
+    # What a lookup that takes more than one kind is handed, as written,
+    # with every kind it may be in the order Home Assistant tries them:
+    # `("kitchen", "entity ID, device ID, area ID")` for `labels('kitchen')`.
+    # It is wrong only when none of those kinds has it (ruling by Frenck,
+    # 2026-11-29). `device_attr` takes an entity ID when the value has a dot,
+    # a device ID when it has none, so a row names the one it is. Nothing
+    # reads these yet either; the single kind readers above read what they
+    # read today.
+    LOOKUPS = "lookups"
     # What the entity repairs report in a house with nothing in it, past the
     # filters after the template readers. The only one that needs `hass`.
     REPORTED = "reported"
@@ -211,6 +221,7 @@ class Construct:  # pylint: disable=too-many-instance-attributes
     labels: Reading | None = None
     config_entries: Reading | None = None
     integrations: Reading | None = None
+    lookups: Reading | None = None
     reported: Reading | None = None
 
     def reading(self, reader: Reader) -> Reading:
@@ -322,6 +333,14 @@ def _nested_lists(depth: int) -> str:
 def _rooms(prefix: str, count: int) -> list[str]:
     """Return the entity IDs `_lookups` and `_or_chain` name."""
     return [f"{prefix}.room_{index}" for index in range(count)]
+
+
+# The note of every `lookups` reading: what they hold is decided, nothing
+# reads it yet.
+_NO_READER_BY_KIND = "No reader takes a lookup with every kind it may be yet; a later slice of plan 5.3 does (ruling by Frenck, 2026-11-29)."
+
+# The rulings by Frenck of 2026-11-29 on the rows the matrix left unsure.
+_RULED = "Ruling by Frenck, 2026-11-29"
 
 
 # Lookup arguments: a literal handed to a function that looks an entity up.
@@ -445,24 +464,40 @@ LOOKUP_ARGUMENT_ROWS: tuple[Construct, ...] = (
         Family.LOOKUP_ARGUMENT,
         "{{ device_id('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_name_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ device_name('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "device ID, entity ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_attr_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ device_attr('light.kitchen', 'manufacturer') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[], right=[("light.kitchen", "entity ID")], note=_NO_READER_BY_KIND
+        ),
     ),
     Construct(
         "is_device_attr_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ is_device_attr('light.kitchen', 'manufacturer', 'Acme') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[], right=[("light.kitchen", "entity ID")], note=_NO_READER_BY_KIND
+        ),
     ),
     Construct(
         "config_entry_id_of_an_entity",
@@ -475,30 +510,65 @@ LOOKUP_ARGUMENT_ROWS: tuple[Construct, ...] = (
         Family.LOOKUP_ARGUMENT,
         "{{ area_id('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_name_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ area_name('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "area ID, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_id_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ floor_id('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "light.kitchen",
+                    "floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_name_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ floor_name('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "light.kitchen",
+                    "floor ID, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "labels_of_an_entity",
         Family.LOOKUP_ARGUMENT,
         "{{ labels('light.kitchen') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "entity ID, device ID, area ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "entity_name_called",
@@ -516,9 +586,10 @@ LOOKUP_ARGUMENT_ROWS: tuple[Construct, ...] = (
         "a_method_called_states",
         Family.LOOKUP_ARGUMENT,
         "{{ helper.states('light.kitchen') }}",
-        entities=unsure(
+        entities=false_positive(
             today=["light.kitchen"],
-            note="A method of somebody's own object, handed a literal. Not Home Assistant's lookup; is the literal still a reference, like a macro argument is?",
+            right=[],
+            note=f"A method of somebody's own object, handed a literal: not Home Assistant's lookup, and not a reference ({_RULED}).",
         ),
     ),
 )
@@ -585,12 +656,22 @@ FILTER_POSITION_ROWS: tuple[Construct, ...] = (
         Family.FILTER_POSITION,
         "{{ 'light.kitchen' | device_id }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_name_as_a_filter",
         Family.FILTER_POSITION,
         "{{ 'light.kitchen' | area_name }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "area ID, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "config_entry_id_as_a_filter",
@@ -603,6 +684,11 @@ FILTER_POSITION_ROWS: tuple[Construct, ...] = (
         Family.FILTER_POSITION,
         "{{ 'light.kitchen' | labels }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "entity ID, device ID, area ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "a_dotted_filter_name",
@@ -688,6 +774,11 @@ TEST_POSITION_ROWS: tuple[Construct, ...] = (
         Family.TEST_POSITION,
         "{{ '0123456789abcdef0123456789abcdef' is is_device_attr('manufacturer', 'Acme') }}",
         devices=right("0123456789abcdef0123456789abcdef"),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
 )
 
@@ -741,6 +832,11 @@ KEYWORD_ARGUMENT_ROWS: tuple[Construct, ...] = (
             right=["0123456789abcdef0123456789abcdef"],
             note="Works in core (rendered, 2026.11.3). Plan 5.5: keyword arguments for device lookups.",
         ),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_name_with_a_keyword",
@@ -750,6 +846,11 @@ KEYWORD_ARGUMENT_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["0123456789abcdef0123456789abcdef"],
             note="Works in core (rendered, 2026.11.3). Plan 5.5: keyword arguments for device lookups.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID, entity ID")],
+            note=_NO_READER_BY_KIND,
         ),
     ),
     Construct(
@@ -765,18 +866,38 @@ KEYWORD_ARGUMENT_ROWS: tuple[Construct, ...] = (
         Family.KEYWORD_ARGUMENT,
         "{{ area_entities(area_id_or_name='kitchen') }}",
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "label_entities_with_a_keyword",
         Family.KEYWORD_ARGUMENT,
         "{{ label_entities(label_id_or_name='outdoor') }}",
         labels=right("outdoor"),
+        lookups=miss(
+            today=[],
+            right=[("outdoor", "label ID, label name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_areas_with_a_keyword",
         Family.KEYWORD_ARGUMENT,
         "{{ floor_areas(floor_id_or_name='upstairs') }}",
         floors=right("upstairs"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "upstairs",
+                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
 )
 
@@ -955,9 +1076,9 @@ SET_VALUE_ROWS: tuple[Construct, ...] = (
         "a_mapping_key_looped_over",
         Family.SET_VALUE,
         "{% set lamps = {'light.kitchen': 'Kitchen'} %}{% for lamp in lamps %}{{ states(lamp) }}{% endfor %}",
-        entities=unsure(
-            today=["light.kitchen"],
-            note="Looped over here, so looked up. But a key of a mapping is just as often a label for something else. Does a key in a `set` count as a set value?",
+        entities=right(
+            "light.kitchen",
+            note=f"A key of a mapping in a `set` that is looped over and looked up is a reference ({_RULED}).",
         ),
     ),
 )
@@ -1109,6 +1230,11 @@ COMPARISON_ROWS: tuple[Construct, ...] = (
         "{{ label_entities('outdoor') | reject('eq', 'light.porch') | list }}",
         entities=right("light.porch"),
         labels=right("outdoor"),
+        lookups=miss(
+            today=[],
+            right=[("outdoor", "label ID, label name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "a_literal_in_an_area",
@@ -1116,6 +1242,11 @@ COMPARISON_ROWS: tuple[Construct, ...] = (
         "{{ 'light.kitchen' in area_entities('kitchen') }}",
         entities=right("light.kitchen"),
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "group_members_containing_a_literal",
@@ -1296,6 +1427,11 @@ OUTPUT_ROWS: tuple[Construct, ...] = (
         "{{ area_entities('kitchen') | select('match', 'light.') | list }}",
         key="entity_id",
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "a_built_entity_id_as_the_entity_id_of_a_target",
@@ -1559,9 +1695,10 @@ SUBSCRIPT_ROWS: tuple[Construct, ...] = (
         "a_literal_in_a_payload",
         Family.SUBSCRIPT,
         "{{ 'sensor.outdoor_temperature' in value_json }}",
-        entities=unsure(
+        entities=false_positive(
             today=["sensor.outdoor_temperature"],
-            note="Kept as a reference on purpose (comment at `_dictionary_key_offsets`), since `in` reads the same for a payload and for a list of entities. Is a membership test on a payload a comparison with something that holds an entity?",
+            right=[],
+            note=f"Kept as a reference on purpose today (comment at `_dictionary_key_offsets`). A membership test on a payload (`value`, `value_json`, `trigger.payload`, `trigger.payload_json`) is not a reference; one on a list or `expand(...)` is ({_RULED}).",
         ),
     ),
 )
@@ -2131,9 +2268,13 @@ CASE_ROWS: tuple[Construct, ...] = (
         "a_mixed_case_registry_lookup",
         Family.CASE,
         "{{ device_id('Light.Kitchen') }}",
-        entities=unsure(
+        entities=right(
+            note=f"`device_id` takes an entity ID or a device name, and the entity registry does not lower case: as an entity ID this finds nothing, ever. It is read under `lookups`, with both kinds it may be ({_RULED})."
+        ),
+        lookups=miss(
             today=[],
-            note="The entity registry does not lower case, so this finds no entity ever. Today it is no entity ID at all. Is a mixed case literal in a registry lookup an unknown entity to report?",
+            right=[("Light.Kitchen", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
         ),
     ),
     Construct(
@@ -2352,9 +2493,8 @@ STATE_PAIR_ROWS: tuple[Construct, ...] = (
         Family.STATE_PAIR,
         "{{ states('sensor.outdoor_temperature', rounded=True) == '20' }}",
         entities=right("sensor.outdoor_temperature"),
-        states=unsure(
-            today=[],
-            note="Compared with the state formatted for display, not the state. Is that a state pair?",
+        states=right(
+            note=f"Compared with the state formatted for display, not the state: no state pair ({_RULED})."
         ),
     ),
     Construct(
@@ -2458,18 +2598,16 @@ NOT_AN_ENTITY_ID_ROWS: tuple[Construct, ...] = (
         "states_of_a_pattern",
         Family.NOT_AN_ENTITY_ID,
         "{{ states('light.*') }}",
-        not_entity_ids=unsure(
-            today=[],
-            note="Never finds anything (rendered, 2026.11.3), but the reader lets a pattern go on purpose (`is_not_an_entity_id`). Report it?",
+        not_entity_ids=right(
+            note=f"Never finds anything (rendered, 2026.11.3), but the reader lets a pattern go on purpose (`is_not_an_entity_id`). Let go, as today; a candidate for plan 5.6 ({_RULED})."
         ),
     ),
     Construct(
         "states_of_nothing",
         Family.NOT_AN_ENTITY_ID,
         "{{ states('') }}",
-        not_entity_ids=unsure(
-            today=[],
-            note="Never finds anything, but the reader lets an empty one go on purpose: left by an editor halfway. Report it?",
+        not_entity_ids=right(
+            note=f"Never finds anything, but the reader lets an empty one go on purpose: left by an editor halfway. Let go, as today; a candidate for plan 5.6 ({_RULED})."
         ),
     ),
     Construct(
@@ -2494,6 +2632,11 @@ NOT_AN_ENTITY_ID_ROWS: tuple[Construct, ...] = (
         "a_device_lookup_of_an_attribute_path",
         Family.NOT_AN_ENTITY_ID,
         "{{ device_id('cover.garage_door.position') }}",
+        lookups=miss(
+            today=[],
+            right=[("cover.garage_door.position", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
 )
 
@@ -2505,18 +2648,33 @@ DEVICE_ROWS: tuple[Construct, ...] = (
         Family.DEVICE,
         "{{ device_attr('0123456789abcdef0123456789abcdef', 'name') }}",
         devices=right("0123456789abcdef0123456789abcdef"),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_name_of_a_device",
         Family.DEVICE,
         "{{ device_name('0123456789abcdef0123456789abcdef') }}",
         devices=right("0123456789abcdef0123456789abcdef"),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID, entity ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "is_device_attr_of_a_device",
         Family.DEVICE,
         "{{ is_device_attr('0123456789abcdef0123456789abcdef', 'manufacturer', 'Acme') }}",
         devices=right("0123456789abcdef0123456789abcdef"),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_entities_of_a_device",
@@ -2535,6 +2693,11 @@ DEVICE_ROWS: tuple[Construct, ...] = (
         Family.DEVICE,
         "{{ '0123456789abcdef0123456789abcdef' | device_attr('name') }}",
         devices=right("0123456789abcdef0123456789abcdef"),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_id_of_a_device_name",
@@ -2542,6 +2705,11 @@ DEVICE_ROWS: tuple[Construct, ...] = (
         "{{ device_id('Kitchen lamp') }}",
         devices=right(
             note="`device_id` takes an entity ID or a device name, never a device ID."
+        ),
+        lookups=miss(
+            today=[],
+            right=[("Kitchen lamp", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
         ),
     ),
     Construct(
@@ -2551,23 +2719,43 @@ DEVICE_ROWS: tuple[Construct, ...] = (
         devices=right(
             note="`device_id` takes an entity ID or a device name: this looks for a device named like the ID."
         ),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_attr_of_a_looked_up_device",
         Family.DEVICE,
         "{{ device_attr(device_id('light.kitchen'), 'name') }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "entity ID, device name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_name_of_something_not_shaped_like_a_device",
         Family.DEVICE,
         "{{ device_name('01JABCDEFGHJKMNPQRSTVWXYZ0') }}",
+        lookups=miss(
+            today=[],
+            right=[("01JABCDEFGHJKMNPQRSTVWXYZ0", "device ID, entity ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_devices_of_an_area",
         Family.DEVICE,
         "{{ area_devices('kitchen') }}",
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_ids_in_a_list_looped_over",
@@ -2581,6 +2769,14 @@ DEVICE_ROWS: tuple[Construct, ...] = (
             ],
             note="The loop name stands for each literal; the device reader only reads one written in the call.",
         ),
+        lookups=miss(
+            today=[],
+            right=[
+                ("0123456789abcdef0123456789abcdef", "device ID"),
+                ("fedcba9876543210fedcba9876543210", "device ID"),
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "device_id_set_and_looked_up",
@@ -2590,6 +2786,11 @@ DEVICE_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["0123456789abcdef0123456789abcdef"],
             note="Plan 5.5's single-assignment names, for devices.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[("0123456789abcdef0123456789abcdef", "device ID")],
+            note=_NO_READER_BY_KIND,
         ),
     ),
 )
@@ -2602,36 +2803,68 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         Family.REGISTRY_LOOKUP,
         "{{ area_entities('kitchen') }}",
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_entities_as_a_filter",
         Family.REGISTRY_LOOKUP,
         "{{ 'kitchen' | area_entities }}",
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_devices_as_a_filter",
         Family.REGISTRY_LOOKUP,
         "{{ 'kitchen' | area_devices }}",
         areas=right("kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_entities_of_a_name",
         Family.REGISTRY_LOOKUP,
         "{{ area_entities('Living room') }}",
         areas=right("Living room"),
+        lookups=miss(
+            today=[],
+            right=[
+                ("Living room", "area ID, area name, area alias, entity ID, device ID")
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_entities_of_nothing",
         Family.REGISTRY_LOOKUP,
         "{{ area_entities('') }}",
         areas=right(""),
+        lookups=miss(
+            today=[],
+            right=[("", "area ID, area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_entities_of_a_looked_up_area",
         Family.REGISTRY_LOOKUP,
         "{{ area_entities(area_id('light.kitchen')) }}",
         entities=right("light.kitchen"),
+        lookups=miss(
+            today=[],
+            right=[("light.kitchen", "area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "area_name_of_an_area",
@@ -2641,6 +2874,11 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["kitchen"],
             note="Plan 5.5: `area_name('id')`. Takes an area ID first (`AreaExtension.area_name`).",
+        ),
+        lookups=miss(
+            today=[],
+            right=[("kitchen", "area ID, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
         ),
     ),
     Construct(
@@ -2652,30 +2890,75 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=["Kitchen"],
             note="Takes an area name or alias first (`resolve_area_id`). Not on plan 5.5's list.",
         ),
+        lookups=miss(
+            today=[],
+            right=[("Kitchen", "area name, area alias, entity ID, device ID")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_areas_of_a_floor",
         Family.REGISTRY_LOOKUP,
         "{{ floor_areas('upstairs') }}",
         floors=right("upstairs"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "upstairs",
+                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_entities_of_a_floor",
         Family.REGISTRY_LOOKUP,
         "{{ floor_entities('upstairs') }}",
         floors=right("upstairs"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "upstairs",
+                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_entities_as_a_filter",
         Family.REGISTRY_LOOKUP,
         "{{ 'upstairs' | floor_entities }}",
         floors=right("upstairs"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "upstairs",
+                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_entities_of_a_number",
         Family.REGISTRY_LOOKUP,
         "{{ floor_entities('1') }}",
         floors=right("1"),
+        lookups=miss(
+            today=[],
+            right=[
+                (
+                    "1",
+                    "floor ID, floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_name_of_a_floor",
@@ -2686,14 +2969,30 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=["upstairs"],
             note="Plan 5.5: `floor_name('id')`. Takes a floor ID first (`FloorExtension.floor_name`).",
         ),
+        lookups=miss(
+            today=[],
+            right=[
+                ("upstairs", "floor ID, area name, area alias, entity ID, device ID")
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "floor_id_of_a_name",
         Family.REGISTRY_LOOKUP,
         "{{ floor_id('Upstairs') }}",
-        floors=unsure(
+        floors=right(
+            note=f"Takes a floor name or alias, and failing that what `area_id` takes (`FloorExtension.floor_id`). Not a floor ID, so not this reader's: it is read under `lookups`, with every kind it may be ({_RULED})."
+        ),
+        lookups=miss(
             today=[],
-            note="Takes a floor name or alias, and failing that resolves an area by name (`FloorExtension.floor_id`). Is the literal a floor, an area, or either?",
+            right=[
+                (
+                    "Upstairs",
+                    "floor name, floor alias, area name, area alias, entity ID, device ID",
+                )
+            ],
+            note=_NO_READER_BY_KIND,
         ),
     ),
     Construct(
@@ -2701,18 +3000,33 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         Family.REGISTRY_LOOKUP,
         "{{ label_entities('outdoor') }}",
         labels=right("outdoor"),
+        lookups=miss(
+            today=[],
+            right=[("outdoor", "label ID, label name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "label_areas_of_a_label",
         Family.REGISTRY_LOOKUP,
         "{{ label_areas('outdoor') }}",
         labels=right("outdoor"),
+        lookups=miss(
+            today=[],
+            right=[("outdoor", "label ID, label name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "label_devices_as_a_filter",
         Family.REGISTRY_LOOKUP,
         "{{ 'outdoor' | label_devices }}",
         labels=right("outdoor"),
+        lookups=miss(
+            today=[],
+            right=[("outdoor", "label ID, label name")],
+            note=_NO_READER_BY_KIND,
+        ),
     ),
     Construct(
         "label_id_of_a_name",
@@ -2722,6 +3036,9 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["Outdoor"],
             note="Plan 5.5: `label_id`. Takes a label name (`LabelExtension.label_id`).",
+        ),
+        lookups=miss(
+            today=[], right=[("Outdoor", "label name")], note=_NO_READER_BY_KIND
         ),
     ),
     Construct(
@@ -2733,6 +3050,9 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=["outdoor"],
             note="Plan 5.5: `label_name`. Takes a label ID.",
         ),
+        lookups=miss(
+            today=[], right=[("outdoor", "label ID")], note=_NO_READER_BY_KIND
+        ),
     ),
     Construct(
         "label_description_of_a_label",
@@ -2743,14 +3063,21 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
             right=["outdoor"],
             note="Takes a label ID, like `label_name`. Not on plan 5.5's list.",
         ),
+        lookups=miss(
+            today=[], right=[("outdoor", "label ID")], note=_NO_READER_BY_KIND
+        ),
     ),
     Construct(
         "labels_of_something_not_an_entity",
         Family.REGISTRY_LOOKUP,
         "{{ labels('kitchen') }}",
-        areas=unsure(
+        areas=right(
+            note=f"`labels` looks up an entity, a device or an area by ID, in that order (`LabelExtension.labels`). Read under `lookups`, with all three kinds it may be, and wrong only when none has it ({_RULED})."
+        ),
+        lookups=miss(
             today=[],
-            note="`labels` looks up an entity, a device or an area by ID (`LabelExtension.labels`). Is a literal that is no entity ID and not device shaped an area?",
+            right=[("kitchen", "entity ID, device ID, area ID")],
+            note=_NO_READER_BY_KIND,
         ),
     ),
     Construct(
@@ -2865,9 +3192,8 @@ TRIGGER_ID_ROWS: tuple[Construct, ...] = (
         "trigger_id_filtered_before_the_comparison",
         Family.TRIGGER_ID,
         "{{ trigger.id | lower == 'motion' }}",
-        trigger_ids=unsure(
-            today=[],
-            note="Compared in lower case: a trigger with ID `Motion` matches too. Is the literal a trigger ID?",
+        trigger_ids=right(
+            note=f"Compared in lower case: a trigger with ID `Motion` matches too. No trigger ID ({_RULED})."
         ),
     ),
     Construct(
@@ -2988,9 +3314,8 @@ REPORTED_ROWS: tuple[Construct, ...] = (
         Family.REPORTED,
         "{{ states('group.downstairs') }}",
         entities=right("group.downstairs"),
-        reported=unsure(
-            today=[],
-            note="`group.`, `device_tracker.` and `persistent_notification.` are never reported (`IGNORED_ENTITY_DOMAINS`). On the plan's decision list: report with evidence only?",
+        reported=right(
+            note=f"`group.`, `device_tracker.` and `persistent_notification.` are never reported (`IGNORED_ENTITY_DOMAINS`). Kept as today, and not part of the reader ({_RULED})."
         ),
     ),
     Construct(
@@ -2998,9 +3323,8 @@ REPORTED_ROWS: tuple[Construct, ...] = (
         Family.REPORTED,
         "{{ states('notify.family') }}",
         entities=right("notify.family"),
-        reported=unsure(
-            today=[],
-            note="`notify.family` is an existing action here, so it is dropped (`async_drop_existing_action_names`). But `states()` of it finds no entity either. Report it?",
+        reported=right(
+            note=f"`notify.family` is an existing action here, so it is dropped (`async_drop_existing_action_names`). Kept as today, and not part of the reader ({_RULED})."
         ),
     ),
     Construct(
@@ -3100,9 +3424,9 @@ ROBUSTNESS_ROWS: tuple[Construct, ...] = (
         "a_do_tag_appending_to_a_list",
         Family.ROBUSTNESS,
         "{% set lamps = [] %}{% do lamps.append('light.kitchen') %}{{ expand(lamps) | list }}",
-        entities=unsure(
-            today=["light.kitchen"],
-            note="Core's sandbox refuses `append` on a list (rendered, 2026.11.3: SecurityError), so this never looks anything up. Is a literal in a template that always fails a reference?",
+        entities=right(
+            "light.kitchen",
+            note=f"Core's sandbox refuses `append` on a list (rendered, 2026.11.3: SecurityError), so this never looks anything up. The literal is a reference all the same ({_RULED}).",
         ),
     ),
     Construct(
