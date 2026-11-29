@@ -1,19 +1,21 @@
-"""Spook - Your homie. Keeping what carries Spook's label out of its repairs.
+"""Spook - Your homie. Keeping what is excluded out of Spook's repairs.
 
-Spook has one label of its own. Somebody puts it on an automation, a device
-or an area, and Spook stops reporting on it, and on what is in it. Nothing
-is ignored for it: the issues go, and taking the label off brings them back
-the way they were, still ignored where they were ignored.
+Two ways in, and they count the same. Spook keeps a list of its own, of
+entities, devices and areas. And Spook has one label of its own: somebody
+puts it on an automation, a device or an area, and that counts as if it
+were on the list. Either way Spook stops reporting on it, and on what is in
+it. Nothing is ignored for it: the issues go, and taking it off brings them
+back the way they were, still ignored where they were ignored.
 
-What carries the label, and so what is excluded:
+What is excluded, when it is on the list or carries the label:
 
-- An entity, when its registry entry, its device, its device's parent, or
-  its area carries it. An entity without an area of its own is in the area
-  of its device.
-- An area, when it carries it.
+- An entity, when it is itself, its device, its device's parent, or its
+  area. An entity without an area of its own is in the area of its device.
+- An area, when it is itself.
 
-Only what a registry knows can carry a label. An entity without a unique ID
-is never excluded.
+Only what a registry knows can carry a label. An entity without a unique ID,
+like an alert, never does, and the list is the only way to exclude it. The
+list goes by ID, registry entry or not.
 """
 
 from __future__ import annotations
@@ -33,7 +35,11 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
-from .settings import SIGNAL_EXCLUSION_LABEL_CHANGED, async_get_settings
+from .settings import (
+    SIGNAL_EXCLUSION_LABEL_CHANGED,
+    SIGNAL_EXCLUSIONS_CHANGED,
+    async_get_settings,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -43,7 +49,7 @@ if TYPE_CHECKING:
 
     from .repairs import SpookRepairManager
 
-#: What a repair reports on, as far as the label goes: an entity, an area.
+#: What a repair reports on, as far as exclusions go: an entity, an area.
 type ExcludedKind = Literal["entity", "area"]
 
 LABEL_ICON = "mdi:ghost-off"
@@ -67,7 +73,10 @@ _NOTHING_EXCLUDED: Mapping[ExcludedKind, frozenset[str]] = {
 
 @dataclass(frozen=True, slots=True)
 class Carriers:
-    """What carries Spook's label itself, not what gets it from there."""
+    """What is excluded itself, not what gets it from there.
+
+    What carries Spook's label, or what is on Spook's own list.
+    """
 
     entity_ids: frozenset[str]
     device_ids: frozenset[str]
@@ -107,21 +116,40 @@ def async_carriers(hass: HomeAssistant, label_id: str) -> Carriers:
 
 
 @callback
-def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]:
-    """Work out everything Spook's label keeps out, from what carries it.
+def _async_listed(hass: HomeAssistant) -> Carriers:
+    """Return what is on Spook's own list."""
+    settings = async_get_settings(hass)
+    return Carriers(
+        entity_ids=settings.excluded("entity"),
+        device_ids=settings.excluded("device"),
+        area_ids=settings.excluded("area"),
+    )
 
-    From the registries' own indexes, so it costs what carries the label,
+
+@callback
+def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]:
+    """Work out everything that is kept out, from the list and the label.
+
+    From the registries' own indexes, so it costs what is excluded itself,
     not the size of the house.
     """
-    if (label_id := async_label_id(hass)) is None:
+    carriers = _async_listed(hass)
+    if (label_id := async_label_id(hass)) is not None:
+        labelled = async_carriers(hass, label_id)
+        carriers = Carriers(
+            entity_ids=carriers.entity_ids | labelled.entity_ids,
+            device_ids=carriers.device_ids | labelled.device_ids,
+            area_ids=carriers.area_ids | labelled.area_ids,
+        )
+
+    if not (carriers.entity_ids or carriers.device_ids or carriers.area_ids):
         return _NOTHING_EXCLUDED
 
-    carriers = async_carriers(hass, label_id)
     entity_registry = er.async_get(hass)
     device_registry = dr.async_get(hass)
 
-    # A device carrying the label covers its child devices too, the way Home
-    # Assistant itself targets a labelled device: children included.
+    # An excluded device covers its child devices too, the way Home Assistant
+    # itself targets a labelled device: children included.
     device_ids = set(carriers.device_ids)
     for device_id in carriers.device_ids:
         device_ids.update(
@@ -159,11 +187,11 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
 
 
 class Exclusions:
-    """What Spook's label keeps out right now.
+    """What Spook's list and label keep out right now.
 
     A repair asks for every issue it files, and files many in one look. So
-    this is worked out once whenever the registries change something it
-    depends on, and every ask after reads what was worked out.
+    this is worked out once whenever the list or the registries change
+    something it depends on, and every ask after reads what was worked out.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -173,7 +201,7 @@ class Exclusions:
 
     @callback
     def is_excluded(self, kind: ExcludedKind, thing_id: str) -> bool:
-        """Return whether Spook's label keeps this one out."""
+        """Return whether Spook's list or label keeps this one out."""
         return thing_id in self._excluded[kind]
 
     @callback
@@ -276,10 +304,25 @@ def _area_changed(event_data: Mapping[str, Any]) -> bool:
     return event_data["action"] != "reorder"
 
 
+@callback
+def _async_move_along(
+    hass: HomeAssistant, event_data: er.EventEntityRegistryUpdatedData
+) -> None:
+    """Move an entity on Spook's own list along to the ID it was renamed to.
+
+    Home Assistant says an entity was renamed in this event alone, so the
+    list follows it here, or it would hold a name nothing has any more.
+    """
+    if event_data["action"] == "update" and "old_entity_id" in event_data:
+        async_get_settings(hass).async_rename_excluded_entity(
+            event_data["old_entity_id"], event_data["entity_id"]
+        )
+
+
 async def async_setup_exclusions(
     hass: HomeAssistant, repairs: SpookRepairManager
 ) -> CALLBACK_TYPE:
-    """Make Spook's label if it has none, and follow what carries it.
+    """Make Spook's label if it has none, and follow the list and the label.
 
     Before the repairs look, so their first look already leaves out what
     is excluded. A change has the repairs it touches look again, and only
@@ -307,10 +350,16 @@ async def async_setup_exclusions(
             if repair.excluded_by_label in changed:
                 repair.inspect_debouncer.async_schedule_call()
 
+    @callback
+    def _async_entity_changed(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        """Move an excluded entity along with a rename, and look again."""
+        _async_move_along(hass, event.data)
+        _async_look_again(event)
+
     stop_following = [
         hass.bus.async_listen(
             er.EVENT_ENTITY_REGISTRY_UPDATED,
-            _async_look_again,
+            _async_entity_changed,
             event_filter=_entity_changed,
         ),
         hass.bus.async_listen(
@@ -334,6 +383,7 @@ async def async_setup_exclusions(
         async_dispatcher_connect(
             hass, SIGNAL_EXCLUSION_LABEL_CHANGED, _async_look_again
         ),
+        async_dispatcher_connect(hass, SIGNAL_EXCLUSIONS_CHANGED, _async_look_again),
     ]
 
     @callback

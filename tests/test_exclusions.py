@@ -1,7 +1,8 @@
-"""Tests for Spook's label, which keeps what carries it out of its repairs.
+"""Tests for Spook's exclusions: its own list, and its label.
 
-Put on an automation, its device or its area, and Spook stops reporting on
-it. Taken off, the findings come back as they were.
+On the list, or carrying the label: an automation, its device or its area,
+and Spook stops reporting on it. Taken off, the findings come back as they
+were.
 """
 # ruff: noqa: SLF001
 # pylint: disable=protected-access,wrong-import-order
@@ -13,6 +14,7 @@ from importlib import import_module
 import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -30,11 +32,14 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook import diagnostics, exclusions
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.alert.repairs.unknown_entity_references import (
+    SpookRepair as AlertEntitiesRepair,
+)
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair as UnusedLabelsRepair,
 )
 from custom_components.spook.ectoplasms.spook.rules import ERR_NOT_SET_UP
-from custom_components.spook.exclusions import LABEL_ICON
+from custom_components.spook.exclusions import LABEL_ICON, async_get_exclusions
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     CouldNotLook,
@@ -62,6 +67,7 @@ _AUTOMATION_RULE = "automation_unknown_entity_references"
 _AUTOMATION_ISSUE = f"{_AUTOMATION_RULE}_{_AUTOMATION}"
 _WAKE_UP = "mock_wake_up"
 _ENGLISH_NAME = "Excluded from Spook"
+_NOTHING_LISTED: dict[str, list[str]] = {"entities": [], "devices": [], "areas": []}
 
 # Issues one look files, to tell a cost per look from a cost per issue.
 _MANY = 20
@@ -357,6 +363,7 @@ async def test_a_removed_label_is_not_made_again(
         "entities": [],
         "devices": [],
         "areas": [],
+        "excluded": _NOTHING_LISTED,
     }
 
 
@@ -385,34 +392,74 @@ async def test_a_label_made_again_by_hand_is_taken(
     assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
 
 
-async def test_an_alert_cannot_carry_the_label(hass: HomeAssistant) -> None:
-    """Test the alert repairs do not offer what an alert can never have.
+_ALERT_YAML_CONFIG = (
+    "custom_components.spook.ectoplasms.alert.configuration."
+    "async_integration_yaml_config"
+)
+_ALERTS = {
+    "alert": {
+        "haunted": {
+            "name": "Haunted",
+            "entity_id": "binary_sensor.door",
+            "repeat": 30,
+            "notifiers": [],
+        }
+    }
+}
+_ALERT_ISSUE = "alert_unknown_entity_references_alert.haunted"
 
-    Home Assistant gives an alert no unique ID, so there is no registry
-    entry to put a label on.
-    """
-    assert await async_setup_component(
-        hass,
-        "alert",
-        {
-            "alert": {
-                "haunted": {
-                    "name": "Haunted",
-                    "entity_id": "binary_sensor.door",
-                    "repeat": 30,
-                }
-            }
-        },
-    )
-    await hass.async_block_till_done()
 
-    assert hass.states.get("alert.haunted") is not None, "the premise"
-    assert er.async_get(hass).async_get("alert.haunted") is None, "the premise"
+async def test_the_alert_repairs_can_be_excluded() -> None:
+    """Test both alert repairs file under the alert, which the list can hold."""
     repairs = "custom_components.spook.ectoplasms.alert.repairs"
     entities = import_module(f"{repairs}.unknown_entity_references").SpookRepair
     notifiers = import_module(f"{repairs}.unknown_notifiers").SpookRepair
-    assert entities.excluded_by_label is None
-    assert notifiers.excluded_by_label is None
+
+    assert entities.excluded_by_label == "entity"
+    assert notifiers.excluded_by_label == "entity"
+
+
+async def test_an_alert_on_the_list_gets_no_issue(
+    hass: HomeAssistant,
+    spook_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the list keeps out an alert, which no label can ever reach.
+
+    Home Assistant gives an alert no unique ID, so there is no registry
+    entry to put a label on. The list goes by its entity ID.
+    """
+    assert spook_entry
+    client = await hass_ws_client(hass)
+    assert await async_setup_component(hass, "alert", _ALERTS)
+    await hass.async_block_till_done()
+    assert hass.states.get("alert.haunted") is not None, "the premise"
+    assert er.async_get(hass).async_get("alert.haunted") is None, "the premise"
+    repair = AlertEntitiesRepair(hass)
+
+    await _ask(
+        client,
+        {"type": "spook/exclusions/add", "kind": "entity", "thing_id": "alert.haunted"},
+    )
+    with patch(_ALERT_YAML_CONFIG, return_value=_ALERTS):
+        await repair.async_inspect()
+
+    assert async_issue_about(issue_registry, _ALERT_ISSUE) is None
+
+    # And the premise the other way around: off the list, it is reported.
+    await _ask(
+        client,
+        {
+            "type": "spook/exclusions/remove",
+            "kind": "entity",
+            "thing_id": "alert.haunted",
+        },
+    )
+    with patch(_ALERT_YAML_CONFIG, return_value=_ALERTS):
+        await repair.async_inspect()
+
+    assert async_issue_about(issue_registry, _ALERT_ISSUE)
 
 
 def _ghost_device(hass: HomeAssistant) -> dr.DeviceEntry:
@@ -985,6 +1032,7 @@ async def test_list_tells_what_carries_the_label(
         "entities": [_AUTOMATION],
         "devices": [device.id],
         "areas": sorted([attic.id, cellar.id]),
+        "excluded": _NOTHING_LISTED,
     }
 
 
@@ -1309,6 +1357,7 @@ async def test_list_follows_a_label_made_again(
         "entities": [],
         "devices": [],
         "areas": [],
+        "excluded": _NOTHING_LISTED,
     }
 
 
@@ -1441,3 +1490,360 @@ async def test_a_label_taken_over_is_no_longer_reported_unused(
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
     await unused_labels.async_deactivate()
+
+
+async def _async_exclude(
+    client: MockHAClientWebSocket, kind: str, thing_id: str
+) -> dict[str, Any]:
+    """Put one on Spook's own list, the way the panel does."""
+    return await _ask(
+        client, {"type": "spook/exclusions/add", "kind": kind, "thing_id": thing_id}
+    )
+
+
+async def _async_include(
+    client: MockHAClientWebSocket, kind: str, thing_id: str
+) -> dict[str, Any]:
+    """Take one off Spook's own list, the way the panel does."""
+    return await _ask(
+        client,
+        {"type": "spook/exclusions/remove", "kind": kind, "thing_id": thing_id},
+    )
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_an_automation_on_the_list_gets_no_issue_until_it_is_off(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the list takes the issue down, and off it, it is back still ignored."""
+    client = await hass_ws_client(hass)
+    issue = async_issue_about(issue_registry, _AUTOMATION_ISSUE)
+    assert issue is not None, "the premise"
+    ir.async_ignore_issue(hass, DOMAIN, issue.issue_id, ignore=True)
+
+    await _async_exclude(client, "entity", _AUTOMATION)
+    await _async_let_the_repairs_look(hass, freezer)
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+    await _async_include(client, "entity", _AUTOMATION)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    back = async_issue_about(issue_registry, _AUTOMATION_ISSUE)
+    assert back is not None
+    assert back.dismissed_version is not None
+
+
+def _its_device(hass: HomeAssistant) -> tuple[str, str]:
+    """Put the automation on a device, and return that device to list."""
+    return "device", _ghost_device(hass).id
+
+
+def _the_parent_of_its_device(hass: HomeAssistant) -> tuple[str, str]:
+    """Put the automation on a child device, and return its parent to list."""
+    device_registry = dr.async_get(hass)
+    config_entry = MockConfigEntry(domain="mock")
+    config_entry.add_to_hass(hass)
+    parent = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("mock", "parent")}
+    )
+    child = device_registry.async_get_or_create_child(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("mock", "child")},
+        parent_device_id=parent.id,
+    )
+    er.async_get(hass).async_update_entity(_AUTOMATION, device_id=child.id)
+    return "device", parent.id
+
+
+def _its_area(hass: HomeAssistant) -> tuple[str, str]:
+    """Put the automation in an area, and return that area to list."""
+    area = ar.async_get(hass).async_create("Attic")
+    er.async_get(hass).async_update_entity(_AUTOMATION, area_id=area.id)
+    return "area", area.id
+
+
+def _the_area_of_its_device(hass: HomeAssistant) -> tuple[str, str]:
+    """Put the device of the automation in an area, and return that area."""
+    area = ar.async_get(hass).async_create("Attic")
+    device = _ghost_device(hass)
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id)
+    return "area", area.id
+
+
+@pytest.mark.usefixtures("spook_entry")
+@pytest.mark.parametrize(
+    "put_in",
+    [_its_device, _the_parent_of_its_device, _its_area, _the_area_of_its_device],
+    ids=[
+        "its device",
+        "the parent of its device",
+        "its area",
+        "the area of its device",
+    ],
+)
+async def test_a_device_or_area_on_the_list_covers_the_automation(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+    put_in: Callable[[HomeAssistant], tuple[str, str]],
+) -> None:
+    """Test a device or area on the list reaches what is in it, like the label."""
+    client = await hass_ws_client(hass)
+    kind, thing_id = put_in(hass)
+    await _async_let_the_repairs_look(hass, freezer)
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE), "the premise"
+
+    await _async_exclude(client, kind, thing_id)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+
+async def test_an_area_on_the_list_gets_no_issue(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an area repair leaves an area on the list alone."""
+    area = ar.async_get(hass).async_create("Ghost Room")
+    # Asked for before the clock moves on: its token is younger than a day.
+    assert await async_setup_component(hass, "http", {})
+    client = await hass_ws_client(hass)
+    freezer.tick(_AGED)
+    await _async_set_up_spook(hass, freezer, monkeypatch)
+    issue_id = f"empty_areas_{area.id}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id), "the premise"
+
+    await _async_exclude(client, "area", area.id)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_deleted_label_leaves_the_list_alone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test the list does not lean on the label: removing it excludes as before."""
+    client = await hass_ws_client(hass)
+    await _async_exclude(client, "entity", _AUTOMATION)
+    await _async_let_the_repairs_look(hass, freezer)
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None, "the premise"
+
+    label_registry.async_delete(_spook_label(hass).label_id)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+    response = await _ask(client, {"type": "spook/exclusions/list"})
+    assert response["result"] == {
+        "label_id": None,
+        "entities": [],
+        "devices": [],
+        "areas": [],
+        "excluded": {"entities": [_AUTOMATION], "devices": [], "areas": []},
+    }
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_off_the_list_the_label_still_excludes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test both ways in count apart: one gone, the other still keeps it out."""
+    client = await hass_ws_client(hass)
+    _label_the_automation(hass, _spook_label(hass).label_id)
+    await _async_exclude(client, "entity", _AUTOMATION)
+    await _async_let_the_repairs_look(hass, freezer)
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None, "the premise"
+
+    await _async_include(client, "entity", _AUTOMATION)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_off_the_label_the_list_still_excludes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the label coming off leaves what the list keeps out, out."""
+    client = await hass_ws_client(hass)
+    _label_the_automation(hass, _spook_label(hass).label_id)
+    await _async_exclude(client, "entity", _AUTOMATION)
+    await _async_let_the_repairs_look(hass, freezer)
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None, "the premise"
+
+    entity_registry.async_update_entity(_AUTOMATION, labels=set())
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_rename_moves_the_exclusion_along(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test an excluded entity stays excluded under its new ID, on disk too."""
+    client = await hass_ws_client(hass)
+    await _async_exclude(client, "entity", _AUTOMATION)
+    settings = async_get_settings(hass)
+    assert settings.excluded("entity") == {_AUTOMATION}, "the premise"
+
+    entity_registry.async_update_entity(_AUTOMATION, new_entity_id="automation.spooky")
+    freezer.tick(timedelta(minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert settings.excluded("entity") == {"automation.spooky"}
+    assert async_get_exclusions(hass).is_excluded("entity", "automation.spooky")
+    assert not async_get_exclusions(hass).is_excluded("entity", _AUTOMATION)
+    assert hass_storage[STORAGE_KEY]["data"]["exclusions"] == {
+        "entity": ["automation.spooky"]
+    }
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_list_change_wakes_only_the_repairs_it_touches(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    area_registry: ar.AreaRegistry,
+) -> None:
+    """Test an area on the list wakes the repairs about areas alone.
+
+    An empty area: nothing in it to reach the repairs about entities.
+    """
+    client = await hass_ws_client(hass)
+    area = area_registry.async_create("Attic")
+    looks = (
+        _CountingRepair.looks,
+        _CountingAreaRepair.looks,
+        _UnlabelledRepair.looks,
+    )
+    # The premise: each of them looked once already, so each can look.
+    assert looks == (1, 1, 1)
+
+    await _async_exclude(client, "area", area.id)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert (
+        _CountingRepair.looks,
+        _CountingAreaRepair.looks,
+        _UnlabelledRepair.looks,
+    ) == (1, 2, 1)
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_add_and_remove_answer_like_the_list(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test both answer what is excluded now, IDs nothing has included."""
+    client = await hass_ws_client(hass)
+    label_id = _spook_label(hass).label_id
+    _label_the_automation(hass, label_id)
+
+    added = await _async_exclude(client, "device", "not_there_yet")
+    removed = await _async_include(client, "device", "not_there_yet")
+
+    assert added["result"] == {
+        "label_id": label_id,
+        "entities": [_AUTOMATION],
+        "devices": [],
+        "areas": [],
+        "excluded": {"entities": [], "devices": ["not_there_yet"], "areas": []},
+    }
+    assert removed["result"] == {
+        "label_id": label_id,
+        "entities": [_AUTOMATION],
+        "devices": [],
+        "areas": [],
+        "excluded": _NOTHING_LISTED,
+    }
+    listed = await _ask(client, {"type": "spook/exclusions/list"})
+    assert listed["result"] == removed["result"]
+
+
+@pytest.mark.usefixtures("spook_entry")
+@pytest.mark.parametrize("command", ["spook/exclusions/add", "spook/exclusions/remove"])
+async def test_a_kind_spook_does_not_know_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    command: str,
+) -> None:
+    """Test a kind outside the list fails the schema, and changes nothing."""
+    response = await _ask(
+        await hass_ws_client(hass),
+        {"type": command, "kind": "dashboard", "thing_id": "lovelace"},
+    )
+
+    assert response["error"]["code"] == "invalid_format"
+    assert async_get_settings(hass).excluded("entity") == frozenset()
+
+
+@pytest.mark.usefixtures("spook_entry")
+@pytest.mark.parametrize("command", ["spook/exclusions/add", "spook/exclusions/remove"])
+async def test_changing_the_list_is_for_administrators(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    command: str,
+) -> None:
+    """Test somebody without admin rights is refused, and nothing changes."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    response = await _ask(
+        client, {"type": command, "kind": "entity", "thing_id": _AUTOMATION}
+    )
+
+    assert response["error"]["code"] == "unauthorized"
+    assert async_get_settings(hass).excluded("entity") == frozenset()
+
+
+@pytest.mark.parametrize("command", ["spook/exclusions/add", "spook/exclusions/remove"])
+async def test_changing_the_list_waits_for_the_rules(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    command: str,
+) -> None:
+    """Test changing the list answers not set up until Home Assistant started."""
+    assert await async_setup_component(hass, "http", {})
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
+    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
+    hass.set_state(CoreState.starting)
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    response = await _ask(
+        await hass_ws_client(hass),
+        {"type": command, "kind": "entity", "thing_id": _AUTOMATION},
+    )
+
+    assert response["error"]["code"] == ERR_NOT_SET_UP
+    assert async_get_settings(hass).excluded("entity") == frozenset()
+    assert await hass.config_entries.async_unload(entry.entry_id)

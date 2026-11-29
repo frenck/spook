@@ -31,9 +31,10 @@ export interface SpookRule {
   /** Where the documentation explains it, or null when it has none. */
   documentation_url: string | null;
   /**
-   * Whether Spook's label keeps things out of it: true for a rule about
-   * entities or areas, which a label can be on. Known for a rule that does
-   * not run too.
+   * Whether things can be kept out of it, by Spook's own list or its
+   * label: true for a rule about entities or areas. The label does not
+   * reach every one of them, like an alert, which has no registry entry to
+   * carry it. Known for a rule that does not run too.
    */
   excludable: boolean;
   /** Whether it runs, and when not, why not. */

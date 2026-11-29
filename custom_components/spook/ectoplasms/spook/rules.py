@@ -91,8 +91,8 @@ def async_describe_rules(
     No names and no descriptions: the backend has no language. A frontend
     reads those from its strings, by the rule ID.
 
-    Whether Spook's label keeps things out of it is of its repair, so it is
-    known for a rule that does not run too.
+    Whether things can be kept out of it, by Spook's own list or its label,
+    is of its repair, so it is known for a rule that does not run too.
 
     Whether it looks, and how its last look went, is of the repair that runs.
     A rule that does not run has neither: switched off, or failed to set up,
@@ -149,8 +149,9 @@ def _describe_look(look: LastLook | None) -> dict[str, Any] | None:
     name an entity or a path. For a look that could not be done it is the
     reason the repair gave, in Spook's own words.
 
-    `left_out` counts the owners Spook's label kept out of this look, so a
-    rule that found only excluded things does not read as a clean one.
+    `left_out` counts the owners excluded from this look, by the list or
+    the label, so a rule that found only excluded things does not read as
+    a clean one.
     """
     if look is None:
         return None

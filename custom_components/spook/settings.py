@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -34,8 +34,22 @@ SIGNAL_EXCLUSION_LABEL_CHANGED: SignalType[str] = SignalType(
     f"{DOMAIN}_exclusion_label_changed"
 )
 
+#: What Spook's own exclusion list holds: entities, devices and areas, each
+#: by the ID Home Assistant knows it by.
+type ExclusionKind = Literal["entity", "device", "area"]
+
+EXCLUSION_KINDS: Final[tuple[ExclusionKind, ...]] = ("entity", "device", "area")
+
+#: Sent after something went on or off Spook's own exclusion list, or moved
+#: on it with a rename, with its kind. Not sent for a change that changed
+#: nothing.
+SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
+    f"{DOMAIN}_exclusions_changed"
+)
+
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
+_EXCLUSIONS = "exclusions"
 
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
@@ -94,14 +108,66 @@ def _read_exclusion_label_id(stored: object) -> str | None:
     return label_id or None
 
 
+def _read_exclusions(
+    stored: object,
+) -> tuple[dict[ExclusionKind, set[str]], dict[str, Any]]:
+    """Return Spook's own exclusion list read back from disk, and what it skipped.
+
+    Same as the rules: whatever is in the file, Spook sets up, and an ID it
+    cannot read is not excluded.
+
+    The second half is the kinds Spook does not know of, kept exactly as they
+    are. A later Spook may exclude more kinds of things, and going back to
+    this one for a while should not forget them.
+    """
+    exclusions = stored.get(_EXCLUSIONS) if isinstance(stored, Mapping) else None
+    read: dict[ExclusionKind, set[str]] = {kind: set() for kind in EXCLUSION_KINDS}
+    if exclusions is None:
+        return read, {}
+
+    if not isinstance(exclusions, Mapping):
+        LOGGER.debug("Spook could not read its exclusions, starting over")
+        return read, {}
+
+    unknown = {
+        kind: thing_ids
+        for kind, thing_ids in exclusions.items()
+        if kind not in EXCLUSION_KINDS
+    }
+
+    dropped = 0
+    for kind in EXCLUSION_KINDS:
+        if (thing_ids := exclusions.get(kind)) is None:
+            continue
+
+        if not isinstance(thing_ids, list):
+            dropped += 1
+            continue
+
+        for thing_id in thing_ids:
+            if isinstance(thing_id, str) and thing_id:
+                read[kind].add(thing_id)
+            else:
+                dropped += 1
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s exclusions it could not read", dropped)
+
+    return read, unknown
+
+
 class Settings:
-    """What somebody set for Spook: which of its rules are on, and its label.
+    """What somebody set for Spook: its rules, its exclusions, and its label.
 
     A rule is one repair, named the way the repair names itself. Every rule
     is on unless somebody switched it off, so only those are written down.
 
-    The label is the one that keeps things out of Spook's sight, remembered
-    by its ID. Somebody can rename it, and Spook still knows it.
+    The exclusions are Spook's own list of what to keep out of its sight,
+    by kind. An ID can be on it before there is anything by that ID, like
+    an entity that is only there sometimes.
+
+    The label is the other way to keep things out of Spook's sight,
+    remembered by its ID. Somebody can rename it, and Spook still knows it.
     """
 
     def __init__(
@@ -115,6 +181,7 @@ class Settings:
         self._store = store
         self._rules = _read_rules(stored)
         self._exclusion_label_id = _read_exclusion_label_id(stored)
+        self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
 
     @property
     def is_written_down(self) -> bool:
@@ -144,6 +211,58 @@ class Settings:
         self._exclusion_label_id = label_id
         self._async_schedule_save()
         async_dispatcher_send(self._hass, SIGNAL_EXCLUSION_LABEL_CHANGED, label_id)
+
+    @callback
+    def excluded(self, kind: ExclusionKind) -> frozenset[str]:
+        """Return the IDs of this kind on Spook's own exclusion list."""
+        return frozenset(self._exclusions[kind])
+
+    @callback
+    def async_add_exclusion(self, kind: ExclusionKind, thing_id: str) -> None:
+        """Put one on Spook's own exclusion list, and tell who follows it.
+
+        One that is on it already is no change, and nobody is told.
+        """
+        if thing_id in self._exclusions[kind]:
+            return
+
+        self._exclusions[kind].add(thing_id)
+        self._async_exclusions_changed(kind)
+
+    @callback
+    def async_remove_exclusion(self, kind: ExclusionKind, thing_id: str) -> None:
+        """Take one off Spook's own exclusion list, and tell who follows it.
+
+        One that is not on it is no change, and nobody is told.
+        """
+        if thing_id not in self._exclusions[kind]:
+            return
+
+        self._exclusions[kind].discard(thing_id)
+        self._async_exclusions_changed(kind)
+
+    @callback
+    def async_rename_excluded_entity(
+        self, old_entity_id: str, new_entity_id: str
+    ) -> None:
+        """Move an excluded entity along to the ID it was renamed to.
+
+        Excluded was the entity, not the name it had. One write and one
+        signal for the move, not one for each half of it.
+        """
+        entity_ids = self._exclusions["entity"]
+        if old_entity_id not in entity_ids:
+            return
+
+        entity_ids.discard(old_entity_id)
+        entity_ids.add(new_entity_id)
+        self._async_exclusions_changed("entity")
+
+    @callback
+    def _async_exclusions_changed(self, kind: ExclusionKind) -> None:
+        """Write the exclusion list down, and tell who follows it."""
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_EXCLUSIONS_CHANGED, kind)
 
     @callback
     def is_enabled(self, rule_id: str) -> bool:
@@ -209,6 +328,15 @@ class Settings:
         }
         if self._exclusion_label_id is not None:
             data[_EXCLUSION_LABEL_ID] = self._exclusion_label_id
+
+        exclusions: dict[str, Any] = {
+            kind: sorted(thing_ids)
+            for kind, thing_ids in self._exclusions.items()
+            if thing_ids
+        }
+        exclusions.update(self._unknown_exclusions)
+        if exclusions:
+            data[_EXCLUSIONS] = exclusions
 
         return data
 

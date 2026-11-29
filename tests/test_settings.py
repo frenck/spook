@@ -13,6 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from custom_components.spook.settings import (
     DATA_SETTINGS,
+    SIGNAL_EXCLUSIONS_CHANGED,
     SIGNAL_RULES_CHANGED,
     STORAGE_KEY,
     async_get_settings,
@@ -42,6 +43,18 @@ def _follow(hass: HomeAssistant) -> list[frozenset[str]]:
         heard.append(rule_ids)
 
     async_dispatcher_connect(hass, SIGNAL_RULES_CHANGED, _hear)
+    return heard
+
+
+def _follow_exclusions(hass: HomeAssistant) -> list[str]:
+    """Return the list every change of the exclusion list is added to."""
+    heard: list[str] = []
+
+    @callback
+    def _hear(kind: str) -> None:
+        heard.append(kind)
+
+    async_dispatcher_connect(hass, SIGNAL_EXCLUSIONS_CHANGED, _hear)
     return heard
 
 
@@ -400,3 +413,231 @@ async def test_removing_without_being_loaded_takes_the_file(
     await async_remove_settings(hass)
 
     assert STORAGE_KEY not in hass_storage
+
+
+async def test_nothing_is_excluded_by_default(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a Spook that was never told anything excludes nothing."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.excluded("entity") == frozenset()
+    assert settings.excluded("device") == frozenset()
+    assert settings.excluded("area") == frozenset()
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_an_exclusion_is_written_down_next_to_the_rules(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the list goes on disk sorted, by kind, and only kinds with IDs."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    settings.async_set_rules_enabled({"empty_areas": False})
+
+    settings.async_add_exclusion("entity", "automation.zombie")
+    settings.async_add_exclusion("entity", "alert.haunted")
+    settings.async_add_exclusion("area", "attic")
+    await _write_it_down(hass, freezer)
+
+    assert settings.excluded("entity") == {"alert.haunted", "automation.zombie"}
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {"empty_areas": {"enabled": False}},
+        "exclusions": {
+            "entity": ["alert.haunted", "automation.zombie"],
+            "area": ["attic"],
+        },
+    }
+
+
+async def test_removing_the_last_exclusion_takes_it_off_disk(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test an empty list leaves nothing about it on disk."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    settings.async_add_exclusion("device", "a_device")
+    await _write_it_down(hass, freezer)
+
+    settings.async_remove_exclusion("device", "a_device")
+    await _write_it_down(hass, freezer)
+
+    assert settings.excluded("device") == frozenset()
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_an_exclusion_is_one_signal_with_its_kind(hass: HomeAssistant) -> None:
+    """Test putting one on and taking it off again tells about each, by kind."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    heard = _follow_exclusions(hass)
+
+    settings.async_add_exclusion("area", "attic")
+    settings.async_remove_exclusion("area", "attic")
+
+    assert heard == ["area", "area"]
+
+
+async def test_adding_twice_is_one_save_and_one_signal(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test putting on what is on already changes nothing, on disk or anywhere."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    heard = _follow_exclusions(hass)
+    settings.async_add_exclusion("entity", "alert.haunted")
+    await _write_it_down(hass, freezer)
+    # The premise: the first one was written down, and told.
+    assert hass_storage.pop(STORAGE_KEY)["data"]["exclusions"] == {
+        "entity": ["alert.haunted"]
+    }
+    assert heard == ["entity"]
+
+    settings.async_add_exclusion("entity", "alert.haunted")
+    await _write_it_down(hass, freezer)
+
+    assert heard == ["entity"]
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_removing_what_is_not_there_is_no_signal(hass: HomeAssistant) -> None:
+    """Test taking off what is not on the list tells nobody."""
+    await async_setup_settings(hass)
+    heard = _follow_exclusions(hass)
+
+    async_get_settings(hass).async_remove_exclusion("entity", "alert.haunted")
+
+    assert not heard
+
+
+async def test_a_renamed_entity_moves_along_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a rename moves the exclusion to the new ID, in one write and signal."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    settings.async_add_exclusion("entity", "automation.zombie")
+    heard = _follow_exclusions(hass)
+
+    settings.async_rename_excluded_entity("automation.zombie", "automation.ghoul")
+    await _write_it_down(hass, freezer)
+
+    assert heard == ["entity"]
+    assert settings.excluded("entity") == {"automation.ghoul"}
+    assert hass_storage[STORAGE_KEY]["data"]["exclusions"] == {
+        "entity": ["automation.ghoul"]
+    }
+
+
+async def test_a_rename_of_what_is_not_excluded_is_no_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test a rename of an entity that is not on the list tells nobody."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    settings.async_add_exclusion("entity", "automation.zombie")
+    heard = _follow_exclusions(hass)
+
+    settings.async_rename_excluded_entity("light.ghost", "light.phantom")
+
+    assert not heard
+    assert settings.excluded("entity") == {"automation.zombie"}
+
+
+@pytest.mark.parametrize(
+    "exclusions",
+    [
+        None,
+        "entity",
+        ["automation.zombie"],
+        {"entity": "automation.zombie"},
+        {"entity": None, "device": {"a_device": True}},
+        {"entity": [42, None, "", ["automation.zombie"]]},
+    ],
+)
+async def test_a_damaged_exclusion_list_excludes_nothing(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    exclusions: Any,
+) -> None:
+    """Test a list that makes no sense excludes nothing, and costs no rule."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {"empty_areas": {"enabled": False}},
+            "exclusions": exclusions,
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.excluded("entity") == frozenset()
+    assert settings.excluded("device") == frozenset()
+    assert not settings.is_enabled("empty_areas")
+
+
+async def test_what_is_sound_in_a_damaged_exclusion_list_is_kept(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test an ID that is no ID does not cost the IDs next to it."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "exclusions": {
+                "entity": ["alert.haunted", 42, None, ""],
+                "device": "a_device",
+                "area": ["attic"],
+            },
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.excluded("entity") == {"alert.haunted"}
+    assert settings.excluded("device") == frozenset()
+    assert settings.excluded("area") == {"attic"}
+
+
+async def test_kinds_spook_does_not_know_are_kept(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test kinds from a later Spook go back on disk exactly as they were.
+
+    Going back to this Spook for a while should not forget what the later
+    one excluded.
+    """
+    later = {"dashboard": ["lovelace", 3], "floor": {"upstairs": True}}
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, "exclusions": {**later, "area": ["attic"]}},
+    }
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    settings.async_add_exclusion("device", "a_device")
+    await _write_it_down(hass, freezer)
+
+    assert hass_storage[STORAGE_KEY]["data"]["exclusions"] == {
+        "device": ["a_device"],
+        "area": ["attic"],
+        **later,
+    }
