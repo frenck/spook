@@ -301,6 +301,31 @@ describe("on what takes a message", () => {
     expect(hass.callService).toHaveBeenCalledOnce();
   });
 
+  it("keeps the text through Escape while it goes, to try again", async () => {
+    let fail: () => void = () => {};
+    const hass = hassWith(
+      [PHONE],
+      vi.fn(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            fail = () => reject(new Error("Nope"));
+          }),
+      ),
+    );
+    const element = await show(hass, PHONE.entity_id);
+
+    await type(element, "Hello");
+    await send(element);
+    parts(element).input!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape" }),
+    );
+
+    fail();
+    await send(element);
+    expect(parts(element).input!.value).toBe("Hello");
+    expect(parts(element).button!.disabled).toBe(false);
+  });
+
   it("is greyed out while the entity is unavailable", async () => {
     const gone = { ...PHONE, state: "unavailable" };
     const { input, button } = parts(

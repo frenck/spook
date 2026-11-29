@@ -226,8 +226,9 @@ class SpookTextSendFeature extends LitElement {
   }
 
   private _keydown(event: KeyboardEvent): void {
-    // Escape takes it back: the value it was, or an empty box.
-    if (event.key === "Escape" && this._draft !== undefined) {
+    // Escape takes it back: the value it was, or an empty box. Not while it
+    // is on its way: if it fails, the text has to be there to try again.
+    if (event.key === "Escape" && this._draft !== undefined && !this._sending) {
       event.stopPropagation();
       this._draft = undefined;
       this._failed = false;
