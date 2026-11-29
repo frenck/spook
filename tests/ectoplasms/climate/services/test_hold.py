@@ -293,6 +293,39 @@ async def test_a_hand_while_putting_back_now_has_the_last_word(
     register(hass).async_stop()
 
 
+async def test_a_refused_hold_keeps_the_hand_in_mind(
+    hass: HomeAssistant,
+) -> None:
+    """A hold refused for a time past the calendar leaves the hand's mode standing."""
+    slow = _SlowThermostat("living room", HVACMode.COOL)
+    await _async_set_up(hass, slow)
+
+    holding = hass.async_create_background_task(
+        hass.services.async_call(
+            "climate",
+            "set_hvac_mode_for",
+            {"entity_id": LIVING_ROOM, "hvac_mode": "heat", "duration": EIGHT_HOURS},
+            blocking=True,
+        ),
+        "a slow hold",
+    )
+    async with asyncio.timeout(5):
+        await slow.asked.wait()
+
+    slow.flip(HVACMode.AUTO)
+    await asyncio.sleep(0)
+    with pytest.raises(ServiceValidationError):
+        await register(hass).async_hold(LIVING_ROOM, timedelta(days=3_000_000), "dry")
+    slow.let_go.set()
+    async with asyncio.timeout(5):
+        await holding
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LIVING_ROOM).state == "auto", "the hand was forgotten"
+
+    register(hass).async_stop()
+
+
 class _DeafThermostat(Thermostat):
     """A thermostat that stops listening when told to, the way one out of reach does."""
 

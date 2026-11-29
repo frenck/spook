@@ -546,12 +546,6 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         if left_alone:
             return
 
-        # Whatever a hand did before this call is the past, and no move of
-        # this one's is to be taken back to it. Only now, past the calls that
-        # end up doing nothing: one of those leaves an earlier move still on
-        # its way, and that one still has to be taken back to the hand.
-        self._put_by_hand.pop(entity_id, None)
-
         try:
             deadline = dt_util.utcnow() + duration
         except OverflowError as err:
@@ -566,6 +560,13 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
                     "entity_id": entity_id,
                 },
             ) from err
+
+        # Whatever a hand did before this call is the past, and no move of
+        # this one's is to be taken back to it. Only now, past the calls that
+        # end up doing nothing or are refused: one of those leaves an earlier
+        # move still on its way, and that one still has to be taken back to
+        # the hand.
+        self._put_by_hand.pop(entity_id, None)
 
         holding = _Held(until=deadline, state=state, remembered=remembered)
         self._held[entity_id] = holding
