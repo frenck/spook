@@ -70,10 +70,11 @@ from .attribute_checking import (
     names_the_state,
 )
 from .attribute_value_checking import as_yaml, async_unknown_attribute_values
-from .configuration_cache import forget_dashboards, reading_for
+from .configuration_cache import reading_for
 from .const import DOMAIN, LOGGER, YIELD_AFTER
 from .dashboard_resources import is_yaml_managed, redundant_item_ids
 from .dismissals import async_get_dismissals
+from .ectoplasms.lovelace.dashboards import async_forget_changed_dashboard
 from .ectoplasms.spook.triggers.state_changed import async_watched_entity_ids
 from .energy_preferences import (
     async_unknown_energy_entities,
@@ -900,8 +901,8 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         async def _async_call_inspect_debouncer(event: Event) -> None:
             # Trigger an inspection when an event is received from the event bus.
             if event.event_type == EVENT_LOVELACE_UPDATED:
-                # What was read from the dashboards may say something else now.
-                forget_dashboards()
+                # What was read from the dashboard may say something else now.
+                async_forget_changed_dashboard(self.hass, event)
             await self.inspect_debouncer.async_call()
 
         if self.inspect_events is not None:

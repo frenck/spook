@@ -800,3 +800,32 @@ async def test_a_link_in_config_entry_options_is_in_use(
     await _async_inspect(hass)
 
     assert _issue(issue_registry, "pictures") is None
+
+
+@pytest.mark.usefixtures("www")
+async def test_the_event_loop_gets_a_turn_between_dashboards(
+    hass: HomeAssistant,
+) -> None:
+    """Test reading the dashboards hands the event loop a turn after each one.
+
+    Every text in a dashboard is looked at, and loading one Home Assistant
+    stores hands the event loop no turn once it was loaded before.
+    """
+    happened: list[str] = []
+
+    def dashboard(url_path: str) -> SimpleNamespace:
+        async def async_load(*, force: bool) -> dict[str, Any]:
+            del force
+            happened.append(url_path)
+            hass.loop.call_soon(happened.append, "a turn")
+            return {}
+
+        return SimpleNamespace(url_path=url_path, config={}, async_load=async_load)
+
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={name: dashboard(name) for name in ("dash-one", "dash-two")}
+    )
+
+    await _async_inspect(hass)
+
+    assert happened[:3] == ["dash-one", "a turn", "dash-two"]

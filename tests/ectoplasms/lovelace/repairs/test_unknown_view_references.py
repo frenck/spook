@@ -540,3 +540,33 @@ async def test_a_dashboard_without_views_is_fine_to_open(
     )
 
     assert _reported_paths(issue_registry) is None
+
+
+async def test_the_event_loop_gets_a_turn_between_dashboards(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test reading where dashboards navigate hands the event loop turns.
+
+    All of them are loaded first, and then read one by one, which held the
+    event loop for every dashboard there is.
+    """
+    happened: list[str] = []
+    extract_navigation = SpookRepair._SpookRepair__async_extract_navigation  # type: ignore[attr-defined]  # noqa: SLF001
+
+    def _extract_navigation(repair: SpookRepair, config: Any) -> dict[str, int | str]:
+        happened.append(config["title"])
+        hass.loop.call_soon(happened.append, "a turn")
+        return extract_navigation(repair, config)
+
+    monkeypatch.setattr(
+        SpookRepair, "_SpookRepair__async_extract_navigation", _extract_navigation
+    )
+
+    await _async_inspect(
+        hass,
+        _dashboard("dashboard-one", {"title": "one", "views": _VIEWS}),
+        _dashboard("dashboard-two", {"title": "two", "views": _VIEWS}),
+    )
+
+    assert happened[:3] == ["one", "a turn", "two"]

@@ -24,10 +24,12 @@ from custom_components import spook
 from custom_components.spook import configuration_cache, reference_extraction
 from custom_components.spook.action_extraction import RememberedNames
 from custom_components.spook.configuration_cache import (
+    forget_dashboard,
     forget_dashboards,
     per_configuration,
     per_dashboard_node,
     read_once,
+    reading_dashboard,
     reading_for,
 )
 from custom_components.spook.const import DOMAIN
@@ -48,6 +50,10 @@ from custom_components.spook.template_extraction import (
 )
 from custom_components.spook.trigger_ids import unknown_trigger_ids
 from custom_components.spook.usage_finding import async_find_usages
+from custom_components.spook.user_references import (
+    extract_user_ids_from_dashboard_node,
+    extract_user_ids_from_view,
+)
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -565,6 +571,134 @@ def test_forgetting_dashboards_keeps_configurations() -> None:
     reader(config)
 
     assert read == [config]
+
+
+def _counted_dashboard_reader() -> tuple[Any, list[Any]]:
+    """Return a remembered reader of dashboard parts, and the parts it read."""
+    read: list[Any] = []
+
+    @per_dashboard_node
+    def _reader(node: Any) -> int:
+        read.append(node)
+        return len(read)
+
+    return _reader, read
+
+
+def test_a_changed_dashboard_is_read_again_and_no_other() -> None:
+    """Test forgetting one dashboard leaves what was read from the others.
+
+    Changed in place, under the very same object: the reason anything read
+    from a dashboard is forgotten at all.
+    """
+    reader, read = _counted_dashboard_reader()
+    changed, unchanged = _Owner(), _Owner()
+    changed_view, unchanged_view = {"cards": []}, {"cards": []}
+
+    with reading_dashboard(changed):
+        reader(changed_view)
+    with reading_dashboard(unchanged):
+        reader(unchanged_view)
+
+    changed_view["cards"].append({"type": "tile"})
+    forget_dashboard(changed)
+
+    with reading_dashboard(changed):
+        assert reader(changed_view) == 3  # noqa: PLR2004
+    with reading_dashboard(unchanged):
+        assert reader(unchanged_view) == 2  # noqa: PLR2004
+
+    assert read == [changed_view, unchanged_view, changed_view]
+
+
+def test_forgetting_all_dashboards_forgets_each_of_them() -> None:
+    """Test what was read for every dashboard goes when all of them do."""
+    reader, read = _counted_dashboard_reader()
+    first, second = _Owner(), _Owner()
+    view = {"cards": []}
+
+    for dashboard in (first, second):
+        with reading_dashboard(dashboard):
+            reader(view)
+    forget_dashboards()
+    for dashboard in (first, second):
+        with reading_dashboard(dashboard):
+            reader(view)
+
+    assert read == [view] * 4
+
+
+def test_what_was_read_outside_a_dashboard_goes_with_any_change() -> None:
+    """Test a part read for no dashboard in particular is read again.
+
+    Nothing says which dashboard it came from, so it may be the one that
+    changed.
+    """
+    reader, read = _counted_dashboard_reader()
+    view = {"cards": []}
+
+    reader(view)
+    forget_dashboard(_Owner())
+    reader(view)
+
+    assert read == [view, view]
+
+
+def test_what_is_read_for_a_dashboard_goes_with_it(
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test a dashboard that is removed takes what was read from it along."""
+    reader, _ = _counted_dashboard_reader()
+    dashboard = _Owner()
+
+    with reading_dashboard(dashboard):
+        reader({"cards": []})
+
+    assert len(owned) == 1
+
+    del dashboard
+    gc.collect()
+
+    assert len(owned) == 0
+
+
+def test_a_dashboard_that_cannot_be_held_weakly_is_still_forgotten() -> None:
+    """Test a dashboard that cannot own readings is read again when it changes."""
+    reader, read = _counted_dashboard_reader()
+    dashboard = SimpleNamespace(url_path="lovelace")
+    view = {"cards": []}
+
+    with reading_dashboard(dashboard):
+        reader(view)
+    forget_dashboard(dashboard)
+    with reading_dashboard(dashboard):
+        reader(view)
+
+    assert read == [view, view]
+
+
+def test_the_users_of_a_view_are_found_once() -> None:
+    """Test a view is walked for its users one time.
+
+    Apart from the same view read as any other part of a dashboard, which
+    leaves its own `visible` out: neither may hand out what the other read.
+    """
+    shown_to, conditioned = "a" * 32, "b" * 32
+    view = {
+        "visible": [{"user": shown_to}],
+        "cards": [
+            {
+                "type": "tile",
+                "visibility": [{"condition": "user", "users": [conditioned]}],
+            }
+        ],
+    }
+
+    first = extract_user_ids_from_view(view)
+
+    assert first == {shown_to, conditioned}
+    assert extract_user_ids_from_dashboard_node(view) == {conditioned}
+    assert extract_user_ids_from_view(view) is first
 
 
 async def test_named_in_is_read_once_until_the_actions_change(
