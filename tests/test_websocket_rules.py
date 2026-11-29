@@ -260,6 +260,7 @@ def _rule(  # noqa: PLR0913
         "open_issues": open_issues,
         "ignored_issues": ignored_issues,
         "documentation_url": None,
+        "excludable": False,
         "state": state,
         "looking": looking,
         "last_look": last_look,
@@ -321,10 +322,13 @@ async def test_list_describes_every_real_rule(
         "documentation_url": (
             "https://spook.boo/automation#unknown-referenced-entities"
         ),
+        "excludable": True,
         "state": "set_up",
         "looking": False,
         "last_look": _fine(dt_util.utcnow()),
     }
+    # The energy dashboard carries no label, so the label keeps nothing out.
+    assert rules["energy_unknown_references"]["excludable"] is False
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 

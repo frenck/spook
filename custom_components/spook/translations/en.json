@@ -3933,6 +3933,12 @@
     },
     "held_automations_badge": {
       "label": "Automations on hold: {count}"
+    },
+    "exclusions": {
+      "label": {
+        "name": "Excluded from Spook",
+        "description": "Spook leaves anything with this label out of its repairs. On a device or an area, that is everything in it too."
+      }
     }
   },
   "preview_features": {

@@ -90,6 +90,7 @@ from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_warm_rename_suggestions,
 )
+from .exclusions import async_get_exclusions
 from .helper_sources import (
     MIN_MAX_ENTITY_IDS,
     async_helper_sources,
@@ -121,6 +122,8 @@ if TYPE_CHECKING:
 
     from homeassistant.data_entry_flow import FlowResult
     from homeassistant.util.event_type import EventType
+
+    from .exclusions import ExcludedKind
 
 
 # Yield to the event loop after every batch of this many inspected
@@ -297,6 +300,13 @@ class AbstractSpookRepairBase(ABC):
     domain: str
     repair: str
 
+    #: What the issues of this repair are about, for Spook's label: "entity"
+    #: when every issue is filed under an entity ID, "area" when under an
+    #: area ID. A thing that carries the label, or gets it from its device or
+    #: area, gets no issue. `None` for a repair about something else, like a
+    #: dashboard or a config entry, or one that files under either.
+    excluded_by_label: ExcludedKind | None = None
+
     hass: HomeAssistant
     issue_registry: ir.IssueRegistry
     area_registry: ar.AreaRegistry
@@ -364,6 +374,15 @@ class AbstractSpookRepairBase(ABC):
             findings = list(references)
             issue_id = f"{issue_id}_{_fingerprint(findings)}"
 
+        # Not filed and not remembered, so the look takes down what it filed
+        # before. What was ignored stays written down with the dismissals,
+        # for the label coming off again.
+        if self.excluded_by_label is not None and async_get_exclusions(
+            self.hass
+        ).is_excluded(self.excluded_by_label, owner):
+            self._async_keep_the_dismissal(f"{self.repair}_{issue_id}", owner, findings)
+            return
+
         self.issue_ids.add(issue_id)
         ir.async_create_issue(
             self.hass,
@@ -414,6 +433,30 @@ class AbstractSpookRepairBase(ABC):
 
         if set(findings) <= dismissals.async_dismissed(self.repair, owner):
             ir.async_ignore_issue(self.hass, DOMAIN, issue_id, ignore=True)
+
+    @final
+    @callback
+    def _async_keep_the_dismissal(
+        self,
+        issue_id: str,
+        owner: str,
+        findings: list[str],
+    ) -> None:
+        """Write down an ignore that is on the issue alone, before it goes.
+
+        For an issue Spook no longer files, because its owner carries Spook's
+        label. An ignore made before Spook wrote these down is on the issue
+        and nowhere else, and the look about to take the issue down would
+        take the ignore with it. Taking the label off would then bring the
+        finding back as news.
+        """
+        issue = self.issue_registry.async_get_issue(DOMAIN, issue_id)
+        if issue is None or issue.dismissed_version is None:
+            return
+
+        dismissals = async_get_dismissals(self.hass)
+        dismissals.async_offer(issue_id, self.repair, owner, findings)
+        dismissals.async_dismiss_offered(issue_id)
 
     @final
     @callback
@@ -1136,6 +1179,7 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
     """
 
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
 
     #: Entity class representing an unavailable/broken instance. Entities of
     #: this type are skipped during issue creation. ``None`` inspects every

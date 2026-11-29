@@ -91,6 +91,9 @@ def async_describe_rules(
     No names and no descriptions: the backend has no language. A frontend
     reads those from its strings, by the rule ID.
 
+    Whether Spook's label keeps things out of it is of its repair, so it is
+    known for a rule that does not run too.
+
     Whether it looks, and how its last look went, is of the repair that runs.
     A rule that does not run has neither: switched off, or failed to set up,
     it never looks, and how it looked before it went says nothing about now.
@@ -125,6 +128,7 @@ def async_describe_rules(
             "open_issues": open_issues[rule_id],
             "ignored_issues": ignored_issues[rule_id],
             "documentation_url": repair_documentation_url(rule_id),
+            "excludable": rules[rule_id].excluded_by_label is not None,
             "state": manager.rule_state(rule_id).value,
             "looking": rule_id in running and running[rule_id].is_looking,
             "last_look": (

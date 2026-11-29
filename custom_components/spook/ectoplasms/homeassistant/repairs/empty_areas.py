@@ -47,6 +47,7 @@ class SpookRepair(AbstractSpookRepair):
     # that happens to the area says when it is old enough to look at.
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    excluded_by_label = "area"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
