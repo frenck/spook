@@ -818,6 +818,12 @@
     "hold_everything": {
       "message": "Cannot hold everything at once: name the entities, areas, devices, floors or labels to hold."
     },
+    "hold_hvac_mode_unsupported": {
+      "message": "Cannot hold {entity_id}: {hvac_mode} is not one of its modes ({hvac_modes})."
+    },
+    "hold_no_mode": {
+      "message": "Cannot hold {entity_id}: it is {state} rather than in a mode, so there is no telling what putting it back would mean."
+    },
     "hold_not_on_or_off": {
       "message": "Cannot hold {entity_id}: it is {state} rather than on or off, so there is no telling what putting it back would mean."
     },
@@ -1802,6 +1808,40 @@
         "step": {
           "name": "Step",
           "description": "How much to change it by. Leave it out to use the thermostat's own step, or half a degree (one in Fahrenheit) when it has none."
+        }
+      }
+    },
+    "climate_set_hvac_mode_for": {
+      "name": "Set HVAC mode for",
+      "description": "Puts thermostats in a mode for a while, and back in the mode each had when the time is up.",
+      "fields": {
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "The mode they are in for a while, like heat or cool."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay in that mode. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "climate_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns thermostats on for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "climate_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns thermostats off for a while, and back in the mode each had when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included."
         }
       }
     },

@@ -11,6 +11,12 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.components.climate import (
+    ATTR_HVAC_MODE,
+    DOMAIN as CLIMATE_DOMAIN,
+    SERVICE_SET_HVAC_MODE,
+    HVACMode,
+)
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     EVENT_HOMEASSISTANT_STARTED,
@@ -19,6 +25,7 @@ from homeassistant.const import (
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import CoreState, callback, split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -76,6 +83,18 @@ _NAMED_AT_MOST = 10
 # shape they always had, so an older Spook still reads them back.
 CONF_ANY_ENTITY = "any_entity"
 
+# Where a record keeps the state to go back to, when that is not simply the
+# other one of on and off: the mode a thermostat was in before it was put on
+# `heat` for the night. Written only then, so a record for an automation or a
+# light keeps the shape an older Spook reads back.
+CONF_RESTORE_TO = "restore_to"
+
+# Neither says where an entity stands. One that reports either is away, not
+# changed, and is still owed its putting back once it answers again.
+_AWAY = (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+_HVAC_MODES = frozenset(mode.value for mode in HVACMode)
+
 _COULD_NOT_READ_ANY = (
     "Spook could not read what it wrote down about held automations at all, "
     "or about anything else it was holding, so it cannot put any of them "
@@ -106,14 +125,61 @@ class _Held:
     until: datetime
     state: str
 
+    #: The mode a thermostat goes back to, read off it when it was held.
+    #: Nothing for everything else, which goes back to the other one of on
+    #: and off.
+    remembered: str | None = None
+
     @property
     def restore_to(self) -> str:
         """Return the state it goes back to when the time is up.
 
-        Only what is plainly on or off is held, so the way back is whichever
-        of the two it is not being held in.
+        What is plainly on or off goes back to whichever of the two it is not
+        being held in. A thermostat held in a mode has more than two to go
+        back to, and goes back to the one it had.
         """
+        if self.remembered is not None:
+            return self.remembered
+
         return STATE_OFF if self.state == STATE_ON else STATE_ON
+
+
+def _is_hvac_mode(value: object) -> bool:
+    """Return whether something is a mode a thermostat can be put in."""
+    return isinstance(value, str) and value in _HVAC_MODES
+
+
+def _remembers(entity_id: str, state: str) -> bool:
+    """Return whether a hold in this state remembers the mode to go back to.
+
+    A thermostat held in a mode, `off` included: turned back on, it comes back
+    in whatever mode it picks, which is not putting it back. Held `on`, it is
+    turned on and back off like anything else.
+    """
+    return split_entity_id(entity_id)[0] == CLIMATE_DOMAIN and state != STATE_ON
+
+
+def _in_state(entity_id: str, actual: str, state: str) -> bool:
+    """Return whether what an entity reports is the state it would be held in.
+
+    A thermostat is never plainly on. On, for one of those, is any mode it
+    heats, cools or blows air in, and off is the mode called off. So one
+    moved from `heat` to `cool` while held on is still on.
+    """
+    if state == STATE_ON and split_entity_id(entity_id)[0] == CLIMATE_DOMAIN:
+        return actual not in (HVACMode.OFF, *_AWAY)
+
+    return actual == state
+
+
+def _still_held(entity_id: str, held: _Held, actual: str) -> bool:
+    """Return whether what an entity reports leaves it in the hold.
+
+    Anything other than what it is held in ends the hold: the way back, and
+    for a thermostat any other mode too. Away is the exception, saying
+    nothing about where it stands.
+    """
+    return actual in _AWAY or _in_state(entity_id, actual, held.state)
 
 
 def _read_until(stored: object) -> datetime:
@@ -152,21 +218,36 @@ def _read_until(stored: object) -> datetime:
         return _TIME_UP
 
 
-def _read_held(stored: object) -> _Held | None:
+def _read_held(entity_id: str, stored: object) -> _Held | None:
     """Return a record read back from disk, or None if it makes no sense.
 
     Only one that does not say which way the entity is held makes no sense.
     Guessing a direction would move it the wrong way half the time, and
-    anything other than "on" used to read as held off.
+    anything other than "on" used to read as held off. A mode to go back to
+    is for a thermostat only, and only between two modes it can be put in:
+    set on a light, it is a damaged file, not a mode to put a light in.
     """
     if not isinstance(stored, Mapping):
         return None
 
+    until = _read_until(stored.get("until"))
     state = stored.get("state")
-    if state not in (STATE_ON, STATE_OFF):
+
+    if (remembered := stored.get(CONF_RESTORE_TO)) is None:
+        if state not in (STATE_ON, STATE_OFF):
+            return None
+
+        return _Held(until=until, state=state)
+
+    if (
+        not _remembers(entity_id, state)
+        or not _is_hvac_mode(state)
+        or not _is_hvac_mode(remembered)
+        or state == remembered
+    ):
         return None
 
-    return _Held(until=_read_until(stored.get("until")), state=state)
+    return _Held(until=until, state=state, remembered=remembered)
 
 
 def _read_records(stored: object) -> dict[str, _Held]:
@@ -199,7 +280,7 @@ def _read_records(stored: object) -> dict[str, _Held]:
             never_held += 1
             continue
 
-        if (reading := _read_held(record)) is None:
+        if (reading := _read_held(entity_id, record)) is None:
             unreadable.append(entity_id)
             continue
 
@@ -233,6 +314,16 @@ def _may_name(entity_id: str, record: object) -> bool:
         return True
 
     return isinstance(record, Mapping) and record.get(CONF_ANY_ENTITY) is True
+
+
+def _log_left_alone(entity_id: str, state: str) -> None:
+    """Say a hold was not started, the entity being there already."""
+    LOGGER.warning(
+        "Spook left %s alone because it is already %s, "
+        "and putting it back would change it",
+        entity_id,
+        state,
+    )
 
 
 def _describe_unreadable(entity_ids: list[str], unnamed: int) -> str:
@@ -415,18 +506,25 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         rather than being turned away for already being in that state: it is
         in it because of this, and asking for longer is the ordinary way to
         use it.
+
+        A thermostat held in a mode goes back to the mode it is in now. Asked
+        for longer, or for another mode, to the one the first hold found it
+        in: the mode it is in now is the one a hold put it in.
         """
         held = self._held.get(entity_id)
         if held is None and self._is_in(entity_id, state):
             # Putting it back later would be a change nobody asked for: it was
             # like this before, and this is not the thing that made it so.
-            LOGGER.warning(
-                "Spook left %s alone because it is already %s, "
-                "and putting it back would change it",
-                entity_id,
-                state,
-            )
+            _log_left_alone(entity_id, state)
             return
+
+        remembered = None
+        if held is not None and held.state == state:
+            remembered = held.remembered
+        elif _remembers(entity_id, state):
+            remembered = self._mode_to_go_back_to(entity_id, state, held)
+            if remembered is None:
+                return
 
         try:
             deadline = dt_util.utcnow() + duration
@@ -443,7 +541,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
                 },
             ) from err
 
-        holding = _Held(until=deadline, state=state)
+        holding = _Held(until=deadline, state=state, remembered=remembered)
         self._held[entity_id] = holding
         await self._async_save()
 
@@ -471,7 +569,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         # arriving before that event lands would find it still written down as
         # held and leave it where it is with a time to come back.
         try:
-            await self._async_set(entity_id, holding.state, context)
+            await self._async_set(entity_id, holding, holding.state, context)
         except _MOVE_INTERRUPTED:
             self._async_move_failed(entity_id, holding, held)
             raise
@@ -487,13 +585,48 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         # once.
         self._async_rearm(entity_id)
 
+    @callback
+    def _mode_to_go_back_to(
+        self, entity_id: str, state: str, held: _Held | None
+    ) -> str | None:
+        """Return the mode a thermostat is in, to put it back in later.
+
+        Nothing, out loud, when there is no telling: out of reach, or in a
+        mode it does not say, between the action checking and this. Holding
+        it anyway would leave nothing to go back to.
+
+        Asked for another mode while one is held, heat for the evening and
+        then cool for an hour, the mode it is in is the one the first hold
+        put it in. The way back is still the one that hold found.
+        """
+        current = self._hass.states.get(entity_id)
+        if current is None or not _is_hvac_mode(current.state):
+            LOGGER.warning(
+                "Spook left %s alone because it cannot tell which mode it is "
+                "in, so there would be nothing to put it back in",
+                entity_id,
+            )
+            return None
+
+        if current.state == state:
+            # Held in another mode, and in this one already by the time the
+            # call got here. Held in it, it would go back to it.
+            _log_left_alone(entity_id, state)
+            return None
+
+        if held is not None and held.restore_to != state:
+            return held.restore_to
+
+        return current.state
+
     async def _async_set(
         self,
         entity_id: str,
+        held: _Held,
         state: str,
         context: Context | None = None,
     ) -> None:
-        """Put an entity in a state and wait for that to have happened.
+        """Put an entity in one of the two states of a hold, and wait for it.
 
         Marked with where it is going while it happens, so the state that
         comes of it is not read as somebody reaching for the switch. Marking
@@ -517,20 +650,27 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         automation off, and the cancellation lands in here, halfway through
         writing the snooze down. What was left was an automation switched off
         with nothing anywhere to switch it back on. #1632.
+
+        A thermostat that remembers a mode goes both ways through
+        `climate.set_hvac_mode`, `off` included. `climate.turn_on` lets the
+        thermostat pick its own mode, which is not putting it back.
         """
         domain = split_entity_id(entity_id)[0]
-        turning_off = state != STATE_ON
         data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
-        if turning_off and domain == AUTOMATION_DOMAIN:
-            data[CONF_STOP_ACTIONS] = False
+
+        if held.remembered is not None:
+            service = SERVICE_SET_HVAC_MODE
+            data[ATTR_HVAC_MODE] = state
+        elif state == STATE_ON:
+            service = SERVICE_TURN_ON
+        else:
+            service = SERVICE_TURN_OFF
+            if domain == AUTOMATION_DOMAIN:
+                data[CONF_STOP_ACTIONS] = False
 
         with self._moving_to(entity_id, state):
             await self._hass.services.async_call(
-                domain,
-                SERVICE_TURN_OFF if turning_off else SERVICE_TURN_ON,
-                data,
-                blocking=True,
-                context=context,
+                domain, service, data, blocking=True, context=context
             )
 
     @contextlib.contextmanager
@@ -540,6 +680,9 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         A list rather than one state per entity, because two calls can have a
         move in flight for the same one and each has to take its own
         mark back rather than the other's.
+
+        A mark is read the way a hold is: a thermostat Spook is turning on
+        lands in whatever mode it picks, and that is still Spook's doing.
         """
         moves = self._moving.setdefault(entity_id, [])
         moves.append(state)
@@ -591,20 +734,28 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             # which cancels the hold. The move went through anyway, so it is
             # taken back here: leaving it would be an entity held with
             # nothing left to put it back.
-            await self._async_set(entity_id, holding.restore_to, context)
+            await self._async_set(entity_id, holding, holding.restore_to, context)
             return
 
         if not self._is_in(entity_id, current.state):
             # A newer hold stands, and the entity is not where that one
             # wants it: this move landed after theirs did and undid it.
             # Whichever way round they asked for is the one that counts.
-            await self._async_set(entity_id, current.state, context)
+            await self._async_set(entity_id, current, current.state, context)
 
     @callback
     def _is_in(self, entity_id: str, state: str) -> bool:
         """Return whether an entity is in a state right now."""
         current = self._hass.states.get(entity_id)
-        return current is not None and current.state == state
+        return current is not None and _in_state(entity_id, current.state, state)
+
+    @callback
+    def _is_moving_to(self, entity_id: str, actual: str) -> bool:
+        """Return whether a state is one Spook is putting the entity in."""
+        return any(
+            _in_state(entity_id, actual, state)
+            for state in self._moving.get(entity_id, ())
+        )
 
     @callback
     def async_until(self, entity_id: str) -> datetime | None:
@@ -687,9 +838,9 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
                 # back; the wait below is armed either way so a deadline that
                 # passes while it is away is not lost.
                 self._async_rearm(entity_id)
-            elif state.state == held.restore_to:
-                # Somebody put it back in the meantime, which says more about
-                # what they want than the record does.
+            elif not _still_held(entity_id, held, state.state):
+                # Somebody put it back, or somewhere else, in the meantime,
+                # which says more about what they want than the record does.
                 self._held.pop(entity_id, None)
             elif held.until <= now:
                 await self._async_restore(entity_id, held)
@@ -756,7 +907,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         self._async_cancel_timer(entity_id)
 
         try:
-            await self._async_set(entity_id, held.restore_to)
+            await self._async_set(entity_id, held, held.restore_to)
         except HomeAssistantError:
             LOGGER.exception(
                 "Spook could not put %s back and left the record on the books, "
@@ -787,7 +938,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             # the entity going with it, and the check above has already
             # turned back for that.
             if asked_for is not None:
-                await self._async_set(entity_id, asked_for.state)
+                await self._async_set(entity_id, asked_for, asked_for.state)
 
             return
 
@@ -850,8 +1001,9 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
     def _async_watch(self) -> None:
         """Listen to everything being held.
 
-        For two things. Somebody putting one back, which cancels the hold: it
-        is a clearer statement of what they want than a time set earlier. And
+        For two things. Somebody moving one out of what it is held in, which
+        cancels the hold: it is a clearer statement of what they want than a
+        time set earlier. And
         one coming back from wherever it was, which is the second chance for a
         call that arrived while it was away.
         """
@@ -893,7 +1045,7 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
             # somebody turning it off.
             return
 
-        if new_state.state in self._moving.get(entity_id, ()):
+        if self._is_moving_to(entity_id, new_state.state):
             # Spook's own doing, which is neither somebody changing their mind
             # nor something coming back.
             return
@@ -901,10 +1053,13 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         if (held := self._held.get(entity_id)) is None:
             return
 
-        if new_state.state != held.restore_to:
+        if _still_held(entity_id, held, new_state.state):
             self._async_try_again(entity_id, held, new_state.state)
             return
 
+        # Out of what Spook holds it in, by somebody else. Back where it goes
+        # back to, or for a thermostat somewhere else entirely: either way the
+        # hold is over, and Spook leaves it alone.
         self._async_forget(entity_id)
 
     @callback
@@ -914,8 +1069,8 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         Its call found nothing to change and left the record alone, so this is
         where it gets its second chance: the entity is back, and it is still
         owed a putting-back. A light can be out of reach for hours, and it is
-        owed the same once it answers again. One that comes back the other way
-        round is caught by the caller first: that is somebody, or the device
+        owed the same once it answers again. One that comes back anywhere
+        else is caught by the caller first: that is somebody, or the device
         itself, saying where it stands, and the hold is over.
         """
         if state == STATE_UNAVAILABLE or held.until > dt_util.utcnow():
@@ -957,6 +1112,9 @@ def _write_held(entity_id: str, held: _Held) -> dict[str, Any]:
 
     if split_entity_id(entity_id)[0] != AUTOMATION_DOMAIN:
         record[CONF_ANY_ENTITY] = True
+
+    if held.remembered is not None:
+        record[CONF_RESTORE_TO] = held.remembered
 
     return record
 

@@ -443,6 +443,70 @@ climate_decrease_temperature:
           step: 0.1
           mode: box
 
+climate_set_hvac_mode_for:
+  name: Set HVAC mode for 👻
+  description: >-
+    Puts thermostats in a mode for a while, and back in the mode each had
+    when the time is up. It survives a restart of Home Assistant, so "heat for
+    eight hours" does not quietly become forever.
+  target:
+    entity:
+      domain: climate
+  fields:
+    hvac_mode:
+      name: HVAC mode
+      description: The mode they are in for a while.
+      required: true
+      example: heat
+      selector:
+        state:
+          hide_states:
+            - unavailable
+            - unknown
+    duration:
+      name: Duration
+      description: How long they stay in that mode.
+      required: true
+      example: "08:00:00"
+      selector:
+        duration:
+
+climate_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns thermostats on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: climate
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "01:00:00"
+      selector:
+        duration:
+
+climate_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns thermostats off for a while, and back in the mode each had when the
+    time is up. It survives a restart of Home Assistant, so "half an hour"
+    does not quietly become forever.
+  target:
+    entity:
+      domain: climate
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
 homeassistant_create_area:
   name: Create an area 👻
   description: >-

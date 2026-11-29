@@ -102,6 +102,8 @@ class AbstractHoldService(AbstractSpookService):
 
     async def async_handle_service(self, call: ServiceCall) -> None:
         """Hold every entity the call is aimed at, each on its own."""
+        state = self._async_state_asked(call)
+
         if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
             # `homeassistant.turn_on` does nothing with everything either.
             # Everything in the house off for an hour, automations included,
@@ -161,13 +163,13 @@ class AbstractHoldService(AbstractSpookService):
         # its lights, and refusing the room for those makes the action useless
         # for rooms. `homeassistant.turn_on` draws the line in the same place.
         for entity_id in sorted(named):
-            if (refusal := self._async_why_not_holdable(entity_id)) is not None:
+            if (refusal := self._async_why_not_holdable(entity_id, state)) is not None:
                 raise refusal
 
         holding = sorted(
             entity_id
             for entity_id in everything
-            if self._async_why_not_holdable(entity_id) is None
+            if self._async_why_not_holdable(entity_id, state) is None
         )
 
         timed_states = async_get_timed_states(self.hass)
@@ -176,7 +178,7 @@ class AbstractHoldService(AbstractSpookService):
                 timed_states.async_hold(
                     entity_id,
                     call.data[CONF_DURATION],
-                    self.state,
+                    state,
                     # Carried through, so an automation watching this switch
                     # can still tell who asked for it. Spook's own context
                     # conditions read the person off exactly that.
@@ -185,6 +187,15 @@ class AbstractHoldService(AbstractSpookService):
                 for entity_id in holding
             )
         )
+
+    @callback
+    def _async_state_asked(self, _call: ServiceCall) -> str:
+        """Return the state the call holds its entities in.
+
+        The same for every call, except where the call names it, like the
+        mode in `climate.set_hvac_mode_for`.
+        """
+        return self.state
 
     @callback
     def _async_holds_domain_of(self, entity_id: str) -> bool:
@@ -300,15 +311,19 @@ class AbstractHoldService(AbstractSpookService):
         return plain, members
 
     @callback
-    def _async_why_not_holdable(self, entity_id: str) -> ServiceValidationError | None:
-        """Return why an entity cannot be held, or nothing when it can.
+    def _async_why_not_holdable(
+        self,
+        entity_id: str,
+        _state: str,
+    ) -> ServiceValidationError | None:
+        """Return why an entity cannot be held in a state, or nothing when it can.
 
         It has to be switchable both ways, or there is no way back: its
         domain has to have both actions, and the entity has to support both
         where its domain asks that. And it has to be plainly on or off right
         now: a thermostat on `heat` or a player on `playing` turned off and
         back on comes back as whatever it decides, which is not putting it
-        back.
+        back. Which of the two it is held in makes no difference to that.
         """
         domain = split_entity_id(entity_id)[0]
         if domain == HOMEASSISTANT_DOMAIN or not (
