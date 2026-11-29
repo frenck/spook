@@ -4,18 +4,27 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import gc
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
+from weakref import ref
 
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import reference_extraction, registry_usage
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs.empty_areas import (
     SpookRepair,
+)
+from custom_components.spook.ectoplasms.homeassistant.repairs.empty_floors import (
+    SpookRepair as EmptyFloorsRepair,
+)
+from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
+    SpookRepair as UnusedLabelsRepair,
 )
 from custom_components.spook.repairs import EmptyAreaFixFlow, async_create_fix_flow
 from tests.repair_helpers import wire_fix_flow
@@ -27,7 +36,9 @@ if TYPE_CHECKING:
         area_registry as ar,
         device_registry as dr,
         entity_registry as er,
+        floor_registry as fr,
         issue_registry as ir,
+        label_registry as lr,
     )
     import pytest
 
@@ -562,3 +573,221 @@ async def test_one_walk_through_the_configuration_for_every_area_in_question(
     walk.assert_called_once()
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(study.id)) is None
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(forgotten.id))
+
+
+async def test_one_walk_through_the_configuration_for_all_three_repairs(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    floor_registry: fr.FloorRegistry,
+    label_registry: lr.LabelRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the empty areas, floors and unused labels share one walk.
+
+    All three look after the same reload, and each walked every automation
+    and script by itself, for the same strings.
+    """
+    area_registry.async_create("Forgotten")
+    floor_registry.async_create("Attic")
+    label_registry.async_create("Old")
+    freezer.tick(_AGED)
+    assert await async_setup_component(hass, "script", _SCRIPT_NAMING_THE_STUDY)
+    await hass.async_block_till_done()
+
+    # pylint: disable-next=protected-access
+    shared = reference_extraction._async_shared_strings_in_automations_and_scripts  # noqa: SLF001
+    with (
+        _watching_the_walk() as walk,
+        patch.object(
+            reference_extraction,
+            "_async_shared_strings_in_automations_and_scripts",
+            wraps=shared,
+        ) as asked,
+    ):
+        await SpookRepair(hass).async_inspect()
+        await EmptyFloorsRepair(hass).async_inspect()
+        await UnusedLabelsRepair(hass).async_inspect()
+
+    # The premise: each of them asked, as nothing else holds any of these.
+    assert asked.call_count == 3  # noqa: PLR2004
+    walk.assert_called_once()
+
+
+def _automation_cleaning(rooms: list[str]) -> dict[str, Any]:
+    """Return an automation as read from YAML, cleaning these rooms."""
+    return {
+        "automation": {
+            "id": "clean",
+            "alias": "Clean",
+            "triggers": [{"trigger": "event", "event_type": "gone"}],
+            "actions": [
+                {
+                    "repeat": {
+                        "for_each": rooms,
+                        "sequence": [{"action": "vacuum.start", "target": {}}],
+                    }
+                }
+            ],
+        }
+    }
+
+
+async def _async_reload_automations(
+    hass: HomeAssistant, config: dict[str, Any]
+) -> None:
+    """Reload the automations, as read from YAML."""
+    with patch(
+        "homeassistant.config.load_yaml_config_file",
+        autospec=True,
+        return_value=config,
+    ):
+        await hass.services.async_call("automation", "reload", blocking=True)
+    await hass.async_block_till_done()
+
+
+async def test_an_area_an_automation_was_edited_to_name_is_kept_straight_away(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the button reads the automation as it is now, not as it was.
+
+    The strings are shared between the repairs and the fix flows. Shared from
+    before the edit, they would say the area is named nowhere, and the button
+    would delete an area the automation now cleans.
+    """
+    area = area_registry.async_create("Study")
+    freezer.tick(_AGED)
+    assert await async_setup_component(hass, "automation", _automation_cleaning([]))
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass).async_inspect()
+
+    # The premise: before the edit, the area is named nowhere.
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+    await _async_reload_automations(hass, _automation_cleaning([area.id]))
+    result = await _flow_for(hass, area.id, "Study").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert area_registry.async_get_area(area.id) is not None
+
+
+async def test_an_area_named_in_a_new_configuration_of_the_same_automation_is_kept(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the configuration an automation has now is what counts.
+
+    Home Assistant makes a new automation when it reloads a changed one. Were
+    it ever to hand the same one a new configuration instead, the strings of
+    the old one must not pass for those of the new.
+    """
+    area = area_registry.async_create("Study")
+    freezer.tick(_AGED)
+    assert await async_setup_component(hass, "automation", _automation_cleaning([]))
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass).async_inspect()
+
+    entity = hass.data[DATA_INSTANCES]["automation"].get_entity("automation.clean")
+    entity.raw_config = _automation_cleaning([area.id])["automation"]
+    result = await _flow_for(hass, area.id, "Study").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+
+
+async def test_an_area_only_a_removed_automation_named_is_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the strings of an automation that went are not shared on."""
+    area = area_registry.async_create("Study")
+    freezer.tick(_AGED)
+    assert await async_setup_component(
+        hass, "automation", _automation_cleaning([area.id])
+    )
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass).async_inspect()
+
+    # The premise: while the automation cleans it, the area is left alone.
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+    await _async_reload_automations(hass, {"automation": []})
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+
+def _strings_of_the_house(hass: HomeAssistant) -> Any:
+    """Return the strings of the house the repairs share, if any."""
+    # pylint: disable-next=protected-access
+    return hass.data.get(reference_extraction._STRINGS_OF_THE_HOUSE)  # noqa: SLF001
+
+
+async def test_the_shared_strings_keep_no_more_with_every_reload(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the strings shared between the repairs hold on to no old automation.
+
+    A reload that changes an automation makes a new one. The old one, and
+    its configuration, must go with it, however many reloads there are.
+    """
+    area_registry.async_create("Forgotten")
+    freezer.tick(_AGED)
+    assert await async_setup_component(hass, "automation", _automation_cleaning([]))
+    await hass.async_block_till_done()
+    first = ref(hass.data[DATA_INSTANCES]["automation"].get_entity("automation.clean"))
+
+    await SpookRepair(hass).async_inspect()
+
+    # The premise: the strings are shared, read from that automation.
+    assert _strings_of_the_house(hass) is not None
+
+    for rooms in (["study"], ["study", "loft"], ["loft"]):
+        await _async_reload_automations(hass, _automation_cleaning(rooms))
+        await SpookRepair(hass).async_inspect()
+    gc.collect()
+
+    assert first() is None
+    shared = _strings_of_the_house(hass)
+    assert "loft" in shared.found
+    assert "study" not in shared.found
+    # pylint: disable-next=protected-access
+    assert len(shared._read) == 1  # noqa: SLF001
+
+
+async def test_the_shared_strings_are_let_go_after_a_while(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the strings are not kept once the repairs that ask are done.
+
+    They ask a few seconds apart, and then not for a long time. Kept all that
+    time, the strings of every automation and script only take up memory.
+    """
+    area_registry.async_create("Forgotten")
+    freezer.tick(_AGED)
+    assert await async_setup_component(hass, "script", _SCRIPT_NAMING_THE_STUDY)
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass).async_inspect()
+
+    # The premise: the strings are shared, for whoever asks next.
+    assert _strings_of_the_house(hass) is not None
+
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert _strings_of_the_house(hass) is None

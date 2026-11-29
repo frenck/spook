@@ -31,10 +31,13 @@ from custom_components.spook.configuration_cache import (
     reading_for,
 )
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.never_true_templates import never_true_templates
 from custom_components.spook.reference_extraction import (
     config_to_judge,
+    extract_platform_keys_from_config,
     extract_targets_from_config,
+    harmless_entity_mentions,
     mentioned_only_in_disabled_steps,
     without_disabled_steps,
     without_never_rendered,
@@ -486,6 +489,41 @@ def test_what_only_disabled_steps_mention_keeps_only_the_answer(
     for readings in owned[owner].values():
         for _, answer in readings.values():
             assert not (isinstance(answer, set) and running in answer)
+
+
+def test_harmless_entity_mentions_are_worked_out_once() -> None:
+    """Test what Home Assistant lists that need not exist is worked out once."""
+    config = {
+        "actions": [
+            {
+                "action": "logbook.log",
+                "data": {"name": "Door", "message": "open", "entity_id": "log.door"},
+            }
+        ]
+    }
+
+    first = harmless_entity_mentions(config)
+
+    assert first == {"log.door"}
+    assert harmless_entity_mentions(config) is first
+
+
+def test_platform_keys_are_worked_out_once() -> None:
+    """Test the triggers and conditions a configuration uses are read once.
+
+    The repairs about unknown triggers, unknown conditions and unknown
+    entities all ask, for the same automation, every round.
+    """
+    config = {
+        "triggers": [{"trigger": "sun", "event": "sunset"}],
+        "conditions": [{"condition": "state", "entity_id": "light.hall"}],
+    }
+
+    first = extract_platform_keys_from_config(config)
+
+    assert first.trigger_keys == {"sun"}
+    assert first.condition_keys == {"state"}
+    assert extract_platform_keys_from_config(config) is first
 
 
 def test_templates_of_a_configuration_are_found_once() -> None:
@@ -1019,3 +1057,140 @@ async def test_finding_usages_keeps_no_more_with_every_find_over_no_configuratio
         await async_find_usages(hass, "kitchen", ("area",))
 
     assert _kept_anywhere(owned) == kept_after_one_find
+
+
+# The repairs that ask which triggers and conditions an automation uses, and
+# what Home Assistant lists of it that need not exist.
+_REPAIRS_READING_PLATFORMS = (
+    "automation.repairs.unknown_condition_references",
+    "automation.repairs.unknown_entity_references",
+    "automation.repairs.unknown_trigger_references",
+)
+
+# The readers those repairs share.
+_PLATFORM_READERS = (extract_platform_keys_from_config, harmless_entity_mentions)
+
+
+async def test_reading_platforms_keeps_no_more_with_every_reload(
+    hass: HomeAssistant,
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test the triggers, conditions and harmless mentions go with a reload.
+
+    Read once for all three repairs, and kept with the automation: a reload
+    makes a new one, and the readings of the old one must go with it.
+    """
+
+    def _automations(edits: int) -> dict[str, Any]:
+        """Return the automation as read from YAML, edited ``edits`` times."""
+        return {
+            "automation": {
+                "id": "evening",
+                "alias": "Evening",
+                "description": f"Edited {edits} times",
+                "triggers": [{"trigger": "event", "event_type": "dusk"}],
+                "conditions": [
+                    {"condition": "state", "entity_id": "light.hall", "state": "on"}
+                ],
+                "actions": [
+                    {
+                        "action": "logbook.log",
+                        "data": {
+                            "name": "Sun",
+                            "message": "set",
+                            "entity_id": "log.sun",
+                        },
+                    }
+                ],
+            }
+        }
+
+    def _kept() -> dict[Any, int]:
+        """Return how many readings each reader keeps, with an owner or not.
+
+        Kept with an owner under the reader it wraps, and in the cache its
+        `cache_clear` clears otherwise.
+        """
+        gc.collect()
+        return {
+            reader: len(reader.cache_clear.__self__)  # type: ignore[attr-defined]
+            + sum(
+                len(readers.get(reader.__wrapped__, {}))  # type: ignore[attr-defined]
+                for readers in owned.values()
+            )
+            for reader in _PLATFORM_READERS
+        }
+
+    assert await async_setup_component(hass, "automation", _automations(0))
+    await hass.async_block_till_done()
+    repairs = [
+        import_module(f"custom_components.spook.ectoplasms.{module}").SpookRepair(hass)
+        for module in _REPAIRS_READING_PLATFORMS
+    ]
+
+    for repair in repairs:
+        await repair.async_inspect()
+    kept_after_one_round = _kept()
+
+    # The premise: both readers read the automation, and kept it.
+    assert all(kept_after_one_round.values())
+    first = hass.data[DATA_INSTANCES]["automation"].get_entity("automation.evening")
+
+    for edits in range(1, 4):
+        with patch(
+            "homeassistant.config.load_yaml_config_file",
+            autospec=True,
+            return_value=_automations(edits),
+        ):
+            await hass.services.async_call("automation", "reload", blocking=True)
+        await hass.async_block_till_done()
+
+        for repair in repairs:
+            await repair.async_inspect()
+
+    # Every reload made a new automation.
+    assert (
+        hass.data[DATA_INSTANCES]["automation"].get_entity("automation.evening")
+        is not first
+    )
+    del first
+
+    assert _kept() == kept_after_one_round
+
+
+async def test_checking_a_draft_keeps_nothing_of_it(hass: HomeAssistant) -> None:
+    """Test a draft leaves nothing it was read for in the caches.
+
+    A draft has no automation to keep what is read from it with, and every
+    check hands in a new one. Kept in the caches, every check kept another.
+    """
+    drafts = [
+        {
+            "alias": f"Draft {number}",
+            "triggers": [{"trigger": "sun", "event": "sunset"}],
+            "actions": [
+                {
+                    "action": "logbook.log",
+                    "data": {"name": "Sun", "message": "set", "entity_id": "log.sun"},
+                },
+                {"action": "light.turn_on", "target": {"entity_id": "light.gone"}},
+            ],
+        }
+        for number in range(3)
+    ]
+
+    for draft in drafts:
+        found = await async_check_draft(hass, "automation", draft)
+
+        # The premise: the draft was read, and what it names checked.
+        assert found["entities"] == ["light.gone"]
+
+    for reader in (
+        extract_platform_keys_from_config,
+        harmless_entity_mentions,
+        reference_extraction.names_given_to_templates,
+    ):
+        remembered = reader.cache_clear.__self__  # type: ignore[attr-defined]
+        assert not any(
+            config is draft for config, _ in remembered.values() for draft in drafts
+        )

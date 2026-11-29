@@ -19,6 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
 from .action_extraction import ActionDescriptionsUnavailableError
+from .configuration_cache import reading_for
 from .const import LOGGER
 from .dashboard_extraction import (
     extract_actions_from_dashboard_node,
@@ -213,8 +214,14 @@ async def _async_check_with_repairs(
         )
         # The attribute and state repairs work out a whole round in one go,
         # from the entities a round goes by, and a draft is not one of them.
+        #
+        # What is read from the draft is kept with it, here and below, and
+        # goes when it goes. Every check hands in a new one: kept anywhere
+        # else, every check kept another draft for good.
         if isinstance(repair, AbstractSpookUnknownEntityNamesRepair):
-            if found_names := await repair.async_check_draft(draft):
+            with reading_for(draft):
+                found_names = await repair.async_check_draft(draft)
+            if found_names:
                 unknown[repair.reference_label] = found_names
             continue
 
@@ -235,8 +242,9 @@ async def _async_check_with_repairs(
             LOGGER.debug("Skipped %s on a draft: %s", repair.repair, reason)
             continue
 
-        # pylint: disable-next=protected-access
-        found = await repair._async_compute_unknown_references(draft)  # noqa: SLF001
+        with reading_for(draft):
+            # pylint: disable-next=protected-access
+            found = await repair._async_compute_unknown_references(draft)  # noqa: SLF001
 
         # Like the repair says in its issue, something where an entity ID goes
         # that is no entity ID at all is said apart from an entity that does

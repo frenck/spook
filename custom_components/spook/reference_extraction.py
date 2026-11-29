@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from collections.abc import Container, Mapping
 from dataclasses import dataclass, field
+from datetime import timedelta
+from functools import partial
 import re
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -29,8 +31,10 @@ from homeassistant.const import (
     EVENT_STATE_REPORTED,
     MATCH_ALL,
 )
-from homeassistant.core import callback, valid_entity_id
+from homeassistant.core import HassJob, callback, valid_entity_id
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util.hass_dict import HassKey
 
 from .configuration_cache import per_configuration
 from .const import LOGGER
@@ -139,6 +143,7 @@ def event_payload_keys_to_leave_alone(config: dict[str, Any]) -> frozenset[str]:
 _LOGBOOK_LOG = "logbook.log"
 
 
+@per_configuration
 def harmless_entity_mentions(config: Any) -> set[str]:
     """Return the entity IDs Home Assistant lists that are no dependency.
 
@@ -155,6 +160,8 @@ def harmless_entity_mentions(config: Any) -> set[str]:
     up as a value somewhere else, like a `scene: scene.movie` step or a
     target, may be a reference only core reads, and stays. Both kinds are
     collected in one go, so one does not count as a use of the other.
+
+    What is handed out is shared: read it, never change it.
     """
     harmless: set[str] = set()
     elsewhere: set[str] = set()
@@ -684,12 +691,16 @@ def _walk_platform_keys(config: Any, found: ExtractedPlatformKeys) -> None:
         _walk_platform_keys(value, found)
 
 
+@per_configuration
 def extract_platform_keys_from_config(config: Any) -> ExtractedPlatformKeys:
     """Extract trigger and condition platform keys from a raw config.
 
     Collects the type of every trigger (``platform:``/``trigger:``) and
     condition (``condition:``) used anywhere in the configuration,
     including ``wait_for_trigger`` blocks and nested sequences.
+
+    Several repairs ask this of the same configuration every round, so it is
+    worked out once. What is handed out is shared: read it, never change it.
     """
     found = ExtractedPlatformKeys()
     _walk_platform_keys(config, found)
@@ -1229,21 +1240,126 @@ class _MentionedStrings(Container[str]):
     def __contains__(self, value: object) -> bool:
         """Return whether ``value`` appears anywhere, walking once if needed."""
         if self._found is None:
-            self._found = _every_string_in_automations_and_scripts(self._hass)
+            self._found = _async_shared_strings_in_automations_and_scripts(self._hass)
         return value in self._found
+
+
+# Something no automation or script holds as its configuration.
+_NOT_READ = object()
+
+# How long the strings of the house are kept after the last ask. What asks
+# looks after the same reload or registry change, a few seconds apart, and
+# then nobody asks for a long time: kept for that time, the strings would
+# only take up memory.
+_KEPT_AFTER_AN_ASK = timedelta(minutes=1)
+
+
+# pylint: disable-next=too-few-public-methods
+class _StringsOfTheHouse:
+    """Every string in the automations and scripts, and whose they were.
+
+    Only of those very automations and scripts, each with the configuration
+    it had then. Home Assistant makes a new automation or script for every
+    one a reload changes, and never changes the configuration of one it
+    handed out. So while every one of them is still there, with the same
+    configuration, and no other one came along, these are still the strings.
+    """
+
+    def __init__(self, read_from: list[Any], found: set[str]) -> None:
+        """Initialize with the strings, and the automations and scripts read."""
+        self.found = found
+        self.let_go: Callable[[], None] | None = None
+        # Each with the configuration it had. Held on to, so no other one can
+        # take the place of one that went, and pass for it. For no longer
+        # than the strings are, see `_KEPT_AFTER_AN_ASK`.
+        self._read = {
+            entity: getattr(entity, "raw_config", None) for entity in read_from
+        }
+
+    def still_holds_for(self, entities: list[Any]) -> bool:
+        """Return whether these are the strings of ``entities``, as they are now.
+
+        As many as were read, each one of them read, with the configuration
+        it has now: then they are the very ones read. One that went leaves
+        fewer, and that is a change too.
+        """
+        return len(entities) == len(self._read) and all(
+            self._read.get(entity, _NOT_READ) is getattr(entity, "raw_config", None)
+            for entity in entities
+        )
+
+
+# The strings of the house, for every repair and fix flow that asks.
+_STRINGS_OF_THE_HOUSE: HassKey[_StringsOfTheHouse] = HassKey(
+    "spook_strings_of_the_house"
+)
+
+
+def _automations_and_scripts(hass: HomeAssistant) -> list[Any]:
+    """Return every automation and script there is."""
+    instances = hass.data.get(DATA_INSTANCES, {})
+    return [
+        entity
+        for domain in _CONFIGURED_DOMAINS
+        if (component := instances.get(domain))
+        for entity in component.entities
+    ]
+
+
+@callback
+def _async_let_go_of_the_strings(hass: HomeAssistant, *_: Any) -> None:
+    """Forget the strings of the house, and the timer that would."""
+    if (known := hass.data.pop(_STRINGS_OF_THE_HOUSE, None)) and known.let_go:
+        known.let_go()
+
+
+@callback
+def _async_shared_strings_in_automations_and_scripts(
+    hass: HomeAssistant,
+) -> set[str]:
+    """Return every string in any automation or script, walked once for all.
+
+    Three repairs ask after the same reload, and the fix flows ask again
+    right before they delete. Each of them walking every automation and
+    script costs as much as the walk itself, every time, for the same
+    strings. So the strings are shared, for as long as they are those of the
+    automations and scripts there are now. One that changed, came or went
+    since makes it walk again, so nobody is ever told something is mentioned
+    nowhere when it is.
+
+    Handed out shared: read it, never change it.
+    """
+    entities = _automations_and_scripts(hass)
+    known = hass.data.get(_STRINGS_OF_THE_HOUSE)
+    if known is None or not known.still_holds_for(entities):
+        _async_let_go_of_the_strings(hass)
+        known = _StringsOfTheHouse(
+            entities, _every_string_in_automations_and_scripts(hass)
+        )
+        hass.data[_STRINGS_OF_THE_HOUSE] = known
+
+    # Kept for whoever asks next, and let go once nobody has for a while.
+    if known.let_go:
+        known.let_go()
+    known.let_go = async_call_later(
+        hass,
+        _KEPT_AFTER_AN_ASK,
+        HassJob(
+            partial(_async_let_go_of_the_strings, hass),
+            # Nothing to let go of once Home Assistant stops.
+            cancel_on_shutdown=True,
+        ),
+    )
+    return known.found
 
 
 def _every_string_in_automations_and_scripts(hass: HomeAssistant) -> set[str]:
     """Return every string in the configuration of any automation or script."""
     found: set[str] = set()
 
-    for domain in _CONFIGURED_DOMAINS:
-        if not (component := hass.data.get(DATA_INSTANCES, {}).get(domain)):
-            continue
-
-        for entity in component.entities:
-            if raw_config := getattr(entity, "raw_config", None):
-                _collect_every_string(raw_config, found)
+    for entity in _automations_and_scripts(hass):
+        if raw_config := getattr(entity, "raw_config", None):
+            _collect_every_string(raw_config, found)
 
     return found
 
