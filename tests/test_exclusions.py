@@ -1391,3 +1391,51 @@ async def test_make_label_waits_for_the_rules(
 
     assert response["error"]["code"] == ERR_NOT_SET_UP
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_label_taken_over_is_no_longer_reported_unused(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an unused label Spook takes over goes off the tidying list at once.
+
+    Home Assistant says nothing when Spook takes a label over, so the unused
+    labels repair would leave it reported until its daily look.
+    """
+    # Asked for before the clock moves on: its token is younger than a day.
+    client = await hass_ws_client(hass)
+    label_registry = lr.async_get(hass)
+    label_registry.async_delete(_spook_label(hass).label_id)
+    spectre = label_registry.async_create("Spectre")
+    label_registry.async_update(spectre.label_id, name=_ENGLISH_NAME)
+    freezer.tick(_AGED)
+
+    # Its looks are run here rather than waited for: the debouncer's timers
+    # run on the loop's own clock, and on a busy machine they fire whenever.
+    unused_labels = UnusedLabelsRepair(hass)
+    await unused_labels.async_activate()
+    look = unused_labels.inspect_debouncer.function
+    assert look is not None
+    await look()
+    issue_id = f"unused_labels_{spectre.label_id}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id), "the premise"
+
+    asked: list[None] = []
+    monkeypatch.setattr(
+        unused_labels.inspect_debouncer,
+        "async_schedule_call",
+        lambda: asked.append(None),
+    )
+    response = await _ask(client, {"type": "spook/exclusions/make_label"})
+    assert response["result"] == {"label_id": spectre.label_id}
+
+    # Asked for a look, which nothing else would have done.
+    assert asked == [None]
+    await look()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+    await unused_labels.async_deactivate()

@@ -11,6 +11,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     label_registry as lr,
 )
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
 from ....const import LOGGER
@@ -18,6 +19,7 @@ from ....exclusions import async_label_id
 from ....reference_extraction import async_collect_mentioned_strings
 from ....registry_usage import async_label_in_use
 from ....repairs import AbstractSpookRepair
+from ....settings import SIGNAL_EXCLUSION_LABEL_CHANGED
 
 # Give a freshly created label time to be applied before nagging about it.
 _MINIMUM_AGE = timedelta(days=1)
@@ -49,6 +51,22 @@ class SpookRepair(AbstractSpookRepair):
     # that happens to the label says when it is old enough to look at.
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+
+    async def async_activate(self) -> None:
+        """Also look again once another label is Spook's own.
+
+        A label Spook takes over is not announced by Home Assistant, and an
+        unused one reported before would stay up as tidying to do, while it
+        is Spook's label and on nothing for a reason.
+        """
+        await super().async_activate()
+        self._event_subs.add(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_EXCLUSION_LABEL_CHANGED,
+                lambda _: self.inspect_debouncer.async_schedule_call(),
+            )
+        )
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
