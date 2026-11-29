@@ -23,7 +23,7 @@ from homeassistant.config_entries import (
     ConfigEntryDisabler,
     ConfigEntryState,
 )
-from homeassistant.core import HassJob
+from homeassistant.core import HassJob, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -233,7 +233,8 @@ async def test_config_entry_update_without_changes_skips_inspection(
     await _flush_debouncer(hass, freezer)
     assert repair.inspections == 1
 
-    # The first UPDATED gets a look: what it holds may really have changed.
+    # The first UPDATED of an entry the repair has not seen before gets a
+    # look: what it holds may really have changed.
     async_dispatcher_send(
         hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
     )
@@ -380,7 +381,8 @@ async def test_config_entry_loading_or_unloading_gets_a_look(
         )
         await _flush_debouncer(hass, freezer)
 
-    # The first UPDATED gets a look, whatever it says.
+    # The first UPDATED of an entry the repair has not seen before gets a
+    # look, whatever it says.
     await _state_changes_to(ConfigEntryState.SETUP_IN_PROGRESS)
     assert repair.inspections == EXPECTED_UNCHANGED_INSPECTIONS
 
@@ -615,6 +617,182 @@ async def test_config_entry_update_retries_after_failed_inspection(
     )
     await _flush_debouncer(hass, freezer)
     assert repair.inspections == EXPECTED_SUBENTRY_INSPECTIONS
+
+    await repair.async_deactivate()
+
+
+class MockReadingRepair(AbstractSpookRepair):
+    """Mock repair that writes down the options each look read."""
+
+    domain = "mock"
+    repair = "mock_repair"
+    inspect_config_entry_changed = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the repair."""
+        super().__init__(hass)
+        self.options_read: list[dict[str, Any]] = []
+
+    async def async_inspect(self) -> None:
+        """Inspect the repair."""
+        self.options_read.extend(
+            dict(entry.options) for entry in self.hass.config_entries.async_entries()
+        )
+
+
+async def test_first_token_refresh_after_starting_to_listen_brings_no_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The first UPDATED of an entry is held against what it was at the start.
+
+    Nothing was there to hold it against, so the first UPDATED of every entry
+    after a start was a change, whatever it was about. Every integration
+    refreshing a token within the first hour sent every repair listening
+    through a full look, once per entry, on every start.
+    """
+    entry = MockConfigEntry(domain="mock", data={"token": "old"})
+    entry.add_to_hass(hass)
+
+    repair = MockReadingRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert len(repair.options_read) == 1
+
+    hass.config_entries.async_update_entry(entry, data={"token": "refreshed"})
+    await _flush_debouncer(hass, freezer)
+    assert len(repair.options_read) == 1
+
+    await repair.async_deactivate()
+
+
+async def test_first_real_change_after_starting_to_listen_still_brings_a_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Held against what it was is not the same as skipped.
+
+    Options, a rename, loading and disabling of an entry that was there all
+    along each change what a repair reads, and each one gets its look.
+    """
+    entry = MockConfigEntry(domain="mock", data={"token": "old"})
+    entry.add_to_hass(hass)
+
+    repair = MockReadingRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    looks = len(repair.options_read)
+
+    @callback
+    def _disable() -> None:
+        entry.disabled_by = ConfigEntryDisabler.USER
+        async_dispatcher_send(
+            hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
+        )
+
+    for change in (
+        lambda: hass.config_entries.async_update_entry(entry, options={"new": True}),
+        lambda: hass.config_entries.async_update_entry(entry, title="Renamed"),
+        lambda: entry.mock_state(hass, ConfigEntryState.LOADED),
+        _disable,
+    ):
+        change()
+        await _flush_debouncer(hass, freezer)
+
+        looks += 1
+        assert len(repair.options_read) == looks
+
+    await repair.async_deactivate()
+
+
+async def test_a_change_during_the_first_inspection_delay_is_not_lost(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A change made while the repair waits for its first look is kept.
+
+    The look it asks for is ignored until then, but the first look reads the
+    change, and the fingerprint holds the change as well. So changing it back
+    afterwards is a change too, and not held against the start.
+    """
+    entry = MockConfigEntry(domain="mock", options={"key": "start"})
+    entry.add_to_hass(hass)
+
+    repair = MockReadingRepair(hass)
+    repair.first_inspection_delay = timedelta(minutes=10)
+    await repair.async_activate()
+
+    hass.config_entries.async_update_entry(entry, options={"key": "during"})
+    await _flush_debouncer(hass, freezer)
+    assert not repair.options_read
+
+    freezer.tick(timedelta(minutes=10))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    await _flush_debouncer(hass, freezer)
+    assert repair.options_read == [{"key": "during"}]
+
+    hass.config_entries.async_update_entry(entry, options={"key": "start"})
+    await _flush_debouncer(hass, freezer)
+    assert repair.options_read == [{"key": "during"}, {"key": "start"}]
+
+    await repair.async_deactivate()
+
+
+class MockOneDomainRepair(MockRepair):
+    """Mock repair listening to the entries of one domain."""
+
+    inspect_config_entry_changed = "mock"
+
+
+async def test_a_one_domain_repair_holds_only_its_own_entries(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Only the entries of the domain a repair listens to are written down."""
+    mine = MockConfigEntry(domain="mock", data={"token": "old"})
+    mine.add_to_hass(hass)
+    other = MockConfigEntry(domain="other", data={"token": "old"})
+    other.add_to_hass(hass)
+
+    repair = MockOneDomainRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert set(repair._config_entry_fingerprints) == {mine.entry_id}
+    assert repair.inspections == 1
+
+    # A token refresh of its own entry is held against the start, and a
+    # change of another domain is no business of this repair at all.
+    hass.config_entries.async_update_entry(mine, data={"token": "refreshed"})
+    hass.config_entries.async_update_entry(other, options={"new": True})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    await repair.async_deactivate()
+
+
+async def test_a_failed_first_look_lets_the_next_update_look_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """What was written down at the start goes with a look that failed.
+
+    Whatever the entries are, the failed look did not read them, so even a
+    token refresh is a reason to look again.
+    """
+    entry = MockConfigEntry(domain="mock", data={"token": "old"})
+    entry.add_to_hass(hass)
+
+    repair = MockFailingRepair(hass)
+    repair.raise_on_inspect = True
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    repair.raise_on_inspect = False
+    hass.config_entries.async_update_entry(entry, data={"token": "refreshed"})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == EXPECTED_LOOKED_AGAIN_INSPECTIONS
 
     await repair.async_deactivate()
 
