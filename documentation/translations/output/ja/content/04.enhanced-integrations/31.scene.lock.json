@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "afc814e47ec4a283",
-      "source": "2ed2d4b855c9c215",
+      "hash": "019646be1313aa15",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -95,8 +95,8 @@
     },
     {
       "id": "restore",
-      "hash": "c93f6f912b14e041",
-      "source": "f220e5f052cacbd4",
+      "hash": "a7204042cd2821b2",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "アクションを追加",
         "Transition": "トランジション",
@@ -138,8 +138,8 @@
     },
     {
       "id": "forget",
-      "hash": "350ac178c4767863",
-      "source": "a59d73dffc948acc",
+      "hash": "cda3a2dfbc3d3f3e",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -150,6 +150,7 @@
         "attribute": "属性",
         "automation": "オートメーション",
         "label": "ラベル",
+        "person": "人",
         "scene": "シーン",
         "script": "スクリプト",
         "how to use it": "使い方",

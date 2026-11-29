@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "2ce12f653721832b",
-      "source": "2ed2d4b855c9c215",
+      "hash": "06bd3237a219a455",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -77,8 +77,8 @@
     },
     {
       "id": "restore",
-      "hash": "3005535ec9ac801e",
-      "source": "f220e5f052cacbd4",
+      "hash": "d353063b36bc32ee",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Transition": "Overgang",
@@ -101,8 +101,8 @@
     },
     {
       "id": "forget",
-      "hash": "218a090c99a4728c",
-      "source": "a59d73dffc948acc",
+      "hash": "71cffe6cffb5ea89",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

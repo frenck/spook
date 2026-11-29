@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "04057e38bbade3bf",
-      "source": "2ed2d4b855c9c215",
+      "hash": "7609728434124b7c",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -92,8 +92,8 @@
     },
     {
       "id": "restore",
-      "hash": "5a0135f51cd053e7",
-      "source": "f220e5f052cacbd4",
+      "hash": "1fff2ecd2a7ad13d",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Añadir acción",
         "Transition": "Transición",
@@ -132,8 +132,8 @@
     },
     {
       "id": "forget",
-      "hash": "0eb41289bfe197e0",
-      "source": "a59d73dffc948acc",
+      "hash": "5fcfcbf46153bb4b",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",

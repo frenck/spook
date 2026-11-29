@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "1c40291240a8f191",
-      "source": "2ed2d4b855c9c215",
+      "hash": "178f565391f038d8",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -93,8 +93,8 @@
     },
     {
       "id": "restore",
-      "hash": "9895ffd852633ceb",
-      "source": "f220e5f052cacbd4",
+      "hash": "510199861b7f0f2a",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Ajouter une action",
         "Transition": "Transition",
@@ -134,8 +134,8 @@
     },
     {
       "id": "forget",
-      "hash": "4a2f8f5d3d245ed1",
-      "source": "a59d73dffc948acc",
+      "hash": "d2fe5815cd2ce4dc",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Ajouter une action",
         "Save": "Enregistrer",

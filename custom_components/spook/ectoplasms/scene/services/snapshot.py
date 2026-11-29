@@ -99,12 +99,21 @@ class SpookService(AbstractSpookService):
             )
 
         # Putting it back moves these, so only somebody who may move them
-        # takes the snapshot.
+        # takes the snapshot. And one taken under this ID before is thrown
+        # away by this, so its entities count too: being allowed the porch
+        # light is no licence to drop somebody's snapshot of the whole house.
+        snapshots = async_get_scene_snapshots(self.hass)
+        replaced = snapshots.async_get(snapshot_id) or []
         await async_ensure_may_control(
-            self.hass, call, (state.entity_id for state in recorded)
+            self.hass,
+            call,
+            sorted(
+                {state.entity_id for state in recorded}
+                | {state.entity_id for state in replaced}
+            ),
         )
 
-        await async_get_scene_snapshots(self.hass).async_record(snapshot_id, recorded)
+        await snapshots.async_record(snapshot_id, recorded)
 
         return {
             "recorded": [state.entity_id for state in recorded],

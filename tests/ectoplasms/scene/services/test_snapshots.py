@@ -658,6 +658,43 @@ async def test_somebody_without_control_is_refused(
     await _restore(hass, "porch", context=context)
 
 
+async def test_throwing_away_takes_control_of_what_it_throws_away(
+    hass: HomeAssistant,
+    hass_read_only_user: MockUser,
+) -> None:
+    """Forgetting, or replacing, a snapshot of the hallway needs the hallway.
+
+    Allowed the porch light only, somebody cannot drop a snapshot that has
+    the hallway in it: not by forgetting it, and not by taking a porch-only
+    snapshot under the same ID.
+    """
+    await _async_set_up(hass)
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {PORCH: True}}})
+    context = Context(user_id=hass_read_only_user.id)
+    await _snapshot(hass, "evening", {"entity_id": [PORCH, HALLWAY]})
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            "scene",
+            "forget",
+            {"snapshot_id": "evening"},
+            blocking=True,
+            context=context,
+        )
+
+    with pytest.raises(Unauthorized):
+        await _snapshot(hass, "evening", {"entity_id": PORCH}, context=context)
+
+    assert (await _restore(hass, "evening"))["restored"] == sorted([PORCH, HALLWAY])
+
+    # Their own, they may replace and forget.
+    await _snapshot(hass, "porch", {"entity_id": PORCH}, context=context)
+    await _snapshot(hass, "porch", {"entity_id": PORCH}, context=context)
+    await hass.services.async_call(
+        "scene", "forget", {"snapshot_id": "porch"}, blocking=True, context=context
+    )
+
+
 async def test_an_administrator_may(
     hass: HomeAssistant,
     hass_admin_user: MockUser,

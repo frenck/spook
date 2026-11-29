@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "2a24475f3032df00",
-      "source": "2ed2d4b855c9c215",
+      "hash": "b9445d25905a2c82",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -77,8 +77,8 @@
     },
     {
       "id": "restore",
-      "hash": "46a9b056024bce46",
-      "source": "f220e5f052cacbd4",
+      "hash": "e4476766020f6393",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Transition": "Übergang",
@@ -101,8 +101,8 @@
     },
     {
       "id": "forget",
-      "hash": "11b6d7dff2bfab01",
-      "source": "a59d73dffc948acc",
+      "hash": "9701c823b3c8d301",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",

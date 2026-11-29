@@ -1638,7 +1638,7 @@ Target: any entities, devices, areas, floors or labels.
 
 Data:
 
-- `snapshot_id` (required, text): The ID to store the snapshot under. A snapshot already stored under this ID is replaced. Example: `living_room`.
+- `snapshot_id` (required, text): The ID to store the snapshot under, in lowercase letters, digits and underscores, like `living_room`. A snapshot already stored under this ID is replaced. Example: `living_room`.
 
 Documentation: https://spook.boo/scene#snapshot
 

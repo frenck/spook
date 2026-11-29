@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "556db3cb570e30a1",
-      "source": "2ed2d4b855c9c215",
+      "hash": "c82402d89270b23c",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -94,8 +94,8 @@
     },
     {
       "id": "restore",
-      "hash": "fb59efd62b84cad0",
-      "source": "f220e5f052cacbd4",
+      "hash": "64d4ee3aa141e706",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "添加动作",
         "Transition": "过渡",
@@ -136,8 +136,8 @@
     },
     {
       "id": "forget",
-      "hash": "0ac51a72de22d6e5",
-      "source": "a59d73dffc948acc",
+      "hash": "6ae56ddba88e25f4",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",

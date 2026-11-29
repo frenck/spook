@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "23502484214abc9c",
-      "source": "2ed2d4b855c9c215",
+      "hash": "cc7d3a4dc2842499",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -79,8 +79,8 @@
     },
     {
       "id": "restore",
-      "hash": "87976d2a04093d58",
-      "source": "f220e5f052cacbd4",
+      "hash": "edd17c4a1bd64caf",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Adicionar ação",
         "Transition": "Transição",
@@ -105,8 +105,8 @@
     },
     {
       "id": "forget",
-      "hash": "21f7076486c35379",
-      "source": "a59d73dffc948acc",
+      "hash": "10396f830d7e9402",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",

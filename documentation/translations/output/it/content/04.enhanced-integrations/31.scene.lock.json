@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "cc2834d73144c103",
-      "source": "2ed2d4b855c9c215",
+      "hash": "5236f13b79abd145",
+      "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -94,8 +94,8 @@
     },
     {
       "id": "restore",
-      "hash": "5d668abd47c51e77",
-      "source": "f220e5f052cacbd4",
+      "hash": "747742aca20a8332",
+      "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Transition": "Transizione",
@@ -136,8 +136,8 @@
     },
     {
       "id": "forget",
-      "hash": "1fe00835de74ee53",
-      "source": "a59d73dffc948acc",
+      "hash": "f05134a7438da98a",
+      "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",

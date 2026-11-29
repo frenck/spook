@@ -3248,7 +3248,7 @@
       "fields": {
         "snapshot_id": {
           "name": "Snapshot ID",
-          "description": "The ID to store the snapshot under. A snapshot already stored under this ID is replaced."
+          "description": "The ID to store the snapshot under, in lowercase letters, digits and underscores, like `living_room`. A snapshot already stored under this ID is replaced."
         }
       }
     },
