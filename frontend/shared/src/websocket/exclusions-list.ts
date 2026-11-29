@@ -16,8 +16,8 @@ import { callSpookCommand } from "./command";
 export interface SpookExclusions {
   /**
    * The ID of Spook's label, or null while it does not exist, like after
-   * somebody removed it. Spook does not make it again, so nothing carries
-   * it then.
+   * somebody removed it, and nothing carries it then. Spook does not make
+   * it again by itself: `spook/exclusions/make_label` does.
    */
   label_id: string | null;
   /** The entity IDs of the entities that carry it. */

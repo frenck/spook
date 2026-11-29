@@ -1122,3 +1122,272 @@ async def test_label_not_loaded(
     response = await _ask(client, {"type": "spook/exclusions/label"})
 
     assert response["error"]["code"] == "not_loaded"
+
+
+_DUTCH_NAME = "Uitgesloten van Spook"
+_DUTCH_ID = "uitgesloten_van_spook"
+
+
+def _speak_dutch(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the house speak Dutch, with Spook's label named in it."""
+    prefix = f"component.{DOMAIN}.config_panel.exclusions.label"
+
+    async def _async_get_translations(*_: Any) -> dict[str, str]:
+        return {
+            f"{prefix}.name": _DUTCH_NAME,
+            f"{prefix}.description": "Spook laat dit met rust.",
+        }
+
+    monkeypatch.setattr(exclusions, "async_get_translations", _async_get_translations)
+    hass.config.language = "nl"
+
+
+async def _async_make_it_again_in_dutch(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    client: MockHAClientWebSocket,
+) -> dict[str, Any]:
+    """Remove Spook's English label, and ask for it back in a Dutch house."""
+    lr.async_get(hass).async_delete(_spook_label(hass).label_id)
+    _speak_dutch(hass, monkeypatch)
+    return await _ask(client, {"type": "spook/exclusions/make_label"})
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_leaves_a_label_that_is_there(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test a label that is there is answered, and nothing is made."""
+    label = _spook_label(hass)
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
+    )
+
+    assert response["success"]
+    assert response["result"] == {"label_id": label.label_id}
+    assert list(label_registry.async_list_labels()) == [label]
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_makes_a_removed_label_again(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test a removed label is made again as setup made it, under its old ID.
+
+    Home Assistant makes the ID from the name, and the old one is free.
+    """
+    removed = _spook_label(hass)
+    label_registry.async_delete(removed.label_id)
+    assert label_registry.async_get_label(removed.label_id) is None, "the premise"
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
+    )
+
+    assert response["result"] == {"label_id": removed.label_id}
+    made = _spook_label(hass)
+    assert made.label_id == removed.label_id
+    assert made.name == _ENGLISH_NAME
+    assert made.icon == LABEL_ICON
+    assert made.description == removed.description
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_in_another_language_gets_another_id(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test a label made again in Dutch gets a Dutch ID, and Spook goes by it."""
+    response = await _async_make_it_again_in_dutch(
+        hass, monkeypatch, await hass_ws_client(hass)
+    )
+
+    assert response["result"] == {"label_id": _DUTCH_ID}
+    assert async_get_settings(hass).exclusion_label_id == _DUTCH_ID
+    made = _spook_label(hass)
+    assert made.name == _DUTCH_NAME
+    assert made.description == "Spook laat dit met rust."
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_whose_id_is_taken_gets_another(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test a label whose ID another label has gets the next free one."""
+    label_registry.async_delete(_spook_label(hass).label_id)
+    _speak_dutch(hass, monkeypatch)
+    # Another name, so it is not taken as Spook's, with the same ID.
+    other = label_registry.async_create("Uitgesloten-van Spook")
+    assert other.label_id == _DUTCH_ID, "the premise"
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
+    )
+
+    assert response["result"] == {"label_id": f"{_DUTCH_ID}_2"}
+    assert async_get_settings(hass).exclusion_label_id == f"{_DUTCH_ID}_2"
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_takes_a_label_by_that_name(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a label by that name is adopted as it is, and excludes right away.
+
+    Nobody announces an adopted label: Home Assistant made it long before.
+    What it carries is left out anyway, within one debounce.
+    """
+    label_registry = lr.async_get(hass)
+    label_registry.async_delete(_spook_label(hass).label_id)
+    _speak_dutch(hass, monkeypatch)
+    existing = label_registry.async_create(_DUTCH_NAME, color="red")
+    _label_the_automation(hass, existing.label_id)
+    await _async_let_the_repairs_look(hass, freezer)
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE), "the premise"
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert response["result"] == {"label_id": existing.label_id}
+    assert list(label_registry.async_list_labels()) == [existing]
+    assert async_get_settings(hass).exclusion_label_id == existing.label_id
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_label_made_again_excludes_without_a_reload(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the label made again under a new ID keeps an automation out."""
+    response = await _async_make_it_again_in_dutch(
+        hass, monkeypatch, await hass_ws_client(hass)
+    )
+    await _async_let_the_repairs_look(hass, freezer)
+    # The premise: nothing carries it yet, so the automation is reported.
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE)
+
+    _label_the_automation(hass, response["result"]["label_id"])
+    await _async_let_the_repairs_look(hass, freezer)
+
+    assert async_issue_about(issue_registry, _AUTOMATION_ISSUE) is None
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_list_follows_a_label_made_again(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test `spook/exclusions/list` answers the new label, carried by nothing."""
+    client = await hass_ws_client(hass)
+    await _async_make_it_again_in_dutch(hass, monkeypatch, client)
+
+    response = await _ask(client, {"type": "spook/exclusions/list"})
+
+    assert response["result"] == {
+        "label_id": _DUTCH_ID,
+        "entities": [],
+        "devices": [],
+        "areas": [],
+    }
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_label_follows_a_label_made_again(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test `spook/exclusions/label` answers the new label."""
+    client = await hass_ws_client(hass)
+    await _async_make_it_again_in_dutch(hass, monkeypatch, client)
+
+    response = await _ask(client, {"type": "spook/exclusions/label"})
+
+    assert response["result"] == {"label_id": _DUTCH_ID}
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_without_a_name_makes_none(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test a label Spook has no name for is an error of its own, not a label."""
+
+    async def _async_get_no_translations(*_: Any) -> dict[str, str]:
+        return {}
+
+    label_registry.async_delete(_spook_label(hass).label_id)
+    monkeypatch.setattr(
+        exclusions, "async_get_translations", _async_get_no_translations
+    )
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
+    )
+
+    assert response["error"]["code"] == "no_label_name"
+    assert not list(label_registry.async_list_labels())
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_make_label_is_for_administrators(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    label_registry: lr.LabelRegistry,
+) -> None:
+    """Test somebody without admin rights is refused, and nothing is made."""
+    label_registry.async_delete(_spook_label(hass).label_id)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    response = await _ask(client, {"type": "spook/exclusions/make_label"})
+
+    assert response["error"]["code"] == "unauthorized"
+    assert not list(label_registry.async_list_labels())
+
+
+async def test_make_label_waits_for_the_rules(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test making the label answers not set up until Home Assistant started."""
+    assert await async_setup_component(hass, "http", {})
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
+    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "SpookRepairManager", _ChosenRepairManager)
+    hass.set_state(CoreState.starting)
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    response = await _ask(
+        await hass_ws_client(hass), {"type": "spook/exclusions/make_label"}
+    )
+
+    assert response["error"]["code"] == ERR_NOT_SET_UP
+    assert await hass.config_entries.async_unload(entry.entry_id)

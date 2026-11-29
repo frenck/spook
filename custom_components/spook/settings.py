@@ -29,6 +29,11 @@ DATA_SETTINGS: HassKey[Settings] = HassKey("spook_settings")
 #: changed. Not sent for a change that changed nothing.
 SIGNAL_RULES_CHANGED: SignalType[frozenset[str]] = SignalType(f"{DOMAIN}_rules_changed")
 
+#: Sent after Spook remembered another label as its own, with its ID.
+SIGNAL_EXCLUSION_LABEL_CHANGED: SignalType[str] = SignalType(
+    f"{DOMAIN}_exclusion_label_changed"
+)
+
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
 
@@ -127,12 +132,18 @@ class Settings:
 
     @callback
     def async_set_exclusion_label_id(self, label_id: str) -> None:
-        """Remember the ID of Spook's label."""
+        """Remember the ID of Spook's label, and tell who follows it.
+
+        Told, because nothing else says so. Home Assistant announced the
+        label when it was made, before Spook knew its ID to remember, and a
+        label that was already there is not announced at all.
+        """
         if label_id == self._exclusion_label_id:
             return
 
         self._exclusion_label_id = label_id
         self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_EXCLUSION_LABEL_CHANGED, label_id)
 
     @callback
     def is_enabled(self, rule_id: str) -> bool:
