@@ -1727,6 +1727,38 @@ homeassistant_restart:
       selector:
         boolean:
 
+homeassistant_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns on lights, switches, fans and anything else that is on or off,
+    for a while, and turns them back off when the time is up. It survives a
+    restart of Home Assistant, so "fifteen minutes" does not quietly become forever.
+  target:
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+homeassistant_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns off lights, switches, fans and anything else that is on or off,
+    for a while, and turns them back on when the time is up. It survives a
+    restart of Home Assistant, so "half an hour" does not quietly become forever.
+  target:
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-

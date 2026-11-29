@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "501b2ffee4e3c380",
-      "source": "78f874ef0659a63c",
+      "hash": "aa32415b8e290d0b",
+      "source": "c20dca196f9d3aa1",
       "glossary": {
         "action": "アクション",
         "restart": "再起動"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "1130833243b8a84f",
-      "source": "15a8df31fc83316a",
+      "hash": "be2859c25dcd5bf3",
+      "source": "63f2d8be3d3feb2b",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "restart",
@@ -73,16 +73,102 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "ec42b9f8692bac76",
+      "source": "11011be53cdfde1d",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "cover": "カバー",
+        "device": "デバイス",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "c50fd6301df90493",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "snooze": "スヌーズ",
+        "state": "状態",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "c5874bbf11edf615",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "6f0206ffc0388ec0",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "アクション",
         "blueprint": "ブループリント",
         "blueprints & tutorials": "ブループリントとチュートリアル"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

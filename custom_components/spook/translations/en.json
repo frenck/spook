@@ -812,6 +812,18 @@
     "helpers_unreachable": {
       "message": "Could not reach the {domain} helpers Home Assistant keeps."
     },
+    "hold_cannot_switch": {
+      "message": "Cannot hold {entity_id}: it cannot be turned both on and off."
+    },
+    "hold_everything": {
+      "message": "Cannot hold everything at once: name the entities, areas, devices, floors or labels to hold."
+    },
+    "hold_not_on_or_off": {
+      "message": "Cannot hold {entity_id}: it is {state} rather than on or off, so there is no telling what putting it back would mean."
+    },
+    "hold_unavailable": {
+      "message": "Cannot hold {entity_id}: it is unavailable or does not exist."
+    },
     "hold_until_nonexistent_time": {
       "message": "Cannot hold {entity_id} until a time that does not exist."
     },
@@ -2573,6 +2585,26 @@
         "force": {
           "name": "Force restart",
           "description": "Force the restart. WARNING! This will not gracefully shut down Home Assistant, it will skip configuration checks and ignore running database migrations. Only use this if you know what you are doing."
+        }
+      }
+    },
+    "homeassistant_turn_on_for": {
+      "name": "Turn on for",
+      "description": "Turns on lights, switches, fans and anything else that is on or off, for a while, and turns them back off when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "homeassistant_turn_off_for": {
+      "name": "Turn off for",
+      "description": "Turns off lights, switches, fans and anything else that is on or off, for a while, and turns them back on when the time is up.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
         }
       }
     },

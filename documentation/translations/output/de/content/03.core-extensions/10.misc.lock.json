@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9c2e534099cfae11",
-      "source": "78f874ef0659a63c",
+      "hash": "46e4574100568b05",
+      "source": "c20dca196f9d3aa1",
       "glossary": {
         "action": "Aktion",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "298a30e8be41e983",
-      "source": "15a8df31fc83316a",
+      "hash": "2e2bb6df51e71b59",
+      "source": "63f2d8be3d3feb2b",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "restart",
@@ -58,15 +58,68 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "a1076fbbd6ba7dfa",
+      "source": "11011be53cdfde1d",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "abe328754942865e",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "snooze": "schlummern",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "f5efab7bfcef3775",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "c90d9af687abdd1f",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "Aktion",
         "blueprint": "Blueprint"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

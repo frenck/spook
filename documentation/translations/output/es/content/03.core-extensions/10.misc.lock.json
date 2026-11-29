@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "13f6ebfa3efe64df",
-      "source": "78f874ef0659a63c",
+      "hash": "78e79d9118097557",
+      "source": "c20dca196f9d3aa1",
       "glossary": {
         "action": "acción",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "81228a09efbe2d13",
-      "source": "15a8df31fc83316a",
+      "hash": "7c917e277a9ab55f",
+      "source": "63f2d8be3d3feb2b",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "restart",
@@ -73,16 +73,100 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "1554c8c1a2e00459",
+      "source": "11011be53cdfde1d",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "cover": "persiana",
+        "device": "dispositivo",
+        "floor": "planta",
+        "integration": "integración",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "scene": "escena",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "106e66207bde365a",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "integration": "integración",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "snooze": "posponer",
+        "state": "estado",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "dfb1f96621f70669",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "1d6e20017efe13d4",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "acción",
         "blueprint": "plano",
         "blueprints & tutorials": "planos y tutoriales"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

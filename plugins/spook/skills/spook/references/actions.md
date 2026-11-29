@@ -747,6 +747,30 @@ Data:
 
 Documentation: https://spook.boo/floors#set-aliases-for-a-floor
 
+### `homeassistant.turn_off_for`: Turn off for
+
+Turns off lights, switches, fans and anything else that is on or off, for a while, and turns them back on when the time is up.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/misc#turn-off-for
+
+### `homeassistant.turn_on_for`: Turn on for
+
+Turns on lights, switches, fans and anything else that is on or off, for a while, and turns them back off when the time is up.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/misc#turn-on-for
+
 ### `homeassistant.unexpose_entity`: Stop exposing an entity to assistants
 
 Stops exposing an entity (or entities) to voice assistants.

@@ -91,8 +91,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "9828de1c6a54c581",
-      "source": "b8dad0715304b049",
+      "hash": "7e20db4fbdf2b514",
+      "source": "b8e48494af000527",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Automation: Turn on for 👻": "Automazione: Accendi per 👻",
@@ -128,7 +128,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-28"
     },
     {
       "id": "run",
