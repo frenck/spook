@@ -24,6 +24,7 @@ from ..repairs import RepairSetupState
 from ..settings import SIGNAL_RULES_CHANGED
 from .lasts import async_load_lasts
 from .model import measure_happiness
+from .sources.backups import async_read_backups
 from .sources.batteries import async_read_batteries
 from .sources.config_entries import (
     async_config_entry_changed,
@@ -100,6 +101,7 @@ def async_read_home(
         | async_read_batteries(hass, lasts)
         | async_read_versions(hass, issues)
         | async_read_waiting(hass, issues, lasts)
+        | async_read_backups(hass, issues)
     )
 
 
