@@ -4431,6 +4431,21 @@
         "every_entity": "Every other entity",
         "nothing_left": "Nothing left to keep out"
       }
+    },
+    "timer_adjust_feature": {
+      "add": "Add {duration}",
+      "take_off": "Take off {duration}",
+      "refused": {
+        "not_running": "Only a running timer can change.",
+        "too_little_left": "Less left than this takes off.",
+        "beyond_duration": "This Home Assistant does not run a timer longer than it was started for."
+      },
+      "editor": {
+        "adjustments": {
+          "name": "Buttons",
+          "description": "Time to add to the timer, or to take off, while it runs."
+        }
+      }
     }
   },
   "preview_features": {
