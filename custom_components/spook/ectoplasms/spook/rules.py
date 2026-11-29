@@ -13,9 +13,10 @@ from homeassistant.helpers import issue_registry as ir
 
 from ...const import DOMAIN
 from ...core_compat import async_is_issue_hidden
+from ...exclusions import EXCLUDED_BY
 from ...repair_documentation import repair_documentation_url
 from ...repairs import LastLook, RepairSetupState, SpookRepairManager
-from ...settings import async_get_settings
+from ...settings import EXCLUSION_KINDS, async_get_settings
 from ...websocket import ERR_NOT_LOADED
 from .repair_issues import is_ignored
 
@@ -25,6 +26,9 @@ if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+    from ...repairs import AbstractSpookRepair
+    from ...settings import ExclusionKind
 
 # The error code of a command about the rules, called before they are there.
 # The repairs set up once Home Assistant has started, so until then Spook is
@@ -93,6 +97,7 @@ def async_describe_rules(
 
     Whether things can be kept out of it, by Spook's own list or its label,
     is of its repair, so it is known for a rule that does not run too.
+    So is which kinds on the list do that, see `_excluded_by`.
 
     Whether it looks, and how its last look went, is of the repair that runs.
     A rule that does not run has neither: switched off, or failed to set up,
@@ -129,6 +134,7 @@ def async_describe_rules(
             "ignored_issues": ignored_issues[rule_id],
             "documentation_url": repair_documentation_url(rule_id),
             "excludable": rules[rule_id].excluded_by_label is not None,
+            "excluded_by": _excluded_by(rules[rule_id]),
             "state": manager.rule_state(rule_id).value,
             "looking": rule_id in running and running[rule_id].is_looking,
             "last_look": (
@@ -139,6 +145,25 @@ def async_describe_rules(
         }
         for rule_id in wanted
     ]
+
+
+def _excluded_by(repair: type[AbstractSpookRepair]) -> list[ExclusionKind]:
+    """Return the kinds on Spook's list that keep things out of this rule.
+
+    What its issues are filed under, and what that is in: a rule about
+    automations is reached by an entity, a device, an area and a floor.
+    In the order of the list's kinds, so the answer does not move about.
+    Empty for a rule nothing can be kept out of.
+    """
+    if repair.excluded_by_label is None:
+        return []
+
+    reaching = {
+        kind
+        for filed_under in {repair.excluded_by_label, *repair.excluded_as_well}
+        for kind in EXCLUDED_BY[filed_under]
+    }
+    return [kind for kind in EXCLUSION_KINDS if kind in reaching]
 
 
 def _describe_look(look: LastLook | None) -> dict[str, Any] | None:

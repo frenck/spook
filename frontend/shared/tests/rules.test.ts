@@ -20,6 +20,7 @@ const emptyAreas: SpookRule = {
   ignored_issues: 1,
   documentation_url: "https://spook.boo/homeassistant#empty-areas",
   excludable: true,
+  excluded_by: ["area", "floor"],
   state: "set_up",
   looking: false,
   last_look: {

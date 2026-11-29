@@ -8,6 +8,7 @@
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
+import type { SpookExclusionKind } from "./exclusions-list";
 
 /**
  * The error code of a rules command called before Home Assistant started.
@@ -37,6 +38,14 @@ export interface SpookRule {
    * carry it. Known for a rule that does not run too.
    */
   excludable: boolean;
+  /**
+   * The kinds on Spook's own list that keep things out of it: what its
+   * issues are filed under, and what that is in. A rule about automations
+   * says `["entity", "device", "area", "floor"]`, one about dashboards
+   * `["dashboard"]`. In the order the kinds are listed in
+   * `SpookExclusionKind`. Empty when `excludable` is false.
+   */
+  excluded_by: SpookExclusionKind[];
   /** Whether it runs, and when not, why not. */
   state: SpookRuleState;
   /**

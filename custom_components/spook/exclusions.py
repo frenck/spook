@@ -54,6 +54,7 @@ from .entity_renames import async_get_entity_renames
 from .settings import (
     SIGNAL_EXCLUSION_LABEL_CHANGED,
     SIGNAL_EXCLUSIONS_CHANGED,
+    ExclusionKind,
     async_get_settings,
 )
 
@@ -95,6 +96,15 @@ _BY_THEIR_OWN_ID: tuple[ExcludedKind, ...] = (
     "www_folder",
 )
 
+#: What on Spook's list keeps a thing of each kind out: the thing itself,
+#: and what it is in. An entity is out with its device, its area or that
+#: area's floor, an area with its floor. The rest only by themselves.
+EXCLUDED_BY: Mapping[ExcludedKind, tuple[ExclusionKind, ...]] = {
+    "entity": ("entity", "device", "area", "floor"),
+    "area": ("area", "floor"),
+    **{kind: (kind,) for kind in _BY_THEIR_OWN_ID},
+}
+
 LABEL_ICON = "mdi:ghost-off"
 
 DATA_EXCLUSIONS: HassKey[Exclusions] = HassKey("spook_exclusions")
@@ -113,6 +123,18 @@ _NOTHING_EXCLUDED: Mapping[ExcludedKind, frozenset[str]] = {
     "area": frozenset(),
     **dict.fromkeys(_BY_THEIR_OWN_ID, frozenset()),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class IssueOwner:
+    """What one issue is about, the way Spook's list holds it.
+
+    The kind and ID the issue was filed under. Putting exactly this on the
+    list keeps that one thing out, and its issue goes.
+    """
+
+    kind: ExcludedKind
+    thing_id: str
 
 
 @dataclass(frozen=True, slots=True)

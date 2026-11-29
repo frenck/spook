@@ -43,7 +43,11 @@ from custom_components.spook.repairs import (
     CouldNotLook,
     SpookRepairManager,
 )
-from custom_components.spook.settings import STORAGE_KEY, async_get_settings
+from custom_components.spook.settings import (
+    EXCLUSION_KINDS,
+    STORAGE_KEY,
+    async_get_settings,
+)
 from custom_components.spook.websocket import ERR_NOT_LOADED
 
 if TYPE_CHECKING:
@@ -266,6 +270,7 @@ def _rule(  # noqa: PLR0913
         "ignored_issues": ignored_issues,
         "documentation_url": None,
         "excludable": False,
+        "excluded_by": [],
         "state": state,
         "looking": looking,
         "last_look": last_look,
@@ -333,12 +338,14 @@ async def test_list_describes_every_real_rule(
             "https://spook.boo/automation#unknown-referenced-entities"
         ),
         "excludable": True,
+        "excluded_by": ["entity", "device", "area", "floor"],
         "state": "set_up",
         "looking": False,
         "last_look": _fine(dt_util.utcnow()),
     }
     # The energy dashboard carries no label, so the label keeps nothing out.
     assert rules["energy_unknown_references"]["excludable"] is False
+    assert rules["energy_unknown_references"]["excluded_by"] == []
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -463,6 +470,72 @@ async def test_the_rules_are_not_there_before_home_assistant_started(
     assert subscribed["error"]["code"] == ERR_NOT_SET_UP
     assert inspected["error"]["code"] == ERR_NOT_SET_UP
     assert async_get_settings(hass).is_enabled("mock_quiet")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("skip_dependency_setup")
+async def test_every_real_rule_says_what_keeps_things_out_of_it(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test each rule names the kinds on the list that reach it.
+
+    What its issues are filed under and what that is in, so a panel can
+    count how many rules a kind reaches. A rule that can be excluded from
+    names at least one, and one that cannot names none.
+    """
+    # The Lovelace repairs need the Lovelace data container to activate.
+    hass.data["lovelace"] = SimpleNamespace(dashboards={}, resources=None)
+    hass.set_state(CoreState.running)
+    entry = await _async_set_up_spook(hass, freezer, monkeypatch, SpookRepairManager)
+
+    response = await _ask(await hass_ws_client(hass), {"type": "spook/rules/list"})
+
+    rules = {rule["rule_id"]: rule for rule in response["result"]["rules"]}
+    assert rules["automation_unknown_entity_references"]["excluded_by"] == [
+        "entity",
+        "device",
+        "area",
+        "floor",
+    ]
+    assert rules["empty_areas"]["excluded_by"] == ["area", "floor"]
+    assert rules["empty_floors"]["excluded_by"] == ["floor"]
+    assert rules["lovelace_unknown_entity_references"]["excluded_by"] == ["dashboard"]
+    # A template from the UI is filed under its config entry, one from YAML
+    # under its entity: either keeps it out.
+    assert rules["template_unknown_entity_references"]["excluded_by"] == [
+        "entity",
+        "device",
+        "area",
+        "floor",
+        "config_entry",
+    ]
+    assert {
+        rule_id for rule_id, rule in rules.items() if not rule["excluded_by"]
+    } == _not_excludable(list(rules.values()))
+    # Nothing a rule names is a kind the list does not hold.
+    assert {kind for rule in rules.values() for kind in rule["excluded_by"]} <= set(
+        EXCLUSION_KINDS
+    )
+    # A dashboard on the list reaches the nine rules that file per dashboard.
+    assert {
+        rule_id for rule_id, rule in rules.items() if "dashboard" in rule["excluded_by"]
+    } == {
+        f"lovelace_unknown_{reference}_references"
+        for reference in (
+            "area",
+            "attribute",
+            "entity",
+            "service",
+            "state",
+            "theme",
+            "user",
+            "view",
+        )
+    } | {"lovelace_unknown_icons"}
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 

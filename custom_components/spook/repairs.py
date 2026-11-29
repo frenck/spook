@@ -93,7 +93,7 @@ from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_warm_rename_suggestions,
 )
-from .exclusions import async_get_exclusions
+from .exclusions import IssueOwner, async_get_exclusions
 from .helper_sources import (
     MIN_MAX_ENTITY_IDS,
     async_helper_sources,
@@ -348,6 +348,12 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
 
     issue_ids: set[str]
 
+    #: What each issue filed this run is about, by the same ID as in
+    #: `issue_ids`, for a panel offering to keep that thing out. Not
+    #: written down: after a restart Home Assistant holds the issues from
+    #: before as inactive, and shows none until a look files them again.
+    issue_owners: dict[str, IssueOwner]
+
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the service."""
         self.hass = hass
@@ -356,6 +362,7 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         self.device_registry = dr.async_get(hass)
         self.entity_registry = er.async_get(hass)
         self.issue_ids = set()
+        self.issue_owners = {}
         self._left_out: set[str] = set()
         self._deactivated = False
 
@@ -427,6 +434,9 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
             return
 
         self.issue_ids.add(issue_id)
+        if kind is not None:
+            self.issue_owners[issue_id] = IssueOwner(kind, owner)
+
         ir.async_create_issue(
             self.hass,
             breaks_in_ha_version=breaks_in_ha_version,
@@ -512,6 +522,7 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
             return
 
         self.issue_ids.discard(issue_id)
+        self.issue_owners.pop(issue_id, None)
         ir.async_delete_issue(
             self.hass,
             domain=DOMAIN,
