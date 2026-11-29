@@ -105,6 +105,10 @@ class Dismissals:
         self._dismissed = _read_dismissed(dismissed)
         self._offered: dict[str, _Offered] = {}
 
+        # The issue that went last, per repair and per thing. What it was
+        # about is kept until the next one goes, see where one is removed.
+        self._went_last: dict[tuple[str, str], str] = {}
+
         # Which issues are ignored right now, so that a change can be told
         # from an update. Home Assistant says "update" for both somebody
         # ignoring an issue and a dashboard being renamed in its text.
@@ -207,6 +211,7 @@ class Dismissals:
         issue_id = event.data["issue_id"]
         if event.data["action"] == "remove":
             self._ignored.discard(issue_id)
+            self._async_forget_what_went_before(issue_id)
             return
 
         if (
@@ -228,6 +233,38 @@ class Dismissals:
             self.async_undismiss_offered(issue_id)
         else:
             self._taken_back.add(issue_id)
+
+    @callback
+    def _async_forget_what_went_before(self, issue_id: str) -> None:
+        """Forget the issue that went before this one, now that this one went.
+
+        Every change in what a repair finds is an issue of its own, and
+        remembering each of them for the whole run adds up. But not the one
+        that went last: a fix flow can still be open on it, and choosing
+        ignore there writes down what it was about. So one that goes is kept
+        until the next one of the same repair about the same thing goes.
+
+        Home Assistant hands out an event fired while it is busy handing out
+        another one later, so an issue can be back by the time Spook hears it
+        went. One that is there right now did not go, and is not forgotten.
+        """
+        if (offered := self._offered.get(issue_id)) is None:
+            return
+
+        issue_registry = ir.async_get(self._hass)
+        if issue_registry.async_get_issue(DOMAIN, issue_id) is not None:
+            return
+
+        about = (offered.repair, offered.owner)
+        went_before = self._went_last.get(about)
+        self._went_last[about] = issue_id
+
+        if (
+            went_before is not None
+            and went_before != issue_id
+            and issue_registry.async_get_issue(DOMAIN, went_before) is None
+        ):
+            self._offered.pop(went_before, None)
 
     async def async_remove(self) -> None:
         """Remove what is on disk, and never write it again.
