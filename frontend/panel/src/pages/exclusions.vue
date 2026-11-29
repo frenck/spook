@@ -1,35 +1,118 @@
 <script setup lang="ts">
 /**
- * Exclusions: what Spook's label is, and what carries it now. Putting the
- * label on something happens in Home Assistant's own label pickers, which
- * this links to. Taken off there, or put on, it shows up here by itself.
+ * Exclusions: everything Spook keeps out of its repairs, by kind. Spook's
+ * own list, changed right here, and what carries its label, which comes on
+ * and off in Home Assistant's own label pickers. Changed there, it shows up
+ * here by itself.
  */
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import ExclusionRow from "../components/ExclusionRow.vue";
+import KeepOutDialog from "../components/KeepOutDialog.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
-import { useSpookExclusions } from "../composables/exclusions";
+import { busyKey, useSpookExclusions } from "../composables/exclusions";
 import { useStrings } from "../composables/strings";
-import { groupExclusions, KIND_ICONS, LABELS_PATH } from "../exclusions";
+import {
+  groupExclusions,
+  KIND_ICONS,
+  LABELS_PATH,
+  type Candidate,
+  type ExcludedThing,
+} from "../exclusions";
 import { navigateInHomeAssistant, useHass } from "../hass";
 
 const hass = useHass();
 const t = useStrings();
-const { loaded, problem, exclusions, labelName } = useSpookExclusions();
+const toast = useToast();
+const {
+  loaded,
+  problem,
+  exclusions,
+  names,
+  busy,
+  makingLabel,
+  add,
+  remove,
+  makeLabel,
+  loadAllNames,
+} = useSpookExclusions();
 
 const gone = computed(() => exclusions.value?.label_id === null);
+const labelName = computed(() => {
+  const labelId = exclusions.value?.label_id;
+  return labelId ? (names.value.label?.get(labelId)?.name ?? labelId) : "";
+});
 
 const groups = computed(() =>
-  exclusions.value ? groupExclusions(exclusions.value, hass.value) : [],
+  exclusions.value
+    ? groupExclusions(exclusions.value, hass.value, names.value)
+    : [],
 );
 
 // A string with the label in it, split around where the name goes, so the
 // name shows as the label it is.
 const MARK = "\u0000";
-const around = (key: string, placeholder: string): string[] =>
-  t(key, { [placeholder]: MARK }).split(MARK);
+const labelIntro = computed(() =>
+  t("exclusions_page.label.intro", { label: MARK }).split(MARK),
+);
 
-const intro = computed(() => around("exclusions_page.intro", "label"));
+const picking = ref(false);
+const opening = ref(false);
+const adding = ref(false);
+
+// The names first, then the dialog. Nuxt UI keeps the things of a kind
+// from the moment it is opened, so a dashboard made since the page asked
+// would stay missing in a kind opened before the names came.
+const startPicking = async () => {
+  opening.value = true;
+  try {
+    await loadAllNames();
+  } finally {
+    opening.value = false;
+  }
+  picking.value = true;
+};
+
+const refused = (error: unknown) =>
+  toast.add({
+    color: "error",
+    icon: "i-mdi-alert-circle-outline",
+    title: t("exclusions_page.refused"),
+    description: (error as { message?: string } | undefined)?.message,
+  });
+
+const pick = async (candidate: Candidate) => {
+  // The palette takes a second select while the first is on its way.
+  if (adding.value) {
+    return;
+  }
+
+  adding.value = true;
+  try {
+    await add(candidate.kind, candidate.id);
+    picking.value = false;
+  } catch (error) {
+    refused(error);
+  } finally {
+    adding.value = false;
+  }
+};
+
+const takeOff = async (thing: ExcludedThing) => {
+  try {
+    await remove(thing.kind, thing.id);
+  } catch (error) {
+    refused(error);
+  }
+};
+
+const labelBack = async () => {
+  try {
+    await makeLabel();
+  } catch (error) {
+    refused(error);
+  }
+};
 
 const manageLabels = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.
@@ -53,62 +136,33 @@ const manageLabels = (event: MouseEvent) => {
       data-problem
     />
 
-    <template v-if="loaded && !problem">
+    <template v-if="loaded && !problem && exclusions">
       <PanelCard
         :title="t('exclusions_page.title')"
         icon="i-mdi-ghost-off-outline"
       >
         <template #aside>
           <UButton
-            :href="LABELS_PATH"
-            external
             size="xs"
-            variant="soft"
-            color="neutral"
-            icon="i-mdi-label-outline"
-            data-manage-labels
-            @click="manageLabels"
+            icon="i-mdi-plus"
+            :loading="opening"
+            loading-icon="i-mdi-loading"
+            :disabled="opening"
+            data-keep-out-open
+            @click="startPicking"
           >
-            {{ t("exclusions_page.manage_labels") }}
+            {{ t("exclusions_page.keep_out.button") }}
           </UButton>
         </template>
 
         <div class="flex flex-col gap-2 px-4 py-3.5 text-sm text-muted sm:px-5">
-          <UAlert
-            v-if="gone"
-            color="warning"
-            variant="soft"
-            icon="i-mdi-label-off-outline"
-            :title="t('exclusions_page.gone.title')"
-            class="mb-1"
-            data-gone
-          >
-            <template #description>
-              <p>{{ t("exclusions_page.gone.text") }}</p>
-              <p class="mt-1">{{ t("exclusions_page.gone.back") }}</p>
-            </template>
-          </UAlert>
-
-          <p v-if="gone">{{ t("exclusions_page.intro_gone") }}</p>
-          <p v-else data-intro>
-            {{ intro[0]
-            }}<UBadge
-              color="neutral"
-              variant="outline"
-              size="sm"
-              icon="i-mdi-ghost-off"
-              class="mx-0.5 align-text-bottom"
-              data-label
-              >{{ labelName ?? exclusions?.label_id }}</UBadge
-            >{{ intro[1] }}
-          </p>
-          <p>{{ t("exclusions_page.how") }}</p>
+          <p data-intro>{{ t("exclusions_page.intro") }}</p>
           <p data-limits>{{ t("exclusions_page.limits") }}</p>
         </div>
       </PanelCard>
 
       <div
-        v-if="!gone && groups.length === 0"
+        v-if="groups.length === 0"
         class="rounded-lg border border-default bg-default px-5 py-9 text-center shadow-xs"
         data-empty
       >
@@ -138,7 +192,7 @@ const manageLabels = (event: MouseEvent) => {
             class="font-mono text-[11px] whitespace-nowrap text-dimmed"
             data-count
           >
-            {{ t("exclusions_page.count", { count: group.things.length }) }}
+            {{ t("exclusions_page.left_out", { count: group.things.length }) }}
           </span>
         </template>
 
@@ -146,8 +200,73 @@ const manageLabels = (event: MouseEvent) => {
           v-for="thing in group.things"
           :key="thing.id"
           :thing="thing"
+          :busy="busy.has(busyKey(thing.kind, thing.id))"
+          @remove="takeOff(thing)"
         />
       </PanelCard>
+
+      <PanelCard
+        :title="t('exclusions_page.label.title')"
+        icon="i-mdi-label-outline"
+        data-label-card
+      >
+        <template #aside>
+          <UButton
+            v-if="gone"
+            size="xs"
+            variant="soft"
+            color="neutral"
+            icon="i-mdi-label-outline"
+            :loading="makingLabel"
+            loading-icon="i-mdi-loading"
+            :disabled="makingLabel"
+            data-make-label
+            @click="labelBack"
+          >
+            {{ t("exclusions_page.label.make") }}
+          </UButton>
+          <UButton
+            v-else
+            :href="LABELS_PATH"
+            external
+            size="xs"
+            variant="soft"
+            color="neutral"
+            icon="i-mdi-label-outline"
+            data-manage-labels
+            @click="manageLabels"
+          >
+            {{ t("exclusions_page.manage_labels") }}
+          </UButton>
+        </template>
+
+        <div class="flex flex-col gap-2 px-4 py-3.5 text-sm text-muted sm:px-5">
+          <p v-if="gone" data-gone>{{ t("exclusions_page.label.gone") }}</p>
+          <template v-else>
+            <p>
+              {{ labelIntro[0]
+              }}<UBadge
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-mdi-ghost-off"
+                class="mx-0.5 align-text-bottom"
+                data-label
+                >{{ labelName }}</UBadge
+              >{{ labelIntro[1] }}
+            </p>
+            <p>{{ t("exclusions_page.how") }}</p>
+          </template>
+        </div>
+      </PanelCard>
+
+      <KeepOutDialog
+        v-model:open="picking"
+        :answer="exclusions"
+        :names="names"
+        :busy="adding"
+        @pick="pick"
+      />
     </template>
   </div>
 </template>

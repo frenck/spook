@@ -78,8 +78,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "6aab95842051b713",
-      "source": "18839bf0fefd342b",
+      "hash": "75ac6ee9d1f465c1",
+      "source": "a26eb98158591ba1",
       "glossary": {
         "Settings": "Configuración",
         "System": "Sistema",
@@ -91,13 +91,31 @@
         "dashboard": "panel de control",
         "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "floor": "planta",
         "helper": "ayudante",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "issue": "problema",
         "label": "etiqueta",
         "repair": "reparación",
         "scene": "escena",
         "script": "script",
-        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "df08ac9a01a9c0a8",
+      "source": "a4abca8a27c971f1",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "label": "etiqueta",
+        "repair": "reparación",
         "list": "lista"
       },
       "model": "manual",
