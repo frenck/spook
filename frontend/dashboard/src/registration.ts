@@ -43,6 +43,8 @@ interface PickerEntry {
 export interface CardFeatureContext {
   entity_id?: string;
   area_id?: string;
+  /** What the area card was told to leave out of its area. */
+  exclude_entities?: string[];
 }
 
 /** An entry of `window.customCardFeatures`, the features editor. */
