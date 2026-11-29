@@ -67,6 +67,11 @@ const detail = computed(() => {
 });
 
 const runs = computed(() => props.rule.state === "set_up");
+
+// A fact about the last look, not a warning: quiet, next to its time.
+const leftOut = computed(() =>
+  runs.value ? (props.rule.last_look?.left_out ?? 0) : 0,
+);
 </script>
 
 <template>
@@ -127,6 +132,13 @@ const runs = computed(() => props.rule.state === "set_up");
           data-time
           >· {{ time }}</span
         >
+        <span
+          v-if="leftOut > 0"
+          class="whitespace-nowrap text-dimmed"
+          :class="{ invisible: health === 'looking' }"
+          data-left-out
+          >· {{ t("exclusions_page.left_out", { count: leftOut }) }}</span
+        >
         <UButton
           v-if="runs"
           size="xs"
@@ -149,8 +161,11 @@ const runs = computed(() => props.rule.state === "set_up");
       >
         {{ detail }}
       </div>
-      <div class="mt-1 font-mono text-[11px] break-all text-dimmed">
-        {{ rule.rule_id }}
+      <div class="mt-1 font-mono text-[11px] break-words text-dimmed">
+        <span class="break-all">{{ rule.rule_id }}</span>
+        <span v-if="!rule.excludable" data-not-excludable>
+          · {{ t("exclusions_page.not_excludable") }}</span
+        >
       </div>
     </div>
 
