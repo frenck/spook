@@ -29,16 +29,17 @@
     },
     {
       "id": "repairs",
-      "hash": "c5fd803115358971",
-      "source": "e381fda38801e0c1",
+      "hash": "19e757be27b37bc2",
+      "source": "6f9fa8411169c1d6",
       "glossary": {
         "dashboard": "panel de control",
+        "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "scene": "escena"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",

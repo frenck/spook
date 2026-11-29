@@ -125,8 +125,8 @@
     },
     {
       "id": "repairs",
-      "hash": "b954f26ae609eac5",
-      "source": "514387a1fd054bab",
+      "hash": "264a691143af76c1",
+      "source": "6a58f14f2abd6469",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -140,8 +140,8 @@
         "repairs dashboard": "Reparaturen-Dashboard",
         "trigger": "Auslöser"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",

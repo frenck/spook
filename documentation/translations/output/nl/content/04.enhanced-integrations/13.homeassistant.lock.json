@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "c64a372f4bceb49c",
-      "source": "344a0f6d513c0ad1",
+      "hash": "dc123f1c036f07c0",
+      "source": "53425f0c06837301",
       "glossary": {
         "area": "ruimte",
         "blueprint": "blueprint",
@@ -76,7 +76,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-area-sensors",

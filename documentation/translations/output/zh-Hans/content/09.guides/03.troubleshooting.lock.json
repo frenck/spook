@@ -43,17 +43,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "e2fa42abe9b373d3",
-      "source": "cc11f859af65ec2a",
+      "hash": "059c87570fca19ed",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "忽略",
         "automation": "自动化",
         "dashboard": "仪表盘",
+        "label": "标签",
         "repair": "修复",
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -72,6 +73,33 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "196f996efd1905fa",
+      "source": "18839bf0fefd342b",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "Devices & services": "设备与服务",
+        "alert": "警报",
+        "area": "区域",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "label": "标签",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",

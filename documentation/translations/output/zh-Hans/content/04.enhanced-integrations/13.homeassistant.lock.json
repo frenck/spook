@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "6807efd03db14fcb",
-      "source": "344a0f6d513c0ad1",
+      "hash": "4303f3082306b81c",
+      "source": "53425f0c06837301",
       "glossary": {
         "area": "区域",
         "blueprint": "蓝图",
@@ -78,7 +78,7 @@
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-area-sensors",

@@ -29,16 +29,17 @@
     },
     {
       "id": "repairs",
-      "hash": "045c5afb0da5210e",
-      "source": "e381fda38801e0c1",
+      "hash": "391ab41891e94dd6",
+      "source": "6f9fa8411169c1d6",
       "glossary": {
         "dashboard": "dashboard",
+        "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
         "scene": "cena"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",
