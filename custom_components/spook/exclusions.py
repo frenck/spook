@@ -28,11 +28,12 @@ from homeassistant.helpers import (
     entity_registry as er,
     label_registry as lr,
 )
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
-from .settings import async_get_settings
+from .settings import SIGNAL_EXCLUSION_LABEL_CHANGED, async_get_settings
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -77,8 +78,8 @@ class Carriers:
 def async_label_id(hass: HomeAssistant) -> str | None:
     """Return the ID of Spook's label, or `None` while there is no such label.
 
-    Gone when somebody removed it. Spook does not make it again, so nothing
-    is excluded until somebody does.
+    Gone when somebody removed it. Spook does not make it again by itself,
+    so nothing is excluded until somebody does, or asks Spook to.
     """
     label_id = async_get_settings(hass).exclusion_label_id
     if label_id is None or lr.async_get(hass).async_get_label(label_id) is None:
@@ -201,16 +202,30 @@ def async_get_exclusions(hass: HomeAssistant) -> Exclusions:
     return exclusions
 
 
-async def _async_make_the_label(hass: HomeAssistant) -> None:
-    """Make Spook's label, once, in the language of the house.
+async def async_make_the_label(
+    hass: HomeAssistant, *, again: bool = False
+) -> str | None:
+    """Make Spook's label in the language of the house, and return its ID.
+
+    Once, at setup. `again` makes it even though Spook remembers one, for
+    somebody who asked for it back after removing it. Spook never does that
+    by itself: making it again would undo what they did.
 
     A label by that name already there is taken as Spook's own. Most likely
     it is: Spook removed and added again forgets the ID, and the label stays.
     If somebody made it themselves, they made it for this.
+
+    Home Assistant makes a label's ID from its name. Made again under the
+    same name it gets the old ID back, unless another label has that by now.
+    Under another name, like in another language, it gets another one. Spook
+    remembers whichever it got.
+
+    Returns `None` when it made nothing: a label is remembered and not asked
+    for `again`, or there is no name to give it.
     """
     settings = async_get_settings(hass)
-    if settings.exclusion_label_id is not None:
-        return
+    if settings.exclusion_label_id is not None and not again:
+        return None
 
     # Home Assistant fills in English for what a language lacks.
     strings = await async_get_translations(
@@ -219,7 +234,7 @@ async def _async_make_the_label(hass: HomeAssistant) -> None:
     prefix = f"component.{DOMAIN}.config_panel.exclusions.label"
     if (name := strings.get(f"{prefix}.name")) is None:
         LOGGER.debug("Spook found no name for its label, making it next time")
-        return
+        return None
 
     label_registry = lr.async_get(hass)
     if (label := label_registry.async_get_label_by_name(name)) is None:
@@ -230,6 +245,7 @@ async def _async_make_the_label(hass: HomeAssistant) -> None:
         )
 
     settings.async_set_exclusion_label_id(label.label_id)
+    return label.label_id
 
 
 @callback
@@ -269,7 +285,7 @@ async def async_setup_exclusions(
     is excluded. A change has the repairs it touches look again, and only
     those: a repair about areas does not care about an automation.
     """
-    await _async_make_the_label(hass)
+    await async_make_the_label(hass)
 
     exclusions = hass.data[DATA_EXCLUSIONS] = Exclusions(hass)
     exclusions.async_update()
@@ -282,7 +298,7 @@ async def async_setup_exclusions(
         )
 
     @callback
-    def _async_look_again(_: Event) -> None:
+    def _async_look_again(_: Event | str) -> None:
         """Have the repairs look again that a change in exclusions touches."""
         if not (changed := exclusions.async_update()):
             return
@@ -311,6 +327,12 @@ async def async_setup_exclusions(
             lr.EVENT_LABEL_REGISTRY_UPDATED,
             _async_look_again,
             event_filter=_label_changed,
+        ),
+        # Another label is Spook's now. Made just now, Home Assistant told
+        # about it before Spook remembered its ID, so the filter above let it
+        # pass by. Adopted, nobody told about it at all.
+        async_dispatcher_connect(
+            hass, SIGNAL_EXCLUSION_LABEL_CHANGED, _async_look_again
         ),
     ]
 
