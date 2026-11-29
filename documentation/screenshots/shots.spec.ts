@@ -1726,6 +1726,12 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Shades of Purple 👻",
   },
+  {
+    // The neon themes.
+    name: "theme-synthwave-dashboard",
+    path: "/lovelace/0",
+    theme: "Synthwave 👻",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */

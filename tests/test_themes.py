@@ -46,6 +46,7 @@ _SPOOK_THEMES = {
     "Nord 👻",
     "Shades of Purple 👻",
     "Solarized 👻",
+    "Synthwave 👻",
     "Tokyo Night 👻",
 }
 
@@ -142,6 +143,7 @@ def test_theme_files_are_themes() -> None:
         "spook_dimmed.yaml",
         "spook_high_contrast.yaml",
         "spook_midnight.yaml",
+        "synthwave.yaml",
         "tokyo_night.yaml",
     ]
 
@@ -437,6 +439,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Solarized 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Synthwave 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Tokyo Night 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
@@ -708,6 +711,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
+        "Synthwave 👻",
         "Tokyo Night 👻",
     ],
 )
@@ -740,7 +744,14 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 
 @pytest.mark.parametrize(
     "theme",
-    ["Gruvbox 👻", "Nord 👻", "Shades of Purple 👻", "Solarized 👻", "Tokyo Night 👻"],
+    [
+        "Gruvbox 👻",
+        "Nord 👻",
+        "Shades of Purple 👻",
+        "Solarized 👻",
+        "Synthwave 👻",
+        "Tokyo Night 👻",
+    ],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
@@ -821,7 +832,14 @@ _TELL_APART = 10
 
 @pytest.mark.parametrize(
     "theme",
-    ["Gruvbox 👻", "Nord 👻", "Shades of Purple 👻", "Solarized 👻", "Tokyo Night 👻"],
+    [
+        "Gruvbox 👻",
+        "Nord 👻",
+        "Shades of Purple 👻",
+        "Solarized 👻",
+        "Synthwave 👻",
+        "Tokyo Night 👻",
+    ],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:

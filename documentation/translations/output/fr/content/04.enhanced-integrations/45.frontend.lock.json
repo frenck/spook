@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "94a878186ae3e3ab",
-      "source": "a245c6e2772802f3",
+      "hash": "b3d35dd3a1aa46ff",
+      "source": "1dd7e6b463ffea24",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "dbcdc30fb16e292f",
-      "source": "0e85148f4a7d5576",
+      "hash": "9fd2fc4469c60895",
+      "source": "ff26c85f89edc35d",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -150,13 +150,32 @@
     },
     {
       "id": "shades-of-purple",
-      "hash": "a8d89298c9021aad",
-      "source": "24be0c20746e1951",
+      "hash": "5b5679f9adebeb2b",
+      "source": "0b0cd392e16d5500",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
         "label": "étiquette",
         "sidebar": "barre latérale"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "neon",
+      "hash": "75ee146fb15f6b41",
+      "source": "90c971266dd6d589",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "synthwave",
+      "hash": "242a069177ba96db",
+      "source": "e58d7ba7696f1ce7",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord"
       },
       "model": "manual",
       "date": "2026-11-29"
