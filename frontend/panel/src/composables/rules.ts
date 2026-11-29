@@ -267,6 +267,20 @@ export const useSpookRules = () => {
       );
     });
 
+    // The rules that already look are part of what was asked for, even
+    // with nothing left to ask of them: the scan follows their looks.
+    if (!round.value) {
+      const looking = [...rules.value.values()].filter(
+        (rule) => rule.looking && rule.state === "set_up",
+      );
+      if (looking.length > 0) {
+        round.value = {
+          rules: new Set(looking.map((rule) => rule.rule_id)),
+          done: new Set(),
+        };
+      }
+    }
+
     const ask = ++askCount;
     const next = new Map(asked.value);
     for (const ruleId of wanted) {

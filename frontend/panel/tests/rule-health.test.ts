@@ -498,6 +498,30 @@ describe("the scan on Overview", () => {
     expect(button().attributes("disabled")).toBeUndefined();
   });
 
+  it("follows the look of the only rule, when it already looks", async () => {
+    const only = rule({ last_look: look("fine") });
+    const { hass, callWS, fireRules } = homeAssistant([], [only]);
+    const { wrapper } = await mountPanel(hass, "/");
+    const button = () => wrapper.find("[data-scan]");
+
+    fireRules({ rules: [{ ...only, looking: true }] });
+    await flushPromises();
+    await button().trigger("click");
+    await flushPromises();
+
+    expect(callWS).toHaveBeenCalledWith({ type: "spook/rules/inspect" });
+    expect(button().attributes("disabled")).toBeDefined();
+    expect(wrapper.find("[data-progress]").text()).toContain(
+      '{"done":0,"total":1}',
+    );
+
+    fireRules({
+      rules: [{ ...only, last_look: look("fine", "2026-11-29T10:09:00Z") }],
+    });
+    await flushPromises();
+    expect(button().attributes("disabled")).toBeUndefined();
+  });
+
   it("links to what needs attention, and says nothing when all is fine", async () => {
     const { hass, fireRules } = homeAssistant([], RULES);
     const { wrapper } = await mountPanel(hass, "/");
