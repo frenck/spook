@@ -229,6 +229,12 @@ describe("the state badge", () => {
       "rules[1].above must be a number",
     ],
     [{ rules: [{ below: null }] }, "rules[0].below must be a number"],
+    [{ rules: [{ state: "on", text: true }] }, "rules[0].text must be text"],
+    [{ rules: [{ state: "on", icon: 42 }] }, "rules[0].icon must be text"],
+    [
+      { rules: [{ state: [true] }] },
+      "rules[0].state must be a state, or a list of states",
+    ],
   ])("refuses %j written by hand", (config, message) => {
     const element = document.createElement(TAG) as BadgeElement;
 

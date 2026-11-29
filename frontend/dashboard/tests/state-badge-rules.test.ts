@@ -2,18 +2,24 @@ import { describe, expect, it } from "vitest";
 import type { HassEntity } from "@spook/shared/hass";
 import {
   cssColour,
-  holdingRule,
   normalColour,
-  numericState,
   ruleColour,
+} from "../src/elements/state-badge/colour";
+import {
+  holdingRule,
+  numericState,
   ruleHolds,
   type StateRule,
 } from "../src/elements/state-badge/rules";
 
-const entity = (entityId: string, state: string): HassEntity => ({
+const entity = (
+  entityId: string,
+  state: string,
+  attributes: Record<string, unknown> = {},
+): HassEntity => ({
   entity_id: entityId,
   state,
-  attributes: {},
+  attributes,
   last_changed: "2026-11-29T12:00:00+00:00",
   last_updated: "2026-11-29T12:00:00+00:00",
 });
@@ -96,6 +102,26 @@ describe("a rule", () => {
     expect(ruleHolds(rule, temperature("15"))).toBe(false);
   });
 
+  it("treats a cleared state picker as not asking about the state", () => {
+    // Clearing the last state in the editor leaves an empty list behind.
+    expect(ruleHolds({ state: [], above: 25 }, temperature("27"))).toBe(true);
+    expect(ruleHolds({ state_not: [], color: "red" }, temperature("27"))).toBe(
+      false,
+    );
+    expect(ruleHolds({ state: [], state_not: [] }, temperature("27"))).toBe(
+      false,
+    );
+  });
+
+  it("reads a state written as a number as that state", () => {
+    expect(ruleHolds({ state: 3 }, entity("input_select.mode", "3"))).toBe(
+      true,
+    );
+    expect(
+      ruleHolds({ state_not: [3] }, entity("input_select.mode", "3")),
+    ).toBe(false);
+  });
+
   it("without a condition never holds: it is still being made", () => {
     expect(
       ruleHolds({ icon: "mdi:alert", color: "red" }, temperature("21")),
@@ -156,7 +182,7 @@ describe("the colour", () => {
       "--state-binary_sensor-on-color",
     );
     expect(normalColour(door("off"), undefined)).toBe(
-      "var(--state-inactive-color)",
+      "var(--state-binary_sensor-off-color, var(--state-binary_sensor-inactive-color, var(--state-inactive-color)))",
     );
     expect(normalColour(temperature("21"), undefined)).toBe(
       "var(--primary-color)",
@@ -168,5 +194,65 @@ describe("the colour", () => {
     expect(normalColour(door("off"), "amber")).toBe(
       "var(--state-inactive-color)",
     );
+  });
+});
+
+describe("the colour without a rule, like core's entity badge", () => {
+  it("is the unavailable colour while unavailable, for any entity", () => {
+    expect(normalColour(temperature("unavailable"))).toBe(
+      "var(--state-unavailable-color)",
+    );
+    expect(normalColour(door("unavailable"))).toBe(
+      "var(--state-unavailable-color)",
+    );
+  });
+
+  it("follows the level of a battery", () => {
+    const battery = (level: string) =>
+      entity("sensor.phone_battery", level, { device_class: "battery" });
+
+    expect(normalColour(battery("85"))).toBe(
+      "var(--state-sensor-battery-high-color)",
+    );
+    expect(normalColour(battery("45"))).toBe(
+      "var(--state-sensor-battery-medium-color)",
+    );
+    expect(normalColour(battery("12"))).toBe(
+      "var(--state-sensor-battery-low-color)",
+    );
+  });
+
+  it("takes the device class first, then the state, then active or not", () => {
+    expect(
+      normalColour(
+        entity("binary_sensor.front_door", "on", { device_class: "door" }),
+      ),
+    ).toBe(
+      "var(--state-binary_sensor-door-on-color, var(--state-binary_sensor-on-color, var(--state-binary_sensor-active-color, var(--state-active-color))))",
+    );
+  });
+
+  it("colours a group as what it holds", () => {
+    const group = entity("group.downstairs", "on", {
+      entity_id: ["light.kitchen", "light.hall"],
+    });
+
+    expect(normalColour(group)).toContain("--state-light-on-color");
+  });
+
+  it("shows the color of a light, made easier to see", () => {
+    const light = (rgb: number[]) =>
+      entity("light.desk", "on", { rgb_color: rgb });
+
+    expect(normalColour(light([255, 0, 0]))).toBe("rgb(255, 0, 0)");
+    // Nearly white is dimmed, pale goes more saturated.
+    expect(normalColour(light([255, 255, 250]))).toBe("rgb(225, 225, 221)");
+    expect(normalColour(light([255, 200, 200]))).toBe("rgb(255, 153, 153)");
+  });
+
+  it("leaves the rule's own colour alone", () => {
+    expect(
+      ruleColour({ above: 10, color: "red" }, temperature("unavailable")),
+    ).toBe("var(--red-color)");
   });
 });

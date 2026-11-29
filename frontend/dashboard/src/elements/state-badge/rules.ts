@@ -1,6 +1,6 @@
 /**
  * The rules of the state badge: which one holds for the state an entity is
- * in, and the colour it asks for.
+ * in. What it looks like is in `colour.ts`.
  *
  * A rule reads like a visibility condition of Home Assistant: `state`,
  * `state_not`, `above` and `below`, with the same meaning. Every one of
@@ -8,13 +8,15 @@
  * a rule still being made in the editor, not an "otherwise".
  */
 import type { HassEntity } from "@spook/shared/hass";
-import { activeColour, isActive } from "../action-buttons/state";
+
+/** A state, as written. YAML makes `3` a number; it means the state `3`. */
+type StateValue = string | number;
 
 export interface StateRule {
   /** Holds when the state is this one, or one of these. */
-  state?: string | string[];
+  state?: StateValue | StateValue[];
   /** Holds when the state is none of these. */
-  state_not?: string | string[];
+  state_not?: StateValue | StateValue[];
   /** Holds when the state is a number above this one. */
   above?: number;
   /** Holds when the state is a number below this one. */
@@ -28,47 +30,20 @@ export interface StateRule {
 }
 
 /**
- * The colours Home Assistant has a variable for, so a theme decides what
- * they look like. Copied from the frontend,
- * `src/common/color/compute-color.ts`: keep them in step.
+ * The states of a `state` or `state_not`, as text. Nothing for an empty
+ * list: that is what the editor leaves behind when the last state is
+ * cleared, and it means the rule does not ask about the state.
  */
-const THEME_COLOURS = new Set([
-  "primary",
-  "accent",
-  "red",
-  "pink",
-  "purple",
-  "deep-purple",
-  "indigo",
-  "blue",
-  "light-blue",
-  "cyan",
-  "teal",
-  "green",
-  "light-green",
-  "lime",
-  "yellow",
-  "amber",
-  "orange",
-  "deep-orange",
-  "brown",
-  "light-grey",
-  "grey",
-  "dark-grey",
-  "blue-grey",
-  "black",
-  "white",
-  "primary-text",
-  "secondary-text",
-  "disabled",
-]);
+const statesOf = (
+  value: StateValue | StateValue[] | undefined,
+): string[] | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
 
-/** A colour as the colour picker hands it, as a CSS value. */
-export const cssColour = (colour: string): string =>
-  THEME_COLOURS.has(colour) ? `var(--${colour}-color)` : colour;
-
-const asList = (value: string | string[]): string[] =>
-  Array.isArray(value) ? value : [value];
+  const states = (Array.isArray(value) ? value : [value]).map(String);
+  return states.length ? states : undefined;
+};
 
 /**
  * The state as a number, or nothing when it is not one. An empty state is
@@ -85,8 +60,8 @@ export const numericState = (state: string): number | undefined => {
 
 /** Whether the rule asks anything of the state at all. */
 const hasCondition = (rule: StateRule): boolean =>
-  rule.state !== undefined ||
-  rule.state_not !== undefined ||
+  statesOf(rule.state) !== undefined ||
+  statesOf(rule.state_not) !== undefined ||
   rule.above !== undefined ||
   rule.below !== undefined;
 
@@ -97,11 +72,13 @@ export const ruleHolds = (rule: StateRule, stateObj: HassEntity): boolean => {
   }
 
   const { state } = stateObj;
+  const states = statesOf(rule.state);
+  const notStates = statesOf(rule.state_not);
 
-  if (rule.state !== undefined && !asList(rule.state).includes(state)) {
+  if (states && !states.includes(state)) {
     return false;
   }
-  if (rule.state_not !== undefined && asList(rule.state_not).includes(state)) {
+  if (notStates?.includes(state)) {
     return false;
   }
 
@@ -127,32 +104,3 @@ export const holdingRule = (
   rules: StateRule[] | undefined,
   stateObj: HassEntity,
 ): StateRule | undefined => rules?.find((rule) => ruleHolds(rule, stateObj));
-
-/**
- * The colour of the badge without a rule, the way Home Assistant's own
- * entity badge picks it: a colour of its own only while the entity is on,
- * the colour of its state otherwise, grey when it rests.
- */
-export const normalColour = (stateObj: HassEntity, colour?: string): string => {
-  const active = isActive(stateObj);
-  const chosen = colour && colour !== "state" ? cssColour(colour) : undefined;
-  const own = chosen ? (active ? chosen : undefined) : activeColour(stateObj);
-
-  return (
-    own ?? (active ? "var(--primary-color)" : "var(--state-inactive-color)")
-  );
-};
-
-/**
- * The colour of the badge while a rule holds. The rule's own, whether the
- * entity is on or not: that it holds is the point. Without one, or with
- * `state`, the badge keeps its normal colour.
- */
-export const ruleColour = (
-  rule: StateRule,
-  stateObj: HassEntity,
-  colour?: string,
-): string =>
-  rule.color && rule.color !== "state"
-    ? cssColour(rule.color)
-    : normalColour(stateObj, colour);

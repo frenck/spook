@@ -18,12 +18,8 @@ import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { loadTranslations, translationKey } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
 import { fireTapAction } from "./common/cards";
-import {
-  holdingRule,
-  normalColour,
-  ruleColour,
-  type StateRule,
-} from "./state-badge/rules";
+import { normalColour, ruleColour } from "./state-badge/colour";
+import { holdingRule, type StateRule } from "./state-badge/rules";
 
 const TAG = "spook-state-badge";
 
@@ -91,6 +87,25 @@ const ruleProblem = (rule: unknown, index: number): string | undefined => {
   }
   if (below !== undefined && !isNumber(below)) {
     return `${where}.below must be a number`;
+  }
+
+  for (const key of ["state", "state_not"] as const) {
+    const value = (rule as StateRule)[key];
+    const values = Array.isArray(value) ? value : [value];
+    if (
+      value !== undefined &&
+      !values.every((item) => typeof item === "string" || isNumber(item))
+    ) {
+      return `${where}.${key} must be a state, or a list of states`;
+    }
+  }
+
+  // YAML turns an unquoted `true` or `42` into something that is not text.
+  for (const key of ["icon", "color", "text"] as const) {
+    const value = (rule as StateRule)[key];
+    if (value !== undefined && typeof value !== "string") {
+      return `${where}.${key} must be text`;
+    }
   }
 
   return undefined;
