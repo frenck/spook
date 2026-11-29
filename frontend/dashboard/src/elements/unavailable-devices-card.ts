@@ -91,6 +91,13 @@ class SpookUnavailableDevicesCard extends LitElement {
 
   private _wakeTimer?: ReturnType<typeof setTimeout>;
 
+  /**
+   * The time of this update. Whether the card is shown, its rows and
+   * when it wakes are decided at one moment, or a device that counts in
+   * between hides it until the next full hour.
+   */
+  private _now = Date.now();
+
   private _wakeAt?: number;
 
   // The language Spook's strings were last loaded for.
@@ -151,6 +158,7 @@ class SpookUnavailableDevicesCard extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this._watch();
+    this._now = Date.now();
     this._scheduleWake();
   }
 
@@ -190,6 +198,8 @@ class SpookUnavailableDevicesCard extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
+    this._now = Date.now();
+
     if (changed.has("hass") && this.hass) {
       // The first `hass` arrives after the section put this on the page.
       this._watch();
@@ -422,7 +432,13 @@ class SpookUnavailableDevicesCard extends LitElement {
    * ages, with nothing new from Spook to tell. So the card wakes itself.
    */
   private _scheduleWake(): void {
-    const at = nextWake(this._data, this._unavailableFor(), Date.now());
+    // A promise that resolves after the card left the page can still
+    // update it. A timer then would keep the card alive.
+    if (!this.isConnected) {
+      return;
+    }
+
+    const at = nextWake(this._data, this._unavailableFor(), this._now);
     if (at === this._wakeAt) {
       return;
     }
@@ -486,7 +502,7 @@ class SpookUnavailableDevicesCard extends LitElement {
       this.hass,
       this._data,
       this._unavailableFor(),
-      Date.now(),
+      this._now,
     );
   }
 

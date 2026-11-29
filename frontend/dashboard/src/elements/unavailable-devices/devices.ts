@@ -53,7 +53,12 @@ export const toMilliseconds = (duration: unknown): number | undefined => {
 
   let total = 0;
   for (const [unit, value] of Object.entries(duration)) {
-    if (!(unit in SECONDS_PER) || typeof value !== "number" || value < 0) {
+    if (
+      !(unit in SECONDS_PER) ||
+      typeof value !== "number" ||
+      !Number.isFinite(value) ||
+      value < 0
+    ) {
       return undefined;
     }
     total += value * SECONDS_PER[unit];

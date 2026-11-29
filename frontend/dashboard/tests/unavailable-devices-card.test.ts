@@ -297,6 +297,29 @@ describe("nothing to show", () => {
     expect(hass.connection.subscribeMessage).toHaveBeenCalledTimes(2);
   });
 
+  it("sets no timer to wake once it left the page", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const { hass, send } = unavailableHass({ devices });
+    const element = document.createElement(TAG) as CardElement;
+    const wakeTimer = () =>
+      (element as unknown as { _wakeTimer?: unknown })._wakeTimer;
+    element.setConfig({ type: TAG });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    send(event({ devices: [gone("lamp", 2)] }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(wakeTimer()).toBeDefined();
+
+    element.remove();
+    expect(wakeTimer()).toBeUndefined();
+
+    // Something that resolves later, like the ghost, still updates it.
+    element.hass = { ...hass, devices: { ...hass.devices } };
+    await vi.advanceTimersByTimeAsync(0);
+    expect(wakeTimer()).toBeUndefined();
+  });
+
   it("says so when Home Assistant refuses", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { hass } = unavailableHass({

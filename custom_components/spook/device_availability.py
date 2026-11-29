@@ -478,14 +478,11 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         return own
 
     @callback
-    def _async_states_to_judge(
-        self, device_id: str, entity_ids: list[str]
-    ) -> tuple[ConfigEntry, list[State]] | None:
-        """Return the config entry and the states of a device to judge.
+    def _async_entry_to_judge(self, device_id: str) -> ConfigEntry | None:
+        """Return the config entry of a device that can be judged right now.
 
-        None for a device that cannot be judged right now: Spook's own, one
-        whose integration is not loaded, or one with an entity that has no
-        state yet or a restored one. Whatever was noted about it stays.
+        None for Spook's own devices, and for one whose integration is not
+        loaded. Whatever was noted about it stays.
         """
         device = dr.async_get(self._hass).async_get(device_id)
         config_entry = (
@@ -503,14 +500,7 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         if config_entry.state is not ConfigEntryState.LOADED:
             return None
 
-        states: list[State] = []
-        for entity_id in entity_ids:
-            state = self._hass.states.get(entity_id)
-            if state is None or state.attributes.get("restored") is True:
-                return None
-            states.append(state)
-
-        return config_entry, states
+        return config_entry
 
     @callback
     def _async_look(self) -> None:
@@ -529,15 +519,31 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         own = self._async_own_entities()
 
         for device_id, entity_ids in own.items():
-            if (to_judge := self._async_states_to_judge(device_id, entity_ids)) is None:
+            if (config_entry := self._async_entry_to_judge(device_id)) is None:
                 continue
 
-            config_entry, states = to_judge
-            reporting = [state for state in states if state.state != STATE_UNAVAILABLE]
+            maybe_states = [
+                self._hass.states.get(entity_id) for entity_id in entity_ids
+            ]
+            reporting = [
+                state
+                for state in maybe_states
+                if state is not None and state.state != STATE_UNAVAILABLE
+            ]
             if reporting:
                 memory.async_back(
                     device_id, seen=any(_reports_a_value(state) for state in reporting)
                 )
+
+            # An entity with no state yet, or a restored one: what reports
+            # is noted, but whether the device is gone cannot be told yet.
+            states = [
+                state
+                for state in maybe_states
+                if state is not None and state.attributes.get("restored") is not True
+            ]
+            if len(states) != len(entity_ids):
+                continue
 
             # One that talks counts for its integration, seen or not: with
             # it there, the integration is not gone as a whole.

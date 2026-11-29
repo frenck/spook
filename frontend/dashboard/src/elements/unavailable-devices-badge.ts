@@ -66,6 +66,9 @@ class SpookUnavailableDevicesBadge extends LitElement {
 
   private _wakeTimer?: ReturnType<typeof setTimeout>;
 
+  /** The time of this update, one moment for all of it, like the card. */
+  private _now = Date.now();
+
   private _wakeAt?: number;
 
   private _translationsLanguage?: string;
@@ -101,6 +104,7 @@ class SpookUnavailableDevicesBadge extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this._watch();
+    this._now = Date.now();
     this._scheduleWake();
   }
 
@@ -131,6 +135,8 @@ class SpookUnavailableDevicesBadge extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
+    this._now = Date.now();
+
     if (changed.has("hass") && this.hass) {
       this._watch();
       this._loadStrings();
@@ -231,7 +237,11 @@ class SpookUnavailableDevicesBadge extends LitElement {
 
   /** Wakes itself when the next device counts, and hourly, like the card. */
   private _scheduleWake(): void {
-    const at = nextWake(this._data, this._unavailableFor(), Date.now());
+    if (!this.isConnected) {
+      return;
+    }
+
+    const at = nextWake(this._data, this._unavailableFor(), this._now);
     if (at === this._wakeAt) {
       return;
     }
@@ -267,7 +277,7 @@ class SpookUnavailableDevicesBadge extends LitElement {
       this.hass,
       this._data,
       this._unavailableFor(),
-      Date.now(),
+      this._now,
     );
   }
 

@@ -28,6 +28,8 @@ describe("how long a device is gone before it is a row", () => {
     expect(toMilliseconds({ weeks: 1 })).toBeUndefined();
     expect(toMilliseconds({ hours: -1 })).toBeUndefined();
     expect(toMilliseconds(24)).toBeUndefined();
+    expect(toMilliseconds({ hours: Number.NaN })).toBeUndefined();
+    expect(toMilliseconds({ hours: Infinity })).toBeUndefined();
   });
 
   it("is a day by default, like the silence of the batteries card", () => {

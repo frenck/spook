@@ -223,6 +223,39 @@ async def test_a_device_that_reported_before_spook_listened_is_seen(
     assert availability.gone[lamp].since == went
 
 
+async def test_a_device_that_reports_is_seen_while_another_entity_has_no_state(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a value is noted even when the device cannot be judged yet.
+
+    One of its entities has no state yet, so whether it is gone cannot be
+    told. That its other entity reports a value can.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light")
+    later = home.entity(lamp, "power", state=None)
+    memory = _Memory(None)
+
+    hass.set_state(CoreState.starting)
+    availability = DeviceAvailability(hass, memory)
+    availability.async_start()
+    _STARTED.append(availability)
+
+    assert lamp in memory.seen
+
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    hass.states.async_set(light, STATE_UNAVAILABLE)
+    hass.states.async_set(later, STATE_UNAVAILABLE)
+
+    freezer.tick(SETTLE_AFTER_START)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert set(availability.gone) == {lamp}
+
+
 async def test_since_is_kept_over_a_restart(hass: HomeAssistant) -> None:
     """Test case 9: a device gone for a month is not gone for a minute after a restart.
 
