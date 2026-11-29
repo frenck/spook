@@ -555,15 +555,38 @@ async def test_a_running_backup_is_not_overdue(hass: HomeAssistant) -> None:
     assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == PASSED
 
 
-async def test_no_completed_backup_is_not_overdue(hass: HomeAssistant) -> None:
-    """Test a schedule that never completed a backup is not judged overdue.
+async def test_no_completed_backup_counts_from_the_first_read(
+    hass: HomeAssistant,
+) -> None:
+    """Test a schedule that never completed a backup counts from Spook's first read.
 
-    Nobody knows when it was made.
+    Nobody knows when it was made, but it was not after that read. Location
+    failures from the start keep it from ever being stamped.
     """
     manager = await _set_up_backup(hass)
-    _settled(hass, manager)
+    _schedule(manager)
+    _read(hass)
+    _uploaded(manager, agent_errors={"backup.local": OSError("Disk full")})
 
     assert manager.config.data.last_completed_automatic_backup is None
+    _time_passes(hass, timedelta(days=2) - timedelta(minutes=1))
+    assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == PASSED
+
+    _time_passes(hass, timedelta(minutes=2))
+    assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == FAILED
+
+
+async def test_a_schedule_switched_off_and_on_waits_25_hours(
+    hass: HomeAssistant,
+) -> None:
+    """Test a schedule switched on again, as it was, waits for its first run."""
+    manager = await _set_up_backup(hass)
+    _settled(hass, manager)
+    _completed(manager, timedelta(days=30))
+    _schedule(manager, ScheduleRecurrence.NEVER)
+    _read(hass)
+    _schedule(manager)
+
     assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == PASSED
 
 
@@ -739,6 +762,39 @@ async def test_a_partly_failed_backup_never_scores_below_one_not_made(
 @pytest.mark.parametrize(
     "failed",
     [
+        {"agent_errors": {"backup.local": OSError("Disk full")}},
+        {
+            "agent_errors": {"backup.local": OSError("Disk full")},
+            "folder_errors": {"media": [("error", "Gone")]},
+        },
+    ],
+    ids=["a_location", "a_location_and_a_folder"],
+)
+async def test_an_overdue_partly_failed_backup_never_scores_below_one_not_made(
+    hass: HomeAssistant, failed: dict[str, Any]
+) -> None:
+    """Test a backup that missed a location, overdue as well, is no worse off."""
+    manager = await _set_up_backup(hass)
+    _settled(hass, manager)
+    _completed(manager, timedelta(days=5))
+    others = {check.key: PASSED for check in CHECKS}
+
+    _uploaded(manager, **failed)
+    partly = measure_happiness(others | _read(hass))
+    assert partly.lenses[Lens.RECOVERABLE].score is not None
+
+    _not_made(manager)
+    not_made = measure_happiness(others | _read(hass))
+
+    assert (
+        partly.lenses[Lens.RECOVERABLE].score >= not_made.lenses[Lens.RECOVERABLE].score
+    )
+    assert partly.number >= not_made.number
+
+
+@pytest.mark.parametrize(
+    "failed",
+    [
         {
             "addon_errors": {
                 "core_ssh": SimpleNamespace(addon=SimpleNamespace(name="SSH"))
@@ -782,19 +838,16 @@ async def test_an_ignored_location_missed(hass: HomeAssistant) -> None:
     assert reading[AUTOMATIC_BACKUP_WORKS] == PASSED
 
 
-async def test_a_backup_not_made_could_not_say_where_the_last_one_went(
-    hass: HomeAssistant,
-) -> None:
-    """Test a backup that was not made at all leaves the locations unknown.
-
-    The issue that said how the one before did is replaced.
-    """
+async def test_a_backup_not_made_reached_no_location(hass: HomeAssistant) -> None:
+    """Test a backup that was not made at all is missing from every location."""
     manager = await _set_up_backup(hass)
     _schedule(manager)
     _uploaded(manager, unavailable_agents=[CLOUD])
     _not_made(manager)
 
-    assert _read(hass)[BACKUP_REACHED_EVERY_LOCATION] == COULD_NOT_LOOK
+    reading = _read(hass)
+    assert reading[BACKUP_REACHED_EVERY_LOCATION] == FAILED
+    assert reading[AUTOMATIC_BACKUP_WORKS] == FAILED
 
 
 def test_the_known_backups_do_not_say_which_is_the_newest_automatic_one() -> None:

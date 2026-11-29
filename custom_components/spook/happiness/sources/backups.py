@@ -122,8 +122,8 @@ def _is_on(manager: BackupManager) -> bool:
 
 
 @callback
-def _async_schedule_settled(hass: HomeAssistant, manager: BackupManager) -> bool:
-    """Return whether the schedule ran as it is now for long enough.
+def _async_schedule_seen_since(hass: HomeAssistant, manager: BackupManager) -> datetime:
+    """Return since when the schedule, as it is now, was read in this run.
 
     Noted on every read, so a schedule changed between two reads starts
     over at the read that finds it.
@@ -141,7 +141,7 @@ def _async_schedule_settled(hass: HomeAssistant, manager: BackupManager) -> bool
     if seen is None or seen[0] != schedule:
         seen = hass.data[DATA_SCHEDULE_SEEN] = (schedule, now)
 
-    return now - seen[1] >= _SCHEDULE_SETTLED
+    return seen[1]
 
 
 @callback
@@ -151,24 +151,26 @@ def _async_is_overdue(hass: HomeAssistant, manager: BackupManager) -> bool:
     A busy manager skips a run without a trace: it refuses before the attempt
     is stamped, and before any issue (`components/backup/manager.py:1171-1175`,
     `config.py:602-613`). Only the last completed one tells. That is stamped
-    only when every location it reached took it (`manager.py:1349-1357`).
+    only when no location it was sent to failed; one that was not there does
+    not stop it (`manager.py:1349-1357`).
 
     A location that keeps failing never gets that stamp either, so it ends
-    up overdue too, two days on. A backup that reaches no location at all is
-    not left at the 3 points of the location check.
+    up overdue too, two days on. A location that is not there leaves the
+    backup completed on the others: that stays the location check's alone.
 
     A running backup is not overdue, it is on its way. Without any completed
-    one nobody knows when the schedule was made, so it is not judged.
+    one, the schedule as Spook first read it in this run stands in: that is
+    as late as it can have been made, so it only ever judges later.
     """
-    if not _async_schedule_settled(hass, manager):
+    seen_since = _async_schedule_seen_since(hass, manager)
+    if dt_util.utcnow() - seen_since < _SCHEDULE_SETTLED:
         return False
 
     if manager.state != _IDLE:
         return False
 
     config = manager.config.data
-    if (last_completed := config.last_completed_automatic_backup) is None:
-        return False
+    last_completed = config.last_completed_automatic_backup or seen_since
 
     if config.schedule.recurrence == _DAILY:
         return dt_util.utcnow() - last_completed > _OVERDUE_DAILY
@@ -215,6 +217,15 @@ def _is_not_made(issue: ir.IssueEntry) -> bool:
     return CLAIMS[AUTOMATIC_BACKUP_WORKS](issue) and issue.translation_key == _NOT_MADE
 
 
+def _is_missing_somewhere(issue: ir.IssueEntry) -> bool:
+    """Return whether the newest backup is missing from a location.
+
+    A backup not made reached none of them. Counting it here too keeps a
+    backup that missed one location from ever scoring below it.
+    """
+    return _is_failed_for_a_location(issue) or _is_not_made(issue)
+
+
 @callback
 def _async_read_reached_every_location(
     manager: BackupManager, issues: Issues
@@ -227,16 +238,10 @@ def _async_read_reached_every_location(
     `:1583-1586`), and kept over a restart (`:1556`). The known backups also
     hold what failed where, but not which of them is the newest automatic
     one: no date, no kind (`:1681-1722`, `:1760-1766`).
-
-    When the newest was not made at all, the issue that said how the one
-    before did is gone.
     """
-    reading = issues.reading(_is_failed_for_a_location)
+    reading = issues.reading(_is_missing_somewhere)
     if reading.state is not CheckState.PASSED:
         return reading
-
-    if any(_is_not_made(issue) for issue in (*issues.open, *issues.ignored)):
-        return Reading(CheckState.COULD_NOT_LOOK)
 
     # Stamped at every attempt (`components/backup/manager.py:1174-1176`).
     if manager.config.data.last_attempted_automatic_backup is None:
@@ -267,6 +272,8 @@ def async_read_backups(hass: HomeAssistant, issues: Issues) -> dict[str, Reading
         )
 
     if not _is_on(manager):
+        # Switched on again later, it waits for its first run again.
+        hass.data.pop(DATA_SCHEDULE_SEEN, None)
         return {AUTOMATIC_BACKUP_ON: Reading(CheckState.FAILED)} | dict.fromkeys(
             (
                 AUTOMATIC_BACKUP_WORKS,
