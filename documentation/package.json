@@ -38,7 +38,7 @@
     "@playwright/test": "1.65.1",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "yaml": "2.9.1"
   }
 }
