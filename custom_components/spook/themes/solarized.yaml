@@ -66,18 +66,20 @@ Solarized:
   ha-color-orange-90: "#f6e6c4"
   ha-color-orange-95: "#fcf3e0"
 
-  # Green, for success, Solarized's own at step 60.
-  ha-color-green-05: "#141800"
-  ha-color-green-10: "#1f2501"
-  ha-color-green-20: "#2f3800"
-  ha-color-green-30: "#434d01"
-  ha-color-green-40: "#566407"
-  ha-color-green-50: "#6d7e04"
-  ha-color-green-60: "#859900"
-  ha-color-green-70: "#a4ba3b"
-  ha-color-green-80: "#c3d38f"
-  ha-color-green-90: "#e2ecc4"
-  ha-color-green-95: "#f1f7e0"
+  # Cyan, for success, Solarized's own at step 60. Its green is too close
+  # to its yellow, the colour of warnings. The frontend calls this scale
+  # green.
+  ha-color-green-05: "#011a17"
+  ha-color-green-10: "#012825"
+  ha-color-green-20: "#023b37"
+  ha-color-green-30: "#00524c"
+  ha-color-green-40: "#076962"
+  ha-color-green-50: "#04847d"
+  ha-color-green-60: "#2aa198"
+  ha-color-green-70: "#51c1b7"
+  ha-color-green-80: "#9bd7d0"
+  ha-color-green-90: "#cdeeea"
+  ha-color-green-95: "#e4f8f5"
 
   modes:
     light:
@@ -110,8 +112,8 @@ Solarized:
       ha-color-on-warning-loud: "#ffffff"
       ha-color-on-warning-quiet: "#765906"
       ha-color-on-warning-normal: "#5c4501"
-      ha-color-on-success-quiet: "#566407"
-      ha-color-on-success-normal: "#434d01"
+      ha-color-on-success-quiet: "#076962"
+      ha-color-on-success-normal: "#00524c"
 
       # The accent carries white text too, like the count next to Settings
       # in the sidebar: the darker blue, as Solarized's own is 3.7:1.
@@ -131,11 +133,11 @@ Solarized:
       disabled-text-color: "#7c8f92"
       state-icon-color: "#425d66"
 
-      # Solarized's red, yellow, green and cyan, dark enough to read.
+      # Solarized's red, yellow, cyan and blue, dark enough to read.
       error-color: "#c40c17"
       warning-color: "#7b5d07"
-      success-color: "#5a6807"
-      info-color: "#096e67"
+      success-color: "#096e67"
+      info-color: "#0066a1"
 
       # YAML and templates, in Solarized's colours for code. All of them:
       # the frontend's own for light mode are too faint on cream.
@@ -195,12 +197,12 @@ Solarized:
       ha-color-on-warning-normal: "#d0a434"
       ha-color-border-warning-normal: "#d0a434"
       ha-color-border-warning-loud: "#d0a434"
-      ha-color-fill-success-loud-resting: "#9eb433"
-      ha-color-fill-success-loud-hover: "#b3ca4d"
-      ha-color-fill-success-loud-active: "#859900"
+      ha-color-fill-success-loud-resting: "#4bbbb1"
+      ha-color-fill-success-loud-hover: "#63d1c7"
+      ha-color-fill-success-loud-active: "#2aa198"
       ha-color-on-success-loud: "#002b36"
-      ha-color-on-success-normal: "#9eb433"
-      ha-color-border-success-loud: "#9eb433"
+      ha-color-on-success-normal: "#4bbbb1"
+      ha-color-border-success-loud: "#4bbbb1"
 
       primary-color: "#52b1fa"
       accent-color: "#52b1fa"
@@ -221,8 +223,8 @@ Solarized:
 
       error-color: "#ff877b"
       warning-color: "#d0a434"
-      success-color: "#9eb433"
-      info-color: "#4bbbb1"
+      success-color: "#4bbbb1"
+      info-color: "#52b1fa"
 
       codemirror-property: "#52b1fa"
       codemirror-variable: "#52b1fa"

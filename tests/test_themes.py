@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -332,17 +333,23 @@ _LOUD_STEPS = {
 }
 
 
+def _linear(colour: str) -> tuple[float, float, float]:
+    """Return the red, green and blue of a colour, as light, not as stored."""
+    channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    red, green, blue = (
+        channel / 12.92
+        if channel <= _LINEAR_BELOW
+        else ((channel + 0.055) / 1.055) ** 2.4
+        for channel in channels
+    )
+    return red, green, blue
+
+
 def _contrast(first: str, second: str) -> float:
     """Return the contrast ratio of two colours, the way WCAG computes it."""
 
     def luminance(colour: str) -> float:
-        channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
-        red, green, blue = (
-            channel / 12.92
-            if channel <= _LINEAR_BELOW
-            else ((channel + 0.055) / 1.055) ** 2.4
-            for channel in channels
-        )
+        red, green, blue = _linear(colour)
         return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
     lighter, darker = sorted((luminance(first), luminance(second)), reverse=True)
@@ -723,6 +730,52 @@ def test_text_reads_on_the_primary_and_accent(theme: str, mode: str) -> None:
         if (ratio := _contrast(foreground, colours[fill])) < _AA_TEXT
     ]
     assert not too_low
+
+
+def _oklab(colour: str) -> tuple[float, float, float]:
+    """Return a colour in OKLab, where distance is how different it looks."""
+    red, green, blue = _linear(colour)
+    long, medium, short = (
+        cone ** (1 / 3)
+        for cone in (
+            0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue,
+            0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue,
+            0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue,
+        )
+    )
+    return (
+        0.2104542553 * long + 0.7936177850 * medium - 0.0040720468 * short,
+        1.9779984951 * long - 2.4285922050 * medium + 0.4505937099 * short,
+        0.0259040371 * long + 0.7827717662 * medium - 0.8086757660 * short,
+    )
+
+
+# Two colours at least this far apart in OKLab, times 100, are easy to tell
+# apart. The Spook theme keeps warning and success over twice as far.
+_TELL_APART = 10
+
+
+@pytest.mark.parametrize("theme", ["Gruvbox", "Solarized"])
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
+    """Danger, warning and success of a classic do not look alike.
+
+    Made readable, the colours of a classic can drift together: lightened
+    for dark mode, an orange becomes its red; darkened for light mode, a
+    green becomes its yellow. Each pair stays clearly apart.
+    """
+    colours = _theme_colours(theme, mode)
+    status = ("error-color", "warning-color", "success-color")
+    too_close = [
+        f"{first} and {second}: {distance:.1f}"
+        for index, first in enumerate(status)
+        for second in status[index + 1 :]
+        if (
+            distance := 100 * math.dist(_oklab(colours[first]), _oklab(colours[second]))
+        )
+        < _TELL_APART
+    ]
+    assert not too_close
 
 
 async def test_themes_reach_browsers(
