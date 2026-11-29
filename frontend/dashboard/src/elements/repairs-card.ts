@@ -100,6 +100,10 @@ class SpookRepairsCard extends LitElement {
   // The issues being ignored right now, so a second press does nothing.
   @state() private _ignoring = new Set<string>();
 
+  // An Ignore that did not go through, said on the card until the next one
+  // works or the list changes.
+  @state() private _ignoreFailed = false;
+
   // What draws the ghost, once its chunk is in. Empty while it loads.
   @state() private _ghost?: GhostMarkup | null;
 
@@ -236,6 +240,13 @@ class SpookRepairsCard extends LitElement {
             : nothing
         }
         ${
+          this._ignoreFailed
+            ? html`<p class="problem">
+                ${localize(this.hass, "repairs.failed")}
+              </p>`
+            : nothing
+        }
+        ${
           shown.length
             ? html`<ul>
                 ${shown.map((issue) => this._issue(issue, isAdmin))}
@@ -354,12 +365,14 @@ class SpookRepairsCard extends LitElement {
     }
 
     this._ignoring = new Set(this._ignoring).add(key);
+    this._ignoreFailed = false;
 
     try {
       await ignoreRepairsIssue(this.hass!, issue, true);
       this._watch?.refresh();
     } catch (error) {
       console.error("Spook could not ignore the issue", error);
+      this._ignoreFailed = true;
     } finally {
       const ignoring = new Set(this._ignoring);
       ignoring.delete(key);
@@ -374,6 +387,7 @@ class SpookRepairsCard extends LitElement {
 
     this._watch = watchRepairsIssues(this.hass, (snapshot) => {
       this._snapshot = snapshot;
+      this._ignoreFailed = false;
     });
   }
 

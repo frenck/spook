@@ -250,6 +250,25 @@ describe("with issues", () => {
     expect(element.hidden).toBe(true);
   });
 
+  it("says so when an Ignore does not go through", async () => {
+    const { hass, callWS } = repairsHass([issue()]);
+    const element = await show(hass);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    callWS.mockImplementationOnce(async () => {
+      throw { code: "unknown_issue", message: "Gone" };
+    });
+
+    element
+      .shadowRoot!.querySelector<HTMLButtonElement>("button.ignore")!
+      .click();
+    await settle(element);
+
+    expect(
+      element.shadowRoot!.querySelector(".problem")!.textContent,
+    ).toContain("<component.spook.config_panel.repairs.failed>");
+    vi.restoreAllMocks();
+  });
+
   it("follows the issue registry, without asking again and again", async () => {
     const { hass, callWS, registry, changed } = repairsHass();
     const element = await show(hass);
