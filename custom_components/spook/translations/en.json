@@ -3448,7 +3448,8 @@
       "tagline": "Your homie, haunting your Home Assistant. Here is what I found.",
       "tabs": {
         "overview": "Overview",
-        "repairs": "Repairs"
+        "repairs": "Repairs",
+        "rules": "Rules"
       }
     },
     "severity": {
@@ -3521,6 +3522,53 @@
           "name": "Skip the conditions",
           "description": "Run the actions, even when the conditions say no."
         }
+      }
+    },
+    "rules_page": {
+      "intro": "Every rule is one thing I look for. Switch off what you do not want me to look at.",
+      "switching_off": "Switched off, a rule stops looking, and the issues it raised go away. What you ignored, I remember: switched back on, the same finding stays ignored.",
+      "search": "Search the rules",
+      "filter": {
+        "all": "All",
+        "on": "On",
+        "off": "Off",
+        "open": "With open issues"
+      },
+      "summary": "{on} of {total} rules on",
+      "group_count": "{on}/{total} on",
+      "switch_all_on": "Switch all on",
+      "switch_all_off": "Switch all off",
+      "on": "on",
+      "off": "off",
+      "open_issues": "{count} open",
+      "ignored_issues": "{count} ignored",
+      "documentation": "Read about this rule",
+      "refused": "I could not confirm that switch. The switches show how things are now.",
+      "empty": {
+        "title": "No rule matches",
+        "text": "None of my rules goes by that. Try fewer words, or another filter."
+      },
+      "problems": {
+        "not_set_up": "Home Assistant is still starting. I show my rules once it runs.",
+        "not_loaded": "Spook is not loaded right now. I show my rules again once it is back.",
+        "failed": "Spook could not ask Home Assistant for its rules. Reload this page to try again."
+      },
+      "groups": {
+        "alert": "Alerts",
+        "assist_pipeline": "Assist",
+        "automation": "Automations",
+        "energy": "Energy",
+        "group": "Groups",
+        "homeassistant": "Home Assistant",
+        "homekit": "HomeKit Bridge",
+        "lovelace": "Dashboards",
+        "notify": "Notifications",
+        "person": "People",
+        "proximity": "Proximity",
+        "recorder": "Recorder",
+        "scene": "Scenes",
+        "script": "Scripts",
+        "template": "Templates"
       }
     },
     "rules": {

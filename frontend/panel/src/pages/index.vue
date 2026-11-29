@@ -8,6 +8,7 @@ import { computed } from "vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookIssues } from "../composables/issues";
+import { useSpookRules } from "../composables/rules";
 import { useSpookInfo } from "../composables/spook-info";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
@@ -17,9 +18,13 @@ const hass = useHass();
 const t = useStrings();
 const { loaded, problem, counts, ignored } = useSpookIssues();
 const info = useSpookInfo();
+const { loaded: rulesLoaded, problem: rulesProblem, rules } = useSpookRules();
 
 const state = computed(() => stateOf(counts.value));
 const dark = computed(() => hass.value.themes.darkMode);
+const rulesOn = computed(
+  () => rules.value.filter((rule) => rule.enabled).length,
+);
 
 const cells = computed(() => [
   ...SEVERITIES.map((severity) => ({
@@ -109,6 +114,16 @@ const cells = computed(() => [
           </div>
         </div>
       </div>
+      <RouterLink
+        v-if="rulesLoaded && !rulesProblem"
+        to="/rules"
+        class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted"
+        data-rules-on
+      >
+        <UIcon name="i-mdi-tune-variant" class="size-4 text-primary" />
+        {{ t("rules_page.summary", { on: rulesOn, total: rules.length }) }}
+        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
+      </RouterLink>
     </PanelCard>
   </div>
 </template>

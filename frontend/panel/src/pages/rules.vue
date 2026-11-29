@@ -1,0 +1,211 @@
+<script setup lang="ts">
+/**
+ * Rules: every rule Spook has, by what it looks at, with a switch each.
+ * Switched here, in another tab or by another administrator, it shows up
+ * by itself.
+ */
+import { computed, ref } from "vue";
+import PanelCard from "../components/PanelCard.vue";
+import RuleRow from "../components/RuleRow.vue";
+import SpookGhost from "../components/SpookGhost.vue";
+import { useSpookRules } from "../composables/rules";
+import { useStrings } from "../composables/strings";
+import { useHass } from "../hass";
+import {
+  groupRules,
+  groupSwitch,
+  matchesSearch,
+  passesFilter,
+  RULE_FILTERS,
+  type DescribedRule,
+  type RuleFilter,
+} from "../rules";
+
+const hass = useHass();
+const t = useStrings();
+const toast = useToast();
+const { loaded, problem, rules, busy, setRules } = useSpookRules();
+
+const search = ref("");
+const filter = ref<RuleFilter>("all");
+
+// What each group looks at, by its domain. A domain without one of its own
+// gets the ghost.
+const ICONS: Record<string, string> = {
+  alert: "i-mdi-alert-outline",
+  assist_pipeline: "i-mdi-microphone-message",
+  automation: "i-mdi-robot-outline",
+  energy: "i-mdi-lightning-bolt-outline",
+  group: "i-mdi-google-circles-communities",
+  homeassistant: "i-mdi-home-assistant",
+  homekit: "i-mdi-home-import-outline",
+  lovelace: "i-mdi-view-dashboard-outline",
+  notify: "i-mdi-message-badge-outline",
+  person: "i-mdi-account-outline",
+  proximity: "i-mdi-map-marker-radius-outline",
+  recorder: "i-mdi-database-outline",
+  scene: "i-mdi-palette-outline",
+  script: "i-mdi-script-text-outline",
+  template: "i-mdi-code-braces",
+};
+const iconOf = (domain: string) => ICONS[domain] ?? "i-mdi-ghost-outline";
+
+// A rule of a domain this panel has no name for, like one newer than its
+// strings, goes by the domain itself rather than by nothing.
+const groupName = (domain: string) =>
+  t(`rules_page.groups.${domain}`) || domain;
+
+const described = computed(() =>
+  rules.value.map((rule) => ({
+    ...rule,
+    name: t(`rules.${rule.rule_id}.name`) || rule.rule_id,
+    description: t(`rules.${rule.rule_id}.description`),
+  })),
+);
+
+const visible = (rule: DescribedRule) =>
+  passesFilter(rule, filter.value) && matchesSearch(rule, search.value);
+
+// Every group with a rule the search and the filter keep. The count and the
+// group switch are about the whole group, not only what shows: "switch all
+// off" switches all.
+const groups = computed(() =>
+  groupRules(described.value, groupName, hass.value.language)
+    .map((group) => ({
+      ...group,
+      shown: group.rules.filter(visible),
+      on: group.rules.filter((rule) => rule.enabled).length,
+      busy: group.rules.some((rule) => busy.value.has(rule.rule_id)),
+    }))
+    .filter((group) => group.shown.length > 0),
+);
+
+const filters = computed(() =>
+  RULE_FILTERS.map((value) => ({
+    label: t(`rules_page.filter.${value}`),
+    value,
+  })),
+);
+
+const change = async (switches: Record<string, boolean>) => {
+  try {
+    await setRules(switches);
+  } catch (error) {
+    toast.add({
+      color: "error",
+      icon: "i-mdi-alert-circle-outline",
+      title: t("rules_page.refused"),
+      description: (error as { message?: string } | undefined)?.message,
+    });
+  }
+};
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <UAlert
+      v-if="problem"
+      color="warning"
+      variant="soft"
+      icon="i-mdi-ghost-off-outline"
+      :title="t(`rules_page.problems.${problem}`)"
+      data-problem
+    />
+
+    <template v-if="loaded && !problem">
+      <div class="flex flex-col gap-1 text-sm text-muted">
+        <p>{{ t("rules_page.intro") }}</p>
+        <p data-switching-off>{{ t("rules_page.switching_off") }}</p>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <UInput
+          v-model="search"
+          icon="i-mdi-magnify"
+          type="search"
+          :placeholder="t('rules_page.search')"
+          :aria-label="t('rules_page.search')"
+          class="sm:flex-1"
+          data-search
+        />
+        <UTabs
+          v-model="filter"
+          :items="filters"
+          :content="false"
+          size="xs"
+          color="neutral"
+          class="w-full sm:w-auto"
+          data-filter
+        />
+      </div>
+
+      <div
+        v-if="groups.length === 0"
+        class="rounded-lg border border-default bg-default px-5 py-9 text-center shadow-xs"
+        data-empty
+      >
+        <SpookGhost
+          mood="shrug"
+          :size="56"
+          :light="!hass.themes.darkMode"
+          class="mb-3"
+        />
+        <div class="mb-1 text-sm font-semibold text-highlighted">
+          {{ t("rules_page.empty.title") }}
+        </div>
+        <div class="text-[13px] text-muted">
+          {{ t("rules_page.empty.text") }}
+        </div>
+      </div>
+
+      <PanelCard
+        v-for="group in groups"
+        :key="group.domain"
+        :title="group.name"
+        :icon="iconOf(group.domain)"
+        :data-group="group.domain"
+      >
+        <template #aside>
+          <div class="flex items-center gap-2.5">
+            <span
+              class="font-mono text-[11px] whitespace-nowrap text-dimmed"
+              data-count
+            >
+              {{
+                t("rules_page.group_count", {
+                  on: group.on,
+                  total: group.rules.length,
+                })
+              }}
+            </span>
+            <UButton
+              size="xs"
+              variant="soft"
+              color="neutral"
+              :loading="group.busy"
+              loading-icon="i-mdi-loading"
+              :disabled="group.busy"
+              data-switch-group
+              @click="change(groupSwitch(group))"
+            >
+              {{
+                group.on === group.rules.length
+                  ? t("rules_page.switch_all_off")
+                  : t("rules_page.switch_all_on")
+              }}
+            </UButton>
+          </div>
+        </template>
+
+        <RuleRow
+          v-for="rule in group.shown"
+          :key="rule.rule_id"
+          :rule="rule"
+          :icon="iconOf(group.domain)"
+          :busy="busy.has(rule.rule_id)"
+          @switch="(enabled) => change({ [rule.rule_id]: enabled })"
+        />
+      </PanelCard>
+    </template>
+  </div>
+</template>

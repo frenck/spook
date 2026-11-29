@@ -5,6 +5,8 @@
 import ui from "@nuxt/ui/vue-plugin";
 import type { HomeAssistant } from "@spook/shared/hass";
 import type { RepairsIssue } from "@spook/shared/repairs";
+import type { SpookRule } from "@spook/shared/websocket/rules-list";
+import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
 import { vi } from "vitest";
 import { shallowRef } from "vue";
@@ -29,9 +31,32 @@ export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   ...overrides,
 });
 
-export const homeAssistant = (issues: RepairsIssue[] = []) => {
-  const state = { issues: [...issues] };
+export const rule = (overrides: Partial<SpookRule> = {}): SpookRule => ({
+  rule_id: "automation_unknown_entity_references",
+  domain: "automation",
+  enabled: true,
+  open_issues: 0,
+  ignored_issues: 0,
+  documentation_url: "https://spook.boo/automation#unknown-entity-references",
+  ...overrides,
+});
+
+export const homeAssistant = (
+  issues: RepairsIssue[] = [],
+  rules: SpookRule[] = [],
+) => {
+  const state = {
+    issues: [...issues],
+    rules: rules.map((item) => ({ ...item })),
+    /** Set to make `spook/rules/update` fail with this error. */
+    refuseUpdate: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/rules/subscribe` fail with this error. */
+    refuseSubscribe: undefined as { code: string; message: string } | undefined,
+  };
   let onIssueRegistryUpdated: (() => void) | undefined;
+  let onRules: ((event: SpookRulesEvent) => void) | undefined;
+  // What the next `spook/rules/update` waits for, when a test holds it.
+  let holdUpdate: Promise<void> | undefined;
 
   const callWS = vi.fn(async (message: Record<string, unknown>) => {
     switch (message.type) {
@@ -51,6 +76,18 @@ export const homeAssistant = (issues: RepairsIssue[] = []) => {
       }
       case "spook/info":
         return { version: "4.0.0" };
+      case "spook/rules/update": {
+        await holdUpdate;
+        if (state.refuseUpdate) {
+          throw state.refuseUpdate;
+        }
+        const switches = message.rules as Record<string, boolean>;
+        const switched = state.rules.filter((item) => item.rule_id in switches);
+        for (const item of switched) {
+          item.enabled = switches[item.rule_id]!;
+        }
+        return { rules: switched.map((item) => ({ ...item })) };
+      }
       default:
         throw new Error(`Not faked: ${String(message.type)}`);
     }
@@ -66,7 +103,28 @@ export const homeAssistant = (issues: RepairsIssue[] = []) => {
           onIssueRegistryUpdated = undefined;
         };
       }),
-      subscribeMessage: vi.fn(async () => async () => {}),
+      subscribeMessage: vi.fn(
+        async (
+          callback: (event: SpookRulesEvent) => void,
+          message: { type: string },
+        ) => {
+          if (message.type !== "spook/rules/subscribe") {
+            return async () => {};
+          }
+          if (state.refuseSubscribe) {
+            throw state.refuseSubscribe;
+          }
+          onRules = callback;
+          callback({ rules: state.rules.map((item) => ({ ...item })) });
+          // Only its own: an old subscription that ends late leaves the
+          // new one be.
+          return async () => {
+            if (onRules === callback) {
+              onRules = undefined;
+            }
+          };
+        },
+      ) as unknown as HomeAssistant["connection"]["subscribeMessage"],
     },
     localize: vi.fn((key: string, values?: Record<string, unknown>) =>
       values ? `<${key} ${JSON.stringify(values)}>` : `<${key}>`,
@@ -80,6 +138,19 @@ export const homeAssistant = (issues: RepairsIssue[] = []) => {
     state,
     /** Fires the event Home Assistant fires when any issue changes. */
     fireIssueRegistryUpdated: () => onIssueRegistryUpdated?.(),
+    /** Sends an event of `spook/rules/subscribe`, like another tab would. */
+    fireRules: (event: SpookRulesEvent) => onRules?.(event),
+    /** Holds every `spook/rules/update` until the returned call lets go. */
+    holdUpdates: () => {
+      let release!: () => void;
+      holdUpdate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdUpdate = undefined;
+        release();
+      };
+    },
   };
 };
 
