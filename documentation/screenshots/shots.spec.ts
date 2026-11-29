@@ -1689,6 +1689,18 @@ const shots: Shot[] = [
     theme: "Home Assistant Dimmed 👻",
   },
   {
+    // The midnight themes: dark mode only differs, so the dark shot is the
+    // one that shows them.
+    name: "theme-spook-midnight-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Midnight 👻",
+  },
+  {
+    name: "theme-home-assistant-midnight-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Midnight 👻",
+  },
+  {
     // The classics.
     name: "theme-solarized-dashboard",
     path: "/lovelace/0",

@@ -36,10 +36,12 @@ _SPOOK_THEMES = {
     "Spook Colour Blind Red-Green 👻",
     "Spook Colour Blind Blue-Yellow 👻",
     "Spook Dimmed 👻",
+    "Spook Midnight 👻",
     "Home Assistant High Contrast 👻",
     "Home Assistant Colour Blind Red-Green 👻",
     "Home Assistant Colour Blind Blue-Yellow 👻",
     "Home Assistant Dimmed 👻",
+    "Home Assistant Midnight 👻",
     "Gruvbox 👻",
     "Nord 👻",
     "Shades of Purple 👻",
@@ -130,6 +132,7 @@ def test_theme_files_are_themes() -> None:
         "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
+        "home_assistant_midnight.yaml",
         "nord.yaml",
         "shades_of_purple.yaml",
         "solarized.yaml",
@@ -138,6 +141,7 @@ def test_theme_files_are_themes() -> None:
         "spook_colour_blind_red_green.yaml",
         "spook_dimmed.yaml",
         "spook_high_contrast.yaml",
+        "spook_midnight.yaml",
         "tokyo_night.yaml",
     ]
 
@@ -428,6 +432,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
         ("Spook Dimmed 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Spook Midnight 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -591,6 +596,10 @@ _FRONTEND_STATUS = {
     "info-color": "#039be5",
 }
 _DIMMED_AT_LEAST = 7
+# The text of Home Assistant's own dark mode, for a theme that leaves it
+# alone.
+_FRONTEND_DARK_PRIMARY_TEXT = "#e1e1e1"
+_FRONTEND_DARK_SECONDARY_TEXT = "#9b9b9b"
 
 
 @pytest.mark.parametrize("theme", ["Spook Dimmed 👻", "Home Assistant Dimmed 👻"])
@@ -643,6 +652,40 @@ def test_dimmed_takes_the_glare_off(theme: str) -> None:
     assert not too_low
 
 
+_BLACK = "#000000"
+
+
+@pytest.mark.parametrize("theme", ["Spook Midnight 👻", "Home Assistant Midnight 👻"])
+def test_midnight_is_black(theme: str) -> None:
+    """A midnight theme is black where nothing is, and its text still reads.
+
+    The page, the cards, and with them the sidebar and the top bar, are
+    black in dark mode: an OLED screen turns those pixels off. Every text
+    colour, its own or the status colours it inherits, reads at level AA on
+    that black. Light mode is the theme it darkens.
+    """
+    colours = _theme_colours(theme, "dark")
+    for name, colour in _FRONTEND_STATUS.items():
+        colours.setdefault(name, colour)
+    # The text a theme leaves alone is Home Assistant's own dark mode: the
+    # older variables, and the newer ones on the scales, the way the
+    # frontend maps them (`darkSemanticColorStyles`).
+    colours.setdefault("primary-text-color", _FRONTEND_DARK_PRIMARY_TEXT)
+    colours.setdefault("secondary-text-color", _FRONTEND_DARK_SECONDARY_TEXT)
+    colours.setdefault("ha-color-text-primary", "#ffffff")
+    colours.setdefault("ha-color-text-secondary", _scale_step(colours, "neutral", "80"))
+    colours.setdefault("ha-color-text-link", _scale_step(colours, "primary", "60"))
+
+    assert colours["primary-background-color"] == _BLACK
+    assert colours["card-background-color"] == _BLACK
+    too_low = [
+        f"{name}: {ratio:.2f}"
+        for name in _TEXT
+        if (ratio := _contrast(colours[name], _BLACK)) < _AA_TEXT
+    ]
+    assert not too_low
+
+
 def _blend(colour: str, under: str, alpha: float) -> str:
     """Return a colour laid over another at a given opacity."""
     channels = (
@@ -660,6 +703,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     [
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed 👻",
+        "Home Assistant Midnight 👻",
         "Gruvbox 👻",
         "Nord 👻",
         "Shades of Purple 👻",
@@ -677,7 +721,9 @@ def test_code_reads_on_the_active_line(theme: str) -> None:
     """
     colours = _theme_colours(theme, "dark")
     active_line = _blend(
-        colours["secondary-text-color"], colours["card-background-color"], 0.1
+        colours.get("secondary-text-color", _FRONTEND_DARK_SECONDARY_TEXT),
+        colours["card-background-color"],
+        0.1,
     )
     too_low = [
         f"{name}: {ratio:.2f}"
