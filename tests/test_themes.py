@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -46,6 +48,7 @@ _SPOOK_THEMES = {
     "Nord 👻",
     "Shades of Purple 👻",
     "Solarized 👻",
+    "Synthwave 👻",
     "Tokyo Night 👻",
 }
 
@@ -142,6 +145,7 @@ def test_theme_files_are_themes() -> None:
         "spook_dimmed.yaml",
         "spook_high_contrast.yaml",
         "spook_midnight.yaml",
+        "synthwave.yaml",
         "tokyo_night.yaml",
     ]
 
@@ -437,6 +441,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Solarized 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Synthwave 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Tokyo Night 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
@@ -599,6 +604,8 @@ _DIMMED_AT_LEAST = 7
 # The text of Home Assistant's own dark mode, for a theme that leaves it
 # alone.
 _FRONTEND_DARK_PRIMARY_TEXT = "#e1e1e1"
+# The primary colour of Home Assistant's own look, in both modes.
+_FRONTEND_PRIMARY = "#009ac7"
 _FRONTEND_DARK_SECONDARY_TEXT = "#9b9b9b"
 
 
@@ -708,6 +715,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
+        "Synthwave 👻",
         "Tokyo Night 👻",
     ],
 )
@@ -740,7 +748,14 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 
 @pytest.mark.parametrize(
     "theme",
-    ["Gruvbox 👻", "Nord 👻", "Shades of Purple 👻", "Solarized 👻", "Tokyo Night 👻"],
+    [
+        "Gruvbox 👻",
+        "Nord 👻",
+        "Shades of Purple 👻",
+        "Solarized 👻",
+        "Synthwave 👻",
+        "Tokyo Night 👻",
+    ],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_set_every_code_colour(theme: str, mode: str) -> None:
@@ -821,7 +836,14 @@ _TELL_APART = 10
 
 @pytest.mark.parametrize(
     "theme",
-    ["Gruvbox 👻", "Nord 👻", "Shades of Purple 👻", "Solarized 👻", "Tokyo Night 👻"],
+    [
+        "Gruvbox 👻",
+        "Nord 👻",
+        "Shades of Purple 👻",
+        "Solarized 👻",
+        "Synthwave 👻",
+        "Tokyo Night 👻",
+    ],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
@@ -843,6 +865,126 @@ def test_classics_keep_status_colours_apart(theme: str, mode: str) -> None:
         < _TELL_APART
     ]
     assert not too_close
+
+
+_GRADIENT_HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
+_GRADIENT_RGBA = re.compile(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)")
+
+
+# Steps along a gradient, and through the strength of a layer, at which to
+# look: enough to catch the browser's blend between two stops dipping
+# below both, which it can, as it blends the stored values, not the light.
+_GRADIENT_STEPS = 20
+
+
+def _spots_under_gradient(background: str) -> list[str]:
+    """Return the colours a gradient can show under the text on the page.
+
+    The solid stops and the blends between them, every step of the way.
+    Each of those bare, where the see-through layers have faded out; under
+    each layer on its own, and every blend between two of them, at every
+    strength up to its own; and under all the theme's layers at once, at
+    full strength. Text that reads on all of these reads on the whole page.
+    """
+    layers = [
+        (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
+        for red, green, blue, alpha in _GRADIENT_RGBA.findall(background)
+    ]
+    stops = _GRADIENT_HEX.findall(background)
+    fractions = [step / _GRADIENT_STEPS for step in range(_GRADIENT_STEPS + 1)]
+    # Between two see-through stops, the browser blends them into each
+    # other too: a layer of its own at every step of the way.
+    own_layers = [*layers]
+    layers.extend(
+        (
+            _blend(second, first, fraction),
+            first_alpha + (second_alpha - first_alpha) * fraction,
+        )
+        for (first, first_alpha), (second, second_alpha) in itertools.pairwise(
+            own_layers
+        )
+        for fraction in fractions[1:-1]
+    )
+    bases = [*stops]
+    for first, second in itertools.pairwise(stops):
+        bases.extend(_blend(second, first, fraction) for fraction in fractions)
+
+    spots = []
+    for base in bases:
+        spots.append(base)
+        spots.extend(
+            _blend(layer, base, alpha * fraction)
+            for layer, alpha in layers
+            for fraction in fractions
+        )
+        stacked = base
+        for layer, alpha in own_layers:
+            stacked = _blend(layer, stacked, alpha)
+        spots.append(stacked)
+    return spots
+
+
+def test_gradient_spots_include_the_blends() -> None:
+    """The colours between two stops are looked at, not only the stops.
+
+    Halfway from black to white the browser shows a middle gray, and so
+    does the list of spots the dashboard test checks text against.
+    """
+    spots = _spots_under_gradient("linear-gradient(180deg, #000000 0%, #ffffff 100%)")
+
+    assert "#808080" in spots
+
+
+def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
+    """Return the text that sits right on the page, the theme's own or not.
+
+    Where a theme leaves one alone, Home Assistant's own, the way the
+    frontend maps it in that mode.
+    """
+    if mode == "light":
+        primary = colours.get(
+            "ha-color-text-primary", _scale_step(colours, "neutral", "05")
+        )
+        secondary = colours.get(
+            "ha-color-text-secondary", _scale_step(colours, "neutral", "40")
+        )
+        link_step = "40"
+    else:
+        primary = _FRONTEND_DARK_PRIMARY_TEXT
+        secondary = _FRONTEND_DARK_SECONDARY_TEXT
+        link_step = "60"
+    return {
+        "primary-text-color": colours.get("primary-text-color", primary),
+        "secondary-text-color": colours.get("secondary-text-color", secondary),
+        "primary-color": colours.get("primary-color", _FRONTEND_PRIMARY),
+        "ha-color-text-link": colours.get(
+            "ha-color-text-link", _scale_step(colours, "primary", link_step)
+        ),
+    }
+
+
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_text_reads_over_the_dashboard_background(theme: str, mode: str) -> None:
+    """Text on the page of a dashboard reads over the gradient behind it.
+
+    A theme can paint a gradient behind the dashboard, like a glow or a
+    sunset. Headings, secondary text and links sit right on it, so each
+    reads at level AA on every spot of it.
+    """
+    config = load_themes()[theme]
+    background = {**config, **config["modes"][mode]}.get("lovelace-background", "")
+    if "gradient" not in background:
+        return
+
+    text = _page_text(_theme_colours(theme, mode), mode)
+    too_low = {
+        f"{name} on {spot}: {ratio:.2f}"
+        for spot in _spots_under_gradient(background)
+        for name, colour in text.items()
+        if (ratio := _contrast(colour, spot)) < _AA_TEXT
+    }
+    assert not too_low
 
 
 async def test_themes_reach_browsers(
