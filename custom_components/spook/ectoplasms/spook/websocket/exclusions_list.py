@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ....exclusions import async_carriers, async_label_id
 from ....websocket import AbstractSpookWebSocketCommand
+from ..exclusions import async_describe_exclusions
 from ..rules import async_set_up_rules
 
 if TYPE_CHECKING:
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """List what carries Spook's label, and so is kept out of its repairs."""
+    """List what is kept out of Spook's repairs: by its label, and by its list."""
 
     command = "spook/exclusions/list"
     admin_only = True
@@ -28,30 +28,14 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         connection: ActiveConnection,
         msg: dict[str, Any],
     ) -> None:
-        """Answer with Spook's label, and what carries it itself.
+        """Answer with Spook's label and what carries it, and Spook's own list.
 
-        Only what carries the label itself: what is in a labelled area, or
-        belongs to a labelled device, is excluded too, and not listed. The
-        label is `None` while it does not exist, like after somebody removed
-        it, and then nothing carries it.
+        Only what is excluded itself: what is in an excluded area, or belongs
+        to an excluded device, is excluded too, and not listed. The label is
+        `None` while it does not exist, like after somebody removed it, and
+        then nothing carries it. The list stays as it is either way.
         """
         if async_set_up_rules(hass, connection, msg) is None:
             return
 
-        if (label_id := async_label_id(hass)) is None:
-            connection.send_result(
-                msg["id"],
-                {"label_id": None, "entities": [], "devices": [], "areas": []},
-            )
-            return
-
-        carriers = async_carriers(hass, label_id)
-        connection.send_result(
-            msg["id"],
-            {
-                "label_id": label_id,
-                "entities": sorted(carriers.entity_ids),
-                "devices": sorted(carriers.device_ids),
-                "areas": sorted(carriers.area_ids),
-            },
-        )
+        connection.send_result(msg["id"], async_describe_exclusions(hass))

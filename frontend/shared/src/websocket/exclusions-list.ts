@@ -1,10 +1,11 @@
 /**
- * `spook/exclusions/list`: Spook's label, and what carries it.
- * Administrators only.
+ * `spook/exclusions/list`: what Spook keeps out of its rules, by its label
+ * and by its own list. Administrators only.
  *
- * What carries the label is left out of Spook's rules that are
- * `excludable`. Listed is only what carries it itself: an entity in a
- * labelled area, or of a labelled device, is left out too, and not listed.
+ * What carries the label, and what is on the list, is left out of Spook's
+ * rules that are `excludable`. Listed is only what is excluded itself: an
+ * entity in an excluded area, or of an excluded device, is left out too,
+ * and not listed.
  *
  * Fails with `not_set_up` until Home Assistant started, like the rules
  * commands.
@@ -12,7 +13,7 @@
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
 
-/** What `spook/exclusions/list` answers, every list sorted. */
+/** What Spook's label keeps out, as `spook/exclusions/list` answers it. */
 export interface SpookExclusions {
   /**
    * The ID of Spook's label, or null while it does not exist, like after
@@ -28,7 +29,31 @@ export interface SpookExclusions {
   areas: string[];
 }
 
+/**
+ * What is on Spook's own exclusion list, by kind. Every ID on it, whether
+ * or not anything has that ID right now. A removed label leaves it alone.
+ */
+export interface SpookExclusionList {
+  /** Entity IDs, of entities with a registry entry or without one. */
+  entities: string[];
+  /** Device IDs. */
+  devices: string[];
+  /** Area IDs. */
+  areas: string[];
+}
+
+/**
+ * What `spook/exclusions/list` answers, every list sorted: what carries
+ * the label, and next to it, under `excluded`, Spook's own list.
+ */
+export interface SpookExclusionsAnswer extends SpookExclusions {
+  excluded: SpookExclusionList;
+}
+
+/** What Spook's own exclusion list can hold. */
+export type SpookExclusionKind = "entity" | "device" | "area";
+
 export const fetchSpookExclusions = (
   hass: HomeAssistant,
-): Promise<SpookExclusions> =>
-  callSpookCommand<SpookExclusions>(hass, "spook/exclusions/list");
+): Promise<SpookExclusionsAnswer> =>
+  callSpookCommand<SpookExclusionsAnswer>(hass, "spook/exclusions/list");

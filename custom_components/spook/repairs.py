@@ -322,11 +322,12 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     domain: str
     repair: str
 
-    #: What the issues of this repair are about, for Spook's label: "entity"
-    #: when every issue is filed under an entity ID, "area" when under an
-    #: area ID. A thing that carries the label, or gets it from its device or
-    #: area, gets no issue. `None` for a repair about something else, like a
-    #: dashboard or a config entry, or one that files under either.
+    #: What the issues of this repair are about, for Spook's exclusions:
+    #: "entity" when every issue is filed under an entity ID, "area" when
+    #: under an area ID. A thing on Spook's own list or carrying its label,
+    #: or in a device or area that is, gets no issue. `None` for a repair
+    #: about something else, like a dashboard or a config entry, or one that
+    #: files under either. Named after the label, which came first.
     excluded_by_label: ExcludedKind | None = None
 
     hass: HomeAssistant
@@ -399,12 +400,12 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
 
         # Not filed and not remembered, so the look takes down what it filed
         # before. What was ignored stays written down with the dismissals,
-        # for the label coming off again.
+        # for the exclusion coming off again.
         if self.excluded_by_label is not None and async_get_exclusions(
             self.hass
         ).is_excluded(self.excluded_by_label, owner):
-            # By owner, not by issue: the score asks how many things the
-            # label kept out, and one owner can file more than one issue.
+            # By owner, not by issue: the score asks how many things were
+            # kept out, and one owner can file more than one issue.
             self._left_out.add(owner)
             self._async_keep_the_dismissal(f"{self.repair}_{issue_id}", owner, findings)
             return
@@ -470,10 +471,10 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     ) -> None:
         """Write down an ignore that is on the issue alone, before it goes.
 
-        For an issue Spook no longer files, because its owner carries Spook's
-        label. An ignore made before Spook wrote these down is on the issue
-        and nowhere else, and the look about to take the issue down would
-        take the ignore with it. Taking the label off would then bring the
+        For an issue Spook no longer files, because its owner is excluded.
+        An ignore made before Spook wrote these down is on the issue and
+        nowhere else, and the look about to take the issue down would take
+        the ignore with it. Ending the exclusion would then bring the
         finding back as news.
         """
         issue = self.issue_registry.async_get_issue(DOMAIN, issue_id)
@@ -574,12 +575,12 @@ class LastLook:
     look that failed, never its message, which can name an entity or a path.
     For a look that could not be done it is the reason the repair gave.
 
-    `left_out` is how many owners carried Spook's label and got no issue in
-    this look. Without it, a rule whose every finding is excluded reads as
+    `left_out` is how many owners were excluded and got no issue in this
+    look. Without it, a rule whose every finding is excluded reads as
     a clean pass. A look that failed or could not look keeps what it
     counted until it stopped, which can be halfway: a floor, not a total.
-    The outcome says how far to trust it, and zero would claim the label
-    kept nothing out, which is no more true.
+    The outcome says how far to trust it, and zero would claim nothing was
+    kept out, which is no more true.
     """
 
     finished: datetime
