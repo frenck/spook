@@ -17,6 +17,7 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_helper_sou
 )
 from custom_components.spook.repairs import (
     HelperUnknownSourcesFixFlow,
+    LookOutcome,
     async_create_fix_flow,
 )
 from tests.repair_helpers import (
@@ -497,3 +498,35 @@ async def test_a_helper_whose_source_home_assistant_forgot_deleting_stays(
     assert result["type"] == "abort"
     assert result["reason"] == "changed"
     assert hass.config_entries.async_get_entry(entry.entry_id) is not None
+
+
+async def test_no_helper_it_reads_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without a helper of the kinds it reads has nothing to judge.
+
+    A config entry of another integration does not count.
+    """
+    MockConfigEntry(domain="hue", title="Bridge").add_to_hass(hass)
+    repair = SpookRepair(hass)
+
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_helper_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a helper whose source exists is a look that went fine."""
+    hass.states.async_set("sensor.real", "1")
+    MockConfigEntry(
+        domain="derivative",
+        title="Real",
+        options={"name": "Real", "source": "sensor.real"},
+    ).add_to_hass(hass)
+    repair = SpookRepair(hass)
+
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

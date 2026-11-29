@@ -13,6 +13,7 @@ from homeassistant.components.notify.legacy import NOTIFY_SERVICES
 from custom_components.spook.ectoplasms.notify.repairs.unknown_group_members import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -160,3 +161,31 @@ async def test_issue_is_cleaned_up_when_the_member_returns(
     await repair._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
+
+
+async def test_no_notify_group_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without a notify group has nothing for the repair to judge.
+
+    A plain notify platform is no group, so it does not count either.
+    """
+    hass.data.setdefault(NOTIFY_SERVICES, {})["telegram"] = [
+        SimpleNamespace(entities=[], _service_name="telegram")
+    ]
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_notify_group_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a notify group whose members all exist is a look that went fine."""
+    hass.services.async_register("notify", "phone", lambda _call: None)
+    _install_group(hass, [{"action": "phone"}])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

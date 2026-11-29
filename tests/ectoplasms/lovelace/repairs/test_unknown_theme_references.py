@@ -19,9 +19,15 @@ from homeassistant.util import dt as dt_util
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_theme_references import (
     SpookRepair,
 )
-from custom_components.spook.repairs import CouldNotLook
+from custom_components.spook.repairs import CouldNotLook, LookOutcome
 from custom_components.spook.themes import async_setup_themes
 import pytest
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
+    async_last_look_on,
+    stored,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -666,14 +672,18 @@ async def test_strategies_are_left_alone(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Test a dashboard, view or section run by a strategy is not judged."""
-    strategy = {"type": "original-states"}
+    """Test a dashboard, view or section run by a strategy is not judged.
 
+    Views left stored next to a strategy are never shown, so a home with
+    only those has nothing to look at.
+    """
+    strategy = {"type": "original-states"}
+    left_behind = {"strategy": strategy, "views": [{"theme": "Gone"}]}
+
+    assert await _async_reported(hass, issue_registry, left_behind) is None
     assert (
-        await _async_reported(
-            hass, issue_registry, {"strategy": strategy, "views": [{"theme": "Gone"}]}
-        )
-        is None
+        await async_last_look_on(SpookRepair(hass), {"lovelace": stored(left_behind)})
+        is LookOutcome.NOTHING_TO_LOOK_AT
     )
     assert (
         await _async_reported(
@@ -839,3 +849,43 @@ async def test_spook_theme_is_known_right_after_a_reload(
 
     assert "Spook" not in hass.data[DATA_THEMES]
     assert async_issue_about(issue_registry, _ISSUE) is None
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE

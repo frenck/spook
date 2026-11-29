@@ -13,6 +13,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.lovelace.repairs.missing_resources import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -191,3 +192,31 @@ async def test_yaml_resources_are_told_where_the_file_is(
     # Same finding either way, so the list of what is missing must not differ.
     assert issue.translation_placeholders
     assert issue.translation_placeholders["resources"] == "- `/local/gone.js`"
+
+
+async def test_no_resource_served_from_here_is_nothing_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a home whose resources are all served from elsewhere has nothing to judge.
+
+    Only a resource served from a file in this Home Assistant can be missing.
+    """
+    _set_resources(hass, ["https://cdn.example.com/external.js"])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_local_resource_that_is_there_is_fine(hass: HomeAssistant) -> None:
+    """Test a local resource whose file is there is a look that went fine."""
+    await hass.async_add_executor_job(_make_www_file, hass, "present.js")
+    _set_resources(hass, ["/local/present.js"])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

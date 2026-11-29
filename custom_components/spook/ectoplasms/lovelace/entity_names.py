@@ -34,7 +34,7 @@ from ...dashboard_names import (
 )
 from ...repairs import AbstractSpookRepair
 from ...state_checking import async_listen_for_awaited_states, async_unknown_states
-from .dashboards import async_dashboard_configs
+from .dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -148,13 +148,21 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
 
         # Per dashboard, the config read and its groups by view, in view order.
         read: dict[str, tuple[dict[str, Any], list[tuple[int | str, Group]]]] = {}
+        unreadable: set[str] = set()
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
             if config is None:
                 continue
             with reading_dashboard(dashboard):
                 read[url_path] = (config, self._groups_by_view(config))
+
+        # For both the attributes and the states rule: neither reads a
+        # dashboard run by a strategy.
+        if not unreadable and not any(
+            has_views(config) for config, _groups in read.values()
+        ):
+            self.async_found_nothing_to_look_at()
 
         unknown = await self._async_unknown(
             {

@@ -527,11 +527,17 @@ class CouldNotLook(Exception):  # noqa: N818
 
 
 class LookOutcome(StrEnum):
-    """How a look of a repair went."""
+    """How a look of a repair went.
+
+    Nothing to look at is a look that went fine, on a home that has none of
+    what the repair reads, like no dashboard at all. The repair says so
+    itself, see `async_found_nothing_to_look_at`.
+    """
 
     FINE = "fine"
     FAILED = "failed"
     COULD_NOT_LOOK = "could_not_look"
+    NOTHING_TO_LOOK_AT = "nothing_to_look_at"
 
 
 @dataclass(frozen=True, slots=True)
@@ -650,6 +656,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         self._cancel_look_once_more: Callable[[], None] | None = None
         self._round_waiting_for_its_turn: asyncio.Task[Any] | None = None
         self._looks_under_way = 0
+        self._found_nothing_to_look_at = False
         self.last_look: LastLook | None = None
 
     @property
@@ -749,6 +756,10 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             # look once more of that failure stays used up.
             self._async_call_off_the_look_once_more()
 
+            # What the previous look found to look at says nothing about
+            # this one.
+            self._found_nothing_to_look_at = False
+
             try:
                 await self._async_inspect_and_clean_up()
             except CouldNotLook as reason:
@@ -773,7 +784,11 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 self._async_note_the_look(LookOutcome.FAILED, type(err).__name__)
             else:
                 self._looked_once_more = False
-                self._async_note_the_look(LookOutcome.FINE)
+                self._async_note_the_look(
+                    LookOutcome.NOTHING_TO_LOOK_AT
+                    if self._found_nothing_to_look_at
+                    else LookOutcome.FINE
+                )
             finally:
                 # Asked for a look while this one ran: what it was asked about
                 # may have changed after this round read it.
@@ -828,6 +843,20 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         self._cancel_look_once_more = async_call_later(
             self.hass, LOOK_ONCE_MORE_AFTER, self._async_look_once_more
         )
+
+    @callback
+    def async_found_nothing_to_look_at(self) -> None:
+        """Say this look had nothing at all to inspect.
+
+        Called by a rule from its `async_inspect`, when the home has none of
+        what it reads. Not an exception like `CouldNotLook`: the look ends as
+        usual, and the cleanup after it takes down what an earlier look
+        reported, the same as for any look that went fine. Only how the look
+        is noted differs, so Spook's happiness does not count a rule that
+        never had anything to look at as one that passed. A look that fails
+        after this is noted as failed all the same.
+        """
+        self._found_nothing_to_look_at = True
 
     @callback
     def _async_note_the_look(

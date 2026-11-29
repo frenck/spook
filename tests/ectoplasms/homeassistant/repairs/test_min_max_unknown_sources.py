@@ -18,6 +18,7 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.min_max_unknown_so
     SpookRepair,
 )
 from custom_components.spook.repairs import (
+    LookOutcome,
     MinMaxUnknownSourcesFixFlow,
     async_create_fix_flow,
 )
@@ -349,3 +350,29 @@ async def test_a_member_home_assistant_forgot_deleting_stays(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "changed"
     assert entry.options["entity_ids"] == members
+
+
+async def test_no_min_max_helper_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without a min/max helper has nothing for the repair to judge."""
+    repair = SpookRepair(hass)
+
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_min_max_helper_with_nothing_wrong_is_fine(
+    hass: HomeAssistant,
+) -> None:
+    """Test a helper whose members all exist is a look that went fine."""
+    hass.states.async_set("sensor.known", "1")
+    _entry(hass, ["sensor.known"])
+    repair = SpookRepair(hass)
+
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

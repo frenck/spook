@@ -47,6 +47,10 @@ class SpookRepair(AbstractSpookDashboardResourcesRepair):
             ) is not None:
                 to_check[url] = path
 
+        # Only a resource served from a file here is one to check.
+        if not to_check:
+            self.async_found_nothing_to_look_at()
+
         missing = await self.hass.async_add_executor_job(self._find_missing, to_check)
         if missing:
             # Where to go and fix it depends on where the resources live.

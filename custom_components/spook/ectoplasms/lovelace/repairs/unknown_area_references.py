@@ -14,7 +14,11 @@ from ....const import LOGGER
 from ....dashboard_extraction import extract_areas_from_dashboard_node
 from ....entity_filtering import async_filter_known_area_ids, async_get_all_area_ids
 from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ..dashboards import (
+    async_dashboard_configs,
+    has_strategy_options,
+    has_views,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -49,11 +53,18 @@ class SpookRepair(AbstractSpookRepair):
 
         known_area_ids = async_get_all_area_ids(self.hass)
 
+        # Whether any dashboard had anything of its own to read.
+        anything_to_look_at = False
+        unreadable: set[str] = set()
+
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
             if config is None:
                 continue
+
+            if has_views(config) or has_strategy_options(config):
+                anything_to_look_at = True
 
             with reading_dashboard(dashboard):
                 extracted_areas = self.__async_extract_areas(config)
@@ -81,6 +92,9 @@ class SpookRepair(AbstractSpookRepair):
                         "edit": f"/{url_path}/{first_view_path}?edit=1",
                     },
                 )
+
+        if not anything_to_look_at and not unreadable:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_areas(self, config: dict[str, Any]) -> dict[str, int | str]:

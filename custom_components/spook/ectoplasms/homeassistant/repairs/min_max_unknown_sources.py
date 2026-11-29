@@ -37,7 +37,11 @@ class SpookRepair(AbstractSpookRepair):
         # Worked out once for the round, not once per helper.
         known_entity_ids = async_get_all_entity_ids(self.hass)
 
-        for entry in self.hass.config_entries.async_entries("min_max"):
+        entries = self.hass.config_entries.async_entries("min_max")
+        if not entries:
+            self.async_found_nothing_to_look_at()
+
+        for entry in entries:
             unknown = async_unknown_min_max_members(
                 self.hass, entry, known_entity_ids=known_entity_ids
             )
