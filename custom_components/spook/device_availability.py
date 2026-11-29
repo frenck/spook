@@ -471,10 +471,11 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
         Every device that reported at the last look, as a removed entity
         says nothing of the device it was on.
         """
+        # The memory, not the last look: a device back since then is back.
         now = dt_util.utcnow()
         for judged in self.judged.values():
             for device in judged:
-                if device.device_id not in self.gone:
+                if device.device_id not in self._memory.gone:
                     self._memory.reported_at[device.device_id] = now
 
         self._debouncer.async_schedule_call()

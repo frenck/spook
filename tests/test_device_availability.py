@@ -534,6 +534,37 @@ async def test_an_entity_disabled_is_no_outage_back_in_time(
     assert availability.gone[sensor].since == disabled_at
 
 
+async def test_back_and_its_entity_disabled_before_a_look_is_no_outage_back_in_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device back, then left with only its long unavailable entity, went now.
+
+    Both before the next look: the last look still has it gone.
+    """
+    home = _Home(hass)
+    sensor = home.device("multisensor")
+    temperature = home.entity(sensor, "temperature", STATE_UNAVAILABLE)
+    home.entity(sensor, "illuminance", STATE_UNAVAILABLE)
+    memory = _Memory(
+        None, {"seen": [sensor], "gone": {sensor: A_MONTH_AGO.isoformat()}}
+    )
+    availability = _tracker(hass, memory)
+    availability._async_look()
+    assert sensor in availability.gone
+
+    freezer.tick(timedelta(days=2))
+    hass.states.async_set(temperature, "21")
+    disabled_at = dt_util.utcnow()
+    er.async_get(hass).async_update_entity(
+        temperature, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    hass.states.async_remove(temperature)
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {sensor}
+    assert availability.gone[sensor].since == disabled_at
+
+
 async def test_one_entity_unavailable_is_not_a_device_gone(hass: HomeAssistant) -> None:
     """Test case 4: a device with one unavailable entity and the rest fine reports."""
     home = _Home(hass)
