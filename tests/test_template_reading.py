@@ -13,7 +13,7 @@ from __future__ import annotations
 import inspect
 import logging
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from jinja2 import TemplateError, nodes
@@ -851,3 +851,41 @@ def test_a_variable_under_the_data_of_an_event_is_not_handed_out() -> None:
         ("{{ 'light.kitchen' }}", True),
         ("{{ 'light.hallway' }}", False),
     ]
+
+
+def test_loops_inside_loops_are_not_walked_again_and_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test working out what a template writes does not double per loop.
+
+    A loop is walked more than once to see what a second run adds. With
+    loops inside loops that was twice as often for every loop around one:
+    twenty of them took seconds, thirty would not have come back.
+    """
+    depth = 30
+    template = (
+        "".join(
+            f"{{% for lamp_{level} in ['light.a', 'light.b'] %}}"
+            for level in range(depth)
+        )
+        + "{{ states(lamp_0) }}{{ lamp_0 }}"
+        + "{% endfor %}" * depth
+    )
+
+    walked = 0
+    output_walk = template_reading._OutputWalk  # noqa: SLF001
+    walk_once = output_walk._loop_once  # noqa: SLF001
+
+    def _counting(walk: Any, node: Any, states: Any) -> Any:
+        nonlocal walked
+        walked += 1
+        return walk_once(walk, node, states)
+
+    monkeypatch.setattr(output_walk, "_loop_once", _counting)
+
+    reading = read_template(template)
+
+    assert reading.unread is None
+    assert [finding.value for finding in reading.findings] == ["light.a", "light.b"]
+    # A handful per loop, for the few states the output can be in.
+    assert walked <= depth * 8

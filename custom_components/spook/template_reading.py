@@ -2671,6 +2671,11 @@ class _OutputWalk:  # pylint: disable=too-few-public-methods
         """Walk for whole items of comma separated text, or for the whole."""
         self._split = split
         self._joined = False
+        # What each loop leaves the output in, by the states it starts from.
+        # A loop is walked more than once to see what a second run adds, so
+        # loops inside loops would be walked twice as often with every one
+        # around them. The same loop from the same states ends the same.
+        self._loops: dict[tuple[int, frozenset[str]], frozenset[str]] = {}
 
     def joins(self, body: list[nodes.Node]) -> bool:
         """Return whether a value is ever written next to something else."""
@@ -2713,6 +2718,12 @@ class _OutputWalk:  # pylint: disable=too-few-public-methods
         return states
 
     def _loop(self, node: nodes.For, states: frozenset[str]) -> frozenset[str]:
+        walked = (id(node), states)
+        if (after := self._loops.get(walked)) is None:
+            after = self._loops[walked] = self._loop_once(node, states)
+        return after
+
+    def _loop_once(self, node: nodes.For, states: frozenset[str]) -> frozenset[str]:
         count = _known_count(node)
         if count is not None:
             # Over a list written here, the body runs once per item. Twice
