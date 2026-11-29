@@ -21,7 +21,8 @@ export const DEFAULT_UNAVAILABLE_FOR = 24 * 60 * 60 * 1000;
  */
 export const LEAST_UNAVAILABLE_FOR = 60 * 1000;
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 
 const SECONDS_PER: Record<string, number> = {
   days: 86400,
@@ -224,7 +225,9 @@ const LONGEST_WAIT = 2_147_483_647;
 /**
  * When a card should look again by itself, with nothing new from Spook:
  * when the next device or group has been gone long enough to be a row, and
- * every full hour while there are rows, so their "gone" does not stand still.
+ * while there are rows, so their "gone" does not stand still. Every full
+ * hour, or every minute while one of them is gone less than an hour, which
+ * it says in minutes.
  */
 export const nextWake = (
   data: SpookUnavailableDevices | undefined,
@@ -247,10 +250,14 @@ export const nextWake = (
   ];
   const times = sinces.map((since) => Date.parse(since) + unavailableFor);
   const coming = times.filter((at) => at > now);
-  const anyShown = times.some((at) => at <= now);
+  const shown = sinces.filter(
+    (since) => Date.parse(since) + unavailableFor <= now,
+  );
+  const inMinutes = shown.some((since) => now - Date.parse(since) < HOUR);
+  const step = inMinutes ? MINUTE : HOUR;
   const wakes = [
     ...(coming.length ? [Math.min(...coming)] : []),
-    ...(anyShown ? [Math.floor(now / HOUR + 1) * HOUR] : []),
+    ...(shown.length ? [Math.floor(now / step + 1) * step] : []),
   ];
 
   return wakes.length ? Math.min(...wakes, now + LONGEST_WAIT) : undefined;

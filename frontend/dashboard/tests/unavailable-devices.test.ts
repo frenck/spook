@@ -234,6 +234,12 @@ describe("waking by itself", () => {
     expect(nextWake(data, DAY, NOW)).toBe(NOW + 4 * HOUR);
   });
 
+  it("wakes every minute while a row is gone less than an hour", () => {
+    const data = event({ devices: [gone("lamp", 0.5)] });
+
+    expect(nextWake(data, 60_000, NOW)).toBe(NOW + 60_000);
+  });
+
   it("never waits longer than a browser timer can", () => {
     const data = event({ devices: [gone("lamp", 1)] });
 
