@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "40c8da4213185a84",
-      "source": "0f9eca82bddb68c5",
+      "hash": "dce613edd40f6ab0",
+      "source": "125fed7c3ff6de62",
       "glossary": {
         "sidebar": "zijbalk"
       },
@@ -88,8 +88,19 @@
     },
     {
       "id": "solarized",
-      "hash": "71c69ccd334e285a",
-      "source": "a59406672df5dd40",
+      "hash": "6e856af7a61436d7",
+      "source": "4c7181ee9a7a94a6",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "gruvbox",
+      "hash": "7961b5a2bc0c9c6a",
+      "source": "6d0d493519e799bb",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard"
