@@ -39,6 +39,7 @@ _SPOOK_THEMES = {
     "Home Assistant Colour Blind Red-Green",
     "Home Assistant Colour Blind Blue-Yellow",
     "Home Assistant Dimmed",
+    "Solarized",
 }
 
 # A theme of somebody's own, in their `configuration.yaml`.
@@ -123,6 +124,7 @@ def test_theme_files_are_themes() -> None:
         "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
+        "solarized.yaml",
         "spook.yaml",
         "spook_colour_blind_blue_yellow.yaml",
         "spook_colour_blind_red_green.yaml",
@@ -408,6 +410,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
             (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
         ),
         ("Spook Dimmed", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Solarized", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast",
@@ -635,6 +638,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     [
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed",
+        "Solarized",
     ],
 )
 def test_code_reads_on_the_active_line(theme: str) -> None:

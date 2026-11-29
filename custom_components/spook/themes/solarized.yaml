@@ -1,0 +1,232 @@
+# Solarized, the sixteen colours by Ethan Schoonover: one set of hues on
+# a ramp of blue-grays and creams, the same in light and in dark.
+# https://ethanschoonover.com/solarized, MIT licence, Copyright (c) 2011
+# Ethan Schoonover.
+#
+# Its backgrounds and its hues are Solarized's own. Its text is softer
+# than level AA allows in places: body text in light mode is 4.1:1, and
+# yellow, green and cyan are under 3:1 on its cream. So the shades move
+# where they fall short, along Solarized's own ramp and in its own hues,
+# until every bit of text reads at 4.5:1. Grayed-out text is exempt.
+Solarized:
+  # Blue, Solarized's own at step 50, and the steps of the frontend around
+  # it. Step 40 is links and small text in light mode.
+  ha-color-primary-05: "#00182b"
+  ha-color-primary-10: "#01243d"
+  ha-color-primary-20: "#01375a"
+  ha-color-primary-30: "#024c79"
+  ha-color-primary-40: "#01629b"
+  ha-color-primary-50: "#268bd2"
+  ha-color-primary-60: "#3b9ce4"
+  ha-color-primary-70: "#5cb7fe"
+  ha-color-primary-80: "#9dd2ff"
+  ha-color-primary-90: "#d3ebff"
+  ha-color-primary-95: "#eaf5ff"
+
+  # The base tones, from the darkest blue-gray to cream. The page and the
+  # cards in dark mode are base03 and darker, fields are base02. In light
+  # mode, the page is base2 and the cards base3.
+  ha-color-neutral-05: "#012129"
+  ha-color-neutral-10: "#002b36"
+  ha-color-neutral-20: "#073642"
+  ha-color-neutral-30: "#1a414c"
+  ha-color-neutral-40: "#425d66"
+  ha-color-neutral-50: "#5d737a"
+  ha-color-neutral-60: "#7a8d90"
+  ha-color-neutral-70: "#aeb7b1"
+  ha-color-neutral-80: "#d9d7c9"
+  ha-color-neutral-90: "#eee8d5"
+  ha-color-neutral-95: "#f5eedb"
+
+  # Red, for danger and errors, Solarized's own at step 50.
+  ha-color-red-05: "#370002"
+  ha-color-red-10: "#4d0204"
+  ha-color-red-20: "#6f0107"
+  ha-color-red-30: "#96000c"
+  ha-color-red-40: "#bc0c16"
+  ha-color-red-50: "#dc322f"
+  ha-color-red-60: "#fe6055"
+  ha-color-red-70: "#fe9185"
+  ha-color-red-80: "#febcb3"
+  ha-color-red-90: "#fee1dc"
+  ha-color-red-95: "#fff1ef"
+
+  # Yellow, for warnings, Solarized's own at step 60. Its orange is too
+  # close to its red once both are light enough to read on the dark base
+  # tones. The frontend calls this scale orange.
+  ha-color-orange-05: "#1e1500"
+  ha-color-orange-10: "#2e2001"
+  ha-color-orange-20: "#443100"
+  ha-color-orange-30: "#5c4501"
+  ha-color-orange-40: "#765906"
+  ha-color-orange-50: "#957104"
+  ha-color-orange-60: "#b58900"
+  ha-color-orange-70: "#d7a93b"
+  ha-color-orange-80: "#e3c98f"
+  ha-color-orange-90: "#f6e6c4"
+  ha-color-orange-95: "#fcf3e0"
+
+  # Green, for success, Solarized's own at step 60.
+  ha-color-green-05: "#141800"
+  ha-color-green-10: "#1f2501"
+  ha-color-green-20: "#2f3800"
+  ha-color-green-30: "#434d01"
+  ha-color-green-40: "#566407"
+  ha-color-green-50: "#6d7e04"
+  ha-color-green-60: "#859900"
+  ha-color-green-70: "#a4ba3b"
+  ha-color-green-80: "#c3d38f"
+  ha-color-green-90: "#e2ecc4"
+  ha-color-green-95: "#f1f7e0"
+
+  modes:
+    light:
+      # Cards in cream, like Solarized itself, not in white.
+      ha-color-surface-default: "#fdf6e3"
+
+      # Blue for the focus ring: the gray is too faint on cream.
+      ha-color-focus: "#268bd2"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on cream and on their own tint. The text of the
+      # tinted buttons too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#01629b"
+      ha-color-on-primary-normal: "#024c79"
+      ha-color-on-neutral-quiet: "#425d66"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too, and Solarized's own is a shade too light for it.
+      ha-color-fill-danger-loud-resting: "#bc0c16"
+      ha-color-fill-danger-loud-hover: "#96000c"
+      ha-color-fill-danger-loud-active: "#bc0c16"
+      ha-color-on-danger-quiet: "#bc0c16"
+      ha-color-on-danger-normal: "#96000c"
+
+      # Warning and success, one step darker for the same reasons: white
+      # on their buttons, and their text on its own tint.
+      ha-color-fill-warning-loud-resting: "#765906"
+      ha-color-fill-warning-loud-hover: "#5c4501"
+      ha-color-fill-warning-loud-active: "#765906"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-on-warning-quiet: "#765906"
+      ha-color-on-warning-normal: "#5c4501"
+      ha-color-on-success-quiet: "#566407"
+      ha-color-on-success-normal: "#434d01"
+
+      primary-color: "#01629b"
+      accent-color: "#268bd2"
+      primary-background-color: "#eee8d5"
+      secondary-background-color: "#eee8d5"
+      card-background-color: "#fdf6e3"
+      clear-background-color: "#fdf6e3"
+      ha-card-border-color: "#d9d7c9"
+      lovelace-background: "#eee8d5"
+
+      ha-color-text-primary: "#304f59"
+      ha-color-text-secondary: "#516970"
+      primary-text-color: "#304f59"
+      secondary-text-color: "#516970"
+      disabled-text-color: "#7c8f92"
+      state-icon-color: "#425d66"
+
+      # Solarized's red, yellow, green and cyan, dark enough to read.
+      error-color: "#c40c17"
+      warning-color: "#7b5d07"
+      success-color: "#5a6807"
+      info-color: "#096e67"
+
+      # YAML and templates, in Solarized's colours for code.
+      codemirror-property: "#0066a1"
+      codemirror-variable: "#0066a1"
+      codemirror-def: "#0066a1"
+      codemirror-keyword: "#5a6807"
+      codemirror-string: "#096e67"
+      codemirror-string-2: "#096e67"
+      codemirror-number: "#ba156d"
+      codemirror-atom: "#5659aa"
+      codemirror-builtin: "#7b5d07"
+      codemirror-type: "#7b5d07"
+      codemirror-tag: "#c40c17"
+      codemirror-meta: "#ad3b06"
+      codemirror-operator: "#516970"
+      codemirror-comment: "#516970"
+
+    dark:
+      # On the dark base tones, the blue moves up a notch.
+      ha-color-primary-50: "#3b9ce4"
+      ha-color-primary-60: "#52b1fa"
+      ha-color-primary-70: "#82c6fe"
+      ha-color-fill-primary-loud-resting: "#52b1fa"
+      ha-color-fill-primary-loud-hover: "#82c6fe"
+      ha-color-fill-primary-loud-active: "#3b9ce4"
+      ha-color-on-primary-loud: "#002b36"
+      ha-color-border-primary-loud: "#3b9ce4"
+      ha-color-focus: "#52b1fa"
+
+      # Gray buttons keep white text, on a gray light enough to stand out.
+      ha-color-fill-neutral-loud-resting: "#60767e"
+      ha-color-fill-neutral-loud-hover: "#61787f"
+      ha-color-fill-neutral-loud-active: "#60767e"
+
+      ha-color-on-neutral-normal: "#a1aca9"
+
+      # Danger, warning and success the same way as the blue: a light fill
+      # with dark text. The dark ones do not stand out from the base tones.
+      # The label of a field with an error is in this red too.
+      ha-color-fill-danger-loud-resting: "#ff877b"
+      ha-color-fill-danger-loud-hover: "#ffa99f"
+      ha-color-fill-danger-loud-active: "#fe6055"
+      ha-color-on-danger-loud: "#002b36"
+      ha-color-on-danger-normal: "#ff877b"
+      ha-color-border-danger-normal: "#ff877b"
+      ha-color-border-danger-loud: "#ff877b"
+      ha-color-fill-warning-loud-resting: "#d0a434"
+      ha-color-fill-warning-loud-hover: "#e6b94d"
+      ha-color-fill-warning-loud-active: "#b58900"
+      ha-color-on-warning-loud: "#002b36"
+      ha-color-on-warning-normal: "#d0a434"
+      ha-color-border-warning-normal: "#d0a434"
+      ha-color-border-warning-loud: "#d0a434"
+      ha-color-fill-success-loud-resting: "#9eb433"
+      ha-color-fill-success-loud-hover: "#b3ca4d"
+      ha-color-fill-success-loud-active: "#859900"
+      ha-color-on-success-loud: "#002b36"
+      ha-color-on-success-normal: "#9eb433"
+      ha-color-border-success-loud: "#9eb433"
+
+      primary-color: "#52b1fa"
+      accent-color: "#52b1fa"
+      text-primary-color: "#002b36"
+      primary-background-color: "#012129"
+      secondary-background-color: "#073642"
+      card-background-color: "#002b36"
+      clear-background-color: "#012129"
+      ha-card-border-color: "#073642"
+      lovelace-background: "#012129"
+
+      ha-color-text-primary: "#cbccc1"
+      ha-color-text-secondary: "#a1aca9"
+      primary-text-color: "#cbccc1"
+      secondary-text-color: "#a1aca9"
+      disabled-text-color: "#5d737a"
+      state-icon-color: "#a1aca9"
+
+      error-color: "#ff877b"
+      warning-color: "#d0a434"
+      success-color: "#9eb433"
+      info-color: "#4bbbb1"
+
+      codemirror-property: "#52b1fa"
+      codemirror-variable: "#52b1fa"
+      codemirror-def: "#52b1fa"
+      codemirror-keyword: "#9eb433"
+      codemirror-string: "#4bbbb1"
+      codemirror-string-2: "#4bbbb1"
+      codemirror-number: "#fd82b4"
+      codemirror-atom: "#9ba3fa"
+      codemirror-builtin: "#d0a434"
+      codemirror-type: "#d0a434"
+      codemirror-tag: "#ff877b"
+      codemirror-meta: "#ff8961"
+      codemirror-operator: "#a1aca9"
+      codemirror-comment: "#a1aca9"

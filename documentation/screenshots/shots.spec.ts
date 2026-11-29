@@ -1688,6 +1688,12 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Home Assistant Dimmed",
   },
+  {
+    // The classics.
+    name: "theme-solarized-dashboard",
+    path: "/lovelace/0",
+    theme: "Solarized",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */
