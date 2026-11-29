@@ -330,9 +330,29 @@ describe("with nothing on hold", () => {
     await settle(element);
 
     // Nobody puts the automation back while Spook is gone, and "nothing on
-    // hold" would not be true either.
+    // hold" would not be true either. Not a blank card: none at all.
     expect(names(element)).toEqual([]);
     expect(element.shadowRoot!.querySelector(".empty")).toBeNull();
+    expect(element.hidden).toBe(true);
+  });
+
+  it("waits for Spook before it stays, rather than stand there blank", async () => {
+    const { hass, hold } = heldHass();
+    const element = await show(hass, { show_empty: true });
+    expect(element.hidden).toBe(true);
+
+    hold({});
+    await settle(element);
+
+    expect(element.hidden).toBe(false);
+  });
+
+  it("shows what it looks like empty in the editor, even before Spook said", async () => {
+    const { hass } = heldHass();
+    const element = await show(hass, {}, { preview: true });
+
+    expect(element.hidden).toBe(false);
+    expect(element.shadowRoot!.querySelector(".empty")).not.toBeNull();
   });
 
   it("says so when the holds could not be read", async () => {

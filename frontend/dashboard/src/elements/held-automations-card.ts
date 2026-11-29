@@ -184,7 +184,11 @@ class SpookHeldAutomationsCard extends LitElement {
               </ul>`
             : nothing
         }
-        ${this._status === "known" && !rows.length ? this._empty() : nothing}
+        ${
+          !rows.length && (this._status === "known" || this.preview)
+            ? this._empty()
+            : nothing
+        }
       </ha-card>
     `;
   }
@@ -315,11 +319,13 @@ class SpookHeldAutomationsCard extends LitElement {
    * Shown with something to show. Not before Spook said what it holds, or
    * while it is away: nobody keeps a promise of "back at" then, and the
    * dashboard of a home with nothing on hold does not jump on every load.
+   * Not even when asked to stay: "nothing on hold" is not known either, and
+   * the card would be blank.
    */
   private _updateShown(): void {
     const shown =
       this.preview ||
-      Boolean(this._config?.show_empty) ||
+      (Boolean(this._config?.show_empty) && this._status === "known") ||
       this._status === "refused" ||
       this._rows().length > 0;
 
