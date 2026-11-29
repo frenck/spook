@@ -143,18 +143,26 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
         }
 
     def fold_integrations(self) -> list[dict[str, Any]]:
-        """Take the integrations with every device gone out of the devices."""
+        """Take the integrations with every device gone out of the devices.
+
+        Every device counts for whether all are gone, also one this user may
+        not see: one that still reports means the integration is not gone
+        as a whole. The row lists only what this user may see.
+        """
         integrations: list[dict[str, Any]] = []
         for config_entry_id, judged in self._availability.judged.items():
-            devices = [
+            kept_in = [
                 device.device_id
                 for device in judged
-                if self._visible(device.entity_ids)
-                and not self._excluded(device.device_id, device.entity_ids)
+                if not self._excluded(device.device_id, device.entity_ids)
             ]
-            if len(devices) < _A_WHOLE_INTEGRATION or not all(
-                device_id in self.gone for device_id in devices
+            if len(kept_in) < _A_WHOLE_INTEGRATION or not all(
+                device_id in self._availability.gone for device_id in kept_in
             ):
+                continue
+
+            devices = [device_id for device_id in kept_in if device_id in self.gone]
+            if not devices:
                 continue
 
             integrations.append(

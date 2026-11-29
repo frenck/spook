@@ -506,6 +506,34 @@ async def test_disabled_and_enabled_before_a_look_starts_over(
     assert lamp not in memory.gone
 
 
+async def test_an_entity_disabled_is_no_outage_back_in_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device gone because its last reporting entity is disabled went now.
+
+    Its other entity was unavailable for days. The device was there until
+    the one that reported went.
+    """
+    home = _Home(hass)
+    sensor = home.device("multisensor")
+    temperature = home.entity(sensor, "temperature", "21")
+    illuminance = home.entity(sensor, "illuminance", STATE_UNAVAILABLE)
+    availability = _tracker(hass)
+    availability._async_look()
+    assert hass.states.get(illuminance).state == STATE_UNAVAILABLE
+
+    freezer.tick(timedelta(days=2))
+    disabled_at = dt_util.utcnow()
+    er.async_get(hass).async_update_entity(
+        temperature, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    hass.states.async_remove(temperature)
+    await hass.async_block_till_done()
+
+    assert _gone(availability) == {sensor}
+    assert availability.gone[sensor].since == disabled_at
+
+
 async def test_one_entity_unavailable_is_not_a_device_gone(hass: HomeAssistant) -> None:
     """Test case 4: a device with one unavailable entity and the rest fine reports."""
     home = _Home(hass)
@@ -677,6 +705,41 @@ async def test_a_user_sees_what_they_may_read(hass: HomeAssistant) -> None:
         row["device_id"]
         for row in async_unavailable_devices(hass, availability, _everything)["devices"]
     ] == [lamp]
+
+
+async def test_a_device_a_user_may_not_see_still_counts_for_its_integration(
+    hass: HomeAssistant,
+) -> None:
+    """Test an integration is not gone as a whole for a user who sees only part.
+
+    The one they may not see still reports. Gone as a whole, it is one row
+    for them too, with the devices they may see.
+    """
+    home = _Home(hass)
+    devices = [home.device(name) for name in ("lamp", "plug")]
+    entities = [home.entity(device_id, "main") for device_id in devices]
+    hidden = home.entity(home.device("safe"), "main")
+    availability = _tracker(hass)
+    availability._async_look()
+    for entity_id in entities:
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    availability._async_look()
+
+    def may_read(entity_id: str) -> bool:
+        return entity_id != hidden
+
+    folded = async_unavailable_devices(hass, availability, may_read)
+    assert folded["integrations"] == []
+    assert {row["device_id"] for row in folded["devices"]} == set(devices)
+
+    hass.states.async_set(hidden, STATE_UNAVAILABLE)
+    availability._async_look()
+    folded = async_unavailable_devices(hass, availability, may_read)
+    assert folded["devices"] == []
+    assert [
+        {member["device_id"] for member in row["devices"]}
+        for row in folded["integrations"]
+    ] == [set(devices)]
 
 
 @pytest.mark.parametrize("seconds", [0, 4])

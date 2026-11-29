@@ -178,6 +178,11 @@ class _Memory:
         self._store = store
         self.seen, self.gone = _read_memory(stored)
 
+        #: When a device that reported last had its own entities change, by
+        #: device ID. Not written down: after a restart, the states say the
+        #: start, which is later anyway.
+        self.reported_at: dict[str, datetime] = {}
+
         #: When the home is settled after Home Assistant started, in this
         #: run. Not written down: a restart is a new start. Kept here, so a
         #: reload of Spook does not start the wait over, nor skip it.
@@ -207,6 +212,12 @@ class _Memory:
         if (noted := self.gone.get(device_id)) is not None:
             return noted
 
+        # An entity that still reported went away, disabled or removed: the
+        # rest were unavailable for longer, but the device was there until
+        # then.
+        if (reported_at := self.reported_at.pop(device_id, None)) is not None:
+            since = max(since, reported_at)
+
         self.gone[device_id] = since
         self.async_schedule_save()
         return since
@@ -218,6 +229,7 @@ class _Memory:
             self.seen.discard(device_id)
             self.gone.pop(device_id, None)
             self.async_schedule_save()
+        self.reported_at.pop(device_id, None)
 
     @callback
     def async_forget_all_but(
@@ -336,7 +348,7 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
                 event_filter=_may_change_availability,
             ),
             self._hass.bus.async_listen(
-                er.EVENT_ENTITY_REGISTRY_UPDATED, self._async_something_changed
+                er.EVENT_ENTITY_REGISTRY_UPDATED, self._async_entity_changed
             ),
             self._hass.bus.async_listen(
                 dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_changed
@@ -448,6 +460,23 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
     @callback
     def _async_something_changed(self, *_: Any) -> None:
         """Look again, once things are quiet for a moment."""
+        self._debouncer.async_schedule_call()
+
+    @callback
+    def _async_entity_changed(self, *_: Any) -> None:
+        """Note the moment the entities change of devices that report, and look.
+
+        An entity disabled or removed can leave a device with only entities
+        that were unavailable for days. That device went now, not days ago.
+        Every device that reported at the last look, as a removed entity
+        says nothing of the device it was on.
+        """
+        now = dt_util.utcnow()
+        for judged in self.judged.values():
+            for device in judged:
+                if device.device_id not in self.gone:
+                    self._memory.reported_at[device.device_id] = now
+
         self._debouncer.async_schedule_call()
 
     @callback
