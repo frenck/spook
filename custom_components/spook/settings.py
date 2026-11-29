@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.signal_type import SignalType
 
@@ -182,6 +183,11 @@ class Settings:
         self._rules = _read_rules(stored)
         self._exclusion_label_id = _read_exclusion_label_id(stored)
         self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
+
+        #: Since when nothing follows renames for the exclusion list: from
+        #: loading it, and again from every time Spook stops following. Only
+        #: a rename from then on is one the list missed.
+        self.exclusions_unfollowed_since = dt_util.utcnow()
 
     @property
     def is_written_down(self) -> bool:

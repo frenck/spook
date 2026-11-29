@@ -32,6 +32,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
@@ -327,11 +328,17 @@ def _async_catch_up_on_renames(hass: HomeAssistant) -> None:
     The rename log follows renames from before the exclusions do, and while
     Spook sets up there is a moment the list is loaded and not yet followed.
     A rename in it would leave the list holding a name nothing has any more.
+
+    Only a rename from that moment on. An older one was followed when it
+    happened, so an old ID on the list now was put there on purpose, after
+    the rename: kept for whatever takes that name next.
     """
     settings = async_get_settings(hass)
     renames = async_get_entity_renames(hass)
     for entity_id in settings.excluded("entity"):
-        if (rename := renames.async_renamed_to(entity_id)) is not None:
+        if (
+            rename := renames.async_renamed_to(entity_id)
+        ) is not None and rename.renamed_at >= settings.exclusions_unfollowed_since:
             settings.async_rename_excluded_entity(entity_id, rename.entity_id)
 
 
@@ -410,6 +417,8 @@ async def async_setup_exclusions(
         """Stop following, and exclude nothing for a Spook that went."""
         for stop in stop_following:
             stop()
+
+        async_get_settings(hass).exclusions_unfollowed_since = dt_util.utcnow()
 
         if hass.data.get(DATA_EXCLUSIONS) is exclusions:
             del hass.data[DATA_EXCLUSIONS]

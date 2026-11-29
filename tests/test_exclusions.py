@@ -28,12 +28,11 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 from homeassistant.setup import async_setup_component
-from homeassistant.util import dt as dt_util
 
 from custom_components import spook
 from custom_components.spook import diagnostics, exclusions
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.entity_renames import STORAGE_KEY as RENAMES_KEY
+from custom_components.spook.entity_renames import async_setup_entity_renames
 from custom_components.spook.ectoplasms.alert.repairs.unknown_entity_references import (
     SpookRepair as AlertEntitiesRepair,
 )
@@ -49,7 +48,11 @@ from custom_components.spook.repairs import (
     LookOutcome,
     SpookRepairManager,
 )
-from custom_components.spook.settings import STORAGE_KEY, async_get_settings
+from custom_components.spook.settings import (
+    STORAGE_KEY,
+    async_get_settings,
+    async_setup_settings,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -1733,35 +1736,51 @@ async def test_a_rename_while_not_followed_is_caught_up_on(
 ) -> None:
     """Test a rename the list did not see is caught up on from the rename log.
 
-    The list holds the old ID, and the rename log knows where it went: the
-    way it is after a rename in the moment Spook sets up, between loading
-    the list and following renames for it.
+    The moment Spook sets up, made by hand: the list is loaded and the
+    rename log follows renames, but the exclusions do not follow them yet.
     """
     await _async_set_up_the_haunted_automation(hass)
-    entity_registry.async_update_entity(_AUTOMATION, new_entity_id="automation.spooky")
-    renamed = entity_registry.async_get("automation.spooky")
-    assert renamed is not None, "the premise"
     hass_storage[STORAGE_KEY] = {
         "version": 1,
         "key": STORAGE_KEY,
         "data": {"rules": {}, "exclusions": {"entity": [_AUTOMATION]}},
     }
-    hass_storage[RENAMES_KEY] = {
-        "version": 1,
-        "key": RENAMES_KEY,
-        "data": {
-            _AUTOMATION: {
-                "entity_id": "automation.spooky",
-                "registry_id": renamed.id,
-                "renamed_at": dt_util.utcnow().isoformat(),
-            }
-        },
-    }
+    await async_setup_settings(hass)
+    stop_following_renames = await async_setup_entity_renames(hass)
+
+    entity_registry.async_update_entity(_AUTOMATION, new_entity_id="automation.spooky")
+    await hass.async_block_till_done()
+    assert async_get_settings(hass).excluded("entity") == {_AUTOMATION}, "the premise"
 
     await _async_set_up_spook(hass, freezer, monkeypatch)
 
     assert async_get_settings(hass).excluded("entity") == {"automation.spooky"}
     assert async_get_exclusions(hass).is_excluded("entity", "automation.spooky")
+    stop_following_renames()
+
+
+async def test_an_old_id_put_on_the_list_after_its_rename_stays(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    spook_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test an old ID somebody put on the list on purpose is not moved along.
+
+    The rename happened while it was followed. The old ID went on the list
+    after, for whatever takes that name next, and a reload keeps it there.
+    """
+    client = await hass_ws_client(hass)
+    entity_registry.async_update_entity(_AUTOMATION, new_entity_id="automation.spooky")
+    await hass.async_block_till_done()
+    await _async_exclude(client, "entity", _AUTOMATION)
+
+    freezer.tick(timedelta(minutes=1))
+    assert await hass.config_entries.async_reload(spook_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert async_get_settings(hass).excluded("entity") == {_AUTOMATION}
 
 
 @pytest.mark.usefixtures("spook_entry")
