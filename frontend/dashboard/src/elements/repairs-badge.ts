@@ -165,7 +165,9 @@ class SpookRepairsBadge extends LitElement {
     const open = this._open();
     const count = open.length;
     const worst = open[0]?.severity ?? "warning";
-    const unknown = this._snapshot.issues === undefined;
+    // After a failed read the count is not known, whatever it was before.
+    const unknown =
+      this._snapshot.failed || this._snapshot.issues === undefined;
     // A number needs no translation, and a plural would: the words are for
     // a screen reader and on hover.
     const label = unknown

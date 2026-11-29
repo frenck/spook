@@ -150,6 +150,20 @@ describe("the repairs badge", () => {
     vi.restoreAllMocks();
   });
 
+  it("does not pass an old count off as current after a failed read", async () => {
+    const { hass, callWS, changed } = repairsHass([issue()]);
+    const element = await show(hass);
+    expect(count(element)).toBe("1");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    callWS.mockRejectedValue({ code: "unknown_error", message: "Nope" });
+    changed();
+    await settle(element);
+
+    expect(count(element)).toBe("?");
+    vi.restoreAllMocks();
+  });
+
   it("is no link as a preview, so a keyboard cannot follow it", async () => {
     const { hass } = repairsHass([issue()]);
 
