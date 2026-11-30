@@ -449,3 +449,71 @@ def test_configuration_averages_its_parts() -> None:
 def test_mood_thresholds(number: int, mood: Mood) -> None:
     """Test where each mood starts."""
     assert mood_for(number) is mood
+
+
+def test_gain_of_a_tidy_home() -> None:
+    """Test nothing gains anything when everything passes."""
+    happiness = measure_happiness(_home())
+
+    assert {result.gain for result in happiness.checks.values()} == {None}
+
+
+def test_gain_lifts_the_cap() -> None:
+    """Test a capped check gains what its cap held back, not only its points.
+
+    The sum is 93 and the number 74. Passing the backup gives 100.
+    """
+    happiness = measure_happiness(_home(automatic_backup_works=FAILED))
+
+    assert happiness.checks["automatic_backup_works"].gain == 26
+
+
+def test_gain_under_a_cap() -> None:
+    """Test a check under somebody else's cap gains nothing yet.
+
+    Passing the integration lifts the sum from 92 to 93, and the number
+    stays at the 74 the backup holds it at. Passing the backup lifts it to
+    97, the sum with the integration still failing.
+    """
+    happiness = measure_happiness(
+        _home(automatic_backup_works=FAILED, integration_setup_failed=FAILED)
+    )
+
+    assert happiness.number == 74
+    assert happiness.checks["integration_setup_failed"].gain == 0
+    assert happiness.checks["automatic_backup_works"].gain == 97 - 74
+
+
+def test_gain_of_a_graded_check() -> None:
+    """Test a graded check gains the credit it lost, through the lens mean.
+
+    Three months behind keeps 70 percent of 5 points. Up to date is 88 of
+    100, the sum 98, and passing makes it 100.
+    """
+    happiness = measure_happiness(_home(home_assistant_age=age_reading(3)))
+
+    assert happiness.number == 98
+    assert happiness.checks[HOME_ASSISTANT_AGE].gain == 2
+
+
+@pytest.mark.parametrize(
+    "reading",
+    [
+        Reading(CheckState.OFF),
+        Reading(CheckState.IGNORED, findings_ignored=1),
+        Reading(CheckState.COULD_NOT_LOOK),
+        NOTHING,
+    ],
+)
+def test_no_gain_for_what_does_not_count(reading: Reading) -> None:
+    """Test a check that does not count has nothing to gain."""
+    happiness = measure_happiness(_home(automatic_backup_works=reading))
+
+    assert happiness.checks["automatic_backup_works"].gain is None
+
+
+def test_no_gain_for_a_noticed_check() -> None:
+    """Test a noticed check that found something gains nothing: it never costs."""
+    happiness = measure_happiness(_home(unused_blueprints=FAILED))
+
+    assert happiness.checks["unused_blueprints"].gain is None

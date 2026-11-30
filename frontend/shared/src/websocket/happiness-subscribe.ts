@@ -101,6 +101,13 @@ export interface HappinessCheck {
    */
   credit: number | null;
   findings_ignored: number;
+  /**
+   * How much the number goes up when this check alone passes, its cap
+   * lifted with it. Worked out by the model, caps and rounding in. Only for
+   * a check that fails and counts, null otherwise. It can be 0: a small
+   * check in a full lens, or one under another check's cap.
+   */
+  gain: number | null;
 }
 
 /** Everything Spook's happiness model works out. */

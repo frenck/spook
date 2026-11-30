@@ -81,6 +81,9 @@ def _check(result: CheckResult) -> dict[str, Any]:
         # for its sums: this is only for showing.
         "credit": None if result.credit is None else float(result.credit),
         "findings_ignored": result.findings_ignored,
+        # What the number gains when this check alone passes. Worked out by
+        # the model, so the frontend never redoes its arithmetic.
+        "gain": result.gain,
     }
 
 
