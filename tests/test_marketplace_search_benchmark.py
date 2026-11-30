@@ -59,6 +59,7 @@ CASES: list[tuple[list[str], dict[str, Any], str, int]] = [
     (["ios themes"], {}, "basnijholt/lovelace-ios-themes", 3),
     (["energy prices"], {}, "custom-components/nordpool", 3),
     (["weather cards"], {}, "bramkragten/weather-card", 3),
+    (["batteries"], {}, "andrew-codechimp/HA-Battery-Notes", 3),
     # Words that say nothing.
     (["alarm system for home assistant"], {}, "nielsfaber/alarmo", 1),
     (["mcp for home assistant"], {}, "homeassistant-ai/ha-mcp", 1),

@@ -432,6 +432,11 @@ def test_a_short_word_matches_whole_words_only() -> None:
         ("buses", True),
         ("glasses", True),
         ("switch", True),
+        # A plural on `ies` is a word on `y`, or one on `ie`.
+        ("batteries", True),
+        ("entities", True),
+        ("movies", True),
+        ("entity", True),
         # Taking `es` off any word makes another word of it.
         ("notes", False),
         ("modes", False),
@@ -446,13 +451,39 @@ def test_a_plural_is_its_word_and_no_other(query: str, *, found: bool) -> None:
             "Thing",
             description=(
                 "A card, a switch, a house, a bus and a glass. Not for them, "
-                "and a mod it is not."
+                "and a mod it is not. A battery and a movie."
             ),
         ),
         _repository("someone/switches", "Switches"),
+        _repository("someone/entities", "Entities"),
     ]
 
     assert bool(search(catalog, [query])) is found
+
+
+@pytest.mark.parametrize("query", ["battery", "batteries"])
+def test_a_plural_on_ies_ranks_as_its_word(query: str) -> None:
+    """Test a battery and batteries find the same, in the same order.
+
+    One says it in its name as the word, one as the plural, and one only
+    mentions the plural in its description.
+    """
+    catalog = [
+        _repository(
+            "someone/areas",
+            "Areas",
+            description="Batteries included.",
+            stars=2000,
+        ),
+        _repository("someone/battery-notes", "Battery Notes", stars=1000),
+        _repository("someone/low-batteries", "Low Batteries", stars=100),
+    ]
+
+    assert [candidate.full_name for candidate in search(catalog, [query])] == [
+        "someone/battery-notes",
+        "someone/low-batteries",
+        "someone/areas",
+    ]
 
 
 def test_a_plural_that_starts_a_longer_word_is_still_its_word() -> None:

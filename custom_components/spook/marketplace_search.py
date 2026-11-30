@@ -38,6 +38,10 @@ _MAX_SEGMENTED_WORDS = 8
 # A word this long or shorter is not tried as a plural.
 _PLURAL_MIN_LENGTH = 3
 
+# A word on `ies` this long or shorter is not tried with a `y`: `ties` and
+# `pies` have nothing of the kind.
+_PLURAL_IES_MIN_LENGTH = 4
+
 # What a word ends in when its plural takes `es`: a bus, a box, a switch.
 _PLURAL_ES_STEMS = ("s", "x", "z", "ch", "sh")
 
@@ -208,12 +212,15 @@ def _forms(word: str) -> tuple[str, ...]:
     Only an `s` comes off, unless what is left ends the way a word that
     takes `es` does. Then both are tried, as `houses` are a `house` and
     `buses` a `bus`. Taking `es` off any word makes `notes` a `not`, and
-    `modes` a `mod`.
+    `modes` a `mod`. A word on `ies` is tried with a `y` too: `batteries`
+    are a `battery`, where `movies` are a `movie`.
     """
     if len(word) <= _PLURAL_MIN_LENGTH or not word.endswith("s"):
         return (word,)
     if word.endswith("ss"):
         return (word,)
+    if word.endswith("ies") and len(word) > _PLURAL_IES_MIN_LENGTH:
+        return (word, f"{word[:-3]}y", word[:-1])
     if word.endswith("es") and word[:-2].endswith(_PLURAL_ES_STEMS):
         return (word, word[:-1], word[:-2])
     return (word, word[:-1])
@@ -379,7 +386,12 @@ def _can_match(candidate: Candidate, phrasings: list[list[str]]) -> bool:
     kinds = _KIND_WORDS.get(candidate.category, frozenset())
 
     def _found(word: str) -> bool:
-        return any(form in haystack or form in kinds for form in _forms(word))
+        forms = _forms(word)
+        # The one plural that does not hold its word: a text that says
+        # `batteries` has no `battery` in it.
+        if word.endswith("y"):
+            forms = (*forms, f"{word[:-1]}ies")
+        return any(form in haystack or form in kinds for form in forms)
 
     for phrasing in phrasings:
         needed = [word for word in phrasing if word not in _OPTIONAL_WORDS]
