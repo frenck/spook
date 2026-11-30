@@ -226,6 +226,34 @@
             },
             "homeassistant_todo": {
                 "name": "Liste obaveza"
+            },
+            "happiness_mood": {
+                "name": "Raspoloženje",
+                "state": {
+                    "over_the_moon": "Na sedmom nebu",
+                    "happy": "Srećan",
+                    "okay": "Dobro",
+                    "uneasy": "Nelagodno",
+                    "spooked": "Uplašen"
+                }
+            },
+            "happiness_configuration": {
+                "name": "Konfiguracija"
+            },
+            "happiness_reliable": {
+                "name": "Pouzdano"
+            },
+            "happiness_up_to_date": {
+                "name": "Ažurirano"
+            },
+            "happiness_recoverable": {
+                "name": "Oporavivo"
+            },
+            "happiness_secure": {
+                "name": "Bezbedno"
+            },
+            "happiness_system": {
+                "name": "Sistem"
             }
         },
         "switch": {
@@ -474,6 +502,57 @@
         },
         "automation_run_unknown_trigger": {
             "message": "{entity_id} nema pokretač {trigger}. Njegovi omogućeni pokretači su: {triggers}."
+        },
+        "fade_everything": {
+            "message": "Nije moguće postepeno menjati osvetljenost svih svetala odjednom niti zaustaviti sve prelaze: navedite svetla, prostorije, uređaje, spratove ili oznake."
+        },
+        "fade_no_brightness": {
+            "message": "Nije moguće postepeno menjati osvetljenost za {entity_id}: ovo svetlo se samo uključuje i isključuje i nema podešavanje osvetljenosti."
+        },
+        "fade_no_color_temperature": {
+            "message": "Nije moguće postepeno menjati temperaturu boje za {entity_id}: ovo svetlo ne podržava podešavanje temperature boje."
+        },
+        "fade_not_a_light": {
+            "message": "Nije moguće postepeno menjati osvetljenost za {entity_id}: postepena promena važi samo za svetla."
+        },
+        "fade_nothing_asked": {
+            "message": "Navedite ciljnu vrednost postepene promene: unesite osvetljenost, temperaturu boje ili oba."
+        },
+        "fade_off_color_temperature_only": {
+            "message": "Nije moguće postepeno menjati temperaturu boje za {entity_id}: svetlo je isključeno, a promena temperature boje bi ga uključila na proizvoljnoj osvetljenosti. Zadajte i ciljnu osvetljenost do koje treba da se pojača."
+        },
+        "fade_unavailable": {
+            "message": "Nije moguće postepeno menjati osvetljenost za {entity_id}: svetlo je nedostupno, ne postoji ili ne prijavljuje da li je uključeno ili isključeno."
+        },
+        "hold_cannot_switch": {
+            "message": "Nije moguće zadržati stanje za {entity_id}: ne može biti istovremeno i uključeno i isključeno."
+        },
+        "hold_everything": {
+            "message": "Nije moguće zadržati stanje svega odjednom: navedite entitete, prostorije, uređaje, spratove ili oznake čije stanje želite da zadržite."
+        },
+        "hold_hvac_mode_unsupported": {
+            "message": "Nije moguće zadržati stanje za {entity_id}: {hvac_mode} nije jedan od njegovih režima ({hvac_modes})."
+        },
+        "hold_no_mode": {
+            "message": "Nije moguće zadržati stanje za {entity_id}: trenutno je {state} umesto u nekom režimu, pa se ne zna na šta bi trebalo da se vrati."
+        },
+        "hold_not_on_or_off": {
+            "message": "Nije moguće zadržati stanje za {entity_id}: trenutno je {state} umesto uključeno ili isključeno, pa se ne zna na šta bi trebalo da se vrati."
+        },
+        "hold_other_domain": {
+            "message": "Nije moguće zadržati stanje za {entity_id}: ova akcija zadržava samo stanje entiteta domena {domain}."
+        },
+        "hold_unavailable": {
+            "message": "Nije moguće zadržati stanje za {entity_id}: entitet je nedostupan ili ne postoji."
+        },
+        "scene_snapshot_everything": {
+            "message": "Nije moguće snimiti stanje svega odjednom: navedite entitete, prostorije, uređaje, spratove ili oznake čije stanje želite da zabeležite."
+        },
+        "scene_snapshot_nothing": {
+            "message": "Nema ničega za snimanje stanja kao {snapshot_id}: cilj nema nijedan entitet koji se može zabeležiti i kasnije vratiti. Snimak stanja koji je već sačuvan pod tim ID-jem ostaje sačuvan."
+        },
+        "scene_snapshot_unknown": {
+            "message": "Ne postoji snimak stanja sačuvan kao {snapshot_id}."
         }
     },
     "issues": {
@@ -3001,6 +3080,280 @@
                     "description": "Pokreće radnje bez prethodne provere uslova automatizacije."
                 }
             }
+        },
+        "light_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje svetla na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "light_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje svetla na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "light_fade": {
+            "name": "Postepena promena",
+            "description": "Postepeno menja svetla iz trenutnog stanja na zadatu osvetljenost ili temperaturu boje, u koracima, tokom više minuta ili sati.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo traje postepena promena. Ako neko drugi promeni svetlo ili ga isključi, postepena promena se tu zaustavlja."
+                },
+                "brightness_pct": {
+                    "name": "Osvetljenost",
+                    "description": "Ciljna osvetljenost u procentima. Vrednost 0 isključuje svetla na kraju. Svetlo koje je isključeno uključuje se u prvom koraku."
+                },
+                "color_temp_kelvin": {
+                    "name": "Temperatura boje",
+                    "description": "Ciljna temperatura boje u kelvinima. Svako svetlo ostaje u okviru svog opsega."
+                },
+                "interval": {
+                    "name": "Interval",
+                    "description": "Najkraće vreme između dva koraka, u sekundama. Koraci su ravnomerno raspoređeni tokom trajanja, a svetlo koje podržava prelaze postepeno prolazi kroz svaki korak do sledećeg."
+                }
+            }
+        },
+        "light_stop_fade": {
+            "name": "Zaustavi postepeno menjanje",
+            "description": "Zaustavlja postepeno menjanje koje trenutno radi na svetlima i ostavlja svako tamo gde je trenutno."
+        },
+        "climate_set_hvac_mode_for": {
+            "name": "Postavi HVAC režim na određeno vreme",
+            "description": "Postavlja termostate u određeni režim na neko vreme i vraća svaki u njegov prethodni režim kada vreme istekne.",
+            "fields": {
+                "hvac_mode": {
+                    "name": "HVAC režim",
+                    "description": "Režim u kom ostaju određeno vreme, kao što je grejanje ili hlađenje."
+                },
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju u tom režimu. Sami će se vratiti u svoj prethodni režim kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "climate_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje termostate na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "climate_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje termostate na određeno vreme i vraća svaki u njegov prethodni režim kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključeni. Sami će se vratiti u svoj prethodni režim kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "homeassistant_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje svetla, prekidače, ventilatore i sve ostalo što može da bude uključeno ili isključeno, na određeno vreme, i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "homeassistant_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje svetla, prekidače, ventilatore i sve ostalo što može da bude uključeno ili isključeno, na određeno vreme, i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "input_boolean_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje pomoćne prekidače na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "input_boolean_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje pomoćne prekidače na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "scene_snapshot": {
+            "name": "Snimak stanja",
+            "description": "Beleži trenutni izgled entiteta, njihovo stanje i atribute, pod određenim ID-jem, kako bi se kasnije vratili pomoću akcije Obnovi. Spook čuva snimak stanja, tako da ostaje sačuvan i nakon ponovnog pokretanja Home Assistant-a.",
+            "fields": {
+                "snapshot_id": {
+                    "name": "ID snimka stanja",
+                    "description": "ID pod kojim se čuva snimak stanja, napisan malim slovima, ciframa i donjim crtama, kao što je `living_room`. Snimak stanja koji je već sačuvan pod ovim ID-jem biće zamenjen."
+                }
+            }
+        },
+        "scene_restore": {
+            "name": "Obnovi",
+            "description": "Vraća svaki entitet koji je snimak stanja zabeležio u njegovo prethodno stanje. Snimak stanja ostaje sačuvan za ponovno vraćanje.",
+            "fields": {
+                "snapshot_id": {
+                    "name": "ID snimka stanja",
+                    "description": "ID pod kojim je snimak stanja sačuvan."
+                },
+                "transition": {
+                    "name": "Prelaz",
+                    "description": "Koliko dugo traje povratak svetala u prethodno stanje, u sekundama."
+                }
+            }
+        },
+        "scene_forget": {
+            "name": "Zaboravi",
+            "description": "Uklanja snimak stanja sačuvan pomoću akcije „Snimi stanje“. Entiteti u njemu ostaju u trenutnom stanju.",
+            "fields": {
+                "snapshot_id": {
+                    "name": "ID snimka stanja",
+                    "description": "ID pod kojim je snimak stanja sačuvan."
+                }
+            }
+        },
+        "humidifier_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje ovlaživače vazduha na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "humidifier_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje ovlaživače vazduha na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "media_player_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje medija plejere na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "media_player_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje medija plejere na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "fan_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje ventilatore na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "fan_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje ventilatore na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "remote_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje daljinske upravljače na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "remote_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje daljinske upravljače na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "siren_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje sirene na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "siren_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje sirene na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "switch_turn_on_for": {
+            "name": "Uključi na",
+            "description": "Uključuje prekidače na određeno vreme i ponovo ih isključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
+        },
+        "switch_turn_off_for": {
+            "name": "Isključi na",
+            "description": "Isključuje prekidače na određeno vreme i ponovo ih uključuje kada vreme istekne.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                }
+            }
         }
     },
     "conditions": {
@@ -3448,7 +3801,9 @@
             "tagline": "Vaš pomoćnik koji obilazi Home Assistant. Evo šta sam pronašao.",
             "tabs": {
                 "overview": "Pregled",
-                "repairs": "Popravke"
+                "repairs": "Popravke",
+                "rules": "Pravila",
+                "exclusions": "Izuzeci"
             }
         },
         "severity": {
@@ -3813,6 +4168,372 @@
                 "confirmation": {
                     "name": "Pitaj pre pokretanja",
                     "description": "Home Assistant prvo pita i deluje samo ako potvrdite."
+                }
+            }
+        },
+        "rules_page": {
+            "intro": "Svako pravilo je jedna stvar koju tražim. Isključite ono što ne želite da proveravam.",
+            "switching_off": "Kada je isključeno, pravilo prestaje da proverava, a problemi koje je prijavilo nestaju. Pamtim ono što ste zanemarili: kada se ponovo uključi, isti nalaz ostaje zanemaren.",
+            "search": "Pretraži pravila",
+            "filter": {
+                "all": "Sva",
+                "on": "Uključeno",
+                "off": "Isključeno",
+                "open": "Sa otvorenim problemima"
+            },
+            "summary": "Uključeno {on} od {total} pravila",
+            "group_count": "Uključeno: {on}/{total}",
+            "switch_all_on": "Uključi sve",
+            "switch_all_off": "Isključi sve",
+            "on": "Uključeno",
+            "off": "Isključeno",
+            "open_issues": "{count} otvorenih",
+            "ignored_issues": "Ignorisano: {count}",
+            "documentation": "Pročitajte više o ovom pravilu",
+            "refused": "Nisam mogao da potvrdim tu promenu. Prekidači prikazuju trenutno stanje.",
+            "empty": {
+                "title": "Nijedno pravilo ne odgovara",
+                "text": "Nijedno moje pravilo ne odgovara tome. Pokušajte sa manje reči ili drugim filterom."
+            },
+            "problems": {
+                "not_set_up": "Home Assistant se još uvek pokreće. Prikazaću svoja pravila čim počne sa radom.",
+                "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati svoja pravila čim se vrati.",
+                "failed": "Spook nije mogao da zatraži pravila od Home Assistant-a. Ponovo učitajte ovu stranicu da biste pokušali ponovo."
+            },
+            "groups": {
+                "alert": "Upozorenja",
+                "assist_pipeline": "Asistent",
+                "automation": "Automatizacije",
+                "energy": "Energija",
+                "group": "Grupe",
+                "homeassistant": "Home Assistant",
+                "homekit": "HomeKit most",
+                "lovelace": "Kontrolne table",
+                "notify": "Obaveštenja",
+                "person": "Osobe",
+                "proximity": "Blizina",
+                "recorder": "Snimač",
+                "scene": "Scene",
+                "script": "Skripte",
+                "template": "Šabloni"
+            }
+        },
+        "repairs_card": {
+            "reported": "{time} od integracije {integration}",
+            "ignore": "Ignoriši",
+            "more": "I još {count}",
+            "empty": "Nema ništa za popravku. Sve je u redu.",
+            "failed": "Popravke nisu mogle da se učitaju. Ponovo će se pojaviti same.",
+            "issues": {
+                "all": "Sve popravke",
+                "spook": "Samo Spook-ove"
+            },
+            "editor": {
+                "title": {
+                    "name": "Naslov",
+                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                },
+                "issues": {
+                    "name": "Popravke",
+                    "description": "Sve u odeljku Podešavanja → Popravke, ili samo ono što je tamo pod Spook-om."
+                },
+                "max_issues": {
+                    "name": "Najviše",
+                    "description": "Najkritičniji prvi, uz vezu ka ostalima. Svi ako ostane prazno."
+                },
+                "show_empty": {
+                    "name": "Prikaži i kada je sve u redu",
+                    "description": "Kada je isključeno, kartica se uopšte ne prikazuje dok nema ništa za popravku."
+                }
+            }
+        },
+        "repairs_badge": {
+            "label": "Otvorene popravke: {count}"
+        },
+        "text_send_feature": {
+            "placeholder": {
+                "value": "Unesi novu vrednost",
+                "todo": "Dodaj stavku",
+                "notify": "Napiši poruku",
+                "announce": "Reci nešto"
+            },
+            "send": {
+                "value": "Postavi",
+                "todo": "Dodaj",
+                "notify": "Pošalji",
+                "announce": "Objavi"
+            },
+            "refused": {
+                "too_short": "Najmanje {min} karaktera.",
+                "too_long": "Najviše {max} karaktera.",
+                "pattern": "Nije u formatu koji ovaj entitet prihvata."
+            }
+        },
+        "held_automations_card": {
+            "wake": "Probudi",
+            "turn_off": "Isključi",
+            "empty": "Nijedna automatizacija nije na čekanju.",
+            "failed": "Automatizacije na čekanju nisu mogle da se učitaju.",
+            "editor": {
+                "title": {
+                    "name": "Naslov",
+                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                },
+                "show_empty": {
+                    "name": "Prikaži i kada ništa nije na čekanju",
+                    "description": "Kada je isključeno, kartica se uopšte ne prikazuje dok nijedna automatizacija nije odložena ili privremeno uključena."
+                }
+            }
+        },
+        "held_automations_badge": {
+            "label": "Automatizacije na čekanju: {count}"
+        },
+        "failed_integrations_card": {
+            "state": {
+                "setup_error": "Podešavanje nije uspelo",
+                "setup_retry": "Nije spremno, ponovo pokušava",
+                "migration_error": "Nije uspela migracija konfiguracije",
+                "failed_unload": "Uklanjanje nije uspelo, potrebno je ponovno pokretanje"
+            },
+            "trying": "Ponovni pokušaj…",
+            "reload": "Ponovo učitaj",
+            "outcome": {
+                "working": "Ponovo učitano, ponovo radi",
+                "still_failing": "Ponovo učitano, i dalje ne radi",
+                "restart": "Ponovo učitano, ponovo pokrenite Home Assistant da biste završili",
+                "refused": "Ponovno učitavanje nije uspelo"
+            },
+            "empty": "Svaka integracija je podešena.",
+            "failed": "Integracije nisu mogle da se učitaju.",
+            "editor": {
+                "title": {
+                    "name": "Naslov",
+                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                },
+                "show_empty": {
+                    "name": "Prikaži i kada je sve u redu",
+                    "description": "Kada je isključeno, kartica se uopšte ne prikazuje dok je svaka integracija podešena."
+                }
+            }
+        },
+        "failed_integrations_badge": {
+            "label": "Integracije sa problemima: {count}"
+        },
+        "exclusions": {
+            "label": {
+                "name": "Izuzeto iz Spook-a",
+                "description": "Spook izostavlja sve sa ovom oznakom iz svojih popravki. Kada se primeni na uređaj ili oblast, to važi i za sve unutar njih."
+            }
+        },
+        "state_badge": {
+            "editor": {
+                "rules": {
+                    "name": "Pravila",
+                    "description": "Prvo pravilo koje važi određuje izgled. Kada nijedno ne važi, značka izgleda kao i obično. Prevucite da biste promenili redosled."
+                },
+                "state": {
+                    "name": "Stanje je",
+                    "description": "Važi dok je entitet u jednom od ovih stanja, onako kako ih Home Assistant čuva: na primer on, off, open, home."
+                },
+                "state_not": {
+                    "name": "Stanje nije",
+                    "description": "Važi dok entitet nije ni u jednom od ovih stanja."
+                },
+                "above": {
+                    "name": "Iznad",
+                    "description": "Važi dok je stanje broj veći od ovog. Uz „Ispod“: između ta dva broja. Stanje koje nije broj nikada nije ni iznad ni ispod."
+                },
+                "below": {
+                    "name": "Ispod",
+                    "description": "Važi dok je stanje broj manji od ovog."
+                },
+                "icon": {
+                    "name": "Ikona",
+                    "description": "Ikona dok pravilo važi. Uobičajena ako ostane prazno."
+                },
+                "color": {
+                    "name": "Boja",
+                    "description": "Boja dok pravilo važi, čak i kada je entitet isključen."
+                },
+                "text": {
+                    "name": "Tekst",
+                    "description": "Prikazuje se umesto stanja dok pravilo važi, na primer Otvoreno ili Pretoplo."
+                }
+            }
+        },
+        "rule_health": {
+            "filter": "Zahteva pažnju",
+            "look": {
+                "looking": "Trenutno proveravam",
+                "not_looked_yet": "Još nije provereno",
+                "fine": "Provereno, sve je u redu",
+                "nothing_to_look_at": "Nema ništa za proveru",
+                "could_not_look": "Provera nije uspela",
+                "failed": "Provera nije uspela",
+                "looked": "Provereno",
+                "failed_to_set_up": "Podešavanje nije uspelo, pa se ne proverava"
+            },
+            "not_running": "neuspešno",
+            "look_again": "Proveri ponovo odmah",
+            "look_again_group": "Proveri ponovo sve ovo",
+            "refused": "Nisam uspeo da zatražim tu proveru. Pokušajte ponovo za trenutak.",
+            "attention": "Pravila čija provera nije uspela: {count}",
+            "scan": {
+                "look_again": "Proveri ponovo odmah",
+                "looking": "Proveravam",
+                "progress": "{done} od {total}",
+                "last_look": "poslednja provera · {time}",
+                "no_look_yet": "još nema provere",
+                "not_looked_yet": "još nije provereno: {count}",
+                "problems": {
+                    "not_set_up": "čeka se pokretanje Home Assistant-a",
+                    "not_loaded": "Spook trenutno nije dostupan",
+                    "failed": "nije uspelo učitavanje pravila"
+                }
+            }
+        },
+        "batteries_card": {
+            "low": "Nisko",
+            "silent": "Nema očitavanja",
+            "last_heard": "Poslednji put se oglasio {time}",
+            "more": "I još {count}",
+            "empty": "Svaka baterija je u redu.",
+            "editor": {
+                "title": {
+                    "name": "Naslov",
+                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                },
+                "threshold": {
+                    "name": "Niska na",
+                    "description": "Baterija na ovom procentu ili ispod njega zahteva pažnju. Podrazumevano je 20 ako ostane prazno, kao u prikazu Održavanje u Home Assistant-u."
+                },
+                "max_batteries": {
+                    "name": "Najviše",
+                    "description": "Sa najnižim nivoom prve, uz broj preostalih. Sve ako ostane prazno."
+                },
+                "show_empty": {
+                    "name": "Prikaži i kada je svaka baterija u redu",
+                    "description": "Kada je isključeno, kartica se uopšte ne prikazuje dok nijedna baterija ne zahteva pažnju."
+                }
+            }
+        },
+        "batteries_badge": {
+            "label": "Baterije koje zahtevaju pažnju: {count}"
+        },
+        "unavailable_devices_card": {
+            "gone": "Nestalo pre {time}",
+            "behind": "Sa još {count} iza sebe",
+            "whole_integration": "Svi uređaji ({count})",
+            "more": "I još {count}",
+            "off_on_purpose": "Namerno isključeno? Dodajte oznaku {label} na uređaj ili njegovu prostoriju i neće se pojavljivati na ovoj listi.",
+            "empty": "Svaki uređaj je prisutan.",
+            "failed": "Nedostupni uređaji nisu mogli da se učitaju.",
+            "editor": {
+                "title": {
+                    "name": "Naslov",
+                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                },
+                "unavailable_for": {
+                    "name": "Odsutan najmanje",
+                    "description": "Uređaj koji je odsutan kraće od toga još nije na listi. Podrazumevano je jedan dan ako ostane prazno, a najmanje jedan minut."
+                },
+                "max_devices": {
+                    "name": "Najviše",
+                    "description": "Najduže odsutni prvi, uz broj preostalih. Svi ako ostane prazno."
+                },
+                "show_empty": {
+                    "name": "Prikaži i kada je svaki uređaj prisutan",
+                    "description": "Kada je isključeno, kartica se uopšte ne prikazuje dok nijedan uređaj nije izgubio vezu."
+                }
+            }
+        },
+        "unavailable_devices_badge": {
+            "label": "Uređaji koji su izgubili vezu: {count}"
+        },
+        "exclusions_page": {
+            "intro": "Ono što je na ovoj listi izostavljam iz svojih popravki: nema problema za to i ništa nije ignorisano. Uklonite ga sa liste i njegove popravke se vraćaju kakve su bile, osim ako ga moja oznaka i dalje ne izuzima. Kada se primeni na sprat, prostoriju ili uređaj, to važi i za sve unutar njih.",
+            "title": "Izostavljeno",
+            "how": "Dodajte je na nešto u Home Assistant-u, u njegovim podešavanjima, ili na više stavki odjednom pod Podešavanja, Entiteti ili Uređaji. Samo entitet, uređaj ili prostorija mogu imati oznaku: ostalo ide na listu.",
+            "limits": "Pet pravila ne mogu ništa da izostave: ona prijavljuju jedan zajednički problem za sve što pronađu, kao ono za energiju. Ignorišite pojedinačni nalaz unutar njega ili isključite samo pravilo na stranici Pravila.",
+            "manage_labels": "Upravljaj oznakama",
+            "empty": {
+                "title": "Ništa nije izostavljeno",
+                "text": "Ništa nije na mojoj listi i ništa ne nosi moju oznaku, tako da proveravam sve."
+            },
+            "kinds": {
+                "floor": "Spratovi",
+                "area": "Prostorije",
+                "device": "Uređaji",
+                "entity": "Entiteti",
+                "dashboard": "Kontrolne table",
+                "config_entry": "Unosi integracija",
+                "blueprint": "Nacrti",
+                "assist_pipeline": "Glasovni pomoćnici",
+                "label": "Oznake",
+                "notify_service": "Servisi za obaveštenja",
+                "dashboard_resource": "Resursi kontrolne table",
+                "www_folder": "Fascikle u www"
+            },
+            "everything_in_it": "I sve unutra",
+            "not_loaded": "Onemogućeno ili trenutno nije učitano",
+            "open": {
+                "area": "Otvori prostoriju",
+                "device": "Otvori uređaj",
+                "entity": "Otvori podešavanja"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant se još pokreće. Prikazaću šta izostavljam čim proradi.",
+                "not_loaded": "Spook trenutno nije učitan. Prikazaću ponovo šta izostavljam čim se vrati.",
+                "failed": "Spook nije uspeo da pita Home Assistant šta izuzima. Ponovo učitajte ovu stranicu da biste pokušali ponovo."
+            },
+            "left_out": "Izostavljeno: {count}",
+            "not_excludable": "ništa ne može biti izostavljeno iz ovog pravila: ono prijavljuje jedan zajednički problem za sve što pronađe",
+            "via_label": "putem oznake",
+            "remove": "Ukloni",
+            "nothing_has_it": "Trenutno ništa nema ovaj ID. Ostaje na listi za slučaj da se ponovo pojavi.",
+            "refused": "Home Assistant to nije prihvatio",
+            "default_dashboard": "Pregled",
+            "label": {
+                "title": "Moja oznaka, drugi način",
+                "intro": "Sve što nosi moju oznaku {label} računa se kao da je na ovoj listi. Praktično za više stavki odjednom, direktno iz birača oznaka u samom Home Assistant-u.",
+                "gone": "Moje oznake više nema. Ništa nije u kvaru: lista iznad radi i bez nje. Želite prečicu nazad? Napraviću je ponovo.",
+                "make": "Napravi moju oznaku ponovo"
+            },
+            "keep_out": {
+                "button": "Izostavi nešto",
+                "title": "Izostavi nešto",
+                "description": "Izaberite vrstu stavke, a zatim samu stavku.",
+                "pick_kind": "Koja vrsta stavke?",
+                "search": "Pretraga…",
+                "every_entity": "Svaki drugi entitet",
+                "nothing_left": "Nema više ničega za izostavljanje"
+            }
+        },
+        "timer_adjust_feature": {
+            "add": "Dodaj {duration}",
+            "take_off": "Smanji za {duration}",
+            "refused": {
+                "not_running": "Samo pokrenuti tajmer može da se menja.",
+                "too_little_left": "Preostalo je manje vremena nego što ovo oduzima.",
+                "beyond_duration": "Ovaj Home Assistant ne pokreće tajmer duže nego što je prvobitno podešen."
+            },
+            "editor": {
+                "adjustments": {
+                    "name": "Dugmad",
+                    "description": "Vreme koje treba dodati tajmeru ili oduzeti od njega dok radi."
+                }
+            }
+        },
+        "happiness_card": {
+            "name": "Zadovoljstvo Spook-a",
+            "looking": "Još uvek upoznajem vaš dom.",
+            "missing": "Ne mogu da pronađem svoje senzore zadovoljstva. Možda su onemogućeni.",
+            "to_look_at": "Za proveru: {count}",
+            "no_score": "Nije ocenjeno",
+            "editor": {
+                "title": {
+                    "name": "Naslov",
+                    "description": "Iznad kartice. Bez naslova ako ostane prazno."
                 }
             }
         }
