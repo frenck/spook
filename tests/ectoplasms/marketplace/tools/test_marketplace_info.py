@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call as awaited
 
 from aiogithubapi import GitHubReleaseModel
 
@@ -182,8 +182,72 @@ async def test_info_readme_that_failed_is_said_and_tried_again(
         _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
     )
 
-    assert repository.update_repository.await_count == 2  # noqa: PLR2004
+    assert repository.update_repository.await_args_list == [
+        awaited(ignore_issues=True, force=True),
+        awaited(ignore_issues=True, force=True),
+    ]
     assert "readme_error" not in result.data
+
+
+async def test_info_readme_that_did_not_arrive_is_said_and_tried_again(
+    hass_admin_user: MockUser,
+    marketplace: MarketplaceManager,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a readme whose download failed is not taken for no readme.
+
+    The Marketplace hands back an empty readme when the download failed,
+    without raising. The repository lists a readme among its files, so it
+    is there: said, and fetched again the next time.
+    """
+    repository = add_repository("frenck/spook", domain="spook")
+    marketplace.async_download_file = AsyncMock(return_value=None)
+
+    async def _update_repository(**_: Any) -> None:
+        repository.treefiles = ["README.md", "hacs.json"]
+        repository.additional_info = await repository.async_get_readme_contents()
+
+    repository.update_repository = AsyncMock(side_effect=_update_repository)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert not result.error
+    assert result.data["readme"] == ""
+    assert "could not be downloaded" in result.data["readme_error"]
+
+    marketplace.async_download_file.return_value = b"# Spook"
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert repository.update_repository.await_count == 2  # noqa: PLR2004
+    assert result.data["readme"] == "# Spook"
+    assert "readme_error" not in result.data
+
+
+async def test_info_of_a_repository_without_a_readme_is_fetched_once(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test no readme among the files is an answer, not something to retry."""
+    repository = add_repository("frenck/spook", domain="spook")
+
+    async def _update_repository(**_: Any) -> None:
+        repository.treefiles = ["hacs.json"]
+
+    repository.update_repository = AsyncMock(side_effect=_update_repository)
+
+    for _ in range(2):
+        result = await call(
+            _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+        )
+
+        assert result.data["readme"] == ""
+        assert "readme_error" not in result.data
+
+    repository.update_repository.assert_awaited_once()
 
 
 async def test_info_releases_are_capped(

@@ -11,19 +11,26 @@ from homeassistant.components.marketplace.utils.storage import async_load_from_s
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
-from ....marketplace_tools import AbstractSpookMarketplaceTool
+from ....marketplace_tools import AbstractSpookMarketplaceTool, resolve
 
 if TYPE_CHECKING:
     from homeassistant.components.marketplace.base import MarketplaceManager
+    from homeassistant.components.marketplace.repositories.base import Repository
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
 
-def _is_installed(marketplace: MarketplaceManager, full_name: str) -> bool:
-    """Return whether the Marketplace has a repository installed here."""
-    repository = marketplace.repositories.get_by_full_name(full_name)
-    return repository is not None and repository.data.installed
+def _installed(marketplace: MarketplaceManager, full_name: str) -> Repository | None:
+    """Return the repository of that name when it is installed here.
+
+    Also when it was renamed on GitHub since: a warning keeps the name it
+    was given under, and what is installed goes by the new one.
+    """
+    repository = resolve(marketplace, full_name)
+    if repository is None or not repository.data.installed:
+        return None
+    return repository
 
 
 # A tool does one thing, so it has one method to show.
@@ -89,32 +96,39 @@ class SpookTool(AbstractSpookMarketplaceTool):
         unacknowledged until someone confirms its repair. One it could not
         remove is not stored at all, so it is tried again: that one is only
         in the critical list it last fetched, and still installed.
+
+        The Marketplace looks a critical repository up by the name in the
+        list. One renamed since is installed under its new name, so it is
+        neither removed nor stored. Here it is found, and told with the
+        name it goes by now.
         """
         records = {
             record["repository"]: record
             for record in await async_load_from_storage(hass, "critical") or []
         }
         for fetched in marketplace.critical_repositories:
-            if fetched["repository"] not in records and _is_installed(
+            if fetched["repository"] not in records and _installed(
                 marketplace, fetched["repository"]
             ):
                 records[fetched["repository"]] = {**fetched, "acknowledged": False}
 
         flagged: list[JsonObjectType] = []
         for full_name, record in records.items():
-            installed = _is_installed(marketplace, full_name)
+            repository = _installed(marketplace, full_name)
             acknowledged = record.get("acknowledged", True)
-            if acknowledged and not installed:
+            if acknowledged and repository is None:
                 continue
-            flagged.append(
-                {
-                    "repository": full_name,
-                    "reason": record.get("reason"),
-                    "link": record.get("link"),
-                    "installed": installed,
-                    "acknowledged": acknowledged,
-                }
-            )
+
+            warning: JsonObjectType = {
+                "repository": full_name,
+                "reason": record.get("reason"),
+                "link": record.get("link"),
+                "installed": repository is not None,
+                "acknowledged": acknowledged,
+            }
+            if repository is not None and repository.data.full_name != full_name:
+                warning["installed_as"] = repository.data.full_name
+            flagged.append(warning)
         return flagged
 
     @staticmethod
@@ -135,8 +149,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
             ):
                 continue
 
-            repository = marketplace.repositories.get_by_full_name(removed.repository)
-            if repository is None or not repository.data.installed:
+            if (repository := _installed(marketplace, removed.repository)) is None:
                 continue
 
             flagged.append(

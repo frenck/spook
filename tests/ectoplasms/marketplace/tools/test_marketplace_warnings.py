@@ -132,6 +132,63 @@ async def test_a_critical_one_it_could_not_remove(
     ]
 
 
+async def test_a_critical_one_renamed_since(
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    marketplace: MarketplaceManager,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a critical repository installed under a new name is reported.
+
+    The warning keeps the name it was given under. Renamed on GitHub since,
+    the repository is installed under its new one. One stored and
+    acknowledged, one only in the list that was fetched: both are in this
+    house, and say what they go by now.
+    """
+    hass_storage["marketplace.critical"] = {
+        "version": STORAGE_VERSION,
+        "key": "marketplace.critical",
+        "data": [
+            {
+                "repository": "bad/old-stored",
+                "reason": "Steals tokens",
+                "link": "https://x",
+                "acknowledged": True,
+            },
+        ],
+    }
+    add_repository("bad/new-stored", installed=True, domain="stored")
+    add_repository("bad/new-fetched", installed=True, domain="fetched")
+    marketplace.common.renamed_repositories.update(
+        {"bad/old-stored": "bad/new-stored", "bad/old-fetched": "bad/new-fetched"}
+    )
+    marketplace.critical_repositories = [
+        {"repository": "bad/old-fetched", "reason": "Mines coins", "link": "https://y"},
+    ]
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["critical"] == [
+        {
+            "repository": "bad/old-stored",
+            "reason": "Steals tokens",
+            "link": "https://x",
+            "installed": True,
+            "acknowledged": True,
+            "installed_as": "bad/new-stored",
+        },
+        {
+            "repository": "bad/old-fetched",
+            "reason": "Mines coins",
+            "link": "https://y",
+            "installed": True,
+            "acknowledged": False,
+            "installed_as": "bad/new-fetched",
+        },
+    ]
+
+
 @pytest.mark.usefixtures("marketplace")
 async def test_no_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test a Marketplace without warnings says so plainly."""

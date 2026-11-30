@@ -12,6 +12,7 @@ from homeassistant.components.marketplace.exceptions import (
     GitHubRateLimitError,
     MarketplaceError,
 )
+from homeassistant.components.marketplace.repositories.base import README_FILENAMES
 from homeassistant.components.marketplace.websocket.repositories import (
     repository_summary,
 )
@@ -163,6 +164,10 @@ class SpookTool(AbstractSpookMarketplaceTool):
         page does not ask again on every visit. Here a failure is said, and
         the next call tries again, so a model can tell a readme that could
         not be fetched from one that is not there.
+
+        That goes for the readme alone too. The Marketplace hands back an
+        empty one when its download failed, the same as for a repository
+        without one. The files of the repository tell them apart.
         """
         try:
             await repository.update_repository(ignore_issues=True, force=True)
@@ -181,6 +186,18 @@ class SpookTool(AbstractSpookMarketplaceTool):
             return failure_message(
                 exception, "refresh_failed", {"repository": repository.data.full_name}
             )
+
+        if not repository.additional_info:
+            if any(name in repository.treefiles for name in README_FILENAMES):
+                return (
+                    f"The readme of {repository.data.full_name} could not be "
+                    "downloaded this time. Ask again to try once more."
+                )
+
+            # Without its files known, a readme that is not there and one
+            # that did not arrive look the same. Not done, so tried again.
+            if not repository.treefiles:
+                return None
 
         repository.updated_info = True
         return None

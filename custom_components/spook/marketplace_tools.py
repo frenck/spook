@@ -232,6 +232,7 @@ async def async_install(
     """
     version_before = installed_version(repository)
     was_installed = repository.data.installed
+    restart_was_required = restart_required(hass, repository)
 
     try:
         try:
@@ -267,18 +268,21 @@ async def async_install(
         # A step after writing the files can fail too, and then the files
         # are in place and a restart may be waited for all the same. The
         # user needs to hear that as much as that it failed.
+        #
+        # A version that changed, or a restart waited for only since this
+        # attempt, says files were written. With a restart waited for
+        # already and the version as it was, nothing does: installing the
+        # same version again writes its files without changing either.
         state = _state(hass, repository, version_before)
-        if state["version_after"] != version_before:
+        if state["version_after"] != version_before or (
+            state["restart_required"] and not restart_was_required
+        ):
             note = (
                 "Its files were written before it failed, so this is where "
                 "it stands now."
             )
         elif state["restart_required"]:
-            # Waited for since an earlier change. This attempt wrote nothing.
-            note = (
-                "Nothing was written this time. A restart was waited for "
-                "already, from an earlier change."
-            )
+            note = "A restart was waited for before this attempt, and still is."
         else:
             return failed
 

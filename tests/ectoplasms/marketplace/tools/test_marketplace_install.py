@@ -270,9 +270,46 @@ async def test_install_that_fails_before_writing_does_not_claim_it_wrote(
     assert result.error
     assert "GitHub said no" in result.data["error"]
     assert "files were written" not in result.data["error"]
-    assert "Nothing was written this time" in result.data["error"]
+    assert "waited for before this attempt" in result.data["error"]
     assert result.data["version_before"] is None
     assert result.data["version_after"] is None
+    assert result.data["restart_required"] is True
+
+
+async def test_install_that_fails_after_writing_the_same_version(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a restart that is new says files were written, version or not.
+
+    Installing the version that is installed writes its files again. When a
+    step after that fails, the version did not change, but the restart
+    waited for since did.
+    """
+    repository = add_repository(
+        "someone/thing", domain="thing", installed=True, installed_version="1.0.0"
+    )
+
+    async def _async_install_repository(_ref: str | None) -> None:
+        repository.pending_restart = True
+        msg = "Boo! The step after the download went wrong"
+        raise MarketplaceError(msg)
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    result = await call(
+        "spook__marketplace_set_version",
+        hass_admin_user,
+        repository="someone/thing",
+        version="main",
+    )
+
+    assert result.error
+    assert "files were written" in result.data["error"]
+    assert result.data["version_before"] == "1.0.0"
+    assert result.data["version_after"] == "1.0.0"
     assert result.data["restart_required"] is True
 
 
