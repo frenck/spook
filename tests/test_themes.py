@@ -47,6 +47,7 @@ _SPOOK_THEMES = {
     "Home Assistant Dimmed 👻",
     "Home Assistant Midnight 👻",
     "Cyberpunk 👻",
+    "Easter 👻",
     "Gruvbox 👻",
     "Halloween 👻",
     "New Year's Eve 👻",
@@ -143,6 +144,7 @@ def test_theme_files_are_themes() -> None:
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
         "christmas.yaml",
         "cyberpunk.yaml",
+        "easter.yaml",
         "gruvbox.yaml",
         "halloween.yaml",
         "home_assistant_colour_blind_blue_yellow.yaml",
@@ -464,6 +466,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Spook Midnight 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Christmas 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Cyberpunk 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Easter 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Halloween 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("New Year's Eve 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -743,6 +746,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         "Home Assistant Midnight 👻",
         "Christmas 👻",
         "Cyberpunk 👻",
+        "Easter 👻",
         "Gruvbox 👻",
         "Halloween 👻",
         "New Year's Eve 👻",
@@ -785,6 +789,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
     [
         "Christmas 👻",
         "Cyberpunk 👻",
+        "Easter 👻",
         "Gruvbox 👻",
         "Halloween 👻",
         "New Year's Eve 👻",
@@ -879,6 +884,7 @@ _TELL_APART = 10
     [
         "Christmas 👻",
         "Cyberpunk 👻",
+        "Easter 👻",
         "Gruvbox 👻",
         "Halloween 👻",
         "New Year's Eve 👻",
