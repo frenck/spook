@@ -234,6 +234,40 @@ async def test_a_fade_to_nothing_ends_with_the_light_off(
     assert state.state == "off"
 
 
+async def test_a_fade_to_nothing_takes_its_color_temperature_before_going_off(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test off takes no color temperature, so the last of it goes just before."""
+    lights = await _async_set_up(hass)
+
+    await _fade(
+        hass, LAMP, duration={"seconds": 10}, brightness_pct=0, color_temp_kelvin=4000
+    )
+    await _async_wait(hass, freezer, 1)
+
+    assert lights.lamp.asked == [
+        {"brightness": 100, "color_temp_kelvin": 3500, "transition": 5.0},
+        {"color_temp_kelvin": 4000},
+        {"off": True, "transition": 5.0},
+    ]
+
+
+async def test_a_single_step_to_nothing_takes_its_color_temperature_too(
+    hass: HomeAssistant,
+) -> None:
+    """Test a fade of one step to 0 still ends on the color temperature asked for."""
+    lights = await _async_set_up(hass)
+
+    await _fade(
+        hass, LAMP, duration={"seconds": 2}, brightness_pct=0, color_temp_kelvin=4000
+    )
+
+    assert lights.lamp.asked == [
+        {"color_temp_kelvin": 4000},
+        {"off": True, "transition": 2.0},
+    ]
+
+
 async def test_on_the_way_down_a_light_is_not_turned_off_early(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -782,6 +816,22 @@ async def test_a_light_reporting_somewhere_else_stops_the_fade(
 
     lights.lamp.report(kelvin=2200)
     await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 2)
+
+    assert len(lights.lamp.asked) == 1
+
+
+async def test_a_light_turned_up_a_little_at_a_time_stops_the_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test reports that are each a rounding from the last do not add up unseen."""
+    lights = await _async_set_up(hass)
+
+    await _fade(hass, LAMP, duration={"seconds": 15}, color_temp_kelvin=4500)
+
+    for brightness in (LAMP_BRIGHTNESS + 2, LAMP_BRIGHTNESS + 4):
+        lights.lamp.report(brightness=brightness)
+        await hass.async_block_till_done()
     await _async_wait(hass, freezer, 2)
 
     assert len(lights.lamp.asked) == 1

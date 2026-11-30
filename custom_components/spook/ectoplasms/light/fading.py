@@ -323,6 +323,17 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
 
         if levels.brightness == 0:
             service = SERVICE_TURN_OFF
+            # Off takes no color temperature, and the light comes back on at
+            # the one it had last. So the rest of the way there goes first,
+            # a single step's worth on a fade of more than one.
+            if levels.color_temp_kelvin not in (None, self._previous.color_temp_kelvin):
+                await self._async_call(
+                    SERVICE_TURN_ON,
+                    {
+                        ATTR_ENTITY_ID: self.entity_id,
+                        ATTR_COLOR_TEMP_KELVIN: levels.color_temp_kelvin,
+                    },
+                )
         else:
             service = SERVICE_TURN_ON
             if levels.brightness is not None:
@@ -330,6 +341,10 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
             if levels.color_temp_kelvin is not None:
                 data[ATTR_COLOR_TEMP_KELVIN] = levels.color_temp_kelvin
 
+        await self._async_call(service, data)
+
+    async def _async_call(self, service: str, data: dict[str, Any]) -> None:
+        """Call a light action as the caller, marked as Spook's own while it runs."""
         # Marked while it is under way, so the state it writes is read as this
         # step. The context alone cannot say it: the caller's script carries
         # the same one into whatever it does next, a light it turns up by
@@ -356,10 +371,15 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
             self.async_stop()
             return
 
-        if (self._moving and event.context.id == self._context.id) or (
-            self._on_course(new_state)
-        ):
+        # Only Spook's own steps move where the light counts as being. A
+        # report that is merely on course leaves it be: taken as the new
+        # reference, a hand turning it up a little at a time would never
+        # be more than a rounding away from the last report.
+        if self._moving and event.context.id == self._context.id:
             self._reported = _reported(new_state)
+            return
+
+        if self._on_course(new_state):
             return
 
         LOGGER.debug("Spook stopped fading %s, somebody else moved it", self.entity_id)
