@@ -129,7 +129,9 @@ Kanagawa 👻:
       accent-color: "#4c6799"
       ha-color-focus: "#4c6799"
       primary-background-color: "#f2ecbc"
-      secondary-background-color: "#e5ddb0"
+      # The code editor's gutter too: on the paper, so its line numbers in
+      # the secondary text still read.
+      secondary-background-color: "#f2ecbc"
       card-background-color: "#faf6e0"
       clear-background-color: "#faf6e0"
       ha-card-border-color: "#e5ddb0"
