@@ -502,6 +502,9 @@ async def test_every_real_rule_says_what_keeps_things_out_of_it(
         "floor",
     ]
     assert rules["empty_areas"]["excluded_by"] == ["area", "floor"]
+    # An alert has no registry entry, so no device, area or floor reaches it.
+    assert rules["alert_unknown_entity_references"]["excluded_by"] == ["entity"]
+    assert rules["alert_unknown_notifiers"]["excluded_by"] == ["entity"]
     assert rules["empty_floors"]["excluded_by"] == ["floor"]
     assert rules["lovelace_unknown_entity_references"]["excluded_by"] == ["dashboard"]
     # A template from the UI is filed under its config entry, one from YAML

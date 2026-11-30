@@ -109,6 +109,13 @@ LABEL_ICON = "mdi:ghost-off"
 
 DATA_EXCLUSIONS: HassKey[Exclusions] = HassKey("spook_exclusions")
 
+# What each issue up right now is about, by the issue ID Home Assistant
+# knows it by. Outlives a reload of Spook, which leaves its issues up, so
+# they keep their owner while a rule waits for its first look. Not written
+# down: after a restart Home Assistant holds the issues from before as
+# inactive, and shows none until a look files them again.
+DATA_ISSUE_OWNERS: HassKey[dict[str, IssueOwner]] = HassKey("spook_issue_owners")
+
 # What decides whether an entity is excluded: its own labels, its device and
 # its area. And its ID, which is how the repairs know it.
 _ENTITY_CHANGES = frozenset({"labels", "area_id", "device_id", "entity_id"})
@@ -302,6 +309,12 @@ class Exclusions:
         }
         self._excluded = excluded
         return changed
+
+
+@callback
+def async_get_issue_owners(hass: HomeAssistant) -> dict[str, IssueOwner]:
+    """Return what each issue Spook filed since it started is about."""
+    return hass.data.setdefault(DATA_ISSUE_OWNERS, {})
 
 
 @callback

@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
 _UI_TEMPLATE = "01KHAUNTEDENTRY"
 _YAML_TEMPLATE = "sensor.haunted"
+_PATIENT_ISSUE = "mock_patient_sensor.patient"
 
 
 class _TemplateLikeRepair(AbstractSpookRepair):
@@ -81,11 +82,26 @@ class _OneForEverythingRepair(AbstractSpookRepair):
         self.async_create_issue(issue_id="mock_everything")
 
 
+class _PatientRepair(AbstractSpookRepair):
+    """Wait a while after setting up before the first look, like templates do."""
+
+    domain = "mock"
+    repair = "mock_patient"
+    automatically_clean_up_issues = True
+    excluded_by_label = "entity"
+    first_inspection_delay = timedelta(minutes=10)
+
+    async def async_inspect(self) -> None:
+        """Report one entity."""
+        self.async_create_issue(issue_id="sensor.patient")
+
+
 def _chosen_repair_modules() -> list[ModuleType]:
     """Return the stand-in repair modules."""
     return [
         stand_in_module(_TemplateLikeRepair),  # type: ignore[list-item]
         stand_in_module(_OneForEverythingRepair),  # type: ignore[list-item]
+        stand_in_module(_PatientRepair),  # type: ignore[list-item]
     ]
 
 
@@ -234,6 +250,32 @@ async def test_an_issue_is_told_while_a_look_is_under_way(
 
     may_finish.set()
     await hass.async_block_till_done()
+    assert await _owners(client) == before
+
+
+async def test_a_reload_keeps_the_owners_of_what_is_still_up(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+    spook_entry: MockConfigEntry,
+) -> None:
+    """Test a reload of Spook leaves the issues up, and they keep their owner.
+
+    Even for a rule that waits minutes before its first look again.
+    """
+    client = await hass_ws_client(hass)
+    freezer.tick(timedelta(minutes=10))
+    async_fire_time_changed(hass)
+    await async_let_the_repairs_look(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, _PATIENT_ISSUE), "the premise"
+    before = await _owners(client)
+    assert before[_PATIENT_ISSUE] == {"kind": "entity", "thing_id": "sensor.patient"}
+
+    assert await hass.config_entries.async_reload(spook_entry.entry_id)
+    await async_let_the_repairs_look(hass, freezer)
+
+    assert issue_registry.async_get_issue(DOMAIN, _PATIENT_ISSUE), "still up"
     assert await _owners(client) == before
 
 

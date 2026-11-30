@@ -93,7 +93,7 @@ from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_warm_rename_suggestions,
 )
-from .exclusions import IssueOwner, async_get_exclusions
+from .exclusions import IssueOwner, async_get_exclusions, async_get_issue_owners
 from .helper_sources import (
     MIN_MAX_ENTITY_IDS,
     async_helper_sources,
@@ -127,6 +127,7 @@ if TYPE_CHECKING:
     from homeassistant.util.event_type import EventType
 
     from .exclusions import ExcludedKind
+    from .settings import ExclusionKind
 
 
 # Yield to the event loop after every batch of this many inspected
@@ -346,13 +347,13 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     device_registry: dr.DeviceRegistry
     entity_registry: er.EntityRegistry
 
-    issue_ids: set[str]
+    #: The kinds on Spook's list that reach this repair, for one that is
+    #: reached by less than what its issues are filed under and what that
+    #: is in. Like an alert, an entity without a registry entry: no device,
+    #: area or floor gets to it. `None` works it out from the kinds above.
+    excluded_by: tuple[ExclusionKind, ...] | None = None
 
-    #: What each issue filed this run is about, by the same ID as in
-    #: `issue_ids`, for a panel offering to keep that thing out. Not
-    #: written down: after a restart Home Assistant holds the issues from
-    #: before as inactive, and shows none until a look files them again.
-    issue_owners: dict[str, IssueOwner]
+    issue_ids: set[str]
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the service."""
@@ -362,7 +363,6 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         self.device_registry = dr.async_get(hass)
         self.entity_registry = er.async_get(hass)
         self.issue_ids = set()
-        self.issue_owners = {}
         self._left_out: set[str] = set()
         self._deactivated = False
 
@@ -435,7 +435,9 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
 
         self.issue_ids.add(issue_id)
         if kind is not None:
-            self.issue_owners[issue_id] = IssueOwner(kind, owner)
+            async_get_issue_owners(self.hass)[f"{self.repair}_{issue_id}"] = IssueOwner(
+                kind, owner
+            )
 
         ir.async_create_issue(
             self.hass,
@@ -522,7 +524,7 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
             return
 
         self.issue_ids.discard(issue_id)
-        self.issue_owners.pop(issue_id, None)
+        async_get_issue_owners(self.hass).pop(f"{self.repair}_{issue_id}", None)
         ir.async_delete_issue(
             self.hass,
             domain=DOMAIN,

@@ -153,10 +153,14 @@ def _excluded_by(repair: type[AbstractSpookRepair]) -> list[ExclusionKind]:
     What its issues are filed under, and what that is in: a rule about
     automations is reached by an entity, a device, an area and a floor.
     In the order of the list's kinds, so the answer does not move about.
-    Empty for a rule nothing can be kept out of.
+    Empty for a rule nothing can be kept out of. Less for a rule that says
+    so itself, like one about alerts, which no device or area reaches.
     """
     if repair.excluded_by_label is None:
         return []
+
+    if repair.excluded_by is not None:
+        return [kind for kind in EXCLUSION_KINDS if kind in repair.excluded_by]
 
     reaching = {
         kind
