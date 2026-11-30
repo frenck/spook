@@ -296,7 +296,13 @@ describe("keeping what an issue is about out", () => {
     expect(wrapper.find("[data-issue] [data-let-back-in]").exists()).toBe(true);
   });
 
-  it("does one thing at a time, also with an undo from the toast", async () => {
+  const removesOf = (callWS: { mock: { calls: unknown[][] } }) =>
+    callWS.mock.calls.filter(
+      ([message]) =>
+        (message as { type: string }).type === "spook/exclusions/remove",
+    );
+
+  it("lets two changes to one thing land in turn, also from the toast", async () => {
     const { hass, callWS, holdChanges } = withOwner();
     const { wrapper } = await mount(hass);
     await keepOutButton(wrapper).trigger("click");
@@ -320,15 +326,43 @@ describe("keeping what an issue is about out", () => {
     const release = holdChanges();
     toastUndo.click();
     await flushPromises();
+    expect(removesOf(callWS)).toHaveLength(1);
+
+    // The one from the row waits for it, instead of running beside it.
     await wrapper.find("[data-issue] [data-let-back-in]").trigger("click");
     await flushPromises();
+    expect(removesOf(callWS)).toHaveLength(1);
+
     release();
     await flushPromises();
+    expect(removesOf(callWS)).toHaveLength(2);
+  });
 
-    const removes = callWS.mock.calls.filter(
-      ([message]) => message.type === "spook/exclusions/remove",
-    );
-    expect(removes).toHaveLength(1);
+  it("does not let one thing wait for another", async () => {
+    const lights = issue();
+    const door = issue({ issue_id: "door", translation_key: "door" });
+    const { hass, state, callWS, holdChanges } = homeAssistant([lights, door]);
+    state.owners = {
+      [lights.issue_id]: { kind: "entity", thing_id: "automation.lights" },
+      [door.issue_id]: { kind: "entity", thing_id: "automation.door" },
+    };
+    const { wrapper } = await mount(hass);
+    const buttons = () => wrapper.findAll("[data-issue] [data-keep-this-out]");
+    await buttons()[0]!.trigger("click");
+    await flushPromises();
+
+    // The door is on its way, and does not arrive yet.
+    const release = holdChanges();
+    await buttons()[0]!.trigger("click");
+    await flushPromises();
+
+    // Taking the lights back goes straight away all the same.
+    await wrapper.find("[data-issue] [data-let-back-in]").trigger("click");
+    await flushPromises();
+    expect(removesOf(callWS)).toHaveLength(1);
+
+    release();
+    await flushPromises();
   });
 
   it("says so when Home Assistant does not take it", async () => {

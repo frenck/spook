@@ -36,6 +36,32 @@ export type IssuesProblem = "not_loaded" | "failed";
 const sameOwner = (a: SpookIssueOwner, b: SpookIssueOwner) =>
   a.kind === b.kind && a.thing_id === b.thing_id;
 
+// The last change on its way per thing, for every page at once: a toast
+// with an undo outlives the page that showed it.
+const changing = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs a change to the list once the changes before it, to the same thing,
+ * are done. A keep out and its undo land in the order they were asked,
+ * never side by side; changes to other things do not wait for it.
+ */
+const inTurn = <Result>(
+  owner: SpookIssueOwner,
+  change: () => Promise<Result>,
+): Promise<Result> => {
+  const key = `${owner.kind}|${owner.thing_id}`;
+  const turn = (changing.get(key) ?? Promise.resolve()).then(change);
+  // How it ends is for the one who asked; the next one only waits.
+  const done = turn.catch(() => undefined);
+  changing.set(key, done);
+  void done.then(() => {
+    if (changing.get(key) === done) {
+      changing.delete(key);
+    }
+  });
+  return turn;
+};
+
 /**
  * `owners` for a page that offers to keep things out: it asks Spook what
  * each issue is about, with every read.
@@ -149,7 +175,9 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
    * nothing wider. Every issue about it goes with the next look.
    */
   const keepOut = async (owner: SpookIssueOwner): Promise<void> => {
-    await addSpookExclusion(hass.value, owner.kind, owner.thing_id);
+    await inTurn(owner, () =>
+      addSpookExclusion(hass.value, owner.kind, owner.thing_id),
+    );
     if (!keptOut.value.some((other) => sameOwner(owner, other))) {
       keptOut.value = [...keptOut.value, owner];
     }
@@ -157,7 +185,9 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
 
   /** Takes it off the list again. Its issues come back with the next look. */
   const letBackIn = async (owner: SpookIssueOwner): Promise<void> => {
-    await removeSpookExclusion(hass.value, owner.kind, owner.thing_id);
+    await inTurn(owner, () =>
+      removeSpookExclusion(hass.value, owner.kind, owner.thing_id),
+    );
     keptOut.value = keptOut.value.filter((other) => !sameOwner(owner, other));
   };
 

@@ -32,11 +32,9 @@ const {
   letBackIn,
 } = useSpookIssues({ owners: true });
 
-// The issue whose keep out, or undo of it, is on its way.
+// The issue whose keep out, or undo of it, is on its way. Changes to the
+// same thing wait for each other in the composable.
 const keeping = ref<string>();
-// One keep out or undo at a time, also for an undo from a toast, whose row
-// can be gone already.
-let busy = false;
 
 const nameOf = (issue: RepairsIssue): OwnerName | undefined => {
   const owner = ownerOf(issue);
@@ -52,31 +50,33 @@ const failed = () =>
     title: t("repairs.failed"),
   });
 
-const backIn = async (owner: SpookIssueOwner, issue?: RepairsIssue) => {
-  if (busy) {
-    return;
+// Lets go of the row, unless another one took over meanwhile.
+const done = (issue?: RepairsIssue) => {
+  if (issue && keeping.value === issue.issue_id) {
+    keeping.value = undefined;
   }
+};
 
-  busy = true;
-  keeping.value = issue?.issue_id;
+const backIn = async (owner: SpookIssueOwner, issue?: RepairsIssue) => {
+  if (issue) {
+    keeping.value = issue.issue_id;
+  }
   try {
     await letBackIn(owner);
   } catch {
     failed();
   } finally {
-    busy = false;
-    keeping.value = undefined;
+    done(issue);
   }
 };
 
 const keep = async (issue: RepairsIssue) => {
   const owner = ownerOf(issue);
   const name = nameOf(issue);
-  if (!owner || !name || busy) {
+  if (!owner || !name) {
     return;
   }
 
-  busy = true;
   keeping.value = issue.issue_id;
   try {
     await keepOut(owner);
@@ -84,8 +84,7 @@ const keep = async (issue: RepairsIssue) => {
     failed();
     return;
   } finally {
-    busy = false;
-    keeping.value = undefined;
+    done(issue);
   }
 
   // The row goes with the next look. The toast stays a while longer, with
