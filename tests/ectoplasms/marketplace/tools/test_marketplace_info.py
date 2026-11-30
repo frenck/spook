@@ -228,6 +228,35 @@ async def test_info_readme_that_did_not_arrive_is_said_and_tried_again(
     assert "readme_error" not in result.data
 
 
+async def test_info_readme_that_did_not_arrive_when_rate_limited(
+    hass_admin_user: MockUser,
+    marketplace: MarketplaceManager,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test out of requests, a readme that did not arrive is said as well."""
+    repository = add_repository("frenck/spook", domain="spook")
+    repository.treefiles = ["README.md", "hacs.json"]
+    repository.update_repository = AsyncMock(side_effect=GitHubAnonymousRateLimitError)
+    marketplace.async_download_file = AsyncMock(return_value=None)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert not result.error
+    assert result.data["readme"] == ""
+    assert "could not be downloaded" in result.data["readme_error"]
+
+    marketplace.async_download_file.return_value = b"# Spook"
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert result.data["readme"] == "# Spook"
+    assert "readme_error" not in result.data
+
+
 async def test_info_of_a_repository_without_a_readme_is_fetched_once(
     hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
 ) -> None:

@@ -52,6 +52,24 @@ def _capped(text: str, limit: int) -> tuple[str, bool]:
     return text[:limit], True
 
 
+def _readme_not_arrived(repository: Repository) -> str | None:
+    """Return what to say when a readme that is there did not arrive.
+
+    The Marketplace hands back an empty readme when its download failed,
+    the same as for a repository without one. The files of the repository
+    tell them apart: one that lists a readme has one.
+    """
+    if repository.additional_info or not any(
+        name in repository.treefiles for name in README_FILENAMES
+    ):
+        return None
+
+    return (
+        f"The readme of {repository.data.full_name} could not be downloaded "
+        "this time. Ask again to try once more."
+    )
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookMarketplaceTool):
@@ -165,9 +183,8 @@ class SpookTool(AbstractSpookMarketplaceTool):
         the next call tries again, so a model can tell a readme that could
         not be fetched from one that is not there.
 
-        That goes for the readme alone too. The Marketplace hands back an
-        empty one when its download failed, the same as for a repository
-        without one. The files of the repository tell them apart.
+        That goes for a readme that did not arrive too, on either way of
+        fetching it.
         """
         try:
             await repository.update_repository(ignore_issues=True, force=True)
@@ -177,7 +194,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
                 repository.additional_info = (
                     await repository.async_get_readme_contents()
                 )
-            return None
+            return _readme_not_arrived(repository)
         except MarketplaceError as exception:
             # As the Marketplace logs it: what went wrong, no traceback.
             repository.logger.error(  # noqa: TRY400
@@ -187,17 +204,13 @@ class SpookTool(AbstractSpookMarketplaceTool):
                 exception, "refresh_failed", {"repository": repository.data.full_name}
             )
 
-        if not repository.additional_info:
-            if any(name in repository.treefiles for name in README_FILENAMES):
-                return (
-                    f"The readme of {repository.data.full_name} could not be "
-                    "downloaded this time. Ask again to try once more."
-                )
+        if (not_arrived := _readme_not_arrived(repository)) is not None:
+            return not_arrived
 
-            # Without its files known, a readme that is not there and one
-            # that did not arrive look the same. Not done, so tried again.
-            if not repository.treefiles:
-                return None
+        # Without its files known, a readme that is not there and one that
+        # did not arrive look the same. Not done, so tried again.
+        if not repository.additional_info and not repository.treefiles:
+            return None
 
         repository.updated_info = True
         return None
