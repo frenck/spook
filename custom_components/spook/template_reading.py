@@ -821,6 +821,7 @@ _MAPPING_METHODS = frozenset(name for name in dir(dict) if not name.startswith("
 # `default` hands on what it is handed, and `states()` never hands it the
 # undefined value it would replace (`AllStates.__call__`, states.py).
 _DEFAULTS = frozenset({"d", "default"})
+_DEFAULT_PARAMETERS = ("default_value", "boolean")
 # The tests that hold one value against another, as the operator they are.
 _TESTS_AS_OPERATORS = {
     "==": "eq",
@@ -1177,8 +1178,8 @@ class _Use:  # pylint: disable=too-many-instance-attributes
     # `kitchen` of `lamps`.
     path: tuple[_Step, ...] = ()
     # Looked up to pair it with an attribute or a state: then what is found
-    # is that pair, not the entity alone.
-    pair: _Half | None = None
+    # is gathered for that pair, not noted as an entity found.
+    paired: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1355,7 +1356,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._negations: dict[int, int] = {}
         self._compared_outcomes: set[int] = set()
         self._sources_of: dict[
-            tuple[str, int, int], tuple[_Bound, list[_StateSource]]
+            tuple[str, int, int, bool], tuple[_Bound, list[_StateSource]]
+        ] = {}
+        # The entities found for the pair being made, and what each
+        # expression paired so far was found to be.
+        self._gathered: dict[tuple[Finding, bool], None] = {}
+        self._entities_of: dict[
+            tuple[Any, ...], tuple[Any, tuple[tuple[Finding, bool], ...]]
         ] = {}
 
         # Every name the template gives a value anywhere. A macro sees the
@@ -2107,8 +2114,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             use.many,
             use.whole,
         )
-        if use.pair is not None:
-            self._paired(finding, use.pair, named=True)
+        if use.paired:
+            self._gathered[finding, True] = None
             return
 
         self._names.setdefault((name, use), finding)
@@ -2159,8 +2166,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return
 
         finding = Finding(value, use.kinds, use.how, use.lookup, span, use.any_case)
-        if use.pair is not None:
-            self._paired(finding, use.pair, named=False)
+        if use.paired:
+            self._gathered[finding, False] = None
             return
 
         target = self._written if use.how is How.WRITTEN else self._findings
@@ -2168,12 +2175,53 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
     # Pairs: an entity with an attribute it reads, or a state held against it.
 
-    def _paired(self, entity: Finding, half: _Half, *, named: bool) -> None:
-        """Note the pairs of one entity found with the other half of them."""
+    def _pair_up(
+        self, entity: nodes.Node | str, env: _Env | None, use: _Use, half: _Half
+    ) -> None:
+        """Note the pairs of the entities an expression may be with the other half."""
         target = self._attribute_pairs if half.attribute else self._state_pairs
         listed = () if half.attribute else tuple(value for value, _span in half.values)
-        for value, span in half.values:
-            target.setdefault(Pair(entity, named, value, span, half.negative, listed))
+        for found, named in self._entities_paired(entity, env, use):
+            for value, span in half.values:
+                target.setdefault(
+                    Pair(found, named, value, span, half.negative, listed)
+                )
+
+    def _entities_paired(
+        self, entity: nodes.Node | str, env: _Env | None, use: _Use
+    ) -> tuple[tuple[Finding, bool], ...]:
+        """Return the entities an expression may be, each with whether it is a name.
+
+        Followed once for every way an expression is written, not once for
+        every pair made with it: a name checked a thousand times over would
+        otherwise be followed a thousand times, and take the budget of the
+        whole read with it. The other half is not part of the question, so
+        `'on'` here and `'off'` there ask the same.
+        """
+        written = entity.name if isinstance(entity, nodes.Name) else entity
+        key = (written if isinstance(written, str) else id(written), id(env), use)
+        if (known := self._entities_of.get(key)) is not None:
+            return known[1]
+
+        # Followed apart from everything else: a binding the entity reader
+        # went by already has to be gone by again, for what it leads to.
+        gathered, self._gathered = self._gathered, {}
+        followed, self._followed = self._followed, {}
+        following, self._following = self._following, 0
+        try:
+            if isinstance(entity, str):
+                self._found(entity, None, use)
+            else:
+                self._reference(entity, env, use)
+            found = tuple(self._gathered)
+        finally:
+            self._gathered = gathered
+            self._followed = followed
+            self._following = following
+
+        # Kept with what was asked, so nothing else is given its `id`.
+        self._entities_of[key] = ((entity, env), found)
+        return found
 
     def _pairs_at(self, node: nodes.Node, env: _Env | None) -> None:
         """Read one part of an expression for the pairs it makes.
@@ -2190,6 +2238,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._outcomes_compared(
                 [node.expr, *(operand.expr for operand in node.ops)]
             )
+            self._held_to_a_boolean(node)
             self._states_compared(node, env)
         elif isinstance(node, nodes.Test):
             self._outcomes_compared([node.node, *node.args])
@@ -2208,6 +2257,28 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._compared_outcomes.update(
             id(operand) for operand in operands if isinstance(operand, nodes.Not)
         )
+
+    def _held_to_a_boolean(self, node: nodes.Compare) -> None:
+        """Count the turns of a `not` held to `true` or `false` with `==` or `!=`.
+
+        `(not is_state(...)) == true` still turns it around; `== false` and
+        `!= true` turn it back. Held to anything else, nobody can tell, and
+        it stays as written.
+        """
+        if len(node.ops) != 1 or node.ops[0].op not in _EQUALITY_OPERATORS:
+            return
+
+        operator, other = node.ops[0].op, node.ops[0].expr
+        for turned, held_to in ((node.expr, other), (other, node.expr)):
+            if (
+                isinstance(turned, nodes.Not)
+                and isinstance(held_to, nodes.Const)
+                and isinstance(held_to.value, bool)
+            ):
+                turns = 1 + (not held_to.value) + (operator in _NEGATIVE_OPERATORS)
+                self._negations[id(turned.node)] = (
+                    self._negations.get(id(node), 0) + turns
+                )
 
     def _negated(self, node: nodes.Node) -> bool:
         """Return whether a `not` turns an expression around: one, or three."""
@@ -2249,8 +2320,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         negative = self._negated(node)
         if offered and (paired := self._paired_argument(name, node, negative=negative)):
-            entity, use = paired
-            self._reference(entity, env, use)
+            entity, use, half = paired
+            self._pair_up(entity, env, use, half)
 
     def _paired_on_each(self, node: nodes.Filter, env: _Env | None) -> None:
         """Read `select('is_state', 'on')` and `map('state_attr', 'brightness')`.
@@ -2273,8 +2344,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         )
         negative = node.name == _REJECT
         if paired := self._paired_argument(name, each_item, negative=negative):
-            items, use = paired
-            self._reference(items, env, _with_step(use, _Pick.ANY))
+            items, use, half = paired
+            self._pair_up(items, env, _with_step(use, _Pick.ANY), half)
 
     def _paired_argument(
         self,
@@ -2282,8 +2353,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         node: nodes.Call | nodes.Filter | nodes.Test,
         *,
         negative: bool,
-    ) -> tuple[nodes.Node, _Use] | None:
-        """Return the entity a lookup is handed, used to pair it with what it names.
+    ) -> tuple[nodes.Node, _Use, _Half] | None:
+        """Return the entity a lookup is handed, how it is used, and what it is paired with.
 
         Bound the way Python binds them, the value in front of a filter or a
         test first. With `*args` or `**kwargs` nobody can tell which
@@ -2303,8 +2374,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if half is None or parameter not in bound:
             return None
 
-        use = _Use(kinds, How.LOOKED_UP, name, lookup.any_case, pair=half)
-        return bound[parameter], use
+        use = _Use(kinds, How.LOOKED_UP, name, lookup.any_case, paired=True)
+        return bound[parameter], use, half
 
     def _half_of(
         self, name: str, bound: Mapping[str, nodes.Node], *, negative: bool
@@ -2448,11 +2519,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _paired_with(self, sources: list[_StateSource], half: _Half) -> None:
         """Follow each entity whose state or state object it is, to pair it."""
         for source in sources:
-            use = replace(source.use, pair=half)
-            if isinstance(source.entity, str):
-                self._found(source.entity, None, use)
-            else:
-                self._reference(source.entity, source.env, use)
+            use = replace(source.use, paired=True)
+            self._pair_up(source.entity, source.env, use, half)
 
     def _state_sources(
         self, node: nodes.Node, env: _Env | None, depth: int
@@ -2564,7 +2632,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if bound.each is not None:
                 continue
 
-            key = (kind, id(bound), depth)
+            # In a macro a lookup may be the template's own, see
+            # `_is_home_assistants`, so what is found there is kept apart.
+            key = (kind, id(bound), depth, bool(self._in_macro))
             if key not in self._sources_of:
                 self._spend_a_follow()
                 sources = (
@@ -2647,6 +2717,17 @@ def _replaces_only_undefined(node: nodes.Filter) -> bool:
     among them (`do_default`, jinja2/filters.py).
     """
     if _spread(node):
+        return False
+
+    # `do_default(value, default_value="", boolean=False)`: called any other
+    # way it raises, and nothing is compared at all.
+    taken = [
+        *_DEFAULT_PARAMETERS[: len(node.args)],
+        *(each.key for each in node.kwargs),
+    ]
+    if len(node.args) > len(_DEFAULT_PARAMETERS) or len(taken) != len(set(taken)):
+        return False
+    if not set(taken) <= set(_DEFAULT_PARAMETERS):
         return False
 
     boolean = node.args[1] if len(node.args) > 1 else _keyword(node.kwargs, "boolean")
@@ -3555,7 +3636,7 @@ def attribute_pairs_in_reading(
     The entity the way `entity_ids_in_reading` takes it, `given` too; the
     attribute as written.
     """
-    given = given or {}
+    given = _held_to_go_through_again(given)
     return frozenset(
         (entity_id, pair.value)
         for pair in reading.attributes
@@ -3571,7 +3652,7 @@ def state_pairs_in_reading(
     A state held to be one of a list, or held to not be it, is a
     `ComparedState`, named the way `compared_states` names it.
     """
-    given = given or {}
+    given = _held_to_go_through_again(given)
     found: set[tuple[str, str | ComparedState]] = set()
 
     # The pairs of one comparison share the list of states it names. Named
@@ -3591,6 +3672,17 @@ def state_pairs_in_reading(
             for entity_id in _paired_entity_ids(pair, given)
         )
     return frozenset(found)
+
+
+def _held_to_go_through_again(
+    given: Mapping[str, Iterable[Any]] | None,
+) -> dict[str, tuple[Any, ...]]:
+    """Return the values given to names, held so every pair can go through them.
+
+    Several pairs may name the same entity, and an iterable that is gone
+    through once would be empty for the second.
+    """
+    return {name: tuple(values) for name, values in (given or {}).items()}
 
 
 def _paired_entity_ids(pair: Pair, given: Mapping[str, Iterable[Any]]) -> list[str]:

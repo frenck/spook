@@ -958,7 +958,7 @@ def _not_one_of(state: str, *listed: str) -> ComparedState:
 
 
 _ON = {("light.a", "on")}
-_NOT_ON = {("light.a", _not_one_of("on"))}
+_not_on = {("light.a", _not_one_of("on"))}
 
 
 @pytest.mark.parametrize(
@@ -989,8 +989,8 @@ _NOT_ON = {("light.a", _not_one_of("on"))}
         # Compared, either way around, and `in` a list or a tuple.
         ("{{ states('light.a') == 'on' }}", _ON),
         ("{{ 'on' == states('light.a') }}", _ON),
-        ("{{ states('light.a') != 'on' }}", _NOT_ON),
-        ("{{ 'on' != states('light.a') }}", _NOT_ON),
+        ("{{ states('light.a') != 'on' }}", _not_on),
+        ("{{ 'on' != states('light.a') }}", _not_on),
         (
             "{{ states('light.a') in ['on', 'off'] }}",
             {
@@ -1018,8 +1018,8 @@ _NOT_ON = {("light.a", _not_one_of("on"))}
         # The comparing tests are the operators.
         ("{{ states('light.a') is eq 'on' }}", _ON),
         ("{{ states('light.a') is equalto 'on' }}", _ON),
-        ("{{ states('light.a') is ne 'on' }}", _NOT_ON),
-        ("{{ states('light.a') is not eq 'on' }}", _NOT_ON),
+        ("{{ states('light.a') is ne 'on' }}", _not_on),
+        ("{{ states('light.a') is not eq 'on' }}", _not_on),
         (
             "{{ states('light.a') is not in ['on', 'off'] }}",
             {
@@ -1029,12 +1029,12 @@ _NOT_ON = {("light.a", _not_one_of("on"))}
         ),
         # A `not` turns around what stands right behind it, a second one
         # turns it back. In front of a chain it turns around all of it.
-        ("{{ not is_state('light.a', 'on') }}", _NOT_ON),
-        ("{{ not (is_state('light.a', 'on')) }}", _NOT_ON),
+        ("{{ not is_state('light.a', 'on') }}", _not_on),
+        ("{{ not (is_state('light.a', 'on')) }}", _not_on),
         ("{{ not not is_state('light.a', 'on') }}", _ON),
-        ("{{ 'light.a' is not is_state('on') }}", _NOT_ON),
+        ("{{ 'light.a' is not is_state('on') }}", _not_on),
         ("{{ not 'light.a' is not is_state('on') }}", _ON),
-        ("{{ not states('light.a') == 'on' }}", _NOT_ON),
+        ("{{ not states('light.a') == 'on' }}", _not_on),
         ("{{ not states('light.a') != 'on' }}", _ON),
         ("{{ not (states('light.a') == 'on' == evening) }}", _ON),
         ("{{ not (is_state('light.a', 'on') and evening) }}", _ON),
@@ -1090,7 +1090,7 @@ _NOT_ON = {("light.a", _not_one_of("on"))}
                 "{% set lamp = states['light.a'] %}{% set same = lamp %}"
                 "{{ same.state != 'on' }}"
             ),
-            _NOT_ON,
+            _not_on,
         ),
         # The entity from a `set`, a loop and a macro argument.
         ("{% set lamp = 'light.a' %}{{ is_state(lamp, 'on') }}", _ON),
@@ -1383,3 +1383,102 @@ def test_a_long_list_of_states_is_named_once(template: str) -> None:
 
     assert len(pairs) == 1000  # noqa: PLR2004 - one for each state listed
     assert named.call_count == 1
+
+
+def test_a_name_checked_many_times_is_followed_once() -> None:
+    """A name paired a thousand times does not take the budget of the read.
+
+    Each check has a literal of its own, at a place of its own. The name is
+    the same every time, and so is what it leads to: followed again for
+    every pair, 32 names deep, the read was given up on, and the entity
+    reader lost its answer with it.
+    """
+    names = "{% set lamp_0 = 'light.a' %}" + "".join(
+        f"{{% set lamp_{index} = lamp_{index - 1} %}}" for index in range(1, 32)
+    )
+    reading = read_template(names + "{{ is_state(lamp_31, 'on') }}" * 1000)
+
+    assert reading.unread is None
+    assert entity_ids_in_reading(reading) == {"light.a"}
+    assert state_pairs_in_reading(reading) == {("light.a", "on")}
+    assert len(reading.states) == 1000  # noqa: PLR2004 - one for each literal
+
+
+_not_on = ComparedState("on", negative=True, listed=frozenset({"on"}))
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        ("{{ (not is_state('light.a', 'on')) == true }}", {("light.a", _not_on)}),
+        ("{{ (not is_state('light.a', 'on')) == false }}", {("light.a", "on")}),
+        ("{{ (not is_state('light.a', 'on')) != true }}", {("light.a", "on")}),
+        ("{{ (not is_state('light.a', 'on')) != false }}", {("light.a", _not_on)}),
+        ("{{ true == (not is_state('light.a', 'on')) }}", {("light.a", _not_on)}),
+        ("{{ false != (not is_state('light.a', 'on')) }}", {("light.a", _not_on)}),
+        (
+            "{{ not ((not is_state('light.a', 'on')) == true) }}",
+            {("light.a", "on")},
+        ),
+        ("{{ (not states('light.a') == 'on') == true }}", {("light.a", _not_on)}),
+    ],
+)
+def test_a_not_held_to_a_boolean_counts_its_turns(
+    template: str, expected: set[tuple[str, str | ComparedState]]
+) -> None:
+    """Held to `true` a `not` still turns the state around, held to `false` it turns back."""
+    assert state_pairs_in_template(template) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "paired"),
+    [
+        ("'off'", True),
+        ("'off', false", True),
+        ("'off', boolean=false", True),
+        ("default_value='off'", True),
+        ("'off', true", False),
+        ("'off', false, true", False),
+        ("'off', nope=false", False),
+        ("'off', default_value='off'", False),
+    ],
+)
+def test_a_default_jinja_refuses_is_no_state(arguments: str, *, paired: bool) -> None:
+    """A `default` called the way Jinja takes it leaves the state; any other way, no pair."""
+    template = f"{{{{ states('light.a') | default({arguments}) == 'on' }}}}"
+
+    assert state_pairs_in_template(template) == (
+        {("light.a", "on")} if paired else set()
+    )
+
+
+def test_what_a_name_is_the_state_of_does_not_depend_on_who_asks_first() -> None:
+    """A state given a name reads the same in a macro, compared before it or not.
+
+    In a macro a lookup may be the template's own, so there it is no pair.
+    A comparison at the top, read first, must not hand its answer to the
+    macro.
+    """
+    macro = (
+        "{% macro check() %}{{ lamp == 'on' }}{% endmacro %}"
+        "{% set states = mine %}{{ check() }}"
+    )
+    cold = "{% set lamp = states('light.a') %}" + macro
+    warm = "{% set lamp = states('light.a') %}{{ lamp == 'off' }}" + macro
+
+    assert state_pairs_in_template(cold) == set()
+    assert state_pairs_in_template(warm) == {("light.a", "off")}
+
+
+def test_given_values_that_go_through_once_serve_every_pair() -> None:
+    """Every pair of a name gets the values given to it, an iterator too."""
+    reading = read_template(
+        "{{ is_state(lamp, ['on', 'off']) and state_attr(lamp, 'a') == state_attr(lamp, 'b') }}",
+        frozenset({"lamp"}),
+    )
+
+    states = state_pairs_in_reading(reading, given={"lamp": iter(["light.a"])})
+    attributes = attribute_pairs_in_reading(reading, given={"lamp": iter(["light.a"])})
+
+    assert {state.state for _entity, state in states} == {"on", "off"}  # type: ignore[union-attr]
+    assert attributes == {("light.a", "a"), ("light.a", "b")}
