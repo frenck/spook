@@ -134,6 +134,11 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
         """Work out the steps, nothing sent yet."""
         self._hass = hass
         self.entity_id = state.entity_id
+
+        # An off light fading to nothing is where it is going. Setting its
+        # color temperature on the way would mean turning it on to do it.
+        if state.state != STATE_ON and target.brightness == 0:
+            target = Levels(brightness=0)
         self._target = target
         self._context = context
         self._done = done
@@ -316,45 +321,54 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
 
     async def _async_send(self, levels: Levels) -> None:
         """Move the light, with the caller's context, as the caller would."""
+        calls: list[tuple[str, dict[str, Any]]] = []
         data: dict[str, Any] = {ATTR_ENTITY_ID: self.entity_id}
 
         if self._lead:
             data[ATTR_TRANSITION] = self._lead
 
         if levels.brightness == 0:
-            service = SERVICE_TURN_OFF
             # Off takes no color temperature, and the light comes back on at
             # the one it had last. So the rest of the way there goes first,
             # a single step's worth on a fade of more than one.
             if levels.color_temp_kelvin not in (None, self._previous.color_temp_kelvin):
-                await self._async_call(
-                    SERVICE_TURN_ON,
-                    {
-                        ATTR_ENTITY_ID: self.entity_id,
-                        ATTR_COLOR_TEMP_KELVIN: levels.color_temp_kelvin,
-                    },
+                calls.append(
+                    (
+                        SERVICE_TURN_ON,
+                        {
+                            ATTR_ENTITY_ID: self.entity_id,
+                            ATTR_COLOR_TEMP_KELVIN: levels.color_temp_kelvin,
+                        },
+                    )
                 )
+            calls.append((SERVICE_TURN_OFF, data))
         else:
-            service = SERVICE_TURN_ON
             if levels.brightness is not None:
                 data[ATTR_BRIGHTNESS] = levels.brightness
             if levels.color_temp_kelvin is not None:
                 data[ATTR_COLOR_TEMP_KELVIN] = levels.color_temp_kelvin
+            calls.append((SERVICE_TURN_ON, data))
 
-        await self._async_call(service, data)
-
-    async def _async_call(self, service: str, data: dict[str, Any]) -> None:
-        """Call a light action as the caller, marked as Spook's own while it runs."""
         # Marked while it is under way, so the state it writes is read as this
         # step. The context alone cannot say it: the caller's script carries
         # the same one into whatever it does next, a light it turns up by
-        # hand included.
+        # hand included. Settled only once the whole step is, so a fade
+        # taking over does not start between its calls.
         self._moving = True
         self._settled.clear()
         try:
-            await self._hass.services.async_call(
-                LIGHT_DOMAIN, service, data, blocking=True, context=self._context
-            )
+            for service, service_data in calls:
+                # Stopped halfway, the rest of the step is not Spook's to send.
+                if self._stopped:
+                    return
+
+                await self._hass.services.async_call(
+                    LIGHT_DOMAIN,
+                    service,
+                    service_data,
+                    blocking=True,
+                    context=self._context,
+                )
         finally:
             self._moving = False
             self._settled.set()

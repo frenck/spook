@@ -268,6 +268,20 @@ async def test_a_single_step_to_nothing_takes_its_color_temperature_too(
     ]
 
 
+async def test_an_off_light_fading_to_nothing_is_not_turned_on_for_its_temperature(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an off light given 0% and a color temperature is sent nothing."""
+    lights = await _async_set_up(hass)
+
+    await _fade(
+        hass, SHELF, duration={"seconds": 10}, brightness_pct=0, color_temp_kelvin=4000
+    )
+    await _async_wait(hass, freezer, 1)
+
+    assert lights.shelf.asked == []
+
+
 async def test_on_the_way_down_a_light_is_not_turned_off_early(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -554,6 +568,70 @@ async def test_a_fade_after_a_stop_waits_for_the_step_on_its_way(
 
     full = 255
     assert _brightnesses(lights.lamp)[-1] == full
+
+
+async def _async_hold_the_temperature_before_off(
+    hass: HomeAssistant, lights: _Lights
+) -> asyncio.Event:
+    """Start a one step fade to 0% whose color temperature is held, return the gate."""
+    gate = lights.lamp.gate = asyncio.Event()
+    asked = asyncio.Event()
+    lights.lamp.while_stepping = asked.set
+
+    # Not waited for: its color temperature is held at the gate, on purpose.
+    await hass.services.async_call(
+        "light",
+        "fade",
+        {
+            "entity_id": LAMP,
+            "duration": {"seconds": 2},
+            "brightness_pct": 0,
+            "color_temp_kelvin": 4000,
+        },
+        blocking=True,
+    )
+    async with asyncio.timeout(5):
+        await asked.wait()
+
+    return gate
+
+
+async def test_a_fade_stopped_before_its_off_does_not_turn_the_light_off(
+    hass: HomeAssistant,
+) -> None:
+    """Test a stop while the color temperature goes ahead leaves out the off."""
+    lights = await _async_set_up(hass)
+    gate = await _async_hold_the_temperature_before_off(hass, lights)
+
+    await hass.services.async_call(
+        "light", "stop_fade", {"entity_id": LAMP}, blocking=True
+    )
+    gate.set()
+    await hass.async_block_till_done()
+
+    assert lights.lamp.asked == [{"color_temp_kelvin": 4000}]
+    state = hass.states.get(LAMP)
+    assert state is not None
+    assert state.state == "on"
+
+
+async def test_a_fade_replacing_one_before_its_off_is_not_turned_off(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a new fade taking over while the old one's temperature goes ahead."""
+    lights = await _async_set_up(hass)
+    gate = await _async_hold_the_temperature_before_off(hass, lights)
+
+    fading = _start_fading(hass, 100)
+    await asyncio.sleep(0)
+    gate.set()
+    async with asyncio.timeout(5):
+        await fading
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 2)
+
+    assert "off" not in _brightnesses(lights.lamp)
+    assert _brightnesses(lights.lamp)[-1] == FULL
 
 
 async def test_the_latest_of_two_waiting_fades_wins(
