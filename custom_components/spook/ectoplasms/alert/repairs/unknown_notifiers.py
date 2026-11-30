@@ -41,8 +41,10 @@ class SpookRepair(AbstractSpookRepair):
     automatically_clean_up_issues = True
     # Kept out by Spook's own list, by the alert's entity ID. Never by its
     # label: Home Assistant gives an alert no unique ID, so it has no
-    # registry entry to carry one.
+    # registry entry to carry one. For the same reason no device, area or
+    # floor reaches it.
     excluded_by_label = "entity"
+    excluded_by = ("entity",)
 
     # A configuration that could not be read is read again on the next look,
     # and nothing about a broken file says when that is. Once a day, so it

@@ -93,7 +93,7 @@ from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_warm_rename_suggestions,
 )
-from .exclusions import async_get_exclusions
+from .exclusions import IssueOwner, async_get_exclusions, async_get_issue_owners
 from .helper_sources import (
     MIN_MAX_ENTITY_IDS,
     async_helper_sources,
@@ -127,6 +127,7 @@ if TYPE_CHECKING:
     from homeassistant.util.event_type import EventType
 
     from .exclusions import ExcludedKind
+    from .settings import ExclusionKind
 
 
 # Yield to the event loop after every batch of this many inspected
@@ -346,6 +347,12 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     device_registry: dr.DeviceRegistry
     entity_registry: er.EntityRegistry
 
+    #: The kinds on Spook's list that reach this repair, for one that is
+    #: reached by less than what its issues are filed under and what that
+    #: is in. Like an alert, an entity without a registry entry: no device,
+    #: area or floor gets to it. `None` works it out from the kinds above.
+    excluded_by: tuple[ExclusionKind, ...] | None = None
+
     issue_ids: set[str]
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -427,6 +434,11 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
             return
 
         self.issue_ids.add(issue_id)
+        if kind is not None:
+            async_get_issue_owners(self.hass)[f"{self.repair}_{issue_id}"] = IssueOwner(
+                kind, owner
+            )
+
         ir.async_create_issue(
             self.hass,
             breaks_in_ha_version=breaks_in_ha_version,
@@ -512,6 +524,7 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
             return
 
         self.issue_ids.discard(issue_id)
+        async_get_issue_owners(self.hass).pop(f"{self.repair}_{issue_id}", None)
         ir.async_delete_issue(
             self.hass,
             domain=DOMAIN,
@@ -2322,6 +2335,15 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
                 continue
 
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
+        # Gone with its issues, or kept up only for an ignore: either way
+        # nothing to keep out while the rule is off. Its first look once it
+        # is back on says again what each issue is about.
+        owners = async_get_issue_owners(self.hass)
+        for issue_id in [
+            issue_id for issue_id in owners if issue_id.startswith(prefix)
+        ]:
+            del owners[issue_id]
 
     async def async_activate(self, repair: AbstractSpookRepair) -> None:
         """Register a Spook repair."""
