@@ -124,8 +124,10 @@ Synthwave 👻:
       ha-card-border-color: "#feb8d3"
       ha-card-box-shadow: "0 0 18px rgba(255, 63, 164, 0.18)"
 
-      # The sunset: lilac high up, peach low down, the sun on the horizon.
-      lovelace-background: "radial-gradient(45% 35% at 50% 100%, rgba(255, 210, 60, 0.15) 0%, rgba(255, 63, 164, 0.1) 45%, transparent 80%), linear-gradient(180deg, #fbf2ff 0%, #ffeef6 60%, #ffe6e4 100%)"
+      # The sunset: lilac high up, peach low down, and in front of it the
+      # scene: a striped sun on the horizon, mountains, palms, and a neon
+      # grid running to the sun, all in pale sunset colours.
+      lovelace-background: "url('/api/spook/themes/synthwave-day.svg') center bottom / cover no-repeat fixed, radial-gradient(45% 35% at 50% 100%, rgba(255, 210, 60, 0.15) 0%, rgba(255, 63, 164, 0.1) 45%, transparent 80%), linear-gradient(180deg, #fbf2ff 0%, #ffeef6 60%, #ffe6e4 100%)"
 
       ha-color-text-primary: "#2d1d4f"
       ha-color-text-secondary: "#645d7d"
@@ -221,9 +223,10 @@ Synthwave 👻:
       ha-card-border-color: "#bc0572"
       ha-card-box-shadow: "0 0 18px rgba(255, 63, 164, 0.25)"
 
-      # The night sky, running down into the sun setting behind the
-      # dashboard.
-      lovelace-background: "radial-gradient(45% 35% at 50% 100%, rgba(255, 210, 60, 0.12) 0%, rgba(255, 63, 164, 0.12) 45%, transparent 80%), linear-gradient(180deg, #13072a 0%, #1d0b3b 55%, #2f0b40 100%)"
+      # The night sky, running down into the scene: a striped sun setting
+      # behind the mountains, palms, and a neon grid running to it. Dark
+      # enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/synthwave-night.svg') center bottom / cover no-repeat fixed, radial-gradient(45% 35% at 50% 100%, rgba(255, 210, 60, 0.12) 0%, rgba(255, 63, 164, 0.12) 45%, transparent 80%), linear-gradient(180deg, #13072a 0%, #1d0b3b 55%, #2f0b40 100%)"
 
       ha-color-text-primary: "#f5f2fe"
       ha-color-text-secondary: "#ca98fd"

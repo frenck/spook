@@ -173,19 +173,20 @@
     },
     {
       "id": "synthwave",
-      "hash": "f6e3d0c6ac2195e4",
-      "source": "f9ad3dc767e33034",
+      "hash": "0110b5e212603798",
+      "source": "dce98331fb9fc255",
       "glossary": {
         "action": "アクション",
-        "dashboard": "ダッシュボード"
+        "dashboard": "ダッシュボード",
+        "scene": "シーン"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "cyberpunk",
-      "hash": "f3286fa7500de715",
-      "source": "5544e068f4a1a337",
+      "hash": "fdb45281ad1a1e25",
+      "source": "678952d8723717f1",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
@@ -193,7 +194,7 @@
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "seasons",

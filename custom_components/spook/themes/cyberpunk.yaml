@@ -161,9 +161,11 @@ Cyberpunk 👻:
       ha-card-border-color: "#00d2ff"
       ha-card-box-shadow: "0 0 14px rgba(0, 210, 255, 0.35), 4px 4px 0 rgba(255, 43, 214, 0.85)"
 
-      # The city at night, in the rain: a magenta sign glowing low on the
-      # left, cyan high on the right, and scanlines over it all.
-      lovelace-background: "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(100deg, transparent 0px, transparent 23px, rgba(0, 210, 255, 0.06) 23px, rgba(0, 210, 255, 0.06) 24px), radial-gradient(70% 55% at 0% 100%, rgba(255, 43, 214, 0.2) 0%, rgba(255, 43, 214, 0.08) 45%, transparent 75%), radial-gradient(45% 35% at 100% 0%, rgba(0, 210, 255, 0.1) 0%, transparent 70%), linear-gradient(180deg, #020d14 0%, #04151f 100%)"
+      # The city at night, in the rain: its skyline, with lit windows,
+      # antennas and neon signs, a magenta glow low on the left, cyan high
+      # on the right, and scanlines over the sky. The skyline is dark
+      # enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/cyberpunk-city.svg') center bottom / cover no-repeat fixed, repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(100deg, transparent 0px, transparent 23px, rgba(0, 210, 255, 0.06) 23px, rgba(0, 210, 255, 0.06) 24px), radial-gradient(70% 55% at 0% 100%, rgba(255, 43, 214, 0.2) 0%, rgba(255, 43, 214, 0.08) 45%, transparent 75%), radial-gradient(45% 35% at 100% 0%, rgba(0, 210, 255, 0.1) 0%, transparent 70%), linear-gradient(180deg, #020d14 0%, #04151f 100%)"
 
       ha-color-text-primary: "#cff3ff"
       ha-color-text-secondary: "#93c0ce"

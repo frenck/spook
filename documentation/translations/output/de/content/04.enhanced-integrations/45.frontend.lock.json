@@ -167,19 +167,20 @@
     },
     {
       "id": "synthwave",
-      "hash": "fc150a7dc7c0d4aa",
-      "source": "f9ad3dc767e33034",
+      "hash": "0117731ad1573c01",
+      "source": "dce98331fb9fc255",
       "glossary": {
         "action": "Aktion",
-        "dashboard": "Dashboard"
+        "dashboard": "Dashboard",
+        "scene": "Szene"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "cyberpunk",
-      "hash": "85ba2fee12dc38af",
-      "source": "5544e068f4a1a337",
+      "hash": "eed5e4ae90cda314",
+      "source": "678952d8723717f1",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
@@ -187,7 +188,7 @@
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "seasons",
