@@ -2336,6 +2336,15 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
 
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
+        # Gone with its issues, or kept up only for an ignore: either way
+        # nothing to keep out while the rule is off. Its first look once it
+        # is back on says again what each issue is about.
+        owners = async_get_issue_owners(self.hass)
+        for issue_id in [
+            issue_id for issue_id in owners if issue_id.startswith(prefix)
+        ]:
+            del owners[issue_id]
+
     async def async_activate(self, repair: AbstractSpookRepair) -> None:
         """Register a Spook repair."""
         LOGGER.debug(

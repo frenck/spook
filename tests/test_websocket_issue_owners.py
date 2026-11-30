@@ -20,6 +20,7 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.rules import ERR_NOT_SET_UP
+from custom_components.spook.exclusions import async_get_issue_owners
 from custom_components.spook.repairs import AbstractSpookRepair
 
 from .exclusion_helpers import (
@@ -277,6 +278,37 @@ async def test_a_reload_keeps_the_owners_of_what_is_still_up(
 
     assert issue_registry.async_get_issue(DOMAIN, _PATIENT_ISSUE), "still up"
     assert await _owners(client) == before
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_a_rule_switched_off_takes_its_owners_along(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test switching a rule off forgets its owners, and back on brings them.
+
+    Its issues are taken down past the repair, so nothing else forgets them.
+    """
+    client = await hass_ws_client(hass)
+    ui_issue = _issue_of(issue_registry, _UI_TEMPLATE)
+    owner = (await _owners(client))[ui_issue]
+
+    await ask(
+        client, {"type": "spook/rules/update", "rules": {"mock_templates": False}}
+    )
+    await hass.async_block_till_done()
+
+    assert not any(
+        issue_id.startswith("mock_templates_")
+        for issue_id in async_get_issue_owners(hass)
+    )
+
+    await ask(client, {"type": "spook/rules/update", "rules": {"mock_templates": True}})
+    await async_let_the_repairs_look(hass, freezer)
+
+    assert (await _owners(client))[ui_issue] == owner
 
 
 @pytest.mark.usefixtures("spook_entry")
