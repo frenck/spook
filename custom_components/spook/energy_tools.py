@@ -1,0 +1,745 @@
+"""Spook - Your homie. What the tools about the energy dashboard share.
+
+The energy dashboard draws from its preferences: the sources of the house,
+and the devices that measure their own use. Home Assistant writes whatever
+it is handed into them, and only complains afterwards, on the dashboard's
+own settings page. These tools check first, with the energy dashboard's own
+rules, and change the preferences one list at a time, keeping everything
+that was in them. Kept here rather than in one of the tools, so none of
+them imports another.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import dataclasses
+import functools
+from typing import TYPE_CHECKING, Any, Final
+
+import probatio
+
+from homeassistant import config_entries
+from homeassistant.components.energy.data import (
+    DEVICE_CONSUMPTION_SCHEMA,
+    ENERGY_SOURCE_SCHEMA,
+    async_get_manager,
+)
+
+# The check the energy dashboard runs on each of its meters. Private, and
+# used all the same: it is the only place its rules are written down, and a
+# copy here would drift from them. Unchanged from 2026.11.0 to 2026.12.
+from homeassistant.components.energy.validate import (
+    ENERGY_UNIT_ERROR,
+    ENERGY_USAGE_DEVICE_CLASSES,
+    ENERGY_USAGE_UNITS,
+    GAS_UNIT_ERROR,
+    GAS_USAGE_DEVICE_CLASSES,
+    GAS_USAGE_UNITS,
+    WATER_UNIT_ERROR,
+    WATER_USAGE_DEVICE_CLASSES,
+    WATER_USAGE_UNITS,
+    ValidationIssues,
+    _async_validate_usage_stat,
+)
+from homeassistant.components.recorder.statistics import get_metadata
+from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
+    SensorDeviceClass,
+    SensorStateClass,
+)
+from homeassistant.const import (
+    ATTR_DEVICE_CLASS,
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNAVAILABLE,
+    UnitOfPower,
+)
+from homeassistant.core import split_entity_id, valid_entity_id
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.recorder import async_migration_in_progress
+
+from .helper_sources import async_helper_sources
+from .llm_tools import error
+from .recorder_questions import RecorderDidNotAnswer, async_ask_in_time
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from homeassistant.core import HomeAssistant, State
+    from homeassistant.helpers.llm import ToolResult
+    from homeassistant.util.json import JsonObjectType
+
+ENERGY_DOMAIN: Final = "energy"
+
+# The integral helper, "Integral" in the helper dialog. By value: its own
+# modules are only there to import once it is set up.
+INTEGRATION_DOMAIN: Final = "integration"
+
+POWER_ENTITY_ID_DESCRIPTION = (
+    "The power sensor, by its entity ID, like 'sensor.washing_machine_power'. "
+    "A sensor with device class power, in W or kW."
+)
+ENERGY_ENTITY_ID_DESCRIPTION = (
+    "The energy sensor, by its entity ID, like 'sensor.washing_machine_energy'. "
+    "A sensor with device class energy, or gas or water for those sources."
+)
+
+# What a power sensor gives in a unit the energy dashboard takes, integrated
+# over hours: the prefix for the integral helper. Watts become kilowatt
+# hours, any other power keeps its own prefix: kilowatts give kilowatt hours.
+# BTU per hour is left out, it makes no energy unit the dashboard takes.
+POWER_UNIT_PREFIXES: Final[dict[str, str | None]] = {
+    UnitOfPower.MILLIWATT: None,
+    UnitOfPower.WATT: "k",
+    UnitOfPower.KILO_WATT: None,
+    UnitOfPower.MEGA_WATT: None,
+    UnitOfPower.GIGA_WATT: None,
+    UnitOfPower.TERA_WATT: None,
+}
+
+# The settings of the integral helper. Left Riemann sum, as a power sensor
+# reports a new value when the power changes, and holds it until then: the
+# value holds for the time after it, not before. Rounded to the watt hour.
+# Every five minutes when the power holds still, so the energy lands in the
+# five minutes of the recorder's statistics it was used in, rather than in
+# whichever hour the power next changed.
+INTEGRAL_METHOD: Final = "left"
+INTEGRAL_ROUND: Final = 3
+INTEGRAL_TIME_UNIT: Final = "h"
+INTEGRAL_MAX_SUB_INTERVAL: Final = {"hours": 0, "minutes": 5, "seconds": 0}
+
+# What the energy dashboard reports of a meter that says something about
+# this moment, not about the meter: no value yet, no statistics yet, a value
+# that is off for now. For a new sensor these go away by themselves.
+# Everything else it reports is something somebody has to change.
+_PASSING_ISSUES: Final = frozenset(
+    {
+        "entity_negative_state",
+        "entity_state_non_numeric",
+        "entity_unavailable",
+        "statistics_not_defined",
+    }
+)
+
+_STATE_CLASSES_TAKEN: Final = (
+    SensorStateClass.TOTAL,
+    SensorStateClass.TOTAL_INCREASING,
+    SensorStateClass.MEASUREMENT,
+)
+
+# The lists of devices in the preferences, by what the tools call them.
+_DEVICE_LISTS: Final = {
+    "device_consumption": "device",
+    "device_consumption_water": "water device",
+    # Home Assistant 2026.12 and later.
+    "device_consumption_gas": "gas device",
+}
+
+# Where something is on the energy dashboard, in words.
+_PLACE_WORDS: Final = {
+    "device": "an individual device",
+    "water device": "a water device",
+    "gas device": "a gas device",
+    "grid": "part of a grid connection",
+    "solar": "a solar source",
+    "battery": "part of a home battery",
+    "gas": "a gas source",
+    "water": "a water source",
+    "home": "the meter of the whole home",
+}
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Place:
+    """Where on the energy dashboard a meter can go, and what it takes there."""
+
+    #: The list of the preferences it goes in.
+    key: str
+    #: The type of the source, None for an individual device.
+    source_type: str | None
+    device_classes: tuple[str, ...]
+    units: Mapping[str, tuple[str, ...]]
+    unit_error: str
+
+
+# The places these tools can put a meter. Each is one sensor and nothing
+# else. A grid connection and a home battery are not: they pair meters, and
+# a grid connection carries its prices. Those stay with the energy settings.
+PLACES: Final = {
+    "device": Place(
+        "device_consumption",
+        None,
+        ENERGY_USAGE_DEVICE_CLASSES,
+        ENERGY_USAGE_UNITS,
+        ENERGY_UNIT_ERROR,
+    ),
+    "solar": Place(
+        "energy_sources",
+        "solar",
+        ENERGY_USAGE_DEVICE_CLASSES,
+        ENERGY_USAGE_UNITS,
+        ENERGY_UNIT_ERROR,
+    ),
+    "gas": Place(
+        "energy_sources",
+        "gas",
+        GAS_USAGE_DEVICE_CLASSES,
+        GAS_USAGE_UNITS,
+        GAS_UNIT_ERROR,
+    ),
+    "water": Place(
+        "energy_sources",
+        "water",
+        WATER_USAGE_DEVICE_CLASSES,
+        WATER_USAGE_UNITS,
+        WATER_UNIT_ERROR,
+    ),
+}
+
+FILLS_IN = (
+    "The energy dashboard fills in over the next hours: Home Assistant makes "
+    "statistics of a sensor every five minutes, and the dashboard draws "
+    "them by the hour. It starts from now, there is no history from before."
+)
+
+
+def place_words(place: str) -> str:
+    """Return where something is on the energy dashboard, in words."""
+    return _PLACE_WORDS.get(place, place)
+
+
+async def async_preferences(hass: HomeAssistant) -> Mapping[str, Any]:
+    """Return the preferences of the energy dashboard, empty when never saved."""
+    return (await async_get_manager(hass)).data or {}
+
+
+def _statistics_in(value: Any) -> set[str]:
+    """Return every statistic named anywhere in a part of the preferences.
+
+    The preferences say which is which by their own names: a key beginning
+    `stat_` holds a statistic ID, like an entity ID. Power settings sit
+    deeper, under `power_config`.
+    """
+    found: set[str] = set()
+    if isinstance(value, list):
+        for item in value:
+            found |= _statistics_in(item)
+    elif isinstance(value, dict):
+        for key, setting in value.items():
+            if key.startswith("stat_") and isinstance(setting, str):
+                found.add(setting)
+            else:
+                found |= _statistics_in(setting)
+    return found
+
+
+def on_dashboard(preferences: Mapping[str, Any]) -> dict[str, set[str]]:
+    """Return what is on the energy dashboard, and where, by statistic ID."""
+    found: dict[str, set[str]] = defaultdict(set)
+
+    for source in preferences.get("energy_sources") or []:
+        for statistic_id in _statistics_in(source):
+            found[statistic_id].add(source.get("type", "source"))
+
+    for key, place in _DEVICE_LISTS.items():
+        for device in preferences.get(key) or []:
+            for statistic_id in _statistics_in(device):
+                found[statistic_id].add(place)
+
+    return found
+
+
+def is_place_on_dashboard(
+    preferences: Mapping[str, Any], entity_id: str, place: str
+) -> bool:
+    """Return whether the meter is on the energy dashboard as its meter there.
+
+    Not as the power sensor of something, which a meter is never.
+    """
+    place_spec = PLACES[place]
+    for item in preferences.get(place_spec.key) or []:
+        if place_spec.source_type is not None and (
+            item.get("type") != place_spec.source_type
+        ):
+            continue
+        if entity_id in (item.get("stat_consumption"), item.get("stat_energy_from")):
+            return True
+    return False
+
+
+def integral_helpers(hass: HomeAssistant) -> dict[str, list[str]]:
+    """Return the integral helpers made from each sensor, by its entity ID.
+
+    A helper made in the helper dialog is read through its config entry,
+    the way the repairs about helpers read it. One made in YAML says what it
+    is made from in its state, and is only known with a unique ID.
+    """
+    entity_registry = er.async_get(hass)
+    found: dict[str, list[str]] = defaultdict(list)
+
+    for entry in hass.config_entries.async_entries(INTEGRATION_DOMAIN):
+        helpers = [
+            registry_entry.entity_id
+            for registry_entry in er.async_entries_for_config_entry(
+                entity_registry, entry.entry_id
+            )
+            if registry_entry.domain == SENSOR_DOMAIN
+        ]
+        for source in async_helper_sources(entry):
+            if resolved := er.async_resolve_entity_id(entity_registry, source):
+                found[resolved].extend(helpers)
+
+    for registry_entry in entity_registry.entities.values():
+        if (
+            registry_entry.platform != INTEGRATION_DOMAIN
+            or registry_entry.config_entry_id is not None
+            or (state := hass.states.get(registry_entry.entity_id)) is None
+        ):
+            continue
+        if isinstance(source := state.attributes.get("source"), str):
+            found[source].append(registry_entry.entity_id)
+
+    return found
+
+
+def describe(hass: HomeAssistant, state: State) -> JsonObjectType:
+    """Return what the user knows the sensor by: its name, device and area."""
+    entity_entry = er.async_get(hass).async_get(state.entity_id)
+    device = None
+    if entity_entry is not None and entity_entry.device_id is not None:
+        device = dr.async_get(hass).async_get(entity_entry.device_id)
+
+    area_id = (entity_entry.area_id if entity_entry else None) or (
+        device.area_id if device else None
+    )
+    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
+
+    return {
+        "entity_id": state.entity_id,
+        "name": state.name,
+        "device": (device.name_by_user or device.name) if device else None,
+        "area": area.name if area else None,
+    }
+
+
+def lookup_sensor(
+    hass: HomeAssistant, entity_id: str, *, gaps_tool: str = "spook__energy_gaps"
+) -> State | ToolResult:
+    """Return the state of the sensor, or why there is none to use."""
+    entity_id = entity_id.strip().lower()
+
+    if not valid_entity_id(entity_id):
+        return error(
+            f"{entity_id!r} is not an entity ID. {gaps_tool} lists the sensors "
+            "that could be on the energy dashboard."
+        )
+
+    if (domain := split_entity_id(entity_id)[0]) != SENSOR_DOMAIN:
+        return error(
+            f"{entity_id} is a {domain} entity. The energy dashboard only "
+            f"takes sensors, the ones that start with 'sensor.'. {gaps_tool} "
+            "lists the ones that could be on it."
+        )
+
+    if (state := hass.states.get(entity_id)) is None:
+        return error(
+            f"There is no sensor {entity_id}. {gaps_tool} lists the sensors "
+            "that could be on the energy dashboard."
+        )
+
+    if state.state == STATE_UNAVAILABLE:
+        return error(
+            f"{entity_id} is unavailable right now, so what it measures and in "
+            "which unit cannot be read. Try again once its integration has it "
+            "back, or look at the integration under Settings > Devices & "
+            "services."
+        )
+
+    return state
+
+
+def power_refusal(state: State) -> str | None:
+    """Return why no energy sensor can be made from this sensor, or None."""
+    entity_id = state.entity_id
+    device_class = state.attributes.get(ATTR_DEVICE_CLASS)
+
+    if device_class == SensorDeviceClass.ENERGY:
+        return (
+            f"{entity_id} measures energy already. Put it on the energy "
+            "dashboard with spook__add_to_energy, there is no sensor to make."
+        )
+
+    if device_class != SensorDeviceClass.POWER:
+        return (
+            f"{entity_id} is not a power sensor: its device class is "
+            f"{device_class or 'not set'}. Only a sensor with device class power "
+            "makes energy. spook__energy_gaps lists the power sensors."
+        )
+
+    if (unit := state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)) not in (
+        POWER_UNIT_PREFIXES
+    ):
+        return (
+            f"{entity_id} measures power in {unit or 'no unit'}, which makes no "
+            "energy unit the energy dashboard takes. It takes power in "
+            f"{', '.join(POWER_UNIT_PREFIXES)}."
+        )
+
+    return None
+
+
+def counted_already(entity_id: str, dashboard: Mapping[str, set[str]]) -> str | None:
+    """Return why the energy of a power sensor on the dashboard is counted already.
+
+    The power sensor of a grid connection, a battery or a device is there
+    next to the meter of the same energy. One made from it would count it
+    twice.
+    """
+    if not (places := dashboard.get(entity_id)):
+        return None
+
+    where = " and ".join(sorted(place_words(place) for place in places))
+    return (
+        f"{entity_id} is on the energy dashboard already, as the power sensor "
+        f"of {where}, and its energy is counted there. An energy sensor made "
+        "from it would count the same energy twice."
+    )
+
+
+def energy_unit(power_unit: str) -> str:
+    """Return the unit the integral helper gives, for a power sensor in this unit."""
+    return f"{POWER_UNIT_PREFIXES[power_unit] or ''}{power_unit}{INTEGRAL_TIME_UNIT}"
+
+
+def default_name(state: State) -> str:
+    """Return a name for the energy sensor of a power sensor.
+
+    'Washing machine power' gives 'Washing machine energy', rather than
+    'Washing machine power energy'.
+    """
+    name = state.name.strip()
+    if name.casefold().endswith(" power"):
+        name = name[: -len(" power")].rstrip()
+    return f"{name} energy" if name else "Energy"
+
+
+def energy_sensors_on_device(hass: HomeAssistant, entity_id: str) -> list[str]:
+    """Return the energy sensors on the device of this sensor, other than itself.
+
+    A device that measures its own energy needs no sensor made for it.
+    """
+    entity_registry = er.async_get(hass)
+    if (entry := entity_registry.async_get(entity_id)) is None or not entry.device_id:
+        return []
+
+    return sorted(
+        other.entity_id
+        for other in er.async_entries_for_device(entity_registry, entry.device_id)
+        if other.entity_id != entity_id
+        and other.domain == SENSOR_DOMAIN
+        and (state := hass.states.get(other.entity_id)) is not None
+        and state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.ENERGY
+    )
+
+
+async def async_make_integral(
+    hass: HomeAssistant, state: State, name: str
+) -> str | ToolResult:
+    """Make the integral helper of a power sensor, as the helper dialog does.
+
+    Through the config flow of the integral helper, so it is made, checked
+    and stored the way one made by hand is. Returns its entity ID.
+    """
+    flow = hass.config_entries.flow
+    user_input: dict[str, Any] = {
+        "name": name,
+        "source": state.entity_id,
+        "method": INTEGRAL_METHOD,
+        "round": INTEGRAL_ROUND,
+        "unit_time": INTEGRAL_TIME_UNIT,
+        "max_sub_interval": INTEGRAL_MAX_SUB_INTERVAL,
+        "device_class": SensorDeviceClass.ENERGY,
+    }
+    if prefix := POWER_UNIT_PREFIXES[state.attributes[ATTR_UNIT_OF_MEASUREMENT]]:
+        user_input["unit_prefix"] = prefix
+
+    result: Any = None
+    try:
+        result = await flow.async_init(
+            INTEGRATION_DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await flow.async_configure(result["flow_id"], user_input)
+    except (HomeAssistantError, InvalidData) as err:
+        return error(f"The energy sensor for {state.entity_id} was not made: {err}")
+    finally:
+        # A flow that did not finish is not left open in the background.
+        if result is not None and result.get("type") == FlowResultType.FORM:
+            flow.async_abort(result["flow_id"])
+
+    if result["type"] != FlowResultType.CREATE_ENTRY:
+        return error(
+            f"The energy sensor for {state.entity_id} was not made: the "
+            f"integral helper said {result.get('reason') or result['type']}."
+        )
+
+    entries = er.async_entries_for_config_entry(
+        er.async_get(hass), result["result"].entry_id
+    )
+    if not entries:
+        return error(
+            f"The integral helper {name} was made, but has no sensor. Look at "
+            "it under Settings > Devices & services > Helpers."
+        )
+
+    return entries[0].entity_id
+
+
+def sensor_refusal(state: State, place: str) -> str | None:
+    """Return why the sensor cannot go in this place at all, or None.
+
+    Only the kind of sensor. The rest is the energy dashboard's own check.
+    """
+    entity_id = state.entity_id
+    device_class = state.attributes.get(ATTR_DEVICE_CLASS)
+
+    if place == "device" and device_class == SensorDeviceClass.POWER:
+        return (
+            f"{entity_id} measures power, and the energy dashboard counts "
+            "energy. Make an energy sensor from it with "
+            "spook__create_energy_sensor, or do both at once with "
+            "spook__energy_setup."
+        )
+
+    if device_class not in PLACES[place].device_classes:
+        taken = " or ".join(PLACES[place].device_classes)
+        return (
+            f"{entity_id} has device class {device_class or 'none'}, and "
+            f"{place_words(place)} on the energy dashboard takes a sensor "
+            f"with device class {taken}. spook__energy_gaps lists the "
+            "sensors that fit."
+        )
+
+    return None
+
+
+# What the energy dashboard's check finds that keeps a meter off it, in
+# words. The unit has one issue per kind of meter, all said the same way.
+_REASONS: Final = {
+    "recorder_untracked": (
+        "the recorder is set up to leave it out, and the energy dashboard is "
+        "drawn from what the recorder keeps. Take it out of the recorder's "
+        "exclude in configuration.yaml first"
+    ),
+    "entity_unexpected_device_class": (
+        "its device class {detail} is not one {place} takes"
+    ),
+    "entity_unexpected_unit": (
+        "its unit {detail} is not one the energy dashboard takes for {place}"
+    ),
+    "entity_unexpected_state_class": (
+        "its state class is {detail}, and the energy dashboard needs total "
+        "or total_increasing. The integration that made the sensor decides that"
+    ),
+    "entity_state_class_measurement_no_last_reset": (
+        "its state class is measurement without a last reset, so the energy "
+        "dashboard cannot tell when it starts counting again"
+    ),
+    "entity_not_defined": "it has no state",
+}
+
+
+def _reason(issue_type: str, detail: Any, place: str) -> str:
+    """Return what the energy dashboard's check found, in words."""
+    if issue_type.startswith("entity_unexpected_unit"):
+        issue_type = "entity_unexpected_unit"
+
+    template = _REASONS.get(issue_type, "the energy dashboard reports {issue_type}")
+    return template.format(
+        detail=detail or "not set", place=place_words(place), issue_type=issue_type
+    )
+
+
+def _warning(issue_type: str, detail: Any) -> str:
+    """Return what the energy dashboard will say about the sensor for now."""
+    if issue_type == "statistics_not_defined":
+        return (
+            "Home Assistant has no statistics of it yet. For a new sensor that "
+            "takes up to five minutes, and the energy settings say so until then."
+        )
+    if issue_type == "entity_unavailable":
+        return (
+            f"It has no value yet ({detail}). A new energy sensor gets its "
+            "first value when its power sensor reports, or within five "
+            "minutes. The energy settings say so until then."
+        )
+    if issue_type == "entity_negative_state":
+        return (
+            f"Its value is negative ({detail}). The energy dashboard expects a "
+            "meter that counts up."
+        )
+    return f"Its value is not a number right now ({detail})."
+
+
+@dataclasses.dataclass(slots=True)
+class Checked:
+    """What the energy dashboard's own check says of one meter."""
+
+    #: Why it cannot go on the dashboard, empty when it can.
+    reasons: list[str]
+    #: What the dashboard will say about it for a while, and why.
+    warnings: list[str]
+
+
+async def async_check(
+    hass: HomeAssistant, entity_ids: Iterable[str], place: str
+) -> dict[str, Checked]:
+    """Run the energy dashboard's own check on meters, before they go on it.
+
+    The same check it runs on its settings page, with the same statistics.
+    A recorder that does not answer in time leaves the statistics out, and
+    with them only the note that there are none yet.
+    """
+    wanted = set(entity_ids)
+    metadata: dict[str, Any] | None = None
+    if not async_migration_in_progress(hass):
+        try:
+            metadata = await async_ask_in_time(
+                hass, functools.partial(get_metadata, hass, statistic_ids=wanted)
+            )
+        except RecorderDidNotAnswer:
+            metadata = None
+
+    # Without an answer, every meter counts as having statistics: not known
+    # is no reason to say there are none.
+    if metadata is None:
+        metadata = dict.fromkeys(wanted)
+
+    place_spec = PLACES[place]
+    checked: dict[str, Checked] = {}
+    for entity_id in wanted:
+        issues = ValidationIssues()
+        _async_validate_usage_stat(
+            hass,
+            metadata,
+            entity_id,
+            place_spec.device_classes,
+            place_spec.units,
+            place_spec.unit_error,
+            issues,
+        )
+        found = {
+            issue_type: next(iter(sorted(issue.affected_entities, key=str)))[1]
+            for issue_type, issue in issues.issues.items()
+        }
+        checked[entity_id] = Checked(
+            reasons=[
+                _reason(issue_type, detail, place)
+                for issue_type, detail in found.items()
+                if issue_type not in _PASSING_ISSUES
+            ],
+            warnings=[
+                _warning(issue_type, detail)
+                for issue_type, detail in found.items()
+                if issue_type in _PASSING_ISSUES
+            ],
+        )
+
+    return checked
+
+
+def accepted_state_class(state: State) -> bool:
+    """Return whether the energy dashboard takes the state class of a meter."""
+    state_class = state.attributes.get("state_class")
+    if state_class not in _STATE_CLASSES_TAKEN:
+        return False
+    return state_class != SensorStateClass.MEASUREMENT or (
+        "last_reset" in state.attributes
+    )
+
+
+def power_sensor_of(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return the power sensor an energy sensor is made from, if it is one.
+
+    An individual device on the energy dashboard can show its power too,
+    and for an energy sensor made from a power sensor, that is the one.
+    """
+    for source, helpers in integral_helpers(hass).items():
+        if entity_id not in helpers:
+            continue
+        state = hass.states.get(source)
+        if (
+            state is not None
+            and state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.POWER
+        ):
+            return source
+    return None
+
+
+def new_item(
+    entity_id: str, place: str, name: str | None, power_entity_id: str | None = None
+) -> dict[str, Any]:
+    """Return what goes in the preferences for a meter in this place.
+
+    Shaped the way the energy settings write it, prices and all left empty.
+    """
+    item: dict[str, Any]
+    if place == "device":
+        item = {"stat_consumption": entity_id}
+        if power_entity_id:
+            item["stat_rate"] = power_entity_id
+    elif place == "solar":
+        item = {
+            "type": "solar",
+            "stat_energy_from": entity_id,
+            "config_entry_solar_forecast": None,
+        }
+    else:
+        item = {
+            "type": place,
+            "stat_energy_from": entity_id,
+            "stat_cost": None,
+            "entity_energy_price": None,
+            "number_energy_price": None,
+        }
+
+    if name:
+        item["name"] = name
+    return item
+
+
+async def async_add(
+    hass: HomeAssistant, place: str, items: list[dict[str, Any]]
+) -> str | None:
+    """Add meters to one list of the energy preferences, keeping what is there.
+
+    Home Assistant replaces a list of the preferences with whatever it is
+    handed, so the list goes back whole, with the new ones at the end. And
+    it stores whatever it is handed, so the list is checked first, the way
+    the energy settings' own save checks it. Nothing is awaited between
+    reading the list and handing it back, so nothing is lost in between.
+
+    Returns why it was refused, or None once it is saved.
+    """
+    manager = await async_get_manager(hass)
+    key = PLACES[place].key
+    current = list((manager.data or {}).get(key) or [])
+
+    try:
+        if key == "energy_sources":
+            checked = ENERGY_SOURCE_SCHEMA([*current, *items])
+        else:
+            checked = probatio.Schema([DEVICE_CONSUMPTION_SCHEMA])([*current, *items])
+    except probatio.Invalid as err:
+        return (
+            "Home Assistant did not take the change, and nothing was saved: "
+            f"{err}. spook__energy_validate shows what the energy dashboard "
+            "says of its settings now."
+        )
+
+    await manager.async_update({key: checked})  # type: ignore[misc]
+    return None

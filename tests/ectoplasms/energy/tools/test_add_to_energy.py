@@ -1,0 +1,334 @@
+"""Tests for the spook__add_to_energy tool."""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+import copy
+from typing import TYPE_CHECKING
+
+from homeassistant.components.recorder import get_instance
+
+import pytest
+from tests.ectoplasms.energy.tools.conftest import (
+    ENERGY,
+    PREFERENCES,
+    before,
+    set_sensor,
+)
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.components.energy.data import EnergyManager
+    from homeassistant.core import HomeAssistant
+
+    from tests.ectoplasms.energy.tools.conftest import CallTool
+
+_NAME = "spook__add_to_energy"
+
+
+async def test_add_a_device(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test an energy sensor goes on as a device, after what was there."""
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error, result.data
+    assert result.data["action"] == "added"
+    assert result.data["changed"] is True
+    assert result.data["as"] == "device"
+    assert result.data["power_entity_id"] is None
+    assert "fills in over the next hours" in result.data["note"]
+    # No statistics yet in a database made for the test.
+    assert any("no statistics" in warning for warning in result.data["warnings"])
+
+    assert energy.data is not None
+    assert energy.data["device_consumption"] == [
+        *preferences["device_consumption"],
+        {"stat_consumption": "sensor.smart_plug_energy"},
+    ]
+    assert energy.data["energy_sources"] == preferences["energy_sources"]
+    assert energy.data["device_consumption_water"] == []
+
+
+async def test_add_with_a_name(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test the name the dashboard shows can be given."""
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.smart_plug_energy", name="Desk"
+    )
+
+    assert not result.error, result.data
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-1] == {
+        "stat_consumption": "sensor.smart_plug_energy",
+        "name": "Desk",
+    }
+
+
+async def test_add_a_made_sensor_with_its_power(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an energy sensor made from a power sensor brings its power along.
+
+    Made seconds ago, it has no value yet. It goes on all the same, and the
+    answer says why the energy settings warn about it for now.
+    """
+    made = await call(
+        "spook__create_energy_sensor",
+        hass_admin_user,
+        entity_id="sensor.washing_machine_power",
+    )
+    entity_id = made.data["entity_id"]
+    assert hass.states.get(entity_id).state == "unknown"  # type: ignore[union-attr]
+
+    result = await call(_NAME, hass_admin_user, entity_id=entity_id)
+
+    assert not result.error, result.data
+    assert result.data["power_entity_id"] == "sensor.washing_machine_power"
+    assert any("no value yet" in warning for warning in result.data["warnings"])
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-1] == {
+        "stat_consumption": entity_id,
+        "stat_rate": "sensor.washing_machine_power",
+    }
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "place", "item"),
+    [
+        (
+            "sensor.solar_production",
+            "solar",
+            {
+                "type": "solar",
+                "stat_energy_from": "sensor.solar_production",
+                "config_entry_solar_forecast": None,
+            },
+        ),
+        (
+            "sensor.gas_meter",
+            "gas",
+            {
+                "type": "gas",
+                "stat_energy_from": "sensor.gas_meter",
+                "stat_cost": None,
+                "entity_energy_price": None,
+                "number_energy_price": None,
+            },
+        ),
+        (
+            "sensor.water_meter",
+            "water",
+            {
+                "type": "water",
+                "stat_energy_from": "sensor.water_meter",
+                "stat_cost": None,
+                "entity_energy_price": None,
+                "number_energy_price": None,
+            },
+        ),
+    ],
+)
+async def test_add_a_source(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    entity_id: str,
+    place: str,
+    item: dict[str, object],
+) -> None:
+    """Test a single meter goes on as a source, after the grid connection."""
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id=entity_id, **{"as": place})
+
+    assert not result.error, result.data
+    assert result.data["as"] == place
+    assert energy.data is not None
+    assert energy.data["energy_sources"] == [*preferences["energy_sources"], item]
+    assert energy.data["device_consumption"] == preferences["device_consumption"]
+
+
+async def test_twice_adds_once(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test a sensor on the dashboard already is said to be, and not added again."""
+    await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error
+    assert result.data["action"] == "already_on_dashboard"
+    assert result.data["changed"] is False
+    assert energy.data == preferences
+
+
+async def test_on_the_dashboard_elsewhere(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test a meter of the grid is not counted again as a device."""
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.grid_import")
+
+    assert result.error
+    assert "part of a grid connection" in result.data["error"]
+    assert "count the same energy twice" in result.data["error"]
+    assert energy.data == preferences
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "place", "message"),
+    [
+        ("not an entity", "device", "is not an entity ID"),
+        ("light.kitchen", "device", "is a light entity"),
+        ("sensor.nothing_here", "device", "There is no sensor"),
+        ("sensor.washing_machine_power", "device", "spook__create_energy_sensor"),
+        ("sensor.living_room_temperature", "device", "device class none"),
+        ("sensor.gas_meter", "device", "has device class gas"),
+        ("sensor.solar_production", "water", "takes a sensor with device class water"),
+    ],
+)
+async def test_refusals(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    entity_id: str,
+    place: str,
+    message: str,
+) -> None:
+    """Test what does not fit is refused, and the dashboard is left alone."""
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id=entity_id, **{"as": place})
+
+    assert result.error
+    assert message in result.data["error"]
+    assert energy.data == preferences
+
+
+@pytest.mark.parametrize(
+    ("attributes", "unit", "message"),
+    [
+        (
+            {**ENERGY, "state_class": "measurement"},
+            "kWh",
+            "measurement without a last reset",
+        ),
+        ({"device_class": "energy"}, "kWh", "its state class is not set"),
+        (ENERGY, "W", "its unit W is not one"),
+    ],
+)
+async def test_the_dashboards_own_check(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    attributes: dict[str, str],
+    unit: str,
+    message: str,
+) -> None:
+    """Test what the energy dashboard would complain about is refused up front."""
+    set_sensor(hass, "smart_plug_energy", "3.2", unit, attributes)
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert result.error
+    assert "does not take sensor.smart_plug_energy" in result.data["error"]
+    assert message in result.data["error"]
+    assert energy.data == preferences
+
+
+async def test_not_recorded(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a sensor the recorder leaves out is refused, with what to do."""
+    get_instance(hass).entity_filter = lambda entity_id: (
+        entity_id != "sensor.smart_plug_energy"
+    )
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert result.error
+    assert "recorder's exclude" in result.data["error"]
+    assert energy.data == preferences
+
+
+async def test_unavailable(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a sensor that is unavailable is not judged, and not added."""
+    hass.states.async_set("sensor.smart_plug_energy", "unavailable")
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert result.error
+    assert "unavailable right now" in result.data["error"]
+    assert energy.data == preferences
+
+
+async def test_home_assistant_refuses(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test settings Home Assistant does not take are not saved at all.
+
+    Its own save checks the whole list, so a list that was broken before
+    is told, rather than written back broken with one more on it.
+    """
+    broken = copy.deepcopy(PREFERENCES)
+    home = {"type": "home", "stat_energy_to": "sensor.grid_import"}
+    broken["energy_sources"] = [*broken["energy_sources"], home, home]
+    energy.data = broken  # type: ignore[assignment]
+    preferences = before(energy)
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.solar_production", **{"as": "solar"}
+    )
+
+    assert result.error
+    assert "nothing was saved" in result.data["error"]
+    assert "Only one home source" in result.data["error"]
+    assert energy.data == preferences
+
+
+async def test_add_is_for_administrators(
+    hass_read_only_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test a user who is not an administrator adds nothing."""
+    preferences = before(energy)
+
+    result = await call(
+        _NAME, hass_read_only_user, entity_id="sensor.smart_plug_energy"
+    )
+
+    assert result.error
+    assert "administrators" in result.data["error"]
+    assert energy.data == preferences
+
+
+async def test_add_needs_a_user(energy: EnergyManager, call: CallTool) -> None:
+    """Test a request without a user adds nothing."""
+    preferences = before(energy)
+
+    result = await call(_NAME, None, entity_id="sensor.smart_plug_energy")
+
+    assert result.error
+    assert "no user" in result.data["error"]
+    assert energy.data == preferences
