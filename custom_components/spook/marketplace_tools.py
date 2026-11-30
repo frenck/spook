@@ -184,13 +184,22 @@ def change(
         data={
             "repository": repository.data.full_name,
             "action": action,
-            "version_before": version_before,
-            "version_after": installed_version(repository),
-            "restart_required": restart_required(hass, repository),
-            # A dashboard has the old resource loaded, until the page reloads.
-            "reload_dashboards": repository.data.category == RepositoryCategory.PLUGIN,
+            **_state(hass, repository, version_before),
         }
     )
+
+
+def _state(
+    hass: HomeAssistant, repository: Repository, version_before: str | None
+) -> JsonObjectType:
+    """Return where a repository stands after something was done to it."""
+    return {
+        "version_before": version_before,
+        "version_after": installed_version(repository),
+        "restart_required": restart_required(hass, repository),
+        # A dashboard has the old resource loaded, until the page reloads.
+        "reload_dashboards": repository.data.category == RepositoryCategory.PLUGIN,
+    }
 
 
 def replaces_built_in(repository: Repository, domain: str) -> ToolResult:
@@ -251,9 +260,27 @@ async def async_install(
                 f"{version!r} is not one of the versions the Marketplace knows "
                 "of; spook__marketplace_info with include_releases lists them."
             )
-        return failure(
+        failed = failure(
             exception, "install_failed", {"repository": repository.data.full_name}, hint
         )
+
+        # A step after writing the files can fail too, and then the files
+        # are in place and a restart may be waited for all the same. The
+        # user needs to hear that as much as that it failed.
+        state = _state(hass, repository, version_before)
+        if state["version_after"] != version_before or state["restart_required"]:
+            return ToolResult(
+                data={
+                    "error": (
+                        f"{failed.data['error']} Its files were written before "
+                        "it failed, so this is where it stands now."
+                    ),
+                    "repository": repository.data.full_name,
+                    **state,
+                },
+                error=True,
+            )
+        return failed
 
     return change(hass, repository, action=action, version_before=version_before)
 

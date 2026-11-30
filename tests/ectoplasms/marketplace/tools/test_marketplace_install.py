@@ -211,6 +211,43 @@ async def test_install_failures_are_answers(
     assert result.error
     assert message in result.data["error"]
     assert not repository.data.installed
+    # Nothing was written, so there is nothing to say about where it stands.
+    assert "version_after" not in result.data
+
+
+async def test_install_that_fails_after_writing_says_where_it_stands(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a failure after the files were written still says what changed.
+
+    The step after the download can fail, and by then the new version is on
+    disk and a restart may be waited for. Hearing only that it failed would
+    leave the user with a house that changed and nobody telling them.
+    """
+    repository = add_repository("someone/thing", domain="thing", version="1.0.0")
+
+    async def _async_install_repository(ref: str | None) -> None:
+        repository.data.installed = True
+        repository.data.installed_version = ref or repository.data.last_version
+        repository.pending_restart = True
+        msg = "Boo! The step after the download went wrong"
+        raise MarketplaceError(msg)
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert result.error
+    assert "went wrong" in result.data["error"]
+    assert "files were written" in result.data["error"]
+    assert result.data["repository"] == "someone/thing"
+    assert result.data["version_before"] is None
+    assert result.data["version_after"] == "1.0.0"
+    assert result.data["restart_required"] is True
+    assert result.data["reload_dashboards"] is False
 
 
 async def test_install_of_an_unknown_version(
