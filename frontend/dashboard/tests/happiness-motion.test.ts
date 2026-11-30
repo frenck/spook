@@ -7,7 +7,7 @@ const animation = (duration: number) => {
   return {
     timing,
     currentTime: 1234 as number | null,
-    playState: "running",
+    playState: "running" as string,
     effect: {
       getTiming: () => timing,
       updateTiming: (change: { iterations: number }) =>
@@ -59,10 +59,23 @@ describe("how long he moves", () => {
     expect(bounce.play).toHaveBeenCalledTimes(1);
 
     bounce.currentTime = 5000;
+    bounce.playState = "finished";
     motion.replay();
 
     expect(bounce.currentTime).toBe(0);
     expect(bounce.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a part that is still moving alone on replay, so it does not snap", () => {
+    const bounce = animation(1000);
+    const motion = new GhostMotion(host([bounce]));
+
+    motion.hostUpdated();
+    bounce.currentTime = 500;
+    motion.replay();
+
+    expect(bounce.currentTime).toBe(500);
+    expect(bounce.play).toHaveBeenCalledTimes(1);
   });
 
   it("plays only for a new drawing, not for every update", () => {
@@ -114,6 +127,39 @@ describe("hidden", () => {
 
     expect(bounce.timing.iterations).toBe(PLAY_FOR / 1000);
     expect(bounce.play).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("under something hidden", () => {
+  it("picks up the new animations once it comes on screen", () => {
+    let seen: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const animations: ReturnType<typeof animation>[] = [];
+    const motion = new GhostMotion(host(animations));
+    motion.hostConnected();
+    motion.hostUpdated();
+
+    // Shown: the browser made them for the drawing that was there.
+    const bounce = animation(1000);
+    animations.push(bounce);
+    seen!([{ isIntersecting: true }]);
+
+    expect(bounce.timing.iterations).toBe(PLAY_FOR / 1000);
+    expect(bounce.play).toHaveBeenCalledTimes(1);
+
+    // Seen again later: nothing new, nothing played again.
+    seen!([{ isIntersecting: true }]);
+    expect(bounce.play).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });
 

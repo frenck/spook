@@ -62,6 +62,13 @@ export class GhostMotion implements ReactiveController {
 
     this._observer = new IntersectionObserver((entries) => {
       this._onScreen = entries.some((entry) => entry.isIntersecting);
+
+      // Under something hidden, like a conditional card or a view not
+      // shown, he had no animations. Shown, he has new ones.
+      if (this._onScreen) {
+        this._adopt();
+      }
+
       for (const animation of this._animations) {
         if (this._onScreen && animation.playState === "paused") {
           animation.play();
@@ -103,22 +110,36 @@ export class GhostMotion implements ReactiveController {
     }
 
     this._svg = svg;
-    this._animations =
-      svg && typeof svg.getAnimations === "function"
-        ? svg.getAnimations({ subtree: true })
-        : [];
+    this._animations = [];
+    this._adopt();
+  }
 
-    for (const animation of this._animations) {
+  /**
+   * Takes on the animations of the drawing not held yet: cut to whole
+   * rounds, and played from the start.
+   */
+  private _adopt(): void {
+    const svg = this._svg;
+    if (!svg || typeof svg.getAnimations !== "function") {
+      return;
+    }
+
+    const held = new Set(this._animations);
+    const fresh = svg
+      .getAnimations({ subtree: true })
+      .filter((animation) => !held.has(animation));
+
+    for (const animation of fresh) {
       const duration = Number(animation.effect?.getTiming().duration);
-      if (!(duration > 0)) {
-        continue;
+      if (duration > 0) {
+        animation.effect!.updateTiming({
+          iterations: Math.max(1, Math.round(PLAY_FOR / duration)),
+        });
       }
 
-      animation.effect!.updateTiming({
-        iterations: Math.max(1, Math.round(PLAY_FOR / duration)),
-      });
+      this._playFromStart(animation);
     }
-    this.replay();
+    this._animations.push(...fresh);
   }
 
   /**
@@ -135,19 +156,28 @@ export class GhostMotion implements ReactiveController {
     this._svg = undefined;
   }
 
-  /** From the start, the way he did when he turned up. */
+  /**
+   * From the start, the way he did when he turned up. Only what has come
+   * to rest: a part still moving would snap back to its start.
+   */
   public readonly replay = (): void => {
     if (this._reducedMotion?.matches) {
       return;
     }
 
     for (const animation of this._animations) {
-      animation.currentTime = 0;
-      if (this._onScreen) {
-        animation.play();
-      } else {
-        animation.pause();
+      if (animation.playState === "finished") {
+        this._playFromStart(animation);
       }
     }
   };
+
+  private _playFromStart(animation: Animation): void {
+    animation.currentTime = 0;
+    if (this._onScreen) {
+      animation.play();
+    } else {
+      animation.pause();
+    }
+  }
 }
