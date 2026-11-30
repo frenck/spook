@@ -1,20 +1,31 @@
 <script setup lang="ts">
 /**
- * Overview: how things are, at a glance. What Spook found, by severity,
- * when it last looked, and which Spook is running.
+ * Overview: how things are, at a glance. Spook's happiness with the home,
+ * the lenses it is made of, what Spook found by severity, when it last
+ * looked, and which Spook is running.
  */
 import { SEVERITIES } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
 import { computed } from "vue";
+import HappinessLenses from "../components/HappinessLenses.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
+import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
 import { useSpookRules } from "../composables/rules";
 import { useNow } from "../composables/now";
 import { useSpookInfo } from "../composables/spook-info";
-import { useStrings } from "../composables/strings";
+import { useEntityStrings, useStrings } from "../composables/strings";
+import {
+  checkStrings,
+  counted,
+  applying,
+  faceOf,
+  HAPPINESS_DOCUMENTATION,
+  LOOKING_FACE,
+} from "../happiness";
 import { useHass } from "../hass";
-import { MOODS, stateOf } from "../mood";
+import { stateOf } from "../mood";
 import {
   needsAttention,
   newestLook,
@@ -24,6 +35,7 @@ import {
 
 const hass = useHass();
 const t = useStrings();
+const entity = useEntityStrings();
 const { loaded, problem, counts, ignored } = useSpookIssues();
 const info = useSpookInfo();
 const {
@@ -34,9 +46,11 @@ const {
   round,
   inspect,
 } = useSpookRules();
+const { happiness, problem: happinessProblem } = useSpookHappiness();
 const toast = useToast();
 const now = useNow();
 
+// Only for the repairs button: the mood is the happiness's.
 const state = computed(() => stateOf(counts.value));
 const dark = computed(() => hass.value.themes.darkMode);
 const rulesOn = computed(
@@ -66,6 +80,77 @@ const progress = computed(() =>
     ? { done: round.value.done.size, total: round.value.rules.size }
     : undefined,
 );
+
+// What the hero says: a number, a home where nothing counts, or still
+// getting to know it, like right after a start or while Spook is away.
+const hero = computed(() => {
+  const current = happiness.value;
+  if (!current) {
+    return { kind: "looking" as const };
+  }
+  if (current.number === null) {
+    return { kind: "no_score" as const, happiness: current };
+  }
+  return {
+    kind: "number" as const,
+    happiness: current,
+    number: current.number,
+  };
+});
+
+// A look shows on the ghost: he looks around while it runs.
+const face = computed(() => {
+  if (hero.value.kind === "looking" || scanning.value) {
+    return LOOKING_FACE;
+  }
+  return faceOf(hero.value.happiness.mood);
+});
+
+const moodName = computed(() => {
+  const mood = happiness.value?.mood;
+  return mood ? entity(`sensor.happiness_mood.state.${mood}`) : "";
+});
+
+const capped = computed(() => {
+  const current = happiness.value;
+  const cap = current?.cap;
+  const check = cap ? current.checks[cap.check] : undefined;
+  if (!current || !cap || !check) {
+    return undefined;
+  }
+  return t("happiness.hero.capped", {
+    total: current.total ?? "",
+    number: cap.value,
+    check: t(`${checkStrings(cap.check, check)}.name`) || cap.check,
+  });
+});
+
+// How sure the number is: how many of the checks that apply it rests on,
+// and what was left out of it. Only what there is, so a tidy home reads as
+// one short line. Checks with nothing to look at are not in it: they do not
+// apply, and make the number no less sure.
+const confidence = computed(() => {
+  const current = happiness.value;
+  if (!current) {
+    return [];
+  }
+  const counts = current.counts;
+  return [
+    t("happiness.confidence.based_on", {
+      counted: counted(counts),
+      checks: applying(counts),
+    }),
+    ...(
+      [
+        ["off", counts.checks_off],
+        ["could_not_look", counts.checks_could_not_look],
+        ["findings_ignored", counts.findings_ignored],
+      ] as const
+    )
+      .filter(([, count]) => count > 0)
+      .map(([key, count]) => t(`happiness.confidence.${key}`, { count })),
+  ];
+});
 
 const lastLook = computed(() => {
   const newest = newestLook(rules.value);
@@ -124,18 +209,77 @@ const cells = computed(() => [
       class="hero relative overflow-hidden rounded-xl border shadow-lg"
     >
       <div class="relative flex flex-wrap items-center gap-5 px-6 py-5.5">
-        <SpookGhost
-          :mood="MOODS[state]"
-          :size="64"
-          :light="!dark"
-          class="ghost-glow"
-        />
-        <div class="min-w-55 flex-1">
-          <h2 class="mb-1 text-lg font-bold text-highlighted" data-state-title>
-            {{ t(`overview.state.${state}.title`) }}
-          </h2>
-          <p class="text-sm/relaxed text-muted">
-            {{ t(`overview.state.${state}.text`) }}
+        <SpookGhost :mood="face" :size="64" :light="!dark" class="ghost-glow" />
+        <div class="min-w-55 flex-1" data-happiness>
+          <template v-if="hero.kind === 'number'">
+            <div class="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span
+                class="font-display text-[40px] leading-none font-bold tracking-tight text-highlighted tabular-nums"
+                data-number
+              >
+                {{ hero.number }}
+              </span>
+              <span
+                v-if="moodName"
+                class="font-mono text-xs tracking-wide text-primary"
+                data-mood-name
+              >
+                {{ moodName }}
+              </span>
+            </div>
+            <h2
+              class="mb-1 text-lg font-bold text-highlighted"
+              data-state-title
+            >
+              {{ t("happiness.hero.number", { number: hero.number }) }}
+            </h2>
+            <p class="text-sm/relaxed text-muted">
+              {{ t(`happiness.hero.mood.${hero.happiness.mood}`) }}
+            </p>
+            <p v-if="capped" class="mt-2 text-[13px] text-warning" data-cap>
+              {{ capped }}
+              <a
+                :href="`${HAPPINESS_DOCUMENTATION}#caps`"
+                target="_blank"
+                rel="noreferrer"
+                class="text-primary hover:underline"
+              >
+                {{ t("happiness.hero.learn_more") }}
+              </a>
+            </p>
+          </template>
+          <template v-else-if="hero.kind === 'no_score'">
+            <h2
+              class="mb-1 text-lg font-bold text-highlighted"
+              data-state-title
+            >
+              {{ t("happiness.hero.no_score.title") }}
+            </h2>
+            <p class="text-sm/relaxed text-muted">
+              {{ t("happiness.hero.no_score.text") }}
+            </p>
+          </template>
+          <template v-else>
+            <h2
+              class="mb-1 text-lg font-bold text-highlighted"
+              data-state-title
+            >
+              {{ t("happiness_card.looking") }}
+            </h2>
+            <p class="text-sm/relaxed text-muted">
+              {{
+                happinessProblem
+                  ? t(`happiness.problems.${happinessProblem}`)
+                  : t("happiness.hero.looking")
+              }}
+            </p>
+          </template>
+          <p
+            v-if="confidence.length"
+            class="mt-2 font-mono text-[11px] text-dimmed"
+            data-confidence
+          >
+            {{ confidence.join(" · ") }}
           </p>
           <div
             v-if="progress"
@@ -210,6 +354,11 @@ const cells = computed(() => [
         </div>
       </div>
     </section>
+
+    <HappinessLenses
+      v-if="loaded && !problem && happiness"
+      :happiness="happiness"
+    />
 
     <PanelCard
       v-if="loaded && !problem"

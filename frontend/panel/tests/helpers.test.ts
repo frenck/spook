@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MOODS, stateOf } from "../src/mood";
+import { faceOf, LOOKING_FACE } from "../src/happiness";
+import { stateOf } from "../src/mood";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -12,14 +13,28 @@ describe("stateOf", () => {
   ] as const)("is %o: %s", (counts, expected) => {
     expect(stateOf(counts)).toBe(expected);
   });
+});
 
-  it("has a face in spook.css for every state", () => {
+describe("faceOf", () => {
+  it("has a face in spook.css for every mood, and for looking", () => {
     const faces = readFileSync(
       join(import.meta.dirname, "../../../design/spook/spook.css"),
       "utf8",
     );
-    for (const mood of Object.values(MOODS)) {
-      expect(faces).toContain(`[data-mood="${mood}"]`);
+    const moods = [
+      "over_the_moon",
+      "happy",
+      "okay",
+      "uneasy",
+      "spooked",
+    ] as const;
+    for (const face of [...moods.map(faceOf), LOOKING_FACE]) {
+      expect(faces).toContain(`[data-mood="${face}"]`);
     }
+  });
+
+  it("stays calm without a mood, or with one it does not know", () => {
+    expect(faceOf(null)).toBe("content");
+    expect(faceOf("delighted" as never)).toBe("content");
   });
 });

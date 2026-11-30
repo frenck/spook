@@ -1,10 +1,76 @@
-import { flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
-import { homeAssistant, issue, mountPanel } from "./home-assistant";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RETRY_AFTER } from "../src/composables/rules";
+import {
+  check,
+  happiness,
+  homeAssistant,
+  issue,
+  mountPanel,
+  rule,
+} from "./home-assistant";
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.innerHTML = "";
 });
+
+const ghostOf = (wrapper: VueWrapper) =>
+  wrapper.find("svg.spook-ghost").attributes("data-mood");
+
+/** A lived-in home: a few things failing in two lenses, a few left out. */
+const LIVED_IN = happiness(
+  {
+    automation_unknown_entity_references: check({
+      lens: "configuration",
+      part: "automations",
+      spook_rule: true,
+      state: "failed",
+      credit: 0,
+      gain: 2,
+    }),
+    automation_unknown_icons: check({
+      lens: "configuration",
+      part: "automations",
+      spook_rule: true,
+      weight: 1,
+    }),
+    integration_setup_failed: check({ state: "failed", credit: 0, gain: 3 }),
+    integration_retrying: check({ state: "failed", weight: 1, gain: 1 }),
+    integration_missing: check(),
+    integration_needs_reauth: check({ state: "off", credit: null }),
+    low_batteries: check({
+      weight: 1,
+      state: "nothing_to_look_at",
+      credit: null,
+    }),
+    home_assistant_age: check({
+      lens: "up_to_date",
+      weight: 5,
+      state: "failed",
+      credit: 0.7,
+      gain: 2,
+    }),
+    leaked_password: check({
+      lens: "secure",
+      weight: 5,
+      cap: 74,
+      state: "could_not_look",
+      credit: null,
+    }),
+    repairs_from_integrations: check({
+      state: "ignored",
+      credit: null,
+      findings_ignored: 2,
+    }),
+  },
+  {
+    number: 86,
+    total: 86,
+    mood: "happy",
+    scores: { configuration: 75, reliable: 64, up_to_date: 88, secure: null },
+  },
+);
 
 describe("the overview", () => {
   it("counts Spook's open issues by severity, and the ignored ones", async () => {
@@ -31,32 +97,6 @@ describe("the overview", () => {
     expect(count("error")).toBe("1");
     expect(count("warning")).toBe("2");
     expect(count("ignored")).toBe("1");
-  });
-
-  it("looks spooked when something serious is open", async () => {
-    const { hass } = homeAssistant([issue({ severity: "critical" })]);
-
-    const { wrapper } = await mountPanel(hass);
-
-    expect(wrapper.find("[data-state-title]").text()).toBe(
-      "<component.spook.config_panel.overview.state.error.title>",
-    );
-    expect(wrapper.find("svg.spook-ghost").attributes("data-mood")).toBe(
-      "spooked",
-    );
-  });
-
-  it("looks happy with nothing open, ignored issues or not", async () => {
-    const { hass } = homeAssistant([issue({ ignored: true })]);
-
-    const { wrapper } = await mountPanel(hass);
-
-    expect(wrapper.find("[data-state-title]").text()).toBe(
-      "<component.spook.config_panel.overview.state.clear.title>",
-    );
-    expect(wrapper.find("svg.spook-ghost").attributes("data-mood")).toBe(
-      "happy",
-    );
   });
 
   it("shows which Spook is running", async () => {
@@ -102,5 +142,368 @@ describe("the overview", () => {
       "spook",
     );
     expect(hass.loadBackendTranslation).toHaveBeenCalledWith("issues", "spook");
+  });
+});
+
+describe("Spook's happiness on the overview", () => {
+  it("shows the number in his voice, and the ghost in the mood", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = LIVED_IN;
+
+    const { wrapper } = await mountPanel(hass);
+
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+    expect(wrapper.find("[data-state-title]").text()).toBe(
+      '<component.spook.config_panel.happiness.hero.number {"number":86}>',
+    );
+    expect(wrapper.find("[data-mood-name]").text()).toBe(
+      "<component.spook.entity.sensor.happiness_mood.state.happy>",
+    );
+    expect(ghostOf(wrapper)).toBe("happy");
+  });
+
+  it("is over the moon with a home where everything passes", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = happiness({
+      integration_missing: check(),
+      low_disk_space: check({ lens: "system", weight: 5, cap: 74 }),
+    });
+
+    const { wrapper } = await mountPanel(hass);
+
+    expect(wrapper.find("[data-number]").text()).toBe("100");
+    expect(ghostOf(wrapper)).toBe("over-the-moon");
+    expect(wrapper.find("[data-cap]").exists()).toBe(false);
+    expect(wrapper.find("[data-confidence]").text()).toBe(
+      '<component.spook.config_panel.happiness.confidence.based_on {"counted":2,"checks":2}>',
+    );
+    expect(wrapper.find('[data-lens="system"] [data-lens-meta]').text()).toBe(
+      '<component.spook.config_panel.happiness.lenses.passing {"passed":1,"counted":1}>',
+    );
+  });
+
+  it("wears the calm face for okay, the one a dashboard shows too", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = happiness({}, { number: 80, total: 80, mood: "okay" });
+
+    const { wrapper } = await mountPanel(hass);
+
+    expect(ghostOf(wrapper)).toBe("content");
+  });
+
+  it("says how sure the number is", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = LIVED_IN;
+
+    const { wrapper } = await mountPanel(hass);
+
+    expect(wrapper.find("[data-confidence]").text()).toBe(
+      [
+        '<component.spook.config_panel.happiness.confidence.based_on {"counted":6,"checks":9}>',
+        '<component.spook.config_panel.happiness.confidence.off {"count":1}>',
+        '<component.spook.config_panel.happiness.confidence.could_not_look {"count":1}>',
+        '<component.spook.config_panel.happiness.confidence.findings_ignored {"count":2}>',
+      ].join(" · "),
+    );
+  });
+
+  it("says which check holds the number down, by its name", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = happiness(
+      {
+        automatic_backup_works: check({
+          lens: "recoverable",
+          weight: 5,
+          cap: 74,
+          state: "failed",
+          credit: 0,
+          gain: 26,
+        }),
+      },
+      {
+        number: 74,
+        total: 93,
+        mood: "uneasy",
+        cap: { value: 74, check: "automatic_backup_works" },
+      },
+    );
+
+    const { wrapper } = await mountPanel(hass);
+
+    const cap = wrapper.find("[data-cap]");
+    expect(cap.text()).toContain(
+      '<component.spook.config_panel.happiness.hero.capped {"total":93,"number":74,"check":"<component.spook.config_panel.happiness.checks.automatic_backup_works.name>"}>',
+    );
+    expect(cap.find("a").attributes("href")).toBe(
+      "https://spook.boo/happiness#caps",
+    );
+  });
+
+  it("is still getting to know the home right after a start", async () => {
+    const { hass } = homeAssistant();
+
+    const { wrapper } = await mountPanel(hass);
+
+    expect(wrapper.find("[data-number]").exists()).toBe(false);
+    expect(wrapper.find("[data-state-title]").text()).toBe(
+      "<component.spook.config_panel.happiness_card.looking>",
+    );
+    expect(wrapper.find("[data-happiness]").text()).toContain(
+      "<component.spook.config_panel.happiness.hero.looking>",
+    );
+    expect(wrapper.find("[data-confidence]").exists()).toBe(false);
+    expect(wrapper.find("[data-lens]").exists()).toBe(false);
+    expect(ghostOf(wrapper)).toBe("looking");
+  });
+
+  it("shows the number the moment the home settled", async () => {
+    const { hass, fireHappiness } = homeAssistant();
+    const { wrapper } = await mountPanel(hass);
+
+    fireHappiness({ happiness: LIVED_IN });
+    await flushPromises();
+
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+    expect(wrapper.findAll("[data-lens]")).toHaveLength(6);
+  });
+
+  it("stays calm in a home where nothing counts", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = happiness(
+      {},
+      {
+        number: null,
+        total: null,
+        mood: null,
+        scores: {
+          configuration: null,
+          reliable: null,
+          up_to_date: null,
+          recoverable: null,
+          secure: null,
+          system: null,
+        },
+      },
+    );
+
+    const { wrapper } = await mountPanel(hass);
+
+    expect(wrapper.find("[data-state-title]").text()).toBe(
+      "<component.spook.config_panel.happiness.hero.no_score.title>",
+    );
+    expect(ghostOf(wrapper)).toBe("content");
+  });
+
+  it("looks around while a look runs, and keeps the number", async () => {
+    // A rule that looked before, so a look can be asked of it.
+    const looked = rule({
+      last_look: {
+        finished: "2026-11-29T10:00:00+00:00",
+        outcome: "fine",
+        detail: null,
+        left_out: 0,
+      },
+    });
+    const { hass, state } = homeAssistant([], [looked]);
+    state.happiness = LIVED_IN;
+    const { wrapper } = await mountPanel(hass);
+
+    await wrapper.find("[data-scan]").trigger("click");
+    await flushPromises();
+
+    expect(ghostOf(wrapper)).toBe("looking");
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+  });
+
+  it("says when Spook went, and comes back with it", async () => {
+    vi.useFakeTimers();
+    const { hass, state, fireHappiness, followsHappiness } = homeAssistant();
+    state.happiness = LIVED_IN;
+    const { wrapper } = await mountPanel(hass);
+
+    fireHappiness({ not_loaded: true });
+    await flushPromises();
+
+    expect(followsHappiness()).toBe(false);
+    expect(wrapper.find("[data-number]").exists()).toBe(false);
+    expect(wrapper.find("[data-happiness]").text()).toContain(
+      "<component.spook.config_panel.happiness.problems.not_loaded>",
+    );
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(followsHappiness()).toBe(true);
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+  });
+
+  it("starts over after a reconnect", async () => {
+    const { hass, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass);
+    // Every part of the page that follows Home Assistant listens for it.
+    const reconnect = () => {
+      for (const [event, listener] of vi.mocked(
+        hass.connection.addEventListener,
+      ).mock.calls) {
+        if (event === "ready") {
+          (listener as () => void)();
+        }
+      }
+    };
+
+    state.happiness = LIVED_IN;
+    reconnect();
+    await flushPromises();
+
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+  });
+
+  it("lets go of the number when following it again fails", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = LIVED_IN;
+    const { wrapper } = await mountPanel(hass);
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+
+    // Home Assistant came back, and does not know Spook's commands yet.
+    state.refuseHappiness = { code: "unknown_command", message: "Unknown" };
+    for (const [event, listener] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (event === "ready") {
+        (listener as () => void)();
+      }
+    }
+    await flushPromises();
+
+    expect(wrapper.find("[data-number]").exists()).toBe(false);
+    expect(wrapper.find("[data-lens]").exists()).toBe(false);
+    expect(wrapper.find("[data-happiness]").text()).toContain(
+      "<component.spook.config_panel.happiness.problems.not_loaded>",
+    );
+  });
+
+  it("loads the names of the lenses and the moods", async () => {
+    const { hass } = homeAssistant();
+
+    await mountPanel(hass);
+
+    expect(hass.loadBackendTranslation).toHaveBeenCalledWith("entity", "spook");
+  });
+});
+
+describe("the lenses on the overview", () => {
+  const mounted = async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = LIVED_IN;
+    return (await mountPanel(hass)).wrapper;
+  };
+
+  it("shows every lens with its score, or that it is not scored", async () => {
+    const wrapper = await mounted();
+
+    const tiles = wrapper.findAll("[data-lens]");
+    expect(tiles.map((tile) => tile.attributes("data-lens"))).toEqual([
+      "configuration",
+      "reliable",
+      "up_to_date",
+      "recoverable",
+      "secure",
+      "system",
+    ]);
+    const tile = (lens: string) => wrapper.find(`[data-lens="${lens}"]`);
+    expect(tile("reliable").find("[data-lens-score]").text()).toBe("64");
+    expect(tile("reliable").text()).toContain(
+      "<component.spook.entity.sensor.happiness_reliable.name>",
+    );
+    expect(tile("reliable").find("[data-lens-meta]").text()).toBe(
+      '<component.spook.config_panel.happiness_card.to_look_at {"count":2}>',
+    );
+    expect(tile("secure").find("[data-lens-score]").text()).toBe(
+      "<component.spook.config_panel.happiness_card.no_score>",
+    );
+    expect(tile("system").find("[data-lens-meta]").text()).toBe(
+      "<component.spook.config_panel.happiness.lenses.nothing_counts>",
+    );
+  });
+
+  it("opens one lens in place, its failing checks biggest gain first", async () => {
+    const wrapper = await mounted();
+    expect(wrapper.find("[data-lens-detail]").exists()).toBe(false);
+
+    await wrapper.find('[data-lens="reliable"]').trigger("click");
+
+    const detail = wrapper.find("[data-lens-detail]");
+    expect(
+      wrapper.find('[data-lens="reliable"]').attributes("aria-expanded"),
+    ).toBe("true");
+    expect(
+      detail
+        .findAll('[data-group="failing"] [data-check]')
+        .map((row) => row.attributes("data-check")),
+    ).toEqual(["integration_setup_failed", "integration_retrying"]);
+    expect(
+      detail
+        .findAll('[data-group="left_out"] [data-check]')
+        .map((row) => row.attributes("data-check-state")),
+    ).toEqual(["off", "ignored"]);
+    expect(
+      detail.find('[data-check="integration_setup_failed"]').text(),
+    ).toContain(
+      "<component.spook.config_panel.happiness.checks.integration_setup_failed.name>",
+    );
+    expect(
+      detail.find('a[href="https://spook.boo/happiness#reliable"]').exists(),
+    ).toBe(true);
+
+    // Another lens takes its place, the same one again closes it.
+    await wrapper.find('[data-lens="up_to_date"]').trigger("click");
+    expect(wrapper.find('[data-check="home_assistant_age"]').text()).toContain(
+      '<component.spook.config_panel.happiness.lenses.kept {"percent":70}>',
+    );
+    await wrapper.find('[data-lens="up_to_date"]').trigger("click");
+    expect(wrapper.find("[data-lens-detail]").exists()).toBe(false);
+  });
+
+  it("keeps what passes, and what does not apply, folded away until asked", async () => {
+    const wrapper = await mounted();
+    await wrapper.find('[data-lens="reliable"]').trigger("click");
+
+    expect(wrapper.find('[data-group="passing"]').exists()).toBe(false);
+    expect(wrapper.find('[data-group="not_applying"]').exists()).toBe(false);
+
+    await wrapper.find('[data-unfold="passing"]').trigger("click");
+
+    expect(
+      wrapper
+        .findAll('[data-group="passing"] [data-check]')
+        .map((row) => row.attributes("data-check")),
+    ).toEqual(["integration_missing"]);
+    expect(wrapper.find('[data-group="not_applying"]').exists()).toBe(false);
+
+    await wrapper.find('[data-unfold="not_applying"]').trigger("click");
+
+    expect(
+      wrapper
+        .find('[data-group="not_applying"] [data-check]')
+        .attributes("data-check"),
+    ).toBe("low_batteries");
+  });
+
+  it("names Spook's rules the way the Rules page does, with the parts", async () => {
+    const wrapper = await mounted();
+
+    await wrapper.find('[data-lens="configuration"]').trigger("click");
+
+    expect(
+      wrapper
+        .find('[data-check="automation_unknown_entity_references"]')
+        .text(),
+    ).toContain(
+      "<component.spook.config_panel.rules.automation_unknown_entity_references.name>",
+    );
+    expect(
+      wrapper
+        .findAll("[data-part]")
+        .map((part) => part.attributes("data-part")),
+    ).toEqual(["automations", "dashboards", "helpers"]);
   });
 });

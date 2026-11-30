@@ -14,8 +14,22 @@ export const useStrings = (): Translate => {
 };
 
 /**
- * Loads the panel's strings and the titles of Spook's issues, and again
- * whenever the language changes. True once they are in.
+ * A string of one of Spook's entities, by its key under `entity`, like
+ * `sensor.happiness_mood.name`.
+ */
+export const useEntityStrings = (): Translate => {
+  const hass = useHass();
+  return (key, values) =>
+    hass.value.localize(`component.spook.entity.${key}`, values);
+};
+
+/**
+ * Loads the panel's strings, the titles of Spook's issues, and the names of
+ * its entities, and again whenever the language changes. True once they are
+ * in.
+ *
+ * The names of the lenses and the moods are those of the happiness sensors:
+ * one set of words for the panel, a dashboard and the entities.
  */
 export const useTranslationsLoaded = (): Ref<boolean> => {
   const hass = useHass();
@@ -27,6 +41,7 @@ export const useTranslationsLoaded = (): Ref<boolean> => {
       await Promise.all([
         loadTranslations(hass.value),
         loadIssueTranslations(hass.value),
+        hass.value.loadBackendTranslation("entity", "spook"),
       ]);
       loaded.value = true;
     },

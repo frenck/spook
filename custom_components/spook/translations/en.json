@@ -3816,20 +3816,6 @@
       "failed": "Spook could not ask Home Assistant for its issues. Reload this page to try again."
     },
     "overview": {
-      "state": {
-        "clear": {
-          "title": "Nothing haunting you right now",
-          "text": "I keep floating around, and I tell you when I find something."
-        },
-        "warning": {
-          "title": "A few things could use a look",
-          "text": "Nothing on fire. Have a look at the repairs when you have a moment."
-        },
-        "error": {
-          "title": "Something needs you",
-          "text": "At least one of the things I found is serious. The repairs tell you what."
-        }
-      },
       "show_repairs": "Show repairs",
       "version": "Spook {version}",
       "found": {
@@ -4563,6 +4549,204 @@
         "title": {
           "name": "Title",
           "description": "Above the card. None if left empty."
+        }
+      }
+    },
+    "happiness": {
+      "hero": {
+        "number": "I am {number} percent happy with your home",
+        "mood": {
+          "over_the_moon": "Your home could hardly be better. I keep floating around, and tell you when that changes.",
+          "happy": "Your home is in good shape. A few small things would make my day.",
+          "okay": "Your home works. A few things below would cheer me up.",
+          "uneasy": "Some things in your home could use a look. The lenses below show where.",
+          "spooked": "I got a bit of a fright. The lenses below show what is haunting me, and where to start."
+        },
+        "capped": "Everything added up, it is {total}. I hold it at {number} until this one passes: {check}.",
+        "looking": "I give you a number once every check has had its first look, and the home has settled after its start.",
+        "no_score": {
+          "title": "Nothing I can score yet",
+          "text": "None of my checks counts in your home right now. The lenses below say why."
+        },
+        "learn_more": "How I work out the number"
+      },
+      "confidence": {
+        "based_on": "Based on {counted} of {checks} checks",
+        "off": "switched off: {count}",
+        "could_not_look": "could not look: {count}",
+        "findings_ignored": "findings ignored: {count}"
+      },
+      "problems": {
+        "not_set_up": "Home Assistant is still starting. I show my happiness once it runs.",
+        "not_loaded": "Spook is not loaded right now. I show my happiness again once it is back.",
+        "failed": "I could not ask Home Assistant for my happiness. Reload this page to try again."
+      },
+      "lenses": {
+        "title": "How I see your home",
+        "passing": "{passed} of {counted} checks pass",
+        "nothing_counts": "No check counts here right now",
+        "description": {
+          "configuration": "Whether your automations, scripts, dashboards and helpers point at things that exist.",
+          "reliable": "Whether everything that should be running, is running.",
+          "up_to_date": "Whether Home Assistant and what it runs on are recent enough.",
+          "recoverable": "Whether a backup could bring your home back.",
+          "secure": "Whether Home Assistant or the Supervisor says something is not safe.",
+          "system": "Whether the machine Home Assistant runs on is healthy."
+        },
+        "parts": {
+          "automations": "Automations and scripts",
+          "dashboards": "Dashboards",
+          "helpers": "Helpers and entities"
+        },
+        "groups": {
+          "failing": "To look at",
+          "left_out": "Left out",
+          "passing": "Passing",
+          "not_applying": "Not for your home"
+        },
+        "kept": "keeps {percent} percent",
+        "learn_more": "Read about this lens"
+      },
+      "states": {
+        "passed": "Passes",
+        "failed": "Fails",
+        "off": "Switched off",
+        "ignored": "Ignored",
+        "could_not_look": "Could not look",
+        "nothing_to_look_at": "Not for your home"
+      },
+      "checks": {
+        "automations_not_loading": {
+          "name": "Automations that do not load",
+          "description": "Home Assistant could not load an automation."
+        },
+        "scripts_not_loading": {
+          "name": "Scripts that do not load",
+          "description": "Home Assistant could not load a script."
+        },
+        "integration_setup_failed": {
+          "name": "Integrations that failed to set up",
+          "description": "An integration failed to set up, or to migrate its settings."
+        },
+        "integration_needs_reauth": {
+          "name": "Integrations that need a login",
+          "description": "An integration asks you to log in again."
+        },
+        "integration_missing": {
+          "name": "Integrations whose code is gone",
+          "description": "The code of an integration you set up is gone."
+        },
+        "repairs_from_integrations": {
+          "name": "Repairs from integrations",
+          "description": "Any other repair an integration marks as an error or critical. Not Spook's, not one already counted by another check, and not one that says in which version it breaks."
+        },
+        "mesh_devices_offline": {
+          "name": "Zigbee and Z-Wave devices offline",
+          "description": "Zigbee (ZHA) or Z-Wave devices their own network calls offline or dead. A share of all of them."
+        },
+        "integration_retrying": {
+          "name": "Integrations still retrying",
+          "description": "An integration is still retrying to set up."
+        },
+        "integration_failed_unload": {
+          "name": "Integrations that failed to unload",
+          "description": "An integration failed to unload."
+        },
+        "low_batteries": {
+          "name": "Low batteries",
+          "description": "A device that says its battery is low. A device that does not say so itself is low at 20 percent or lower. A share of all battery devices. Phones, vacuums, lawn mowers and what charges itself are left out."
+        },
+        "home_assistant_age": {
+          "name": "Home Assistant's age",
+          "description": "How many months Home Assistant is behind the newest release."
+        },
+        "unsupported_versions": {
+          "name": "Unsupported versions",
+          "description": "The Supervisor calls the version of Home Assistant, the Operating System or the Supervisor itself unsupported."
+        },
+        "firmware_rejected": {
+          "name": "Firmware an integration rejects",
+          "description": "An integration rejects a firmware or a server as too old: Shelly, Matter, Z-Wave JS, or an ESPHome Bluetooth proxy."
+        },
+        "restart_waiting": {
+          "name": "Restart waiting",
+          "description": "A restart of Home Assistant is waiting."
+        },
+        "reboot_waiting": {
+          "name": "Reboot waiting",
+          "description": "A reboot of the machine is waiting."
+        },
+        "automatic_backup_on": {
+          "name": "Automatic backups are on",
+          "description": "There is a schedule, and somewhere to put the backup."
+        },
+        "automatic_backup_works": {
+          "name": "The automatic backup works",
+          "description": "It was made, with every app and folder in it, and it is not overdue."
+        },
+        "backup_reached_every_location": {
+          "name": "The backup reached every location",
+          "description": "The newest automatic backup reached every location it was sent to."
+        },
+        "backup_leaves_machine": {
+          "name": "A copy leaves the machine",
+          "description": "Not every location is on the disk of this machine."
+        },
+        "leaked_password": {
+          "name": "A leaked password in an app",
+          "description": "An app uses a password that is known from a leak."
+        },
+        "docker_exposed": {
+          "name": "Docker without a firewall",
+          "description": "The Supervisor could not put its firewall in front of Docker."
+        },
+        "apps_unprotected": {
+          "name": "Apps without protection",
+          "description": "Apps run without the protection of AppArmor."
+        },
+        "thread_default_passphrase": {
+          "name": "Thread network on a default passphrase",
+          "description": "A Thread network uses a default passphrase or key."
+        },
+        "outdated_encryption": {
+          "name": "Outdated encryption settings",
+          "description": "Home Assistant encrypts its connections with outdated settings."
+        },
+        "supervisor_unhealthy": {
+          "name": "Supervisor unhealthy",
+          "description": "The Supervisor calls the system unhealthy, for any reason not counted under Secure."
+        },
+        "low_disk_space": {
+          "name": "Low disk space",
+          "description": "The disk is running out of space."
+        },
+        "storage_corruption": {
+          "name": "Unreadable storage files",
+          "description": "Home Assistant could not read one of its storage files."
+        },
+        "disk_wearing_out": {
+          "name": "Disk wearing out",
+          "description": "The disk is wearing out."
+        },
+        "database": {
+          "name": "Database problems",
+          "description": "The recorder says its database is in trouble."
+        },
+        "under_voltage": {
+          "name": "Under-voltage",
+          "description": "A Raspberry Pi saw its power supply fall short."
+        },
+        "app_failed_to_start": {
+          "name": "An app failed to start",
+          "description": "An app failed to start."
+        },
+        "deprecated_installation": {
+          "name": "Installation or hardware no longer supported",
+          "description": "Home Assistant no longer supports how it is installed, or the hardware it runs on."
+        },
+        "time_not_synchronised": {
+          "name": "Time not synchronised",
+          "description": "The time of the system is not synchronised."
         }
       }
     }
