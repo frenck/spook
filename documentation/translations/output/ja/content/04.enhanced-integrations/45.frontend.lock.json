@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "536bc59f39a92f06",
-      "source": "b6146ec7d97d4a74",
+      "hash": "909fb4943215208d",
+      "source": "1c8eb962b702f42f",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -235,12 +235,24 @@
     },
     {
       "id": "new-years-eve",
-      "hash": "80b5caab6e0fc1d3",
-      "source": "dc330f02497b478e",
+      "hash": "1db41e6d99eb22d4",
+      "source": "babb85ea3d687e2b",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "scene": "シーン"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "easter",
+      "hash": "82de4f1b7ae4c720",
+      "source": "017753ba6dbd09f1",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
         "scene": "シーン"
       },
       "model": "manual",

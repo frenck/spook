@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "98d4a5ea596dd1ec",
-      "source": "b6146ec7d97d4a74",
+      "hash": "4fe4c21566346d4c",
+      "source": "1c8eb962b702f42f",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
@@ -227,12 +227,24 @@
     },
     {
       "id": "new-years-eve",
-      "hash": "4e3f29da6dace728",
-      "source": "dc330f02497b478e",
+      "hash": "0be80f81b0b0a9ba",
+      "source": "babb85ea3d687e2b",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
         "device": "Gerät",
+        "scene": "Szene"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "easter",
+      "hash": "2b86f4d0fdb03dc4",
+      "source": "017753ba6dbd09f1",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
         "scene": "Szene"
       },
       "model": "manual",
