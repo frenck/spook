@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 LAMP = "light.lamp"
 CANDLE = "light.candle"
 SHELF = "light.shelf"
+ATTIC = "light.attic"
 GROUP = "light.kitchen"
 HEATER = "input_boolean.heater"
 
@@ -90,6 +91,20 @@ class _TouchyLight(WhiteLight):
         self.async_write_ha_state()
 
 
+class _LateLight(WhiteLight):
+    """A bulb that says where it is by itself, after the call that moved it."""
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Take the step without saying so, a report does that later."""
+        self.asked.append(kwargs)
+        self.calls.append("on")
+        self._attr_is_on = True
+        self._attr_brightness = kwargs.get("brightness", self._attr_brightness)
+        self._attr_color_temp_kelvin = kwargs.get(
+            "color_temp_kelvin", self._attr_color_temp_kelvin
+        )
+
+
 # Only a bag of the lights a test fades, so it has nothing to do of its own.
 # pylint: disable-next=too-few-public-methods
 class _Lights:
@@ -102,6 +117,7 @@ class _Lights:
             "candle", brightness=100, kelvin=None, transition=False
         )
         self.shelf = WhiteLight("shelf")
+        self.attic = _LateLight("attic")
         self.switched: dict[str, SwitchedLight] = {}
         self.stop: Callable[[], None] = lambda: None
 
@@ -118,7 +134,13 @@ async def _async_set_up(hass: HomeAssistant) -> _Lights:
 
     lights = _Lights()
     lights.switched = await async_set_up_lights(
-        hass, {LAMP: lights.lamp, CANDLE: lights.candle, SHELF: lights.shelf}
+        hass,
+        {
+            LAMP: lights.lamp,
+            CANDLE: lights.candle,
+            SHELF: lights.shelf,
+            ATTIC: lights.attic,
+        },
     )
 
     lights.stop = async_setup_light_fades(hass)
@@ -882,6 +904,40 @@ async def test_a_light_that_came_on_keeps_fading_in_its_own_color_temperature(
     await _async_wait(hass, freezer, 3)
 
     assert _brightnesses(lights.shelf) == [32, 64, 96, 128]
+
+
+async def test_a_light_that_came_on_and_says_its_color_temperature_late_keeps_fading(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a light turned on by the fade may say where it is after the step.
+
+    Off, it said no color temperature, so the first one it says is where it
+    is, not somebody's hand.
+    """
+    lights = await _async_set_up(hass)
+
+    await _fade(hass, ATTIC, duration={"seconds": 20}, brightness_pct=50)
+
+    lights.attic.report()
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 3)
+
+    assert _brightnesses(lights.attic) == [32, 64, 96, 128]
+
+
+async def test_a_light_that_came_on_and_is_turned_up_by_hand_stops_the_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test only what the fade leaves alone is taken from a light that came on."""
+    lights = await _async_set_up(hass)
+
+    await _fade(hass, ATTIC, duration={"seconds": 20}, brightness_pct=50)
+
+    lights.attic.report(brightness=200)
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 3)
+
+    assert _brightnesses(lights.attic) == [32]
 
 
 async def test_a_light_reporting_somewhere_else_stops_the_fade(

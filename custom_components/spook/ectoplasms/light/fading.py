@@ -84,6 +84,18 @@ def _reported(state: State) -> Levels:
     )
 
 
+def _filled_in(known: Levels, reported: Levels, target: Levels) -> Levels:
+    """Return what is known, with what a fade leaves alone and did not know yet."""
+    values: dict[str, int | None] = {}
+    for field in fields(Levels):
+        value = getattr(known, field.name)
+        if value is None and getattr(target, field.name) is None:
+            value = getattr(reported, field.name)
+        values[field.name] = value
+
+    return Levels(**values)
+
+
 def _mired(kelvin: float | None) -> float | None:
     """Return a color temperature in mireds, the scale lights round it on."""
     return None if kelvin is None else 1_000_000 / kelvin
@@ -187,6 +199,7 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
             else None,
         )
         self._reported = reported
+        self._was_off = state.state != STATE_ON
 
         # Each step is sent so it lands at the end of its spacing. A light
         # that glides takes it over a transition, so it is sent that long
@@ -392,6 +405,14 @@ class _Fade:  # pylint: disable=too-many-instance-attributes
         if self._moving and event.context.id == self._context.id:
             self._reported = _reported(new_state)
             return
+
+        # Off, a light says nothing about what the fade leaves alone. Turned
+        # on by it, what it says the first time is where it is, also when it
+        # says so after Spook's call is done, the way many lights report.
+        if self._was_off:
+            self._reported = _filled_in(
+                self._reported, _reported(new_state), self._target
+            )
 
         if self._on_course(new_state):
             return
