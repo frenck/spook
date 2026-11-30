@@ -4523,6 +4523,19 @@
           "description": "Time to add to the timer, or to take off, while it runs."
         }
       }
+    },
+    "happiness_card": {
+      "name": "Spook's happiness",
+      "looking": "I am still getting to know your home.",
+      "missing": "I cannot find my happiness sensors. They may be disabled.",
+      "to_look_at": "{count} to look at",
+      "no_score": "Not scored",
+      "editor": {
+        "title": {
+          "name": "Title",
+          "description": "Above the card. None if left empty."
+        }
+      }
     }
   },
   "preview_features": {

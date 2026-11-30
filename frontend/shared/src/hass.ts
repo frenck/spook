@@ -30,6 +30,11 @@ export interface HassEntityRegistryEntry {
   entity_category?: "config" | "diagnostic";
   /** The integration that provides it, like `mobile_app`. */
   platform?: string;
+  /**
+   * The key the integration translates its name by. The integration picks
+   * it, so it stays what it is when somebody renames the entity.
+   */
+  translation_key?: string;
   /** The IDs of the labels it carries itself. */
   labels?: string[];
 }
@@ -176,6 +181,12 @@ export interface HomeAssistant {
    * card's `name` option holds: a name, or what the name picker makes.
    */
   formatEntityName(stateObj: HassEntity, name?: unknown): string;
+
+  /**
+   * The state of an entity, the way Home Assistant shows it: translated,
+   * with its unit, in the number format of who is looking.
+   */
+  formatEntityState(stateObj: HassEntity, state?: string): string;
 
   /**
    * Loads one category of the backend's translations into `localize`. Cheap

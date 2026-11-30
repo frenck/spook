@@ -28,6 +28,11 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
         ? name
         : String(stateObj.attributes.friendly_name ?? stateObj.entity_id),
     ),
+    formatEntityState: vi.fn((stateObj) =>
+      stateObj.attributes.unit_of_measurement
+        ? `${stateObj.state}${String(stateObj.attributes.unit_of_measurement)}`
+        : stateObj.state,
+    ),
     ...overrides,
   };
   return hass;
