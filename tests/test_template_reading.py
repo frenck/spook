@@ -2365,16 +2365,16 @@ def test_reading_what_ids_are_held_against_stays_linear(comparison: str) -> None
         "{{ false and is_state('light.motion', 'on') }}",
         "{{ 0 and states('light.motion') == 'on' }}",
         "{% if false and states('light.motion') %}{% endif %}",
-        "{% if x and false %}{{ states('light.motion') }}{% endif %}",
         "{% if true or x %}{% else %}{{ trigger.id == 'motion' }}{% endif %}",
     ],
 )
 def test_what_jinja_never_runs_after_and_or_or_is_not_read(template: str) -> None:
     """The side after `false and` or `true or` never runs, nor does a branch they decide.
 
-    Only a side that is one constant decides, a `not` in front of it or
-    not: that is how people write it to switch a part off, and asking no
-    more keeps a long chain of `or` as cheap as before.
+    Only a left side that is one constant decides, a `not` in front of it
+    or not: that is how people write it to switch a part off, and asking no
+    more keeps a long chain of `or` as cheap as before. Decided by the right
+    side, the left side still runs.
     """
     assert entity_ids_in_template(template) == set()
     assert state_pairs_in_template(template) == set()
@@ -2393,6 +2393,19 @@ def test_what_jinja_never_runs_after_and_or_or_is_not_read(template: str) -> Non
         ("{{ (false and x) or trigger.id == 'motion' }}", {"motion"}),
         ("{{ false or trigger.id == 'motion' }}", {"motion"}),
         ("{{ true and trigger.id == 'motion' }}", {"motion"}),
+        # Decided by the right side, the left side of a test still runs.
+        ("{% if trigger.id == 'motion' and false %}{% endif %}", {"motion"}),
+        ("{{ 'a' if trigger.id == 'motion' and false else 'b' }}", {"motion"}),
+        ("{% if trigger.id == 'motion' or true %}{% endif %}", {"motion"}),
+        # The value of `and` and `or` is one of its sides, as it is.
+        ("{{ trigger.id == ('motion' or 'door') }}", {"motion"}),
+        ("{{ trigger.id == (false or 'motion') }}", {"motion"}),
+        ("{{ trigger.id == (false and 'motion') }}", set()),
+        # Empty text holds no more than `false` does: it is what is compared.
+        ("{{ trigger.id == ('' and 'motion') }}", {""}),
+        ("{{ trigger.id == (x or 'motion') }}", {"motion"}),
+        ("{% set m = false and 'motion' %}{{ trigger.id == m }}", set()),
+        ("{% set m = 'motion' or 'door' %}{{ trigger.id == m }}", {"motion"}),
     ],
 )
 def test_what_jinja_may_run_after_and_or_or_is_read(
@@ -2418,3 +2431,23 @@ def test_a_person_given_by_the_configuration_is_looked_at_once_per_name() -> Non
 
     assert found == {f"u_{n}" for n in range(50)}
     assert checked.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("template", "entity_ids"),
+    [
+        ("{% if states('light.a') and false %}{% endif %}", {"light.a"}),
+        ("{{ 'x' if states('light.a') == 'on' and false else 'y' }}", {"light.a"}),
+        ("{% if x and false %}{{ states('light.b') }}{% endif %}", {"light.b"}),
+        ("{{ states(('light.a' or 'light.b')) }}", {"light.a"}),
+        ("{{ states(false and 'light.a') }}", set()),
+        ("{{ context.user_id == (false and 'light.a') }}", set()),
+    ],
+)
+def test_what_a_decided_test_runs_is_read(template: str, entity_ids: set[str]) -> None:
+    """A test decided by its right side still runs its left side, for every view.
+
+    And only the side `and` or `or` hands back is looked up.
+    """
+    assert entity_ids_in_template(template) == entity_ids
+    assert user_ids_in_template(template) == set()

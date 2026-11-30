@@ -1332,8 +1332,10 @@ def _constant_truth(node: nodes.Node) -> bool | None:
 
     Made of constants alone: `true`, `0`, `not`, `and`, `or` and comparisons
     of constants, nothing that runs a filter or a function to find out. Or
-    an `and` or `or` decided by a side that is one constant: `false and ...`
-    never holds, `true or ...` always does, whatever the other side is.
+    an `and` or `or` decided by a left side that is one constant: `false
+    and ...` never holds, `true or ...` always does, and the right side
+    never runs. Decided by the right side, the left still runs and has to
+    be read, so that is not decided here.
     """
     if all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
         try:
@@ -1344,7 +1346,7 @@ def _constant_truth(node: nodes.Node) -> bool | None:
     if isinstance(node, (nodes.And, nodes.Or)):
         # `and` is decided by a side that does not hold, `or` by one that does.
         deciding = isinstance(node, nodes.Or)
-        if deciding in (_one_constant(node.left), _one_constant(node.right)):
+        if _one_constant(node.left) is deciding:
             return deciding
     return None
 
@@ -3421,15 +3423,27 @@ def _branches(node: nodes.CondExpr) -> list[nodes.Node]:
 
 
 def _operands(node: nodes.And | nodes.Or) -> list[nodes.Node]:
-    """Return the operands of a chain of `and` and `or`, in order."""
+    """Return the operands of a chain of `and` and `or` its value may be, in order.
+
+    Jinja hands back one side as it is. Where the left side is one constant,
+    that says which: `'a' or 'b'` is `'a'`, `false and 'a'` is `false`,
+    `false or 'a'` is `'a'`.
+    """
     operands: list[nodes.Node] = []
     stack: list[nodes.Node] = [node]
     while stack:
         part = stack.pop()
-        if isinstance(part, (nodes.And, nodes.Or)):
+        if not isinstance(part, (nodes.And, nodes.Or)):
+            operands.append(part)
+            continue
+
+        truth = _one_constant(part.left)
+        if truth is None:
             stack.extend((part.right, part.left))
         else:
-            operands.append(part)
+            stack.append(
+                part.left if truth is isinstance(part, nodes.Or) else part.right
+            )
     return operands
 
 
