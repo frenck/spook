@@ -131,6 +131,10 @@ class Finding:  # pylint: disable=too-many-instance-attributes
     # items.
     many: bool = False
     whole: bool = False
+    # Held against the user of a person that is a name left to whoever
+    # renders the template: that name, as the entity reader leaves it. It
+    # holds a user ID only where the name is given a person.
+    person: Finding | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1206,6 +1210,8 @@ class _Use:  # pylint: disable=too-many-instance-attributes
     # Looked up to pair it with an attribute or a state: then what is found
     # is gathered for that pair, not noted as an entity found.
     paired: bool = False
+    # Held against the user of a person that is a name, see `Finding`.
+    person: Finding | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -2155,6 +2161,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             use.path,
             use.many,
             use.whole,
+            use.person,
         )
         if use.paired:
             self._gathered[finding, True] = None
@@ -2207,13 +2214,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # `states['light']` is the light domain, not a lookup by itself.
             return
 
-        finding = Finding(value, use.kinds, use.how, use.lookup, span, use.any_case)
+        finding = Finding(
+            value, use.kinds, use.how, use.lookup, span, use.any_case, person=use.person
+        )
         if use.paired:
             self._gathered[finding, False] = None
             return
 
         target = self._written if use.how is How.WRITTEN else self._findings
-        target.setdefault((value, span, use.kinds, use.how, use.lookup), finding)
+        target.setdefault(
+            (value, span, use.kinds, use.how, use.lookup, use.person), finding
+        )
 
     # Pairs: an entity with an attribute it reads, or a state held against it.
 
@@ -2759,6 +2770,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._user_of_a_person_held(node, env)
             return
 
+        if isinstance(node, nodes.Filter) and node.name in _SELECTING_FILTERS:
+            self._user_of_each_person_held(node, env)
+            return
+
         # Called, only Home Assistant's own; a test is Jinja's own registry,
         # which no name of the template's hides.
         if (
@@ -2810,16 +2825,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 ):
                     uses.add(_USER_ID_COMPARED)
 
-        if self._is_the_user_of_a_person(node, env):
-            uses.add(_USER_ID_COMPARED)
-        return frozenset(uses)
+        return frozenset(uses | self._users_of_a_person(node, env))
 
     def _named_ids(self, name: str, env: _Env | None, depth: int) -> frozenset[_Use]:
         """Return how what is held against a name is used, by what the name was given.
 
         A loop name is no ID: what it goes over is a list. Each binding is
         looked at once per depth, so names given from names in branches do
-        not double with every `set`.
+        not double with every `set`. Each use handed on costs a follow, from
+        what is kept too: a person that is a name is one use per way to it.
         """
         if depth >= _FOLLOWING_LIMIT:
             return frozenset()
@@ -2836,7 +2850,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._spend_a_follow()
                 held = self._ids_of(bound.node, bound.env, depth + 1)
                 self._ids_of_binding[key] = (bound, held)
-            uses |= self._ids_of_binding[key][1]
+            for use in self._ids_of_binding[key][1]:
+                self._spend_a_follow()
+                uses.add(use)
         return frozenset(uses)
 
     def _member_paths(
@@ -2870,6 +2886,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         At the name itself where the template does not give it a value, or
         may not; where it does, wherever the lookup it was given starts.
         Each the same once, however many ways lead to it.
+
+        Every path handed on costs a follow, from what is kept too: each
+        binding is looked at once, but branches that each add a key double
+        the paths with every `set`, and those are paid for one by one.
         """
         record = _in_force(name, env)
         roots: dict[tuple[str, int, tuple[str | None, ...]], _Root] = {}
@@ -2888,6 +2908,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 paths = self._member_paths(bound.node, bound.env, depth + 1)
                 self._roots_of_binding[key] = (bound, paths)
             for root in self._roots_of_binding[key][1]:
+                self._spend_a_follow()
                 roots.setdefault((root[0], id(root[1]), root[2]), root)
         return tuple(roots.values())
 
@@ -2907,8 +2928,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return False
         return not (self._in_macro and _TRIGGER in self._local)
 
-    def _is_the_user_of_a_person(self, node: nodes.Node, env: _Env | None) -> bool:
-        """Return whether an expression reads the `user_id` attribute of a person.
+    def _users_of_a_person(self, node: nodes.Node, env: _Env | None) -> frozenset[_Use]:
+        """Return whether an expression reads the `user_id` attribute of a person, as the use of what it is held against.
 
         `state_attr('person.alice', 'user_id')`, as a filter too, and
         `states.person.alice.attributes.user_id`, `['user_id']` or
@@ -2925,48 +2946,88 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if offered:
             paired = self._paired_argument(_STATE_ATTR, node, negative=False)  # type: ignore[arg-type]
             if paired is None:
-                return False
+                return frozenset()
             entity, use, half = paired
-            return half.values[0][0] == _USER_ID and self._is_a_person(entity, env, use)
+            if half.values[0][0] != _USER_ID:
+                return frozenset()
+            return self._user_ids_of(entity, env, use)
 
         state_object = _state_object_of_user_id(node)
-        return state_object is not None and any(
-            self._is_a_person(
+        if state_object is None:
+            return frozenset()
+
+        uses: set[_Use] = set()
+        for source in self._state_objects(state_object, env, 0):
+            uses |= self._user_ids_of(
                 source.entity, source.env, replace(source.use, paired=True)
             )
-            for source in self._state_objects(state_object, env, 0)
-        )
+        return frozenset(uses)
 
     def _user_of_a_person_held(
-        self, node: nodes.Call | nodes.Test, env: _Env | None
+        self,
+        node: nodes.Call | nodes.Filter | nodes.Test,
+        env: _Env | None,
+        *,
+        each: bool = False,
     ) -> None:
-        """Read `is_state_attr('person.alice', 'user_id', 'abc123')`: the user's ID last."""
+        """Read `is_state_attr('person.alice', 'user_id', 'abc123')`: the user's ID last.
+
+        With `each`, Jinja runs it on each item of what is in front.
+        """
         if _spread(node):
             return
 
         lookup = LOOKUPS[_IS_STATE_ATTR]
         in_front = [] if isinstance(node, nodes.Call) else [node.node]
         bound = _bind(lookup, [*in_front, *node.args], node.kwargs, loose=False)
-        if bound is None or _string(bound["name"]) != _USER_ID:
+        if bound is None or _text(bound["name"]) != _USER_ID:
             return
 
         # The same use the attribute pair is made with, so the person is
         # followed once for both.
         use = _Use(_ENTITY, How.LOOKED_UP, _IS_STATE_ATTR, lookup.any_case, paired=True)
-        if self._is_a_person(bound["entity_id"], env, use):
-            self._reference(bound["value"], env, _USER_ID_COMPARED)
+        if each:
+            use = _with_step(use, _Pick.ANY)
+        for user_id in self._user_ids_of(bound["entity_id"], env, use):
+            self._reference(bound["value"], env, user_id)
 
-    def _is_a_person(
-        self, entity: nodes.Node | str, env: _Env | None, use: _Use
-    ) -> bool:
-        """Return whether the entity an expression may be is a person.
+    def _user_of_each_person_held(self, node: nodes.Filter, env: _Env | None) -> None:
+        """Read `select('is_state_attr', 'user_id', 'abc123')`, and `reject`.
 
-        Only one the reader follows to a literal: what is left to whoever
-        renders the template is no person anybody can tell from here.
+        The way `_paired_on_each` reads it: Jinja runs the test on each item,
+        with the rest of the arguments. Kept or turned down, the item is a
+        person held against that user all the same.
         """
-        return any(
-            not named and _is_person(found.value, any_case=found.any_case)
-            for found, named in self._entities_paired(entity, env, use)
+        name = _string(node.args[0]) if node.args else None
+        if name != _IS_STATE_ATTR or node.node is None or _is_empty(node.node):
+            return
+
+        each_item = nodes.Filter(
+            node.node, name, node.args[1:], node.kwargs, node.dyn_args, node.dyn_kwargs
+        )
+        self._user_of_a_person_held(each_item, env, each=True)
+
+    def _user_ids_of(
+        self, entity: nodes.Node | str, env: _Env | None, use: _Use
+    ) -> frozenset[_Use]:
+        """Return how a literal held against the user of the person an expression may be is used.
+
+        A person the reader follows to a literal makes it a user ID. A name
+        left to whoever renders the template makes it one only where that
+        name is given a person, so the use says which name. Anything else
+        is no person anybody can tell from here.
+        """
+        found = self._entities_paired(entity, env, use)
+        if any(
+            not named and _is_person(finding.value, any_case=finding.any_case)
+            for finding, named in found
+        ):
+            return frozenset({_USER_ID_COMPARED})
+
+        return frozenset(
+            replace(_USER_ID_COMPARED, person=finding)
+            for finding, named in found
+            if named
         )
 
 
@@ -3410,10 +3471,15 @@ def _state_object_of_user_id(node: nodes.Node) -> nodes.Node | None:
     """Return the state object of `x.attributes.user_id`, `['user_id']`, `.get('user_id')`.
 
     `None` for anything else. A method on the attributes, like `.items`, is
-    no attribute.
+    no attribute. The key is read the way the attribute pairs read it:
+    `['user_' ~ 'id']` is `user_id` too.
     """
-    if isinstance(node, (nodes.Getattr, nodes.Getitem)):
-        if _member_name(node) != _USER_ID:
+    if isinstance(node, nodes.Getattr):
+        if node.attr != _USER_ID:
+            return None
+        attributes = node.node
+    elif isinstance(node, nodes.Getitem):
+        if _text(node.arg) != _USER_ID:
             return None
         attributes = node.node
     elif isinstance(node, nodes.Call) and _is_got(node, _USER_ID):
@@ -3433,8 +3499,13 @@ def _is_got(node: nodes.Call, key: str) -> bool:
     return (
         isinstance(node.node, nodes.Getattr)
         and node.node.attr == "get"
-        and _string(node.args[0]) == key
+        and _text(node.args[0]) == key
     )
+
+
+def _text(node: nodes.Node) -> str | None:
+    """Return the text of a literal, or of literals joined with `~` or `+`."""
+    return text if (text := _string(node)) is not None else _folded(node)
 
 
 def _is_person(value: str, *, any_case: bool) -> bool:
@@ -4341,17 +4412,36 @@ def _held_against(
     """Return the literals a template reading holds one kind of ID against, as written.
 
     A name left to whoever renders the template is filled in from `given`
-    the way `entity_ids_in_reading` fills it in.
+    the way `entity_ids_in_reading` fills it in. So is a person that is a
+    name: what is held against its user counts only where it is given one.
     """
-    found = {finding.value for finding in reading.findings if kind in finding.kinds}
-
     given = _held_to_go_through_again(given)
+    found = {
+        finding.value
+        for finding in reading.findings
+        if kind in finding.kinds and _is_given_a_person(finding.person, given)
+    }
+
     for finding in reading.names:
-        if kind not in finding.kinds:
+        if kind not in finding.kinds or not _is_given_a_person(finding.person, given):
             continue
         for value in given.get(finding.value, ()):
             found.update(_given_text(value, finding))
     return frozenset(found)
+
+
+def _is_given_a_person(
+    person: Finding | None, given: Mapping[str, Iterable[Any]]
+) -> bool:
+    """Return whether a name a person is left to is given one, or there is no such name."""
+    if person is None:
+        return True
+
+    return any(
+        _is_person(text, any_case=person.any_case)
+        for value in given.get(person.value, ())
+        for text in _given_text(value, person)
+    )
 
 
 def trigger_ids_in_reading(

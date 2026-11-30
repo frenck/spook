@@ -513,6 +513,14 @@ _HOSTILE_TEMPLATES = [
         "{{ state_attr(x) == 'b' }}{{ x.attributes.get() == 'c' }}{{ trigger.id is eq }}"
         "{{ is_state_attr('person.a', 'user_id', **x) }}{{ trigger.id is in x, y }}"
     ),
+    # Each branch adds a key, so each `set` doubles the lookups the name may
+    # start: 20 of them are a million paths, each paid for.
+    "{% set t = trigger %}"
+    + "{% if a %}{% set t = t.a %}{% else %}{% set t = t.b %}{% endif %}" * 20
+    + "{{ t.id == 'x' }}",
+    "{% set c = context %}"
+    + "{% if a %}{% set c = c.a %}{% else %}{% set c = c.b %}{% endif %}" * 20
+    + "{{ c.user_id == 'x' }}",
 ]
 
 
@@ -818,6 +826,14 @@ def test_a_number_too_long_for_python_leaves_the_template_unread() -> None:
         "{% set x = trigger.state %}"
         + "{% if a %}{% set x = x %}{% else %}{% set x = x %}{% endif %}" * 25
         + "{{ x == 'light.a' }}",
+        # Each branch adds a key, so each `set` doubles the lookups the name may
+        # start: 20 of them are a million paths, each paid for.
+        "{% set t = trigger %}"
+        + "{% if a %}{% set t = t.a %}{% else %}{% set t = t.b %}{% endif %}" * 20
+        + "{{ t.id == 'x' }}",
+        "{% set c = context %}"
+        + "{% if a %}{% set c = c.a %}{% else %}{% set c = c.b %}{% endif %}" * 20
+        + "{{ c.user_id == 'x' }}",
     ],
 )
 def test_a_template_that_takes_too_much_following_is_given_up_on(
@@ -2050,6 +2066,46 @@ def test_a_trigger_id_is_read_the_way_home_assistant_runs_it(
         ("{{ states['person.alice'].attributes.user_id == 'u' }}", {"u"}),
         ("{% set p = 'person.alice' %}{{ state_attr(p, 'user_id') == 'u' }}", {"u"}),
         ("{% set p = states.person.alice %}{{ p.attributes.user_id == 'u' }}", {"u"}),
+        # The attribute's name joined from literals, the way the pairs read it.
+        ("{{ is_state_attr('person.alice', 'user_' ~ 'id', 'u') }}", {"u"}),
+        ("{{ state_attr('person.alice', 'user_' ~ 'id') == 'u' }}", {"u"}),
+        ("{{ states.person.alice.attributes['user_' ~ 'id'] == 'u' }}", {"u"}),
+        ("{{ states.person.alice.attributes.get('user_' + 'id') == 'u' }}", {"u"}),
+        # Tested on each item of a list, kept or turned down.
+        (
+            "{{ ['person.alice'] | select('is_state_attr', 'user_id', 'u') | list }}",
+            {"u"},
+        ),
+        (
+            "{{ ['person.alice'] | reject('is_state_attr', 'user_id', 'u') | list }}",
+            {"u"},
+        ),
+        (
+            (
+                "{% set people = ['person.alice', 'person.bob'] %}"
+                "{{ people | select('is_state_attr', 'user_id', 'u') | list }}"
+            ),
+            {"u"},
+        ),
+        (
+            (
+                "{% set people = ['person.alice'] %}"
+                "{{ people | reject('is_state_attr', 'user_id', 'u') | list }}"
+            ),
+            {"u"},
+        ),
+        (
+            "{{ ['light.kitchen'] | select('is_state_attr', 'user_id', 'u') | list }}",
+            set(),
+        ),
+        (
+            "{{ 'person.alice' | select('is_state_attr', 'user_id', 'u') | list }}",
+            set(),
+        ),
+        (
+            "{{ ['person.alice'] | select('is_state_attr', 'name', 'u') | list }}",
+            set(),
+        ),
         (
             "{% for p in ['person.alice', 'person.bob'] %}{{ is_state_attr(p, 'user_id', 'u') }}{% endfor %}",
             {"u"},
@@ -2166,6 +2222,60 @@ def test_what_an_id_is_held_against_is_filled_in_from_what_the_configuration_giv
     # The IDs are no entity, and no lookup.
     assert entity_ids_in_reading(reading, given=given) == {"person.a"}
     assert lookups_in_reading(reading, given=given) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{ state_attr(who, 'user_id') == 'u' }}",
+        "{{ 'u' == who | state_attr('user_id') }}",
+        "{{ is_state_attr(who, 'user_id', 'u') }}",
+        "{{ who is is_state_attr('user_id', 'u') }}",
+        "{{ state_attr(who.person, 'user_id') in ['u'] }}",
+        "{{ who.people | select('is_state_attr', 'user_id', 'u') | list }}",
+    ],
+)
+def test_a_person_the_configuration_gives_holds_its_user_against_the_literal(
+    template: str,
+) -> None:
+    """A person left to whoever renders the template: its user counts where it is given one.
+
+    Only where a value given for that name is a person, the part the
+    template uses of it, the way the attribute pairs fill it in.
+    """
+    reading = read_template(template)
+    person = {
+        "who": [
+            "person.alice",
+            {"person": "person.alice"},
+            {"people": ["person.alice"]},
+        ]
+    }
+
+    assert user_ids_in_reading(reading) == frozenset()
+    assert user_ids_in_reading(reading, given=person) == {"u"}
+    assert user_ids_in_reading(reading, given={"who": ["light.kitchen"]}) == frozenset()
+    assert user_ids_in_reading(reading, given={"someone": ["person.alice"]}) == (
+        frozenset()
+    )
+    assert trigger_ids_in_reading(reading, given=person) == frozenset()
+
+
+def test_a_person_the_template_names_needs_nothing_given() -> None:
+    """A literal person makes its user's comparison count, whatever is given for the other.
+
+    And the literal it is held against may be a name too: both are filled in.
+    """
+    reading = read_template(
+        "{{ state_attr(who, 'user_id') == expected }}"
+        "{{ state_attr(who, 'user_id') == 'u' or state_attr('person.bob', 'user_id') == 'u' }}"
+    )
+
+    assert user_ids_in_reading(reading) == {"u"}
+    assert user_ids_in_reading(reading, given={"expected": ["e"]}) == {"u"}
+    assert user_ids_in_reading(
+        reading, given={"who": ["person.alice"], "expected": ["e"]}
+    ) == {"u", "e"}
 
 
 def test_an_id_held_against_a_literal_points_at_it() -> None:
