@@ -459,6 +459,21 @@
         },
         "device_disabled_by_integration_entry": {
             "message": "Uređaj {device_id} ne može da se omogući dok je stavka integracije {entry} onemogućena. Umesto toga, omogućite tu stavku."
+        },
+        "automation_run_no_triggers": {
+            "message": "{entity_id} nema nijedan omogućen pokretač koji bi ga pokrenuo. Da biste pokrenuli njegove radnje bez pokretača, koristite automation.trigger."
+        },
+        "automation_run_trigger_data_identity": {
+            "message": "Podaci pokretača ne mogu da postave {keys}: podatak o tome koji je pokretač u pitanju dolazi od samog pokretača kojim je automatizacija pokrenuta."
+        },
+        "automation_run_trigger_disabled": {
+            "message": "Pokretač {trigger} entiteta {entity_id} je onemogućen, pa se nikada ne aktivira. Njegovi omogućeni pokretači su: {triggers}."
+        },
+        "automation_run_trigger_required": {
+            "message": "{entity_id} ima više od jednog omogućenog pokretača, pa navedite onaj kojim želite da ga pokrenete: {triggers}."
+        },
+        "automation_run_unknown_trigger": {
+            "message": "{entity_id} nema pokretač {trigger}. Njegovi omogućeni pokretači su: {triggers}."
         }
     },
     "issues": {
@@ -619,7 +634,8 @@
                 "abort": {
                     "issue_ignored": "Spook vas od sada neće obaveštavati o ovim entitetima.",
                     "manage": "Ove entitete možete sami ažurirati ili ukloniti u [konfiguraciji energije](/config/energy).",
-                    "nothing_to_remove": "Nijedan od ovih entiteta više nije nepoznat niti obrisan iz Home Assistant-a, pa ništa nije izbačeno. Možda su se vratili, ili je neko već izmenio konfiguraciju energije."
+                    "nothing_to_remove": "Nijedan od ovih entiteta više nije nepoznat niti obrisan iz Home Assistant-a, pa ništa nije izbačeno. Možda su se vratili, ili je neko već izmenio konfiguraciju energije.",
+                    "recorder_did_not_answer": "Snimač nije odgovorio Spook-u na vreme, pa Spook nije mogao ponovo da proveri i ništa nije uklonjeno. Pokušajte ponovo za nekoliko trenutaka."
                 }
             }
         },
@@ -805,7 +821,8 @@
                     "nothing_to_clear": "Na listi nema stavki koje treba obrisati, tako da ništa nije uklonjeno. Ili statistika ponovo ima povezane entitete, ili je već uklonjena.",
                     "clearing_took_too_long": "Spook je zatražio brisanje statistike, ali sistem za beleženje podataka još nije potvrdio završetak. Zadatak je na čekanju i najverovatnije će se izvršiti, tako da ova popravka ostaje aktivna dok Spook ponovo ne izvrši proveru.",
                     "issue_ignored": "Spook vas od sada više neće obaveštavati o ovoj statistici.",
-                    "manage": "Ove stavke možete i sami obrisati na stranici [Statistika](/config/tools/statistics)."
+                    "manage": "Ove stavke možete i sami obrisati na stranici [Statistika](/config/tools/statistics).",
+                    "recorder_did_not_answer": "Snimač nije odgovorio Spook-u na vreme, pa Spook nije mogao ponovo da proveri i ništa nije odbačeno. Pokušajte ponovo za nekoliko trenutaka."
                 }
             }
         },
@@ -2962,6 +2979,28 @@
                     "description": "Raspored(i) za brisanje."
                 }
             }
+        },
+        "automation_run": {
+            "name": "Pokreni",
+            "description": "Pokreće automatizaciju kao da se aktivirao jedan od njenih sopstvenih pokretača, tako da njeni uslovi i radnje mogu da prepoznaju o kom pokretaču je reč.",
+            "fields": {
+                "trigger": {
+                    "name": "Pokretač",
+                    "description": "ID pokretača kojim se pokreće automatizacija. Pokretač bez ID-ja kao ID ima svoj redni broj, počevši od 0. Izostavite ovo polje za automatizaciju sa samo jednim pokretačem."
+                },
+                "trigger_data": {
+                    "name": "Podaci pokretača",
+                    "description": "Dodatni podaci za promenljivu pokretača, kao što su to_state ili entity_id, koji zamenjuju ono što bi pravi pokretač prosledio prilikom pokretanja."
+                },
+                "variables": {
+                    "name": "Promenljive",
+                    "description": "Dodatne promenljive za pokretanje."
+                },
+                "skip_condition": {
+                    "name": "Preskoči uslove",
+                    "description": "Pokreće radnje bez prethodne provere uslova automatizacije."
+                }
+            }
         }
     },
     "conditions": {
@@ -3400,6 +3439,394 @@
             "ghosts_ignored": "Ignorisani duhovi",
             "helpers_linked": "Povezani pomoćnici",
             "version": "Verzija"
+        }
+    },
+    "config_panel": {
+        "shell": {
+            "back": "Nazad na Spook u odeljku Uređaji i usluge",
+            "greeting": "Zdravo! Ja sam Spook",
+            "tagline": "Vaš pomoćnik koji obilazi Home Assistant. Evo šta sam pronašao.",
+            "tabs": {
+                "overview": "Pregled",
+                "repairs": "Popravke"
+            }
+        },
+        "severity": {
+            "critical": "Kritično",
+            "error": "Greška",
+            "warning": "Upozorenje"
+        },
+        "problems": {
+            "not_loaded": "Spook trenutno nije učitan. Ponovo učitajte ovu stranicu kada se vrati.",
+            "failed": "Spook nije mogao da zatraži probleme od Home Assistant-a. Ponovo učitajte ovu stranicu da biste pokušali ponovo."
+        },
+        "overview": {
+            "state": {
+                "clear": {
+                    "title": "Trenutno vas ništa ne opseda",
+                    "text": "Nastavljam da lebdim unaokolo i javiću vam kada nešto pronađem."
+                },
+                "warning": {
+                    "title": "Nekoliko stvari bi valjalo pogledati",
+                    "text": "Ništa ne gori. Pogledajte popravke kada budete imali vremena."
+                },
+                "error": {
+                    "title": "Nešto zahteva vašu pažnju",
+                    "text": "Bar jedna od stvari koje sam pronašao je ozbiljna. Popravke vam govore o čemu se radi."
+                }
+            },
+            "show_repairs": "Prikaži popravke",
+            "version": "Spook {version}",
+            "found": {
+                "title": "Šta je Spook pronašao",
+                "critical": "Kritično",
+                "error": "Greške",
+                "warning": "Upozorenja",
+                "ignored": "Ignorisano"
+            }
+        },
+        "repairs": {
+            "title": "Pronašao Spook",
+            "open_count": "{count} otvorenih",
+            "all_clear": "Sve je u redu",
+            "empty": {
+                "title": "Trenutno vas ništa ne opseda",
+                "text": "Nastavljam da lebdim unaokolo i javiću vam kada nešto pronađem."
+            },
+            "open_in_repairs": "Ispravi u Popravkama",
+            "ignore": "Ignoriši",
+            "undo": "Opozovi",
+            "learn_more": "Saznajte više o ovoj popravci",
+            "ignored_title": "Ignorisano",
+            "ignored_text": "Tražili ste da ove stavke ne diram. Ostaće tako dok ne promenite odluku.",
+            "ignored_toast": "Ignorisano: {title}",
+            "failed": "To nije uspelo. Pokušajte ponovo za trenutak."
+        },
+        "automation_actions_feature": {
+            "run": "Pokreni",
+            "snooze": "Odloži za {duration}",
+            "turn_on_for": "Uključi na {duration}",
+            "back_at": "Vraća se u {time}",
+            "on_until": "Uključeno do {time}",
+            "editor": {
+                "durations": {
+                    "name": "Trajanja",
+                    "description": "Nudi odlaganje automatizacije dok je uključena, odnosno njeno privremeno uključivanje dok je isključena."
+                },
+                "trigger": {
+                    "name": "Pokretač kojim se pokreće",
+                    "description": "ID pokretača koji akcija Pokreni prosleđuje automatizaciji. Potrebno kada automatizacija ima više od jednog pokretača."
+                },
+                "skip_condition": {
+                    "name": "Preskoči uslove",
+                    "description": "Pokreni akcije, čak i kada uslovi kažu ne."
+                }
+            }
+        },
+        "rules": {
+            "alert_unknown_entity_references": {
+                "name": "Nepoznat praćeni entitet u upozorenjima",
+                "description": "Pronalazi upozorenja koja prate entitet koji više ne postoji."
+            },
+            "alert_unknown_notifiers": {
+                "name": "Nepoznati obaveštavači u upozorenjima",
+                "description": "Pronalazi upozorenja koja šalju svoja obaveštenja putem akcije koju Home Assistant nema."
+            },
+            "automation_never_true_templates": {
+                "name": "Šabloni koji nikada ne mogu da prođu u automatizacijama",
+                "description": "Pronalazi šablone u automatizacijama koji, onako kako su napisani, nikada ne mogu biti tačni."
+            },
+            "automation_unknown_area_references": {
+                "name": "Nepoznate referencirane prostorije u automatizacijama",
+                "description": "Pronalazi automatizacije koje ciljaju prostoriju koja više ne postoji."
+            },
+            "automation_unknown_attribute_references": {
+                "name": "Nepoznati referencirani atributi u automatizacijama",
+                "description": "Pronalazi automatizacije koje čekaju ili proveravaju atribut koji njihov entitet nema."
+            },
+            "automation_unknown_condition_references": {
+                "name": "Nepoznati referencirani uslovi u automatizacijama",
+                "description": "Pronalazi automatizacije koje koriste uslov koji nijedna integracija više ne pruža."
+            },
+            "automation_unknown_config_entry_references": {
+                "name": "Nepoznati referencirani unosi integracija u automatizacijama",
+                "description": "Pronalazi akcije u automatizacijama koje ukazuju na unos integracije koji više ne postoji."
+            },
+            "automation_unknown_device_references": {
+                "name": "Nepoznati referencirani uređaji u automatizacijama",
+                "description": "Pronalazi automatizacije koje koriste uređaj koji više ne postoji."
+            },
+            "automation_unknown_entity_references": {
+                "name": "Nepoznati referencirani entiteti u automatizacijama",
+                "description": "Pronalazi automatizacije koje koriste entitet koji više ne postoji."
+            },
+            "automation_unknown_floor_references": {
+                "name": "Nepoznati referencirani spratovi u automatizacijama",
+                "description": "Pronalazi automatizacije koje ciljaju sprat koji više ne postoji."
+            },
+            "automation_unknown_icons": {
+                "name": "Nepoznate ikone u automatizacijama",
+                "description": "Pronalazi automatizacije koje dodeljuju ikonu koju Home Assistant nema."
+            },
+            "automation_unknown_label_references": {
+                "name": "Nepoznate referencirane oznake u automatizacijama",
+                "description": "Pronalazi automatizacije koje ciljaju oznaku koja više ne postoji."
+            },
+            "automation_unknown_service_references": {
+                "name": "Nepoznate referencirane akcije u automatizacijama",
+                "description": "Pronalazi automatizacije koje koriste akciju koja ne postoji."
+            },
+            "automation_unknown_state_references": {
+                "name": "Nepoznata referencirana stanja u automatizacijama",
+                "description": "Pronalazi automatizacije koje čekaju stanje u kojem njihov entitet nikada nije."
+            },
+            "automation_unknown_trigger_id_references": {
+                "name": "Nepoznati referencirani ID-jevi pokretača u automatizacijama",
+                "description": "Pronalazi automatizacije koje proveravaju ID pokretača koji nijedan njihov pokretač nema."
+            },
+            "automation_unknown_trigger_references": {
+                "name": "Nepoznati referencirani pokretači u automatizacijama",
+                "description": "Pronalazi automatizacije koje koriste pokretač koji nijedna integracija više ne pruža."
+            },
+            "automation_unknown_user_references": {
+                "name": "Uklonjeni korisnici u automatizacijama",
+                "description": "Pronalazi automatizacije koje reaguju samo na korisnika koji je uklonjen."
+            },
+            "empty_areas": {
+                "name": "Prazne prostorije",
+                "description": "Pronalazi prostorije bez uređaja ili entiteta koje ništa ne koristi."
+            },
+            "empty_floors": {
+                "name": "Prazni spratovi",
+                "description": "Pronalazi spratove bez prostorija koje ništa ne koristi."
+            },
+            "energy_unknown_references": {
+                "name": "Nepoznati referencirani entiteti na kontrolnoj tabli za energiju",
+                "description": "Pronalazi entitete koje koristi kontrolna tabla za energiju, a koji više ne postoje."
+            },
+            "group_unknown_members": {
+                "name": "Nepoznat izvorni entitet u grupama",
+                "description": "Pronalazi grupe sa članom koji više ne postoji."
+            },
+            "homekit_unknown_entity_references": {
+                "name": "Nepoznati entiteti u HomeKit mostovima",
+                "description": "Pronalazi HomeKit mostove koji uključuju ili isključuju entitet koji više ne postoji."
+            },
+            "lovelace_duplicate_resources": {
+                "name": "Duplirani resursi kontrolne table",
+                "description": "Pronalazi resurse kontrolne table koji su navedeni više puta."
+            },
+            "lovelace_missing_resources": {
+                "name": "Nedostajući resursi kontrolne table",
+                "description": "Pronalazi resurse kontrolne table koji ukazuju na datoteku koja nije tamo."
+            },
+            "lovelace_public_www_files": {
+                "name": "Javne datoteke u www fascikli",
+                "description": "Pronalazi datoteke u www fascikli, koje Home Assistant poslužuje svakome bez prijavljivanja."
+            },
+            "proximity_unknown_tracked_entities": {
+                "description": "Pronalazi konfiguracije blizine koje prate osobu ili uređaj za praćenje koji više ne postoji.",
+                "name": "Nepoznati praćeni uređaji ili osobe u blizini"
+            },
+            "proximity_unknown_ignored_zones": {
+                "description": "Pronalazi konfiguracije blizine koje ignorišu zonu koja više ne postoji.",
+                "name": "Nepoznate ignorisane zone u blizini"
+            },
+            "person_unknown_device_trackers": {
+                "description": "Pronalazi osobe koje prate uređaj za praćenje koji više ne postoji.",
+                "name": "Nepoznati uređaji za praćenje osoba"
+            },
+            "orphaned_statistics": {
+                "description": "Pronalazi dugoročnu statistiku koju snimač čuva za senzore koji više ne postoje.",
+                "name": "Napuštena dugoročna statistika"
+            },
+            "notify_unknown_group_members": {
+                "description": "Pronalazi grupe za obaveštavanje koje prosleđuju ka akciji obaveštavanja koja više ne postoji.",
+                "name": "Nepoznati članovi grupe u grupama za obaveštavanje"
+            },
+            "min_max_unknown_sources": {
+                "description": "Pronalazi min/maks pomoćnike koji kombinuju entitet koji više ne postoji.",
+                "name": "Nepoznati članovi min/maks pomoćnika"
+            },
+            "lovelace_unknown_view_references": {
+                "description": "Pronalazi dugmad i kartice koje vode na prikaz koji ne postoji.",
+                "name": "Nepoznati prikazi na kontrolnim tablama"
+            },
+            "lovelace_unknown_user_references": {
+                "description": "Pronalazi kartice, bedževe, sekcije i prikaze koji se prikazuju samo korisniku koji je uklonjen.",
+                "name": "Uklonjeni korisnici na kontrolnim tablama"
+            },
+            "lovelace_unknown_theme_references": {
+                "description": "Pronalazi kartice, sekcije i prikaze koji traže temu koja ne postoji.",
+                "name": "Nepoznate teme na kontrolnim tablama"
+            },
+            "lovelace_unknown_state_references": {
+                "description": "Pronalazi kartice koje se prikazuju ili skrivaju na osnovu stanja u kojem njihov entitet nikada nije.",
+                "name": "Nepoznata referencirana stanja na kontrolnim tablama"
+            },
+            "lovelace_unknown_service_references": {
+                "description": "Pronalazi dugmad i kartice koje izvršavaju akciju koja ne postoji.",
+                "name": "Nepoznate akcije na kontrolnim tablama"
+            },
+            "lovelace_unknown_icons": {
+                "description": "Pronalazi kontrolne table koje koriste ikonu koju Home Assistant nema.",
+                "name": "Nepoznate ikone na kontrolnim tablama"
+            },
+            "lovelace_unknown_entity_references": {
+                "description": "Pronalazi kartice koje koriste entitet koji više ne postoji.",
+                "name": "Nepoznati referencirani entiteti na kontrolnim tablama"
+            },
+            "lovelace_unknown_attribute_references": {
+                "description": "Pronalazi kartice koje prikazuju ili proveravaju atribut koji njihov entitet nema.",
+                "name": "Nepoznati referencirani atributi na kontrolnim tablama"
+            },
+            "lovelace_unknown_area_references": {
+                "description": "Pronalazi kontrolne table koje koriste prostoriju koja više ne postoji.",
+                "name": "Nepoznate referencirane prostorije na kontrolnim tablama"
+            },
+            "proximity_unknown_zone": {
+                "name": "Nepoznata zona u blizini",
+                "description": "Pronalazi podešavanja blizine koja mere udaljenost do zone koja više ne postoji."
+            },
+            "scene_unknown_entity_references": {
+                "name": "Nepoznati referencirani entiteti u scenama",
+                "description": "Pronalazi scene koje koriste entitet koji više ne postoji."
+            },
+            "script_never_true_templates": {
+                "name": "Šabloni koji nikada ne mogu da prođu u skriptama",
+                "description": "Pronalazi šablone u skriptama koji, onako kako su napisani, nikada ne mogu biti tačni."
+            },
+            "script_unknown_area_references": {
+                "name": "Nepoznate referencirane prostorije u skriptama",
+                "description": "Pronalazi skripte koje ciljaju prostoriju koja više ne postoji."
+            },
+            "script_unknown_attribute_references": {
+                "name": "Nepoznati referencirani atributi u skriptama",
+                "description": "Pronalazi skripte koje čekaju ili proveravaju atribut koji njihov entitet nema."
+            },
+            "script_unknown_condition_references": {
+                "name": "Nepoznati referencirani uslovi u skriptama",
+                "description": "Pronalazi skripte koje koriste uslov koji nijedna integracija više ne pruža."
+            },
+            "script_unknown_config_entry_references": {
+                "name": "Nepoznati referencirani unosi integracija u skriptama",
+                "description": "Pronalazi akcije u skriptama koje upućuju na unos integracije koji više ne postoji."
+            },
+            "script_unknown_device_references": {
+                "name": "Nepoznati referencirani uređaji u skriptama",
+                "description": "Pronalazi skripte koje koriste uređaj koji više ne postoji."
+            },
+            "script_unknown_entity_references": {
+                "name": "Nepoznati referencirani entiteti u skriptama",
+                "description": "Pronalazi skripte koje koriste entitet koji više ne postoji."
+            },
+            "script_unknown_floor_references": {
+                "name": "Nepoznati referencirani spratovi u skriptama",
+                "description": "Pronalazi skripte koje ciljaju sprat koji više ne postoji."
+            },
+            "script_unknown_icons": {
+                "name": "Nepoznate ikone u skriptama",
+                "description": "Pronalazi skripte koje imaju ili dodeljuju ikonu koju Home Assistant nema."
+            },
+            "script_unknown_label_references": {
+                "name": "Nepoznate referencirane oznake u skriptama",
+                "description": "Pronalazi skripte koje ciljaju oznaku koja više ne postoji."
+            },
+            "script_unknown_service_references": {
+                "name": "Nepoznate referencirane akcije u skriptama",
+                "description": "Pronalazi skripte koje koriste akciju koja ne postoji."
+            },
+            "script_unknown_state_references": {
+                "name": "Nepoznata referencirana stanja u skriptama",
+                "description": "Pronalazi skripte koje čekaju ili proveravaju stanje u kojem njihov entitet nikada nije."
+            },
+            "script_unknown_trigger_references": {
+                "name": "Nepoznati referencirani pokretači u skriptama",
+                "description": "Pronalazi skripte koje čekaju pokretač koji nijedna integracija više ne pruža."
+            },
+            "script_unknown_user_references": {
+                "name": "Uklonjeni korisnici u skriptama",
+                "description": "Pronalazi skripte koje rade nešto samo za korisnika koji je uklonjen."
+            },
+            "template_unknown_attribute_references": {
+                "name": "Nepoznati referencirani atributi u šablonima",
+                "description": "Pronalazi šablone koji čitaju atribut koji njihov entitet nema."
+            },
+            "template_unknown_entity_references": {
+                "name": "Nepoznati referencirani entiteti u šablonima",
+                "description": "Pronalazi šablone koji koriste entitet koji više ne postoji."
+            },
+            "template_unknown_service_references": {
+                "name": "Nepoznate referencirane akcije u šablonima",
+                "description": "Pronalazi pomoćnike šablona i entitete šablona koji pokreću akciju koja ne postoji."
+            },
+            "unknown_area_sensors": {
+                "name": "Nepoznati senzori prostorija",
+                "description": "Pronalazi prostorije koje koriste senzor temperature ili vlažnosti koji više ne postoji."
+            },
+            "unknown_customized_entities": {
+                "name": "Nepoznati prilagođeni entiteti",
+                "description": "Pronalazi entitete u sekciji za prilagođavanje vaše konfiguracije koji ne postoje."
+            },
+            "unknown_engines": {
+                "name": "Nepoznati mehanizmi",
+                "description": "Pronalazi glasovne asistente koji koriste agenta za razgovor ili govorni mehanizam koji više ne postoji."
+            },
+            "unknown_helper_source_references": {
+                "name": "Nepoznati izvori pomoćnika",
+                "description": "Pronalazi pomoćnike koji su zasnovani na entitetu koji više ne postoji."
+            },
+            "unknown_icons": {
+                "name": "Nepoznate ikone",
+                "description": "Pronalazi entitete, pomoćnike, zone, prostorije, spratove, oznake i kategorije sa ikonom koja ne postoji."
+            },
+            "unused_blueprints": {
+                "name": "Nekorišćeni nacrti",
+                "description": "Pronalazi nacrte koje ne koristi nijedna automatizacija niti skripta."
+            },
+            "unused_labels": {
+                "name": "Nekorišćene oznake",
+                "description": "Pronalazi oznake koje nisu dodeljene ničemu i koje ništa ne koristi."
+            }
+        },
+        "action_buttons_feature": {
+            "editor": {
+                "buttons": {
+                    "name": "Dugmad",
+                    "description": "Redosledom kojim se prikazuju, sleva nadesno."
+                },
+                "label": {
+                    "name": "Oznaka",
+                    "description": "Prikazuje se na dugmetu i čita je čitač ekrana. Ako postoji i ikona, oznaka se sklanja na uskoj kartici."
+                },
+                "icon": {
+                    "name": "Ikona"
+                },
+                "entity": {
+                    "name": "Entitet",
+                    "description": "Dugme svetli dok je ovaj entitet uključen, a „Prebaci” i „Više informacija” deluju na njega. Ako nije naveden, deluju na sopstveni entitet kartice."
+                },
+                "tap_action": {
+                    "name": "Akcija",
+                    "description": "Šta radi pritisak na dugme."
+                },
+                "confirmation": {
+                    "name": "Pitaj pre pokretanja",
+                    "description": "Home Assistant prvo pita i deluje samo ako potvrdite."
+                }
+            }
+        }
+    },
+    "preview_features": {
+        "dashboard_elements": {
+            "name": "Spook na vašim kontrolnim tablama",
+            "description": "Kartice i funkcije kartica iz integracije Spook, za vaše kontrolne table. Prva: akcije automatizacije, ispod kartice pločice neke automatizacije. Pokrenite je, odložite je nakratko ili je uključite na određeno vreme, jednim dugmetom.",
+            "enable_confirmation": "Jednom ponovo učitajte Home Assistant u svom pregledaču ili ponovo pokrenite aplikaciju. Do tada se kartice i funkcije kartica integracije Spook tamo neće prikazivati.",
+            "disable_confirmation": "Kontrolne table koje koriste kartice, funkcije kartica ili značke integracije Spook prikazuju grešku na njihovom mestu dok ih ne uklonite ili ovo ponovo ne uključite."
+        },
+        "panel": {
+            "name": "Spook panel",
+            "description": "Sopstvena stranica integracije Spook u Home Assistant-u, koja se još uvek razvija: pregled onoga što je Spook pronašao i njegovih popravki, koje možete zanemariti ili vratiti. Otvorite je preko zupčanika na kartici integracije Spook u **Podešavanja** > **Uređaji i usluge**. Samo za administratore."
         }
     }
 }
