@@ -260,9 +260,16 @@ async def test_two_requests_at_once_make_one(
         call(_NAME, hass_admin_user, entity_id="sensor.washing_machine_power"),
     )
 
+    # The second waited for the first, or came after it: told it was made
+    # just now, or that it is there already. Never a second one.
     assert len(integral_entries(hass)) == 1
-    assert sorted(bool(result.error) for result in results) == [False, True]
-    assert any("just now" in result.data["error"] for result in results if result.error)
+    answers = sorted(
+        "just_now" if result.error else result.data["action"] for result in results
+    )
+    assert answers in (["just_now", "made"], ["already_made", "made"])
+    for result in results:
+        if result.error:
+            assert "just now" in result.data["error"]
 
 
 async def test_an_integral_helper_in_yaml_without_a_unique_id(
