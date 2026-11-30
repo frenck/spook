@@ -280,6 +280,13 @@ CATALOG = (
         stars=3,
     ),
     _repository(
+        "someone/power-flow-card-plus",
+        "Power Flow Card Plus",
+        "plugin",
+        description="A card that shows where the power goes.",
+        stars=2,
+    ),
+    _repository(
         "someone/vacuum-card",
         "Vacuum Card",
         "plugin",
@@ -336,6 +343,9 @@ def _first(*queries: str, **filters: object) -> str | None:
         # Words run together match a name written as one word, while the
         # other words match elsewhere: here a topic.
         (("home assistant energy",), {}, "someone/hatools"),
+        # A name of four words, typed without its separators, is that name.
+        (("powerflowcardplus",), {}, "someone/power-flow-card-plus"),
+        (("power-flow-card-plus",), {}, "someone/power-flow-card-plus"),
         # Every word has to match: `scheduler card` is the card, not the
         # component, though both are schedulers.
         (("scheduler card",), {}, "nielsfaber/scheduler-card"),

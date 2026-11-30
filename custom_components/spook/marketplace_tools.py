@@ -268,19 +268,28 @@ async def async_install(
         # are in place and a restart may be waited for all the same. The
         # user needs to hear that as much as that it failed.
         state = _state(hass, repository, version_before)
-        if state["version_after"] != version_before or state["restart_required"]:
-            return ToolResult(
-                data={
-                    "error": (
-                        f"{failed.data['error']} Its files were written before "
-                        "it failed, so this is where it stands now."
-                    ),
-                    "repository": repository.data.full_name,
-                    **state,
-                },
-                error=True,
+        if state["version_after"] != version_before:
+            note = (
+                "Its files were written before it failed, so this is where "
+                "it stands now."
             )
-        return failed
+        elif state["restart_required"]:
+            # Waited for since an earlier change. This attempt wrote nothing.
+            note = (
+                "Nothing was written this time. A restart was waited for "
+                "already, from an earlier change."
+            )
+        else:
+            return failed
+
+        return ToolResult(
+            data={
+                "error": f"{failed.data['error']} {note}",
+                "repository": repository.data.full_name,
+                **state,
+            },
+            error=True,
+        )
 
     return change(hass, repository, action=action, version_before=version_before)
 

@@ -250,6 +250,32 @@ async def test_install_that_fails_after_writing_says_where_it_stands(
     assert result.data["reload_dashboards"] is False
 
 
+async def test_install_that_fails_before_writing_does_not_claim_it_wrote(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a restart waited for from before is not put on a failed attempt.
+
+    A failure before anything was written leaves the version as it was. A
+    restart that was already waited for is still worth saying, but not as
+    something this attempt did.
+    """
+    repository = add_repository("someone/thing", domain="thing")
+    repository.pending_restart = True
+    fake_install(repository, error=MarketplaceError("Boo! GitHub said no"))
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert result.error
+    assert "GitHub said no" in result.data["error"]
+    assert "files were written" not in result.data["error"]
+    assert "Nothing was written this time" in result.data["error"]
+    assert result.data["version_before"] is None
+    assert result.data["version_after"] is None
+    assert result.data["restart_required"] is True
+
+
 async def test_install_of_an_unknown_version(
     hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
 ) -> None:

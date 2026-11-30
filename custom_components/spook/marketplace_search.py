@@ -115,6 +115,11 @@ class _Field:
                 for length in range(1, longest + 1):
                     if start + length <= len(split):
                         prefixes.add("".join(split[start : start + length]))
+
+            # The whole of it too, however many words: a name typed without
+            # its separators is still that name, also when it has four.
+            if join:
+                prefixes.add("".join(split))
         self._prefixes = sorted(prefixes)
 
     def matches(self, word: str) -> bool:
