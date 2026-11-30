@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "22a805118f4e4952",
-      "source": "434e9ae30b1f7f81",
+      "hash": "ecaedd2b782e3cf3",
+      "source": "006168357b18c225",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -160,6 +160,17 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "kanagawa",
+      "hash": "69730c3137d8531c",
+      "source": "2c328dbeecaecb7d",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
     },
     {
       "id": "neon",
