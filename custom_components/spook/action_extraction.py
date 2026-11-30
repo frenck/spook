@@ -316,10 +316,14 @@ async def _extract_entities_from_service_data(
     service: str | None,
     shadowed: frozenset[str],
 ) -> set[str]:
-    """Extract entities from service data."""
+    """Extract entities from service data.
+
+    Under `data`, and under `data_template`, the old name Home Assistant
+    still takes and merges into the data.
+    """
     entities = set()
-    if "data" in config:
-        data_value = config["data"]
+    for data_key in sorted(_ACTION_DATA_KEYS & config.keys()):
+        data_value = config[data_key]
         if isinstance(data_value, str):
             # data field is a template string itself
             entities.update(
@@ -481,7 +485,11 @@ async def async_extract_entities_from_value(
         for item in value:
             entities.update(
                 await async_extract_entities_from_value(
-                    hass, item, known_services=known_services, shadowed=shadowed
+                    hass,
+                    item,
+                    known_services=known_services,
+                    shadowed=shadowed,
+                    written_is_reference=written_is_reference,
                 )
             )
     elif (

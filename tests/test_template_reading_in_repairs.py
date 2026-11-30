@@ -408,6 +408,22 @@ async def test_the_template_helper_repair_reports_what_the_reader_finds(
             },
             {"sensor.member_one_address"},
         ),
+        # Under `data_template`, the old name of `data`, the same.
+        (
+            {
+                "action": "script.notify_member",
+                "data_template": {"sensor": "{{ 'sensor.member_one_address' }}"},
+            },
+            {"sensor.member_one_address"},
+        ),
+        # A list of them, item by item.
+        (
+            {
+                "action": "script.notify_member",
+                "data": {"sensors": ["{{ 'sensor.member_one_address' }}"]},
+            },
+            {"sensor.member_one_address"},
+        ),
         # Words for people: what is written is text, only lookups count.
         (
             {
@@ -422,6 +438,14 @@ async def test_the_template_helper_repair_reports_what_the_reader_finds(
                 "data": {"message": "{{ states('sensor.member_one_address') }}"},
             },
             {"sensor.member_one_address"},
+        ),
+        # A list in a field of words is words too, item by item.
+        (
+            {
+                "action": "notify.phone",
+                "data": {"message": ["{{ 'sensor.member_one_address' }}"]},
+            },
+            set(),
         ),
         # Written next to other text, it is no value of its own.
         (
