@@ -1422,6 +1422,16 @@ _not_on = ComparedState("on", negative=True, listed=frozenset({"on"}))
         ),
         ("{{ (not states('light.a') == 'on') == true }}", {("light.a", _not_on)}),
         ("{{ (not is_state('light.a', 'on')) is true }}", {("light.a", _not_on)}),
+        ("{{ is_state('light.a', 'on') == false }}", {("light.a", _not_on)}),
+        ("{{ is_state('light.a', 'on') != true }}", {("light.a", _not_on)}),
+        ("{{ is_state('light.a', 'on') is false }}", {("light.a", _not_on)}),
+        ("{{ is_state('light.a', 'on') is not true }}", {("light.a", _not_on)}),
+        ("{{ is_state('light.a', 'on') == true }}", {("light.a", "on")}),
+        ("{{ false == is_state('light.a', 'on') }}", {("light.a", _not_on)}),
+        ("{{ (states('light.a') == 'on') == false }}", {("light.a", _not_on)}),
+        ("{{ (states('light.a') == 'on') is false }}", {("light.a", _not_on)}),
+        ("{{ not (is_state('light.a', 'on') == false) }}", {("light.a", "on")}),
+        ("{{ 'light.a' is is_state('on') == false }}", {("light.a", _not_on)}),
         ("{{ (not is_state('light.a', 'on')) is false }}", {("light.a", "on")}),
         ("{{ (not is_state('light.a', 'on')) is eq true }}", {("light.a", _not_on)}),
         ("{{ (not is_state('light.a', 'on')) is ne true }}", {("light.a", "on")}),
@@ -1434,7 +1444,7 @@ _not_on = ComparedState("on", negative=True, listed=frozenset({"on"}))
 def test_a_not_held_to_a_boolean_counts_its_turns(
     template: str, expected: set[tuple[str, str | ComparedState]]
 ) -> None:
-    """Held to `true` a `not` still turns the state around, held to `false` it turns back."""
+    """Held to `false` a check is turned around, a `not` in front or not; to `true` it is not."""
     assert state_pairs_in_template(template) == expected
 
 

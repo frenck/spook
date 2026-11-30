@@ -2301,14 +2301,23 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _turned_by_a_boolean(
         self, node: nodes.Node, turned: nodes.Node, held_to: nodes.Node, operator: str
     ) -> None:
-        """Count the turns of `turned`, when it is a `not` held to `true` or `false`."""
-        if (
-            isinstance(turned, nodes.Not)
-            and isinstance(held_to, nodes.Const)
-            and isinstance(held_to.value, bool)
-        ):
-            turns = 1 + (not held_to.value) + (operator in _NEGATIVE_OPERATORS)
-            self._negations[id(turned.node)] = self._negations.get(id(node), 0) + turns
+        """Count the turns of what is held to `true` or `false`, a `not` in front too.
+
+        `is_state(...) == false` holds the state to not be it, the same as a
+        `not` in front does.
+        """
+        if not isinstance(held_to, nodes.Const) or not isinstance(held_to.value, bool):
+            return
+
+        turns = (
+            self._negations.get(id(node), 0)
+            + (not held_to.value)
+            + (operator in _NEGATIVE_OPERATORS)
+        )
+        if isinstance(turned, nodes.Not):
+            turned, turns = turned.node, turns + 1
+
+        self._negations[id(turned)] = turns
 
     def _negated(self, node: nodes.Node) -> bool:
         """Return whether a `not` turns an expression around: one, or three."""
