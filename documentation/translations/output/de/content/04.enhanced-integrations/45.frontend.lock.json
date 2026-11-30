@@ -13,13 +13,13 @@
     },
     {
       "id": "intro",
-      "hash": "781c0a64173b7881",
-      "source": "bf3166d4f03aa232",
+      "hash": "98d4a5ea596dd1ec",
+      "source": "b6146ec7d97d4a74",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "spook-theme",
@@ -215,15 +215,28 @@
     },
     {
       "id": "christmas",
-      "hash": "72cf3d9dc41ff9ba",
-      "source": "4f82eca2eb570a6f",
+      "hash": "50d9b9524ec2e8d6",
+      "source": "8e82ad70bfdd32fb",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
         "scene": "Szene"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
+    },
+    {
+      "id": "new-years-eve",
+      "hash": "4e3f29da6dace728",
+      "source": "dc330f02497b478e",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "scene": "Szene"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
     }
   ]
 }

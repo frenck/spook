@@ -49,6 +49,7 @@ _SPOOK_THEMES = {
     "Cyberpunk 👻",
     "Gruvbox 👻",
     "Halloween 👻",
+    "New Year's Eve 👻",
     "Nord 👻",
     "Shades of Purple 👻",
     "Solarized 👻",
@@ -57,7 +58,7 @@ _SPOOK_THEMES = {
 }
 
 # The themes without a light mode. The frontend shows them dark, always.
-_NIGHT_ONLY = {"Cyberpunk 👻", "Halloween 👻"}
+_NIGHT_ONLY = {"Cyberpunk 👻", "Halloween 👻", "New Year's Eve 👻"}
 
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
@@ -149,6 +150,7 @@ def test_theme_files_are_themes() -> None:
         "home_assistant_dimmed.yaml",
         "home_assistant_high_contrast.yaml",
         "home_assistant_midnight.yaml",
+        "new_years_eve.yaml",
         "nord.yaml",
         "shades_of_purple.yaml",
         "solarized.yaml",
@@ -464,6 +466,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Cyberpunk 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Halloween 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("New Year's Eve 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Solarized 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -742,6 +745,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         "Cyberpunk 👻",
         "Gruvbox 👻",
         "Halloween 👻",
+        "New Year's Eve 👻",
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
@@ -783,6 +787,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
         "Cyberpunk 👻",
         "Gruvbox 👻",
         "Halloween 👻",
+        "New Year's Eve 👻",
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
@@ -876,6 +881,7 @@ _TELL_APART = 10
         "Cyberpunk 👻",
         "Gruvbox 👻",
         "Halloween 👻",
+        "New Year's Eve 👻",
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
