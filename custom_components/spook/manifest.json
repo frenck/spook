@@ -20,6 +20,7 @@
     "input_datetime",
     "input_text",
     "light",
+    "marketplace",
     "media_player",
     "proximity",
     "remote",
