@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "2b817e69777e1124",
-      "source": "18839bf0fefd342b",
+      "hash": "58691ff1ab0b843b",
+      "source": "a26eb98158591ba1",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
@@ -89,13 +89,31 @@
         "dashboard": "plancia",
         "device": "dispositivo",
         "entity": "entità",
+        "entity ID": "ID entità",
         "floor": "piano",
         "helper": "aiutante",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
         "scene": "scena",
         "script": "script",
-        "template": "modello",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "618540570a56d330",
+      "source": "a4abca8a27c971f1",
+      "glossary": {
+        "area": "area",
+        "device": "dispositivo",
+        "entity": "entità",
+        "label": "etichetta",
+        "repair": "riparazione",
         "list": "lista"
       },
       "model": "manual",

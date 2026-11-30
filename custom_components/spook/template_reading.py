@@ -1,0 +1,3097 @@
+"""Spook - Your homie. Templates read by Jinja's own syntax tree.
+
+`template_extraction.py` finds references with patterns over the source, and
+then vetoes what a pattern took that is no reference. This reads a template
+the way Home Assistant does: Jinja parses it, with Home Assistant's own
+environment, and each string literal is judged by where it sits in the tree.
+A literal handed to a lookup is a reference; one only written out in a
+message is not. Nothing has to be vetoed, because nothing is taken that the
+tree does not hand over.
+
+Every literal found keeps where it sits in the template as the configuration
+holds it, so a later fix can rewrite that one literal and leave every other
+character alone.
+
+What a template is read for is in one record, `TemplateReading`. The entity
+answer is one view of it; the other readers (attributes, states, devices,
+areas, floors, labels, users, trigger IDs) are views still to come.
+
+Built next to the old reader, not in its place. Nothing calls this yet.
+"""
+
+from __future__ import annotations
+
+import bisect
+from collections import defaultdict
+from dataclasses import dataclass, replace
+from enum import Enum, StrEnum
+from functools import cache
+import re
+from typing import TYPE_CHECKING, Any
+
+from jinja2 import TemplateError, nodes
+from jinja2.lexer import TokenStream
+from jinja2.parser import Parser
+
+from homeassistant.core import valid_domain, valid_entity_id
+from homeassistant.helpers.template import TemplateEnvironment
+
+from .const import LOGGER
+from .entity_filtering import NEVER_AN_ENTITY_PREFIXES
+from .template_extraction import is_template_string
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
+
+
+@dataclass(frozen=True, slots=True)
+class Span:
+    """Where a literal sits in a template, quotes included.
+
+    In code points of the template as the configuration holds it, not as
+    Home Assistant strips it before it compiles. `template[start:end]` is the
+    literal as written. Jinja joins literals written side by side into one
+    (`'light.' 'kitchen'`); then the span runs from the first quote of the
+    first to the last quote of the last, and `folded` says so.
+    """
+
+    start: int
+    end: int
+    folded: bool = False
+
+
+class Kind(StrEnum):
+    """What a value handed to a lookup may be."""
+
+    ENTITY_ID = "entity ID"
+    DEVICE_ID = "device ID"
+    DEVICE_NAME = "device name"
+    AREA_ID = "area ID"
+    AREA_NAME = "area name"
+    AREA_ALIAS = "area alias"
+    FLOOR_ID = "floor ID"
+    FLOOR_NAME = "floor name"
+    FLOOR_ALIAS = "floor alias"
+    LABEL_ID = "label ID"
+    LABEL_NAME = "label name"
+    CONFIG_ENTRY_ID = "config entry ID"
+    CONFIG_ENTRY_TITLE = "config entry title"
+    INTEGRATION = "integration"
+
+
+class How(StrEnum):
+    """How a template uses a value it names."""
+
+    # Handed to one of Home Assistant's lookups, or spelled out after
+    # `states.`.
+    LOOKED_UP = "looked up"
+    # Held against something that holds entity IDs: `trigger.entity_id ==`.
+    COMPARED = "compared"
+    # Handed to a macro, or to a call of the configuration's own. What that
+    # does with it is out of sight, so it counts as a reference.
+    HANDED_ON = "handed on"
+    # Written out. A reference only where Home Assistant takes the output of
+    # the template as one, under `entity_id`.
+    WRITTEN = "written"
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:  # pylint: disable=too-many-instance-attributes
+    """One value a template names, how it uses it, and where it is written."""
+
+    # The value as written: no case changed, no commas split.
+    value: str
+    # What it may be, in the order Home Assistant tries them.
+    kinds: tuple[Kind, ...]
+    how: How
+    # The Home Assistant function, filter or test it is handed to, `states.`
+    # for the states object, or the name it is handed on to.
+    lookup: str
+    # `None` when there is no one literal to point at: spelled out as names
+    # (`states.light.kitchen`), or built from several (`'light.' ~ 'x'`).
+    span: Span | None
+    # Looked up in the state machine, which tries the entity ID in lower
+    # case too (`StateMachine.get`, core.py). The registries do not.
+    any_case: bool = False
+    # For a name left to whoever renders the template: the part of its value
+    # that is used, step by step. `lamps | first` uses the first item of
+    # what `lamps` holds, `target.entity_id` one member of it.
+    path: tuple[_Step, ...] = ()
+    # For a name left to whoever renders the template: whether what is used
+    # may be a list, or the whole of a mapping, the way `_Use` says it for a
+    # literal. `states(lamps)` finds nothing in a list, `expand(lamps)` its
+    # items.
+    many: bool = False
+    whole: bool = False
+
+
+class Unread(StrEnum):
+    """Why a template could not be read."""
+
+    # Jinja cannot parse it, so Home Assistant cannot compile it either.
+    SYNTAX = "syntax"
+    # Nested deeper than Python's stack allows.
+    TOO_DEEP = "too deep"
+    # Parsed, but a literal could not be placed in the source, or a quoted
+    # string in the source was taken by no literal or by two. Something in
+    # Jinja moved; the tests say so loudly.
+    SPANS = "spans"
+    # An extension of Home Assistant's environment rewrites the source
+    # before Jinja reads it, so the source is not what is parsed.
+    REWRITTEN = "rewritten"
+    # Its names go so many ways that following each would take longer than
+    # the reader allows one template. Given up on, not read in part.
+    TOO_MUCH_WORK = "too much work"
+
+
+class Output(StrEnum):
+    """How what a template writes out makes up the text it renders to."""
+
+    # Each value written out is all of it, whichever way the template goes.
+    # Home Assistant strips the whitespace around it.
+    WHOLE = "whole"
+    # Each is one whole item of comma separated text, as `entity_id` takes.
+    ITEMS = "items"
+    # Written next to other text or another value: none of them is the
+    # output, nor an item of it. `{{ 'light.kitchen' }}_lamp` is not
+    # `light.kitchen`.
+    JOINED = "joined"
+
+
+@dataclass(frozen=True, slots=True)
+class TemplateReading:
+    """Everything one template names, read once.
+
+    `findings` are references wherever the template sits. `written` is what
+    it writes out, a reference only where its output is taken as one, and
+    then only as far as `output` says it is that output.
+    `names` are the names it uses the same ways without the template giving
+    them a value: those are for whoever renders it to fill in. For those,
+    `value` is the name.
+
+    Read or not is in `unread`: a template that could not be read has
+    nothing in it, and says why, so it is not mistaken for one that names
+    nothing.
+    """
+
+    findings: tuple[Finding, ...] = ()
+    written: tuple[Finding, ...] = ()
+    names: tuple[Finding, ...] = ()
+    output: Output = Output.WHOLE
+    unread: Unread | None = None
+
+
+# What Python accepts for a call, and so whether a lookup runs at all.
+class Arguments(StrEnum):
+    """How a lookup takes its arguments."""
+
+    # Named parameters, bound the way Python binds them.
+    NAMED = "named"
+    # `expand(*args)`: every argument, lists and groups flattened.
+    EVERY = "every"
+    # `closest(*args)`: the number of arguments says which one is which.
+    CLOSEST = "closest"
+    # `distance(*args)`: any argument that is a valid entity ID.
+    DISTANCE = "distance"
+
+
+@dataclass(frozen=True, slots=True)
+class Lookup:  # pylint: disable=too-many-instance-attributes
+    """One of Home Assistant's template functions that looks something up."""
+
+    # Where it is defined, so the next person can check it.
+    source: str
+    # What it looks up, per parameter, in the order Home Assistant tries.
+    takes: Mapping[str, tuple[Kind, ...]]
+    # The parameters in order, and how many of them have no default.
+    parameters: tuple[str, ...] = ()
+    required: int = 0
+    keyword_only: tuple[str, ...] = ()
+    arguments: Arguments = Arguments.NAMED
+    as_function: bool = True
+    as_filter: bool = False
+    as_test: bool = False
+    # The entity ID goes to the state machine, which tries lower case too.
+    any_case: bool = False
+    # What it returns holds entity IDs, so a literal compared with it is one.
+    gives_entity_ids: bool = False
+
+
+_ENTITY = (Kind.ENTITY_ID,)
+# What `area_id` takes (`resolve_area_id`, helpers/template/helpers.py).
+_AREA_LOOKUP = (Kind.AREA_NAME, Kind.AREA_ALIAS, Kind.ENTITY_ID, Kind.DEVICE_ID)
+# What `floor_id` takes: a floor by name or alias, then what `area_id` takes.
+_FLOOR_LOOKUP = (Kind.FLOOR_NAME, Kind.FLOOR_ALIAS, *_AREA_LOOKUP)
+# What the members of an area or a floor are listed by. An entity or device
+# ID is tried on the way, and finds no members either way: see the entries.
+_AREA_MEMBERS = (Kind.AREA_ID, Kind.AREA_NAME, Kind.AREA_ALIAS)
+_FLOOR_MEMBERS = (Kind.FLOOR_ID, Kind.FLOOR_NAME, Kind.FLOOR_ALIAS)
+_LABEL_ID_OR_NAME = (Kind.LABEL_ID, Kind.LABEL_NAME)
+
+# Every function, filter and test of Home Assistant's that looks something
+# up, read from `homeassistant/helpers/template/` of Home Assistant 2026.11.
+# The order of the kinds is the order the function tries them in. A test
+# holds this table to the environment of a running Home Assistant: the
+# names, the forms and the parameters, and that nothing new is left out.
+LOOKUPS: dict[str, Lookup] = {
+    # extensions/state.py, `StateExtension`.
+    "closest": Lookup(
+        "extensions/state.py StateExtension.closest, closest_filter",
+        {"entities": _ENTITY},
+        arguments=Arguments.CLOSEST,
+        as_filter=True,
+        any_case=True,
+    ),
+    "distance": Lookup(
+        "extensions/state.py StateExtension.distance",
+        {"points": _ENTITY},
+        arguments=Arguments.DISTANCE,
+    ),
+    "expand": Lookup(
+        "extensions/state.py StateExtension.expand",
+        {"entities": _ENTITY},
+        arguments=Arguments.EVERY,
+        as_filter=True,
+        any_case=True,
+        gives_entity_ids=True,
+    ),
+    "has_value": Lookup(
+        "extensions/state.py StateExtension.has_value",
+        {"entity_id": _ENTITY},
+        ("entity_id",),
+        1,
+        as_filter=True,
+        as_test=True,
+        any_case=True,
+    ),
+    "is_state": Lookup(
+        "extensions/state.py StateExtension.is_state",
+        {"entity_id": _ENTITY},
+        ("entity_id", "state"),
+        2,
+        as_test=True,
+        any_case=True,
+    ),
+    "is_state_attr": Lookup(
+        "extensions/state.py StateExtension.is_state_attr",
+        {"entity_id": _ENTITY},
+        ("entity_id", "name", "value"),
+        3,
+        as_test=True,
+        any_case=True,
+    ),
+    "state_attr": Lookup(
+        "extensions/state.py StateExtension.state_attr",
+        {"entity_id": _ENTITY},
+        ("entity_id", "name"),
+        2,
+        as_filter=True,
+        any_case=True,
+    ),
+    # states.py, the classes `StateExtension` registers.
+    "state_attr_translated": Lookup(
+        "states.py StateAttrTranslated.__call__",
+        {"entity_id": _ENTITY},
+        ("entity_id", "attribute"),
+        2,
+        as_filter=True,
+        any_case=True,
+    ),
+    "state_translated": Lookup(
+        "states.py StateTranslated.__call__",
+        {"entity_id": _ENTITY},
+        ("entity_id",),
+        1,
+        as_filter=True,
+        any_case=True,
+    ),
+    "states": Lookup(
+        "states.py AllStates.__call__",
+        {"entity_id": _ENTITY},
+        ("entity_id", "rounded", "with_unit"),
+        1,
+        as_filter=True,
+        any_case=True,
+    ),
+    # extensions/entities.py, `EntityExtension`. `entity_name` falls back to
+    # the state machine for an entity the registry does not have.
+    "entity_name": Lookup(
+        "extensions/entities.py EntityExtension.entity_name",
+        {"entity_id": _ENTITY},
+        ("entity_id",),
+        1,
+        keyword_only=("fallback",),
+        as_filter=True,
+        any_case=True,
+    ),
+    "is_hidden_entity": Lookup(
+        "extensions/entities.py EntityExtension.is_hidden_entity",
+        {"entity_id": _ENTITY},
+        ("entity_id",),
+        1,
+        as_test=True,
+    ),
+    # extensions/devices.py, `DeviceExtension`. `device_attr` takes a value
+    # with a dot in it the way `device_id` does, as an entity ID and then as
+    # a device name, and one without a dot as a device ID: the first two
+    # kinds are for the one, the last for the other.
+    "device_attr": Lookup(
+        "extensions/devices.py DeviceExtension.device_attr",
+        {"device_or_entity_id": (Kind.ENTITY_ID, Kind.DEVICE_NAME, Kind.DEVICE_ID)},
+        ("device_or_entity_id", "attr_name"),
+        2,
+        as_filter=True,
+    ),
+    "device_entities": Lookup(
+        "extensions/devices.py DeviceExtension.device_entities",
+        {"_device_id": (Kind.DEVICE_ID,)},
+        ("_device_id",),
+        1,
+        as_filter=True,
+        gives_entity_ids=True,
+    ),
+    "device_id": Lookup(
+        "extensions/devices.py DeviceExtension.device_id",
+        {"entity_id_or_device_name": (Kind.ENTITY_ID, Kind.DEVICE_NAME)},
+        ("entity_id_or_device_name",),
+        1,
+        as_filter=True,
+    ),
+    "device_name": Lookup(
+        "extensions/devices.py DeviceExtension.device_name",
+        {"lookup_value": (Kind.DEVICE_ID, Kind.ENTITY_ID)},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    "is_device_attr": Lookup(
+        "extensions/devices.py DeviceExtension.is_device_attr",
+        {"device_or_entity_id": (Kind.ENTITY_ID, Kind.DEVICE_NAME, Kind.DEVICE_ID)},
+        ("device_or_entity_id", "attr_name", "attr_value"),
+        3,
+        as_test=True,
+    ),
+    # extensions/areas.py, `AreaExtension`. `area_entities` and
+    # `area_devices` take the value itself as the area ID whenever
+    # `area_name` finds an area for it, and else what `area_id` makes of it.
+    # So an entity or device ID in an area is taken as an area ID nobody
+    # has, and one in none finds no area either: neither lists anything.
+    "area_devices": Lookup(
+        "extensions/areas.py AreaExtension.area_devices",
+        {"area_id_or_name": _AREA_MEMBERS},
+        ("area_id_or_name",),
+        1,
+        as_filter=True,
+    ),
+    "area_entities": Lookup(
+        "extensions/areas.py AreaExtension.area_entities",
+        {"area_id_or_name": _AREA_MEMBERS},
+        ("area_id_or_name",),
+        1,
+        as_filter=True,
+        gives_entity_ids=True,
+    ),
+    "area_id": Lookup(
+        "extensions/areas.py AreaExtension.area_id",
+        {"lookup_value": _AREA_LOOKUP},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    "area_name": Lookup(
+        "extensions/areas.py AreaExtension.area_name",
+        {"lookup_value": (Kind.AREA_ID, Kind.ENTITY_ID, Kind.DEVICE_ID)},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    # extensions/floors.py, `FloorExtension`. `floor_areas` and
+    # `floor_entities` go by `_floor_id_or_name`, which is `area_entities`
+    # over again: the value itself whenever `floor_name` finds a floor for
+    # it, and else what `floor_id` makes of it.
+    "floor_areas": Lookup(
+        "extensions/floors.py FloorExtension.floor_areas",
+        {"floor_id_or_name": _FLOOR_MEMBERS},
+        ("floor_id_or_name",),
+        1,
+        as_filter=True,
+    ),
+    "floor_entities": Lookup(
+        "extensions/floors.py FloorExtension.floor_entities",
+        {"floor_id_or_name": _FLOOR_MEMBERS},
+        ("floor_id_or_name",),
+        1,
+        as_filter=True,
+        gives_entity_ids=True,
+    ),
+    "floor_id": Lookup(
+        "extensions/floors.py FloorExtension.floor_id",
+        {"lookup_value": _FLOOR_LOOKUP},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    "floor_name": Lookup(
+        "extensions/floors.py FloorExtension.floor_name",
+        {"lookup_value": (Kind.FLOOR_ID, *_AREA_LOOKUP)},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    # extensions/labels.py, `LabelExtension`. `labels()` with nothing lists
+    # every label.
+    "label_areas": Lookup(
+        "extensions/labels.py LabelExtension.label_areas",
+        {"label_id_or_name": _LABEL_ID_OR_NAME},
+        ("label_id_or_name",),
+        1,
+        as_filter=True,
+    ),
+    "label_description": Lookup(
+        "extensions/labels.py LabelExtension.label_description",
+        {"lookup_value": (Kind.LABEL_ID,)},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    "label_devices": Lookup(
+        "extensions/labels.py LabelExtension.label_devices",
+        {"label_id_or_name": _LABEL_ID_OR_NAME},
+        ("label_id_or_name",),
+        1,
+        as_filter=True,
+    ),
+    "label_entities": Lookup(
+        "extensions/labels.py LabelExtension.label_entities",
+        {"label_id_or_name": _LABEL_ID_OR_NAME},
+        ("label_id_or_name",),
+        1,
+        as_filter=True,
+        gives_entity_ids=True,
+    ),
+    "label_id": Lookup(
+        "extensions/labels.py LabelExtension.label_id",
+        {"lookup_value": (Kind.LABEL_NAME,)},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    "label_name": Lookup(
+        "extensions/labels.py LabelExtension.label_name",
+        {"lookup_value": (Kind.LABEL_ID,)},
+        ("lookup_value",),
+        1,
+        as_filter=True,
+    ),
+    "labels": Lookup(
+        "extensions/labels.py LabelExtension.labels",
+        {"lookup_value": (Kind.ENTITY_ID, Kind.DEVICE_ID, Kind.AREA_ID)},
+        ("lookup_value",),
+        0,
+        as_filter=True,
+    ),
+    # extensions/config_entries.py, `ConfigEntryExtension`.
+    "config_entry_attr": Lookup(
+        "extensions/config_entries.py ConfigEntryExtension.config_entry_attr",
+        {"config_entry_id": (Kind.CONFIG_ENTRY_ID,)},
+        ("config_entry_id", "attr_name"),
+        2,
+        as_filter=True,
+    ),
+    "config_entry_id": Lookup(
+        "extensions/config_entries.py ConfigEntryExtension.config_entry_id",
+        {"entity_id": _ENTITY},
+        ("entity_id",),
+        1,
+        as_filter=True,
+    ),
+    "integration_entities": Lookup(
+        "extensions/config_entries.py ConfigEntryExtension.integration_entities",
+        {"entry_name": (Kind.CONFIG_ENTRY_TITLE, Kind.INTEGRATION)},
+        ("entry_name",),
+        1,
+        as_filter=True,
+        gives_entity_ids=True,
+    ),
+}
+
+
+class Hands(StrEnum):
+    """What a filter or function hands on of what it is handed."""
+
+    # The value itself, as it was handed.
+    VALUE = "the value"
+    # A list of its items: maybe fewer, maybe in another order. Text goes in
+    # as its characters, so a literal handed in comes out as nothing a
+    # lookup finds.
+    ITEMS = "its items"
+    # A list of the values of a mapping.
+    VALUES = "the values of a mapping"
+    # One of its items.
+    FIRST = "its first item"
+    LAST = "its last item"
+    ANY = "any one of its items"
+
+
+# Every positional argument, for a function that takes them as `*args`.
+_EVERY = "*args"
+
+
+@dataclass(frozen=True, slots=True)
+class HandingOn:
+    """One of Jinja's or Home Assistant's filters and functions that hands a value on."""
+
+    hands: Hands
+    # Where it is defined, so the next person can check it.
+    source: str
+    # The parameters in order, the value in front of a filter first, and
+    # those it hands on.
+    parameters: tuple[str, ...] = ("value",)
+    handed: tuple[str, ...] = ("value",)
+    # Handed more than one value, it takes them as the items of one list:
+    # `min('light.a', 'light.b')`.
+    spread: bool = False
+    as_filter: bool = True
+    as_function: bool = False
+
+
+_DEFAULT = HandingOn(
+    Hands.VALUE,
+    "jinja2/filters.py do_default",
+    ("value", "default_value", "boolean"),
+    ("value", "default_value"),
+)
+_BOTH_LISTS = ("value", "other")
+
+# Every filter and function that takes a value and hands it on, whole or in
+# part, read from Jinja 3.1 and `homeassistant/helpers/template/` of
+# Home Assistant 2026.11. A value is followed through these, and through
+# nothing else: what any other filter makes of a literal is not the literal
+# as written. A test holds this table, `MAKES_SOMETHING_ELSE`,
+# `TAKES_NO_VALUE` and `LOOKUPS` to every filter and function of a running
+# Home Assistant.
+HANDING_ON: dict[str, HandingOn] = {
+    # Jinja's own filters.
+    "batch": HandingOn(Hands.ITEMS, "jinja2/filters.py do_batch, in lists"),
+    "d": _DEFAULT,
+    "default": _DEFAULT,
+    "first": HandingOn(Hands.FIRST, "jinja2/filters.py do_first"),
+    "last": HandingOn(Hands.LAST, "jinja2/filters.py do_last"),
+    "list": HandingOn(Hands.ITEMS, "jinja2/filters.py do_list"),
+    # As functions, Home Assistant's: one list, or the values one by one.
+    "max": HandingOn(
+        Hands.ANY,
+        "jinja2/filters.py do_max, extensions/math.py min_max_from_filter",
+        handed=(_EVERY,),
+        spread=True,
+        as_function=True,
+    ),
+    "min": HandingOn(
+        Hands.ANY,
+        "jinja2/filters.py do_min, extensions/math.py min_max_from_filter",
+        handed=(_EVERY,),
+        spread=True,
+        as_function=True,
+    ),
+    "reject": HandingOn(Hands.ITEMS, "jinja2/filters.py do_reject"),
+    "rejectattr": HandingOn(Hands.ITEMS, "jinja2/filters.py do_rejectattr"),
+    "reverse": HandingOn(Hands.ITEMS, "jinja2/filters.py do_reverse"),
+    "select": HandingOn(Hands.ITEMS, "jinja2/filters.py do_select"),
+    "selectattr": HandingOn(Hands.ITEMS, "jinja2/filters.py do_selectattr"),
+    "slice": HandingOn(Hands.ITEMS, "jinja2/filters.py do_slice, in lists"),
+    "sort": HandingOn(Hands.ITEMS, "jinja2/filters.py do_sort"),
+    "unique": HandingOn(Hands.ITEMS, "jinja2/filters.py do_unique"),
+    # Home Assistant's, extensions/functional.py. `combine` makes one
+    # mapping of the keys and values of each it is handed.
+    "combine": HandingOn(
+        Hands.VALUE,
+        "extensions/functional.py combine",
+        handed=(_EVERY,),
+        as_function=True,
+    ),
+    "iif": HandingOn(
+        Hands.VALUE,
+        "extensions/functional.py iif",
+        ("value", "if_true", "if_false", "if_none"),
+        ("if_true", "if_false", "if_none"),
+        as_function=True,
+    ),
+    "is_defined": HandingOn(
+        Hands.VALUE, "extensions/functional.py fail_when_undefined"
+    ),
+    "random": HandingOn(
+        Hands.ANY, "extensions/functional.py random, in place of Jinja's"
+    ),
+    # extensions/collection.py. What `intersect` gives is in both lists;
+    # what `difference` gives only in the first.
+    "difference": HandingOn(
+        Hands.ITEMS,
+        "extensions/collection.py difference",
+        _BOTH_LISTS,
+        as_function=True,
+    ),
+    "flatten": HandingOn(
+        Hands.ITEMS, "extensions/collection.py flatten", as_function=True
+    ),
+    "intersect": HandingOn(
+        Hands.ITEMS,
+        "extensions/collection.py intersect",
+        _BOTH_LISTS,
+        _BOTH_LISTS,
+        as_function=True,
+    ),
+    "set": HandingOn(
+        Hands.ITEMS,
+        "extensions/collection.py to_set",
+        as_filter=False,
+        as_function=True,
+    ),
+    "shuffle": HandingOn(
+        Hands.ITEMS, "extensions/collection.py shuffle", as_function=True
+    ),
+    "symmetric_difference": HandingOn(
+        Hands.ITEMS,
+        "extensions/collection.py symmetric_difference",
+        _BOTH_LISTS,
+        _BOTH_LISTS,
+        as_function=True,
+    ),
+    "tuple": HandingOn(
+        Hands.ITEMS,
+        "extensions/collection.py to_tuple",
+        as_filter=False,
+        as_function=True,
+    ),
+    "union": HandingOn(
+        Hands.ITEMS,
+        "extensions/collection.py union",
+        _BOTH_LISTS,
+        _BOTH_LISTS,
+        as_function=True,
+    ),
+    # extensions/math.py: one list, or the values one by one.
+    "statistical_mode": HandingOn(
+        Hands.ANY,
+        "extensions/math.py statistical_mode",
+        handed=(_EVERY,),
+        spread=True,
+        as_function=True,
+    ),
+}
+
+# The filters and functions that take a value and make something else of
+# it: text, a number, a yes or no, pairs, a date. What comes out is not the
+# literal as written, so nothing is found through them, not even where the
+# literal would come out the same. `map` is here too: what it runs, where
+# that is a lookup, is read as one all the same.
+MAKES_SOMETHING_ELSE = frozenset(
+    # Jinja's own filters, jinja2/filters.py.
+    {"abs", "attr", "capitalize", "center", "count", "dictsort", "e", "escape"}
+    | {"filesizeformat", "float", "forceescape", "format", "groupby", "indent"}
+    | {"int", "items", "join", "length", "lower", "map", "pprint", "replace"}
+    | {"round", "safe", "string", "striptags", "sum", "title", "tojson", "trim"}
+    | {"truncate", "upper", "urlencode", "urlize", "wordcount", "wordwrap"}
+    | {"xmlattr"}
+    # Home Assistant's, homeassistant/helpers/template/extensions/.
+    | {"base64_decode", "base64_encode", "md5", "sha1", "sha256", "sha512"}
+    | {"as_datetime", "as_local", "as_timedelta", "as_timestamp", "strptime"}
+    | {"relative_time", "time_since", "time_until", "timedelta", "today_at"}
+    | {"timedelta_string", "timestamp_custom", "timestamp_local"}
+    | {"timestamp_utc", "apply", "as_function", "contains", "merge_response"}
+    | {"ord", "typeof", "zip", "issue", "acos", "add", "asin", "atan", "atan2"}
+    | {"average", "bitwise_and", "bitwise_or", "bitwise_xor", "clamp", "cos"}
+    | {"log", "median", "multiply", "remap", "sin", "sqrt", "tan", "wrap"}
+    | {"regex_findall", "regex_findall_index", "regex_match", "regex_replace"}
+    | {"regex_search", "from_hex", "from_json", "pack", "to_json", "unpack"}
+    | {"ordinal", "slugify", "bool", "is_number", "version"}
+)
+
+# The functions that take no value to hand on: they make one of their own,
+# or a container whose members are followed by keyword (`namespace`,
+# `dict`).
+TAKES_NO_VALUE = frozenset(
+    {"areas", "cycler", "dict", "floors", "issues", "joiner", "lipsum"}
+    | {"namespace", "now", "pi", "range", "tau", "utcnow"}
+)
+
+# Methods on a value that hand it on. `.get()` hands on a member, and its
+# default. Every other method finds nothing: the string methods make other
+# text, `.items()` pairs, and Home Assistant's sandbox refuses the ones that
+# change a list or a mapping, like `.pop()`.
+METHODS: dict[str, HandingOn] = {
+    "keys": HandingOn(Hands.ITEMS, "dict.keys: a mapping's items are its keys"),
+    "values": HandingOn(Hands.VALUES, "dict.values"),
+}
+
+# What a container made in the template holds by keyword.
+_CONTAINER_FUNCTIONS = frozenset({"dict", "namespace"})
+_DICT = "dict"
+# What makes one mapping of several, the later ones over the earlier.
+_COMBINE = "combine"
+
+# The name everything in Home Assistant's state machine hangs off.
+_STATES = "states"
+# What a macro calls to run the body of the call block it was called from.
+_CALLER = "caller"
+
+# The tests that hold one value against another: Jinja's own, and
+# Home Assistant's `contains` (extensions/functional.py).
+_EQUALITY_TESTS = frozenset({"==", "eq", "equalto", "!=", "ne"})
+_MEMBERSHIP_TESTS = frozenset({"in"})
+_COMPARING_TESTS = _EQUALITY_TESTS | _MEMBERSHIP_TESTS
+_CONTAINS_TEST = "contains"
+_COMPARING_OPERATORS = frozenset({"eq", "ne", "in", "notin"})
+
+# `select` and `reject` run a test on each item, `map` a filter.
+_SELECTING_FILTERS = frozenset({"reject", "select"})
+_MAPPING_FILTER = "map"
+_SELECTING_BY_ATTRIBUTE = frozenset({"rejectattr", "selectattr"})
+
+# Where on a state, or on anything else, an entity ID is kept.
+_ENTITY_ID = "entity_id"
+# The attributes that hold entity IDs: the members of a group
+# (`ATTR_ENTITY_ID`, const.py), who is in a zone and what tracks it
+# (`ZoneEntityStateAttribute`, components/zone/const.py), what tracks a
+# person and which zones it is in (`PersonEntityStateAttribute`,
+# components/person/const.py).
+_ENTITY_ID_ATTRIBUTES = frozenset(
+    {_ENTITY_ID, "device_trackers", "in_zones", "persons"}
+)
+# Those are lists, so `selectattr('attributes.persons', 'contains', ...)`
+# asks whether one is in it. On `entity_id` itself it asks for a piece of
+# text.
+_MEMBERS = frozenset(f"attributes.{name}" for name in _ENTITY_ID_ATTRIBUTES)
+_STATE_ATTR = "state_attr"
+
+# A loop over a mapping goes over its keys; these say otherwise.
+_KEYS, _VALUES, _ITEMS = "keys", "values", "items"
+
+# What a `do` can add to a list it was handed.
+_APPENDING_METHODS = frozenset({"append"})
+_EXTENDING_METHODS = frozenset({"extend"})
+
+# What a test made of constants alone may hold, and so can be decided
+# without running anything.
+_CONSTANT_TEST_PARTS = (
+    nodes.And,
+    nodes.Compare,
+    nodes.Const,
+    nodes.Not,
+    nodes.Operand,
+    nodes.Or,
+)
+
+# The line breaks Jinja's lexer knows (`Lexer.tokeniter`). It turns each into
+# `\n` before it lexes, so its text is not the template's when the template
+# has `\r\n` or `\r`.
+_LINE_BREAK = re.compile(r"(\r\n|\r|\n)")
+
+# How many names deep a value is followed: `{% set b = a %}` is one. Far
+# more than templates use. Each binding is followed once per use already;
+# this is the backstop, and past it nothing is found.
+_FOLLOWING_LIMIT = 32
+
+# How many times one read may follow a name to what it stands for: so many
+# per node of the template, and never fewer than the floor. Real templates
+# follow less than one name per node; a template that uses each part of a
+# value another way can make every way to it a new one, and those double
+# with each `set`. Past the budget the template is given up on.
+_FOLLOWS_PER_NODE = 4
+_FOLLOWS_AT_LEAST = 1000
+
+# A template that cannot be read is said once at debug, not on every look.
+# Bounded, so a house full of broken templates cannot make it grow forever.
+_SAY_ONCE_LIMIT = 1024
+_said: set[int] = set()
+
+
+@cache
+def _environment() -> TemplateEnvironment:
+    """Return Home Assistant's own template environment, for parsing.
+
+    Without `hass`: parsing needs none, and so the reader stays a function
+    of the template alone. The same tags as a running Home Assistant, so a
+    tag it adds later is parsed the same way here.
+    """
+    return TemplateEnvironment(None)
+
+
+class _CouldNotRead(Exception):  # noqa: N818 - it says what happened
+    """A template that cannot be read, and why."""
+
+    def __init__(self, unread: Unread, detail: str) -> None:
+        """Remember why, and what went wrong exactly."""
+        super().__init__(detail)
+        self.unread = unread
+
+
+class _LineMap:  # pylint: disable=too-few-public-methods
+    """Turn an offset in the lexer's text into one in the template.
+
+    The lexer turns every line break into a plain newline and drops one
+    final newline before it lexes (`Lexer.tokeniter`). So tokens are found
+    back in that text, and mapped back to the template line by line.
+    """
+
+    def __init__(self, template: str, *, keep_trailing_newline: bool) -> None:
+        """Split the template into lines and remember where each one starts."""
+        pieces = _LINE_BREAK.split(template)
+        lines = pieces[::2]
+        breaks = pieces[1::2]
+        if not keep_trailing_newline and lines[-1] == "":
+            del lines[-1]
+
+        self.lexed = "\n".join(lines)
+        self._lexed_starts: list[int] = []
+        self._template_starts: list[int] = []
+
+        lexed_at = template_at = 0
+        for number, line in enumerate(lines):
+            self._lexed_starts.append(lexed_at)
+            self._template_starts.append(template_at)
+            lexed_at += len(line) + 1
+            line_break = breaks[number] if number < len(breaks) else ""
+            template_at += len(line) + len(line_break)
+
+    def __call__(self, offset: int) -> int:
+        """Return where an offset in the lexer's text is in the template."""
+        line = bisect.bisect_right(self._lexed_starts, offset) - 1
+        return self._template_starts[line] + offset - self._lexed_starts[line]
+
+
+class _SpanParser(Parser):
+    """Jinja's parser, noting which string tokens each string literal took.
+
+    `parse_primary` is the one place in Jinja's parser that turns string
+    tokens into a constant, joining the ones side by side into one. This
+    notes the token it starts at and the one it stops at, and changes
+    nothing it does. It leans on no private part of Jinja; the tests say
+    the day that stops being enough.
+    """
+
+    def __init__(
+        self,
+        environment: TemplateEnvironment,
+        stream: TokenStream,
+        position_of: dict[int, int],
+    ) -> None:
+        """Parse from a stream of our own instead of lexing a source."""
+        # Lexing an empty template costs nothing; the stream is replaced.
+        super().__init__(environment, "")
+        self.stream = stream
+        self._position_of = position_of
+        # Per constant: the constant, and the positions of the tokens it took.
+        self.taken: list[tuple[nodes.Const, range]] = []
+
+    def parse_primary(self, *args: Any, **kwargs: Any) -> nodes.Expr:
+        """Parse a name or literal, and note the tokens a string took."""
+        first = self.stream.current
+        if first.type != "string":
+            return super().parse_primary(*args, **kwargs)
+
+        node = super().parse_primary(*args, **kwargs)
+        start = self._position_of[id(first)]
+        after = self._position_of.get(id(self.stream.current), len(self._position_of))
+        if isinstance(node, nodes.Const):
+            self.taken.append((node, range(start, after)))
+        return node
+
+
+def _parse(template: str) -> tuple[nodes.Template, dict[int, Span]]:
+    """Parse a template, and place every string literal in it.
+
+    Returns the tree and the span of each string constant, by the
+    constant's `id`. Raises `_CouldNotRead` for anything that cannot be
+    read, including spans that do not add up.
+    """
+    environment = _environment()
+    if environment.preprocess(template) != template:
+        msg = "an extension rewrites the template before it is parsed"
+        raise _CouldNotRead(Unread.REWRITTEN, msg)
+
+    line_map = _LineMap(
+        template, keep_trailing_newline=environment.keep_trailing_newline
+    )
+    raw_tokens = list(environment.lex(template))
+    starts = _token_starts(line_map.lexed, raw_tokens)
+
+    stream, position_of, raw_number_of = _stream_for_the_parser(environment, raw_tokens)
+    parser = _SpanParser(environment, stream, position_of)
+    tree = parser.parse()
+
+    spans, claims = _placed(parser.taken, raw_number_of, raw_tokens, starts, line_map)
+    _check_spans(tree, spans, raw_tokens, claims)
+    return tree, spans
+
+
+def _placed(
+    taken: list[tuple[nodes.Const, range]],
+    raw_number_of: list[int],
+    raw_tokens: list[tuple[int, str, str]],
+    starts: list[int],
+    line_map: _LineMap,
+) -> tuple[dict[int, Span], defaultdict[int, int]]:
+    """Return where each string constant sits, and how often each token is taken.
+
+    The span of each constant by its `id`, and for each raw string token
+    the number of constants that took it: one, when all is well.
+    """
+    spans: dict[int, Span] = {}
+    claims: defaultdict[int, int] = defaultdict(int)
+    for constant, positions in taken:
+        string_numbers = [
+            number
+            for number in (raw_number_of[position] for position in positions)
+            if raw_tokens[number][1] == "string"
+        ]
+        for number in string_numbers:
+            claims[number] += 1
+
+        # From the first quote of the first literal to the last quote of
+        # the last one: Jinja folds literals side by side into one constant.
+        first, last = string_numbers[0], string_numbers[-1]
+        spans[id(constant)] = Span(
+            line_map(starts[first]),
+            line_map(starts[last] + len(raw_tokens[last][2])),
+            folded=len(string_numbers) > 1,
+        )
+
+    return spans, claims
+
+
+def _stream_for_the_parser(
+    environment: TemplateEnvironment, raw_tokens: list[tuple[int, str, str]]
+) -> tuple[TokenStream, dict[int, int], list[int]]:
+    """Return the tokens the parser reads, and which raw token each came from.
+
+    The stream, the position of each of its tokens by the token's `id`, and
+    for each position the number of the raw token behind it.
+    """
+    # Wrap the raw tokens the way the lexer does for the parser, and remember
+    # which raw token each wrapped one came from. `wrap` reads one raw token
+    # and hands back at most one, right away, so the last raw token handed
+    # in is the one a wrapped token came from.
+    handed_in = [-1]
+
+    def _feed() -> Iterator[tuple[int, str, str]]:
+        for number, token in enumerate(raw_tokens):
+            handed_in[0] = number
+            yield token
+
+    wrapped = []
+    raw_number_of: list[int] = []
+    try:
+        for token in environment.lexer.wrap(_feed()):
+            wrapped.append(token)
+            raw_number_of.append(handed_in[0])
+    except ValueError as error:
+        # `wrap` turns an integer token into a number with `int()`, which
+        # refuses one of more than 4300 digits. Home Assistant cannot
+        # compile that template either.
+        raise _CouldNotRead(Unread.SYNTAX, str(error)) from error
+    position_of = {id(token): position for position, token in enumerate(wrapped)}
+
+    # What `Environment._tokenize` does after lexing, without calling it.
+    stream = TokenStream(iter(wrapped), None, None)
+    for extension in environment.iter_extensions():
+        filtered = extension.filter_stream(stream)
+        stream = (
+            filtered
+            if isinstance(filtered, TokenStream)
+            else TokenStream(filtered, None, None)
+        )
+
+    return stream, position_of, raw_number_of
+
+
+def _token_starts(lexed: str, raw_tokens: list[tuple[int, str, str]]) -> list[int]:
+    """Return where each raw token starts in the lexer's text.
+
+    The lexer hands back no offsets. Its tokens follow each other without a
+    gap, except for whitespace it drops in front of `{{-`, `{%-` and `{#-`.
+    So each one is found back over whitespace only.
+    """
+    starts: list[int] = []
+    offset = 0
+    for _line, _kind, value in raw_tokens:
+        while (
+            not lexed.startswith(value, offset)
+            and offset < len(lexed)
+            and lexed[offset].isspace()
+        ):
+            offset += 1
+        if not lexed.startswith(value, offset):
+            msg = f"token {value!r} not found back at {offset}"
+            raise _CouldNotRead(Unread.SPANS, msg)
+
+        starts.append(offset)
+        offset += len(value)
+    return starts
+
+
+def _check_spans(
+    tree: nodes.Template,
+    spans: dict[int, Span],
+    raw_tokens: list[tuple[int, str, str]],
+    claims: Mapping[int, int],
+) -> None:
+    """Raise when a string literal has no span, or a string token two owners."""
+    for node in _every_node(tree):
+        if (
+            isinstance(node, nodes.Const)
+            and isinstance(node.value, str)
+            and id(node) not in spans
+        ):
+            msg = f"the literal {node.value!r} on line {node.lineno} has no span"
+            raise _CouldNotRead(Unread.SPANS, msg)
+
+    for number, (_line, kind, value) in enumerate(raw_tokens):
+        if kind == "string" and claims.get(number, 0) != 1:
+            msg = f"the string {value!r} is taken {claims.get(number, 0)} times"
+            raise _CouldNotRead(Unread.SPANS, msg)
+
+
+def _every_node(tree: nodes.Node) -> Iterator[nodes.Node]:
+    """Yield every node of a tree, without recursion.
+
+    `Node.find_all` recurses, and a chain of 2000 `or` is 2000 levels deep.
+    """
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(node.iter_child_nodes())
+
+
+class _Pick(Enum):
+    """Which item of a list or a mapping is used."""
+
+    FIRST = "first"
+    LAST = "last"
+    # Any one of them: `random`, a loop, a list in another order. The items
+    # of a mapping are its keys.
+    ANY = "any"
+    # Any one value of a mapping: `.values()`, a loop over them.
+    VALUE = "value"
+
+
+@dataclass(frozen=True, slots=True)
+class _Key:
+    """The member at one key: `x.kitchen`, `x['kitchen']`, `x[0]`.
+
+    `None` for a key nobody can tell from here, `x[room]`: any member.
+    """
+
+    key: str | int | None
+
+
+type _Step = _Pick | _Key
+
+
+@dataclass(frozen=True, slots=True)
+class _Use:
+    """How a value is used where the reader meets it."""
+
+    kinds: tuple[Kind, ...]
+    how: How
+    lookup: str
+    any_case: bool = False
+    # Takes a list of them too: `expand`, a comparison with `in`, a macro.
+    many: bool = False
+    # Takes the whole of a mapping, its values too, not only the keys a loop
+    # over it would see: what is written out, or handed on.
+    whole: bool = False
+    # Where only a part of the value is used: the steps that take it, in
+    # turn. `lamps.kitchen | first` uses the first item of the member
+    # `kitchen` of `lamps`.
+    path: tuple[_Step, ...] = ()
+
+
+def _with_step(use: _Use, step: _Step) -> _Use:
+    """Return a use of the part of a value one step in."""
+    return replace(use, path=(step, *use.path))
+
+
+# A name the template gives a value: the expression, the bindings in force
+# where it was given, and whether the name stands for the value itself, for
+# each item of it (`item`), or for each value of a mapping (`value`).
+# Records are told apart by identity, not by value: Jinja nodes compare by
+# value, and the same literal written in two places is two references.
+@dataclass(frozen=True, slots=True, eq=False)
+class _Bound:
+    node: nodes.Node
+    env: _Env | None
+    each: str | None = None
+
+
+# The names in force at one point of a template, newest first. Never
+# changed, only added to, so what was in force where a name was given
+# stays as it was. A namespace attribute set with `{% set ns.x = %}` is
+# kept as `ns.x`: no Jinja name holds a dot.
+@dataclass(frozen=True, slots=True, eq=False)
+class _Env:
+    name: str
+    bound: tuple[_Bound, ...]
+    parent: _Env | None
+    # Given under an `if` that may not run: the name may also hold no value
+    # of the template's here, and be the renderer's or Home Assistant's.
+    open: bool = False
+
+
+def _live_branches(
+    node: nodes.If,
+) -> tuple[list[nodes.Node], list[list[nodes.Node]]]:
+    """Return the tests an `if` runs, and the branches it may take.
+
+    A branch a constant test never takes is left out, and so is everything
+    after one it takes every time.
+    """
+    tests: list[nodes.Node] = []
+    branches: list[list[nodes.Node]] = []
+    for test, body in [
+        (node.test, node.body),
+        *((elif_.test, elif_.body) for elif_ in node.elif_),
+    ]:
+        truth = _constant_truth(test)
+        if truth is None:
+            tests.append(test)
+            branches.append(body)
+            continue
+        if truth:
+            branches.append(body)
+            break
+    else:
+        branches.append(node.else_)
+    return tests, branches
+
+
+def _bound_to(name: str, env: _Env | None) -> tuple[_Bound, ...] | None:
+    """Return what a name stands for where it is used, or `None` if unbound."""
+    record = _in_force(name, env)
+    return record.bound if record is not None else None
+
+
+def _in_force(name: str, env: _Env | None) -> _Env | None:
+    """Return the newest record of a name where it is used, or `None` if unbound."""
+    while env is not None:
+        if env.name == name:
+            return env
+        env = env.parent
+    return None
+
+
+def _constant_truth(node: nodes.Node) -> bool | None:
+    """Return whether a test made of constants alone holds, or `None`.
+
+    Only `true`, `0`, `not`, `and`, `or` and comparisons of constants:
+    nothing that runs a filter or a function to find out.
+    """
+    if not all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
+        return None
+    try:
+        return bool(node.as_const())  # type: ignore[attr-defined]
+    except nodes.Impossible:
+        return None
+
+
+def _string(node: nodes.Node | None) -> str | None:
+    """Return the text of a string literal, or `None` for anything else."""
+    if isinstance(node, nodes.Const) and isinstance(node.value, str):
+        return node.value
+    return None
+
+
+def _keyword(arguments: list[nodes.Keyword], name: str) -> nodes.Node | None:
+    """Return the value of one keyword argument, if handed."""
+    return next(
+        (argument.value for argument in arguments if argument.key == name), None
+    )
+
+
+class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-methods
+    """One walk over one parsed template.
+
+    Statements are read in order, with the names in force at each point, so
+    `{% set x %}` given twice is read as Jinja runs it. Expressions are
+    read for what each part is to whatever uses it: looked up, compared,
+    handed on, written out, or none of that.
+    """
+
+    def __init__(
+        self, tree: nodes.Template, spans: dict[int, Span], shadowed: frozenset[str]
+    ) -> None:
+        """Collect what the template defines before reading it in order."""
+        self._tree = tree
+        self._spans = spans
+        self._shadowed = shadowed
+        self._findings: dict[tuple[Any, ...], Finding] = {}
+        self._written: dict[tuple[Any, ...], Finding] = {}
+        self._names: dict[tuple[Any, ...], Finding] = {}
+        # The bindings followed so far, how many names deep the reader is,
+        # and how many more times it may follow one.
+        self._followed: dict[tuple[int, _Use, int], _Bound] = {}
+        self._following = 0
+        self._follows_left = _FOLLOWS_AT_LEAST
+        # Only the top of the template writes the output; a macro, a block
+        # `set`, a filter or a call block writes into something else.
+        self._writing = True
+        # How many macro bodies deep the reader is.
+        self._in_macro = 0
+
+        # Every name the template gives a value anywhere. A macro sees the
+        # names where it is called, so in its body such a name may be the
+        # template's own, and nobody can tell from here which it is.
+        self._local: set[str] = set()
+        # The modules of macros the template imports.
+        self._modules: set[str] = set()
+        # The calls by each name, to follow a macro's parameters to what it
+        # is handed.
+        self._calls: defaultdict[str, list[nodes.Call]] = defaultdict(list)
+        self._collect_definitions(tree)
+
+    def read(self) -> TemplateReading:
+        """Read the whole template and return what it names."""
+        self._statements(self._tree.body, None)
+        return TemplateReading(
+            findings=_in_order(self._findings),
+            written=_in_order(self._written),
+            names=_in_order(self._names),
+            output=_output_of(self._tree.body),
+        )
+
+    def _collect_definitions(self, tree: nodes.Template) -> None:
+        """Note every name the template gives a value, and its imports.
+
+        And how many nodes it has, which is what following its names may cost.
+        """
+        for node in _every_node(tree):
+            self._follows_left += _FOLLOWS_PER_NODE
+            if (
+                isinstance(node, nodes.Name) and node.ctx in ("store", "param")
+            ) or isinstance(node, nodes.Macro):
+                self._local.add(node.name)
+            elif isinstance(node, nodes.FromImport):
+                for imported in node.names:
+                    name = imported if isinstance(imported, str) else imported[1]
+                    self._local.add(name)
+            elif isinstance(node, nodes.Import):
+                self._local.add(node.target)
+                self._modules.add(node.target)
+            elif isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
+                self._calls[node.node.name].append(node)
+
+    def _is_home_assistants(self, name: str, env: _Env | None) -> bool:
+        """Return whether a name used here is Home Assistant's own.
+
+        Called, Home Assistant's function of that name; `states` with a dot
+        after it, the state machine. Not where the configuration gives the
+        name a meaning, nor where the template gives it one in force here:
+        a macro parameter, a loop name or a `with` stop at the end of their
+        scope, a `set` at the top only holds from where it is given on.
+
+        Where a name may be given or not, by an `if` that may not run, it
+        may be either.
+
+        A macro sees the names where it is called, not where it is written,
+        so in a macro body a name the template gives a value anywhere may be
+        the template's own.
+        """
+        if name in self._shadowed:
+            return False
+        if (record := _in_force(name, env)) is not None and not record.open:
+            return False
+        return not (self._in_macro and name in self._local)
+
+    def _may_be_own(self, name: str, env: _Env | None) -> bool:
+        """Return whether a name used here may be the template's or configuration's own."""
+        return (
+            name in self._shadowed
+            or _in_force(name, env) is not None
+            or (self._in_macro and name in self._local)
+        )
+
+    # Statements.
+
+    def _statements(self, body: list[nodes.Node], env: _Env | None) -> _Env | None:
+        """Read statements in order, and return the names in force after."""
+        for statement in body:
+            env = self._statement(statement, env)
+        return env
+
+    def _statement(  # noqa: C901, PLR0911, PLR0912 # pylint: disable=too-many-return-statements,too-many-branches
+        self, node: nodes.Node, env: _Env | None
+    ) -> _Env | None:
+        """Read one statement, and return the names in force after it."""
+        if isinstance(node, nodes.Output):
+            for part in node.nodes:
+                if isinstance(part, nodes.TemplateData):
+                    continue
+                if self._writing:
+                    self._reference(part, env, _WRITTEN)
+                self._expression(part, env)
+            return env
+
+        if isinstance(node, nodes.Assign):
+            self._expression(node.node, env)
+            return _assigned(node.target, node.node, env, env)
+
+        if isinstance(node, nodes.AssignBlock):
+            # The value is the text the block writes, not a literal. Its
+            # lookups count; what it writes is not followed (yet).
+            env = _carried_out(env, self._quietly(node.body, env))
+            if node.filter is not None:
+                self._expression(node.filter, env)
+            return _unknown(node.target, env)
+
+        if isinstance(node, nodes.If):
+            return self._if(node, env)
+
+        if isinstance(node, nodes.For):
+            return self._for(node, env)
+
+        if isinstance(node, nodes.Macro):
+            # What the body sets on a namespace holds after any call of it,
+            # or none.
+            after = _carried_out(env, self._macro(node, env))
+            return _Env(node.name, (), _merged(env, [env, after]))
+
+        if isinstance(node, nodes.CallBlock):
+            self._expression(node.call, env)
+            inner = env
+            for parameter in node.args:
+                inner = _Env(parameter.name, (), inner)
+            # The body runs as often as the macro calls `caller`: maybe never.
+            after = _carried_out(env, self._quietly(node.body, inner))
+            return _merged(env, [env, after])
+
+        if isinstance(node, nodes.FilterBlock):
+            self._expression(node.filter, env)
+            return _carried_out(env, self._quietly(node.body, env))
+
+        if isinstance(node, nodes.With):
+            # Every value is worked out with the names in force before the
+            # `with`, not with the ones it gives before it.
+            inner = env
+            for target, value in zip(node.targets, node.values, strict=False):
+                self._expression(value, env)
+                inner = _assigned(target, value, env, inner)
+            return _carried_out(env, self._statements(node.body, inner))
+
+        if isinstance(node, nodes.Import):
+            return _Env(node.target, (), env)
+
+        if isinstance(node, nodes.FromImport):
+            for imported in node.names:
+                name = imported if isinstance(imported, str) else imported[1]
+                env = _Env(name, (), env)
+            return env
+
+        if isinstance(node, nodes.ExprStmt):
+            self._expression(node.node, env)
+            return _added_to_by_do(node.node, env)
+
+        if isinstance(node, (nodes.Scope, nodes.ScopedEvalContextModifier)):
+            self._statements(node.body, env)
+            return env
+
+        # `include` and `extends`: the name of a template, not a reference.
+        # `break`, `continue` and the rest name nothing.
+        return env
+
+    def _quietly(self, body: list[nodes.Node], env: _Env | None) -> _Env | None:
+        """Read statements whose output goes somewhere other than the output."""
+        writing, self._writing = self._writing, False
+        try:
+            return self._statements(body, env)
+        finally:
+            self._writing = writing
+
+    def _if(self, node: nodes.If, env: _Env | None) -> _Env | None:
+        """Read an `if`, leaving out a branch a constant test never takes."""
+        tests, branches = _live_branches(node)
+        for test in tests:
+            self._expression(test, env)
+
+        afterwards = [self._statements(body, env) for body in branches]
+        return _merged(env, afterwards)
+
+    def _for(self, node: nodes.For, env: _Env | None) -> _Env | None:
+        """Read a loop: its name stands for each item of what it goes over.
+
+        Returns the names in force after it: those before, and what the body
+        or the `else` set on a namespace. The body may run any number of
+        times, the `else` instead of it. Over a list written here, it is
+        one or the other: the body when the list holds something, the
+        `else` when it is empty. The one that never runs is left out, like
+        a branch of an `if` a constant test never takes.
+        """
+        self._expression(node.iter, env)
+        count = _known_count(node)
+        if count == 0:
+            return _carried_out(env, self._statements(node.else_, env))
+
+        inner = _loop_names(node.target, node.iter, env)
+        if node.test is not None:
+            self._expression(node.test, inner)
+        after_body = _carried_out(env, self._statements(node.body, inner))
+        if count is not None:
+            return after_body
+
+        after_else = _carried_out(env, self._statements(node.else_, env))
+        return _merged(env, [env, after_body, after_else])
+
+    def _macro(self, node: nodes.Macro, env: _Env | None) -> _Env | None:
+        """Read a macro body, its parameters followed to literal arguments.
+
+        A parameter stands for its default and for every literal handed to
+        it by a call in this template. One handed anything else stands for
+        what nobody can tell from here. Returns the names in force at the
+        end of the body.
+        """
+        defaults = dict(
+            zip(
+                [parameter.name for parameter in node.args[-len(node.defaults) :]]
+                if node.defaults
+                else [],
+                node.defaults,
+                strict=True,
+            )
+        )
+        inner = env
+        for position, parameter in enumerate(node.args):
+            handed = [defaults[parameter.name]] if parameter.name in defaults else []
+            for call in self._calls.get(node.name, []):
+                if position < len(call.args):
+                    handed.append(call.args[position])
+                if (value := _keyword(call.kwargs, parameter.name)) is not None:
+                    handed.append(value)
+            literal = tuple(
+                _Bound(value, None) for value in handed if _is_literal(value)
+            )
+            inner = _Env(parameter.name, literal, inner)
+
+        writing, self._writing = self._writing, False
+        self._in_macro += 1
+        try:
+            return self._statements(node.body, inner)
+        finally:
+            self._writing = writing
+            self._in_macro -= 1
+
+    # Expressions, read for whatever they look up.
+
+    def _expression(self, node: nodes.Node, env: _Env | None) -> None:
+        """Read an expression for its lookups, wherever they are in it.
+
+        With a stack, not recursion: `a or b or c` 2000 times over is a
+        tree 2000 levels deep.
+        """
+        stack = [node]
+        while stack:
+            stack.extend(self._look_at(stack.pop(), env))
+
+    def _look_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
+        self, node: nodes.Node, env: _Env | None
+    ) -> Iterable[nodes.Node]:
+        """Read one part of an expression, and return the parts left to read."""
+        if isinstance(node, nodes.Call):
+            return self._call(node, env)
+
+        if isinstance(node, nodes.Filter):
+            return self._filter(node, env)
+
+        if isinstance(node, nodes.Test):
+            return self._test(node, env)
+
+        if isinstance(node, nodes.Compare):
+            self._compare(node, env)
+            return node.iter_child_nodes()
+
+        if isinstance(node, (nodes.Getattr, nodes.Getitem)):
+            return self._states_object(node, env)
+
+        if isinstance(node, nodes.CondExpr):
+            truth = _constant_truth(node.test)
+            if truth is None:
+                return node.iter_child_nodes()
+            branch = node.expr1 if truth else node.expr2
+            return [branch] if branch is not None else []
+
+        return node.iter_child_nodes()
+
+    def _call(self, node: nodes.Call, env: _Env | None) -> Iterable[nodes.Node]:
+        """Read a call: Home Assistant's lookup, a macro, or anything else."""
+        callee = node.node
+        if isinstance(callee, nodes.Name):
+            name = callee.name
+            # A macro's `caller` is given by the call block, not by a name.
+            if name == _CALLER or self._may_be_own(name, env):
+                self._hand_on(name, node, env)
+            if (
+                (lookup := LOOKUPS.get(name)) is not None
+                and lookup.as_function
+                and self._is_home_assistants(name, env)
+            ):
+                return self._lookup(name, lookup, None, node, env)
+            return node.iter_child_nodes()
+
+        # A macro of an imported template: `tools.lamp('light.kitchen')`.
+        # A method of anything else is that thing's own business.
+        if (
+            isinstance(callee, nodes.Getattr)
+            and isinstance(callee.node, nodes.Name)
+            and callee.node.name in self._modules
+        ):
+            self._hand_on(f"{callee.node.name}.{callee.attr}", node, env)
+
+        return node.iter_child_nodes()
+
+    def _hand_on(self, name: str, node: nodes.Call, env: _Env | None) -> None:
+        """Read what is handed to a call of the template's or configuration's own."""
+        use = _Use(_ENTITY, How.HANDED_ON, name, many=True, whole=True)
+        for argument in [*node.args, *(keyword.value for keyword in node.kwargs)]:
+            self._reference(argument, env, use)
+
+    def _filter(self, node: nodes.Filter, env: _Env | None) -> Iterable[nodes.Node]:
+        """Read a filter: a lookup, a select or a map that runs one, or not."""
+        name = node.name
+        if (lookup := LOOKUPS.get(name)) is not None and lookup.as_filter:
+            return self._lookup(name, lookup, node.node, node, env)
+
+        if name in _SELECTING_FILTERS and node.node is not None:
+            self._select(node, env)
+        elif name == _MAPPING_FILTER and node.node is not None:
+            self._map(node, env)
+        elif name in _SELECTING_BY_ATTRIBUTE:
+            self._select_by_attribute(node, env)
+        return node.iter_child_nodes()
+
+    def _test(self, node: nodes.Test, env: _Env | None) -> Iterable[nodes.Node]:
+        """Read a test: a lookup, a comparison, or neither."""
+        name = node.name
+        if (lookup := LOOKUPS.get(name)) is not None and lookup.as_test:
+            return self._lookup(name, lookup, node.node, node, env)
+
+        if node.args and name in _COMPARING_TESTS:
+            self._compared(node.node, node.args[0], env)
+        return node.iter_child_nodes()
+
+    def _lookup(  # pylint: disable=too-many-arguments
+        self,
+        name: str,
+        lookup: Lookup,
+        in_front: nodes.Node | None,
+        node: nodes.Call | nodes.Filter | nodes.Test,
+        env: _Env | None,
+    ) -> Iterable[nodes.Node]:
+        """Read a lookup, and return its arguments, to be read for their own.
+
+        Bound the way Python binds them: with an argument it does not take,
+        or without one it needs, the call fails before it looks anything up.
+        """
+        for argument, use in self._arguments(name, lookup, in_front, node) or []:
+            self._reference(argument, env, use)
+        return node.iter_child_nodes()
+
+    def _arguments(
+        self,
+        name: str,
+        lookup: Lookup,
+        in_front: nodes.Node | None,
+        node: nodes.Call | nodes.Filter | nodes.Test,
+    ) -> list[tuple[nodes.Node, _Use]] | None:
+        """Return each argument that is looked up and how, or `None`.
+
+        `None` when Python would refuse the call. With `*args` or `**kwargs`
+        nobody can tell, so only what is written out is bound.
+        """
+        positional = [*([in_front] if in_front is not None else []), *node.args]
+        loose = node.dyn_args is not None or node.dyn_kwargs is not None
+        kinds = next(iter(lookup.takes.values()))
+        one = _Use(kinds, How.LOOKED_UP, name, any_case=lookup.any_case)
+        many = _Use(kinds, How.LOOKED_UP, name, any_case=lookup.any_case, many=True)
+
+        if lookup.arguments is not Arguments.NAMED:
+            if node.kwargs and not loose:
+                return None
+            if lookup.arguments is Arguments.EVERY:
+                return [(argument, many) for argument in positional]
+            if lookup.arguments is Arguments.DISTANCE:
+                return [(argument, one) for argument in positional]
+            return _closest_arguments(positional, in_front, one, many)
+
+        bound = _bind(lookup, positional, node.kwargs, loose=loose)
+        if bound is None:
+            return None
+        return [
+            (bound[parameter], _Use(kinds, How.LOOKED_UP, name, lookup.any_case))
+            for parameter, kinds in lookup.takes.items()
+            if parameter in bound
+        ]
+
+    def _select(self, node: nodes.Filter, env: _Env | None) -> None:
+        """Read `select` and `reject`: a test run on each item in front."""
+        test = _string(node.args[0]) if node.args else None
+        if test is None:
+            return
+
+        if (lookup := LOOKUPS.get(test)) is not None and lookup.as_test:
+            self._run_on_each(test, lookup, node, env)
+        elif (
+            test in _COMPARING_TESTS
+            and len(node.args) > 1
+            and self._holds_entity_ids(node.node, env)
+        ):
+            self._reference(node.args[1], env, _COMPARED)
+
+    def _map(self, node: nodes.Filter, env: _Env | None) -> None:
+        """Read `map('states')` and the like: a lookup run on each item."""
+        mapped = _string(node.args[0]) if node.args else None
+        if mapped is None:
+            return
+
+        if (lookup := LOOKUPS.get(mapped)) is not None and lookup.as_filter:
+            self._run_on_each(mapped, lookup, node, env)
+
+    def _run_on_each(
+        self, name: str, lookup: Lookup, node: nodes.Filter, env: _Env | None
+    ) -> None:
+        """Read a lookup `select` or `map` runs on each item in front.
+
+        Jinja calls it with the item and the rest of the arguments, so it is
+        bound the way that call is: `select('is_state')` lacks the state and
+        runs nothing, `map('expand', 'group.extra')` expands both.
+        """
+        if _is_empty(node.node):
+            # Run on no item at all, it never runs.
+            return
+
+        each_item = nodes.Filter(
+            node.node, name, node.args[1:], node.kwargs, node.dyn_args, node.dyn_kwargs
+        )
+        for argument, use in self._arguments(name, lookup, node.node, each_item) or []:
+            if argument is node.node:
+                self._reference(argument, env, _with_step(use, _Pick.ANY))
+            else:
+                self._reference(argument, env, use)
+
+    def _select_by_attribute(self, node: nodes.Filter, env: _Env | None) -> None:
+        """Read `selectattr('entity_id', 'eq', ...)` on anything at all.
+
+        The attribute is the entity ID of each item, or the members of a
+        group. `contains` on the entity ID itself asks for a piece of text,
+        on the members whether one is among them.
+        """
+        if len(node.args) < 3:  # noqa: PLR2004
+            return
+
+        attribute, test = _string(node.args[0]), _string(node.args[1])
+        compared = (attribute == _ENTITY_ID and test in _COMPARING_TESTS) or (
+            attribute in _MEMBERS and test == _CONTAINS_TEST
+        )
+        if compared:
+            self._reference(node.args[2], env, _COMPARED)
+
+    def _compare(self, node: nodes.Compare, env: _Env | None) -> None:
+        """Read each `==`, `!=`, `in` and `not in` of a comparison.
+
+        Jinja chains them like Python: `a == b == c` is `a == b and b == c`.
+        """
+        left = node.expr
+        for operand in node.ops:
+            if operand.op in _COMPARING_OPERATORS:
+                self._compared(left, operand.expr, env)
+            left = operand.expr
+
+    def _compared(self, left: nodes.Node, right: nodes.Node, env: _Env | None) -> None:
+        """Read two sides held against each other, either way around."""
+        if self._holds_entity_ids(left, env):
+            self._reference(right, env, _COMPARED)
+        if self._holds_entity_ids(right, env):
+            self._reference(left, env, _COMPARED)
+
+    def _holds_entity_ids(self, node: nodes.Node, env: _Env | None) -> bool:
+        """Return whether an expression holds an entity ID, or a list of them.
+
+        What is kept under `entity_id`, anywhere: the trigger, `this`, a
+        state, the data of an event. The attributes that list entities,
+        however they are read. And what the lookups that list entities
+        return. Not a payload, not an event type: a literal held against
+        those is whatever its sender meant.
+        """
+        if isinstance(node, nodes.Getattr):
+            return node.attr in _ENTITY_ID_ATTRIBUTES
+        if isinstance(node, nodes.Getitem):
+            return _string(node.arg) in _ENTITY_ID_ATTRIBUTES
+
+        if isinstance(node, (nodes.Call, nodes.Filter)):
+            return self._returns_entity_ids(node, env)
+
+        if isinstance(node, nodes.Name):
+            bound = _bound_to(node.name, env) or ()
+            self._spend_a_follow()
+            return any(self._holds_entity_ids(each.node, each.env) for each in bound)
+
+        return False
+
+    def _returns_entity_ids(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
+        self, node: nodes.Call | nodes.Filter, env: _Env | None
+    ) -> bool:
+        """Return whether a call or a filter gives entity IDs back."""
+        if isinstance(node, nodes.Call):
+            if not isinstance(node.node, nodes.Name) or not self._is_home_assistants(
+                node.node.name, env
+            ):
+                return False
+            # Called, the entity comes first; as a filter, it is in front.
+            name, after_the_entity = node.node.name, node.args[1:]
+        else:
+            name, after_the_entity = node.name, node.args
+
+        if name == _STATE_ATTR:
+            attribute = (
+                after_the_entity[0]
+                if after_the_entity
+                else _keyword(node.kwargs, "name")
+            )
+            return _string(attribute) in _ENTITY_ID_ATTRIBUTES
+
+        if (lookup := LOOKUPS.get(name)) is not None:
+            offered = (
+                lookup.as_function if isinstance(node, nodes.Call) else lookup.as_filter
+            )
+            return offered and lookup.gives_entity_ids
+
+        if not isinstance(node, nodes.Filter):
+            return False
+        if name == _MAPPING_FILTER:
+            mapped = _string(_keyword(node.kwargs, "attribute"))
+            return mapped in _ENTITY_ID_ATTRIBUTES or mapped in _MEMBERS
+        if (handing := HANDING_ON.get(name)) is not None and handing.as_filter:
+            return node.node is not None and self._holds_entity_ids(node.node, env)
+        return False
+
+    def _states_object(
+        self, node: nodes.Getattr | nodes.Getitem, env: _Env | None
+    ) -> Iterable[nodes.Node]:
+        """Read `states.light.kitchen`, `states['light.kitchen']` and the like.
+
+        `AllStates.__getattr__` takes a name without a dot for a domain, and
+        one with a dot for an entity ID; `DomainStates.__getattr__` takes
+        the object ID (states.py). Subscripting is the same. An invalid
+        domain raises, so it looks nothing up.
+        """
+        states_is_home_assistants = self._is_home_assistants(_STATES, env)
+        if (
+            isinstance(node, nodes.Getitem)
+            and _is_name(node.node, _STATES)
+            and states_is_home_assistants
+        ):
+            self._reference(node.arg, env, _STATES_SUBSCRIPT)
+            return [node.node, node.arg]
+
+        if (
+            states_is_home_assistants
+            and (entity_id := _spelled_out_entity_id(node)) is not None
+        ):
+            self._found(entity_id, None, _STATES_OBJECT)
+
+        return node.iter_child_nodes()
+
+    # References: where a value is used as what the lookup looks up.
+
+    def _reference(self, node: nodes.Node, env: _Env | None, use: _Use) -> None:
+        """Find the literals an expression may be, used the way `use` says.
+
+        Through lists, mappings, names, ternaries, members, and whatever
+        hands a value on (`HANDING_ON`). What the expression looks up itself
+        is not read here: whoever calls this reads the expression too.
+        """
+        if isinstance(node, nodes.Name):
+            self._name(node.name, env, use)
+            return
+
+        if self._literal(node, env, use):
+            return
+
+        for part, part_use in self._passed_on(node, env, use):
+            self._reference(part, env, part_use)
+
+    def _literal(self, node: nodes.Node, env: _Env | None, use: _Use) -> bool:
+        """Read a literal written here, or the part of it `use.path` takes.
+
+        Returns whether the node was one.
+        """
+        if use.path:
+            parts = _parts_at(node, use.path[0])
+            if parts is None:
+                # A part of text is a character, which no lookup finds.
+                return isinstance(node, nodes.Const) or _folded(node) is not None
+
+            rest = replace(use, path=use.path[1:])
+            for part in parts:
+                self._reference(part, env, rest)
+            return True
+
+        if isinstance(node, nodes.Const):
+            if isinstance(node.value, str):
+                self._found(node.value, self._spans.get(id(node)), use)
+            return True
+
+        if isinstance(node, (nodes.List, nodes.Tuple, nodes.Dict)):
+            self._container(node, env, use)
+            return True
+
+        if (folded := _folded(node)) is not None:
+            self._found(folded, None, use)
+            return True
+
+        return False
+
+    def _container(
+        self, node: nodes.List | nodes.Tuple | nodes.Dict, env: _Env | None, use: _Use
+    ) -> None:
+        """Read a list or a mapping written here, used as a whole."""
+        if isinstance(node, (nodes.List, nodes.Tuple)):
+            if use.many:
+                for item in node.items:
+                    self._reference(item, env, use)
+            return
+
+        # A lookup goes over a mapping by its keys. Written out or handed on,
+        # all of it goes.
+        for pair in _kept_pairs(node):
+            if use.many:
+                self._reference(pair.key, env, use)
+            if use.whole:
+                self._reference(pair.value, env, use)
+
+    def _passed_on(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
+        self, node: nodes.Node, env: _Env | None, use: _Use
+    ) -> list[tuple[nodes.Node, _Use]]:
+        """Return the parts of an expression its value is made of, and their use.
+
+        A ternary and `or` are any of their branches; a member is a part of
+        what it is a member of; a filter or function in `HANDING_ON` hands
+        on what its entry says. Anything else hands on nothing.
+        """
+        if isinstance(node, nodes.CondExpr):
+            return [(branch, use) for branch in _branches(node)]
+
+        if isinstance(node, (nodes.And, nodes.Or)):
+            return [(operand, use) for operand in _operands(node)]
+
+        if isinstance(node, (nodes.Add, nodes.Mul)):
+            # Lists joined or repeated. Text joined is folded, or is a piece.
+            return [
+                *_as_items(node.left, use, _Pick.ANY),
+                *_as_items(node.right, use, _Pick.ANY),
+            ]
+
+        if isinstance(node, nodes.Getitem) and isinstance(node.arg, nodes.Slice):
+            return _as_items(node.node, use, _Pick.ANY)
+
+        if (member := _member_of(node)) is not None:
+            container, key, default = member
+            parts = [(container, _with_step(use, key))]
+            if default is not None and not _has_key(container, key):
+                parts.append((default, use))
+            return parts
+
+        if (handing := self._handing_on(node, env)) is not None:
+            entry, handed = handing
+            if entry is HANDING_ON[_COMBINE] and use.path:
+                handed = _combined_from(handed, use.path[0], node)
+            return [
+                passed for part in handed for passed in _handed(entry.hands, part, use)
+            ]
+
+        return []
+
+    def _handing_on(
+        self, node: nodes.Node, env: _Env | None
+    ) -> tuple[HandingOn, list[nodes.Node]] | None:
+        """Return the entry of a filter, function or method that hands a value on.
+
+        And what it is handed, bound the way its entry says. `None` for
+        anything else.
+        """
+        if isinstance(node, nodes.Filter):
+            entry = HANDING_ON.get(node.name)
+            if entry is None or not entry.as_filter or node.node is None:
+                return None
+            positional = [node.node, *node.args]
+
+        elif isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
+            name = node.node.name
+            entry = HANDING_ON.get(name)
+            if (
+                entry is None
+                or not entry.as_function
+                or not self._is_home_assistants(name, env)
+            ):
+                return None
+            positional = list(node.args)
+
+        elif (
+            isinstance(node, nodes.Call)
+            and isinstance(node.node, nodes.Getattr)
+            and not node.args
+        ):
+            entry = METHODS.get(node.node.attr)
+            if entry is None:
+                return None
+            positional = [node.node.node]
+
+        else:
+            return None
+
+        return entry, _bound_for(entry, positional, node.kwargs)
+
+    def _name(self, name: str, env: _Env | None, use: _Use) -> None:
+        """Follow a name to what it stands for, or leave it to the renderer."""
+        step = use.path[0] if use.path else None
+        if isinstance(step, _Key) and isinstance(step.key, str):
+            # What was set on the namespace since, through whichever name.
+            namespace = _namespace_named(name, env)
+            set_on = _set_on_namespace(namespace, step.key, env)
+            if set_on is not None:
+                rest = replace(use, path=use.path[1:])
+                for each in set_on:
+                    self._follow(each, rest)
+                return
+
+        record = _in_force(name, env)
+        if record is not None:
+            for each in record.bound:
+                self._follow(each, use)
+            if not record.open:
+                return
+
+        if self._in_macro and name in self._local:
+            return
+
+        # Left to whoever renders it, with the part of its value that is used.
+        self._names.setdefault(
+            (name, use),
+            Finding(
+                name,
+                use.kinds,
+                use.how,
+                use.lookup,
+                None,
+                use.any_case,
+                use.path,
+                use.many,
+                use.whole,
+            ),
+        )
+
+    def _follow(self, bound: _Bound, use: _Use) -> None:
+        """Read what a name stands for, used the way `use` says.
+
+        Each binding is followed once per use and depth: a name given again
+        and again from itself (`{% set lamps = lamps + lamps %}`) is gone
+        over once per `set`, not once per way to it. No further than
+        `_FOLLOWING_LIMIT` names deep; past that, nothing is found. Where
+        each way to a binding is used another way, that does not bound the
+        ways: the budget of the read does.
+        """
+        key = (id(bound), use, self._following)
+        if self._following >= _FOLLOWING_LIMIT or key in self._followed:
+            return
+        # Kept, so no other binding is given its `id` while this one counts.
+        self._followed[key] = bound
+        self._spend_a_follow()
+
+        if bound.each == "item":
+            use = _with_step(use, _Pick.ANY)
+        elif bound.each == "value":
+            use = _with_step(use, _Pick.VALUE)
+
+        self._following += 1
+        try:
+            self._reference(bound.node, bound.env, use)
+        finally:
+            self._following -= 1
+
+    def _spend_a_follow(self) -> None:
+        """Count one follow of a name, and give up on the template past its budget.
+
+        Given up on as a whole: what was found so far is not all of it, and
+        a part of a reading must not pass for all of it.
+        """
+        self._follows_left -= 1
+        if self._follows_left < 0:
+            msg = "following its names takes more than its budget"
+            raise _CouldNotRead(Unread.TOO_MUCH_WORK, msg)
+
+    def _found(self, value: str, span: Span | None, use: _Use) -> None:
+        """Note one value a template names."""
+        if use.lookup == _STATES_SUBSCRIPT.lookup and "." not in value:
+            # `states['light']` is the light domain, not a lookup by itself.
+            return
+
+        finding = Finding(value, use.kinds, use.how, use.lookup, span, use.any_case)
+        target = self._written if use.how is How.WRITTEN else self._findings
+        target.setdefault((value, span, use.kinds, use.how, use.lookup), finding)
+
+
+_COMPARED = _Use(_ENTITY, How.COMPARED, "", many=True)
+# `cv.comp_entity_ids` takes a list or comma separated text, and lower cases
+# (helpers/config_validation.py).
+_WRITTEN = _Use(_ENTITY, How.WRITTEN, "", any_case=True, many=True, whole=True)
+_STATES_OBJECT = _Use(_ENTITY, How.LOOKED_UP, f"{_STATES}.", any_case=True)
+_STATES_SUBSCRIPT = _Use(_ENTITY, How.LOOKED_UP, f"{_STATES}[]", any_case=True)
+
+
+def _in_order(found: dict[tuple[Any, ...], Finding]) -> tuple[Finding, ...]:
+    """Return findings in the order they are written, the unplaced ones first."""
+    return tuple(
+        sorted(
+            found.values(),
+            key=lambda finding: (
+                finding.span.start if finding.span else -1,
+                finding.value,
+                finding.how,
+                finding.lookup,
+            ),
+        )
+    )
+
+
+def _bind(
+    lookup: Lookup,
+    positional: list[nodes.Node],
+    keywords: list[nodes.Keyword],
+    *,
+    loose: bool,
+) -> dict[str, nodes.Node] | None:
+    """Bind arguments to a lookup's parameters, or `None` when Python refuses."""
+    if len(positional) > len(lookup.parameters) and not loose:
+        return None
+
+    bound = dict(zip(lookup.parameters, positional, strict=False))
+    for keyword in keywords:
+        known = keyword.key in lookup.parameters or keyword.key in lookup.keyword_only
+        if keyword.key in bound or not known:
+            if loose:
+                continue
+            return None
+        bound[keyword.key] = keyword.value
+
+    missing = [
+        name for name in lookup.parameters[: lookup.required] if name not in bound
+    ]
+    if missing and not loose:
+        return None
+    return bound
+
+
+def _closest_arguments(
+    positional: list[nodes.Node],
+    in_front: nodes.Node | None,
+    one: _Use,
+    many: _Use,
+) -> list[tuple[nodes.Node, _Use]]:
+    """Return what `closest` looks up, by how many arguments it gets.
+
+    One: the entities. Two: a point, then the entities. Three or more: a
+    latitude, a longitude, the entities. As a filter, the value in front
+    goes last (`closest_filter`, extensions/state.py).
+    """
+    arguments = positional[1:] + positional[:1] if in_front is not None else positional
+    if len(arguments) == 1:
+        return [(arguments[0], many)]
+    if len(arguments) == 2:  # noqa: PLR2004
+        return [(arguments[0], one), (arguments[1], many)]
+    if len(arguments) > 2:  # noqa: PLR2004
+        return [(arguments[2], many)]
+    return []
+
+
+def _assigned(
+    target: nodes.Node, value: nodes.Node, worked_out_in: _Env | None, into: _Env | None
+) -> _Env | None:
+    """Return the names in force after `{% set target = value %}`.
+
+    `value` is worked out with the names `worked_out_in`, and the names it
+    gives are added to `into`. Those differ for `{% set a, b = b, a %}` and
+    for `with`: Jinja works out every value before it gives any name.
+    """
+    if isinstance(target, nodes.Name):
+        return _Env(target.name, (_Bound(value, worked_out_in),), into)
+
+    if isinstance(target, nodes.NSRef):
+        name = f"{_namespace_named(target.name, worked_out_in)}.{target.attr}"
+        return _Env(name, (_Bound(value, worked_out_in),), into)
+
+    if isinstance(target, nodes.Tuple):
+        items = value.items if isinstance(value, (nodes.List, nodes.Tuple)) else None
+        for position, part in enumerate(target.items):
+            if items is not None and len(items) == len(target.items):
+                into = _assigned(part, items[position], worked_out_in, into)
+            else:
+                into = _unknown(part, into)
+        return into
+
+    return into
+
+
+def _unknown(target: nodes.Node, env: _Env | None) -> _Env | None:
+    """Return the names in force after a name gets a value nobody can tell."""
+    if isinstance(target, nodes.Name):
+        return _Env(target.name, (), env)
+    if isinstance(target, nodes.Tuple):
+        for part in target.items:
+            env = _unknown(part, env)
+    return env
+
+
+def _loop_names(target: nodes.Node, over: nodes.Node, env: _Env | None) -> _Env | None:
+    """Return the names in force inside a loop over `over`.
+
+    `for x in list` stands for each item, `for key in mapping` for each key,
+    `.keys()`, `.values()` and `for key, value in mapping.items()` for what
+    they say. Anything else stands for what nobody can tell.
+    """
+    method = None
+    if (
+        isinstance(over, nodes.Call)
+        and isinstance(over.node, nodes.Getattr)
+        and not over.args
+        and over.node.attr in (_KEYS, _VALUES, _ITEMS)
+    ):
+        method = over.node.attr
+        over = over.node.node
+
+    if isinstance(target, nodes.Name) and method in (None, _KEYS):
+        return _Env(target.name, (_Bound(over, env, "item"),), env)
+    if isinstance(target, nodes.Name) and method == _VALUES:
+        return _Env(target.name, (_Bound(over, env, "value"),), env)
+
+    if (
+        isinstance(target, nodes.Tuple)
+        and method == _ITEMS
+        and len(target.items) == 2  # noqa: PLR2004
+        and all(isinstance(part, nodes.Name) for part in target.items)
+    ):
+        # Both go over what was in force before the loop, not over the key.
+        key, value = target.items
+        inner = _Env(key.name, (_Bound(over, env, "item"),), env)  # type: ignore[attr-defined]
+        return _Env(value.name, (_Bound(over, env, "value"),), inner)  # type: ignore[attr-defined]
+
+    return _unknown(target, env)
+
+
+def _added_to_by_do(node: nodes.Node, env: _Env | None) -> _Env | None:
+    """Return the names in force after `{% do lamps.append('light.x') %}`.
+
+    The list now holds what was added too. Home Assistant's sandbox refuses
+    to change a list, so this fails when it runs; it is read all the same,
+    as the plan rules, since whoever wrote it meant that entity.
+    """
+    if not (
+        isinstance(node, nodes.Call)
+        and isinstance(node.node, nodes.Getattr)
+        and isinstance(node.node.node, nodes.Name)
+        and len(node.args) == 1
+    ):
+        return env
+
+    name = node.node.node.name
+    method = node.node.attr
+    if method in _APPENDING_METHODS:
+        added = _Bound(nodes.List([node.args[0]]), env)
+    elif method in _EXTENDING_METHODS:
+        added = _Bound(node.args[0], env)
+    else:
+        return env
+    return _Env(name, (*(_bound_to(name, env) or ()), added), env)
+
+
+def _merged(before: _Env | None, branches: list[_Env | None]) -> _Env | None:
+    """Return the names in force after branches that each may have set some.
+
+    A name set in a branch stands for any of what it was given, and for what
+    it stood for before when a branch did not set it. Where it had no value
+    of the template's before, it may still have none: then it is `open`.
+
+    A namespace attribute stands for what `ns.attr` reads after each
+    branch: what the branch set, or else what the namespace held before,
+    its initializer too. Those go on top, so a later read finds them
+    before a namespace given in a branch.
+    """
+    if len(branches) == 1:
+        return branches[0]
+
+    changed: list[str] = []
+    for after in branches:
+        env = after
+        while env is not None and env is not before:
+            if env.name not in changed:
+                changed.append(env.name)
+            env = env.parent
+    changed.sort(key=lambda name: "." in name)
+
+    merged = before
+    for name in changed:
+        bound: list[_Bound] = []
+        for after in branches:
+            for each in _after_branch(name, after):
+                if each not in bound:
+                    bound.append(each)
+        records = [_in_force(name, after) for after in branches]
+        unbound = "." not in name and any(
+            record is None or record.open for record in records
+        )
+        merged = _Env(name, tuple(bound), merged, open=unbound)
+    return merged
+
+
+def _after_branch(name: str, after: _Env | None) -> tuple[_Bound, ...]:
+    """Return what a name stands for after one branch."""
+    container, dot, attribute = name.partition(".")
+    if not dot:
+        return _bound_to(name, after) or ()
+
+    read = nodes.Getattr(nodes.Name(container, "load"), attribute, "load")
+    return (_Bound(read, after),)
+
+
+def _carried_out(before: _Env | None, after: _Env | None) -> _Env | None:
+    """Return the names in force after a scope: those before, and its namespace sets.
+
+    A loop, a macro, a `with` and a block keep the names they give to
+    themselves. What they set on a namespace from outside is the one thing
+    that holds after them: carrying a value out of a loop is what a
+    namespace is for. A namespace given inside is the scope's own, and so
+    is what is set on it.
+    """
+    inside: list[_Env] = []
+    env = after
+    while env is not None and env is not before:
+        inside.append(env)
+        env = env.parent
+
+    carried = before
+    own: set[str] = set()
+    for each in reversed(inside):
+        container, dot, _attribute = each.name.partition(".")
+        if not dot:
+            own.add(each.name)
+        elif container not in own:
+            carried = _Env(each.name, each.bound, carried, open=each.open)
+    return carried
+
+
+def _namespace_named(name: str, env: _Env | None) -> str:
+    """Return the name a namespace was given under, through names given it since.
+
+    `{% set alias = ns %}` hands on the namespace itself, not a copy, so
+    `alias.lamp` and `ns.lamp` are one attribute. Only while `ns` still
+    names that namespace.
+    """
+    for _ in range(_FOLLOWING_LIMIT):
+        bound = _bound_to(name, env)
+        if (
+            bound is None
+            or len(bound) != 1
+            or bound[0].each is not None
+            or not isinstance(bound[0].node, nodes.Name)
+        ):
+            return name
+
+        given = bound[0].node.name
+        if _in_force(given, env) is not _in_force(given, bound[0].env):
+            return name
+        name = given
+    return name
+
+
+def _set_on_namespace(
+    name: str, attribute: str, env: _Env | None
+) -> tuple[_Bound, ...] | None:
+    """Return what `{% set ns.attr = %}` gave last, where it holds.
+
+    `None` when nothing set it since the namespace was given: then the
+    namespace holds what it was given with.
+    """
+    dotted = f"{name}.{attribute}"
+    while env is not None:
+        if env.name == dotted:
+            return env.bound
+        if env.name == name:
+            return None
+        env = env.parent
+    return None
+
+
+def _branches(node: nodes.CondExpr) -> list[nodes.Node]:
+    """Return the branches of a ternary it may take."""
+    truth = _constant_truth(node.test)
+    return [
+        branch
+        for branch, taken in ((node.expr1, True), (node.expr2, False))
+        if branch is not None and truth in (None, taken)
+    ]
+
+
+def _operands(node: nodes.And | nodes.Or) -> list[nodes.Node]:
+    """Return the operands of a chain of `and` and `or`, in order."""
+    operands: list[nodes.Node] = []
+    stack: list[nodes.Node] = [node]
+    while stack:
+        part = stack.pop()
+        if isinstance(part, (nodes.And, nodes.Or)):
+            stack.extend((part.right, part.left))
+        else:
+            operands.append(part)
+    return operands
+
+
+def _is_name(node: nodes.Node, name: str) -> bool:
+    """Return whether a node is the name `name`, read."""
+    return isinstance(node, nodes.Name) and node.name == name
+
+
+def _is_empty(node: nodes.Node) -> bool:
+    """Return whether an expression is a list or a mapping written here with nothing in it."""
+    return isinstance(node, (nodes.List, nodes.Tuple, nodes.Dict)) and not node.items
+
+
+def _is_literal(node: nodes.Node) -> bool:
+    """Return whether an expression is made of literals alone."""
+    return not any(
+        isinstance(part, (nodes.Name, nodes.Call, nodes.Filter, nodes.Getattr))
+        for part in _every_node(node)
+    )
+
+
+def _spelled_out_entity_id(node: nodes.Getattr | nodes.Getitem) -> str | None:
+    """Return the entity ID of `states.light.kitchen`, spelled out as names.
+
+    None when the node is not the object ID on a domain on `states`, or the
+    domain is none Home Assistant would take.
+    """
+    domain_part = node.node
+    if not isinstance(domain_part, (nodes.Getattr, nodes.Getitem)) or not _is_name(
+        domain_part.node, _STATES
+    ):
+        return None
+
+    domain = _member_name(domain_part)
+    object_id = _member_name(node)
+    if domain is None or object_id is None:
+        return None
+    if "." in domain or not valid_domain(domain):
+        return None
+
+    return f"{domain}.{object_id}"
+
+
+def _member_name(node: nodes.Getattr | nodes.Getitem) -> str | None:
+    """Return the name or literal key after a dot or in brackets."""
+    if isinstance(node, nodes.Getattr):
+        return node.attr
+    return _string(node.arg)
+
+
+def _folded(node: nodes.Node) -> str | None:
+    """Return the text literals joined with `~` or `+` make, or `None`."""
+    if not isinstance(node, (nodes.Concat, nodes.Add)):
+        return None
+    parts = list(_every_node(node))
+    if not all(
+        isinstance(part, (nodes.Concat, nodes.Add, nodes.Const)) for part in parts
+    ):
+        return None
+    if not all(
+        isinstance(part.value, str) for part in parts if isinstance(part, nodes.Const)
+    ):
+        return None
+    try:
+        value = node.as_const()
+    except nodes.Impossible:
+        return None
+    return value if isinstance(value, str) else None
+
+
+def _member_of(
+    node: nodes.Node,
+) -> tuple[nodes.Node, _Key, nodes.Node | None] | None:
+    """Return what is looked into, by which key, and the default of `.get()`.
+
+    `x.key`, `x['key']`, `x[0]`, `x[room]` and `x.get('key', default)`;
+    `None` for anything else.
+    """
+    if isinstance(node, nodes.Getattr):
+        return node.node, _Key(node.attr), None
+
+    if isinstance(node, nodes.Getitem):
+        return node.node, _Key(_literal_key(node.arg)), None
+
+    if (
+        isinstance(node, nodes.Call)
+        and isinstance(node.node, nodes.Getattr)
+        and node.node.attr == "get"
+        and 1 <= len(node.args) <= 2  # noqa: PLR2004
+    ):
+        default = node.args[1] if len(node.args) == 2 else None  # noqa: PLR2004
+        return node.node.node, _Key(_literal_key(node.args[0])), default
+
+    return None
+
+
+def _combined_from(
+    handed: list[nodes.Node], step: _Step, node: nodes.Filter | nodes.Call
+) -> list[nodes.Node]:
+    """Return the mappings `combine` may take the member at one key from.
+
+    Each mapping goes over the ones before it (`combine`,
+    extensions/functional.py), so a mapping written here that surely holds
+    the key is the last one that counts. With `recursive`, that only holds
+    for a value that is no mapping itself: two mappings under the key are
+    merged, so then they all count.
+    """
+    if not isinstance(step, _Key):
+        return handed
+
+    merges = _keyword(node.kwargs, "recursive") is not None
+    for position in range(len(handed) - 1, -1, -1):
+        value = _value_at_key(handed[position], step)
+        if value is None:
+            continue
+
+        if merges and not isinstance(value, (nodes.Const, nodes.List, nodes.Tuple)):
+            return handed
+        return handed[position:]
+
+    return handed
+
+
+def _value_at_key(container: nodes.Node, key: _Key) -> nodes.Node | None:
+    """Return what a mapping written here holds at a key, if it surely does.
+
+    The last one, where the key is written twice. None where the key is
+    worked out when it renders, or the mapping is not written here.
+    """
+    if not isinstance(container, nodes.Dict) or key.key is None:
+        return None
+
+    for pair in reversed(container.items):
+        if isinstance(pair.key, nodes.Const) and pair.key.value == key.key:
+            return pair.value
+    return None
+
+
+def _has_key(container: nodes.Node, key: _Key) -> bool:
+    """Return whether a mapping written here surely holds a key.
+
+    Then `.get()` never hands on its default. Where the key is worked out
+    when it renders, or the mapping is not written here, nobody can tell.
+    """
+    return _value_at_key(container, key) is not None
+
+
+def _literal_key(node: nodes.Node) -> str | int | None:
+    """Return a key written as a literal, or `None` for one nobody can tell."""
+    if isinstance(node, nodes.Const) and isinstance(node.value, (str, int)):
+        return node.value
+
+    # Jinja reads `x[-1]` as the negative of 1, not as the constant -1.
+    if (
+        isinstance(node, nodes.Neg)
+        and isinstance(node.node, nodes.Const)
+        and isinstance(node.node.value, int)
+    ):
+        return -node.node.value
+    return None
+
+
+def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
+    container: nodes.Node, step: _Step
+) -> list[nodes.Node] | None:
+    """Return what a container written here holds at one step.
+
+    `None` when the node is no container: a list, a mapping, or a
+    `namespace` or `dict` made of keywords.
+    """
+    if isinstance(container, (nodes.List, nodes.Tuple)):
+        return _items_at(container.items, step)
+
+    if isinstance(container, nodes.Dict):
+        pairs = _kept_pairs(container)
+        keys = [pair.key for pair in pairs]
+        values = [pair.value for pair in pairs]
+        if step is _Pick.VALUE or (isinstance(step, _Key) and step.key is None):
+            return values
+        if isinstance(step, _Key):
+            return [
+                pair.value
+                for pair in pairs
+                if isinstance(pair.key, nodes.Const) and pair.key.value == step.key
+            ]
+        return _items_at(keys, step)
+
+    if isinstance(container, nodes.Call) and any(
+        _is_name(container.node, name) for name in _CONTAINER_FUNCTIONS
+    ):
+        # A `dict` is a mapping like one written here; a namespace has no
+        # values to go over.
+        if step is _Pick.VALUE and _is_name(container.node, _DICT):
+            return [keyword.value for keyword in container.kwargs]
+        if not isinstance(step, _Key):
+            return []
+        return [
+            keyword.value
+            for keyword in container.kwargs
+            if step.key is None or keyword.key == step.key
+        ]
+
+    return None
+
+
+def _kept_pairs(container: nodes.Dict) -> list[nodes.Pair]:
+    """Return the pairs a mapping written here keeps.
+
+    A key written twice keeps the place of the first and the value of the
+    last, like Python's. A key worked out when it renders is kept as its own.
+    """
+    kept: dict[Any, nodes.Pair] = {}
+    for pair in container.items:
+        key = pair.key.value if isinstance(pair.key, nodes.Const) else id(pair)
+        kept[key] = pair
+    return list(kept.values())
+
+
+def _items_at(items: list[nodes.Node], step: _Step) -> list[nodes.Node]:
+    """Return the items of a list a step takes, or a mapping's keys."""
+    if step is _Pick.FIRST:
+        return items[:1]
+    if step is _Pick.LAST:
+        return items[-1:]
+    if step is _Pick.ANY:
+        return list(items)
+    if isinstance(step, _Key) and step.key is None:
+        return list(items)
+    if (
+        isinstance(step, _Key)
+        and isinstance(step.key, int)
+        and -len(items) <= step.key < len(items)
+    ):
+        return [items[step.key]]
+    return []
+
+
+def _as_items(
+    node: nodes.Node, use: _Use, pick: _Pick
+) -> list[tuple[nodes.Node, _Use]]:
+    """Return how a value is used whose items go into a list.
+
+    `lamps | sort`, `lamps + more`, `lamps[1:]`: the list holds the items
+    of `lamps`, in an order nobody can tell from here, so what is used of
+    the list is any one item of `lamps`, or each of them where the list is
+    taken whole. A list has no member by name. Handed to a lookup of one
+    value, a list is no value it finds.
+    """
+    if use.path:
+        step = use.path[0]
+        if isinstance(step, _Key) and isinstance(step.key, str):
+            return []
+        return [(node, replace(use, path=(pick, *use.path[1:])))]
+
+    if use.many:
+        return [(node, replace(use, path=(pick,), whole=False))]
+    return []
+
+
+def _handed(hands: Hands, part: nodes.Node, use: _Use) -> list[tuple[nodes.Node, _Use]]:
+    """Return how a part handed to a filter or function is used, by what it hands on."""
+    if hands is Hands.VALUE:
+        return [(part, use)]
+    if hands is Hands.ITEMS:
+        return _as_items(part, use, _Pick.ANY)
+    if hands is Hands.VALUES:
+        return _as_items(part, use, _Pick.VALUE)
+    return [(part, _with_step(use, _PICKS[hands]))]
+
+
+_PICKS = {Hands.FIRST: _Pick.FIRST, Hands.LAST: _Pick.LAST, Hands.ANY: _Pick.ANY}
+
+
+def _bound_for(
+    entry: HandingOn, positional: list[nodes.Node], keywords: list[nodes.Keyword]
+) -> list[nodes.Node]:
+    """Return what a filter or function that hands a value on is handed.
+
+    By its parameters, the way Python binds them. With `*args`, every
+    positional argument; a function that takes its values one by one
+    (`spread`) takes several as the items of one list, unless the first is
+    a list already.
+    """
+    if entry.handed == (_EVERY,):
+        if not entry.spread:
+            return positional
+        if len(positional) > 1 and not isinstance(
+            positional[0], (nodes.List, nodes.Tuple)
+        ):
+            return [nodes.List(positional)]
+        return positional[:1]
+
+    bound = dict(zip(entry.parameters, positional, strict=False))
+    for keyword in keywords:
+        if keyword.key in entry.parameters:
+            bound.setdefault(keyword.key, keyword.value)
+    return [bound[name] for name in entry.handed if name in bound]
+
+
+# What the output holds so far, since its start or since the last comma.
+_NOTHING, _TEXT, _VALUE = "nothing", "text", "value"
+
+
+def _output_of(body: list[nodes.Node]) -> Output:
+    """Return how what the top of a template writes out makes up its output."""
+    if not _OutputWalk(split=False).joins(body):
+        return Output.WHOLE
+    if not _OutputWalk(split=True).joins(body):
+        return Output.ITEMS
+    return Output.JOINED
+
+
+class _OutputWalk:  # pylint: disable=too-few-public-methods
+    """A walk over what a template writes, along every way it may go.
+
+    Not what it writes, only whether a value ever lands next to text or
+    another value: in the same item when `split`, in the output otherwise.
+    Each step takes the states the output may be in, and returns them.
+    """
+
+    def __init__(self, *, split: bool) -> None:
+        """Walk for whole items of comma separated text, or for the whole."""
+        self._split = split
+        self._joined = False
+        # What each loop leaves the output in, by the states it starts from.
+        # A loop is walked more than once to see what a second run adds, so
+        # loops inside loops would be walked twice as often with every one
+        # around them. The same loop from the same states ends the same.
+        self._loops: dict[tuple[int, frozenset[str]], frozenset[str]] = {}
+
+    def joins(self, body: list[nodes.Node]) -> bool:
+        """Return whether a value is ever written next to something else."""
+        self._statements(body, frozenset({_NOTHING}))
+        return self._joined
+
+    def _statements(
+        self, body: list[nodes.Node], states: frozenset[str]
+    ) -> frozenset[str]:
+        for node in body:
+            states = self._statement(node, states)
+        return states
+
+    def _statement(self, node: nodes.Node, states: frozenset[str]) -> frozenset[str]:
+        if isinstance(node, nodes.Output):
+            for part in node.nodes:
+                if isinstance(part, nodes.TemplateData):
+                    states = self._text(part.data, states)
+                else:
+                    states = self._value(states)
+            return states
+
+        if isinstance(node, nodes.If):
+            _tests, branches = _live_branches(node)
+            return frozenset().union(
+                *(self._statements(body, states) for body in branches)
+            )
+
+        if isinstance(node, nodes.For):
+            return self._loop(node, states)
+
+        if isinstance(node, (nodes.With, nodes.Scope, nodes.ScopedEvalContextModifier)):
+            return self._statements(node.body, states)
+
+        if isinstance(node, (nodes.CallBlock, nodes.FilterBlock, nodes.Include)):
+            # Writes what nobody can tell from here.
+            return self._value(states)
+
+        # A macro or a block `set` writes into something else.
+        return states
+
+    def _loop(self, node: nodes.For, states: frozenset[str]) -> frozenset[str]:
+        walked = (id(node), states)
+        if (after := self._loops.get(walked)) is None:
+            after = self._loops[walked] = self._loop_once(node, states)
+        return after
+
+    def _loop_once(self, node: nodes.For, states: frozenset[str]) -> frozenset[str]:
+        count = _known_count(node)
+        if count is not None:
+            # Over a list written here, the body runs once per item. Twice
+            # shows all there is: the second run starts where the first ended.
+            for _ in range(min(count, 2)):
+                states = self._statements(node.body, states)
+            return states if count else self._statements(node.else_, states)
+
+        # The `else` instead, or the body any number of times from where the
+        # loop starts. Never both: the `else` runs only when the body never
+        # does, so what it writes is not where the body starts.
+        instead = self._statements(node.else_, states)
+        reached = self._statements(node.body, states)
+        while (more := reached | self._statements(node.body, reached)) != reached:
+            reached = more
+        return reached | instead
+
+    def _value(self, states: frozenset[str]) -> frozenset[str]:
+        if states - {_NOTHING}:
+            self._joined = True
+        return frozenset({_VALUE})
+
+    def _text(self, text: str, states: frozenset[str]) -> frozenset[str]:
+        pieces = text.split(",") if self._split else [text]
+        for number, piece in enumerate(pieces):
+            if number:
+                states = frozenset({_NOTHING})
+            if piece.strip():
+                if _VALUE in states:
+                    self._joined = True
+                states = frozenset({_TEXT})
+        return states
+
+
+def _known_count(node: nodes.For) -> int | None:
+    """Return how often a loop runs, when it goes over a list written here."""
+    if node.test is not None or node.recursive:
+        return None
+    if isinstance(node.iter, (nodes.List, nodes.Tuple)):
+        return len(node.iter.items)
+    if not isinstance(node.iter, nodes.Dict):
+        return None
+
+    # A mapping holds each key once, however often it is written. A key
+    # worked out when it renders may be one written next to it.
+    if not all(isinstance(pair.key, nodes.Const) for pair in node.iter.items):
+        return None
+    return len(_kept_pairs(node.iter))
+
+
+def read_template(
+    template: str, shadowed: frozenset[str] = frozenset()
+) -> TemplateReading:
+    """Read one template for everything it names.
+
+    `shadowed` holds the names the configuration around the template gives
+    a meaning of its own, as `reference_extraction.names_given_to_templates`
+    finds them: a call by one of those is not Home Assistant's lookup.
+
+    Never raises. A template that cannot be read says why in `unread`.
+    Not cached: what to keep, and for how long, is the caller's to decide.
+    """
+    try:
+        tree, spans = _parse(template)
+        return _Reader(tree, spans, shadowed).read()
+    except _CouldNotRead as error:
+        _say_once(template, error.unread, str(error))
+        return TemplateReading(unread=error.unread)
+    except RecursionError:
+        _say_once(template, Unread.TOO_DEEP, "nested too deep")
+        return TemplateReading(unread=Unread.TOO_DEEP)
+    except TemplateError as error:
+        _say_once(template, Unread.SYNTAX, str(error))
+        return TemplateReading(unread=Unread.SYNTAX)
+
+
+def _say_once(template: str, unread: Unread, detail: str) -> None:
+    """Log at debug that a template could not be read, once per template."""
+    key = hash(template)
+    if key in _said or len(_said) >= _SAY_ONCE_LIMIT:
+        return
+
+    _said.add(key)
+    LOGGER.debug(
+        "Could not read the template '%s...' (%s): %s", template[:50], unread, detail
+    )
+
+
+def entity_ids_in_reading(
+    reading: TemplateReading,
+    *,
+    written_is_reference: bool = False,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return the entity IDs a template reading names.
+
+    The literals that may be an entity ID and are one: lower cased where
+    Home Assistant lower cases them, and the placeholders the old reader
+    lets go let go here too. What the template writes out counts when its
+    output is a reference (`written_is_reference`, see
+    `templates_in_configuration`): then comma separated text is split, like
+    `cv.comp_entity_ids` does.
+
+    `given` holds the values the configuration gives names the template
+    leaves open, like a plain `variables:` value, as
+    `values_given_to_templates` hands them over. The part of each the
+    template uses is taken from it: an item of a list, a member of a
+    mapping. A name not in it, or a part that is no text, finds nothing.
+
+    A value written next to other text is not what is looked up, so what is
+    written out only counts where each value is an item of the output.
+    """
+    given = given or {}
+    entity_ids: set[str] = set()
+    written_counts = written_is_reference and reading.output is not Output.JOINED
+
+    for finding in reading.findings:
+        if Kind.ENTITY_ID in finding.kinds:
+            entity_ids.update(_entity_ids(finding.value, any_case=finding.any_case))
+
+    if written_counts:
+        for finding in reading.written:
+            entity_ids.update(_entity_ids(finding.value, any_case=True, split=True))
+
+    for finding in reading.names:
+        if finding.how is How.WRITTEN and not written_counts:
+            continue
+        if Kind.ENTITY_ID not in finding.kinds:
+            continue
+        for value in given.get(finding.value, ()):
+            for text in _given_text(value, finding):
+                entity_ids.update(
+                    _entity_ids(
+                        text,
+                        any_case=finding.any_case,
+                        split=finding.how is How.WRITTEN,
+                    )
+                )
+
+    return frozenset(entity_ids)
+
+
+def _given_text(value: Any, finding: Finding) -> list[str]:
+    """Return the text a value the configuration gives is, where a template uses it.
+
+    Taken step by step: a pick of a list, a member of a mapping. A step on
+    text takes a character, which is nothing. What is left at the end is
+    read like a list or a mapping written in the template would be.
+    """
+    held = [value]
+    for step in finding.path:
+        held = [part for each in held for part in _given_parts(each, step)]
+
+    found = [part for each in held for part in _given_whole(each, finding)]
+    return [
+        text for text in found if isinstance(text, str) and not is_template_string(text)
+    ]
+
+
+def _given_whole(value: Any, finding: Finding) -> list[Any]:
+    """Return what a value the configuration gives holds, used as a whole.
+
+    The same rule `_Reader._container` has for a literal: a list counts
+    only for a use that takes several, a mapping by its keys there, and by
+    its values too where all of it goes.
+    """
+    if isinstance(value, list):
+        if not finding.many:
+            return []
+        return [part for item in value for part in _given_whole(item, finding)]
+
+    if isinstance(value, dict):
+        found: list[Any] = []
+        for key, held in value.items():
+            if finding.many:
+                found.extend(_given_whole(key, finding))
+            if finding.whole:
+                found.extend(_given_whole(held, finding))
+        return found
+
+    return [value]
+
+
+def _given_parts(value: Any, step: _Step) -> list[Any]:
+    """Return what a list or a mapping the configuration gives holds at one step."""
+    if isinstance(value, list):
+        return _items_at(value, step)
+    if not isinstance(value, dict):
+        return []
+
+    if step is _Pick.VALUE or (isinstance(step, _Key) and step.key is None):
+        return list(value.values())
+    if isinstance(step, _Key):
+        return [value[step.key]] if step.key in value else []
+    return _items_at(list(value), step)
+
+
+def _entity_ids(value: str, *, any_case: bool, split: bool = False) -> list[str]:
+    """Return the entity IDs one value is, as Home Assistant would look it up."""
+    values = [part.strip() for part in value.split(",")] if split else [value]
+    found = []
+    for candidate in values:
+        entity_id = candidate.lower() if any_case else candidate
+        if entity_id.startswith(NEVER_AN_ENTITY_PREFIXES):
+            continue
+        if valid_entity_id(entity_id):
+            found.append(entity_id)
+    return found
+
+
+def entity_ids_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    written_is_reference: bool = False,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return the entity IDs a template names, like the old entity reader.
+
+    The same question `template_extraction.extract_entities_from_template_regex`
+    answers, without the action names it drops: which names are actions is
+    the caller's to know, not the template's.
+    """
+    return entity_ids_in_reading(
+        read_template(template, shadowed),
+        written_is_reference=written_is_reference,
+        given=given,
+    )
+
+
+# Where a configuration gives its templates a value, and where it does not:
+# what is handed to an action, or fired with an event, belongs to whatever
+# gets it.
+_VARIABLE_BLOCKS = frozenset({"trigger_variables", "variables"})
+_PAYLOAD_KEYS = frozenset(
+    {"data", "data_template", "event_data", "event_data_template", "service_data"}
+)
+
+# Where Home Assistant takes what a template writes out as entity IDs.
+_ENTITY_ID_KEY = "entity_id"
+# `stop` with `response_variable` hands that variable to whoever called the
+# script (`_async_step_stop`, helpers/script.py). What it holds is used out
+# of sight, like what is handed to a macro.
+_STOP = "stop"
+_RESPONSE_VARIABLE = "response_variable"
+
+
+def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
+    """Return each template of a configuration, and whether its output is a reference.
+
+    The same templates, in the same order, as
+    `template_extraction.extract_template_strings_from_config`. The output
+    is a reference under `entity_id`, and anywhere in a variable a script
+    hands out as its response.
+    """
+    responses: set[str] = set()
+    _collect_responses(config, responses)
+    found: list[tuple[str, bool]] = []
+    _collect_templates(config, None, _Collecting(frozenset(responses), found))
+    return found
+
+
+def _collect_responses(node: Any, responses: set[str]) -> None:
+    """Collect the variables a configuration hands out as a script's response.
+
+    Only from a step. Under a payload or a variable block, `stop` and
+    `response_variable` are keys of somebody's own data.
+    """
+    if isinstance(node, list):
+        for item in node:
+            _collect_responses(item, responses)
+        return
+    if not isinstance(node, dict):
+        return
+
+    if _STOP in node and isinstance(name := node.get(_RESPONSE_VARIABLE), str):
+        responses.add(name)
+    for key, value in node.items():
+        if key not in _PAYLOAD_KEYS and key not in _VARIABLE_BLOCKS:
+            _collect_responses(value, responses)
+
+
+@dataclass(frozen=True, slots=True)
+class _Collecting:
+    """What the walk over a configuration collects into, and where it is."""
+
+    responses: frozenset[str]
+    found: list[tuple[str, bool]]
+    in_variables: bool = False
+    # Under the data of an action or an event, which is somebody's own: a
+    # `variables` in there holds no variables.
+    in_payload: bool = False
+    # Inside a variable a script hands out as its response.
+    handed_out: bool = False
+
+
+def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
+    """Collect the templates of a part of a configuration, and what their key says.
+
+    Everything in a variable a script hands out as its response is handed
+    out, however deep in it.
+    """
+    if collecting.in_variables and key in collecting.responses:
+        collecting = replace(collecting, handed_out=True)
+
+    if isinstance(node, str):
+        if is_template_string(node):
+            reference = key == _ENTITY_ID_KEY or collecting.handed_out
+            collecting.found.append((node, reference))
+    elif isinstance(node, dict):
+        # The values of a variable block are the variables, by name.
+        inside = replace(
+            collecting,
+            in_variables=key in _VARIABLE_BLOCKS and not collecting.in_payload,
+            in_payload=collecting.in_payload or key in _PAYLOAD_KEYS,
+        )
+        for name, value in node.items():
+            _collect_templates(value, name, inside)
+    elif isinstance(node, (list, tuple)):
+        for item in node:
+            _collect_templates(item, key, collecting)
+
+
+def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
+    """Return the values each variable of a configuration may hold.
+
+    A plain value is what it says: text, or a list or a mapping as written,
+    so a template that picks an item or a member of it is read for that
+    part. A templated one is the text its template writes out, when that is
+    a literal and all of the output. A template inside a list or a mapping
+    is no text anybody can tell, so it finds nothing. A name given in
+    several places may hold any of what it is given.
+    """
+    values: defaultdict[str, list[Any]] = defaultdict(list)
+    _collect_values(config, values)
+    return {name: tuple(held) for name, held in values.items()}
+
+
+def _collect_values(node: Any, values: defaultdict[str, list[Any]]) -> None:
+    """Collect the variables a part of a configuration gives its templates."""
+    if isinstance(node, list):
+        for item in node:
+            _collect_values(item, values)
+        return
+    if not isinstance(node, dict):
+        return
+
+    for key, value in node.items():
+        if key in _VARIABLE_BLOCKS and isinstance(value, dict):
+            for name, held in value.items():
+                if isinstance(name, str):
+                    # Two mappings that compare equal can still go in another
+                    # order, and `first` takes another key. Only text goes once.
+                    values[name].extend(
+                        each
+                        for each in _held(held)
+                        if isinstance(each, (list, dict)) or each not in values[name]
+                    )
+        elif key not in _PAYLOAD_KEYS:
+            _collect_values(value, values)
+
+
+def _held(value: Any) -> list[Any]:
+    """Return the values a variable may hold, by how it is given."""
+    if not isinstance(value, str) or not is_template_string(value):
+        return [value]
+
+    reading = read_template(value)
+    if reading.output is not Output.WHOLE:
+        return []
+    return [finding.value for finding in reading.written]

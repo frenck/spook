@@ -22,6 +22,7 @@ from homeassistant.core import callback
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import themes as spook_themes
+from custom_components.spook.static_files import THEME_PICTURES_PATH, THEME_PICTURES_URL
 from custom_components.spook.themes import THEMES_PATH, async_setup_themes, load_themes
 
 if TYPE_CHECKING:
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
 
 # Every theme Spook ships.
 _SPOOK_THEMES = {
+    "Christmas 👻",
     "Spook 👻",
     "Spook High Contrast 👻",
     "Spook Colour Blind Red-Green 👻",
@@ -46,6 +48,7 @@ _SPOOK_THEMES = {
     "Home Assistant Midnight 👻",
     "Cyberpunk 👻",
     "Gruvbox 👻",
+    "Halloween 👻",
     "Nord 👻",
     "Shades of Purple 👻",
     "Solarized 👻",
@@ -54,7 +57,7 @@ _SPOOK_THEMES = {
 }
 
 # The themes without a light mode. The frontend shows them dark, always.
-_NIGHT_ONLY = {"Cyberpunk 👻"}
+_NIGHT_ONLY = {"Cyberpunk 👻", "Halloween 👻"}
 
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
@@ -137,8 +140,10 @@ def test_theme_files_are_themes() -> None:
     them through the schema, so a broken one would just be missing.
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
+        "christmas.yaml",
         "cyberpunk.yaml",
         "gruvbox.yaml",
+        "halloween.yaml",
         "home_assistant_colour_blind_blue_yellow.yaml",
         "home_assistant_colour_blind_red_green.yaml",
         "home_assistant_dimmed.yaml",
@@ -455,7 +460,9 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ),
         ("Spook Dimmed 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Spook Midnight 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Christmas 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Cyberpunk 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Halloween 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Gruvbox 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -731,8 +738,10 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         *sorted(name for name in _SPOOK_THEMES if name.startswith("Spook")),
         "Home Assistant Dimmed 👻",
         "Home Assistant Midnight 👻",
+        "Christmas 👻",
         "Cyberpunk 👻",
         "Gruvbox 👻",
+        "Halloween 👻",
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
@@ -770,8 +779,10 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
 @pytest.mark.parametrize(
     "theme",
     [
+        "Christmas 👻",
         "Cyberpunk 👻",
         "Gruvbox 👻",
+        "Halloween 👻",
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
@@ -861,8 +872,10 @@ _TELL_APART = 10
 @pytest.mark.parametrize(
     "theme",
     [
+        "Christmas 👻",
         "Cyberpunk 👻",
         "Gruvbox 👻",
+        "Halloween 👻",
         "Nord 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
@@ -989,25 +1002,95 @@ def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
     }
 
 
+_PICTURE = re.compile(
+    rf"url\('{re.escape(THEME_PICTURES_URL)}/([^'?]+)\?v=[0-9a-f]{{12}}'\)"
+)
+
+
+def _pictures(background: str) -> list[Path]:
+    """Return the pictures of Spook's own a background paints."""
+    return [THEME_PICTURES_PATH / name for name in _PICTURE.findall(background)]
+
+
+def _picture_colours(picture: Path) -> list[str]:
+    """Return every colour a picture paints with.
+
+    The pictures are drawn in solid colours only, so these are all the
+    colours text on the page can end up on.
+    """
+    return _GRADIENT_HEX.findall(picture.read_text(encoding="utf-8"))
+
+
+def _backgrounds() -> list[str]:
+    """Return every background Spook's themes paint behind a dashboard."""
+    return [
+        background
+        for config in load_themes().values()
+        for settings in (config, *config.get("modes", {}).values())
+        if (background := settings.get("lovelace-background"))
+    ]
+
+
+def test_backgrounds_name_pictures_that_exist() -> None:
+    """A picture a theme names is there, under the URL Spook serves them on.
+
+    Anything else in `url()` would be a picture from somewhere else, or one
+    that is missing: either way, not one the contrast test has seen. Each
+    carries its version, so a browser fetches it again when it changes.
+    """
+    for background in _backgrounds():
+        assert background.count("url(") == len(_pictures(background))
+        assert all(picture.is_file() for picture in _pictures(background))
+
+
+@pytest.mark.parametrize(
+    "picture", sorted(THEME_PICTURES_PATH.glob("*")), ids=lambda path: path.name
+)
+def test_pictures_are_solid(picture: Path) -> None:
+    """A picture is an SVG in solid colours: none see-through, none named.
+
+    That is what lets the contrast test read every colour in it straight
+    from the file. A see-through or a named colour would slip past it.
+    """
+    content = picture.read_text(encoding="utf-8")
+
+    assert picture.suffix == ".svg"
+    assert "opacity" not in content
+    assert "rgb" not in content
+    assert not re.search(
+        r"(fill|stroke|stop-color)=\"(?!#[0-9a-fA-F]{6}\"|none\")", content
+    )
+
+
 @pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_text_reads_over_the_dashboard_background(theme: str, mode: str) -> None:
-    """Text on the page of a dashboard reads over the gradient behind it.
+    """Text on the page of a dashboard reads over the background behind it.
 
     A theme can paint a gradient behind the dashboard, like a glow or a
-    sunset. Headings, secondary text and links sit right on it, so each
-    reads at level AA on every spot of it.
+    sunset, or a picture, like a night with a full moon. Headings,
+    secondary text and links sit right on it, so each reads at level AA on
+    every spot of it: every spot of the gradients, and every colour in the
+    pictures.
     """
     mode = _shown_mode(theme, mode)
     config = load_themes()[theme]
     background = {**config, **config["modes"][mode]}.get("lovelace-background", "")
-    if "gradient" not in background:
+    if "gradient" not in background and "url(" not in background:
         return
 
+    spots = [
+        *_spots_under_gradient(background),
+        *(
+            colour
+            for picture in _pictures(background)
+            for colour in _picture_colours(picture)
+        ),
+    ]
     text = _page_text(_theme_colours(theme, mode), mode)
     too_low = {
         f"{name} on {spot}: {ratio:.2f}"
-        for spot in _spots_under_gradient(background)
+        for spot in spots
         for name, colour in text.items()
         if (ratio := _contrast(colour, spot)) < _AA_TEXT
     }
@@ -1249,3 +1332,43 @@ async def test_without_a_frontend(hass: HomeAssistant) -> None:
     stop()
 
     assert DATA_THEMES not in hass.data
+
+
+def test_a_changed_picture_gets_a_new_url(tmp_path: Path) -> None:
+    """A picture's URL changes with what is in it, and only then.
+
+    Browsers keep a picture for a month. Without a new URL, an update of
+    Spook that redraws a scene would show the old one until then.
+    """
+    (tmp_path / "night.yaml").write_text(
+        f"""\
+Night:
+  lovelace-background: "url('{THEME_PICTURES_URL}/night.svg') center"
+  modes:
+    dark:
+      lovelace-background: "url('{THEME_PICTURES_URL}/night.svg')"
+""",
+        encoding="utf-8",
+    )
+    picture = tmp_path / "night.svg"
+    picture.write_text("<svg/>", encoding="utf-8")
+
+    with (
+        patch.object(spook_themes, "THEMES_PATH", tmp_path),
+        patch.object(spook_themes, "THEME_PICTURES_PATH", tmp_path),
+    ):
+        first = load_themes()["Night"]
+        again = load_themes()["Night"]
+        picture.write_text("<svg><circle/></svg>", encoding="utf-8")
+        changed = load_themes()["Night"]
+
+    assert first == again
+    assert first["lovelace-background"] != changed["lovelace-background"]
+    assert (
+        first["modes"]["dark"]["lovelace-background"]
+        != (changed["modes"]["dark"]["lovelace-background"])
+    )
+    assert re.fullmatch(
+        rf"url\('{re.escape(THEME_PICTURES_URL)}/night\.svg\?v=[0-9a-f]{{12}}'\) center",
+        first["lovelace-background"],
+    )

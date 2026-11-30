@@ -75,8 +75,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "8a57110cde44ecc7",
-      "source": "18839bf0fefd342b",
+      "hash": "11bbc58448a2ea89",
+      "source": "a26eb98158591ba1",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
@@ -88,13 +88,30 @@
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "floor": "verdieping",
         "helper": "helper",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
         "scene": "scène",
-        "script": "script",
-        "template": "template"
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "8339243a2c3f5c4c",
+      "source": "a4abca8a27c971f1",
+      "glossary": {
+        "area": "ruimte",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "label": "label",
+        "repair": "reparatie"
       },
       "model": "manual",
       "date": "2026-11-29"

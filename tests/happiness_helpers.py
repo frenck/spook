@@ -7,10 +7,19 @@ from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    MockModule,
+    async_fire_time_changed,
+    mock_integration,
+)
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 
+from custom_components.spook.happiness.sources.supervisor import (
+    DATA_SUPERVISOR_ISSUES,
+)
 from custom_components.spook.repairs import AbstractSpookRepair, SpookRepairManager
 
 if TYPE_CHECKING:
@@ -148,3 +157,47 @@ async def restart_the_issue_registry(
         },
     }
     await issue_registry.async_load()
+
+
+async def _unload(_: HomeAssistant, __: Any) -> bool:
+    """Unload a stand-in integration's entry."""
+    return True
+
+
+def stand_in_entry(
+    hass: HomeAssistant,
+    domain: str,
+    state: ConfigEntryState = ConfigEntryState.LOADED,
+    **kwargs: Any,
+) -> MockConfigEntry:
+    """Add a config entry of an integration that is only stood in for.
+
+    The stand-in integration only lets the test unload its entry at the
+    end, without importing the real one and its libraries.
+    """
+    mock_integration(hass, MockModule(domain, async_unload_entry=_unload))
+    entry = MockConfigEntry(domain=domain, state=state, **kwargs)
+    entry.add_to_hass(hass)
+    return entry
+
+
+def with_supervisor(
+    hass: HomeAssistant, *, loaded: bool = True, issues_read: bool = True
+) -> None:
+    """Stand in for a Supervisor, with its config entry loaded or not yet.
+
+    The Supervisor cannot load in a test: its client library is not
+    installed. So it is stood in for at exactly the boundary Spook reads:
+    `hassio` among the loaded components, a loaded config entry of it, and
+    whether its issues coordinator holds data. Its issues themselves are in
+    the issue registry, as in a real home.
+    """
+    hass.config.components.add("hassio")
+    stand_in_entry(
+        hass,
+        "hassio",
+        ConfigEntryState.LOADED if loaded else ConfigEntryState.SETUP_RETRY,
+    )
+    hass.data[DATA_SUPERVISOR_ISSUES] = SimpleNamespace(
+        data=object() if issues_read else None
+    )

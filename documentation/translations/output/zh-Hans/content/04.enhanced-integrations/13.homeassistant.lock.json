@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "4303f3082306b81c",
-      "source": "53425f0c06837301",
+      "hash": "723e907c99f4778c",
+      "source": "41305b0ffaef266e",
       "glossary": {
         "area": "区域",
         "blueprint": "蓝图",
@@ -75,7 +75,8 @@
         "floor": "楼层",
         "label": "标签",
         "repair": "修复",
-        "repairs dashboard": "修复页面"
+        "repairs dashboard": "修复页面",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-11-29"

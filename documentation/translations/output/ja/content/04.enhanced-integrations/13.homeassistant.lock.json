@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "5e67cac64ea45f49",
-      "source": "53425f0c06837301",
+      "hash": "c41fb05e9172b538",
+      "source": "41305b0ffaef266e",
       "glossary": {
         "area": "エリア",
         "blueprint": "ブループリント",
@@ -75,7 +75,8 @@
         "floor": "フロア",
         "label": "ラベル",
         "repair": "修復",
-        "repairs dashboard": "修復ページ"
+        "repairs dashboard": "修復ページ",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-11-29"

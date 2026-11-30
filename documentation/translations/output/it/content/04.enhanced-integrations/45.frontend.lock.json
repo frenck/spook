@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b3d35dd3a1aa46ff",
-      "source": "1dd7e6b463ffea24",
+      "hash": "ddf0c1e70d2b38f0",
+      "source": "e351132170019a51",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "a057fc8e3e55f067",
-      "source": "77768d92af40a1b8",
+      "hash": "778ba69f434c40cc",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "barra laterale"
       },
@@ -182,13 +182,50 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "ab8835f885db395f",
-      "source": "6650449ed83de740",
+      "hash": "4a40463c315becd2",
+      "source": "5544e068f4a1a337",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "sidebar": "barra laterale"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "seasons",
+      "hash": "c184ef76e0396123",
+      "source": "fe51c02fad5e5b12",
+      "glossary": {
+        "automation": "automazione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "halloween",
+      "hash": "e319980db6e45961",
+      "source": "3c242a9e37f5edc3",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "scene": "scena",
+        "float": "decimale"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "b06def1610554342",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "string": "stringa"
       },
       "model": "manual",
       "date": "2026-11-29"

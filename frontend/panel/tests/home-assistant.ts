@@ -8,7 +8,10 @@ import {
   ISSUE_REGISTRY_UPDATED,
   type RepairsIssue,
 } from "@spook/shared/repairs";
-import type { SpookExclusions } from "@spook/shared/websocket/exclusions-list";
+import type {
+  SpookExclusionList,
+  SpookExclusionsAnswer,
+} from "@spook/shared/websocket/exclusions-list";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -49,6 +52,41 @@ export const rule = (overrides: Partial<SpookRule> = {}): SpookRule => ({
   ...overrides,
 });
 
+/** Spook's own list with nothing on it, or with what is given. */
+export const listed = (
+  overrides: Partial<SpookExclusionList> = {},
+): SpookExclusionList => ({
+  entities: [],
+  devices: [],
+  areas: [],
+  floors: [],
+  dashboards: [],
+  config_entries: [],
+  blueprints: [],
+  assist_pipelines: [],
+  labels: [],
+  notify_services: [],
+  dashboard_resources: [],
+  www_folders: [],
+  ...overrides,
+});
+
+/** Where each kind is on the list, the way the backend keeps it. */
+const LIST_KEYS: Record<string, keyof SpookExclusionList> = {
+  entity: "entities",
+  device: "devices",
+  area: "areas",
+  floor: "floors",
+  dashboard: "dashboards",
+  config_entry: "config_entries",
+  blueprint: "blueprints",
+  assist_pipeline: "assist_pipelines",
+  label: "labels",
+  notify_service: "notify_services",
+  dashboard_resource: "dashboard_resources",
+  www_folder: "www_folders",
+};
+
 export const homeAssistant = (
   issues: RepairsIssue[] = [],
   rules: SpookRule[] = [],
@@ -68,18 +106,33 @@ export const homeAssistant = (
       entities: [],
       devices: [],
       areas: [],
-    } as SpookExclusions,
+      excluded: listed(),
+    } as SpookExclusionsAnswer,
     /** Set to make `spook/exclusions/list` fail with this error. */
     refuseExclusions: undefined as
       { code: string; message: string } | undefined,
+    /** Set to make `spook/exclusions/add` and `remove` fail with this. */
+    refuseChange: undefined as { code: string; message: string } | undefined,
     /** The label registry. */
     labels: [{ label_id: "excluded_from_spook", name: "Excluded from Spook" }],
+    /** The floor registry. */
+    floors: [] as { floor_id: string; name: string }[],
+    /** Set to make `lovelace/dashboards/list` fail. */
+    refuseDashboards: false,
+    /** The dashboards besides the default one. */
+    dashboards: [] as { url_path: string; title: string }[],
+    /** The config entries. */
+    configEntries: [] as { entry_id: string; domain: string; title: string }[],
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
+  // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
+  let holdChange: Promise<void> | undefined;
+  // What `lovelace/dashboards/list` waits for, when a test holds it.
+  let holdDashboards: Promise<void> | undefined;
 
   const callWS = vi.fn(async (message: Record<string, unknown>) => {
     switch (message.type) {
@@ -104,8 +157,48 @@ export const homeAssistant = (
           throw state.refuseExclusions;
         }
         return structuredClone(state.exclusions);
+      case "spook/exclusions/add":
+      case "spook/exclusions/remove": {
+        await holdChange;
+        if (state.refuseChange) {
+          throw state.refuseChange;
+        }
+        const key = LIST_KEYS[message.kind as string];
+        if (!key) {
+          // Like the backend: a kind it does not know is no success.
+          throw { code: "invalid_format", message: "Unknown kind" };
+        }
+        const ids = new Set(state.exclusions.excluded[key]);
+        if (message.type === "spook/exclusions/add") {
+          ids.add(message.thing_id as string);
+        } else {
+          ids.delete(message.thing_id as string);
+        }
+        state.exclusions.excluded[key] = [...ids].sort();
+        return structuredClone(state.exclusions);
+      }
+      case "spook/exclusions/make_label":
+        state.labels = [
+          { label_id: "excluded_from_spook", name: "Excluded from Spook" },
+        ];
+        state.exclusions.label_id = "excluded_from_spook";
+        return { label_id: "excluded_from_spook" };
       case "config/label_registry/list":
         return state.labels.map((label) => ({ ...label }));
+      case "config/floor_registry/list":
+        return state.floors.map((floor) => ({ ...floor }));
+      case "lovelace/dashboards/list":
+        await holdDashboards;
+        if (state.refuseDashboards) {
+          throw { code: "unknown_error", message: "No dashboards now" };
+        }
+        return state.dashboards.map((dashboard) => ({ ...dashboard }));
+      case "config_entries/get":
+        return state.configEntries.map((entry) => ({ ...entry }));
+      case "assist_pipeline/pipeline/list":
+        return { pipelines: [], preferred_pipeline: null };
+      case "blueprint/list":
+        return {};
       case "spook/rules/update": {
         await holdUpdate;
         if (state.refuseUpdate) {
@@ -190,6 +283,28 @@ export const homeAssistant = (
     listensTo: (eventType: string) => listeners.has(eventType),
     /** Sends an event of `spook/rules/subscribe`, like another tab would. */
     fireRules: (event: SpookRulesEvent) => onRules?.(event),
+    /** Holds every list of dashboards until the returned call lets go. */
+    holdDashboards: () => {
+      let release!: () => void;
+      holdDashboards = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdDashboards = undefined;
+        release();
+      };
+    },
+    /** Holds every change to the list until the returned call lets go. */
+    holdChanges: () => {
+      let release!: () => void;
+      holdChange = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdChange = undefined;
+        release();
+      };
+    },
     /** Holds every `spook/rules/update` until the returned call lets go. */
     holdUpdates: () => {
       let release!: () => void;

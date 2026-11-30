@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "22becb27a26517ef",
-      "source": "53425f0c06837301",
+      "hash": "17a60e4415749d41",
+      "source": "41305b0ffaef266e",
       "glossary": {
         "area": "área",
         "blueprint": "plano",
@@ -76,7 +76,8 @@
         "floor": "planta",
         "label": "etiqueta",
         "repair": "reparación",
-        "repairs dashboard": "página de reparaciones"
+        "repairs dashboard": "página de reparaciones",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-11-29"

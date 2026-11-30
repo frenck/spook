@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b3d35dd3a1aa46ff",
-      "source": "1dd7e6b463ffea24",
+      "hash": "ddf0c1e70d2b38f0",
+      "source": "e351132170019a51",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "7463ef5350f3ba79",
-      "source": "77768d92af40a1b8",
+      "hash": "c668d61d5351085c",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -182,13 +182,50 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "8b04ceee239cb7b0",
-      "source": "6650449ed83de740",
+      "hash": "ced1a72860839b6f",
+      "source": "5544e068f4a1a337",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
         "device": "设备",
         "sidebar": "侧边栏"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "seasons",
+      "hash": "a795180612c06a7f",
+      "source": "fe51c02fad5e5b12",
+      "glossary": {
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "halloween",
+      "hash": "5335636fde74bbb1",
+      "source": "3c242a9e37f5edc3",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "scene": "场景",
+        "float": "浮点数"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "01aa4d1c446dfd92",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "string": "字符串"
       },
       "model": "manual",
       "date": "2026-11-29"

@@ -107,12 +107,13 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "762afd32a51c384c",
-      "source": "7fc3364c4729cfc7",
+      "hash": "6220fbe5fb91dcd9",
+      "source": "5c31db8fce3fbb07",
       "glossary": {
         "Ignore": "Ignorar",
         "area": "área",
         "automation": "automação",
+        "dashboard": "dashboard",
         "device": "dispositivo",
         "entity": "entidade",
         "label": "etiqueta",

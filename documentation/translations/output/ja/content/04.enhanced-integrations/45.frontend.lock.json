@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b3d35dd3a1aa46ff",
-      "source": "1dd7e6b463ffea24",
+      "hash": "ddf0c1e70d2b38f0",
+      "source": "e351132170019a51",
       "glossary": {},
       "model": "manual",
       "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "d8f3763b014eb408",
-      "source": "77768d92af40a1b8",
+      "hash": "ea503ffa584a3f17",
+      "source": "bf3166d4f03aa232",
       "glossary": {
         "sidebar": "サイドバー"
       },
@@ -184,13 +184,50 @@
     },
     {
       "id": "cyberpunk",
-      "hash": "297878ab1bbcd0e0",
-      "source": "6650449ed83de740",
+      "hash": "f3286fa7500de715",
+      "source": "5544e068f4a1a337",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "sidebar": "サイドバー"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "seasons",
+      "hash": "e6013177f7c80855",
+      "source": "fe51c02fad5e5b12",
+      "glossary": {
+        "automation": "オートメーション"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "halloween",
+      "hash": "a0f39c6619037d13",
+      "source": "3c242a9e37f5edc3",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "scene": "シーン",
+        "float": "浮動小数点数"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "christmas",
+      "hash": "979c1ffcf4d03db6",
+      "source": "4f82eca2eb570a6f",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "scene": "シーン",
+        "string": "文字列"
       },
       "model": "manual",
       "date": "2026-11-29"
