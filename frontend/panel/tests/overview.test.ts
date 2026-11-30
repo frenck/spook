@@ -358,6 +358,29 @@ describe("Spook's happiness on the overview", () => {
     expect(wrapper.find("[data-number]").text()).toBe("86");
   });
 
+  it("lets go of the number when following it again fails", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = LIVED_IN;
+    const { wrapper } = await mountPanel(hass);
+    expect(wrapper.find("[data-number]").text()).toBe("86");
+
+    // Home Assistant came back, and does not know Spook's commands yet.
+    state.refuseHappiness = { code: "unknown_command", message: "Unknown" };
+    for (const [event, listener] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (event === "ready") {
+        (listener as () => void)();
+      }
+    }
+    await flushPromises();
+
+    expect(wrapper.find("[data-number]").exists()).toBe(false);
+    expect(wrapper.find("[data-lens]").exists()).toBe(false);
+    expect(wrapper.find("[data-happiness]").text()).toContain(
+      "<component.spook.config_panel.happiness.problems.not_loaded>",
+    );
+  });
+
   it("loads the names of the lenses and the moods", async () => {
     const { hass } = homeAssistant();
 

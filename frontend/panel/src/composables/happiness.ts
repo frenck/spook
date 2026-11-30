@@ -80,6 +80,9 @@ export const useSpookHappiness = () => {
     }).catch((error: unknown) => {
       if (current === generation) {
         unsubscribe = undefined;
+        // Like after a reconnect while Home Assistant starts: the number
+        // from before is no longer followed, so it is not shown as if it were.
+        happiness.value = null;
         problem.value = problemOf(error);
         if (problem.value !== "failed") {
           retryLater();
