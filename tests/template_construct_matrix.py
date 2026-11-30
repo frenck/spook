@@ -80,9 +80,9 @@ class Reader(StrEnum):
     # It is wrong only when none of those kinds has it (ruling by Frenck,
     # 2026-11-29). `device_attr` takes an entity ID or the name of a device
     # when the value has a dot, a device ID when it has none, so a row names
-    # what it may be. Nothing
-    # reads these yet either; the single kind readers above read what they
-    # read today.
+    # what it may be. No reader of Spook's reads these yet either; the
+    # single kind readers above read what they read today. The new template
+    # reader reads all of them, held to the matrix side by side.
     LOOKUPS = "lookups"
     # What the entity repairs report in a house with nothing in it, past the
     # filters after the template readers. The only one that needs `hass`.
@@ -336,9 +336,9 @@ def _rooms(prefix: str, count: int) -> list[str]:
     return [f"{prefix}.room_{index}" for index in range(count)]
 
 
-# The note of every `lookups` reading: what they hold is decided, nothing
-# reads it yet.
-_NO_READER_BY_KIND = "No reader takes a lookup with every kind it may be yet; a later slice of plan 5.3 does (ruling by Frenck, 2026-11-29)."
+# The note of every `lookups` reading: what they hold is decided, no reader
+# of Spook's reads it yet.
+_NO_READER_BY_KIND = "No reader of Spook's takes a lookup with every kind it may be yet; the new template reader does, held to this column side by side (ruling by Frenck, 2026-11-29)."
 _AREA_MEMBERS = (
     _NO_READER_BY_KIND
     + " An area ID, name or alias, never an entity or device ID: `AreaExtension.area_entities` and `area_devices` take the value itself as the area ID whenever `area_name` finds an area for it, so an entity in an area lists nothing (rendered in a test, 2026-11-29)."
@@ -3337,6 +3337,16 @@ DEAD_BRANCH_ROWS: tuple[Construct, ...] = (
         "{% if evening %}{{ states('light.kitchen') }}{% endif %}",
         entities=right("light.kitchen"),
     ),
+    Construct(
+        "a_label_lookup_under_if_false",
+        Family.DEAD_BRANCH,
+        "{% if false %}{{ label_entities('outdoor') }}{% endif %}",
+        labels=false_positive(
+            today=["outdoor"],
+            right=[],
+            note="The branch never runs. The label reader goes by the tokens, and does not see the branch around them.",
+        ),
+    ),
 )
 
 
@@ -3525,6 +3535,11 @@ SHADOWING_ROWS: tuple[Construct, ...] = (
             "light.kitchen",
             note="The macro holds in the `with` only; after it, `states` is Home Assistant's (rendered, 2026.11.3: looks up light.kitchen).",
         ),
+    ),
+    Construct(
+        "a_method_named_like_a_label_lookup",
+        Family.SHADOWING,
+        "{{ helper.label_entities('outdoor') }}",
     ),
     Construct(
         "a_lookup_by_a_name_shadowed_under_an_if",
@@ -4189,6 +4204,53 @@ DEVICE_ROWS: tuple[Construct, ...] = (
             note=_NO_READER_BY_KIND,
         ),
     ),
+    Construct(
+        "device_attr_of_something_not_shaped_like_a_device",
+        Family.DEVICE,
+        "{{ device_attr('Kitchen lamp', 'name') }}",
+        devices=miss(
+            today=[],
+            right=["Kitchen lamp"],
+            note="Without a dot, `DeviceExtension.device_attr` takes the value as a device ID and as nothing else, like `device_entities` does: this looks up a device by that ID, never one by that name. The device reader only reads a literal shaped like a device ID here.",
+        ),
+        lookups=miss(
+            today=[], right=[("Kitchen lamp", "device ID")], note=_NO_READER_BY_KIND
+        ),
+    ),
+    Construct(
+        "area_name_of_a_device",
+        Family.DEVICE,
+        "{{ area_name('0123456789abcdef0123456789abcdef') }}",
+        devices=miss(
+            today=[],
+            right=["0123456789abcdef0123456789abcdef"],
+            note="`AreaExtension.area_name` tries an area ID, an entity ID, then a device ID, and a value shaped like a device ID is one. The device reader only reads the device functions.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[
+                ("0123456789abcdef0123456789abcdef", "area ID, entity ID, device ID")
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
+    ),
+    Construct(
+        "labels_of_a_device",
+        Family.DEVICE,
+        "{{ labels('0123456789abcdef0123456789abcdef') }}",
+        devices=miss(
+            today=[],
+            right=["0123456789abcdef0123456789abcdef"],
+            note="`LabelExtension.labels` tries an entity ID, a device ID, then an area ID, and a value shaped like a device ID is one. The device reader only reads the device functions.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[
+                ("0123456789abcdef0123456789abcdef", "entity ID, device ID, area ID")
+            ],
+            note=_NO_READER_BY_KIND,
+        ),
+    ),
 )
 
 
@@ -4358,10 +4420,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         "floor_name_of_a_floor",
         Family.REGISTRY_LOOKUP,
         "{{ floor_name('upstairs') }}",
-        floors=miss(
-            today=[],
-            right=["upstairs"],
-            note="Plan 5.5: `floor_name('id')`. Takes a floor ID first (`FloorExtension.floor_name`).",
+        floors=right(
+            note=f"Takes a floor ID, and failing that what `area_id` takes, to give the name of that area's floor (`FloorExtension.floor_name`): an area's name as well, which looks no different from a floor ID. Like `floor_id`, nobody can tell which registry it names, so it is read under `lookups` with every kind it may be ({_RULED})."
         ),
         lookups=miss(
             today=[],
@@ -4376,7 +4436,7 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         Family.REGISTRY_LOOKUP,
         "{{ floor_id('Upstairs') }}",
         floors=right(
-            note=f"Takes a floor name or alias, and failing that what `area_id` takes (`FloorExtension.floor_id`). Not a floor ID, so not this reader's: it is read under `lookups`, with every kind it may be ({_RULED})."
+            note=f"Takes a floor name or alias, and failing that what `area_id` takes (`FloorExtension.floor_id`): an area's name as well, which looks no different from a floor's. People hand it an area to get its floor (corpus: `floor-areas-match-pattern-is-state`). Unlike `area_id`, whose other kinds have a shape of their own, nobody can tell which registry it names, so it is read under `lookups` with every kind it may be ({_RULED})."
         ),
         lookups=miss(
             today=[],
@@ -4484,6 +4544,79 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         Family.REGISTRY_LOOKUP,
         "{{ 'kitchen' is area_entities }}",
     ),
+    Construct(
+        "area_entities_of_areas_looped_over",
+        Family.REGISTRY_LOOKUP,
+        "{% for area in ['kitchen', 'hallway'] %}{{ area_entities(area) | count }}{% endfor %}",
+        areas=miss(
+            today=[],
+            right=["hallway", "kitchen"],
+            note="The loop name stands for each literal; the area reader only reads one written in the call.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[
+                ("hallway", "area ID, area name, area alias"),
+                ("kitchen", "area ID, area name, area alias"),
+            ],
+            note=_AREA_MEMBERS,
+        ),
+    ),
+    Construct(
+        "area_entities_mapped_over_areas",
+        Family.REGISTRY_LOOKUP,
+        "{{ ['kitchen', 'hallway'] | map('area_entities') | sum(start=[]) }}",
+        areas=miss(
+            today=[],
+            right=["hallway", "kitchen"],
+            note="`map` runs the lookup on each item; the area reader only reads a call or a filter written out.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[
+                ("hallway", "area ID, area name, area alias"),
+                ("kitchen", "area ID, area name, area alias"),
+            ],
+            note=_AREA_MEMBERS,
+        ),
+    ),
+    Construct(
+        "floor_areas_of_a_macro_argument",
+        Family.REGISTRY_LOOKUP,
+        "{% macro rooms(floor) %}{{ floor_areas(floor) | join(', ') }}{% endmacro %}{{ rooms('upstairs') }}",
+        floors=miss(
+            today=[],
+            right=["upstairs"],
+            note="The macro parameter stands for the literal handed to it; the floor reader only reads one written in the call.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[("upstairs", "floor ID, floor name, floor alias")],
+            note=_FLOOR_MEMBERS,
+        ),
+    ),
+    Construct(
+        "label_entities_of_a_variable_of_the_configuration",
+        Family.REGISTRY_LOOKUP,
+        {
+            "variables": {"label": "outdoor"},
+            "actions": [
+                {
+                    "wait_template": "{{ label_entities(label) | select('is_state', 'on') | list | count > 0 }}"
+                }
+            ],
+        },
+        labels=miss(
+            today=[],
+            right=["outdoor"],
+            note="The plain value of a variable, looked up by a template; the label reader only reads a literal in the template.",
+        ),
+        lookups=miss(
+            today=[],
+            right=[("outdoor", "label ID, label name")],
+            note=_NO_READER_BY_KIND,
+        ),
+    ),
 )
 
 
@@ -4534,6 +4667,16 @@ CONFIG_ENTRY_ROWS: tuple[Construct, ...] = (
         entities=right("light.kitchen"),
         integrations=miss(
             today=[], right=["hue"], note="Plan 5.5: `integration_entities`."
+        ),
+    ),
+    Construct(
+        "config_entry_attr_with_keywords",
+        Family.CONFIG_ENTRY,
+        "{{ config_entry_attr(config_entry_id='01JABCDEFGHJKMNPQRSTVWXYZ0', attr_name='title') }}",
+        config_entries=miss(
+            today=[],
+            right=["01JABCDEFGHJKMNPQRSTVWXYZ0"],
+            note="Plan 5.5: `config_entry_attr`. Bound by the names of its parameters (`ConfigEntryExtension.config_entry_attr`).",
         ),
     ),
 )

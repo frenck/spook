@@ -16,11 +16,18 @@ from custom_components.spook.template_extraction import (
     ComparedState,
     async_extract_entities_from_template_string,
     extract_attribute_pairs_from_template,
+    extract_device_ids_from_config,
+    extract_registry_lookups_from_config,
     extract_state_pairs_from_template,
 )
 from custom_components.spook.template_reading import (
     attribute_pairs_in_template,
+    config_entry_ids_in_template,
+    device_ids_in_template,
     entity_ids_in_template,
+    integrations_in_template,
+    lookups_in_template,
+    registry_lookups_in_template,
     state_pairs_in_template,
     templates_in_configuration,
     values_given_to_templates,
@@ -222,4 +229,56 @@ def new_state_pairs(template: Template) -> frozenset[tuple[str, str]]:
         for entity_id, state in state_pairs_in_template(
             template.template, template.shadowed, given=dict(template.given)
         )
+    )
+
+
+def old_device_ids(template: Template) -> frozenset[str]:
+    """Return what today's device reader finds in a template.
+
+    It takes a configuration, and a template on its own is one.
+    """
+    return frozenset(
+        extract_device_ids_from_config(template.template, template.shadowed)
+    )
+
+
+def new_device_ids(template: Template) -> frozenset[str]:
+    """Return the device IDs the new reader finds in a template."""
+    return device_ids_in_template(
+        template.template, template.shadowed, given=dict(template.given)
+    )
+
+
+def old_registry_lookups(template: Template, kind: str) -> frozenset[str]:
+    """Return what today's area, floor or label reader finds in a template."""
+    return frozenset(
+        extract_registry_lookups_from_config(template.template, kind, template.shadowed)
+    )
+
+
+def new_registry_lookups(template: Template, kind: str) -> frozenset[str]:
+    """Return what the new reader finds handed to the area, floor or label lookups."""
+    return registry_lookups_in_template(
+        template.template, kind, template.shadowed, given=dict(template.given)
+    )
+
+
+def new_lookups(template: Template) -> frozenset[tuple[str, str]]:
+    """Return what the new reader finds handed to a registry lookup, with its kinds."""
+    return lookups_in_template(
+        template.template, template.shadowed, given=dict(template.given)
+    )
+
+
+def new_config_entry_ids(template: Template) -> frozenset[str]:
+    """Return the config entry IDs the new reader finds in a template."""
+    return config_entry_ids_in_template(
+        template.template, template.shadowed, given=dict(template.given)
+    )
+
+
+def new_integrations(template: Template) -> frozenset[str]:
+    """Return what the new reader finds handed to `integration_entities`."""
+    return integrations_in_template(
+        template.template, template.shadowed, given=dict(template.given)
     )
