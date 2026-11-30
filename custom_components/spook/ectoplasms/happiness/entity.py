@@ -36,6 +36,6 @@ class HappinessSpookEntity(SpookEntity):
             manufacturer="Spook 👻",
             name="Happiness",
             sw_version=str(version) if version else None,
-            # No link yet: the page about Spook's happiness is not written.
+            configuration_url="https://spook.boo/happiness",
             entry_type=DeviceEntryType.SERVICE,
         )

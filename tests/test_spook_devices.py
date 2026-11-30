@@ -9,7 +9,6 @@ import pytest
 
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.loader import async_get_integration
-from homeassistant.helpers.typing import UNDEFINED
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.happiness.entity import HappinessSpookEntity
@@ -19,29 +18,33 @@ from custom_components.spook.ectoplasms.homeassistant.entity import (
 from custom_components.spook.ectoplasms.repairs.entity import RepairsSpookEntity
 from custom_components.spook.entity import SpookEntityDescription
 
+from tests.documentation_helpers import page
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
-@pytest.mark.parametrize(
-    ("entity_class", "name", "documentation_url"),
-    [
-        (
-            HomeAssistantSpookEntity,
-            "Home Assistant",
-            "https://spook.boo/devices-entities",
-        ),
-        (RepairsSpookEntity, "Repairs", "https://spook.boo/repairs"),
-        (HappinessSpookEntity, "Happiness", None),
-    ],
-)
+DOCUMENTATION = "https://spook.boo/"
+
+DEVICES = [
+    (
+        HomeAssistantSpookEntity,
+        "Home Assistant",
+        "https://spook.boo/devices-entities",
+    ),
+    (RepairsSpookEntity, "Repairs", "https://spook.boo/repairs"),
+    (HappinessSpookEntity, "Happiness", "https://spook.boo/happiness"),
+]
+
+
+@pytest.mark.parametrize(("entity_class", "name", "documentation_url"), DEVICES)
 async def test_device_is_spooks_and_runs_its_version(
     hass: HomeAssistant,
     entity_class: type[
         HomeAssistantSpookEntity | RepairsSpookEntity | HappinessSpookEntity
     ],
     name: str,
-    documentation_url: str | None,
+    documentation_url: str,
 ) -> None:
     """Test the device says Spook made it, and shows Spook's version.
 
@@ -61,9 +64,24 @@ async def test_device_is_spooks_and_runs_its_version(
     assert device_info["manufacturer"] == "Spook 👻"
     assert device_info["name"] == name
     assert device_info["sw_version"] == str(integration.version)
-    # Not set reads as UNDEFINED in the dataclass, and as missing in the dict.
-    configuration_url = device_info.get("configuration_url")
-    if configuration_url is UNDEFINED:
-        configuration_url = None
-    assert configuration_url == documentation_url
+    assert device_info["configuration_url"] == documentation_url
     assert device_info["entry_type"] is DeviceEntryType.SERVICE
+
+
+@pytest.mark.parametrize(("entity_class", "name", "documentation_url"), DEVICES)
+def test_device_links_to_a_page_that_exists(
+    entity_class: type[
+        HomeAssistantSpookEntity | RepairsSpookEntity | HappinessSpookEntity
+    ],
+    name: str,
+    documentation_url: str,
+) -> None:
+    """Test the link on the device leads to a page the site serves.
+
+    A page renamed or not written yet reads fine on the device, and lands on
+    the site's not found page.
+    """
+    assert documentation_url.startswith(DOCUMENTATION), name
+    assert page(documentation_url.removeprefix(DOCUMENTATION)) is not None, (
+        entity_class.__name__
+    )
