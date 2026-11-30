@@ -12,6 +12,10 @@ Spook Dimmed 👻:
 
   modes:
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#828c97"
+
       # The darkest grays, a notch lighter: less of a hole to stare into.
       ha-color-neutral-05: "#22262c"
       ha-color-neutral-10: "#282c33"

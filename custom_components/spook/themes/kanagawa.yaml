@@ -172,6 +172,10 @@ Kanagawa 👻:
       codemirror-comment: "#6a685b"
 
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#73758f"
+
       # Wave's crystal blue, for links, buttons and the focus ring, with
       # dark text on it.
       ha-color-primary-50: "#718fca"

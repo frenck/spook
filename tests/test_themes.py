@@ -338,6 +338,21 @@ _BUTTON_STEPS = {
         "normal": ("10", "20", "10"),
     },
 }
+# The steps of the neutral scale the frontend paints a field with, per
+# mode, when a theme leaves them alone (`semantic.globals.ts`): the field at
+# rest, hovered, and the border of a field or a checkbox.
+_FIELD_STEPS = {
+    "light": {
+        "ha-color-form-background": "95",
+        "ha-color-form-background-hover": "90",
+        "ha-color-border-neutral-normal": "60",
+    },
+    "dark": {
+        "ha-color-form-background": "20",
+        "ha-color-form-background-hover": "30",
+        "ha-color-border-neutral-normal": "50",
+    },
+}
 # The step of the scale the outline of a button uses, per mode.
 _OUTLINE_STEPS = {
     "light": {
@@ -509,6 +524,11 @@ def test_themes_keep_their_contrast(
     """
     mode = _shown_mode(theme, mode)
     colours = _theme_colours(theme, mode)
+
+    # A field the theme leaves alone still shows, at rest and hovered, with
+    # its border: the frontend paints them from the neutral scale.
+    for name, step in _FIELD_STEPS[mode].items():
+        colours.setdefault(name, _scale_step(colours, "neutral", step))
     backgrounds = [name for name in _BACKGROUNDS if name in colours]
 
     # An outline the theme leaves alone still shows: the frontend's own.
@@ -520,7 +540,9 @@ def test_themes_keep_their_contrast(
     assert backgrounds
 
     too_low = []
-    for name in checked:
+    # The border of a field and of a checkbox too: the one way to find an
+    # empty one. A high contrast theme checks it already.
+    for name in dict.fromkeys((*checked, "ha-color-border-neutral-normal")):
         if name not in colours:
             continue
 
@@ -532,6 +554,15 @@ def test_themes_keep_their_contrast(
         )
 
     too_low.extend(_buttons_too_low(colours, mode, text))
+
+    # The line numbers of the code editor: the secondary text, on the
+    # gutter in the secondary background.
+    if "secondary-background-color" in colours and "secondary-text-color" in colours:
+        ratio = _contrast(
+            colours["secondary-text-color"], colours["secondary-background-color"]
+        )
+        if ratio < text:
+            too_low.append(f"line numbers in the code editor: {ratio:.2f}")
 
     assert not too_low
 

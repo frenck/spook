@@ -102,6 +102,10 @@ Cyberpunk 👻:
 
   modes:
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#677e8b"
+
       # Electric cyan for links and buttons, with the night as text on it.
       ha-color-primary-60: "#00d2ff"
       ha-color-fill-primary-loud-resting: "#00d2ff"
