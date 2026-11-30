@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "b1d1a261ae7213c0",
-      "source": "09e72badb580ff58",
+      "hash": "ba37bbd5ce57ddd3",
+      "source": "1608b4a44449ff05",
       "glossary": {
         "sidebar": "panel lateral"
       },
@@ -178,6 +178,18 @@
       "glossary": {
         "action": "acción",
         "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "ayu",
+      "hash": "72b04ffb5f16d499",
+      "source": "9ab46c814509900d",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control",
+        "string": "cadena"
       },
       "model": "manual",
       "date": "2026-11-30"

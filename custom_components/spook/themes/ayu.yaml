@@ -1,0 +1,260 @@
+# Ayu, by Konstantin Pschera: a simple, bright colour scheme, with a warm
+# amber accent. Ayu Dark for the night, Ayu Light for the day.
+# https://github.com/ayu-theme/ayu-colors, MIT licence, Copyright (c)
+# Konstantin Pschera.
+#
+# Its surfaces, its text and its colours are Ayu's own: those of Ayu Dark
+# in dark mode, those of Ayu Light in light mode. Ayu Dark reads at level
+# AA, 4.5:1 or more, nearly as it is. Ayu Light is bright: its colours are
+# darkened just enough to read on it. Its gray is too faint for text, so
+# secondary text is that gray, darker in light mode and lighter in dark
+# mode. Grayed-out text is exempt.
+Ayu 👻:
+  # Amber, Ayu's accent: Ayu Light's at step 40, Ayu Dark's at 60, and the
+  # steps of the frontend around them. Step 40 is links and small text in
+  # light mode.
+  ha-color-primary-05: "#241201"
+  ha-color-primary-10: "#341d00"
+  ha-color-primary-20: "#4d2d02"
+  ha-color-primary-30: "#683f04"
+  ha-color-primary-40: "#995e09"
+  ha-color-primary-50: "#c39328"
+  ha-color-primary-60: "#e6b450"
+  ha-color-primary-70: "#f7c461"
+  ha-color-primary-80: "#e5c891"
+  ha-color-primary-90: "#f7e6c6"
+  ha-color-primary-95: "#fdf3e1"
+
+  # The surfaces of Ayu Dark, from the page of dark mode up, and those of
+  # Ayu Light for light mode.
+  ha-color-neutral-05: "#0d1017"
+  ha-color-neutral-10: "#141821"
+  ha-color-neutral-20: "#1b1f29"
+  ha-color-neutral-30: "#2d313a"
+  ha-color-neutral-40: "#5a6378"
+  ha-color-neutral-50: "#566370"
+  ha-color-neutral-60: "#758391"
+  ha-color-neutral-70: "#868fa6"
+  ha-color-neutral-80: "#bfbdb6"
+  ha-color-neutral-90: "#ebeef0"
+  ha-color-neutral-95: "#f8f9fa"
+
+  # Red, for danger and errors: Ayu Light's at 40, Ayu Dark's at 60.
+  ha-color-red-05: "#360104"
+  ha-color-red-10: "#4d0108"
+  ha-color-red-20: "#6f0210"
+  ha-color-red-30: "#950319"
+  ha-color-red-40: "#ab0b20"
+  ha-color-red-50: "#cf545d"
+  ha-color-red-60: "#f07178"
+  ha-color-red-70: "#fe8c90"
+  ha-color-red-80: "#febbbb"
+  ha-color-red-90: "#ffe1e0"
+  ha-color-red-95: "#fff1f0"
+
+  # Orange, the colour of Ayu's keywords, for warnings: Ayu Light's at 40,
+  # Ayu Dark's at 60.
+  ha-color-orange-05: "#290f01"
+  ha-color-orange-10: "#3b1901"
+  ha-color-orange-20: "#562702"
+  ha-color-orange-30: "#753704"
+  ha-color-orange-40: "#aa5309"
+  ha-color-orange-50: "#e07319"
+  ha-color-orange-60: "#ff8f40"
+  ha-color-orange-70: "#feab76"
+  ha-color-orange-80: "#ffbe96"
+  ha-color-orange-90: "#ffe2d0"
+  ha-color-orange-95: "#fff1e9"
+
+  # Green, the colour of Ayu's strings, for success: Ayu Light's at 40,
+  # Ayu Dark's at 60.
+  ha-color-green-05: "#101900"
+  ha-color-green-10: "#1a2600"
+  ha-color-green-20: "#293902"
+  ha-color-green-30: "#3a4f04"
+  ha-color-green-40: "#57750a"
+  ha-color-green-50: "#85b212"
+  ha-color-green-60: "#aad94c"
+  ha-color-green-70: "#b8e85d"
+  ha-color-green-80: "#b8d68a"
+  ha-color-green-90: "#dbeec2"
+  ha-color-green-95: "#edf8de"
+
+  modes:
+    light:
+      ha-color-surface-default: "#ffffff"
+
+      # Quiet buttons and their text, two steps darker than the frontend
+      # picks, to read on their own tint, also on hover. The text of the
+      # tinted buttons one step darker.
+      ha-color-on-primary-quiet: "#683f04"
+      ha-color-on-primary-normal: "#683f04"
+      ha-color-on-neutral-quiet: "#5c6166"
+      ha-color-on-neutral-normal: "#3b4044"
+      ha-color-on-danger-quiet: "#950319"
+      ha-color-on-danger-normal: "#950319"
+      ha-color-on-warning-quiet: "#753704"
+      ha-color-on-warning-normal: "#753704"
+      ha-color-on-success-quiet: "#3a4f04"
+      ha-color-on-success-normal: "#3a4f04"
+
+      # Fields in Ayu Light's base, hovered in its sunken gray, with a
+      # border dark enough to find an empty field or checkbox by.
+      ha-color-form-background: "#f8f9fa"
+      ha-color-form-background-hover: "#ebeef0"
+      ha-color-border-neutral-normal: "#616c7d"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#ab0b20"
+      ha-color-fill-danger-loud-hover: "#950319"
+      ha-color-fill-danger-loud-active: "#ab0b20"
+
+      # Warning and success, one step darker: white on their buttons.
+      ha-color-fill-warning-loud-resting: "#aa5309"
+      ha-color-fill-warning-loud-hover: "#753704"
+      ha-color-fill-warning-loud-active: "#aa5309"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#57750a"
+      ha-color-fill-success-loud-hover: "#3a4f04"
+      ha-color-fill-success-loud-active: "#57750a"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Ayu Light's amber for links, the accent and the focus ring, dark
+      # enough to carry white text.
+      primary-color: "#995e09"
+      accent-color: "#995e09"
+      ha-color-focus: "#995e09"
+      primary-background-color: "#f8f9fa"
+      # The code editor's gutter too: on the base, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#f8f9fa"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+      ha-card-border-color: "#ebeef0"
+      lovelace-background: "#f8f9fa"
+
+      ha-color-text-primary: "#5c6166"
+      ha-color-text-secondary: "#616c7d"
+      primary-text-color: "#5c6166"
+      secondary-text-color: "#616c7d"
+      disabled-text-color: "#828e9f"
+      state-icon-color: "#616c7d"
+
+      error-color: "#ab0b20"
+      warning-color: "#aa5309"
+      success-color: "#57750a"
+      info-color: "#0472a5"
+
+      # YAML and templates, in Ayu Light's colours for code. All of them:
+      # the frontend's own for light mode are made for white.
+      codemirror-property: "#0b7491"
+      codemirror-variable: "#5c6166"
+      codemirror-def: "#8f630b"
+      codemirror-keyword: "#aa5309"
+      codemirror-string: "#57750a"
+      codemirror-string-2: "#0c7a5d"
+      codemirror-string2: "#0c7a5d"
+      codemirror-number: "#8259a9"
+      codemirror-atom: "#8259a9"
+      codemirror-builtin: "#9c5c08"
+      codemirror-type: "#0472a5"
+      codemirror-qualifier: "#8f630b"
+      codemirror-variable-2: "#0472a5"
+      codemirror-variable-3: "#0472a5"
+      codemirror-tag: "#0b7491"
+      codemirror-meta: "#9c5c08"
+      codemirror-attribute: "#8f630b"
+      codemirror-operator: "#a05749"
+      codemirror-comment: "#616c7d"
+
+    dark:
+      # Ayu Dark's amber, for links, buttons and the focus ring, with dark
+      # text on it.
+      ha-color-primary-50: "#dbaa44"
+      ha-color-primary-60: "#e6b450"
+      ha-color-fill-primary-loud-resting: "#e6b450"
+      ha-color-fill-primary-loud-hover: "#f7c461"
+      ha-color-fill-primary-loud-active: "#e6b450"
+      ha-color-on-primary-loud: "#141821"
+      ha-color-border-primary-loud: "#e6b450"
+      ha-color-focus: "#e6b450"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#566370"
+      ha-color-fill-neutral-loud-hover: "#5a6774"
+      ha-color-fill-neutral-loud-active: "#566370"
+
+      ha-color-on-neutral-normal: "#868fa6"
+
+      # Fields in the gray of Ayu Dark's lines, hovered a little lighter,
+      # with a border light enough to find an empty field or checkbox by.
+      ha-color-form-background: "#1b1f29"
+      ha-color-form-background-hover: "#242832"
+      ha-color-border-neutral-normal: "#667482"
+
+      # Danger, warning and success the same way as the amber: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#f07178"
+      ha-color-fill-danger-loud-hover: "#fe8c90"
+      ha-color-fill-danger-loud-active: "#f07178"
+      ha-color-on-danger-loud: "#141821"
+      ha-color-on-danger-normal: "#ff858a"
+      ha-color-border-danger-normal: "#f07178"
+      ha-color-border-danger-loud: "#f07178"
+      ha-color-fill-warning-loud-resting: "#ff8f40"
+      ha-color-fill-warning-loud-hover: "#feab76"
+      ha-color-fill-warning-loud-active: "#ff8f40"
+      ha-color-on-warning-loud: "#141821"
+      ha-color-on-warning-normal: "#ff8f40"
+      ha-color-border-warning-normal: "#ff8f40"
+      ha-color-border-warning-loud: "#ff8f40"
+      ha-color-fill-success-loud-resting: "#aad94c"
+      ha-color-fill-success-loud-hover: "#b8e85d"
+      ha-color-fill-success-loud-active: "#aad94c"
+      ha-color-on-success-loud: "#141821"
+      ha-color-on-success-normal: "#aad94c"
+      ha-color-border-success-loud: "#aad94c"
+
+      primary-color: "#e6b450"
+      accent-color: "#e6b450"
+      text-primary-color: "#141821"
+      primary-background-color: "#0d1017"
+      secondary-background-color: "#1b1f29"
+      card-background-color: "#141821"
+      clear-background-color: "#0d1017"
+      ha-card-border-color: "#1b1f29"
+      lovelace-background: "#0d1017"
+
+      ha-color-text-primary: "#bfbdb6"
+      ha-color-text-secondary: "#868fa6"
+      primary-text-color: "#bfbdb6"
+      secondary-text-color: "#868fa6"
+      disabled-text-color: "#566370"
+      state-icon-color: "#868fa6"
+
+      error-color: "#f07178"
+      warning-color: "#ff8f40"
+      success-color: "#aad94c"
+      info-color: "#59c2ff"
+
+      codemirror-property: "#39bae6"
+      codemirror-variable: "#bfbdb6"
+      codemirror-def: "#ffb454"
+      codemirror-keyword: "#ff8f40"
+      codemirror-string: "#aad94c"
+      codemirror-string-2: "#95e6cb"
+      codemirror-string2: "#95e6cb"
+      codemirror-number: "#d2a6ff"
+      codemirror-atom: "#d2a6ff"
+      codemirror-builtin: "#e6c08a"
+      codemirror-type: "#59c2ff"
+      codemirror-qualifier: "#ffb454"
+      codemirror-variable-2: "#59c2ff"
+      codemirror-variable-3: "#59c2ff"
+      codemirror-tag: "#39bae6"
+      codemirror-meta: "#e6c08a"
+      codemirror-attribute: "#ffb454"
+      codemirror-operator: "#f29668"
+      codemirror-comment: "#868fa6"

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "2d8baf15eab4d6e2",
-      "source": "09e72badb580ff58",
+      "hash": "f24ac7a5f0b875ce",
+      "source": "1608b4a44449ff05",
       "glossary": {
         "sidebar": "barra laterale"
       },
@@ -179,6 +179,18 @@
       "glossary": {
         "action": "azione",
         "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "ayu",
+      "hash": "00f8236902c1c127",
+      "source": "9ab46c814509900d",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "string": "stringa"
       },
       "model": "manual",
       "date": "2026-11-30"
