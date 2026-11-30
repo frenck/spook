@@ -1,0 +1,262 @@
+# Everforest, by sainnhe: a green based colour scheme, warm and soft on the
+# eyes, like a forest. Everforest Dark for the night, Everforest Light for
+# the day. https://github.com/sainnhe/everforest, MIT licence, Copyright (c)
+# 2019 sainnhe.
+#
+# Its backgrounds, its text and its colours are Everforest's own, at its
+# medium contrast: those of Everforest Dark in dark mode, those of
+# Everforest Light in light mode. Everforest Dark reads at level AA, 4.5:1
+# or more, nearly as it is. Everforest Light is pale: its colours are
+# darkened just enough to read on its paper. Its grays are too faint for
+# text, so secondary text is its darkest gray, darkened too. Grayed-out
+# text is exempt.
+Everforest 👻:
+  # Green: Everforest Light's at step 40, Everforest Dark's at 60, and the
+  # steps of the frontend around them. Step 40 is links and small text in
+  # light mode.
+  ha-color-primary-05: "#141800"
+  ha-color-primary-10: "#1f2501"
+  ha-color-primary-20: "#303802"
+  ha-color-primary-30: "#434d04"
+  ha-color-primary-40: "#627005"
+  ha-color-primary-50: "#889f61"
+  ha-color-primary-60: "#a7c080"
+  ha-color-primary-70: "#b7d190"
+  ha-color-primary-80: "#c2d1ab"
+  ha-color-primary-90: "#e1ebd4"
+  ha-color-primary-95: "#f0f6e9"
+
+  # The grays of Everforest Dark, from the page of dark mode up, and the
+  # paper of Everforest Light for light mode.
+  ha-color-neutral-05: "#232a2e"
+  ha-color-neutral-10: "#2d353b"
+  ha-color-neutral-20: "#343f44"
+  ha-color-neutral-30: "#3d484d"
+  ha-color-neutral-40: "#4f585e"
+  ha-color-neutral-50: "#5a6459"
+  ha-color-neutral-60: "#7a8578"
+  ha-color-neutral-70: "#9da9a0"
+  ha-color-neutral-80: "#d3c6aa"
+  ha-color-neutral-90: "#efebd4"
+  ha-color-neutral-95: "#f4f0d9"
+
+  # Red, for danger and errors: Everforest Light's at 40, Everforest
+  # Dark's at 60.
+  ha-color-red-05: "#370003"
+  ha-color-red-10: "#4d0107"
+  ha-color-red-20: "#6e040e"
+  ha-color-red-30: "#940817"
+  ha-color-red-40: "#cb252d"
+  ha-color-red-50: "#da7375"
+  ha-color-red-60: "#fb9092"
+  ha-color-red-70: "#fdaaaa"
+  ha-color-red-80: "#febbba"
+  ha-color-red-90: "#ffe1e0"
+  ha-color-red-95: "#fff1f0"
+
+  # Yellow, for warnings: Everforest Light's at 40, Everforest Dark's at
+  # 60. The frontend calls this scale orange.
+  ha-color-orange-05: "#201400"
+  ha-color-orange-10: "#301f01"
+  ha-color-orange-20: "#463002"
+  ha-color-orange-30: "#604304"
+  ha-color-orange-40: "#8b6205"
+  ha-color-orange-50: "#b7995c"
+  ha-color-orange-60: "#dbbc7f"
+  ha-color-orange-70: "#ebcc8e"
+  ha-color-orange-80: "#dccaa6"
+  ha-color-orange-90: "#f1e7d2"
+  ha-color-orange-95: "#f9f3e7"
+
+  # Aqua, for success: Everforest Light's at 40, Everforest Dark's at 60.
+  # Apart from the green that leads.
+  ha-color-green-05: "#001b10"
+  ha-color-green-10: "#01291a"
+  ha-color-green-20: "#003d29"
+  ha-color-green-30: "#01543a"
+  ha-color-green-40: "#077855"
+  ha-color-green-50: "#65a174"
+  ha-color-green-60: "#83c092"
+  ha-color-green-70: "#94d2a3"
+  ha-color-green-80: "#b0d5b8"
+  ha-color-green-90: "#d7eddc"
+  ha-color-green-95: "#eaf7ed"
+
+  modes:
+    light:
+      ha-color-surface-default: "#fffbef"
+
+      # Quiet buttons and their text, two steps darker than the frontend
+      # picks, to read on their own tint, also on hover. The text of the
+      # tinted buttons one step darker.
+      ha-color-on-primary-quiet: "#434d04"
+      ha-color-on-primary-normal: "#434d04"
+      ha-color-on-neutral-quiet: "#5c6a72"
+      ha-color-on-neutral-normal: "#44525a"
+      ha-color-on-danger-quiet: "#940817"
+      ha-color-on-danger-normal: "#940817"
+      ha-color-on-warning-quiet: "#604304"
+      ha-color-on-warning-normal: "#604304"
+      ha-color-on-success-quiet: "#01543a"
+      ha-color-on-success-normal: "#01543a"
+
+      # Fields in Everforest Light's first shade, hovered in its second,
+      # with a border dark enough to find an empty field or checkbox by.
+      ha-color-form-background: "#f4f0d9"
+      ha-color-form-background-hover: "#efebd4"
+      ha-color-border-neutral-normal: "#5f6d5e"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#cb252d"
+      ha-color-fill-danger-loud-hover: "#940817"
+      ha-color-fill-danger-loud-active: "#cb252d"
+
+      # Warning and success, one step darker: white on their buttons.
+      ha-color-fill-warning-loud-resting: "#8b6205"
+      ha-color-fill-warning-loud-hover: "#604304"
+      ha-color-fill-warning-loud-active: "#8b6205"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#077855"
+      ha-color-fill-success-loud-hover: "#01543a"
+      ha-color-fill-success-loud-active: "#077855"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Everforest Light's green for links, the accent and the focus ring,
+      # dark enough to carry white text.
+      primary-color: "#627005"
+      accent-color: "#627005"
+      ha-color-focus: "#627005"
+      primary-background-color: "#fdf6e3"
+      # The code editor's gutter too: on the paper, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#fdf6e3"
+      card-background-color: "#fffbef"
+      clear-background-color: "#fffbef"
+      ha-card-border-color: "#efebd4"
+      lovelace-background: "#fdf6e3"
+
+      ha-color-text-primary: "#5c6a72"
+      ha-color-text-secondary: "#5f6d5e"
+      primary-text-color: "#5c6a72"
+      secondary-text-color: "#5f6d5e"
+      disabled-text-color: "#829181"
+      state-icon-color: "#5f6d5e"
+
+      error-color: "#cb252d"
+      warning-color: "#8b6205"
+      success-color: "#077855"
+      info-color: "#0c709e"
+
+      # YAML and templates, in Everforest Light's colours for code. All of
+      # them: the frontend's own for light mode are made for white.
+      codemirror-property: "#0c709e"
+      codemirror-variable: "#5c6a72"
+      codemirror-def: "#627005"
+      codemirror-keyword: "#cb252d"
+      codemirror-string: "#627005"
+      codemirror-string-2: "#627005"
+      codemirror-string2: "#627005"
+      codemirror-number: "#ae3c8e"
+      codemirror-atom: "#077855"
+      codemirror-builtin: "#8b6205"
+      codemirror-type: "#8b6205"
+      codemirror-qualifier: "#a8510a"
+      codemirror-variable-2: "#0c709e"
+      codemirror-variable-3: "#8b6205"
+      codemirror-tag: "#a8510a"
+      codemirror-meta: "#ae3c8e"
+      codemirror-attribute: "#8b6205"
+      codemirror-operator: "#a8510a"
+      codemirror-comment: "#5f6d5e"
+
+    dark:
+      # Everforest Dark's green, for links, buttons and the focus ring, with
+      # dark text on it.
+      ha-color-primary-50: "#9db576"
+      ha-color-primary-60: "#a7c080"
+      ha-color-fill-primary-loud-resting: "#a7c080"
+      ha-color-fill-primary-loud-hover: "#b7d190"
+      ha-color-fill-primary-loud-active: "#a7c080"
+      ha-color-on-primary-loud: "#2d353b"
+      ha-color-border-primary-loud: "#a7c080"
+      ha-color-focus: "#a7c080"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#5a6459"
+      ha-color-fill-neutral-loud-hover: "#5e685c"
+      ha-color-fill-neutral-loud-active: "#5a6459"
+
+      ha-color-on-neutral-normal: "#a5b2a8"
+
+      # Fields in Everforest Dark's first shade, hovered a little lighter,
+      # with a border light enough to find an empty field or checkbox by.
+      ha-color-form-background: "#343f44"
+      ha-color-form-background-hover: "#384448"
+      ha-color-border-neutral-normal: "#869184"
+
+      # Danger, warning and success the same way as the green: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fb9092"
+      ha-color-fill-danger-loud-hover: "#fdaaaa"
+      ha-color-fill-danger-loud-active: "#fb9092"
+      ha-color-on-danger-loud: "#2d353b"
+      ha-color-on-danger-normal: "#fda5a6"
+      ha-color-border-danger-normal: "#fb9092"
+      ha-color-border-danger-loud: "#fb9092"
+      ha-color-fill-warning-loud-resting: "#dbbc7f"
+      ha-color-fill-warning-loud-hover: "#ebcc8e"
+      ha-color-fill-warning-loud-active: "#dbbc7f"
+      ha-color-on-warning-loud: "#2d353b"
+      ha-color-on-warning-normal: "#dbbc7f"
+      ha-color-border-warning-normal: "#dbbc7f"
+      ha-color-border-warning-loud: "#dbbc7f"
+      ha-color-fill-success-loud-resting: "#83c092"
+      ha-color-fill-success-loud-hover: "#94d2a3"
+      ha-color-fill-success-loud-active: "#83c092"
+      ha-color-on-success-loud: "#2d353b"
+      ha-color-on-success-normal: "#83c092"
+      ha-color-border-success-loud: "#83c092"
+
+      primary-color: "#a7c080"
+      accent-color: "#a7c080"
+      text-primary-color: "#2d353b"
+      primary-background-color: "#232a2e"
+      secondary-background-color: "#343f44"
+      card-background-color: "#2d353b"
+      clear-background-color: "#232a2e"
+      ha-card-border-color: "#343f44"
+      lovelace-background: "#232a2e"
+
+      ha-color-text-primary: "#d3c6aa"
+      ha-color-text-secondary: "#a5b2a8"
+      primary-text-color: "#d3c6aa"
+      secondary-text-color: "#a5b2a8"
+      disabled-text-color: "#5a6459"
+      state-icon-color: "#a5b2a8"
+
+      error-color: "#fb9092"
+      warning-color: "#dbbc7f"
+      success-color: "#83c092"
+      info-color: "#7fbbb3"
+
+      codemirror-property: "#7fbbb3"
+      codemirror-variable: "#d3c6aa"
+      codemirror-def: "#a7c080"
+      codemirror-keyword: "#fb9092"
+      codemirror-string: "#a7c080"
+      codemirror-string-2: "#a7c080"
+      codemirror-string2: "#a7c080"
+      codemirror-number: "#da9dba"
+      codemirror-atom: "#83c092"
+      codemirror-builtin: "#dbbc7f"
+      codemirror-type: "#dbbc7f"
+      codemirror-qualifier: "#ea9c78"
+      codemirror-variable-2: "#7fbbb3"
+      codemirror-variable-3: "#dbbc7f"
+      codemirror-tag: "#ea9c78"
+      codemirror-meta: "#da9dba"
+      codemirror-attribute: "#dbbc7f"
+      codemirror-operator: "#ea9c78"
+      codemirror-comment: "#a5b2a8"

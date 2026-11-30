@@ -1732,6 +1732,11 @@ const shots: Shot[] = [
     theme: "Kanagawa 👻",
   },
   {
+    name: "theme-everforest-dashboard",
+    path: "/lovelace/0",
+    theme: "Everforest 👻",
+  },
+  {
     // The neon themes.
     name: "theme-synthwave-dashboard",
     path: "/lovelace/0",
