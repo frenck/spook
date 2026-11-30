@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.recorder import get_instance
 
+from custom_components.spook import energy_tools
+
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (
     ENERGY,
@@ -332,3 +334,49 @@ async def test_add_needs_a_user(energy: EnergyManager, call: CallTool) -> None:
     assert result.error
     assert "no user" in result.data["error"]
     assert energy.data == preferences
+
+
+async def test_energy_made_from_a_power_sensor_counted_already(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an energy sensor whose power is counted on the dashboard is refused.
+
+    The grid's power sensor is on the dashboard, next to the grid's meter.
+    An energy sensor made from it, by hand, would count that energy again.
+    """
+    grid_power = hass.states.get("sensor.grid_power")
+    assert grid_power is not None
+    made = await energy_tools.async_make_integral(hass, grid_power, "Grid energy")
+    assert isinstance(made, str)
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id=made)
+
+    assert result.error
+    assert "sensor.grid_power" in result.data["error"]
+    assert "twice" in result.data["error"]
+    assert before(energy) == preferences
+
+
+async def test_a_meter_put_on_by_another_request_meanwhile(
+    hass: HomeAssistant, energy: EnergyManager
+) -> None:
+    """Test a meter that went on the dashboard after the check is not saved twice.
+
+    The check awaits the recorder, and a request close by can add the same
+    meter in between. What counts is the list at the moment of saving.
+    """
+    preferences = before(energy)
+
+    refusal = await energy_tools.async_add(
+        hass,
+        "device",
+        [energy_tools.new_item("sensor.fridge_energy", "device", None)],
+    )
+
+    assert refusal is not None
+    assert "sensor.fridge_energy" in refusal
+    assert before(energy) == preferences

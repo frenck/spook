@@ -7,11 +7,20 @@ import copy
 from typing import TYPE_CHECKING
 
 from homeassistant.components.recorder import get_instance
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.spook import energy_tools
 
 from custom_components.spook.ectoplasms.energy.tools.energy_setup import MAX_SENSORS
 import probatio
 import pytest
-from tests.ectoplasms.energy.tools.conftest import PREFERENCES, before, integral_entries
+from tests.ectoplasms.energy.tools.conftest import (
+    POWER,
+    PREFERENCES,
+    before,
+    integral_entries,
+    set_sensor,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -280,3 +289,60 @@ async def test_setup_needs_a_user(
     assert "no user" in result.data["error"]
     assert not integral_entries(hass)
     assert energy.data == preferences
+
+
+@pytest.mark.usefixtures("energy")
+async def test_energy_setup_with_two_power_sensors_on_one_device(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+) -> None:
+    """Test the energy sensor made for one channel does not block the next.
+
+    It joins the device of its power sensor. That is energy made from
+    power, not the device measuring its own.
+    """
+    washer = er.async_get(hass).async_get("sensor.washing_machine_power")
+    assert washer is not None
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "washing_machine_heater_power",
+        suggested_object_id="washing_machine_heater_power",
+        device_id=washer.device_id,
+    )
+    set_sensor(hass, "washing_machine_heater_power", "2000", "W", POWER)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=[
+            "sensor.washing_machine_power",
+            "sensor.washing_machine_heater_power",
+        ],
+    )
+
+    assert not result.error, result.data
+    assert [row["status"] for row in result.data["results"]] == ["added", "added"]
+    assert len(integral_entries(hass)) == 2  # noqa: PLR2004
+
+
+async def test_energy_setup_with_an_energy_sensor_counted_already(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an existing energy sensor of a power sensor counted already stays off."""
+    grid_power = hass.states.get("sensor.grid_power")
+    assert grid_power is not None
+    made = await energy_tools.async_make_integral(hass, grid_power, "Grid energy")
+    assert isinstance(made, str)
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_ids=["sensor.grid_power"])
+
+    (row,) = result.data["results"]
+    assert row["status"] == "skipped"
+    assert "twice" in row["reason"]
+    assert before(energy) == preferences

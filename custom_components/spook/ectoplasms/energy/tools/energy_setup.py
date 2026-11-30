@@ -23,11 +23,14 @@ from ....energy_tools import (
     new_item,
     on_dashboard,
     place_words,
+    power_counted_elsewhere,
     power_refusal,
 )
 from ....llm_tools import AbstractSpookTool
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
@@ -71,11 +74,34 @@ def _why_not_make(
     return None
 
 
+def _made_before(
+    entity_id: str, made: list[str], preferences: Mapping[str, Any]
+) -> JsonObjectType:
+    """Return the row of a power sensor that has an energy sensor already.
+
+    Skipped when its power is counted on the dashboard already, next to
+    another meter: its energy sensor would count that twice.
+    """
+    if (counted := power_counted_elsewhere(preferences, entity_id, made)) is not None:
+        return _skipped(
+            entity_id,
+            f"{made[0]} is not added. {counted}",
+            energy_entity_id=made[0],
+            energy_sensor_made=False,
+        )
+
+    return {
+        "power_entity_id": entity_id,
+        "energy_entity_id": made[0],
+        "energy_sensor_made": False,
+    }
+
+
 async def _async_energy_sensor(
     hass: HomeAssistant,
     entity_id: str,
     helpers: dict[str, list[str]],
-    dashboard: dict[str, set[str]],
+    preferences: Mapping[str, Any],
 ) -> JsonObjectType:
     """Return the energy sensor of one power sensor, made when there is none.
 
@@ -89,12 +115,9 @@ async def _async_energy_sensor(
         return _skipped(state.entity_id, refusal)
 
     if made := helpers.get(state.entity_id):
-        return {
-            "power_entity_id": state.entity_id,
-            "energy_entity_id": made[0],
-            "energy_sensor_made": False,
-        }
+        return _made_before(state.entity_id, made, preferences)
 
+    dashboard = on_dashboard(preferences)
     if (reason := _why_not_make(hass, state.entity_id, dashboard)) is not None:
         return _skipped(state.entity_id, reason)
 
@@ -181,11 +204,12 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Make what is missing, then add what can go on the dashboard at once."""
         helpers = integral_helpers(hass)
-        dashboard = on_dashboard(await async_preferences(hass))
+        preferences = await async_preferences(hass)
+        dashboard = on_dashboard(preferences)
 
         rows: list[JsonObjectType] = []
         for entity_id in _unique(args["entity_ids"]):
-            row = await _async_energy_sensor(hass, entity_id, helpers, dashboard)
+            row = await _async_energy_sensor(hass, entity_id, helpers, preferences)
             if "status" not in row:
                 row = _on_dashboard_already(row, dashboard) or row
             rows.append(row)

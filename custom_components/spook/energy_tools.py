@@ -11,6 +11,7 @@ them imports another.
 
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
 import dataclasses
 import functools
@@ -62,6 +63,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.helpers.recorder import async_migration_in_progress
+from homeassistant.util.hass_dict import HassKey
 
 from .helper_sources import async_helper_sources
 from .llm_tools import error
@@ -75,6 +77,10 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
 ENERGY_DOMAIN: Final = "energy"
+
+# One integral helper made at a time: two calls for the same power sensor,
+# close together, would otherwise both find none and both make one.
+_MAKING: HassKey[asyncio.Lock] = HassKey("spook_energy_making")
 
 # The integral helper, "Integral" in the helper dialog. By value: its own
 # modules are only there to import once it is set up.
@@ -411,6 +417,41 @@ def counted_already(entity_id: str, dashboard: Mapping[str, set[str]]) -> str | 
     )
 
 
+def power_counted_elsewhere(
+    preferences: Mapping[str, Any], power_entity_id: str, own_meters: Iterable[str]
+) -> str | None:
+    """Return why the energy made from a power sensor is counted already.
+
+    The power sensor may be on the dashboard next to a meter of the same
+    energy, like the power of a grid connection. An energy sensor made from
+    it, on the dashboard too, counts that energy twice. Next to one of its
+    own energy sensors, it is that energy, and counted once.
+    """
+    own = set(own_meters)
+    places: set[str] = set()
+
+    for source in preferences.get("energy_sources") or []:
+        found = _statistics_in(source)
+        if power_entity_id in found and not found & own:
+            places.add(source.get("type", "source"))
+
+    for key, place in _DEVICE_LISTS.items():
+        for device in preferences.get(key) or []:
+            found = _statistics_in(device)
+            if power_entity_id in found and not found & own:
+                places.add(place)
+
+    if not places:
+        return None
+
+    where = " and ".join(sorted(place_words(place) for place in places))
+    return (
+        f"It is made from {power_entity_id}, which is on the energy dashboard "
+        f"already as the power sensor of {where}, and that energy is counted "
+        "there. On the dashboard too, it would count the same energy twice."
+    )
+
+
 def energy_unit(power_unit: str) -> str:
     """Return the unit the integral helper gives, for a power sensor in this unit."""
     return f"{POWER_UNIT_PREFIXES[power_unit] or ''}{power_unit}{INTEGRAL_TIME_UNIT}"
@@ -437,11 +478,14 @@ def energy_sensors_on_device(hass: HomeAssistant, entity_id: str) -> list[str]:
     if (entry := entity_registry.async_get(entity_id)) is None or not entry.device_id:
         return []
 
+    # An integral helper joins the device of its power sensor. That is
+    # energy made from a power sensor, not the device measuring its own.
     return sorted(
         other.entity_id
         for other in er.async_entries_for_device(entity_registry, entry.device_id)
         if other.entity_id != entity_id
         and other.domain == SENSOR_DOMAIN
+        and other.platform != INTEGRATION_DOMAIN
         and (state := hass.states.get(other.entity_id)) is not None
         and state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.ENERGY
     )
@@ -454,7 +498,25 @@ async def async_make_integral(
 
     Through the config flow of the integral helper, so it is made, checked
     and stored the way one made by hand is. Returns its entity ID.
+
+    One at a time, and looked for again once it is this one's turn: another
+    call may have made it in the meantime.
     """
+    lock = hass.data.setdefault(_MAKING, asyncio.Lock())
+    async with lock:
+        if made := integral_helpers(hass).get(state.entity_id):
+            return error(
+                f"An energy sensor was made from {state.entity_id} just now, "
+                f"by another request: {made[0]}. Nothing more was made."
+            )
+
+        return await _async_run_integral_flow(hass, state, name)
+
+
+async def _async_run_integral_flow(
+    hass: HomeAssistant, state: State, name: str
+) -> str | ToolResult:
+    """Run the config flow of the integral helper, and return its entity ID."""
     flow = hass.config_entries.flow
     user_input: dict[str, Any] = {
         "name": name,
@@ -728,6 +790,21 @@ async def async_add(
     manager = await async_get_manager(hass)
     key = PLACES[place].key
     current = list((manager.data or {}).get(key) or [])
+
+    # Checked before, with an answer of the recorder awaited in between. A
+    # request close by may have put the same meter on in the meantime.
+    dashboard = on_dashboard(manager.data or {})
+    if meanwhile := sorted(
+        meter
+        for item in items
+        if (meter := item.get("stat_consumption") or item.get("stat_energy_from"))
+        in dashboard
+    ):
+        return (
+            f"{', '.join(meanwhile)} went on the energy dashboard just now, by "
+            "another request, so nothing was saved. Ask again to see where "
+            "things stand."
+        )
 
     try:
         if key == "energy_sources":

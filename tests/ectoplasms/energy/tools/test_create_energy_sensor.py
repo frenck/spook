@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -241,3 +242,20 @@ async def test_create_needs_a_user(
     assert result.error
     assert "no user" in result.data["error"]
     assert not integral_entries(hass)
+
+
+@pytest.mark.usefixtures("energy")
+async def test_two_requests_at_once_make_one(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+) -> None:
+    """Test two calls for the same power sensor, close together, make one sensor."""
+    results = await asyncio.gather(
+        call(_NAME, hass_admin_user, entity_id="sensor.washing_machine_power"),
+        call(_NAME, hass_admin_user, entity_id="sensor.washing_machine_power"),
+    )
+
+    assert len(integral_entries(hass)) == 1
+    assert sorted(bool(result.error) for result in results) == [False, True]
+    assert any("just now" in result.data["error"] for result in results if result.error)
