@@ -3573,11 +3573,19 @@ def state_pairs_in_reading(
     """
     given = given or {}
     found: set[tuple[str, str | ComparedState]] = set()
+
+    # The pairs of one comparison share the list of states it names. Named
+    # once per list, not once per pair, or a list of a thousand states is
+    # gone through a thousand times.
+    named_per_list: dict[tuple[int, bool], dict[str, str | ComparedState]] = {}
     for pair in reading.states:
-        named = {
-            state if isinstance(state, str) else state.state: state
-            for state in compared_states(pair.listed, negative=pair.negative)
-        }
+        key = (id(pair.listed), pair.negative)
+        if (named := named_per_list.get(key)) is None:
+            named = named_per_list[key] = {
+                state if isinstance(state, str) else state.state: state
+                for state in compared_states(pair.listed, negative=pair.negative)
+            }
+
         found.update(
             (entity_id, named[pair.value])
             for entity_id in _paired_entity_ids(pair, given)

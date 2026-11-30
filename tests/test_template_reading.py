@@ -1357,3 +1357,29 @@ def test_reading_the_pairs_of_a_long_or_chain_stays_linear() -> None:
         return taken
 
     assert steps(2000) <= 2.1 * steps(1000)
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{ states('light.a') in [%s] }}",
+        "{{ states('light.a') not in [%s] }}",
+        "{{ is_state('light.a', [%s]) }}",
+    ],
+)
+def test_a_long_list_of_states_is_named_once(template: str) -> None:
+    """The states of one list are named once, however many pairs it makes.
+
+    Named again for every pair, a list of a thousand states is gone through
+    a thousand times, outside of what the reader counts as its work.
+    """
+    states = ", ".join(f"'state_{index}'" for index in range(1000))
+    reading = read_template(template % states)
+
+    with patch.object(
+        template_reading, "compared_states", wraps=template_reading.compared_states
+    ) as named:
+        pairs = state_pairs_in_reading(reading)
+
+    assert len(pairs) == 1000  # noqa: PLR2004 - one for each state listed
+    assert named.call_count == 1
