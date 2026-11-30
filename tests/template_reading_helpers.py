@@ -19,6 +19,8 @@ from custom_components.spook.template_extraction import (
     extract_device_ids_from_config,
     extract_registry_lookups_from_config,
     extract_state_pairs_from_template,
+    extract_trigger_ids_from_template,
+    extract_user_ids_from_template,
 )
 from custom_components.spook.template_reading import (
     attribute_pairs_in_template,
@@ -30,6 +32,8 @@ from custom_components.spook.template_reading import (
     registry_lookups_in_template,
     state_pairs_in_template,
     templates_in_configuration,
+    trigger_ids_in_template,
+    user_ids_in_template,
     values_given_to_templates,
 )
 from tests.corpus.cases import all_case_paths, load_case
@@ -280,5 +284,33 @@ def new_config_entry_ids(template: Template) -> frozenset[str]:
 def new_integrations(template: Template) -> frozenset[str]:
     """Return what the new reader finds handed to `integration_entities`."""
     return integrations_in_template(
+        template.template, template.shadowed, given=dict(template.given)
+    )
+
+
+def old_trigger_ids(template: Template) -> frozenset[str]:
+    """Return what today's trigger ID reader finds in a template.
+
+    It takes no names of the configuration's: a `trigger` given a value
+    there is still the run's.
+    """
+    return extract_trigger_ids_from_template(template.template)
+
+
+def new_trigger_ids(template: Template) -> frozenset[str]:
+    """Return what the new reader finds `trigger.id` held against in a template."""
+    return trigger_ids_in_template(
+        template.template, template.shadowed, given=dict(template.given)
+    )
+
+
+def old_user_ids(template: Template) -> frozenset[str]:
+    """Return what today's user ID reader finds in a template."""
+    return extract_user_ids_from_template(template.template, template.shadowed)
+
+
+def new_user_ids(template: Template) -> frozenset[str]:
+    """Return what the new reader finds the ID of a user held against in a template."""
+    return user_ids_in_template(
         template.template, template.shadowed, given=dict(template.given)
     )

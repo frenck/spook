@@ -13,10 +13,11 @@ holds it, so a later fix can rewrite that one literal and leave every other
 character alone.
 
 What a template is read for is in one record, `TemplateReading`. The entity
-answer is one view of it, the attribute and state pairs two more, and what
-the template hands the registries' lookups (devices, areas, floors, labels,
-config entries, integrations) the next ones. Users and trigger IDs are
-views still to come.
+answer is one view of it, the attribute and state pairs two more, what the
+template hands the registries' lookups (devices, areas, floors, labels,
+config entries, integrations) the next ones, and what it holds the trigger
+ID and the ID of a user against the last two. Every view the plan lists is
+there.
 
 Built next to the old reader, not in its place. Nothing calls this yet.
 """
@@ -63,7 +64,7 @@ class Span:
 
 
 class Kind(StrEnum):
-    """What a value handed to a lookup may be."""
+    """What a value handed to a lookup, or held against an ID, may be."""
 
     ENTITY_ID = "entity ID"
     DEVICE_ID = "device ID"
@@ -79,6 +80,9 @@ class Kind(StrEnum):
     CONFIG_ENTRY_ID = "config entry ID"
     CONFIG_ENTRY_TITLE = "config entry title"
     INTEGRATION = "integration"
+    # Held against `trigger.id`, or against the ID of a user.
+    TRIGGER_ID = "trigger ID"
+    USER_ID = "user ID"
 
 
 class How(StrEnum):
@@ -88,6 +92,7 @@ class How(StrEnum):
     # `states.`.
     LOOKED_UP = "looked up"
     # Held against something that holds entity IDs: `trigger.entity_id ==`.
+    # Or against the trigger ID, or the ID of a user: `trigger.id ==`.
     COMPARED = "compared"
     # Handed to a macro, or to a call of the configuration's own. What that
     # does with it is out of sight, so it counts as a reference.
@@ -107,7 +112,8 @@ class Finding:  # pylint: disable=too-many-instance-attributes
     kinds: tuple[Kind, ...]
     how: How
     # The Home Assistant function, filter or test it is handed to, `states.`
-    # for the states object, or the name it is handed on to.
+    # for the states object, the name it is handed on to, or the ID it is
+    # held against.
     lookup: str
     # `None` when there is no one literal to point at: spelled out as names
     # (`states.light.kitchen`), or built from several (`'light.' ~ 'x'`).
@@ -125,6 +131,10 @@ class Finding:  # pylint: disable=too-many-instance-attributes
     # items.
     many: bool = False
     whole: bool = False
+    # Held against the user of a person that is a name left to whoever
+    # renders the template: that name, as the entity reader leaves it. It
+    # holds a user ID only where the name is given a person.
+    person: Finding | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +209,9 @@ class TemplateReading:
 
     `attributes` pairs an entity with an attribute it reads, `states` with
     a state it holds the state of that entity against.
+
+    What it holds the trigger ID or the ID of a user against is in
+    `findings` and `names` too, with the kind of ID it is held against.
 
     Read or not is in `unread`: a template that could not be read has
     nothing in it, and says why, so it is not mistaken for one that names
@@ -837,6 +850,21 @@ _BOOLEAN_TESTS = frozenset({"true", "false"})
 _EQUALITY_OPERATORS = frozenset({"eq", "ne"})
 _REJECT = "reject"
 
+# What a template holds the trigger ID and the ID of a user against. The
+# trigger the run is handed, and the user behind a context: Home Assistant
+# fills one in for each state, each event and each run.
+_TRIGGER = "trigger"
+_ID = "id"
+_USER_ID = "user_id"
+_IS_STATE_ATTR = "is_state_attr"
+# What a trigger hands over that is a state or an event, and so has a
+# context of its own. The rest of it, like the data of an event or the
+# attributes of a state, is whatever its maker put in there.
+_CONTEXT_HOLDERS = frozenset({"event", "from_state", "to_state", "zone"})
+# A person keeps the ID of the user it belongs to as an attribute, and
+# nothing else promises that `user_id` means a user of Home Assistant.
+_PERSON = "person"
+
 # A loop over a mapping goes over its keys; these say otherwise.
 _KEYS, _VALUES, _ITEMS = "keys", "values", "items"
 
@@ -1182,6 +1210,8 @@ class _Use:  # pylint: disable=too-many-instance-attributes
     # Looked up to pair it with an attribute or a state: then what is found
     # is gathered for that pair, not noted as an entity found.
     paired: bool = False
+    # Held against the user of a person that is a name, see `Finding`.
+    person: Finding | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1249,6 +1279,12 @@ class _Env:
     open: bool = False
 
 
+# Where a lookup like `trigger.to_state.context.user_id` starts: the name it
+# starts at, the names in force there, and the keys it goes through in turn.
+# A key worked out when it renders is `None`.
+type _Root = tuple[str, _Env | None, tuple[str | None, ...]]
+
+
 def _live_branches(
     node: nodes.If,
 ) -> tuple[list[nodes.Node], list[list[nodes.Node]]]:
@@ -1292,17 +1328,42 @@ def _in_force(name: str, env: _Env | None) -> _Env | None:
 
 
 def _constant_truth(node: nodes.Node) -> bool | None:
-    """Return whether a test made of constants alone holds, or `None`.
+    """Return whether a test holds whatever runs, or `None` when nobody can tell.
 
-    Only `true`, `0`, `not`, `and`, `or` and comparisons of constants:
-    nothing that runs a filter or a function to find out.
+    Made of constants alone: `true`, `0`, `not`, `and`, `or` and comparisons
+    of constants, nothing that runs a filter or a function to find out. Or
+    an `and` or `or` decided by a left side that is one constant: `false
+    and ...` never holds, `true or ...` always does, and the right side
+    never runs. Decided by the right side, the left still runs and has to
+    be read, so that is not decided here.
     """
-    if not all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
-        return None
-    try:
-        return bool(node.as_const())  # type: ignore[attr-defined]
-    except nodes.Impossible:
-        return None
+    if all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
+        try:
+            return bool(node.as_const())  # type: ignore[attr-defined]
+        except nodes.Impossible:
+            return None
+
+    if isinstance(node, (nodes.And, nodes.Or)):
+        # `and` is decided by a side that does not hold, `or` by one that does.
+        deciding = isinstance(node, nodes.Or)
+        if _one_constant(node.left) is deciding:
+            return deciding
+    return None
+
+
+def _one_constant(node: nodes.Node) -> bool | None:
+    """Return whether one constant holds, `not` in front of it or not, or `None`.
+
+    Only that, so asking costs the same for any side: asked of every `and`
+    and `or` of a long chain, more would go through the chain again and
+    again.
+    """
+    if isinstance(node, nodes.Not):
+        truth = _one_constant(node.node) if isinstance(node.node, nodes.Const) else None
+        return None if truth is None else not truth
+    if isinstance(node, nodes.Const):
+        return bool(node.value)
+    return None
 
 
 def _string(node: nodes.Node | None) -> str | None:
@@ -1365,6 +1426,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._gathered: dict[tuple[Finding, bool], None] = {}
         self._entities_of: dict[
             tuple[Any, ...], tuple[Any, tuple[tuple[Finding, bool], ...]]
+        ] = {}
+
+        # What each binding was found to hold of a trigger ID or a user ID,
+        # and the lookups it may start, once per binding and depth.
+        self._ids_of_binding: dict[
+            tuple[int, int, bool], tuple[_Bound, frozenset[_Use]]
+        ] = {}
+        self._roots_of_binding: dict[
+            tuple[int, int, bool], tuple[_Bound, tuple[_Root, ...]]
         ] = {}
 
         # Every name the template gives a value anywhere. A macro sees the
@@ -1626,6 +1696,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> Iterable[nodes.Node]:
         """Read one part of an expression, and return the parts left to read."""
         self._pairs_at(node, env)
+        self._ids_at(node, env)
 
         if isinstance(node, nodes.Call):
             return self._call(node, env)
@@ -1649,6 +1720,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 return node.iter_child_nodes()
             branch = node.expr1 if truth else node.expr2
             return [branch] if branch is not None else []
+
+        # Jinja runs the right side only when the left does not decide:
+        # never after `false and`, nor after `true or`.
+        if isinstance(node, (nodes.And, nodes.Or)) and _one_constant(
+            node.left
+        ) is isinstance(node, nodes.Or):
+            return [node.left]
 
         return node.iter_child_nodes()
 
@@ -2115,6 +2193,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             use.path,
             use.many,
             use.whole,
+            use.person,
         )
         if use.paired:
             self._gathered[finding, True] = None
@@ -2167,13 +2246,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # `states['light']` is the light domain, not a lookup by itself.
             return
 
-        finding = Finding(value, use.kinds, use.how, use.lookup, span, use.any_case)
+        finding = Finding(
+            value, use.kinds, use.how, use.lookup, span, use.any_case, person=use.person
+        )
         if use.paired:
             self._gathered[finding, False] = None
             return
 
         target = self._written if use.how is How.WRITTEN else self._findings
-        target.setdefault((value, span, use.kinds, use.how, use.lookup), finding)
+        target.setdefault(
+            (value, span, use.kinds, use.how, use.lookup, use.person), finding
+        )
 
     # Pairs: an entity with an attribute it reads, or a state held against it.
 
@@ -2693,8 +2776,296 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 found.setdefault((entity, id(source.env), source.use), source)
         return list(found.values())
 
+    # Trigger IDs and users: the literals a template holds them against.
+
+    def _ids_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Read one part of an expression for what it holds a trigger ID or a user ID against."""
+        if isinstance(node, nodes.Compare):
+            # Chained like Python: `a == b == c` is `a == b and b == c`.
+            left = node.expr
+            for operand in node.ops:
+                if operand.op in _COMPARING_OPERATORS:
+                    self._ids_held(left, operand.op, operand.expr, env)
+                left = operand.expr
+            return
+
+        if isinstance(node, nodes.Test):
+            operator = _TESTS_AS_OPERATORS.get(node.name)
+            if (
+                operator is not None
+                and len(node.args) == 1
+                and not node.kwargs
+                and not _spread(node)
+            ):
+                self._ids_held(node.node, operator, node.args[0], env)
+            elif node.name == _IS_STATE_ATTR:
+                self._user_of_a_person_held(node, env)
+            return
+
+        if isinstance(node, nodes.Filter) and node.name in _SELECTING_FILTERS:
+            self._user_of_each_person_held(node, env)
+            return
+
+        # Called, only Home Assistant's own; a test is Jinja's own registry,
+        # which no name of the template's hides.
+        if (
+            isinstance(node, nodes.Call)
+            and _is_name(node.node, _IS_STATE_ATTR)
+            and self._is_home_assistants(_IS_STATE_ATTR, env)
+        ):
+            self._user_of_a_person_held(node, env)
+
+    def _ids_held(
+        self, left: nodes.Node, operator: str, right: nodes.Node, env: _Env | None
+    ) -> None:
+        """Read the literals a trigger ID or a user ID is held against.
+
+        `==` and `!=` either way around. `in` and `not in` only with the ID
+        first, against each item of what follows: a text `in` an ID, or an
+        ID `in` a text, looks for a piece of it. Which way it is held does
+        not matter: a literal it must not be names one all the same.
+        """
+        if operator in _EQUALITY_OPERATORS:
+            for held, other in ((left, right), (right, left)):
+                for use in self._ids_of(held, env, 0):
+                    self._reference(other, env, use)
+            return
+
+        for use in self._ids_of(left, env, 0):
+            self._reference(right, env, _with_step(use, _Pick.ANY))
+
+    def _ids_of(
+        self, node: nodes.Node, env: _Env | None, depth: int
+    ) -> frozenset[_Use]:
+        """Return whether an expression is the trigger ID or a user ID, as the use of what it is held against.
+
+        The lookup as a whole side, or a name given it. Anything that runs
+        on it first, a filter above all, makes something else of it:
+        `trigger.id | lower` is not the trigger ID.
+        """
+        if isinstance(node, nodes.Name):
+            return self._named_ids(node.name, env, depth)
+
+        uses: set[_Use] = set()
+        if isinstance(node, (nodes.Getattr, nodes.Getitem)):
+            for root, root_env, keys in self._member_paths(node, env, depth):
+                if root == _TRIGGER and keys == (_ID,):
+                    if self._is_the_runs_trigger(root_env):
+                        uses.add(_TRIGGER_ID_COMPARED)
+                elif _is_user_id_path(root, keys) and self._is_home_assistants(
+                    root, root_env
+                ):
+                    uses.add(_USER_ID_COMPARED)
+
+        return frozenset(uses | self._users_of_a_person(node, env))
+
+    def _named_ids(self, name: str, env: _Env | None, depth: int) -> frozenset[_Use]:
+        """Return how what is held against a name is used, by what the name was given.
+
+        A loop name is no ID: what it goes over is a list. Each binding is
+        looked at once per depth, so names given from names in branches do
+        not double with every `set`. Each use handed on costs a follow, from
+        what is kept too: a person that is a name is one use per way to it.
+        """
+        if depth >= _FOLLOWING_LIMIT:
+            return frozenset()
+
+        uses: set[_Use] = set()
+        for bound in _bound_to(name, env) or ():
+            if bound.each is not None:
+                continue
+
+            # In a macro a name may be the template's own, see
+            # `_is_home_assistants`, so what is found there is kept apart.
+            key = (id(bound), depth, bool(self._in_macro))
+            if key not in self._ids_of_binding:
+                self._spend_a_follow()
+                held = self._ids_of(bound.node, bound.env, depth + 1)
+                self._ids_of_binding[key] = (bound, held)
+            for use in self._ids_of_binding[key][1]:
+                self._spend_a_follow()
+                uses.add(use)
+        return frozenset(uses)
+
+    def _member_paths(
+        self, node: nodes.Node, env: _Env | None, depth: int
+    ) -> tuple[_Root, ...]:
+        """Return where a lookup like `trigger.id` may start, and the keys it goes through.
+
+        Through names given a lookup, too: after
+        `{% set state = trigger.to_state %}`, `state.context.user_id` starts
+        at `trigger`.
+        """
+        keys: list[str | None] = []
+        while isinstance(node, (nodes.Getattr, nodes.Getitem)):
+            if isinstance(node, nodes.Getitem) and isinstance(node.arg, nodes.Slice):
+                return ()
+            keys.append(_member_name(node))
+            node = node.node
+
+        if not isinstance(node, nodes.Name):
+            return ()
+
+        keys.reverse()
+        return tuple(
+            (root, root_env, (*start, *keys))
+            for root, root_env, start in self._roots(node.name, env, depth)
+        )
+
+    def _roots(self, name: str, env: _Env | None, depth: int) -> tuple[_Root, ...]:
+        """Return where a lookup that starts at a name may start.
+
+        At the name itself where the template does not give it a value, or
+        may not; where it does, wherever the lookup it was given starts.
+        Each the same once, however many ways lead to it.
+
+        Every path handed on costs a follow, from what is kept too: each
+        binding is looked at once, but branches that each add a key double
+        the paths with every `set`, and those are paid for one by one.
+        """
+        record = _in_force(name, env)
+        roots: dict[tuple[str, int, tuple[str | None, ...]], _Root] = {}
+        if record is None or record.open:
+            roots[name, id(env), ()] = (name, env, ())
+        if record is None or depth >= _FOLLOWING_LIMIT:
+            return tuple(roots.values())
+
+        for bound in record.bound:
+            if bound.each is not None:
+                continue
+
+            key = (id(bound), depth, bool(self._in_macro))
+            if key not in self._roots_of_binding:
+                self._spend_a_follow()
+                paths = self._member_paths(bound.node, bound.env, depth + 1)
+                self._roots_of_binding[key] = (bound, paths)
+            for root in self._roots_of_binding[key][1]:
+                self._spend_a_follow()
+                roots.setdefault((root[0], id(root[1]), root[2]), root)
+        return tuple(roots.values())
+
+    def _is_the_runs_trigger(self, env: _Env | None) -> bool:
+        """Return whether `trigger` used here is the trigger the run is handed.
+
+        Not where the template gives it a value of its own, the way
+        `_is_home_assistants` tells. Where the configuration gives it one
+        (`shadowed`), it still is: an automation hands the run its trigger,
+        and the variables of the automation never go over what the run is
+        handed (`ScriptVariables.async_render`, helpers/script_variables.py).
+        The matrix holds the reader to that. A `variables` step could go
+        over it, but `shadowed` does not say where a name is given, and only
+        an automation has a trigger ID to hold it against.
+        """
+        if (record := _in_force(_TRIGGER, env)) is not None and not record.open:
+            return False
+        return not (self._in_macro and _TRIGGER in self._local)
+
+    def _users_of_a_person(self, node: nodes.Node, env: _Env | None) -> frozenset[_Use]:
+        """Return whether an expression reads the `user_id` attribute of a person, as the use of what it is held against.
+
+        `state_attr('person.alice', 'user_id')`, as a filter too, and
+        `states.person.alice.attributes.user_id`, `['user_id']` or
+        `.get('user_id')`. The person is followed the way the attribute
+        pairs follow their entity.
+        """
+        if isinstance(node, nodes.Filter) and node.name == _STATE_ATTR:
+            offered = node.node is not None
+        elif isinstance(node, nodes.Call) and _is_name(node.node, _STATE_ATTR):
+            offered = self._is_home_assistants(_STATE_ATTR, env)
+        else:
+            offered = False
+
+        if offered:
+            paired = self._paired_argument(_STATE_ATTR, node, negative=False)  # type: ignore[arg-type]
+            if paired is None:
+                return frozenset()
+            entity, use, half = paired
+            if half.values[0][0] != _USER_ID:
+                return frozenset()
+            return self._user_ids_of(entity, env, use)
+
+        state_object = _state_object_of_user_id(node)
+        if state_object is None:
+            return frozenset()
+
+        uses: set[_Use] = set()
+        for source in self._state_objects(state_object, env, 0):
+            uses |= self._user_ids_of(
+                source.entity, source.env, replace(source.use, paired=True)
+            )
+        return frozenset(uses)
+
+    def _user_of_a_person_held(
+        self,
+        node: nodes.Call | nodes.Filter | nodes.Test,
+        env: _Env | None,
+        *,
+        each: bool = False,
+    ) -> None:
+        """Read `is_state_attr('person.alice', 'user_id', 'abc123')`: the user's ID last.
+
+        With `each`, Jinja runs it on each item of what is in front.
+        """
+        if _spread(node):
+            return
+
+        lookup = LOOKUPS[_IS_STATE_ATTR]
+        in_front = [] if isinstance(node, nodes.Call) else [node.node]
+        bound = _bind(lookup, [*in_front, *node.args], node.kwargs, loose=False)
+        if bound is None or _text(bound["name"]) != _USER_ID:
+            return
+
+        # The same use the attribute pair is made with, so the person is
+        # followed once for both.
+        use = _Use(_ENTITY, How.LOOKED_UP, _IS_STATE_ATTR, lookup.any_case, paired=True)
+        if each:
+            use = _with_step(use, _Pick.ANY)
+        for user_id in self._user_ids_of(bound["entity_id"], env, use):
+            self._reference(bound["value"], env, user_id)
+
+    def _user_of_each_person_held(self, node: nodes.Filter, env: _Env | None) -> None:
+        """Read `select('is_state_attr', 'user_id', 'abc123')`, and `reject`.
+
+        The way `_paired_on_each` reads it: Jinja runs the test on each item,
+        with the rest of the arguments. Kept or turned down, the item is a
+        person held against that user all the same.
+        """
+        name = _string(node.args[0]) if node.args else None
+        if name != _IS_STATE_ATTR or node.node is None or _is_empty(node.node):
+            return
+
+        each_item = nodes.Filter(
+            node.node, name, node.args[1:], node.kwargs, node.dyn_args, node.dyn_kwargs
+        )
+        self._user_of_a_person_held(each_item, env, each=True)
+
+    def _user_ids_of(
+        self, entity: nodes.Node | str, env: _Env | None, use: _Use
+    ) -> frozenset[_Use]:
+        """Return how a literal held against the user of the person an expression may be is used.
+
+        A person the reader follows to a literal makes it a user ID. A name
+        left to whoever renders the template makes it one only where that
+        name is given a person, so the use says which name. Anything else
+        is no person anybody can tell from here.
+        """
+        found = self._entities_paired(entity, env, use)
+        if any(
+            not named and _is_person(finding.value, any_case=finding.any_case)
+            for finding, named in found
+        ):
+            return frozenset({_USER_ID_COMPARED})
+
+        return frozenset(
+            replace(_USER_ID_COMPARED, person=finding)
+            for finding, named in found
+            if named
+        )
+
 
 _COMPARED = _Use(_ENTITY, How.COMPARED, "", many=True)
+_TRIGGER_ID_COMPARED = _Use((Kind.TRIGGER_ID,), How.COMPARED, f"{_TRIGGER}.{_ID}")
+_USER_ID_COMPARED = _Use((Kind.USER_ID,), How.COMPARED, _USER_ID)
 # `cv.comp_entity_ids` takes a list or comma separated text, and lower cases
 # (helpers/config_validation.py).
 _WRITTEN = _Use(_ENTITY, How.WRITTEN, "", any_case=True, many=True, whole=True)
@@ -3052,16 +3423,51 @@ def _branches(node: nodes.CondExpr) -> list[nodes.Node]:
 
 
 def _operands(node: nodes.And | nodes.Or) -> list[nodes.Node]:
-    """Return the operands of a chain of `and` and `or`, in order."""
+    """Return the operands of a chain of `and` and `or` its value may be, in order.
+
+    Jinja hands back one side as it is: `or` the first that holds, `and` the
+    first that does not, or else the last. A side that is one constant says
+    whether it does: `'a' or 'b' or 'c'` is `'a'`, `false and 'a'` is
+    `false`, `false or 'a'` is `'a'`. A side nobody can tell about may be
+    the value, and so may every side after it.
+    """
     operands: list[nodes.Node] = []
     stack: list[nodes.Node] = [node]
     while stack:
         part = stack.pop()
-        if isinstance(part, (nodes.And, nodes.Or)):
-            stack.extend((part.right, part.left))
-        else:
+        if not isinstance(part, (nodes.And, nodes.Or)):
             operands.append(part)
+            continue
+
+        # `a or b or c` is `(a or b) or c`: its sides, in the order written.
+        operator = type(part)
+        chain = [part.right]
+        while isinstance(part.left, operator):
+            part = part.left
+            chain.append(part.right)
+        chain.append(part.left)
+        chain.reverse()
+
+        stack.extend(reversed(_maybe_the_value(chain, deciding=operator is nodes.Or)))
     return operands
+
+
+def _maybe_the_value(chain: list[nodes.Node], *, deciding: bool) -> list[nodes.Node]:
+    """Return the sides of one `or` chain, or one `and` chain, its value may be.
+
+    `deciding` is what a side holds to end it: `true` for `or`, `false` for
+    `and`. A side that is one constant and does not end it is never the
+    value, unless it is the last.
+    """
+    sides: list[nodes.Node] = []
+    for index, side in enumerate(chain):
+        truth = _one_constant(side)
+        if truth is deciding:
+            sides.append(side)
+            return sides
+        if truth is None or index == len(chain) - 1:
+            sides.append(side)
+    return sides
 
 
 def _is_name(node: nodes.Node, name: str) -> bool:
@@ -3102,6 +3508,79 @@ def _spelled_out_entity_id(node: nodes.Getattr | nodes.Getitem) -> str | None:
         return None
 
     return f"{domain}.{object_id}"
+
+
+def _is_user_id_path(root: str, keys: tuple[str | None, ...]) -> bool:
+    """Return whether a lookup from this root reads the user behind a context.
+
+    Only where Home Assistant puts a context itself: on what the trigger
+    hands over, the run, `this` and any state. The same names further down
+    a payload are someone else's. On `states`, a key worked out when it
+    renders is an entity all the same, whichever.
+    """
+    match root, keys:
+        case ("trigger", (holder, "context", "user_id")) | (
+            "wait",
+            ("trigger", holder, "context", "user_id"),
+        ):
+            return holder in _CONTEXT_HOLDERS
+        case ("context", ("user_id",)) | ("this", ("context", "user_id")):
+            return True
+        # `states.light.kitchen` and `states['light.kitchen']` are the same.
+        case "states", (entity_id, "context", "user_id"):
+            return entity_id is None or "." in entity_id
+        case "states", (domain, _object_id, "context", "user_id"):
+            return domain is None or ("." not in domain and valid_domain(domain))
+    return False
+
+
+def _state_object_of_user_id(node: nodes.Node) -> nodes.Node | None:
+    """Return the state object of `x.attributes.user_id`, `['user_id']`, `.get('user_id')`.
+
+    `None` for anything else. A method on the attributes, like `.items`, is
+    no attribute. The key is read the way the attribute pairs read it:
+    `['user_' ~ 'id']` is `user_id` too.
+    """
+    if isinstance(node, nodes.Getattr):
+        if node.attr != _USER_ID:
+            return None
+        attributes = node.node
+    elif isinstance(node, nodes.Getitem):
+        if _text(node.arg) != _USER_ID:
+            return None
+        attributes = node.node
+    elif isinstance(node, nodes.Call) and _is_got(node, _USER_ID):
+        attributes = node.node.node  # type: ignore[attr-defined]
+    else:
+        return None
+
+    if not _is_member(attributes, _ATTRIBUTES):
+        return None
+    return attributes.node  # type: ignore[attr-defined]
+
+
+def _is_got(node: nodes.Call, key: str) -> bool:
+    """Return whether a call is `.get(key)` or `.get(key, default)`, nothing spread."""
+    if node.kwargs or _spread(node) or not 1 <= len(node.args) <= 2:  # noqa: PLR2004
+        return False
+    return (
+        isinstance(node.node, nodes.Getattr)
+        and node.node.attr == "get"
+        and _text(node.args[0]) == key
+    )
+
+
+def _text(node: nodes.Node) -> str | None:
+    """Return the text of a literal, or of literals joined with `~` or `+`."""
+    return text if (text := _string(node)) is not None else _folded(node)
+
+
+def _is_person(value: str, *, any_case: bool) -> bool:
+    """Return whether a value is the entity ID of a person, as it is looked up."""
+    return any(
+        entity_id.partition(".")[0] == _PERSON
+        for entity_id in _entity_ids(value, any_case=any_case)
+    )
 
 
 def _member_name(node: nodes.Getattr | nodes.Getitem) -> str | None:
@@ -3992,6 +4471,102 @@ def integrations_in_template(
 ) -> frozenset[str]:
     """Return what a template hands `integration_entities`, as written."""
     return integrations_in_reading(read_template(template, shadowed), given=given)
+
+
+def _held_against(
+    reading: TemplateReading, kind: Kind, given: Mapping[str, Iterable[Any]] | None
+) -> frozenset[str]:
+    """Return the literals a template reading holds one kind of ID against, as written.
+
+    A name left to whoever renders the template is filled in from `given`
+    the way `entity_ids_in_reading` fills it in. So is a person that is a
+    name: what is held against its user counts only where it is given one.
+    """
+    given = _held_to_go_through_again(given)
+
+    # Whether each name a person is left to is given one, worked out once
+    # per name and part, however many comparisons hold its user.
+    given_a_person: dict[Finding | None, bool] = {}
+
+    def _counts(finding: Finding) -> bool:
+        if (known := given_a_person.get(finding.person)) is None:
+            known = given_a_person[finding.person] = _is_given_a_person(
+                finding.person, given
+            )
+        return known
+
+    found = {
+        finding.value
+        for finding in reading.findings
+        if kind in finding.kinds and _counts(finding)
+    }
+
+    for finding in reading.names:
+        if kind not in finding.kinds or not _counts(finding):
+            continue
+        for value in given.get(finding.value, ()):
+            found.update(_given_text(value, finding))
+    return frozenset(found)
+
+
+def _is_given_a_person(
+    person: Finding | None, given: Mapping[str, Iterable[Any]]
+) -> bool:
+    """Return whether a name a person is left to is given one, or there is no such name."""
+    if person is None:
+        return True
+
+    return any(
+        _is_person(text, any_case=person.any_case)
+        for value in given.get(person.value, ())
+        for text in _given_text(value, person)
+    )
+
+
+def trigger_ids_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[str]:
+    """Return the literals a template reading holds `trigger.id` against, as written."""
+    return _held_against(reading, Kind.TRIGGER_ID, given)
+
+
+def trigger_ids_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return the literals a template holds `trigger.id` against, as written.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_trigger_ids_from_template`. A `trigger`
+    the configuration gives a value is still the run's, see
+    `_Reader._is_the_runs_trigger`.
+    """
+    return trigger_ids_in_reading(read_template(template, shadowed), given=given)
+
+
+def user_ids_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[str]:
+    """Return the literals a template reading holds the ID of a user against, as written."""
+    return _held_against(reading, Kind.USER_ID, given)
+
+
+def user_ids_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return the literals a template holds the ID of a user against, as written.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_user_ids_from_template`: the user behind a
+    context, and the user of a person. Whatever the literal is: telling a
+    user ID apart from anything else is up to the caller.
+    """
+    return user_ids_in_reading(read_template(template, shadowed), given=given)
 
 
 # Where a configuration gives its templates a value, and where it does not:
