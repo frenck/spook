@@ -13,8 +13,9 @@ holds it, so a later fix can rewrite that one literal and leave every other
 character alone.
 
 What a template is read for is in one record, `TemplateReading`. The entity
-answer is one view of it; the other readers (attributes, states, devices,
-areas, floors, labels, users, trigger IDs) are views still to come.
+answer is one view of it, the attribute and state pairs two more; the other
+readers (devices, areas, floors, labels, users, trigger IDs) are views still
+to come.
 
 Built next to the old reader, not in its place. Nothing calls this yet.
 """
@@ -38,7 +39,7 @@ from homeassistant.helpers.template import TemplateEnvironment
 
 from .const import LOGGER
 from .entity_filtering import NEVER_AN_ENTITY_PREFIXES
-from .template_extraction import is_template_string
+from .template_extraction import ComparedState, compared_states, is_template_string
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -125,6 +126,32 @@ class Finding:  # pylint: disable=too-many-instance-attributes
     whole: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class Pair:
+    """An entity named together with one of its attributes, or one of its states.
+
+    The entity is found the way the entity reader finds it, through names,
+    loops and macros: `entity.lookup` is the lookup that made the pair. The
+    other half is a literal, as written.
+    """
+
+    entity: Finding
+    # The entity is a name left to whoever renders the template, and
+    # `entity.value` is that name.
+    named: bool
+    # The attribute, or the state, as written: no case changed.
+    value: str
+    # `None` when there is no one literal to point at: an attribute spelled
+    # out as a name (`.attributes.brightness`), or text built from several.
+    span: Span | None
+    # A state held to not be this one: `!=`, `not in`, `not is_state(...)`,
+    # `reject('is_state', ...)`.
+    negative: bool = False
+    # Every state the comparison names, this one too, as written. Empty for
+    # an attribute.
+    listed: tuple[str, ...] = ()
+
+
 class Unread(StrEnum):
     """Why a template could not be read."""
 
@@ -169,6 +196,9 @@ class TemplateReading:
     them a value: those are for whoever renders it to fill in. For those,
     `value` is the name.
 
+    `attributes` pairs an entity with an attribute it reads, `states` with
+    a state it holds the state of that entity against.
+
     Read or not is in `unread`: a template that could not be read has
     nothing in it, and says why, so it is not mistaken for one that names
     nothing.
@@ -177,6 +207,8 @@ class TemplateReading:
     findings: tuple[Finding, ...] = ()
     written: tuple[Finding, ...] = ()
     names: tuple[Finding, ...] = ()
+    attributes: tuple[Pair, ...] = ()
+    states: tuple[Pair, ...] = ()
     output: Output = Output.WHOLE
     unread: Unread | None = None
 
@@ -763,6 +795,47 @@ _ENTITY_ID_ATTRIBUTES = frozenset(
 _MEMBERS = frozenset(f"attributes.{name}" for name in _ENTITY_ID_ATTRIBUTES)
 _STATE_ATTR = "state_attr"
 
+# The lookups that read one attribute of the entity they look up, and the
+# parameter that names it (`StateExtension.state_attr`, `is_state_attr`,
+# extensions/state.py; `StateAttrTranslated.__call__`, states.py).
+_ATTRIBUTE_LOOKUPS = {
+    "is_state_attr": "name",
+    _STATE_ATTR: "name",
+    "state_attr_translated": "attribute",
+}
+# The lookup that holds the state of an entity to one, or to any of a list
+# (`StateExtension.is_state`): a tuple never matches, it only looks in a list.
+_IS_STATE = "is_state"
+_STATE_PARAMETER = "state"
+# What a state object keeps its state and its attributes under.
+_STATE = "state"
+_ATTRIBUTES = "attributes"
+# What a name may be found to stand for: the state of an entity as text, or
+# its state object.
+_STATE_TEXT = "state text"
+_STATE_OBJECT = "state object"
+# What reading the attributes as a mapping finds before any attribute: Jinja
+# tries the method of that name first, so `.attributes.items` is the method,
+# called or not. Subscripted, `['items']` is the attribute.
+_MAPPING_METHODS = frozenset(name for name in dir(dict) if not name.startswith("_"))
+# `default` hands on what it is handed, and `states()` never hands it the
+# undefined value it would replace (`AllStates.__call__`, states.py).
+_DEFAULTS = frozenset({"d", "default"})
+_DEFAULT_PARAMETERS = ("default_value", "boolean")
+# The tests that hold one value against another, as the operator they are.
+_TESTS_AS_OPERATORS = {
+    "==": "eq",
+    "eq": "eq",
+    "equalto": "eq",
+    "!=": "ne",
+    "ne": "ne",
+    "in": "in",
+}
+_NEGATIVE_OPERATORS = frozenset({"ne", "notin"})
+_BOOLEAN_TESTS = frozenset({"true", "false"})
+_EQUALITY_OPERATORS = frozenset({"eq", "ne"})
+_REJECT = "reject"
+
 # A loop over a mapping goes over its keys; these say otherwise.
 _KEYS, _VALUES, _ITEMS = "keys", "values", "items"
 
@@ -1089,7 +1162,7 @@ type _Step = _Pick | _Key
 
 
 @dataclass(frozen=True, slots=True)
-class _Use:
+class _Use:  # pylint: disable=too-many-instance-attributes
     """How a value is used where the reader meets it."""
 
     kinds: tuple[Kind, ...]
@@ -1105,6 +1178,43 @@ class _Use:
     # turn. `lamps.kitchen | first` uses the first item of the member
     # `kitchen` of `lamps`.
     path: tuple[_Step, ...] = ()
+    # Looked up to pair it with an attribute or a state: then what is found
+    # is gathered for that pair, not noted as an entity found.
+    paired: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _Half:
+    """The attribute or the states a pair is made with, while its entity is followed."""
+
+    attribute: bool
+    # Each as written, and the span of its literal.
+    values: tuple[tuple[str, Span | None], ...]
+    negative: bool = False
+
+    @classmethod
+    def of_attribute(cls, attribute: tuple[str, Span | None]) -> _Half:
+        """Return the half of a pair that is one attribute."""
+        return cls(attribute=True, values=(attribute,))
+
+    @classmethod
+    def of_states(
+        cls, states: tuple[tuple[str, Span | None], ...], *, negative: bool
+    ) -> _Half:
+        """Return the half of a pair that is the states held against an entity."""
+        return cls(attribute=False, values=states, negative=negative)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class _StateSource:
+    """The entity whose state, or state object, an expression is, and how it is looked up.
+
+    A node to follow to it, or an entity ID spelled out after `states.`.
+    """
+
+    entity: nodes.Node | str
+    env: _Env | None
+    use: _Use
 
 
 def _with_step(use: _Use, step: _Step) -> _Use:
@@ -1238,6 +1348,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # How many macro bodies deep the reader is.
         self._in_macro = 0
 
+        # The pairs found so far, kept in the order found. How many `not`
+        # stand right in front of an expression, by its `id`, and which `not`
+        # have their outcome compared. And what each binding was found to be
+        # the state of, once per binding and depth.
+        self._attribute_pairs: dict[Pair, None] = {}
+        self._state_pairs: dict[Pair, None] = {}
+        self._negations: dict[int, int] = {}
+        self._compared_outcomes: set[int] = set()
+        self._sources_of: dict[
+            tuple[str, int, int, bool], tuple[_Bound, list[_StateSource]]
+        ] = {}
+        # The entities found for the pair being made, and what each
+        # expression paired so far was found to be.
+        self._gathered: dict[tuple[Finding, bool], None] = {}
+        self._entities_of: dict[
+            tuple[Any, ...], tuple[Any, tuple[tuple[Finding, bool], ...]]
+        ] = {}
+
         # Every name the template gives a value anywhere. A macro sees the
         # names where it is called, so in its body such a name may be the
         # template's own, and nobody can tell from here which it is.
@@ -1256,6 +1384,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             findings=_in_order(self._findings),
             written=_in_order(self._written),
             names=_in_order(self._names),
+            attributes=_pairs_in_order(self._attribute_pairs),
+            states=_pairs_in_order(self._state_pairs),
             output=_output_of(self._tree.body),
         )
 
@@ -1494,6 +1624,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self, node: nodes.Node, env: _Env | None
     ) -> Iterable[nodes.Node]:
         """Read one part of an expression, and return the parts left to read."""
+        self._pairs_at(node, env)
+
         if isinstance(node, nodes.Call):
             return self._call(node, env)
 
@@ -1972,20 +2104,22 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return
 
         # Left to whoever renders it, with the part of its value that is used.
-        self._names.setdefault(
-            (name, use),
-            Finding(
-                name,
-                use.kinds,
-                use.how,
-                use.lookup,
-                None,
-                use.any_case,
-                use.path,
-                use.many,
-                use.whole,
-            ),
+        finding = Finding(
+            name,
+            use.kinds,
+            use.how,
+            use.lookup,
+            None,
+            use.any_case,
+            use.path,
+            use.many,
+            use.whole,
         )
+        if use.paired:
+            self._gathered[finding, True] = None
+            return
+
+        self._names.setdefault((name, use), finding)
 
     def _follow(self, bound: _Bound, use: _Use) -> None:
         """Read what a name stands for, used the way `use` says.
@@ -2033,8 +2167,530 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return
 
         finding = Finding(value, use.kinds, use.how, use.lookup, span, use.any_case)
+        if use.paired:
+            self._gathered[finding, False] = None
+            return
+
         target = self._written if use.how is How.WRITTEN else self._findings
         target.setdefault((value, span, use.kinds, use.how, use.lookup), finding)
+
+    # Pairs: an entity with an attribute it reads, or a state held against it.
+
+    def _pair_up(
+        self, entity: nodes.Node | str, env: _Env | None, use: _Use, half: _Half
+    ) -> None:
+        """Note the pairs of the entities an expression may be with the other half."""
+        target = self._attribute_pairs if half.attribute else self._state_pairs
+        listed = () if half.attribute else tuple(value for value, _span in half.values)
+        for found, named in self._entities_paired(entity, env, use):
+            for value, span in half.values:
+                target.setdefault(
+                    Pair(found, named, value, span, half.negative, listed)
+                )
+
+    def _entities_paired(
+        self, entity: nodes.Node | str, env: _Env | None, use: _Use
+    ) -> tuple[tuple[Finding, bool], ...]:
+        """Return the entities an expression may be, each with whether it is a name.
+
+        Followed once for every way an expression is written, not once for
+        every pair made with it: a name checked a thousand times over would
+        otherwise be followed a thousand times, and take the budget of the
+        whole read with it. The other half is not part of the question, so
+        `'on'` here and `'off'` there ask the same.
+        """
+        written = entity.name if isinstance(entity, nodes.Name) else entity
+        # In a macro a name the template gives a value is not left to whoever
+        # renders it, see `_name`, so what is found there is kept apart.
+        key = (
+            written if isinstance(written, str) else id(written),
+            id(env),
+            use,
+            bool(self._in_macro),
+        )
+        if (known := self._entities_of.get(key)) is not None:
+            return known[1]
+
+        # Followed apart from everything else: a binding the entity reader
+        # went by already has to be gone by again, for what it leads to.
+        gathered, self._gathered = self._gathered, {}
+        followed, self._followed = self._followed, {}
+        following, self._following = self._following, 0
+        try:
+            if isinstance(entity, str):
+                self._found(entity, None, use)
+            else:
+                self._reference(entity, env, use)
+            found = tuple(self._gathered)
+        finally:
+            self._gathered = gathered
+            self._followed = followed
+            self._following = following
+
+        # Kept with what was asked, so nothing else is given its `id`.
+        self._entities_of[key] = ((entity, env), found)
+        return found
+
+    def _pairs_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Read one part of an expression for the pairs it makes.
+
+        A `not` is only counted here, for what stands right behind it: Jinja
+        reads it before what it turns around. A `not` whose outcome is
+        compared or tested is taken as written, without it: what it is held
+        to may turn it back, as in `(not is_state(...)) == false`.
+        """
+        if isinstance(node, nodes.Not):
+            if id(node) not in self._compared_outcomes:
+                self._negations[id(node.node)] = self._negations.get(id(node), 0) + 1
+        elif isinstance(node, nodes.Compare):
+            self._outcomes_compared(
+                [node.expr, *(operand.expr for operand in node.ops)]
+            )
+            self._held_to_a_boolean(node)
+            self._states_compared(node, env)
+        elif isinstance(node, nodes.Test):
+            self._outcomes_compared([node.node, *node.args])
+            self._tested_for_a_boolean(node)
+            self._paired_by_lookup(node, env)
+            self._state_tested(node, env)
+        elif isinstance(node, nodes.Call):
+            self._paired_by_lookup(node, env)
+            self._attribute_got(node, env)
+        elif isinstance(node, nodes.Filter):
+            self._paired_by_lookup(node, env)
+        elif isinstance(node, (nodes.Getattr, nodes.Getitem)):
+            self._attribute_read(node, env)
+
+    def _outcomes_compared(self, operands: Iterable[nodes.Node]) -> None:
+        """Note the `not` among what a comparison or a test holds against something."""
+        self._compared_outcomes.update(
+            id(operand) for operand in operands if isinstance(operand, nodes.Not)
+        )
+
+    def _held_to_a_boolean(self, node: nodes.Compare) -> None:
+        """Count the turns of a `not` held to `true` or `false` with `==` or `!=`.
+
+        `(not is_state(...)) == true` still turns it around; `== false` and
+        `!= true` turn it back. Held to anything else, nobody can tell, and
+        it stays as written.
+        """
+        if len(node.ops) != 1 or node.ops[0].op not in _EQUALITY_OPERATORS:
+            return
+
+        operator, other = node.ops[0].op, node.ops[0].expr
+        for turned, held_to in ((node.expr, other), (other, node.expr)):
+            self._turned_by_a_boolean(node, turned, held_to, operator)
+
+    def _tested_for_a_boolean(self, node: nodes.Test) -> None:
+        """Count the turns of a `not` tested with `is true`, `is false`, `is eq true`."""
+        if node.kwargs or _spread(node):
+            return
+
+        if node.name in _BOOLEAN_TESTS and not node.args:
+            held_to: nodes.Node = nodes.Const(node.name == "true")
+            operator = "eq"
+        elif node.name in _TESTS_AS_OPERATORS and len(node.args) == 1:
+            held_to = node.args[0]
+            operator = _TESTS_AS_OPERATORS[node.name]
+        else:
+            return
+
+        if operator in _EQUALITY_OPERATORS:
+            self._turned_by_a_boolean(node, node.node, held_to, operator)
+
+    def _turned_by_a_boolean(
+        self, node: nodes.Node, turned: nodes.Node, held_to: nodes.Node, operator: str
+    ) -> None:
+        """Count the turns of what is held to `true` or `false`, a `not` in front too.
+
+        `is_state(...) == false` holds the state to not be it, the same as a
+        `not` in front does.
+        """
+        if not isinstance(held_to, nodes.Const) or not isinstance(held_to.value, bool):
+            return
+
+        turns = (
+            self._negations.get(id(node), 0)
+            + (not held_to.value)
+            + (operator in _NEGATIVE_OPERATORS)
+        )
+        if isinstance(turned, nodes.Not):
+            turned, turns = turned.node, turns + 1
+
+        self._negations[id(turned)] = turns
+
+    def _negated(self, node: nodes.Node) -> bool:
+        """Return whether a `not` turns an expression around: one, or three."""
+        return self._negations.get(id(node), 0) % 2 == 1
+
+    def _paired_by_lookup(
+        self, node: nodes.Call | nodes.Filter | nodes.Test, env: _Env | None
+    ) -> None:
+        """Read `is_state`, `state_attr` and the like, called, as a filter or a test.
+
+        Called, only Home Assistant's own; filters and tests are Jinja's own
+        registries, which no name of the template's hides.
+        """
+        if isinstance(node, nodes.Filter) and (
+            node.name in _SELECTING_FILTERS or node.name == _MAPPING_FILTER
+        ):
+            self._paired_on_each(node, env)
+            return
+
+        if isinstance(node, nodes.Call):
+            if not isinstance(node.node, nodes.Name):
+                return
+            name = node.node.name
+            lookup = LOOKUPS.get(name)
+            offered = (
+                lookup is not None
+                and lookup.as_function
+                and self._is_home_assistants(name, env)
+            )
+        else:
+            # The value of a filter block is the text it wraps, not a literal.
+            if node.node is None:
+                return
+            name = node.name
+            lookup = LOOKUPS.get(name)
+            offered = lookup is not None and (
+                lookup.as_test if isinstance(node, nodes.Test) else lookup.as_filter
+            )
+
+        negative = self._negated(node)
+        if offered and (paired := self._paired_argument(name, node, negative=negative)):
+            entity, use, half = paired
+            self._pair_up(entity, env, use, half)
+
+    def _paired_on_each(self, node: nodes.Filter, env: _Env | None) -> None:
+        """Read `select('is_state', 'on')` and `map('state_attr', 'brightness')`.
+
+        Jinja runs the test or the filter on each item, with the rest of the
+        arguments; `reject` keeps the items the test turns down.
+        """
+        name = _string(node.args[0]) if node.args else None
+        if name is None or node.node is None or _is_empty(node.node):
+            return
+
+        lookup = LOOKUPS.get(name)
+        selecting = node.name in _SELECTING_FILTERS
+        if lookup is None or not (lookup.as_test if selecting else lookup.as_filter):
+            return
+
+        # The lookup as Jinja runs it on each item: the item in front.
+        each_item = nodes.Filter(
+            node.node, name, node.args[1:], node.kwargs, node.dyn_args, node.dyn_kwargs
+        )
+        negative = node.name == _REJECT
+        if paired := self._paired_argument(name, each_item, negative=negative):
+            items, use, half = paired
+            self._pair_up(items, env, _with_step(use, _Pick.ANY), half)
+
+    def _paired_argument(
+        self,
+        name: str,
+        node: nodes.Call | nodes.Filter | nodes.Test,
+        *,
+        negative: bool,
+    ) -> tuple[nodes.Node, _Use, _Half] | None:
+        """Return the entity a lookup is handed, how it is used, and what it is paired with.
+
+        Bound the way Python binds them, the value in front of a filter or a
+        test first. With `*args` or `**kwargs` nobody can tell which
+        argument is which, so that is no pair.
+        """
+        if _spread(node):
+            return None
+
+        lookup = LOOKUPS[name]
+        in_front = [] if isinstance(node, nodes.Call) else [node.node]
+        bound = _bind(lookup, [*in_front, *node.args], node.kwargs, loose=False)
+        if bound is None:
+            return None
+
+        half = self._half_of(name, bound, negative=negative)
+        parameter, kinds = next(iter(lookup.takes.items()))
+        if half is None or parameter not in bound:
+            return None
+
+        use = _Use(kinds, How.LOOKED_UP, name, lookup.any_case, paired=True)
+        return bound[parameter], use, half
+
+    def _half_of(
+        self, name: str, bound: Mapping[str, nodes.Node], *, negative: bool
+    ) -> _Half | None:
+        """Return the attribute or the states a lookup names, when it names literals."""
+        if (parameter := _ATTRIBUTE_LOOKUPS.get(name)) is not None:
+            attribute = self._literal_text(bound.get(parameter))
+            return _Half.of_attribute(attribute) if attribute is not None else None
+
+        if name != _IS_STATE:
+            return None
+
+        state = bound.get(_STATE_PARAMETER)
+        if (one := self._literal_text(state)) is not None:
+            return _Half.of_states((one,), negative=negative)
+        if (listed := self._literal_list(state, (nodes.List,))) is not None:
+            return _Half.of_states(listed, negative=negative)
+        return None
+
+    def _literal_text(self, node: nodes.Node | None) -> tuple[str, Span | None] | None:
+        """Return the text a literal is, and its span, or `None` for anything else.
+
+        Literals joined with `~` or `+` are the text they make, without a span.
+        """
+        if (text := _string(node)) is not None:
+            return text, self._spans.get(id(node))
+        if node is not None and (folded := _folded(node)) is not None:
+            return folded, None
+        return None
+
+    def _literal_list(
+        self, node: nodes.Node | None, containers: tuple[type[nodes.Node], ...]
+    ) -> tuple[tuple[str, Span | None], ...] | None:
+        """Return the texts of a list written here of literals only, or `None`.
+
+        With one item that is not a literal, the list says no more than that
+        it holds something nobody can tell: that is no list of states.
+        """
+        if not isinstance(node, containers) or not node.items:  # type: ignore[attr-defined]
+            return None
+
+        items = [self._literal_text(item) for item in node.items]  # type: ignore[attr-defined]
+        if any(item is None for item in items):
+            return None
+        return tuple(item for item in items if item is not None)
+
+    def _states_compared(self, node: nodes.Compare, env: _Env | None) -> None:
+        """Read each `==`, `!=`, `in` and `not in` of a comparison for a state.
+
+        A `not` in front turns around a comparison of two; one in front of a
+        chain turns around all of it, not each part.
+        """
+        negated = len(node.ops) == 1 and self._negated(node)
+        left = node.expr
+        for operand in node.ops:
+            if operand.op in _COMPARING_OPERATORS:
+                self._state_held(left, operand.op, operand.expr, env, negated=negated)
+            left = operand.expr
+
+    def _state_tested(self, node: nodes.Test, env: _Env | None) -> None:
+        """Read `states('light.kitchen') is eq 'on'` and the other comparing tests."""
+        operator = _TESTS_AS_OPERATORS.get(node.name)
+        if operator is None or len(node.args) != 1 or node.kwargs or _spread(node):
+            return
+
+        self._state_held(
+            node.node, operator, node.args[0], env, negated=self._negated(node)
+        )
+
+    def _state_held(
+        self,
+        left: nodes.Node,
+        operator: str,
+        right: nodes.Node,
+        env: _Env | None,
+        *,
+        negated: bool,
+    ) -> None:
+        """Pair the state on one side with the literal states on the other.
+
+        `==` and `!=` either way around. `in` only with the state first, and a
+        list or a tuple of literals after it: a text `in` the state, or the
+        state `in` a text, looks for a piece of it.
+        """
+        negative = (operator in _NEGATIVE_OPERATORS) != negated
+        if operator in _EQUALITY_OPERATORS:
+            for state, other in ((left, right), (right, left)):
+                if (literal := self._literal_text(other)) is not None:
+                    self._paired_with(
+                        self._state_sources(state, env, 0),
+                        _Half.of_states((literal,), negative=negative),
+                    )
+            return
+
+        if (listed := self._literal_list(right, (nodes.List, nodes.Tuple))) is not None:
+            self._paired_with(
+                self._state_sources(left, env, 0),
+                _Half.of_states(listed, negative=negative),
+            )
+
+    def _attribute_read(
+        self, node: nodes.Getattr | nodes.Getitem, env: _Env | None
+    ) -> None:
+        """Read `states.light.kitchen.attributes.brightness`, or `['brightness']`."""
+        attributes = node.node
+        if not _is_member(attributes, _ATTRIBUTES):
+            return
+
+        if isinstance(node, nodes.Getattr):
+            if node.attr in _MAPPING_METHODS:
+                return
+            attribute: tuple[str, Span | None] | None = (node.attr, None)
+        else:
+            attribute = self._literal_text(node.arg)
+
+        if attribute is not None:
+            self._paired_with(
+                self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
+                _Half.of_attribute(attribute),
+            )
+
+    def _attribute_got(self, node: nodes.Call, env: _Env | None) -> None:
+        """Read `states.light.kitchen.attributes.get('brightness', 0)`."""
+        if (
+            not isinstance(node.node, nodes.Getattr)
+            or node.node.attr != "get"
+            or not 1 <= len(node.args) <= 2  # noqa: PLR2004
+            or node.kwargs
+            or _spread(node)
+        ):
+            return
+
+        attributes = node.node.node
+        attribute = self._literal_text(node.args[0])
+        if _is_member(attributes, _ATTRIBUTES) and attribute is not None:
+            self._paired_with(
+                self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
+                _Half.of_attribute(attribute),
+            )
+
+    def _paired_with(self, sources: list[_StateSource], half: _Half) -> None:
+        """Follow each entity whose state or state object it is, to pair it."""
+        for source in sources:
+            use = replace(source.use, paired=True)
+            self._pair_up(source.entity, source.env, use, half)
+
+    def _state_sources(
+        self, node: nodes.Node, env: _Env | None, depth: int
+    ) -> list[_StateSource]:
+        """Return the entities an expression is the state of, as it is.
+
+        `states('light.kitchen')` with nothing that makes it pretty, as a
+        filter too, `.state` on a state object, and a name given one of
+        those. Through `default` only right after `states()`, which never
+        hands it the undefined value it replaces. Not after `.state`: on an
+        entity that is not there, that is undefined, and what is compared
+        is the default. Anything else, a filter that changes it above all,
+        is no state.
+        """
+        defaulted = False
+        while (
+            isinstance(node, nodes.Filter)
+            and node.name in _DEFAULTS
+            and node.node is not None
+        ):
+            if not _replaces_only_undefined(node):
+                return []
+            node, defaulted = node.node, True
+
+        if defaulted:
+            return self._looked_up_state(node, env)
+        if isinstance(node, nodes.Name):
+            return self._named_sources(_STATE_TEXT, node.name, env, depth)
+        if _is_member(node, _STATE):
+            return self._state_objects(node.node, env, depth)  # type: ignore[attr-defined]
+        return self._looked_up_state(node, env)
+
+    def _state_objects(
+        self, node: nodes.Node, env: _Env | None, depth: int
+    ) -> list[_StateSource]:
+        """Return the entities an expression is the state object of.
+
+        `states.light.kitchen`, `states['light.kitchen']`, and a name given
+        one of those (`AllStates.__getattr__`, `DomainStates`, states.py).
+        """
+        if isinstance(node, nodes.Name):
+            return self._named_sources(_STATE_OBJECT, node.name, env, depth)
+        if not isinstance(
+            node, (nodes.Getattr, nodes.Getitem)
+        ) or not self._is_home_assistants(_STATES, env):
+            return []
+
+        if isinstance(node, nodes.Getitem) and _is_name(node.node, _STATES):
+            return [_StateSource(node.arg, env, _STATES_SUBSCRIPT)]
+        if (entity_id := _spelled_out_entity_id(node)) is not None:
+            return [_StateSource(entity_id, env, _STATES_OBJECT)]
+        return []
+
+    def _looked_up_state(
+        self, node: nodes.Node, env: _Env | None
+    ) -> list[_StateSource]:
+        """Return the entity `states()` looks up the state of, as it is.
+
+        Not with `rounded` or `with_unit` set: then it is the state made
+        pretty for people (`AllStates.__call__`, states.py). Set to a
+        constant that is false, it is the state all the same.
+        """
+        if (
+            isinstance(node, nodes.Call)
+            and _is_name(node.node, _STATES)
+            and self._is_home_assistants(_STATES, env)
+        ):
+            positional = list(node.args)
+        elif (
+            isinstance(node, nodes.Filter)
+            and node.name == _STATES
+            and node.node is not None
+        ):
+            positional = [node.node, *node.args]
+        else:
+            return []
+
+        if _spread(node):
+            return []
+        lookup = LOOKUPS[_STATES]
+        bound = _bind(lookup, positional, node.kwargs, loose=False)
+        parameter, kinds = next(iter(lookup.takes.items()))
+        if bound is None or parameter not in bound:
+            return []
+        if any(
+            not _is_false_constant(value)
+            for name, value in bound.items()
+            if name != parameter
+        ):
+            return []
+
+        use = _Use(kinds, How.LOOKED_UP, _STATES, lookup.any_case)
+        return [_StateSource(bound[parameter], env, use)]
+
+    def _named_sources(
+        self, kind: str, name: str, env: _Env | None, depth: int
+    ) -> list[_StateSource]:
+        """Return what the values a name stands for are the state, or state object, of.
+
+        A loop name is no state: what it goes over is a list. Each binding is
+        looked at once per depth, so names given from names in branches do
+        not double with every `set`.
+        """
+        if depth >= _FOLLOWING_LIMIT:
+            return []
+
+        found: dict[tuple[Any, ...], _StateSource] = {}
+        for bound in _bound_to(name, env) or ():
+            if bound.each is not None:
+                continue
+
+            # In a macro a lookup may be the template's own, see
+            # `_is_home_assistants`, so what is found there is kept apart.
+            key = (kind, id(bound), depth, bool(self._in_macro))
+            if key not in self._sources_of:
+                self._spend_a_follow()
+                sources = (
+                    self._state_sources(bound.node, bound.env, depth + 1)
+                    if kind == _STATE_TEXT
+                    else self._state_objects(bound.node, bound.env, depth + 1)
+                )
+                self._sources_of[key] = (bound, sources)
+
+            for source in self._sources_of[key][1]:
+                entity = (
+                    source.entity
+                    if isinstance(source.entity, str)
+                    else id(source.entity)
+                )
+                found.setdefault((entity, id(source.env), source.use), source)
+        return list(found.values())
 
 
 _COMPARED = _Use(_ENTITY, How.COMPARED, "", many=True)
@@ -2058,6 +2714,63 @@ def _in_order(found: dict[tuple[Any, ...], Finding]) -> tuple[Finding, ...]:
             ),
         )
     )
+
+
+def _pairs_in_order(found: dict[Pair, None]) -> tuple[Pair, ...]:
+    """Return pairs in the order their entity is written, the unplaced ones first."""
+    return tuple(
+        sorted(
+            found,
+            key=lambda pair: (
+                pair.entity.span.start if pair.entity.span else -1,
+                pair.span.start if pair.span else -1,
+                pair.entity.value,
+                pair.value,
+                pair.negative,
+            ),
+        )
+    )
+
+
+def _is_member(node: nodes.Node, name: str) -> bool:
+    """Return whether a node takes the member `name`: `x.name` or `x['name']`."""
+    return isinstance(node, (nodes.Getattr, nodes.Getitem)) and (
+        _member_name(node) == name
+    )
+
+
+def _is_false_constant(node: nodes.Node) -> bool:
+    """Return whether an expression is a constant that is false: `false`, `0`, `none`."""
+    return isinstance(node, nodes.Const) and not node.value
+
+
+def _spread(node: nodes.Call | nodes.Filter | nodes.Test) -> bool:
+    """Return whether a call hands on `*args` or `**kwargs`: then nobody can tell which is which."""
+    return node.dyn_args is not None or node.dyn_kwargs is not None
+
+
+def _replaces_only_undefined(node: nodes.Filter) -> bool:
+    """Return whether a `default` replaces an undefined value, and nothing else.
+
+    With `boolean` true it replaces anything false too, an empty state
+    among them (`do_default`, jinja2/filters.py).
+    """
+    if _spread(node):
+        return False
+
+    # `do_default(value, default_value="", boolean=False)`: called any other
+    # way it raises, and nothing is compared at all.
+    taken = [
+        *_DEFAULT_PARAMETERS[: len(node.args)],
+        *(each.key for each in node.kwargs),
+    ]
+    if len(node.args) > len(_DEFAULT_PARAMETERS) or len(taken) != len(set(taken)):
+        return False
+    if not set(taken) <= set(_DEFAULT_PARAMETERS):
+        return False
+
+    boolean = node.args[1] if len(node.args) > 1 else _keyword(node.kwargs, "boolean")
+    return boolean is None or _is_false_constant(boolean)
 
 
 def _bind(
@@ -2952,6 +3665,105 @@ def entity_ids_in_template(
         written_is_reference=written_is_reference,
         given=given,
     )
+
+
+def attribute_pairs_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[tuple[str, str]]:
+    """Return the (entity ID, attribute) pairs a template reading names.
+
+    The entity the way `entity_ids_in_reading` takes it, `given` too; the
+    attribute as written.
+    """
+    given = _held_to_go_through_again(given)
+    return frozenset(
+        (entity_id, pair.value)
+        for pair in reading.attributes
+        for entity_id in _paired_entity_ids(pair, given)
+    )
+
+
+def state_pairs_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[tuple[str, str | ComparedState]]:
+    """Return the (entity ID, state) pairs a template reading names.
+
+    A state held to be one of a list, or held to not be it, is a
+    `ComparedState`, named the way `compared_states` names it.
+    """
+    given = _held_to_go_through_again(given)
+    found: set[tuple[str, str | ComparedState]] = set()
+
+    # The pairs of one comparison share the list of states it names. Named
+    # once per list, not once per pair, or a list of a thousand states is
+    # gone through a thousand times.
+    named_per_list: dict[tuple[int, bool], dict[str, str | ComparedState]] = {}
+    for pair in reading.states:
+        key = (id(pair.listed), pair.negative)
+        if (named := named_per_list.get(key)) is None:
+            named = named_per_list[key] = {
+                state if isinstance(state, str) else state.state: state
+                for state in compared_states(pair.listed, negative=pair.negative)
+            }
+
+        found.update(
+            (entity_id, named[pair.value])
+            for entity_id in _paired_entity_ids(pair, given)
+        )
+    return frozenset(found)
+
+
+def _held_to_go_through_again(
+    given: Mapping[str, Iterable[Any]] | None,
+) -> dict[str, tuple[Any, ...]]:
+    """Return the values given to names, held so every pair can go through them.
+
+    Several pairs may name the same entity, and an iterable that is gone
+    through once would be empty for the second.
+    """
+    return {name: tuple(values) for name, values in (given or {}).items()}
+
+
+def _paired_entity_ids(pair: Pair, given: Mapping[str, Iterable[Any]]) -> list[str]:
+    """Return the entity IDs the entity of a pair is, a name filled in from `given`."""
+    entity = pair.entity
+    if not pair.named:
+        return _entity_ids(entity.value, any_case=entity.any_case)
+
+    return [
+        entity_id
+        for value in given.get(entity.value, ())
+        for text in _given_text(value, entity)
+        for entity_id in _entity_ids(text, any_case=entity.any_case)
+    ]
+
+
+def attribute_pairs_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[tuple[str, str]]:
+    """Return the (entity ID, attribute) pairs a template names.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_attribute_pairs_from_template`.
+    """
+    return attribute_pairs_in_reading(read_template(template, shadowed), given=given)
+
+
+def state_pairs_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[tuple[str, str | ComparedState]]:
+    """Return the (entity ID, state) pairs a template names.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_state_pairs_from_template`.
+    """
+    return state_pairs_in_reading(read_template(template, shadowed), given=given)
 
 
 # Where a configuration gives its templates a value, and where it does not:

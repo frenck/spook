@@ -1,8 +1,9 @@
-"""The old entity reader and the new one, side by side.
+"""The old readers and the new one, side by side: entities, attributes, states.
 
-The new reader (`template_reading.py`) is held to the construct matrix: on
-every row it gives the right answer, or the row is in one of two tables.
-A row in either that starts to pass fails, so neither can rot.
+The new reader (`template_reading.py`) is held to the construct matrix: for
+each of the three, on every row it gives the right answer, or the row is in
+one of two tables of that reader. A row in either that starts to pass
+fails, so neither can rot.
 
 `NOT_YET` holds the rows a later, planned piece of work owns. Each names
 that piece of work, and what the reader answers until then: a change to
@@ -28,6 +29,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -42,10 +44,19 @@ from tests.template_construct_matrix import (
 )
 from tests.template_reading_helpers import (
     corpus_templates,
+    new_attribute_pairs,
     new_entity_ids,
+    new_state_pairs,
+    old_attribute_pairs,
     old_entity_ids,
+    old_state_pairs,
     templates_of_construct,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from tests.template_reading_helpers import Template
 
 
 @pytest.fixture(autouse=True)
@@ -59,13 +70,13 @@ class NotYet:
 
     owner: str
     why: str
-    today: tuple[str, ...] = ()
+    today: tuple[str | tuple[str, str], ...] = ()
 
 
 _FOLDING = "Plan 5.5, constant-folded values"
 
 # The rows the new entity reader does not get right in this slice.
-NOT_YET: dict[str, NotYet] = {
+_ENTITIES_NOT_YET: dict[str, NotYet] = {
     "a_block_set_looked_up": NotYet(
         "Plan 5.5, single-assignment names",
         "A block `set` holds the text it writes, not a literal; following it needs the span of that text.",
@@ -104,6 +115,21 @@ NOT_YET: dict[str, NotYet] = {
     ),
 }
 
+# The rows the new reader does not get right in this slice, per reader. The
+# pairs follow their entity the way the entities are followed, so where the
+# entity is not found yet, its pair is not either, for the same reason.
+NOT_YET: dict[Reader, dict[str, NotYet]] = {
+    Reader.ENTITIES: _ENTITIES_NOT_YET,
+    Reader.ATTRIBUTES: {},
+    Reader.STATES: {
+        "a_templated_variable_with_a_suffix": NotYet(
+            _FOLDING,
+            "Only by joining what the template writes to the text around it, as for the entity. Both readers find nothing here.",
+        ),
+        "repeat_items_looked_up": _ENTITIES_NOT_YET["repeat_items_looked_up"],
+    },
+}
+
 
 @dataclass(frozen=True, slots=True)
 class LeftOnPurpose:
@@ -116,7 +142,7 @@ class LeftOnPurpose:
 _NOBODY_WRITES = "Nobody writes this; getting it right costs a mechanism of its own."
 
 # The rows the new entity reader gets wrong, and nobody plans to fix.
-LEFT_ON_PURPOSE: dict[str, LeftOnPurpose] = {
+_ENTITIES_LEFT_ON_PURPOSE: dict[str, LeftOnPurpose] = {
     "a_namespace_attribute_set_by_a_macro": LeftOnPurpose(
         Verdict.FALSE_POSITIVE,
         "The reader does not follow where a macro is called, so what its body sets on a namespace is one of two: that, or what the namespace held before. Following calls into macros is a mechanism of its own.",
@@ -167,37 +193,69 @@ LEFT_ON_PURPOSE: dict[str, LeftOnPurpose] = {
     ),
 }
 
+# The rows the new reader gets wrong, and nobody plans to fix, per reader.
+# Where the entity is wrong on purpose, its pair is, for the same reason.
+LEFT_ON_PURPOSE: dict[Reader, dict[str, LeftOnPurpose]] = {
+    Reader.ENTITIES: _ENTITIES_LEFT_ON_PURPOSE,
+    Reader.ATTRIBUTES: {},
+    Reader.STATES: {
+        name: _ENTITIES_LEFT_ON_PURPOSE[name]
+        for name in (
+            "a_templated_variable_with_spaces_around_it",
+            "an_or_chain_too_long_for_core",
+        )
+    },
+}
 
-def new_answer(construct: Construct) -> Found:
-    """Return what the new entity reader finds in one matrix row."""
-    found: set[str] = set()
+# The readers the new one is held to, and how each is asked: the old one,
+# and the new one, about one template.
+READERS = (Reader.ENTITIES, Reader.ATTRIBUTES, Reader.STATES)
+_OLD: dict[Reader, Callable[[Template], Found]] = {
+    Reader.ENTITIES: old_entity_ids,
+    Reader.ATTRIBUTES: old_attribute_pairs,
+    Reader.STATES: old_state_pairs,
+}
+_NEW: dict[Reader, Callable[[Template], Found]] = {
+    Reader.ENTITIES: new_entity_ids,
+    Reader.ATTRIBUTES: new_attribute_pairs,
+    Reader.STATES: new_state_pairs,
+}
+
+
+def new_answer(construct: Construct, reader: Reader = Reader.ENTITIES) -> Found:
+    """Return what the new reader finds in one matrix row, for one reader."""
+    found: set[str | tuple[str, str]] = set()
     for template in templates_of_construct(construct):
-        found |= new_entity_ids(template)
+        found |= _NEW[reader](template)
     return frozenset(found)
 
 
-def _right(construct: Construct) -> Found:
-    """Return the right entity answer of a row, which every row now has."""
-    right = construct.reading(Reader.ENTITIES).right
+def _right(construct: Construct, reader: Reader = Reader.ENTITIES) -> Found:
+    """Return the right answer of a row, which every row now has."""
+    right = construct.reading(reader).right
     assert right is not None, f"{construct.name} has no right answer"
     return right
 
 
 @pytest.mark.parametrize(
-    "construct",
-    [pytest.param(construct, id=construct.name) for construct in CONSTRUCTS],
+    ("reader", "construct"),
+    [
+        pytest.param(reader, construct, id=f"{reader}-{construct.name}")
+        for reader in READERS
+        for construct in CONSTRUCTS
+    ],
 )
-def test_the_new_reader_is_right(construct: Construct) -> None:
-    """The new entity reader gives the right answer, or the row is not yet."""
-    answer = new_answer(construct)
-    right = _right(construct)
+def test_the_new_reader_is_right(reader: Reader, construct: Construct) -> None:
+    """The new reader gives the right answer, or the row is not yet."""
+    answer = new_answer(construct, reader)
+    right = _right(construct, reader)
 
-    if (not_yet := NOT_YET.get(construct.name)) is not None:
+    if (not_yet := NOT_YET[reader].get(construct.name)) is not None:
         assert answer != right, f"{construct.name} is right now: out of NOT_YET"
         assert answer == frozenset(not_yet.today), (
             f"{construct.name} answers otherwise than NOT_YET says"
         )
-    elif (left := LEFT_ON_PURPOSE.get(construct.name)) is not None:
+    elif (left := LEFT_ON_PURPOSE[reader].get(construct.name)) is not None:
         assert verdict_of(answer, right) is left.verdict, (
             f"{construct.name} is no longer the {left.verdict} LEFT_ON_PURPOSE says"
         )
@@ -205,13 +263,15 @@ def test_the_new_reader_is_right(construct: Construct) -> None:
         assert answer == right
 
 
-def test_the_tables_name_rows_that_exist() -> None:
+@pytest.mark.parametrize("reader", READERS)
+def test_the_tables_name_rows_that_exist(reader: Reader) -> None:
     """A row renamed or removed from the matrix leaves no stale entry."""
     names = {construct.name for construct in CONSTRUCTS}
+    not_yet, left = NOT_YET[reader], LEFT_ON_PURPOSE[reader]
 
-    assert set(NOT_YET) <= names
-    assert set(LEFT_ON_PURPOSE) <= names
-    assert not set(NOT_YET) & set(LEFT_ON_PURPOSE)
+    assert set(not_yet) <= names
+    assert set(left) <= names
+    assert not set(not_yet) & set(left)
 
 
 class Triage(StrEnum):
@@ -225,14 +285,18 @@ class Triage(StrEnum):
 class Difference:
     """One template of the corpus where the readers disagree."""
 
-    old_only: frozenset[str]
-    new_only: frozenset[str]
+    old_only: Found
+    new_only: Found
     triage: Triage
     why: str
 
 
 def _difference(
-    triage: Triage, why: str, *, old: tuple[str, ...] = (), new: tuple[str, ...] = ()
+    triage: Triage,
+    why: str,
+    *,
+    old: tuple[str | tuple[str, str], ...] = (),
+    new: tuple[str | tuple[str, str], ...] = (),
 ) -> Difference:
     """Return a difference, written the short way."""
     return Difference(frozenset(old), frozenset(new), triage, why)
@@ -244,7 +308,7 @@ _GIVEN = "A name the configuration gives a plain value, looked up by the templat
 
 # Every template of the corpus where the two entity readers disagree, by
 # where it is. Triaged by hand against Home Assistant's source.
-CORPUS_DIFFERENCES: dict[str, Difference] = {
+_ENTITY_DIFFERENCES: dict[str, Difference] = {
     "automation/action-names-chosen-in-template #0": _difference(
         Triage.FIXED_FALSE_POSITIVE,
         "Action names in a ternary, written out as the `action`: no entity, and no lookup.",
@@ -362,25 +426,63 @@ CORPUS_DIFFERENCES: dict[str, Difference] = {
     ),
 }
 
+_SET_TO_THE_STATE = "A name `set` to `states(...)`, then compared with a literal: what is compared is the state (`AllStates.__call__`, helpers/template/states.py). The old reader only reads the lookup and the comparison written together."
 
-def corpus_differences() -> dict[str, tuple[frozenset[str], frozenset[str]]]:
-    """Return where the readers disagree over the corpus: what each finds alone."""
+# Every template of the corpus where the readers disagree, per reader, by
+# where it is. Triaged by hand against Home Assistant's source.
+CORPUS_DIFFERENCES: dict[Reader, dict[str, Difference]] = {
+    Reader.ENTITIES: _ENTITY_DIFFERENCES,
+    Reader.ATTRIBUTES: {
+        "script/namespace-loop-over-variable-list-with-secret #0": _difference(
+            Triage.FIXED_MISS,
+            _GIVEN
+            + " A loop over a `variables:` list: `state_attr` reads `friendly_name` of each item.",
+            new=(
+                ("sensor.back_door_battery", "friendly_name"),
+                ("sensor.front_door_battery", "friendly_name"),
+                ("sensor.garage_motion_battery", "friendly_name"),
+            ),
+        ),
+    },
+    Reader.STATES: {
+        "automation/trigger-variables-entity-in-template-trigger #0": _difference(
+            Triage.FIXED_MISS,
+            _GIVEN + " `is_state` holds it to `on`.",
+            new=(("binary_sensor.back_door", "on"),),
+        ),
+        "script/template-condition-yaml-pasted #0": _difference(
+            Triage.FIXED_MISS,
+            _SET_TO_THE_STATE,
+            new=(("input_datetime.last_manual_light_off", "unknown"),),
+        ),
+        "script/template-condition-yaml-pasted #1": _difference(
+            Triage.FIXED_MISS,
+            _SET_TO_THE_STATE,
+            new=(("input_datetime.last_manual_light_off", "unknown"),),
+        ),
+    },
+}
+
+
+def corpus_differences(reader: Reader) -> dict[str, tuple[Found, Found]]:
+    """Return where one old reader and the new one disagree over the corpus."""
     found = {}
     for template in corpus_templates():
-        old, new = old_entity_ids(template), new_entity_ids(template)
+        old, new = _OLD[reader](template), _NEW[reader](template)
         if old != new:
             found[template.origin] = (old - new, new - old)
     return found
 
 
-def test_every_corpus_difference_is_triaged() -> None:
+@pytest.mark.parametrize("reader", READERS)
+def test_every_corpus_difference_is_triaged(reader: Reader) -> None:
     """The readers disagree on the corpus exactly where the table says."""
     pinned = {
         origin: (difference.old_only, difference.new_only)
-        for origin, difference in CORPUS_DIFFERENCES.items()
+        for origin, difference in CORPUS_DIFFERENCES[reader].items()
     }
 
-    assert corpus_differences() == pinned
+    assert corpus_differences(reader) == pinned
 
 
 # The lookups the plan's ruling on more than one kind covers.
@@ -431,24 +533,33 @@ def test_the_record_holds_every_kind_a_lookup_may_take(construct: Construct) -> 
 
 
 def scoreboard() -> str:
-    """Return the old and the new entity reader over the matrix, and the corpus."""
+    """Return the old and the new readers over the matrix, and the corpus."""
+    lines: list[str] = []
+    for reader in READERS:
+        lines += _scoreboard_of(reader)
+    return "\n".join(lines)
+
+
+def _scoreboard_of(reader: Reader) -> list[str]:
+    """Return the lines of the scoreboard of one reader."""
     old: Counter[str] = Counter()
     new: Counter[str] = Counter()
+    not_yet, left_on_purpose = NOT_YET[reader], LEFT_ON_PURPOSE[reader]
     for construct in CONSTRUCTS:
-        right = _right(construct)
-        today = construct.reading(Reader.ENTITIES).today
+        right = _right(construct, reader)
+        today = construct.reading(reader).today
         old[verdict_of(today, right).value] += 1
-        if construct.name in NOT_YET:
+        if construct.name in not_yet:
             new["not yet"] += 1
-        elif construct.name in LEFT_ON_PURPOSE:
+        elif construct.name in left_on_purpose:
             new["left on purpose"] += 1
         else:
-            new[verdict_of(new_answer(construct), right).value] += 1
+            new[verdict_of(new_answer(construct, reader), right).value] += 1
 
     columns = [*(verdict.value for verdict in Verdict if verdict is not Verdict.UNSURE)]
     columns += ["not yet", "left on purpose"]
     lines = [
-        f"Entities over {len(CONSTRUCTS)} matrix rows",
+        f"{reader.value.capitalize()} over {len(CONSTRUCTS)} matrix rows",
         f"{'':8}" + "".join(f"{column:>16}" for column in columns),
         f"{'old':8}" + "".join(f"{old[column]:>16}" for column in columns),
         f"{'new':8}" + "".join(f"{new[column]:>16}" for column in columns),
@@ -456,27 +567,28 @@ def scoreboard() -> str:
         "Not yet",
     ]
     lines.extend(
-        f"  {name}: {not_yet.owner}. {not_yet.why}" for name, not_yet in NOT_YET.items()
+        f"  {name}: {each.owner}. {each.why}" for name, each in not_yet.items()
     )
     lines += ["", "Left on purpose"]
     lines.extend(
         f"  {name}: {left.verdict}. {left.why}"
-        for name, left in LEFT_ON_PURPOSE.items()
+        for name, left in left_on_purpose.items()
     )
 
     templates = corpus_templates()
-    triage = Counter(difference.triage for difference in CORPUS_DIFFERENCES.values())
+    differences = CORPUS_DIFFERENCES[reader]
+    triage = Counter(difference.triage for difference in differences.values())
     lines += [
         "",
-        f"Corpus: {len(templates)} templates, {len(CORPUS_DIFFERENCES)} differences, "
+        f"Corpus: {len(templates)} templates, {len(differences)} differences, "
         + ", ".join(f"{count} {kind}" for kind, count in sorted(triage.items())),
     ]
-    for origin, difference in CORPUS_DIFFERENCES.items():
+    for origin, difference in differences.items():
         lines.append(
             f"  {difference.triage:<21} {origin}: old only "
             f"{sorted(difference.old_only)}, new only {sorted(difference.new_only)}"
         )
-    return "\n".join(lines)
+    return [*lines, ""]
 
 
 def test_summary() -> None:
