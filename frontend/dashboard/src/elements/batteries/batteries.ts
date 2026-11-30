@@ -27,6 +27,7 @@
  *   so does a device out of reach for an hour. Neither is a row.
  */
 import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
+import { deviceAreaId, deviceName } from "../common/devices";
 
 /** Low at or under this percentage, unless the card says otherwise. */
 export const DEFAULT_THRESHOLD = 20;
@@ -85,9 +86,8 @@ export const isCharging = (stateObj: HassEntity): boolean =>
 
 /**
  * The area an entity is in, the way Home Assistant counts it: its own, or
- * else its device's, or else, for a device that is part of another, the
- * area of that one (`async_entries_for_area` in Home Assistant, and
- * `devicesInEffectiveArea` in its frontend).
+ * else its device's (`async_entries_for_area` in Home Assistant), see
+ * `deviceAreaId` for the device's.
  */
 const effectiveArea = (
   hass: HomeAssistant,
@@ -95,10 +95,7 @@ const effectiveArea = (
 ): string | undefined => {
   const entry = hass.entities[entityId];
   const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  const parent = device?.parent_device_id
-    ? hass.devices[device.parent_device_id]
-    : undefined;
-  return entry?.area_id ?? device?.area_id ?? parent?.area_id ?? undefined;
+  return entry?.area_id ?? deviceAreaId(hass, device);
 };
 
 /**
@@ -165,14 +162,15 @@ const levelOf = (stateObj: HassEntity): number | undefined => {
 
 const nameOf = (hass: HomeAssistant, stateObj: HassEntity): string => {
   const deviceId = hass.entities[stateObj.entity_id]?.device_id;
-  const device = deviceId ? hass.devices[deviceId] : undefined;
-  const deviceName = device?.name_by_user || device?.name;
-  if (deviceName) {
-    return deviceName;
+  const name = deviceName(deviceId ? hass.devices[deviceId] : undefined);
+  if (name) {
+    return name;
   }
 
-  const name = stateObj.attributes.friendly_name;
-  return typeof name === "string" && name ? name : stateObj.entity_id;
+  const friendlyName = stateObj.attributes.friendly_name;
+  return typeof friendlyName === "string" && friendlyName
+    ? friendlyName
+    : stateObj.entity_id;
 };
 
 const areaOf = (hass: HomeAssistant, entityId: string): string | undefined => {

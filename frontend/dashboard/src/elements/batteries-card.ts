@@ -34,6 +34,7 @@ import {
 import { batteryLevel, checkThreshold } from "./batteries/format";
 import { watchSpookLabel, type LabelStatus } from "./batteries/label";
 import { fireTapAction, setShown } from "./common/cards";
+import { areaWorthSaying } from "./common/devices";
 import type { ghostMarkup } from "./common/ghost";
 
 const TAG = "spook-batteries-card";
@@ -259,11 +260,7 @@ class SpookBatteriesCard extends LitElement {
       : row.level === undefined
         ? localize(hass, "batteries_card.low")
         : batteryLevel(hass, row.level);
-    // The area when it says something the name does not already.
-    const area =
-      row.area && !row.name.toLowerCase().includes(row.area.toLowerCase())
-        ? row.area
-        : undefined;
+    const area = areaWorthSaying(row.name, row.area);
     const lastHeard = row.silentSince
       ? localize(hass, "batteries_card.last_heard", {
           time: timeAgo(row.silentSince, hass.language),

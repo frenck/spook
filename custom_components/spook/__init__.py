@@ -21,6 +21,10 @@ from .automation_runs import async_setup_automation_runs
 from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
 from .dashboard_bundle import async_setup_dashboard_bundle
+from .device_availability import (
+    async_remove_device_availability,
+    async_setup_device_availability,
+)
 from .dismissals import async_remove_dismissals, async_setup_dismissals
 from .ectoplasms.lovelace.dashboards import (
     async_setup_forgetting_changed_dashboards,
@@ -192,6 +196,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # right after, for nothing.
     entry.async_on_unload(await async_setup_exclusions(hass, repairs))
 
+    # Which devices dropped off, for the unavailable devices card. From the
+    # start: a device that goes while nobody looks is still gone.
+    entry.async_on_unload(await async_setup_device_availability(hass))
+
     # Starting the repairs takes a moment, and on a normal start that moment
     # comes after this setup is long done. Spook can be disabled or reloaded
     # in it, and the unload that runs then has not been told about repairs
@@ -291,6 +299,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await async_remove_settings(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)
+    await async_remove_device_availability(hass)
 
     # Its issues go too, here and not when Spook unloads: a reload keeps
     # them, so that what was ignored stays ignored. Left behind, they would

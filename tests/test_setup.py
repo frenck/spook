@@ -44,6 +44,7 @@ import custom_components
 from custom_components import spook
 from custom_components.spook.automation_runs import async_get_automation_runs
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.device_availability import DATA_DEVICE_AVAILABILITY
 from custom_components.spook.dismissals import (
     DATA_DISMISSALS,
     STORAGE_KEY as DISMISSALS_KEY,
@@ -760,6 +761,9 @@ async def test_setup_entry_restarts_for_helpers_left_without_their_link(
         assert issue is not None
         assert issue.severity is ir.IssueSeverity.WARNING
         assert issue.translation_key == "restart_required"
+        # Set up in a home that runs, it waits for the home to settle. That
+        # wait would outlive the test.
+        hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
         await original_async_stop()
         return
 
@@ -818,8 +822,10 @@ async def test_setup_entry_does_not_restart_for_helpers_not_waiting(
     # on a stopped Home Assistant. Whether it gets that far depends on the
     # tests that ran before in the same process. Spook's happiness follows
     # every entry state, and Spook is never unloaded here, so it is stopped
-    # first: what the change would schedule would outlive the test.
+    # first: what the change would schedule would outlive the test. The same
+    # for what follows which devices dropped off.
     hass.data[DATA_HAPPINESS].async_stop()
+    hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
     helper.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
     monkeypatch.setattr(hass, "state", CoreState.running)
