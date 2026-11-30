@@ -220,6 +220,12 @@ async def async_require_mdi_icons(hass: HomeAssistant) -> MdiIcons:
     # change from one round to the next.
     if not async_is_preview_feature_enabled(hass, DOMAIN, DASHBOARD_BUNDLE):
         return replace(icons, spook_names=None)
+
+    # On, but without its names, what a repair reported about them may well
+    # still be wrong: the round could not look, rather than found nothing.
+    if icons.spook_names is None:
+        msg = "The names of Spook's own icons could not be read"
+        raise CouldNotLook(msg)
     return icons
 
 

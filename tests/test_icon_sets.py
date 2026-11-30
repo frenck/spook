@@ -16,6 +16,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from custom_components.spook import icon_checking
+from custom_components.spook.repairs import CouldNotLook
 import pytest
 from tests.icon_helpers import install_frontend
 
@@ -189,14 +190,19 @@ async def test_an_unknown_spook_icon_says_whose_it_is(
     assert "waveing" not in icons.suggestions
 
 
-async def test_unreadable_spook_icons_leave_the_prefix_alone(
+async def test_unreadable_spook_icons_mean_the_round_could_not_look(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Without the list there is nothing to tell a name by."""
+    """Without the list nothing tells a name, so nothing is cleaned up either."""
     install_frontend(monkeypatch, tmp_path)
     monkeypatch.setattr(icon_checking, "_SPOOK_ICONS", tmp_path / "missing.json")
+
     _bundle(monkeypatch, enabled=True)
+    with pytest.raises(CouldNotLook):
+        await icon_checking.async_require_mdi_icons(hass)
 
+    # Switched off, the prefix is left alone, so the list is not needed.
+    _bundle(monkeypatch, enabled=False)
     icons = await icon_checking.async_require_mdi_icons(hass)
-
     assert icons.unknown_name("spook:gohst") is None
+    assert icons.unknown_name("mdi:ghost-bulb") == "ghost-bulb"
