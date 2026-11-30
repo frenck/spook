@@ -69,7 +69,8 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
     try {
       ({ owners: answer } = await fetchSpookIssueOwners(hass.value));
     } catch {
-      answer = {};
+      // Keep what was known: a row kept out from here keeps its Undo.
+      return;
     }
 
     const kinds = NAMED_KINDS.filter((kind) =>

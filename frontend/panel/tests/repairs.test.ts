@@ -281,6 +281,56 @@ describe("keeping what an issue is about out", () => {
     expect(keepOutButton(wrapper).exists()).toBe(true);
   });
 
+  it("keeps what it kept out when Spook cannot say for a moment", async () => {
+    const { hass, state, fireIssueRegistryUpdated } = withOwner();
+    const { wrapper } = await mount(hass);
+    await keepOutButton(wrapper).trigger("click");
+    await flushPromises();
+
+    // The issue is still up, and this time asking what it is about fails.
+    state.refuseOwners = { code: "unknown_error", message: "Not now" };
+    fireIssueRegistryUpdated();
+    await flushPromises();
+
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(true);
+    expect(wrapper.find("[data-issue] [data-let-back-in]").exists()).toBe(true);
+  });
+
+  it("does one thing at a time, also with an undo from the toast", async () => {
+    const { hass, callWS, holdChanges } = withOwner();
+    const { wrapper } = await mount(hass);
+    await keepOutButton(wrapper).trigger("click");
+    await flushPromises();
+
+    // The toast shows a moment later, in its own corner of the page. The
+    // newest one: toasts of the tests before can still be up.
+    const toastUndo = await vi.waitFor(() => {
+      const button = [...document.body.querySelectorAll("button")]
+        .reverse()
+        .find(
+          (candidate) =>
+            !candidate.hasAttribute("data-let-back-in") &&
+            candidate.textContent?.includes("repairs.undo"),
+        );
+      expect(button).toBeDefined();
+      return button!;
+    });
+
+    // The undo from the toast is on its way, and does not arrive yet.
+    const release = holdChanges();
+    toastUndo.click();
+    await flushPromises();
+    await wrapper.find("[data-issue] [data-let-back-in]").trigger("click");
+    await flushPromises();
+    release();
+    await flushPromises();
+
+    const removes = callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/exclusions/remove",
+    );
+    expect(removes).toHaveLength(1);
+  });
+
   it("says so when Home Assistant does not take it", async () => {
     const { hass, state } = withOwner();
     state.refuseChange = { code: "unknown_error", message: "No" };

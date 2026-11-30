@@ -34,6 +34,9 @@ const {
 
 // The issue whose keep out, or undo of it, is on its way.
 const keeping = ref<string>();
+// One keep out or undo at a time, also for an undo from a toast, whose row
+// can be gone already.
+let busy = false;
 
 const nameOf = (issue: RepairsIssue): OwnerName | undefined => {
   const owner = ownerOf(issue);
@@ -50,12 +53,18 @@ const failed = () =>
   });
 
 const backIn = async (owner: SpookIssueOwner, issue?: RepairsIssue) => {
+  if (busy) {
+    return;
+  }
+
+  busy = true;
   keeping.value = issue?.issue_id;
   try {
     await letBackIn(owner);
   } catch {
     failed();
   } finally {
+    busy = false;
     keeping.value = undefined;
   }
 };
@@ -63,10 +72,11 @@ const backIn = async (owner: SpookIssueOwner, issue?: RepairsIssue) => {
 const keep = async (issue: RepairsIssue) => {
   const owner = ownerOf(issue);
   const name = nameOf(issue);
-  if (!owner || !name || keeping.value) {
+  if (!owner || !name || busy) {
     return;
   }
 
+  busy = true;
   keeping.value = issue.issue_id;
   try {
     await keepOut(owner);
@@ -74,6 +84,7 @@ const keep = async (issue: RepairsIssue) => {
     failed();
     return;
   } finally {
+    busy = false;
     keeping.value = undefined;
   }
 
