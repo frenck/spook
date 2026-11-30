@@ -2200,7 +2200,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         `'on'` here and `'off'` there ask the same.
         """
         written = entity.name if isinstance(entity, nodes.Name) else entity
-        key = (written if isinstance(written, str) else id(written), id(env), use)
+        # In a macro a name the template gives a value is not left to whoever
+        # renders it, see `_name`, so what is found there is kept apart.
+        key = (
+            written if isinstance(written, str) else id(written),
+            id(env),
+            use,
+            bool(self._in_macro),
+        )
         if (known := self._entities_of.get(key)) is not None:
             return known[1]
 

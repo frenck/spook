@@ -1490,3 +1490,23 @@ def test_given_values_that_go_through_once_serve_every_pair() -> None:
 
     assert {state.state for _entity, state in states} == {"on", "off"}  # type: ignore[union-attr]
     assert attributes == {("light.a", "a"), ("light.a", "b")}
+
+
+def test_what_a_name_is_in_a_macro_does_not_depend_on_who_asks_first() -> None:
+    """An entity paired in a macro reads the same, paired at the top before it or not.
+
+    In a macro a name the template gives a value anywhere is not left to
+    whoever renders it. The same name paired at the top, read first, must
+    not hand what it found to the macro.
+    """
+    macro = (
+        "{% macro check() %}{{ is_state(lamp, 'on') }}{% endmacro %}"
+        "{{ check() }}{% set lamp = other %}"
+    )
+    given = {"lamp": ["light.a"]}
+
+    cold = read_template(macro, frozenset({"lamp"}))
+    warm = read_template("{{ is_state(lamp, 'off') }}" + macro, frozenset({"lamp"}))
+
+    assert state_pairs_in_reading(cold, given=given) == set()
+    assert state_pairs_in_reading(warm, given=given) == {("light.a", "off")}
