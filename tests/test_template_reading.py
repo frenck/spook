@@ -5,8 +5,8 @@ What the reader finds is held to the construct matrix in
 that every literal is placed in the source exactly, that a template it
 cannot read says so, that Home Assistant's environment parses the way the
 spans assume, and that the table of lookups is Home Assistant's own. And
-the attribute and state pairs, form by form, where the matrix has one row
-for a family of them.
+the attribute and state pairs, and what the registries' lookups are
+handed, form by form, where the matrix has one row for a family of them.
 """
 
 # pylint: disable=protected-access
@@ -40,9 +40,19 @@ from custom_components.spook.template_reading import (
     Unread,
     attribute_pairs_in_reading,
     attribute_pairs_in_template,
+    config_entry_ids_in_reading,
+    config_entry_ids_in_template,
+    device_ids_in_reading,
+    device_ids_in_template,
     entity_ids_in_reading,
     entity_ids_in_template,
+    integrations_in_reading,
+    integrations_in_template,
+    lookups_in_reading,
+    lookups_in_template,
     read_template,
+    registry_lookups_in_reading,
+    registry_lookups_in_template,
     state_pairs_in_reading,
     state_pairs_in_template,
     templates_in_configuration,
@@ -480,6 +490,13 @@ _HOSTILE_TEMPLATES = [
         "{{ state_attr(*x) }}{{ is_state('light.a', **x) }}{{ states(x, *y) == 'on' }}"
     ),
     "{% set states = states %}{{ states('light.a') == 'on' }}{{ x is eq }}",
+    # The registries' lookups, handed what the given values hold, spread,
+    # mapped over, and short of an argument.
+    (
+        "{{ device_attr(x, 'a') }}{{ area_entities(x | first) }}{{ x | map('labels') }}"
+        "{{ label_entities(*x) }}{{ floor_name(**x) }}{{ x is is_device_attr }}"
+        "{{ config_entry_attr(x[1]) }}{{ integration_entities(x.y) }}{{ labels() }}"
+    ),
 ]
 
 
@@ -500,6 +517,14 @@ def test_nothing_makes_the_reader_raise(template: str) -> None:
     )
     assert isinstance(attribute_pairs_in_reading(reading, given=given), frozenset)
     assert isinstance(state_pairs_in_reading(reading, given=given), frozenset)
+    assert isinstance(device_ids_in_reading(reading, given=given), frozenset)
+    for kind in ("areas", "floors", "labels"):
+        assert isinstance(
+            registry_lookups_in_reading(reading, kind, given=given), frozenset
+        )
+    assert isinstance(lookups_in_reading(reading, given=given), frozenset)
+    assert isinstance(config_entry_ids_in_reading(reading, given=given), frozenset)
+    assert isinstance(integrations_in_reading(reading, given=given), frozenset)
 
 
 @pytest.mark.parametrize(
@@ -1520,3 +1545,366 @@ def test_what_a_name_is_in_a_macro_does_not_depend_on_who_asks_first() -> None:
 
     assert state_pairs_in_reading(cold, given=given) == set()
     assert state_pairs_in_reading(warm, given=given) == {("light.a", "off")}
+
+
+# A device ID the way Home Assistant hands them out, and a second one.
+_DEVICE = "0123456789abcdef0123456789abcdef"
+_OTHER_DEVICE = "fedcba9876543210fedcba9876543210"
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Called, as a filter, and as a test: only the forms Home Assistant
+        # offers (`DeviceExtension`, extensions/devices.py).
+        (f"{{{{ device_attr('{_DEVICE}', 'name') }}}}", {_DEVICE}),
+        (f"{{{{ '{_DEVICE}' | device_attr('name') }}}}", {_DEVICE}),
+        (f"{{{{ '{_DEVICE}' is device_attr('name') }}}}", set()),
+        (f"{{{{ is_device_attr('{_DEVICE}', 'name', 'x') }}}}", {_DEVICE}),
+        (f"{{{{ '{_DEVICE}' is is_device_attr('name', 'x') }}}}", {_DEVICE}),
+        (f"{{{{ '{_DEVICE}' | is_device_attr('name', 'x') }}}}", set()),
+        (f"{{{{ device_name('{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ '{_DEVICE}' | device_entities }}}}", {_DEVICE}),
+        # Each by the name of its own parameter.
+        (
+            f"{{{{ device_attr(device_or_entity_id='{_DEVICE}', attr_name='name') }}}}",
+            {_DEVICE},
+        ),
+        (f"{{{{ device_name(lookup_value='{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ device_entities(_device_id='{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ device_entities(device_id='{_DEVICE}') }}}}", set()),
+        # Where a device ID is all a lookup takes, anything is one: so is
+        # what `device_attr` is handed without a dot. Where it takes
+        # something else too, only what is shaped like one.
+        ("{{ device_entities('my-device') }}", {"my-device"}),
+        ("{{ device_attr('my-device', 'name') }}", {"my-device"}),
+        ("{{ device_name('my-device') }}", set()),
+        ("{{ device_name('light.kitchen') }}", set()),
+        ("{{ device_attr('light.kitchen', 'name') }}", set()),
+        (f"{{{{ device_id('{_DEVICE}') }}}}", set()),
+        # The lookups of an area, a floor or a label that fall back to a
+        # device. Those that list members take no device at all.
+        (f"{{{{ area_name('{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ area_id('{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ floor_name('{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ labels('{_DEVICE}') }}}}", {_DEVICE}),
+        (f"{{{{ area_entities('{_DEVICE}') }}}}", set()),
+        # Lists and loops: each item where the lookup runs on each.
+        (
+            (
+                f"{{% for device in ['{_DEVICE}', '{_OTHER_DEVICE}'] %}}"
+                "{{ device_attr(device, 'name') }}{% endfor %}"
+            ),
+            {_DEVICE, _OTHER_DEVICE},
+        ),
+        (
+            f"{{{{ ['{_DEVICE}', '{_OTHER_DEVICE}'] | map('device_entities') | list }}}}",
+            {_DEVICE, _OTHER_DEVICE},
+        ),
+        (f"{{{{ device_attr(['{_DEVICE}'], 'name') }}}}", set()),
+        # A `set`, and a macro argument.
+        (f"{{% set device = '{_DEVICE}' %}}{{{{ device_name(device) }}}}", {_DEVICE}),
+        (
+            (
+                "{% macro maker(device) %}{{ device_attr(device, 'manufacturer') }}"
+                f"{{% endmacro %}}{{{{ maker('{_DEVICE}') }}}}"
+            ),
+            {_DEVICE},
+        ),
+        # A branch a constant test never takes looks nothing up.
+        (
+            f"{{% if false %}}{{{{ device_attr('{_DEVICE}', 'name') }}}}{{% endif %}}",
+            set(),
+        ),
+        (f"{{{{ device_name('{_DEVICE}') if 0 else none }}}}", set()),
+        # The template's own, and somebody's methods. A name of the
+        # template's hides no filter.
+        (
+            (
+                "{% macro device_attr(a, b) %}{% endmacro %}"
+                f"{{{{ device_attr('{_DEVICE}', 'name') }}}}"
+                f"{{{{ '{_OTHER_DEVICE}' | device_attr('name') }}}}"
+            ),
+            {_OTHER_DEVICE},
+        ),
+        (f"{{{{ helper.device_attr('{_DEVICE}', 'name') }}}}", set()),
+    ],
+)
+def test_a_device_is_read_the_way_home_assistant_runs_it(
+    template: str, expected: set[str]
+) -> None:
+    """A device ID looked up, in every form Home Assistant takes it."""
+    assert device_ids_in_template(template) == expected
+
+
+@pytest.mark.parametrize(
+    ("template", "kind", "expected"),
+    [
+        # Called, as a filter, and by the name of the parameter. None is a
+        # test (`AreaExtension`, `FloorExtension`, `LabelExtension`).
+        ("{{ area_entities('kitchen') }}", "areas", {"kitchen"}),
+        ("{{ 'kitchen' | area_devices }}", "areas", {"kitchen"}),
+        ("{{ area_entities(area_id_or_name='kitchen') }}", "areas", {"kitchen"}),
+        ("{{ area_entities(area_id='kitchen') }}", "areas", set()),
+        ("{{ 'kitchen' is area_entities }}", "areas", set()),
+        ("{{ floor_areas('upstairs') }}", "floors", {"upstairs"}),
+        ("{{ 'upstairs' | floor_entities }}", "floors", {"upstairs"}),
+        ("{{ floor_areas(floor_id_or_name='upstairs') }}", "floors", {"upstairs"}),
+        ("{{ label_entities('outdoor') }}", "labels", {"outdoor"}),
+        ("{{ 'outdoor' | label_areas }}", "labels", {"outdoor"}),
+        ("{{ label_devices(label_id_or_name='outdoor') }}", "labels", {"outdoor"}),
+        # By name too: `area_id` and `label_id` take a name, `area_name`,
+        # `floor_name`, `label_name` and `label_description` an ID.
+        ("{{ area_id('Kitchen') }}", "areas", {"Kitchen"}),
+        ("{{ 'kitchen' | area_name }}", "areas", {"kitchen"}),
+        ("{{ floor_name('upstairs') }}", "floors", {"upstairs"}),
+        ("{{ label_id('Outdoor') }}", "labels", {"Outdoor"}),
+        ("{{ label_name('outdoor') }}", "labels", {"outdoor"}),
+        ("{{ 'outdoor' | label_description }}", "labels", {"outdoor"}),
+        # An entity or a device ID handed to a lookup that takes one is that,
+        # and not this registry's. One that does not take it has it as written.
+        ("{{ area_id('light.kitchen') }}", "areas", set()),
+        (f"{{{{ area_name('{_DEVICE}') }}}}", "areas", set()),
+        ("{{ floor_name('light.kitchen') }}", "floors", set()),
+        ("{{ area_entities('light.kitchen') }}", "areas", {"light.kitchen"}),
+        # `labels` and `floor_id` take what is no area or floor of its own shape:
+        # left to the lookups with their kinds.
+        ("{{ labels('kitchen') }}", "areas", set()),
+        ("{{ floor_id('Upstairs') }}", "floors", set()),
+        # Each registry reads its own lookups only.
+        ("{{ area_entities('kitchen') }}", "floors", set()),
+        ("{{ label_entities('outdoor') }}", "areas", set()),
+        # Lists and loops: each item where the lookup runs on each.
+        (
+            "{{ ['kitchen', 'hallway'] | map('area_entities') | sum(start=[]) }}",
+            "areas",
+            {"kitchen", "hallway"},
+        ),
+        (
+            (
+                "{% for floor in ['upstairs', 'downstairs'] %}{{ floor_areas(floor) }}"
+                "{% endfor %}"
+            ),
+            "floors",
+            {"upstairs", "downstairs"},
+        ),
+        ("{{ label_entities(['outdoor']) }}", "labels", set()),
+        # A `set`, and a macro argument.
+        (
+            "{% set label = 'outdoor' %}{{ label_entities(label) }}",
+            "labels",
+            {"outdoor"},
+        ),
+        (
+            (
+                "{% macro lit(area) %}{{ area_entities(area) }}{% endmacro %}"
+                "{{ lit('kitchen') }}"
+            ),
+            "areas",
+            {"kitchen"},
+        ),
+        # A branch a constant test never takes looks nothing up.
+        (
+            "{% if false %}{{ label_entities('outdoor') }}{% endif %}",
+            "labels",
+            set(),
+        ),
+        (
+            (
+                "{% for area in [] %}{{ area_entities(area) }}"
+                "{% else %}{{ area_entities('hallway') }}{% endfor %}"
+            ),
+            "areas",
+            {"hallway"},
+        ),
+        # The template's own, and somebody's methods. A name of the
+        # template's hides no filter.
+        (
+            (
+                "{% set area_entities = mine %}{{ area_entities('kitchen') }}"
+                "{{ 'hallway' | area_entities }}"
+            ),
+            "areas",
+            {"hallway"},
+        ),
+        ("{{ helper.label_entities('outdoor') }}", "labels", set()),
+    ],
+)
+def test_a_registry_lookup_is_read_the_way_home_assistant_runs_it(
+    template: str, kind: str, expected: set[str]
+) -> None:
+    """What an area, floor or label lookup is handed, in every form Home Assistant takes it."""
+    assert registry_lookups_in_template(template, kind) == expected
+
+
+_AREA_LOOKUP = "area name, area alias, entity ID, device ID"
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Every kind a value may be, in the order Home Assistant tries them.
+        ("{{ labels('kitchen') }}", {("kitchen", "entity ID, device ID, area ID")}),
+        ("{{ area_id('Kitchen') }}", {("Kitchen", _AREA_LOOKUP)}),
+        (
+            "{{ 'Upstairs' | floor_id }}",
+            {("Upstairs", f"floor name, floor alias, {_AREA_LOOKUP}")},
+        ),
+        ("{{ label_description('outdoor') }}", {("outdoor", "label ID")}),
+        (
+            "{{ device_name(lookup_value='light.kitchen') }}",
+            {("light.kitchen", "device ID, entity ID")},
+        ),
+        # `device_attr` by the dot: what `device_id` takes, or a device ID.
+        (
+            "{{ device_attr('light.kitchen', 'name') }}",
+            {("light.kitchen", "entity ID, device name")},
+        ),
+        (
+            f"{{{{ '{_DEVICE}' is is_device_attr('name', 'x') }}}}",
+            {(_DEVICE, "device ID")},
+        ),
+        # `labels()` with nothing lists every label.
+        ("{{ labels() }}", set()),
+        # Not a lookup the ruling covers.
+        (f"{{{{ device_entities('{_DEVICE}') }}}}", set()),
+        ("{{ states('light.kitchen') }}", set()),
+        ("{{ integration_entities('hue') }}", set()),
+        # Run on each item, and a branch a constant test never takes.
+        (
+            "{{ ['light.a', 'light.b'] | map('area_name') | list }}",
+            {
+                ("light.a", "area ID, entity ID, device ID"),
+                ("light.b", "area ID, entity ID, device ID"),
+            },
+        ),
+        ("{% if false %}{{ labels('kitchen') }}{% endif %}", set()),
+        # The template's own, and somebody's methods.
+        ("{% macro labels(x) %}{% endmacro %}{{ labels('kitchen') }}", set()),
+        ("{{ helper.area_id('Kitchen') }}", set()),
+    ],
+)
+def test_a_lookup_is_named_with_every_kind_it_may_be(
+    template: str, expected: set[tuple[str, str]]
+) -> None:
+    """What a registry lookup is handed, with what Home Assistant tries it as."""
+    assert lookups_in_template(template) == expected
+
+
+_ENTRY = "01JABCDEFGHJKMNPQRSTVWXYZ0"
+
+
+@pytest.mark.parametrize(
+    ("template", "config_entry_ids", "integrations"),
+    [
+        # Called, as a filter, and by the names of the parameters
+        # (`ConfigEntryExtension`, extensions/config_entries.py).
+        (f"{{{{ config_entry_attr('{_ENTRY}', 'title') }}}}", {_ENTRY}, set()),
+        (f"{{{{ '{_ENTRY}' | config_entry_attr('state') }}}}", {_ENTRY}, set()),
+        (
+            f"{{{{ config_entry_attr(config_entry_id='{_ENTRY}', attr_name='title') }}}}",
+            {_ENTRY},
+            set(),
+        ),
+        (
+            f"{{{{ config_entry_attr(entry_id='{_ENTRY}', attr_name='title') }}}}",
+            set(),
+            set(),
+        ),
+        ("{{ integration_entities('hue') }}", set(), {"hue"}),
+        ("{{ 'Hue bridge' | integration_entities }}", set(), {"Hue bridge"}),
+        ("{{ integration_entities(entry_name='hue') }}", set(), {"hue"}),
+        ("{{ 'hue' is integration_entities }}", set(), set()),
+        # `config_entry_id` takes an entity ID, not a config entry.
+        ("{{ config_entry_id('light.kitchen') }}", set(), set()),
+        # Loops, a constant-false branch, and names of the template's own.
+        (
+            (
+                "{% for domain in ['hue', 'zha'] %}{{ integration_entities(domain) }}"
+                "{% endfor %}"
+            ),
+            set(),
+            {"hue", "zha"},
+        ),
+        (
+            f"{{% if false %}}{{{{ config_entry_attr('{_ENTRY}', 'title') }}}}{{% endif %}}",
+            set(),
+            set(),
+        ),
+        (
+            "{% set integration_entities = mine %}{{ integration_entities('hue') }}",
+            set(),
+            set(),
+        ),
+        ("{{ helper.integration_entities('hue') }}", set(), set()),
+    ],
+)
+def test_config_entries_and_integrations_are_read_the_way_home_assistant_runs_them(
+    template: str, config_entry_ids: set[str], integrations: set[str]
+) -> None:
+    """A config entry, or an integration's entities, looked up in every form."""
+    assert config_entry_ids_in_template(template) == config_entry_ids
+    assert integrations_in_template(template) == integrations
+
+
+def test_a_registry_lookup_by_a_name_is_filled_in_from_what_the_configuration_gives() -> (
+    None
+):
+    """A name the configuration gives a value is followed into every registry reader.
+
+    The part the template uses, like `entity_ids_in_reading` takes it: an
+    item of a list, a member of a mapping. Text is no list.
+    """
+    reading = read_template(
+        "{{ device_attr(device, 'name') }}{{ area_entities(rooms[0]) }}"
+        "{{ floor_name(floor) }}{{ label_entities(tags.outdoor) }}"
+        "{{ labels(tag) }}{{ config_entry_attr(entry, 'title') }}"
+        "{{ integration_entities(domain | first) }}"
+    )
+    given = {
+        "device": [_DEVICE, "light.kitchen"],
+        "rooms": [["kitchen", "hallway"]],
+        "floor": ["upstairs", "{{ 'templated' }}"],
+        "tags": [{"outdoor": "garden"}],
+        "tag": ["kitchen"],
+        "entry": [_ENTRY],
+        "domain": ["hue"],
+    }
+
+    assert device_ids_in_reading(reading) == frozenset()
+    assert device_ids_in_reading(reading, given=given) == {_DEVICE}
+    assert registry_lookups_in_reading(reading, "areas", given=given) == {"kitchen"}
+    assert registry_lookups_in_reading(reading, "floors", given=given) == {"upstairs"}
+    assert registry_lookups_in_reading(reading, "labels", given=given) == {"garden"}
+    assert lookups_in_reading(reading, given=given) >= {
+        ("kitchen", "entity ID, device ID, area ID"),
+        (_DEVICE, "device ID"),
+    }
+    assert config_entry_ids_in_reading(reading, given=given) == {_ENTRY}
+    # `first` of text is a character, which no lookup finds.
+    assert integrations_in_reading(reading, given=given) == frozenset()
+
+
+def test_names_the_configuration_gives_its_own_meaning_look_up_no_registry() -> None:
+    """Names in `shadowed` are not Home Assistant's lookups; filters stay Jinja's."""
+    template = (
+        f"{{{{ device_attr('{_DEVICE}', 'name') }}}}{{{{ area_entities('kitchen') }}}}"
+        "{{ label_id('Outdoor') }}{{ labels('kitchen') }}"
+        f"{{{{ config_entry_attr('{_ENTRY}', 'title') }}}}"
+        "{{ integration_entities('hue') }}"
+        f"{{{{ '{_OTHER_DEVICE}' | device_attr('name') }}}}{{{{ 'hallway' | area_entities }}}}"
+    )
+    shadowed = frozenset(
+        {"area_entities", "config_entry_attr", "device_attr", "integration_entities"}
+        | {"label_id", "labels"}
+    )
+
+    assert device_ids_in_template(template, shadowed) == {_OTHER_DEVICE}
+    assert registry_lookups_in_template(template, "areas", shadowed) == {"hallway"}
+    assert registry_lookups_in_template(template, "labels", shadowed) == frozenset()
+    assert lookups_in_template(template, shadowed) == {
+        (_OTHER_DEVICE, "device ID"),
+        ("hallway", "area ID, area name, area alias"),
+    }
+    assert config_entry_ids_in_template(template, shadowed) == frozenset()
+    assert integrations_in_template(template, shadowed) == frozenset()

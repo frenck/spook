@@ -1,7 +1,11 @@
-"""The old readers and the new one, side by side: entities, attributes, states.
+"""The old readers and the new one, side by side.
+
+Entities, attributes and states; devices, areas, floors and labels; and
+what nothing of Spook's reads yet: the lookups with every kind they may
+take, config entries and integrations.
 
 The new reader (`template_reading.py`) is held to the construct matrix: for
-each of the three, on every row it gives the right answer, or the row is in
+each of them, on every row it gives the right answer, or the row is in
 one of two tables of that reader. A row in either that starts to pass
 fails, so neither can rot.
 
@@ -14,7 +18,7 @@ right costs a mechanism of its own that the shape does not earn. Each says
 how the reader is wrong there, a false positive or a miss, and why.
 
 `CORPUS_DIFFERENCES` pins every template of the real-world corpus where
-the two readers disagree, triaged against Home Assistant's source: a false
+the two readers disagree, for each that has an old reader, triaged against Home Assistant's source: a false
 positive the new reader fixes, or a miss it fixes. There is no third kind
 on purpose. A regression does not go in; it gets fixed.
 
@@ -29,11 +33,11 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
 
-from custom_components.spook.template_reading import How, read_template
 from tests.template_construct_matrix import (
     CONSTRUCTS,
     Construct,
@@ -45,10 +49,17 @@ from tests.template_construct_matrix import (
 from tests.template_reading_helpers import (
     corpus_templates,
     new_attribute_pairs,
+    new_config_entry_ids,
+    new_device_ids,
     new_entity_ids,
+    new_integrations,
+    new_lookups,
+    new_registry_lookups,
     new_state_pairs,
     old_attribute_pairs,
+    old_device_ids,
     old_entity_ids,
+    old_registry_lookups,
     old_state_pairs,
     templates_of_construct,
 )
@@ -128,6 +139,15 @@ NOT_YET: dict[Reader, dict[str, NotYet]] = {
         ),
         "repeat_items_looked_up": _ENTITIES_NOT_YET["repeat_items_looked_up"],
     },
+    # What is handed to the registries' lookups is found on the same walk as
+    # the entities, and right on every row.
+    Reader.DEVICES: {},
+    Reader.AREAS: {},
+    Reader.FLOORS: {},
+    Reader.LABELS: {},
+    Reader.LOOKUPS: {},
+    Reader.CONFIG_ENTRIES: {},
+    Reader.INTEGRATIONS: {},
 }
 
 
@@ -205,21 +225,42 @@ LEFT_ON_PURPOSE: dict[Reader, dict[str, LeftOnPurpose]] = {
             "an_or_chain_too_long_for_core",
         )
     },
+    Reader.DEVICES: {},
+    Reader.AREAS: {},
+    Reader.FLOORS: {},
+    Reader.LABELS: {},
+    Reader.LOOKUPS: {},
+    Reader.CONFIG_ENTRIES: {},
+    Reader.INTEGRATIONS: {},
 }
 
 # The readers the new one is held to, and how each is asked: the old one,
-# and the new one, about one template.
-READERS = (Reader.ENTITIES, Reader.ATTRIBUTES, Reader.STATES)
+# where there is one, and the new one, about one template.
 _OLD: dict[Reader, Callable[[Template], Found]] = {
     Reader.ENTITIES: old_entity_ids,
     Reader.ATTRIBUTES: old_attribute_pairs,
     Reader.STATES: old_state_pairs,
+    Reader.DEVICES: old_device_ids,
+    Reader.AREAS: partial(old_registry_lookups, kind="areas"),
+    Reader.FLOORS: partial(old_registry_lookups, kind="floors"),
+    Reader.LABELS: partial(old_registry_lookups, kind="labels"),
 }
 _NEW: dict[Reader, Callable[[Template], Found]] = {
     Reader.ENTITIES: new_entity_ids,
     Reader.ATTRIBUTES: new_attribute_pairs,
     Reader.STATES: new_state_pairs,
+    Reader.DEVICES: new_device_ids,
+    Reader.AREAS: partial(new_registry_lookups, kind="areas"),
+    Reader.FLOORS: partial(new_registry_lookups, kind="floors"),
+    Reader.LABELS: partial(new_registry_lookups, kind="labels"),
+    Reader.LOOKUPS: new_lookups,
+    Reader.CONFIG_ENTRIES: new_config_entry_ids,
+    Reader.INTEGRATIONS: new_integrations,
 }
+READERS = tuple(_NEW)
+# Nothing of Spook's reads the others yet, so there is nothing to compare
+# them with over the corpus.
+CORPUS_READERS = tuple(_OLD)
 
 
 def new_answer(construct: Construct, reader: Reader = Reader.ENTITIES) -> Found:
@@ -461,6 +502,11 @@ CORPUS_DIFFERENCES: dict[Reader, dict[str, Difference]] = {
             new=(("input_datetime.last_manual_light_off", "unknown"),),
         ),
     },
+    # The corpus holds few of these lookups, and the readers agree on all.
+    Reader.DEVICES: {},
+    Reader.AREAS: {},
+    Reader.FLOORS: {},
+    Reader.LABELS: {},
 }
 
 
@@ -474,7 +520,7 @@ def corpus_differences(reader: Reader) -> dict[str, tuple[Found, Found]]:
     return found
 
 
-@pytest.mark.parametrize("reader", READERS)
+@pytest.mark.parametrize("reader", CORPUS_READERS)
 def test_every_corpus_difference_is_triaged(reader: Reader) -> None:
     """The readers disagree on the corpus exactly where the table says."""
     pinned = {
@@ -483,53 +529,6 @@ def test_every_corpus_difference_is_triaged(reader: Reader) -> None:
     }
 
     assert corpus_differences(reader) == pinned
-
-
-# The lookups the plan's ruling on more than one kind covers.
-_TAKES_MORE_THAN_ONE_KIND = frozenset(
-    {"area_devices", "area_entities", "area_id", "area_name", "device_attr"}
-    | {"device_id", "device_name", "floor_areas", "floor_entities", "floor_id"}
-    | {"floor_name", "is_device_attr", "label_areas", "label_description"}
-    | {"label_devices", "label_entities", "label_id", "label_name", "labels"}
-)
-_BY_THE_DOT = frozenset({"device_attr", "is_device_attr"})
-
-
-def _kinds_answer(construct: Construct) -> Found:
-    """Return the `lookups` answer, taken from the record as it is.
-
-    Not a reader: the proof that the record already holds what the reader
-    of a later slice will need.
-    """
-    found: set[str | tuple[str, str]] = set()
-    for template in templates_of_construct(construct):
-        reading = read_template(template.template, template.shadowed)
-        for finding in reading.findings:
-            if (
-                finding.how is not How.LOOKED_UP
-                or finding.lookup not in _TAKES_MORE_THAN_ONE_KIND
-            ):
-                continue
-            kinds = [kind.value for kind in finding.kinds]
-            if finding.lookup in _BY_THE_DOT:
-                # With a dot, what `device_id` takes; without, a device ID.
-                kinds = kinds[:2] if "." in finding.value else kinds[2:]
-            found.add((finding.value, ", ".join(kinds)))
-    return frozenset(found)
-
-
-@pytest.mark.parametrize(
-    "construct",
-    [
-        pytest.param(construct, id=construct.name)
-        for construct in CONSTRUCTS
-        if construct.lookups is not None
-    ],
-)
-def test_the_record_holds_every_kind_a_lookup_may_take(construct: Construct) -> None:
-    """What a lookup taking more than one kind is handed is in the record."""
-    assert construct.lookups is not None
-    assert _kinds_answer(construct) == construct.lookups.right
 
 
 def scoreboard() -> str:
@@ -559,7 +558,7 @@ def _scoreboard_of(reader: Reader) -> list[str]:
     columns = [*(verdict.value for verdict in Verdict if verdict is not Verdict.UNSURE)]
     columns += ["not yet", "left on purpose"]
     lines = [
-        f"{reader.value.capitalize()} over {len(CONSTRUCTS)} matrix rows",
+        f"{reader.value.replace('_', ' ').capitalize()} over {len(CONSTRUCTS)} matrix rows",
         f"{'':8}" + "".join(f"{column:>16}" for column in columns),
         f"{'old':8}" + "".join(f"{old[column]:>16}" for column in columns),
         f"{'new':8}" + "".join(f"{new[column]:>16}" for column in columns),
@@ -574,6 +573,9 @@ def _scoreboard_of(reader: Reader) -> list[str]:
         f"  {name}: {left.verdict}. {left.why}"
         for name, left in left_on_purpose.items()
     )
+
+    if reader not in CORPUS_READERS:
+        return [*lines, "", "Corpus: no reader of Spook's to compare with", ""]
 
     templates = corpus_templates()
     differences = CORPUS_DIFFERENCES[reader]

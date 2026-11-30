@@ -13,9 +13,10 @@ holds it, so a later fix can rewrite that one literal and leave every other
 character alone.
 
 What a template is read for is in one record, `TemplateReading`. The entity
-answer is one view of it, the attribute and state pairs two more; the other
-readers (devices, areas, floors, labels, users, trigger IDs) are views still
-to come.
+answer is one view of it, the attribute and state pairs two more, and what
+the template hands the registries' lookups (devices, areas, floors, labels,
+config entries, integrations) the next ones. Users and trigger IDs are
+views still to come.
 
 Built next to the old reader, not in its place. Nothing calls this yet.
 """
@@ -38,7 +39,7 @@ from homeassistant.core import valid_domain, valid_entity_id
 from homeassistant.helpers.template import TemplateEnvironment
 
 from .const import LOGGER
-from .entity_filtering import NEVER_AN_ENTITY_PREFIXES
+from .entity_filtering import NEVER_AN_ENTITY_PREFIXES, is_device_id_shaped
 from .template_extraction import ComparedState, compared_states, is_template_string
 
 if TYPE_CHECKING:
@@ -3764,6 +3765,231 @@ def state_pairs_in_template(
     `template_extraction.extract_state_pairs_from_template`.
     """
     return state_pairs_in_reading(read_template(template, shadowed), given=given)
+
+
+def _looked_up(
+    reading: TemplateReading, given: Mapping[str, Iterable[Any]] | None
+) -> Iterator[tuple[Finding, str]]:
+    """Yield each value a template reading hands a lookup, with what it was found as.
+
+    A literal as written. A name left to whoever renders the template is
+    filled in from `given` the way `entity_ids_in_reading` fills it in.
+    Compared, handed on or written out is no lookup of a registry.
+    """
+    for finding in reading.findings:
+        if finding.how is How.LOOKED_UP:
+            yield finding, finding.value
+
+    given = _held_to_go_through_again(given)
+    for finding in reading.names:
+        if finding.how is not How.LOOKED_UP:
+            continue
+        for value in given.get(finding.value, ()):
+            for text in _given_text(value, finding):
+                yield finding, text
+
+
+# `device_attr` and `is_device_attr` take a value with a dot the way
+# `device_id` does, and one without as a device ID (`LOOKUPS`).
+_BY_THE_DOT = frozenset({"device_attr", "is_device_attr"})
+
+
+def _kinds(finding: Finding, value: str) -> tuple[Kind, ...]:
+    """Return what one value handed to a lookup may be, in the order tried."""
+    if finding.lookup not in _BY_THE_DOT:
+        return finding.kinds
+    if "." in value:
+        return tuple(kind for kind in finding.kinds if kind is not Kind.DEVICE_ID)
+    return (Kind.DEVICE_ID,)
+
+
+def device_ids_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[str]:
+    """Return the device IDs a template reading looks up.
+
+    Every value a lookup may take as a device ID. Where that is all it
+    takes (`device_entities`, `device_attr` without a dot), as written.
+    Where it takes something else too, only a value shaped like the IDs
+    Home Assistant hands out: a device ID has one shape, and anything else
+    is one of the other kinds.
+    """
+    found: set[str] = set()
+    for finding, value in _looked_up(reading, given):
+        kinds = _kinds(finding, value)
+        if Kind.DEVICE_ID not in kinds:
+            continue
+        if kinds == (Kind.DEVICE_ID,) or is_device_id_shaped(value):
+            found.add(value)
+    return frozenset(found)
+
+
+def device_ids_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return the device IDs a template looks up.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_device_ids_from_config` per template. Also
+    where a lookup of an area, a floor or a label falls back to a device:
+    Home Assistant looks a device ID up there too.
+    """
+    return device_ids_in_reading(read_template(template, shadowed), given=given)
+
+
+# The lookups the area, floor and label readers read, by the name the old
+# reader gives each: those that take an ID, a name or an alias of that
+# registry first, and anything else only in a shape of its own. `labels()`
+# takes an entity, a device or an area and hands back their labels.
+# `floor_id()` takes an area's name too, to give the floor it is on, and an
+# area's name looks no different from a floor's. Both are read under
+# `lookups`, with every kind they may be.
+_REGISTRY_LOOKUPS: dict[str, frozenset[str]] = {
+    "areas": frozenset({"area_devices", "area_entities", "area_id", "area_name"}),
+    "floors": frozenset({"floor_areas", "floor_entities", "floor_name"}),
+    "labels": frozenset(
+        {
+            "label_areas",
+            "label_description",
+            "label_devices",
+            "label_entities",
+            "label_id",
+            "label_name",
+        }
+    ),
+}
+
+
+def registry_lookups_in_reading(
+    reading: TemplateReading,
+    kind: str,
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return what a template reading hands the lookups by area, floor or label.
+
+    `kind` is `areas`, `floors` or `labels`. What is found is as written:
+    an ID, a name, an alias or anything else. A lookup that also takes an
+    entity ID or a device ID takes a value shaped like one as that, so it
+    is the entity's or the device's, not this registry's.
+    """
+    lookups = _REGISTRY_LOOKUPS[kind]
+    found: set[str] = set()
+    for finding, value in _looked_up(reading, given):
+        if finding.lookup not in lookups:
+            continue
+        if Kind.ENTITY_ID in finding.kinds and valid_entity_id(value):
+            continue
+        if Kind.DEVICE_ID in finding.kinds and is_device_id_shaped(value):
+            continue
+        found.add(value)
+    return frozenset(found)
+
+
+def registry_lookups_in_template(
+    template: str,
+    kind: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return what a template hands the lookups by area, floor or label.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_registry_lookups_from_config` per
+    template, with `area_id`, `area_name`, `floor_name`, `label_id`,
+    `label_name` and `label_description` read too.
+    """
+    return registry_lookups_in_reading(
+        read_template(template, shadowed), kind, given=given
+    )
+
+
+# The lookups whose values are named with every kind they may be: those the
+# ruling on lookups that take more than one kind covers (Frenck,
+# 2026-11-29). Home Assistant tries the kinds in order, so a value is wrong
+# only when none of them has it.
+_NAMED_WITH_THEIR_KINDS = frozenset(
+    {"area_devices", "area_entities", "area_id", "area_name", "device_attr"}
+    | {"device_id", "device_name", "floor_areas", "floor_entities", "floor_id"}
+    | {"floor_name", "is_device_attr", "label_areas", "label_description"}
+    | {"label_devices", "label_entities", "label_id", "label_name", "labels"}
+)
+
+
+def lookups_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[tuple[str, str]]:
+    """Return what a template reading hands the registry lookups, and what it may be.
+
+    `(value, "kind, kind")`: the value as written, and every kind it may
+    be in the order Home Assistant tries them, like `("kitchen", "entity
+    ID, device ID, area ID")` for `labels('kitchen')`.
+    """
+    return frozenset(
+        (value, ", ".join(_kinds(finding, value)))
+        for finding, value in _looked_up(reading, given)
+        if finding.lookup in _NAMED_WITH_THEIR_KINDS
+    )
+
+
+def lookups_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[tuple[str, str]]:
+    """Return what a template hands the registry lookups, and what it may be."""
+    return lookups_in_reading(read_template(template, shadowed), given=given)
+
+
+def config_entry_ids_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[str]:
+    """Return the config entry IDs a template reading looks up, as written."""
+    return frozenset(
+        value
+        for finding, value in _looked_up(reading, given)
+        if Kind.CONFIG_ENTRY_ID in finding.kinds
+    )
+
+
+def config_entry_ids_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return the config entry IDs a template looks up, as written."""
+    return config_entry_ids_in_reading(read_template(template, shadowed), given=given)
+
+
+def integrations_in_reading(
+    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+) -> frozenset[str]:
+    """Return what a template reading hands `integration_entities`, as written.
+
+    The title of a config entry, and failing that the domain of an
+    integration (`ConfigEntryExtension.integration_entities`).
+    """
+    return frozenset(
+        value
+        for finding, value in _looked_up(reading, given)
+        if Kind.INTEGRATION in finding.kinds
+    )
+
+
+def integrations_in_template(
+    template: str,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+) -> frozenset[str]:
+    """Return what a template hands `integration_entities`, as written."""
+    return integrations_in_reading(read_template(template, shadowed), given=given)
 
 
 # Where a configuration gives its templates a value, and where it does not:
