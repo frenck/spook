@@ -9,6 +9,7 @@ import {
   groupExclusions,
   isReported,
   pathOf,
+  reachOf,
 } from "../src/exclusions";
 import { homeAssistant, listed, mountPanel, rule } from "./home-assistant";
 
@@ -726,5 +727,107 @@ describe("the label on the rules page", () => {
     expect(wrapper.find('[data-rule="none"] [data-left-out]').exists()).toBe(
       false,
     );
+  });
+});
+
+describe("how far a kind reaches", () => {
+  const rules = () => [
+    rule({ rule_id: "automations" }),
+    rule({ rule_id: "areas", excluded_by: ["area", "floor"] }),
+    rule({ rule_id: "dashboards", excluded_by: ["dashboard"] }),
+    rule({ rule_id: "energy", excludable: false, excluded_by: [] }),
+  ];
+
+  it("counts the rules each kind keeps things out of", () => {
+    expect(reachOf(rules())).toMatchObject({
+      floor: 2,
+      area: 2,
+      device: 1,
+      entity: 1,
+      dashboard: 1,
+      blueprint: 0,
+    });
+  });
+
+  it("says it on the card of each kind on the list", async () => {
+    const { hass, state: ha } = homeAssistant([], rules());
+    ha.exclusions.excluded = listed({ dashboards: ["lovelace"] });
+
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    expect(
+      wrapper.find('[data-kind="dashboard"] [data-reach]').text(),
+    ).toContain('"count":1');
+  });
+
+  it("says it in the dialog, for every kind with something left", async () => {
+    const { hass, state: ha } = homeAssistant([], rules());
+    ha.floors = [{ floor_id: "upstairs", name: "Upstairs" }];
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    await wrapper.find("[data-keep-out-open]").trigger("click");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      'exclusions_page.keep_out.reaches {"count":2}',
+    );
+
+    // Picked from, which closes it, so nothing of it is left to draw once
+    // the test is over.
+    await select("exclusions_page.kinds.floor");
+    await select("Upstairs");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-keep-out]")).toBeNull(),
+    );
+  });
+
+  it("leaves the counts out while Spook cannot say", async () => {
+    const { hass, state: ha, callWS } = homeAssistant([], rules());
+    ha.exclusions.excluded = listed({ dashboards: ["lovelace"] });
+    const listRules = callWS.getMockImplementation()!;
+    callWS.mockImplementation(async (message) => {
+      if (message.type === "spook/rules/list") {
+        throw { code: "not_set_up", message: "Not yet" };
+      }
+      return listRules(message);
+    });
+
+    const { wrapper } = await mountPanel(hass, "/exclusions");
+
+    expect(wrapper.find('[data-kind="dashboard"]').exists()).toBe(true);
+    expect(wrapper.find('[data-kind="dashboard"] [data-reach]').exists()).toBe(
+      false,
+    );
+  });
+});
+
+describe("what keeps things out of a rule, on the rules page", () => {
+  it("names the kinds, the entity by what it is", async () => {
+    const { hass } = homeAssistant(
+      [],
+      [
+        rule({ rule_id: "automations" }),
+        rule({
+          rule_id: "templates",
+          domain: "template",
+          excluded_by: ["entity", "config_entry"],
+        }),
+        rule({ rule_id: "energy", excludable: false, excluded_by: [] }),
+      ],
+    );
+
+    const { wrapper } = await mountPanel(hass, "/rules");
+
+    const keptOutBy = (ruleId: string) =>
+      wrapper.find(`[data-rule="${ruleId}"] [data-kept-out-by]`);
+    expect(keptOutBy("automations").text()).toContain(
+      "entity_names.automation>, <component.spook.config_panel.exclusions_page.kind_names.device>",
+    );
+    expect(keptOutBy("templates").text()).toContain("kind_names.entity>");
+    expect(keptOutBy("templates").text()).toContain("kind_names.config_entry>");
+    expect(keptOutBy("energy").exists()).toBe(false);
+    expect(
+      wrapper.find('[data-rule="energy"] [data-not-excludable]').exists(),
+    ).toBe(true);
   });
 });

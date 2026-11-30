@@ -14,6 +14,7 @@ import {
   KIND_ICONS,
   PICKABLE_KINDS,
   type Candidate,
+  type ExcludedKind,
   type Names,
   type PickableKind,
 } from "../exclusions";
@@ -22,6 +23,8 @@ import { useHass } from "../hass";
 const props = defineProps<{
   answer: SpookExclusionsAnswer;
   names: Names;
+  /** How many rules each kind reaches, once Spook said so. */
+  reach?: Record<ExcludedKind, number>;
   /** Whether a pick is on its way to Home Assistant. */
   busy: boolean;
 }>();
@@ -76,10 +79,15 @@ const groups = computed<CommandPaletteGroup[]>(() => [
         icon: KIND_ICONS[kind],
         placeholder: t("exclusions_page.keep_out.search"),
         // A kind with nothing left to keep out says so, and goes nowhere.
+        // The rest say how far they reach.
         description:
           children.length === 0
             ? t("exclusions_page.keep_out.nothing_left")
-            : undefined,
+            : props.reach
+              ? t("exclusions_page.keep_out.reaches", {
+                  count: props.reach[kind],
+                })
+              : undefined,
         disabled: children.length === 0,
         children,
       };

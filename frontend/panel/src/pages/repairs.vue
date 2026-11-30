@@ -1,31 +1,113 @@
 <script setup lang="ts">
 /**
  * Repairs: every open issue Spook raised. Ignore one here, or take that
- * back. Fixing one happens in Home Assistant's own Repairs, which this
- * links to.
+ * back. Or keep what it is about out of Spook's repairs altogether, on
+ * Spook's own list. Fixing one happens in Home Assistant's own Repairs,
+ * which this links to.
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
+import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
+import { ref } from "vue";
 import IssueRow from "../components/IssueRow.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookIssues } from "../composables/issues";
 import { useStrings } from "../composables/strings";
+import { ownerName, type OwnerName } from "../exclusions";
 import { useHass } from "../hass";
 
 const hass = useHass();
 const t = useStrings();
 const toast = useToast();
-const { loaded, problem, open, ignored, setIgnored } = useSpookIssues();
+const {
+  loaded,
+  problem,
+  open,
+  ignored,
+  names,
+  setIgnored,
+  ownerOf,
+  isKeptOut,
+  keepOut,
+  letBackIn,
+} = useSpookIssues({ owners: true });
+
+// The issue whose keep out, or undo of it, is on its way. Changes to the
+// same thing wait for each other in the composable.
+const keeping = ref<string>();
+
+const nameOf = (issue: RepairsIssue): OwnerName | undefined => {
+  const owner = ownerOf(issue);
+  return owner
+    ? ownerName(owner, hass.value, names.value, t("repairs.www_root"))
+    : undefined;
+};
+
+const failed = () =>
+  toast.add({
+    color: "error",
+    icon: "i-mdi-alert-circle-outline",
+    title: t("repairs.failed"),
+  });
+
+// Lets go of the row, unless another one took over meanwhile.
+const done = (issue?: RepairsIssue) => {
+  if (issue && keeping.value === issue.issue_id) {
+    keeping.value = undefined;
+  }
+};
+
+const backIn = async (owner: SpookIssueOwner, issue?: RepairsIssue) => {
+  if (issue) {
+    keeping.value = issue.issue_id;
+  }
+  try {
+    await letBackIn(owner);
+  } catch {
+    failed();
+  } finally {
+    done(issue);
+  }
+};
+
+const keep = async (issue: RepairsIssue) => {
+  const owner = ownerOf(issue);
+  const name = nameOf(issue);
+  if (!owner || !name) {
+    return;
+  }
+
+  keeping.value = issue.issue_id;
+  try {
+    await keepOut(owner);
+  } catch {
+    failed();
+    return;
+  } finally {
+    done(issue);
+  }
+
+  // The row goes with the next look. The toast stays a while longer, with
+  // the way back.
+  toast.add({
+    icon: "i-mdi-ghost-off-outline",
+    title: t("repairs.kept_out_toast", { name: name.name }),
+    actions: [
+      {
+        label: t("repairs.undo"),
+        color: "neutral",
+        variant: "outline",
+        onClick: () => void backIn(owner),
+      },
+    ],
+  });
+};
 
 const change = async (issue: RepairsIssue, ignore: boolean) => {
   try {
     await setIgnored(issue, ignore);
   } catch {
-    toast.add({
-      color: "error",
-      icon: "i-mdi-alert-circle-outline",
-      title: t("repairs.failed"),
-    });
+    failed();
     return;
   }
 
@@ -95,7 +177,12 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
           v-for="issue in open"
           :key="issue.issue_id"
           :issue="issue"
+          :owner="nameOf(issue)"
+          :kept-out="isKeptOut(issue)"
+          :keeping="keeping === issue.issue_id"
           @ignore="change(issue, true)"
+          @keep-out="keep(issue)"
+          @let-back-in="backIn(ownerOf(issue)!, issue)"
         />
       </PanelCard>
 

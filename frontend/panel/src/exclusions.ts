@@ -10,6 +10,8 @@ import type {
   SpookExclusionList,
   SpookExclusionsAnswer,
 } from "@spook/shared/websocket/exclusions-list";
+import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
+import type { SpookRule } from "@spook/shared/websocket/rules-list";
 
 /** Every kind Spook's list holds, broadest first: the order of the page. */
 export const EXCLUDED_KINDS = [
@@ -361,3 +363,54 @@ export const opens = (kind: ExcludedKind): boolean =>
 
 /** Settings, Labels, where Home Assistant manages its labels. */
 export const LABELS_PATH = "/config/labels";
+
+/**
+ * How many of these rules a thing of each kind on the list reaches: the
+ * rules that say the kind keeps things out of them. A floor reaches every
+ * rule about what is in it, an area every rule about its entities.
+ */
+export const reachOf = (
+  rules: readonly SpookRule[],
+): Record<ExcludedKind, number> =>
+  Object.fromEntries(
+    EXCLUDED_KINDS.map((kind) => [
+      kind,
+      rules.filter((rule) => rule.excluded_by.includes(kind)).length,
+    ]),
+  ) as Record<ExcludedKind, number>;
+
+/** What a repair calls the thing it is about, for its "keep out" button. */
+export interface OwnerName {
+  name: string;
+  /** Whether the name is an ID, shown as the ID it is. */
+  raw: boolean;
+}
+
+/**
+ * The name of what an issue is about, the way Home Assistant shows it, or
+ * its ID when it has none, like an alert or an automation without `id`.
+ * A dashboard resource goes by its URL, the folder straight in `www` by
+ * what `root` says.
+ */
+export const ownerName = (
+  owner: SpookIssueOwner,
+  hass: HomeAssistant,
+  names: Names,
+  root: string,
+): OwnerName => {
+  switch (owner.kind) {
+    case "www_folder":
+      return owner.thing_id === "."
+        ? { name: root, raw: false }
+        : { name: owner.thing_id, raw: true };
+    case "dashboard_resource":
+      return {
+        name: owner.thing_id.split("|").slice(1).join("|") || owner.thing_id,
+        raw: true,
+      };
+    default: {
+      const { name, raw } = describe(owner.kind, owner.thing_id, hass, names);
+      return { name, raw };
+    }
+  }
+};
