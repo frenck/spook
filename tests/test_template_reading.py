@@ -2352,3 +2352,69 @@ def test_reading_what_ids_are_held_against_stays_linear(comparison: str) -> None
         return taken
 
     assert steps(2000) <= 2.1 * steps(1000)
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{ false and trigger.id == 'motion' }}",
+        "{{ true or trigger.id == 'motion' }}",
+        "{{ not true and trigger.id == 'motion' }}",
+        "{{ false and context.user_id == 'motion' }}",
+        "{{ true or state_attr('person.alice', 'user_id') == 'motion' }}",
+        "{{ false and is_state('light.motion', 'on') }}",
+        "{{ 0 and states('light.motion') == 'on' }}",
+        "{% if false and states('light.motion') %}{% endif %}",
+        "{% if x and false %}{{ states('light.motion') }}{% endif %}",
+        "{% if true or x %}{% else %}{{ trigger.id == 'motion' }}{% endif %}",
+    ],
+)
+def test_what_jinja_never_runs_after_and_or_or_is_not_read(template: str) -> None:
+    """The side after `false and` or `true or` never runs, nor does a branch they decide.
+
+    Only a side that is one constant decides, a `not` in front of it or
+    not: that is how people write it to switch a part off, and asking no
+    more keeps a long chain of `or` as cheap as before.
+    """
+    assert entity_ids_in_template(template) == set()
+    assert state_pairs_in_template(template) == set()
+    assert trigger_ids_in_template(template) == set()
+    assert user_ids_in_template(template) == set()
+
+
+@pytest.mark.parametrize(
+    ("template", "trigger_ids"),
+    [
+        # The left side runs, whatever is on the right.
+        ("{{ trigger.id == 'motion' and false }}", {"motion"}),
+        ("{{ trigger.id == 'motion' or true }}", {"motion"}),
+        # Something that is not one constant decides nothing.
+        ("{{ x and trigger.id == 'motion' }}", {"motion"}),
+        ("{{ (false and x) or trigger.id == 'motion' }}", {"motion"}),
+        ("{{ false or trigger.id == 'motion' }}", {"motion"}),
+        ("{{ true and trigger.id == 'motion' }}", {"motion"}),
+    ],
+)
+def test_what_jinja_may_run_after_and_or_or_is_read(
+    template: str, trigger_ids: set[str]
+) -> None:
+    """A side that may run is read, a constant on the right or not."""
+    assert trigger_ids_in_template(template) == trigger_ids
+
+
+def test_a_person_given_by_the_configuration_is_looked_at_once_per_name() -> None:
+    """However many comparisons hold its user, a given person is checked once."""
+    reading = read_template(
+        " ".join(f"{{{{ state_attr(who, 'user_id') == 'u_{n}' }}}}" for n in range(50)),
+        frozenset({"who"}),
+    )
+
+    with patch.object(
+        template_reading,
+        "_is_given_a_person",
+        wraps=template_reading._is_given_a_person,  # noqa: SLF001
+    ) as checked:
+        found = user_ids_in_reading(reading, given={"who": ["person.alice"]})
+
+    assert found == {f"u_{n}" for n in range(50)}
+    assert checked.call_count == 1

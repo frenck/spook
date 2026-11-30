@@ -1328,17 +1328,40 @@ def _in_force(name: str, env: _Env | None) -> _Env | None:
 
 
 def _constant_truth(node: nodes.Node) -> bool | None:
-    """Return whether a test made of constants alone holds, or `None`.
+    """Return whether a test holds whatever runs, or `None` when nobody can tell.
 
-    Only `true`, `0`, `not`, `and`, `or` and comparisons of constants:
-    nothing that runs a filter or a function to find out.
+    Made of constants alone: `true`, `0`, `not`, `and`, `or` and comparisons
+    of constants, nothing that runs a filter or a function to find out. Or
+    an `and` or `or` decided by a side that is one constant: `false and ...`
+    never holds, `true or ...` always does, whatever the other side is.
     """
-    if not all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
-        return None
-    try:
-        return bool(node.as_const())  # type: ignore[attr-defined]
-    except nodes.Impossible:
-        return None
+    if all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
+        try:
+            return bool(node.as_const())  # type: ignore[attr-defined]
+        except nodes.Impossible:
+            return None
+
+    if isinstance(node, (nodes.And, nodes.Or)):
+        # `and` is decided by a side that does not hold, `or` by one that does.
+        deciding = isinstance(node, nodes.Or)
+        if deciding in (_one_constant(node.left), _one_constant(node.right)):
+            return deciding
+    return None
+
+
+def _one_constant(node: nodes.Node) -> bool | None:
+    """Return whether one constant holds, `not` in front of it or not, or `None`.
+
+    Only that, so asking costs the same for any side: asked of every `and`
+    and `or` of a long chain, more would go through the chain again and
+    again.
+    """
+    if isinstance(node, nodes.Not):
+        truth = _one_constant(node.node) if isinstance(node.node, nodes.Const) else None
+        return None if truth is None else not truth
+    if isinstance(node, nodes.Const):
+        return bool(node.value)
+    return None
 
 
 def _string(node: nodes.Node | None) -> str | None:
@@ -1695,6 +1718,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 return node.iter_child_nodes()
             branch = node.expr1 if truth else node.expr2
             return [branch] if branch is not None else []
+
+        # Jinja runs the right side only when the left does not decide:
+        # never after `false and`, nor after `true or`.
+        if isinstance(node, (nodes.And, nodes.Or)) and _one_constant(
+            node.left
+        ) is isinstance(node, nodes.Or):
+            return [node.left]
 
         return node.iter_child_nodes()
 
@@ -4416,14 +4446,26 @@ def _held_against(
     name: what is held against its user counts only where it is given one.
     """
     given = _held_to_go_through_again(given)
+
+    # Whether each name a person is left to is given one, worked out once
+    # per name and part, however many comparisons hold its user.
+    given_a_person: dict[Finding | None, bool] = {}
+
+    def _counts(finding: Finding) -> bool:
+        if (known := given_a_person.get(finding.person)) is None:
+            known = given_a_person[finding.person] = _is_given_a_person(
+                finding.person, given
+            )
+        return known
+
     found = {
         finding.value
         for finding in reading.findings
-        if kind in finding.kinds and _is_given_a_person(finding.person, given)
+        if kind in finding.kinds and _counts(finding)
     }
 
     for finding in reading.names:
-        if kind not in finding.kinds or not _is_given_a_person(finding.person, given):
+        if kind not in finding.kinds or not _counts(finding):
             continue
         for value in given.get(finding.value, ()):
             found.update(_given_text(value, finding))
