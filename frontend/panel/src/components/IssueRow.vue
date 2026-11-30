@@ -97,7 +97,9 @@ const openRepairs = (event: MouseEvent) => {
       </div>
     </div>
 
-    <div class="ms-12 flex shrink-0 flex-wrap items-start gap-1.5 sm:ms-0">
+    <div
+      class="ms-12 flex min-w-0 shrink basis-full flex-wrap items-start gap-1.5 sm:ms-0 sm:shrink-0 sm:basis-auto"
+    >
       <UButton
         v-if="issue.learn_more_url"
         :href="issue.learn_more_url"
@@ -162,7 +164,7 @@ const openRepairs = (event: MouseEvent) => {
           loading-icon="i-mdi-loading"
           :disabled="keeping"
           :title="keepOutLabel.join(owner.name)"
-          class="max-w-64"
+          class="max-w-full sm:max-w-64"
           data-keep-this-out
           @click="emit('keepOut')"
         >
