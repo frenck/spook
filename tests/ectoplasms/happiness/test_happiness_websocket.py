@@ -69,6 +69,7 @@ CHECK_KEYS = {
     "state",
     "credit",
     "findings_ignored",
+    "gain",
 }
 LENS_KEYS = {"score", "counts", "failing", "noticed", "parts"}
 
@@ -383,6 +384,7 @@ async def test_the_whole_shape(
             "state": "failed",
             "credit": 0.7,
             "findings_ignored": 0,
+            "gain": 0,
         },
         "low_disk_space": {
             "lens": "system",
@@ -394,6 +396,7 @@ async def test_the_whole_shape(
             "state": "failed",
             "credit": 0,
             "findings_ignored": 0,
+            "gain": 24,
         },
         "integration_missing": {
             "lens": "reliable",
@@ -405,6 +408,7 @@ async def test_the_whole_shape(
             "state": "ignored",
             "credit": None,
             "findings_ignored": 2,
+            "gain": None,
         },
         "backup_leaves_machine": {
             "lens": "recoverable",
@@ -416,6 +420,7 @@ async def test_the_whole_shape(
             "state": "off",
             "credit": None,
             "findings_ignored": 0,
+            "gain": None,
         },
         "docker_exposed": {
             "lens": "secure",
@@ -427,6 +432,7 @@ async def test_the_whole_shape(
             "state": "could_not_look",
             "credit": None,
             "findings_ignored": 0,
+            "gain": None,
         },
         "unused_blueprints": {
             "lens": "configuration",
@@ -438,6 +444,7 @@ async def test_the_whole_shape(
             "state": "failed",
             "credit": 0,
             "findings_ignored": 0,
+            "gain": None,
         },
         "automation_unknown_entity_references": {
             "lens": "configuration",
@@ -449,6 +456,7 @@ async def test_the_whole_shape(
             "state": "passed",
             "credit": 1,
             "findings_ignored": 0,
+            "gain": None,
         },
     }
     for key, check in expected.items():

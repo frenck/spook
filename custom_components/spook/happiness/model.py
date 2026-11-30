@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from fractions import Fraction
 import math
@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 FULL_EVIDENCE: Final = 6
 
 _NOT_LOOKED: Final = Reading(CheckState.COULD_NOT_LOOK)
+_PASSED: Final = Reading(CheckState.PASSED)
 
 
 class Mood(StrEnum):
@@ -70,6 +71,12 @@ class CheckResult:
 
     # 1 for a pass, what it kept for a fail, and nothing when it does not count.
     credit: Fraction | None
+
+    # How much the number goes up when this check alone passes, its cap
+    # lifted with it. Only for a check that fails and counts. It can be 0: a
+    # small check in a full lens moves the sum less than one shown point, and
+    # one under another check's cap moves nothing until that one passes.
+    gain: int | None = None
 
     @property
     def key(self) -> str:
@@ -292,20 +299,25 @@ def _lowest_cap(
     return min(caps, key=lambda cap: cap.value, default=None)
 
 
+def _lens_scored(
+    lens: Lens, results: list[CheckResult]
+) -> tuple[_Scored | None, dict[Part, int | None]]:
+    """Return the exact score of a lens, and the shown score of its parts."""
+    if lens is not Lens.CONFIGURATION:
+        return _score(results), {}
+
+    parts = {
+        part: _score(result for result in results if result.check.part is part)
+        for part in Part
+    }
+    return _mean(parts.values()), {part: _shown(group) for part, group in parts.items()}
+
+
 def _lens_result(
     lens: Lens, results: list[CheckResult]
 ) -> tuple[LensResult, _Scored | None]:
     """Return the result of a lens, and its exact score for the sum."""
-    part_scores: dict[Part, int | None] = {}
-    if lens is Lens.CONFIGURATION:
-        parts = {
-            part: _score(result for result in results if result.check.part is part)
-            for part in Part
-        }
-        scored = _mean(parts.values())
-        part_scores = {part: _shown(group) for part, group in parts.items()}
-    else:
-        scored = _score(results)
+    scored, part_scores = _lens_scored(lens, results)
 
     lens_result = LensResult(
         lens=lens,
@@ -329,6 +341,58 @@ def _lens_result(
     )
 
     return lens_result, scored
+
+
+def _capped(total: int | None, lowest: Cap | None) -> tuple[int | None, Cap | None]:
+    """Return what a cap leaves of the total, and the cap if it bites."""
+    if total is not None and lowest is not None and lowest.value < total:
+        return lowest.value, lowest
+
+    return total, None
+
+
+def _number_if_passed(
+    key: str, results: Mapping[str, CheckResult], looked: Mapping[str, Reading]
+) -> int | None:
+    """Return the number the home gets when one check passes, the rest as is."""
+    results = {**results, key: _check_result(results[key].check, _PASSED)}
+    looked = {**looked, key: _PASSED}
+
+    lens_scores = []
+    for lens in Lens:
+        scored, _ = _lens_scored(
+            lens, [result for result in results.values() if result.check.lens is lens]
+        )
+        lens_scores.append(scored)
+
+    total = _shown(_mean(lens_scores))
+    number, _ = _capped(total, _lowest_cap(results, looked))
+
+    return number
+
+
+def _with_gains(
+    results: Mapping[str, CheckResult],
+    looked: Mapping[str, Reading],
+    number: int | None,
+) -> dict[str, CheckResult]:
+    """Return the results, each failing check that counts with its gain.
+
+    Worked out by passing that one check and measuring again, so a gain is
+    exactly what the screen would show: caps, evidence and rounding in.
+    """
+    gained = dict(results)
+    if number is None:
+        return gained
+
+    for key, result in results.items():
+        if not result.counts or result.state is not CheckState.FAILED:
+            continue
+
+        if (passed := _number_if_passed(key, results, looked)) is not None:
+            gained[key] = replace(result, gain=passed - number)
+
+    return gained
 
 
 def measure_happiness(readings: Mapping[str, Reading]) -> Happiness:
@@ -356,11 +420,8 @@ def measure_happiness(readings: Mapping[str, Reading]) -> Happiness:
     total = _shown(_mean(lens_scores))
     lowest = _lowest_cap(results, looked)
 
-    number = total
-    biting: Cap | None = None
-    if total is not None and lowest is not None and lowest.value < total:
-        number = lowest.value
-        biting = lowest
+    number, biting = _capped(total, lowest)
+    results = _with_gains(results, looked, number)
 
     return Happiness(
         model_version=MODEL_VERSION,
