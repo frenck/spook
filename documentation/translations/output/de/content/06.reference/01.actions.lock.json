@@ -1321,6 +1321,26 @@
       "date": "2026-11-25"
     },
     {
+      "id": "media-player-fade-volume",
+      "hash": "65e4bf9122234403",
+      "source": "cea50ba2683e2bae",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-stop-fade-volume",
+      "hash": "bae35ee4300da9cc",
+      "source": "8483d9150dbe32db",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "6e15dfc29a78673d",
       "source": "9d6830987f3ad331",

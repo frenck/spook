@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b5f08417c13ca919",
-      "source": "e5d3c819741dff08",
+      "hash": "8602b8776e2a6e2c",
+      "source": "0687fe9b79dacdbd",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "intro",
-      "hash": "82a2f1af49a513eb",
-      "source": "197251472ec5ae4b",
+      "hash": "e9370c72a4b8426a",
+      "source": "d6147c2e9061194d",
       "glossary": {
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "actions",
-      "hash": "6aa31d438c12e8e9",
-      "source": "262f3876609d5bef",
+      "hash": "d14a502b73dc6a9f",
+      "source": "4c7934089132228d",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "increase-volume",
@@ -79,6 +79,53 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "fade-volume",
+      "hash": "b3173aa73368faf5",
+      "source": "380574f481f1af67",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "stop-fade-volume",
+      "hash": "fe0cd4ff86578cfb",
+      "source": "6172d0bd80a45749",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "snooze": "adiar",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
     },
     {
       "id": "turn-on-for",

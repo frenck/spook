@@ -1419,6 +1419,20 @@ Data:
 
 Documentation: https://spook.boo/media-player#decrease-volume
 
+### `media_player.fade_volume`: Fade volume
+
+Fades the volume of media players from where it is to a level, in steps, over minutes or hours.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `volume_level` (required, number, 0 to 1): The volume to end at, from 0 for silent to 1 for full volume. Example: `0.3`.
+- `duration` (required, duration): How long the fade takes. Somebody else changing the volume, or turning the player off, stops its fade there. Example: `00:15:00`.
+- `interval` (optional, number, 1 to 3600 seconds): The shortest time between two steps, in seconds. The steps are spread evenly over the duration. Default: `1`. Example: `1`.
+
+Documentation: https://spook.boo/media-player#fade-volume
+
 ### `media_player.increase_volume`: Increase volume
 
 Turns a media player's volume up by the step you give, stopping at full volume.
@@ -1430,6 +1444,14 @@ Data:
 - `step` (required, number, 0.5 to 100 %): How many percent to change the volume by. Example: `5`.
 
 Documentation: https://spook.boo/media-player#increase-volume
+
+### `media_player.stop_fade_volume`: Stop fade volume
+
+Stops the volume fades running on media players, leaving each where it is.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/media-player#stop-fade-volume
 
 ### `media_player.turn_off_for`: Turn off for
 

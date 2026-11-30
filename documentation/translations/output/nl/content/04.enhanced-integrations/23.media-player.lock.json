@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "113d0ff3db7d7559",
-      "source": "e5d3c819741dff08",
+      "hash": "9cba41bfb7b49e95",
+      "source": "0687fe9b79dacdbd",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "intro",
-      "hash": "16b1b641ca8d955e",
-      "source": "197251472ec5ae4b",
+      "hash": "f9dd7aa06486f82a",
+      "source": "d6147c2e9061194d",
       "glossary": {
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "actions",
-      "hash": "3da832f4e8cb4ccb",
-      "source": "262f3876609d5bef",
+      "hash": "7387c05408a1ef7e",
+      "source": "4c7934089132228d",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "increase-volume",
@@ -77,6 +77,50 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "fade-volume",
+      "hash": "2547a763587ee0a8",
+      "source": "380574f481f1af67",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "stop-fade-volume",
+      "hash": "7d39cb97183ff353",
+      "source": "6172d0bd80a45749",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Save": "Opslaan",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "snooze": "snoozen"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
     },
     {
       "id": "turn-on-for",

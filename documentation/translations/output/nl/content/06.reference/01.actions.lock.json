@@ -1323,6 +1323,26 @@
       "date": "2026-11-25"
     },
     {
+      "id": "media-player-fade-volume",
+      "hash": "e22deb9d33455d91",
+      "source": "cea50ba2683e2bae",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-stop-fade-volume",
+      "hash": "c4e568a8dc392e50",
+      "source": "8483d9150dbe32db",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "d57bd35db939e1fd",
       "source": "9d6830987f3ad331",

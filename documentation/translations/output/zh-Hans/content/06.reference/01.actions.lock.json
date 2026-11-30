@@ -1453,6 +1453,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "media-player-fade-volume",
+      "hash": "cc0f89b5f5561670",
+      "source": "cea50ba2683e2bae",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-stop-fade-volume",
+      "hash": "4a2cde8064ca0c69",
+      "source": "8483d9150dbe32db",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "7d048886784d8c10",
       "source": "9d6830987f3ad331",
