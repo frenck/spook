@@ -139,6 +139,7 @@ _CONFIGURATION_READERS: dict[Reader, Callable[[Any, frozenset[str]], Found]] = {
     # Nothing reads these yet.
     Reader.CONFIG_ENTRIES: lambda _config, _shadowed: frozenset(),
     Reader.INTEGRATIONS: lambda _config, _shadowed: frozenset(),
+    Reader.LOOKUPS: lambda _config, _shadowed: frozenset(),
 }
 
 
