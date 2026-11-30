@@ -99,7 +99,7 @@ Tokyo Night 👻:
       ha-color-on-success-normal: "#325100"
 
       # The gray border of a field, dark enough to find it by.
-      ha-color-border-neutral-normal: "#7f87af"
+      ha-color-border-neutral-normal: "#7981a8"
 
       # Danger, one step darker: the label of a field with an error is in
       # this red too.
@@ -160,6 +160,10 @@ Tokyo Night 👻:
       codemirror-comment: "#565f89"
 
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#707aa4"
+
       # Tokyo Night's blue, for links, buttons and the focus ring, with
       # dark text on it.
       ha-color-primary-50: "#638add"

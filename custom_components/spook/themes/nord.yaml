@@ -96,7 +96,7 @@ Nord 👻:
       ha-color-on-neutral-normal: "#434c5e"
 
       # The gray border of a field, dark enough to find it by on Snow Storm.
-      ha-color-border-neutral-normal: "#818a9b"
+      ha-color-border-neutral-normal: "#7c8595"
 
       # Danger, one step darker: the label of a field with an error is in
       # this red too.
@@ -184,7 +184,7 @@ Nord 👻:
       ha-color-on-neutral-normal: "#b5bcc9"
 
       # The gray border of a field, light enough to find it by on nord0.
-      ha-color-border-neutral-normal: "#767f90"
+      ha-color-border-neutral-normal: "#919bac"
 
       # Danger, warning and success the same way as Frost: a light fill
       # with dark text. The label of a field with an error is in this red.

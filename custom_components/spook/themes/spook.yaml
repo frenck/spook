@@ -57,6 +57,14 @@ Spook 👻:
 
   modes:
     light:
+      # A hovered field, a shade closer to the field at rest than the
+      # frontend's own: every colour of text still reads on it.
+      ha-color-form-background-hover: "#f1f3f5"
+
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#848c96"
+
       # Dark enough to stand out from white (3:1), light enough for ink
       # text (4.5:1). Lighter on hover, not darker: ink stays readable on it.
       ha-color-fill-primary-loud-resting: "#0a99aa"
@@ -127,6 +135,10 @@ Spook 👻:
       codemirror-comment: "#69717c"
 
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#767f8a"
+
       # On ink, the brand cyan itself reads fine, so links and the like
       # move up to it.
       ha-color-primary-50: "#06d3e0"

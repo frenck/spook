@@ -24,6 +24,10 @@ Home Assistant High Contrast 👻:
 
   modes:
     light:
+      # A hovered field, a shade lighter than the field at rest: the
+      # frontend's own is darker, too dark for every colour of a state.
+      ha-color-form-background-hover: "#f8f8f8"
+
       ha-color-text-primary: "#000000"
       ha-color-text-secondary: "#363636"
       ha-color-text-link: "#004156"

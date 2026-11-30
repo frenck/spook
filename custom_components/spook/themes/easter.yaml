@@ -95,7 +95,7 @@ Easter 👻:
       ha-color-on-success-normal: "#03524b"
 
       # The gray border of a field, dark enough to find it by.
-      ha-color-border-neutral-normal: "#818c8b"
+      ha-color-border-neutral-normal: "#7f8a89"
 
       # Danger, warning and success, one step darker: white text on their
       # buttons, and the label of a field with an error in this red.
@@ -165,6 +165,10 @@ Easter 👻:
       codemirror-comment: "#196297"
 
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#727e7c"
+
       # Spring green for links and buttons, with the dusk as text on it.
       ha-color-primary-60: "#7cc540"
       ha-color-fill-primary-loud-resting: "#7cc540"

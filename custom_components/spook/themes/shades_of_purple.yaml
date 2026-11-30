@@ -97,7 +97,7 @@ Shades of Purple 👻:
       ha-color-on-success-normal: "#165400"
 
       # The gray border of a field, dark enough to find it by.
-      ha-color-border-neutral-normal: "#8587a9"
+      ha-color-border-neutral-normal: "#8082a3"
 
       # Danger, one step darker: the label of a field with an error is in
       # this red too.

@@ -80,6 +80,14 @@ New Year's Eve 👻:
 
   modes:
     dark:
+      # A hovered field, a shade closer to the field at rest than the
+      # frontend's own: every colour of text still reads on it.
+      ha-color-form-background-hover: "#28314e"
+
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#737c94"
+
       # Champagne gold for buttons, with midnight as text on it. Links a
       # lighter gold, to read on the fireworks behind them too.
       ha-color-primary-60: "#ffd56f"

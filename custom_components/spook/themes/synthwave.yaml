@@ -94,7 +94,7 @@ Synthwave 👻:
       ha-color-on-success-normal: "#02533a"
 
       # The gray border of a field, dark enough to find it by.
-      ha-color-border-neutral-normal: "#8c85a7"
+      ha-color-border-neutral-normal: "#8a83a5"
 
       # Danger, warning and success, one step darker: white text on their
       # buttons, and the label of a field with an error in this red.
@@ -164,6 +164,10 @@ Synthwave 👻:
       codemirror-comment: "#8826cd"
 
     dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#7e7697"
+
       # Hot pink for links and buttons, with the night as text on it.
       ha-color-primary-60: "#fd7ab5"
       ha-color-fill-primary-loud-resting: "#fd7ab5"

@@ -81,6 +81,14 @@ Halloween 👻:
 
   modes:
     dark:
+      # A hovered field, a shade closer to the field at rest than the
+      # frontend's own: every colour of text still reads on it.
+      ha-color-form-background-hover: "#382e43"
+
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#817989"
+
       # Pumpkin orange for buttons, with the night as text on it. Links a
       # lighter orange, to read on the moon behind them too.
       ha-color-primary-60: "#ffa777"
