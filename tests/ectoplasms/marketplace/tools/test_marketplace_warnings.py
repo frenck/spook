@@ -189,6 +189,35 @@ async def test_a_critical_one_renamed_since(
     ]
 
 
+async def test_a_removed_one_renamed_since(
+    hass_admin_user: MockUser,
+    marketplace: MarketplaceManager,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a removed repository renamed since is told, unless it is ignored.
+
+    The catalog removed both under their old names. Ignoring one stores the
+    name it goes by now.
+    """
+    add_repository("new/abandoned", installed=True, domain="abandoned")
+    add_repository("new/ignored", installed=True, domain="ignored")
+    marketplace.common.renamed_repositories.update(
+        {"old/abandoned": "new/abandoned", "old/ignored": "new/ignored"}
+    )
+    for full_name in ("old/abandoned", "old/ignored"):
+        marketplace.repositories.removed_repository(full_name).update_data(
+            {"reason": "Not maintained", "removal_type": "remove"}
+        )
+    marketplace.common.ignored_repositories.add("new/ignored")
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert [entry["repository"] for entry in result.data["removed"]] == [
+        "new/abandoned"
+    ]
+
+
 @pytest.mark.usefixtures("marketplace")
 async def test_no_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test a Marketplace without warnings says so plainly."""

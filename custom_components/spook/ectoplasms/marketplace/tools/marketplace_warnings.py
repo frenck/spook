@@ -139,17 +139,23 @@ class SpookTool(AbstractSpookMarketplaceTool):
         the ones the user chose to ignore. Only the installed ones, as the
         Marketplace forgets the others, and not the critical ones, which are
         listed apart.
+
+        Ignoring one stores the name the repository goes by then. So one
+        renamed since it was removed is ignored under its new name, and
+        both are looked at.
         """
+        ignored = marketplace.common.ignored_repositories
         flagged: list[JsonObjectType] = []
         for removed in marketplace.repositories.list_removed:
             if (
                 removed.repository is None
-                or removed.repository in marketplace.common.ignored_repositories
+                or removed.repository in ignored
                 or removed.removal_type == "critical"
             ):
                 continue
 
-            if (repository := _installed(marketplace, removed.repository)) is None:
+            repository = _installed(marketplace, removed.repository)
+            if repository is None or repository.data.full_name in ignored:
                 continue
 
             flagged.append(

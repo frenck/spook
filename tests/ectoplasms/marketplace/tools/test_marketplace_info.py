@@ -257,6 +257,34 @@ async def test_info_readme_that_did_not_arrive_when_rate_limited(
     assert "readme_error" not in result.data
 
 
+async def test_info_readme_the_panel_marked_fetched_without_one(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test the mark of the Marketplace's page is not taken for a readme.
+
+    Its page marks a repository as fetched when the readme did not arrive
+    as well. The repository lists one, so it is fetched here all the same.
+    """
+    repository = add_repository("frenck/spook", domain="spook")
+    repository.treefiles = ["README.md", "hacs.json"]
+    repository.updated_info = True
+
+    async def _update_repository(**_: Any) -> None:
+        repository.additional_info = "# Spook"
+
+    repository.update_repository = AsyncMock(side_effect=_update_repository)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert result.data["readme"] == "# Spook"
+    assert "readme_error" not in result.data
+    repository.update_repository.assert_awaited_once_with(
+        ignore_issues=True, force=True
+    )
+
+
 async def test_info_of_a_repository_without_a_readme_is_fetched_once(
     hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
 ) -> None:

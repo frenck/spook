@@ -52,6 +52,22 @@ def _capped(text: str, limit: int) -> tuple[str, bool]:
     return text[:limit], True
 
 
+def _lists_readme(repository: Repository) -> bool:
+    """Return whether the repository has a readme among its files."""
+    return any(name in repository.treefiles for name in README_FILENAMES)
+
+
+def _readme_settled(repository: Repository) -> bool:
+    """Return whether the readme is in, or known not to be there.
+
+    Without its files known, a readme that is not there and one that did
+    not arrive look the same, and that is not settled.
+    """
+    if repository.additional_info:
+        return True
+    return bool(repository.treefiles) and not _lists_readme(repository)
+
+
 def _readme_not_arrived(repository: Repository) -> str | None:
     """Return what to say when a readme that is there did not arrive.
 
@@ -59,9 +75,7 @@ def _readme_not_arrived(repository: Repository) -> str | None:
     the same as for a repository without one. The files of the repository
     tell them apart: one that lists a readme has one.
     """
-    if repository.additional_info or not any(
-        name in repository.treefiles for name in README_FILENAMES
-    ):
+    if repository.additional_info or not _lists_readme(repository):
         return None
 
     return (
@@ -139,7 +153,11 @@ class SpookTool(AbstractSpookMarketplaceTool):
             return unknown_repository(args["repository"])
 
         readme_error = None
-        if args["include_readme"] and not repository.updated_info:
+        # The Marketplace's own page marks a repository as fetched when its
+        # readme did not arrive too. So that mark alone is not taken for it.
+        if args["include_readme"] and not (
+            repository.updated_info and _readme_settled(repository)
+        ):
             readme_error = await self._async_refresh(repository)
 
         data: JsonObjectType = {
@@ -204,16 +222,9 @@ class SpookTool(AbstractSpookMarketplaceTool):
                 exception, "refresh_failed", {"repository": repository.data.full_name}
             )
 
-        if (not_arrived := _readme_not_arrived(repository)) is not None:
-            return not_arrived
-
-        # Without its files known, a readme that is not there and one that
-        # did not arrive look the same. Not done, so tried again.
-        if not repository.additional_info and not repository.treefiles:
-            return None
-
-        repository.updated_info = True
-        return None
+        if _readme_settled(repository):
+            repository.updated_info = True
+        return _readme_not_arrived(repository)
 
     @staticmethod
     async def _async_releases(repository: Repository) -> JsonObjectType:
