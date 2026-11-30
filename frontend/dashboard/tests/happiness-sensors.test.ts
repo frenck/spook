@@ -167,6 +167,7 @@ describe("one sensor without a word for a moment", () => {
     expect(reading.status).toBe("known");
     expect(reading.happiness).toBeUndefined();
     expect(reading.face).toBe("uneasy");
+    expect(reading.moreInfo?.entity_id).toBe(MOOD);
   });
 });
 

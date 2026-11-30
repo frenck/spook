@@ -184,7 +184,7 @@ class SpookHappinessCard extends LitElement {
       : number
         ? ""
         : localize(hass, "happiness_card.no_score");
-    const target = reading.happiness ?? reading.mood;
+    const target = reading.moreInfo;
 
     return html`
       <button

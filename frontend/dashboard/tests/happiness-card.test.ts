@@ -233,6 +233,23 @@ describe("a home where nothing counts", () => {
     ]);
     expect(text(element, ".lens-row")).toHaveLength(6);
   });
+
+  it("still opens the happiness sensor when the summary is selected", async () => {
+    const element = await show(happinessHass({ looked: true }));
+    const actions: unknown[] = [];
+    element.addEventListener("hass-action", (event) =>
+      actions.push((event as CustomEvent).detail),
+    );
+
+    element.shadowRoot!.querySelector<HTMLElement>(".summary")!.click();
+
+    expect(actions).toEqual([
+      {
+        action: "tap",
+        config: { entity: HAPPINESS, tap_action: { action: "more-info" } },
+      },
+    ]);
+  });
 });
 
 describe("without the sensors", () => {

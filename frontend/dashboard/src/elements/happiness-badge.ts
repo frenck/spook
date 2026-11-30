@@ -176,7 +176,7 @@ class SpookHappinessBadge extends LitElement {
     }
 
     const reading = readHappiness(this.hass);
-    const target = reading.happiness ?? reading.mood;
+    const target = reading.moreInfo;
     if (!target) {
       return;
     }

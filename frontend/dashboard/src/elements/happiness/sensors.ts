@@ -154,6 +154,12 @@ export interface HappinessReading {
   status: "missing" | "looking" | "known";
   happiness?: HassEntity;
   mood?: HassEntity;
+  /**
+   * What selecting the number opens: the happiness sensor, or the mood
+   * without it. Kept when there is no number to show, so a home where
+   * nothing counts still opens its history.
+   */
+  moreInfo?: HassEntity;
   /** The face the ghost wears. */
   face: string;
   lenses: LensReading[];
@@ -240,6 +246,10 @@ export const readHappiness = (hass: HomeAssistant): HappinessReading => {
     status: "known",
     happiness: numberOf(happiness) === undefined ? undefined : happiness,
     mood: isMood(mood?.state) ? mood : undefined,
+    moreInfo:
+      happiness && happiness.state !== "unavailable"
+        ? happiness
+        : (mood ?? happiness),
     face: known ? FACES[known] : NOTHING_TO_SCORE_FACE,
     lenses: rows,
   };

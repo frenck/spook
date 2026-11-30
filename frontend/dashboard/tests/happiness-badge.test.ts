@@ -113,6 +113,23 @@ describe("the badge", () => {
     expect(actions).toEqual([moreInfo, moreInfo]);
   });
 
+  it("still opens the happiness sensor when nothing counts", async () => {
+    const element = await show(happinessHass({ looked: true }));
+    const actions: unknown[] = [];
+    element.addEventListener("hass-action", (event) =>
+      actions.push((event as CustomEvent).detail),
+    );
+
+    badge(element).click();
+
+    expect(actions).toEqual([
+      {
+        action: "tap",
+        config: { entity: HAPPINESS, tap_action: { action: "more-info" } },
+      },
+    ]);
+  });
+
   it("is gone without the sensors, and there in the editor", async () => {
     const hass = happinessHass();
     const element = await show({ ...hass, entities: {}, states: {} });
