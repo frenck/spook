@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { callSpookCommand, isNotLoaded } from "../src/websocket/command";
 import {
+  isHappinessNotLoaded,
+  subscribeSpookHappiness,
+} from "../src/websocket/happiness-subscribe";
+import {
   isHeldAutomationsNotLoaded,
   subscribeHeldAutomations,
 } from "../src/websocket/held-automations-subscribe";
@@ -70,5 +74,25 @@ describe("subscribeHeldAutomations", () => {
   it("tells the last event of an unloaded Spook from a list", () => {
     expect(isHeldAutomationsNotLoaded({ not_loaded: true })).toBe(true);
     expect(isHeldAutomationsNotLoaded({ held: {} })).toBe(false);
+  });
+});
+
+describe("subscribeSpookHappiness", () => {
+  it("subscribes, and leaves subscribing again after a reconnect to the caller", async () => {
+    const hass = fakeHass();
+    const callback = vi.fn();
+
+    await subscribeSpookHappiness(hass, callback);
+
+    expect(hass.connection.subscribeMessage).toHaveBeenCalledExactlyOnceWith(
+      callback,
+      { type: "spook/happiness/subscribe" },
+      { resubscribe: false },
+    );
+  });
+
+  it("tells the last event of an unloaded Spook from no word yet", () => {
+    expect(isHappinessNotLoaded({ not_loaded: true })).toBe(true);
+    expect(isHappinessNotLoaded({ happiness: null })).toBe(false);
   });
 });
