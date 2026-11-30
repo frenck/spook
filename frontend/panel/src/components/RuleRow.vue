@@ -72,6 +72,28 @@ const runs = computed(() => props.rule.state === "set_up");
 const leftOut = computed(() =>
   runs.value ? (props.rule.last_look?.left_out ?? 0) : 0,
 );
+
+// The entity of a rule about automations is an automation, and says so.
+const ENTITY_NAMES = new Set([
+  "alert",
+  "automation",
+  "group",
+  "person",
+  "scene",
+  "script",
+]);
+
+// What on Spook's list keeps things out of this rule, in words: an
+// automation, a device, an area, a floor.
+const keptOutBy = computed(() =>
+  props.rule.excluded_by
+    .map((kind) =>
+      kind === "entity" && ENTITY_NAMES.has(props.rule.domain)
+        ? t(`exclusions_page.entity_names.${props.rule.domain}`)
+        : t(`exclusions_page.kind_names.${kind}`),
+    )
+    .join(", "),
+);
 </script>
 
 <template>
@@ -165,6 +187,9 @@ const leftOut = computed(() =>
         <span class="break-all">{{ rule.rule_id }}</span>
         <span v-if="!rule.excludable" data-not-excludable>
           · {{ t("exclusions_page.not_excludable") }}</span
+        >
+        <span v-else-if="keptOutBy" data-kept-out-by>
+          · {{ t("exclusions_page.kept_out_by", { kinds: keptOutBy }) }}</span
         >
       </div>
     </div>

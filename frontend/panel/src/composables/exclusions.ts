@@ -88,7 +88,7 @@ const asMap = <Entry>(
 ): ReadonlyMap<string, Named> => new Map(entries.map(of));
 
 /** Asks Home Assistant what the things of one kind are called. */
-const fetchNames = async (
+export const fetchNames = async (
   hass: HomeAssistant,
   kind: NamedKind,
   defaultDashboard: string,

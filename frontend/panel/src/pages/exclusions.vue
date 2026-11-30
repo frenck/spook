@@ -5,7 +5,8 @@
  * and off in Home Assistant's own label pickers. Changed there, it shows up
  * here by itself.
  */
-import { computed, ref } from "vue";
+import { fetchSpookRules } from "@spook/shared/websocket/rules-list";
+import { computed, ref, shallowRef, watch } from "vue";
 import ExclusionRow from "../components/ExclusionRow.vue";
 import KeepOutDialog from "../components/KeepOutDialog.vue";
 import PanelCard from "../components/PanelCard.vue";
@@ -16,7 +17,9 @@ import {
   groupExclusions,
   KIND_ICONS,
   LABELS_PATH,
+  reachOf,
   type Candidate,
+  type ExcludedKind,
   type ExcludedThing,
 } from "../exclusions";
 import { navigateInHomeAssistant, useHass } from "../hass";
@@ -36,6 +39,27 @@ const {
   makeLabel,
   loadAllNames,
 } = useSpookExclusions();
+
+// How many rules each kind reaches. The rules say so themselves, and that
+// does not change while Spook runs: asked until it is known, along with the
+// list, which waits for the rules the same way. Without an answer, no
+// counts, and nothing else missing.
+const reach = shallowRef<Record<ExcludedKind, number>>();
+let askingReach = false;
+watch(exclusions, async () => {
+  if (reach.value || askingReach) {
+    return;
+  }
+
+  askingReach = true;
+  try {
+    reach.value = reachOf((await fetchSpookRules(hass.value)).rules);
+  } catch {
+    // Asked again with the next answer of the list.
+  } finally {
+    askingReach = false;
+  }
+});
 
 const gone = computed(() => exclusions.value?.label_id === null);
 const labelName = computed(() => {
@@ -192,7 +216,13 @@ const manageLabels = (event: MouseEvent) => {
             class="font-mono text-[11px] whitespace-nowrap text-dimmed"
             data-count
           >
-            {{ t("exclusions_page.left_out", { count: group.things.length }) }}
+            {{ t("exclusions_page.left_out", { count: group.things.length })
+            }}<template v-if="reach"
+              >&nbsp;·
+              <span data-reach>{{
+                t("exclusions_page.reaches", { count: reach[group.kind] })
+              }}</span></template
+            >
           </span>
         </template>
 
@@ -264,6 +294,7 @@ const manageLabels = (event: MouseEvent) => {
         v-model:open="picking"
         :answer="exclusions"
         :names="names"
+        :reach="reach"
         :busy="adding"
         @pick="pick"
       />

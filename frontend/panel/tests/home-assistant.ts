@@ -12,6 +12,7 @@ import type {
   SpookExclusionList,
   SpookExclusionsAnswer,
 } from "@spook/shared/websocket/exclusions-list";
+import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -124,6 +125,10 @@ export const homeAssistant = (
     dashboards: [] as { url_path: string; title: string }[],
     /** The config entries. */
     configEntries: [] as { entry_id: string; domain: string; title: string }[],
+    /** What `spook/issues/owners` answers, by issue ID. */
+    owners: {} as Record<string, SpookIssueOwner>,
+    /** Set to make `spook/issues/owners` fail with this error. */
+    refuseOwners: undefined as { code: string; message: string } | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -153,6 +158,13 @@ export const homeAssistant = (
       }
       case "spook/info":
         return { version: "4.0.0" };
+      case "spook/issues/owners":
+        if (state.refuseOwners) {
+          throw state.refuseOwners;
+        }
+        return { owners: structuredClone(state.owners) };
+      case "spook/rules/list":
+        return { rules: state.rules.map((item) => ({ ...item })) };
       case "spook/exclusions/list":
         if (state.refuseExclusions) {
           throw state.refuseExclusions;

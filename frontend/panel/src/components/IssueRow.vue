@@ -3,11 +3,25 @@
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
+import type { OwnerName } from "../exclusions";
 import { navigateInHomeAssistant, useHass } from "../hass";
 import { timeAgo } from "@spook/shared/time";
 
-const props = defineProps<{ issue: RepairsIssue }>();
-const emit = defineEmits<{ ignore: []; undo: [] }>();
+const props = defineProps<{
+  issue: RepairsIssue;
+  /** What the issue is about, for an issue whose thing can be kept out. */
+  owner?: OwnerName;
+  /** Kept out from here: gone once Spook has looked again. */
+  keptOut?: boolean;
+  /** Keeping out, or taking that back, is on its way. */
+  keeping?: boolean;
+}>();
+const emit = defineEmits<{
+  ignore: [];
+  undo: [];
+  keepOut: [];
+  letBackIn: [];
+}>();
 
 const hass = useHass();
 const t = useStrings();
@@ -27,6 +41,13 @@ const severity = computed(
 );
 const title = computed(() => issueTitle(hass.value, props.issue));
 const age = computed(() => timeAgo(props.issue.created, hass.value.language));
+
+// The string split around where the name goes, so the name can show as the
+// ID it is when it has nothing else.
+const MARK = "\u0000";
+const keepOutLabel = computed(() =>
+  t("repairs.keep_out", { name: MARK }).split(MARK),
+);
 
 const openRepairs = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.
@@ -76,7 +97,7 @@ const openRepairs = (event: MouseEvent) => {
       </div>
     </div>
 
-    <div class="ms-12 flex shrink-0 items-start gap-1.5 sm:ms-0">
+    <div class="ms-12 flex shrink-0 flex-wrap items-start gap-1.5 sm:ms-0">
       <UButton
         v-if="issue.learn_more_url"
         :href="issue.learn_more_url"
@@ -90,7 +111,24 @@ const openRepairs = (event: MouseEvent) => {
         :aria-label="t('repairs.learn_more')"
         :title="t('repairs.learn_more')"
       />
-      <template v-if="issue.ignored">
+      <template v-if="keptOut">
+        <span class="me-1 self-center text-xs text-muted" data-kept-out>{{
+          t("repairs.kept_out")
+        }}</span>
+        <UButton
+          size="xs"
+          variant="soft"
+          color="neutral"
+          :loading="keeping"
+          loading-icon="i-mdi-loading"
+          :disabled="keeping"
+          data-let-back-in
+          @click="emit('letBackIn')"
+        >
+          {{ t("repairs.undo") }}
+        </UButton>
+      </template>
+      <template v-else-if="issue.ignored">
         <UButton size="xs" variant="soft" color="neutral" @click="emit('undo')">
           {{ t("repairs.undo") }}
         </UButton>
@@ -113,6 +151,28 @@ const openRepairs = (event: MouseEvent) => {
           @click="emit('ignore')"
         >
           {{ t("repairs.ignore") }}
+        </UButton>
+        <UButton
+          v-if="owner"
+          size="xs"
+          variant="ghost"
+          color="neutral"
+          icon="i-mdi-ghost-off-outline"
+          :loading="keeping"
+          loading-icon="i-mdi-loading"
+          :disabled="keeping"
+          :title="keepOutLabel.join(owner.name)"
+          class="max-w-64"
+          data-keep-this-out
+          @click="emit('keepOut')"
+        >
+          <span class="truncate"
+            >{{ keepOutLabel[0]
+            }}<span :class="{ 'font-mono': owner.raw }" data-owner>{{
+              owner.name
+            }}</span
+            >{{ keepOutLabel[1] }}</span
+          >
         </UButton>
       </template>
     </div>

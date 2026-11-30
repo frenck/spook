@@ -4,7 +4,18 @@
  * Followed with `followRepairsIssues`, the same as Spook's repairs card on a
  * dashboard: read with Home Assistant's own `repairs/list_issues`, and read
  * again whenever the issue registry changes.
+ *
+ * With every read, Spook is asked what each issue is about, for the button
+ * that keeps that thing out. Kept out, an issue goes once Spook has looked
+ * again, a few seconds later. Until then, its row says so and offers to
+ * take it back.
  */
+import { addSpookExclusion } from "@spook/shared/websocket/exclusions-add";
+import { removeSpookExclusion } from "@spook/shared/websocket/exclusions-remove";
+import {
+  fetchSpookIssueOwners,
+  type SpookIssueOwner,
+} from "@spook/shared/websocket/issues-owners";
 import { isNotLoaded } from "@spook/shared/websocket/command";
 import {
   countBySeverity,
@@ -15,15 +26,81 @@ import {
   type RepairsIssue,
 } from "@spook/shared/repairs";
 import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import { NAMED_KINDS, type NamedKind, type Names } from "../exclusions";
 import { useHass } from "../hass";
+import { fetchNames } from "./exclusions";
+import { useStrings } from "./strings";
 
 export type IssuesProblem = "not_loaded" | "failed";
 
-export const useSpookIssues = () => {
+const sameOwner = (a: SpookIssueOwner, b: SpookIssueOwner) =>
+  a.kind === b.kind && a.thing_id === b.thing_id;
+
+/**
+ * `owners` for a page that offers to keep things out: it asks Spook what
+ * each issue is about, with every read.
+ */
+export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
   const hass = useHass();
+  const t = useStrings();
   const issues = shallowRef<RepairsIssue[]>([]);
   const loaded = ref(false);
   const problem = ref<IssuesProblem>();
+  // What each issue is about, by issue ID. An issue not in it has nothing
+  // to keep out, or Spook could not say: it gets no button either way.
+  const owners = shallowRef<Readonly<Record<string, SpookIssueOwner>>>({});
+  const names = shallowRef<Names>({});
+  // What was kept out from here, and waits for its issues to go.
+  const keptOut = shallowRef<readonly SpookIssueOwner[]>([]);
+
+  let stopped = false;
+  // Counts up for every ask, so an answer that arrives after a newer ask
+  // started is dropped.
+  let generation = 0;
+
+  /**
+   * Asks what the issues are about, and the names of what they are about,
+   * for the kinds whose names do not come with `hass`. What is no longer
+   * the owner of any issue is no longer waited for.
+   */
+  const readOwners = async () => {
+    const current = ++generation;
+    let answer: Record<string, SpookIssueOwner>;
+    try {
+      ({ owners: answer } = await fetchSpookIssueOwners(hass.value));
+    } catch {
+      answer = {};
+    }
+
+    const kinds = NAMED_KINDS.filter((kind) =>
+      Object.values(answer).some((owner) => owner.kind === kind),
+    );
+    const fetched = await Promise.all(
+      kinds.map(async (kind: NamedKind) => {
+        try {
+          return [
+            kind,
+            await fetchNames(
+              hass.value,
+              kind,
+              t("exclusions_page.default_dashboard"),
+            ),
+          ] as const;
+        } catch {
+          return [kind, undefined] as const;
+        }
+      }),
+    );
+    if (current !== generation || stopped) {
+      return;
+    }
+
+    owners.value = answer;
+    names.value = Object.fromEntries(fetched) as Names;
+    keptOut.value = keptOut.value.filter((owner) =>
+      Object.values(answer).some((other) => sameOwner(owner, other)),
+    );
+  };
 
   const follower = followRepairsIssues(
     () => hass.value,
@@ -31,6 +108,9 @@ export const useSpookIssues = () => {
       issues.value = sortIssues(all.filter(isSpookFinding));
       problem.value = undefined;
       loaded.value = true;
+      if (withOwners) {
+        void readOwners();
+      }
     },
     (error) => {
       problem.value = isNotLoaded(error) ? "not_loaded" : "failed";
@@ -38,7 +118,10 @@ export const useSpookIssues = () => {
     },
   );
 
-  onScopeDispose(follower.stop);
+  onScopeDispose(() => {
+    stopped = true;
+    follower.stop();
+  });
 
   const setIgnored = async (
     issue: RepairsIssue,
@@ -48,12 +131,46 @@ export const useSpookIssues = () => {
     await follower.refresh();
   };
 
+  const ownerOf = (issue: RepairsIssue): SpookIssueOwner | undefined =>
+    owners.value[issue.issue_id];
+
+  /** Whether what this issue is about was kept out from here, just now. */
+  const isKeptOut = (issue: RepairsIssue): boolean => {
+    const owner = ownerOf(issue);
+    return (
+      owner !== undefined &&
+      keptOut.value.some((other) => sameOwner(owner, other))
+    );
+  };
+
+  /**
+   * Puts what the issue is about on Spook's own list: that one thing,
+   * nothing wider. Every issue about it goes with the next look.
+   */
+  const keepOut = async (owner: SpookIssueOwner): Promise<void> => {
+    await addSpookExclusion(hass.value, owner.kind, owner.thing_id);
+    if (!keptOut.value.some((other) => sameOwner(owner, other))) {
+      keptOut.value = [...keptOut.value, owner];
+    }
+  };
+
+  /** Takes it off the list again. Its issues come back with the next look. */
+  const letBackIn = async (owner: SpookIssueOwner): Promise<void> => {
+    await removeSpookExclusion(hass.value, owner.kind, owner.thing_id);
+    keptOut.value = keptOut.value.filter((other) => !sameOwner(owner, other));
+  };
+
   return {
     loaded,
     problem,
     open: computed(() => issues.value.filter((issue) => !issue.ignored)),
     ignored: computed(() => issues.value.filter((issue) => issue.ignored)),
     counts: computed(() => countBySeverity(issues.value)),
+    names,
     setIgnored,
+    ownerOf,
+    isKeptOut,
+    keepOut,
+    letBackIn,
   };
 };

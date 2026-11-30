@@ -3855,7 +3855,11 @@
       "ignored_title": "Ignored",
       "ignored_text": "You told me to leave these alone. They stay that way until you take it back.",
       "ignored_toast": "Ignored: {title}",
-      "failed": "That did not work. Try again in a moment."
+      "failed": "That did not work. Try again in a moment.",
+      "keep_out": "Keep “{name}” out",
+      "kept_out": "Kept out. Gone after my next look.",
+      "kept_out_toast": "Kept out: {name}",
+      "www_root": "the files straight in www"
     },
     "automation_actions_feature": {
       "run": "Run",
@@ -4506,7 +4510,32 @@
         "pick_kind": "What kind of thing?",
         "search": "Search…",
         "every_entity": "Every other entity",
-        "nothing_left": "Nothing left to keep out"
+        "nothing_left": "Nothing left to keep out",
+        "reaches": "Reaches {count} of my rules"
+      },
+      "reaches": "reaches {count} of my rules",
+      "kept_out_by": "kept out by: {kinds}",
+      "kind_names": {
+        "floor": "floor",
+        "area": "area",
+        "device": "device",
+        "entity": "entity",
+        "dashboard": "dashboard",
+        "config_entry": "integration entry",
+        "blueprint": "blueprint",
+        "assist_pipeline": "Assist pipeline",
+        "label": "label",
+        "notify_service": "notify service",
+        "dashboard_resource": "dashboard resource",
+        "www_folder": "folder in www"
+      },
+      "entity_names": {
+        "alert": "alert",
+        "automation": "automation",
+        "group": "group",
+        "person": "person",
+        "scene": "scene",
+        "script": "script"
       }
     },
     "timer_adjust_feature": {

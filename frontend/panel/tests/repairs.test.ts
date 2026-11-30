@@ -1,3 +1,4 @@
+import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { homeAssistant, issue, mountPanel } from "./home-assistant";
@@ -125,5 +126,170 @@ describe("the repairs", () => {
     await flushPromises();
 
     expect(callWS.mock.calls.length).toBe(calls);
+  });
+});
+
+describe("keeping what an issue is about out", () => {
+  const AUTOMATION_ISSUE = issue().issue_id;
+
+  // Unmounted after each test: a toast closes itself on a timer, and one
+  // still up when the test environment goes would close into nothing.
+  const mounted: { unmount(): void }[] = [];
+  afterEach(() => {
+    for (const wrapper of mounted.splice(0)) {
+      wrapper.unmount();
+    }
+  });
+
+  const mount = async (hass: Parameters<typeof mountPanel>[0]) => {
+    const result = await mountPanel(hass, "/repairs");
+    mounted.push(result.wrapper);
+    return result;
+  };
+
+  const withOwner = (
+    owner: SpookIssueOwner = { kind: "entity", thing_id: "automation.lights" },
+  ) => {
+    const home = homeAssistant([issue()]);
+    home.state.owners = { [AUTOMATION_ISSUE]: owner };
+    return home;
+  };
+
+  const keepOutButton = (wrapper: {
+    find: (selector: string) => {
+      exists(): boolean;
+      text(): string;
+      trigger(event: string): Promise<void>;
+      find: (selector: string) => { text(): string; classes(): string[] };
+    };
+  }) => wrapper.find("[data-issue] [data-keep-this-out]");
+
+  it("offers to keep the thing out, by the name it has", async () => {
+    const { hass } = withOwner();
+    hass.states = {
+      "automation.lights": {
+        entity_id: "automation.lights",
+        state: "on",
+        attributes: { friendly_name: "Hallway lights" },
+        last_changed: "",
+        last_updated: "",
+      },
+    };
+
+    const { wrapper } = await mount(hass);
+
+    const owner = keepOutButton(wrapper).find("[data-owner]");
+    expect(owner.text()).toBe("Hallway lights");
+    expect(owner.classes()).not.toContain("font-mono");
+  });
+
+  it("goes by the ID, in mono, for a thing without a name", async () => {
+    const { hass } = withOwner({ kind: "entity", thing_id: "alert.door" });
+
+    const { wrapper } = await mount(hass);
+
+    const owner = keepOutButton(wrapper).find("[data-owner]");
+    expect(owner.text()).toBe("alert.door");
+    expect(owner.classes()).toContain("font-mono");
+  });
+
+  it("calls the files straight in www what they are", async () => {
+    const { hass } = withOwner({ kind: "www_folder", thing_id: "." });
+
+    const { wrapper } = await mount(hass);
+
+    expect(keepOutButton(wrapper).find("[data-owner]").text()).toBe(
+      "<component.spook.config_panel.repairs.www_root>",
+    );
+  });
+
+  it("names a config entry by its title", async () => {
+    const { hass, state } = withOwner({
+      kind: "config_entry",
+      thing_id: "01JGHOST",
+    });
+    state.configEntries = [
+      { entry_id: "01JGHOST", domain: "template", title: "Spooky sensor" },
+    ];
+
+    const { wrapper } = await mount(hass);
+
+    expect(keepOutButton(wrapper).find("[data-owner]").text()).toBe(
+      "Spooky sensor",
+    );
+  });
+
+  it("offers nothing for an issue with nothing to keep out", async () => {
+    const { hass } = homeAssistant([issue()]);
+
+    const { wrapper } = await mount(hass);
+
+    expect(wrapper.find("[data-issue]").exists()).toBe(true);
+    expect(keepOutButton(wrapper).exists()).toBe(false);
+  });
+
+  it("offers nothing while Spook cannot say", async () => {
+    const { hass, state } = withOwner();
+    state.refuseOwners = { code: "not_set_up", message: "Not yet" };
+
+    const { wrapper } = await mount(hass);
+
+    expect(wrapper.find("[data-issue]").exists()).toBe(true);
+    expect(keepOutButton(wrapper).exists()).toBe(false);
+  });
+
+  it("keeps the one thing out, and waits for the issue to go", async () => {
+    const { hass, callWS, state, fireIssueRegistryUpdated } = withOwner();
+    const { wrapper } = await mount(hass);
+
+    await keepOutButton(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/exclusions/add",
+      kind: "entity",
+      thing_id: "automation.lights",
+    });
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(true);
+    expect(keepOutButton(wrapper).exists()).toBe(false);
+
+    // Spook looked again: the issue went.
+    state.issues = [];
+    state.owners = {};
+    fireIssueRegistryUpdated();
+    await flushPromises();
+
+    expect(wrapper.find("[data-issue]").exists()).toBe(false);
+    expect(wrapper.find("[data-empty]").exists()).toBe(true);
+  });
+
+  it("takes it back before the issue went", async () => {
+    const { hass, callWS } = withOwner();
+    const { wrapper } = await mount(hass);
+    await keepOutButton(wrapper).trigger("click");
+    await flushPromises();
+
+    await wrapper.find("[data-issue] [data-let-back-in]").trigger("click");
+    await flushPromises();
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/exclusions/remove",
+      kind: "entity",
+      thing_id: "automation.lights",
+    });
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(false);
+    expect(keepOutButton(wrapper).exists()).toBe(true);
+  });
+
+  it("says so when Home Assistant does not take it", async () => {
+    const { hass, state } = withOwner();
+    state.refuseChange = { code: "unknown_error", message: "No" };
+    const { wrapper } = await mount(hass);
+
+    await keepOutButton(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(false);
+    expect(document.body.textContent).toContain("repairs.failed");
   });
 });
