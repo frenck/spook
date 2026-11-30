@@ -18,11 +18,12 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from custom_components.spook.action_extraction import async_unknown_entity_ids
+from custom_components.spook.entity_filtering import async_get_all_services
 from custom_components.spook.reference_extraction import names_given_to_templates
 from custom_components.spook.template_extraction import (
     ComparedState,
     async_extract_entities_from_template_string,
-    async_filter_known_entity_ids_with_templates,
     extract_attribute_pairs_from_template,
     extract_device_ids_from_config,
     extract_not_entity_ids_from_template,
@@ -219,8 +220,12 @@ async def test_today_is_pinned_for_what_is_reported(
     )
 
     hass.services.async_register("notify", "family", lambda _call: None)
-    reported = await async_filter_known_entity_ids_with_templates(
-        hass, values, known_entity_ids=set(), shadowed=shadowed_in(construct)
+    reported = await async_unknown_entity_ids(
+        hass,
+        values,
+        known_entity_ids=set(),
+        known_services=async_get_all_services(hass),
+        shadowed=shadowed_in(construct),
     )
 
     assert frozenset(reported) == construct.reported.today

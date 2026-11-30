@@ -50,7 +50,7 @@ from .reference_extraction import (
     without_never_rendered,
 )
 from .repairs import INSPECTION_YIELD_INTERVAL
-from .template_extraction import async_extract_entities_from_config
+from .template_reading import async_entity_ids_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -146,11 +146,10 @@ async def _async_named_by_automation(
             | await extract_entities_from_automation_config(
                 hass, raw_config, known_services
             )
-            | await async_extract_entities_from_config(
-                hass,
+            | await async_entity_ids_in_configuration(
                 without_never_rendered(raw_config),
-                known_services,
                 names_given_to_templates(raw_config),
+                known_services=known_services,
             )
         )
 
@@ -187,8 +186,10 @@ async def _async_named_by_script(
                 known_services=known_services,
                 shadowed=shadowed,
             )
-            | await async_extract_entities_from_config(
-                hass, without_never_rendered(raw_config), known_services, shadowed
+            | await async_entity_ids_in_configuration(
+                without_never_rendered(raw_config),
+                shadowed,
+                known_services=known_services,
             )
         )
 
@@ -381,8 +382,8 @@ async def _async_named_by_helper(
             options = dict(entry.options)
             with read_once():
                 shadowed = names_given_to_templates(options)
-                named["entity"] = await async_extract_entities_from_config(
-                    hass, options, known_services, shadowed
+                named["entity"] = await async_entity_ids_in_configuration(
+                    options, shadowed, known_services=known_services
                 ) | await async_extract_entities_from_helper_actions(
                     hass, options, known_services=known_services, shadowed=shadowed
                 )

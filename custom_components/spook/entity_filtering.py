@@ -677,7 +677,7 @@ def async_filter_known_entity_ids(
     """Filter out known entity IDs, and names that are actions.
 
     This callback version skips template processing. For template support,
-    use async_filter_known_entity_ids_with_templates instead.
+    use `action_extraction.async_unknown_entity_ids` instead.
     """
     if known_entity_ids is None:
         known_entity_ids = async_get_all_entity_ids(hass)

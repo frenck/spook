@@ -1,0 +1,382 @@
+"""The entity repairs read their templates with the template reader.
+
+`template_reading.async_entity_ids_in_configuration` is the one way in: a
+whole configuration, each template read with what the configuration around
+it says. First what that entry point does around the reading, then the five
+rulings of plan 5.4 as the repairs see them, then the repairs themselves in
+a real Home Assistant, each with a template the old reader got wrong.
+"""
+
+# ruff: noqa: SLF001
+# pylint: disable=protected-access,wrong-import-order
+from __future__ import annotations
+
+import asyncio
+import logging
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import MockConfigEntry
+
+from homeassistant.components import automation, script
+from homeassistant.setup import async_setup_component
+
+from custom_components.spook import template_reading
+from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
+    SpookRepair as AutomationRepair,
+)
+from custom_components.spook.ectoplasms.script.repairs.unknown_entity_references import (
+    SpookRepair as ScriptRepair,
+)
+from custom_components.spook.ectoplasms.template.repairs.unknown_entity_references import (
+    SpookRepair as TemplateRepair,
+)
+from custom_components.spook.reference_extraction import names_given_to_templates
+from custom_components.spook.template_extraction import (
+    async_extract_entities_from_config,
+)
+from custom_components.spook.template_reading import async_entity_ids_in_configuration
+import pytest
+from tests.repair_helpers import async_issue_about
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import issue_registry as ir
+
+
+async def _entity_ids(config: Any) -> set[str]:
+    """Return what the entry point finds, with the names all of it gives."""
+    shadowed = (
+        frozenset() if isinstance(config, str) else names_given_to_templates(config)
+    )
+    return await async_entity_ids_in_configuration(config, shadowed)
+
+
+async def test_a_template_on_its_own_writes_out_text() -> None:
+    """Handed one template, what it writes out is no reference."""
+    template = "{{ 'light.written' }}{{ states('light.looked_up') }}"
+
+    assert await _entity_ids(template) == {"light.looked_up"}
+
+
+async def test_what_is_written_under_entity_id_is_a_reference() -> None:
+    """Where the template sits says whether its output is a reference."""
+    config = {
+        "action": "light.turn_on",
+        "target": {"entity_id": "{{ 'light.' ~ 'kitchen' }}"},
+        "data": {"message": "{{ 'light.hallway' }}"},
+    }
+
+    assert await _entity_ids(config) == {"light.kitchen"}
+
+
+async def test_what_the_configuration_gives_is_filled_in() -> None:
+    """A name a plain variable gives is followed into the lookup."""
+    config = {
+        "variables": {"lamp": "light.kitchen"},
+        "conditions": [
+            {"condition": "template", "value_template": "{{ states(lamp) }}"}
+        ],
+    }
+
+    assert await _entity_ids(config) == {"light.kitchen"}
+
+
+async def test_the_names_handed_in_hide_the_lookup() -> None:
+    """A name the whole configuration gives is not Home Assistant's lookup.
+
+    Handed in, not taken from the part read: a copy without its disabled
+    steps still has a `states` of its own, and then `states.light.kitchen`
+    names no entity.
+    """
+    template = "{{ states.light.kitchen.state }}"
+
+    assert await async_entity_ids_in_configuration(template) == {"light.kitchen"}
+    assert not await async_entity_ids_in_configuration(template, frozenset({"states"}))
+
+
+async def test_action_names_are_left_out() -> None:
+    """An existing action is no entity, whatever a template does with it."""
+    config = {"entity_id": "{{ 'script.turn_on' }}, {{ 'light.kitchen' }}"}
+
+    assert await async_entity_ids_in_configuration(
+        config, known_services={"script.turn_on"}
+    ) == {"light.kitchen"}
+
+
+async def test_nothing_in_nothing() -> None:
+    """An empty configuration, or none, names nothing."""
+    assert await async_entity_ids_in_configuration({}) == set()
+    assert await async_entity_ids_in_configuration(None) == set()
+
+
+async def test_the_same_template_is_read_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A template that comes back under the same kind of key is read once."""
+    read: list[str] = []
+    original = template_reading.read_template
+
+    def _counting(template: str, shadowed: frozenset[str] = frozenset()) -> Any:
+        read.append(template)
+        return original(template, shadowed)
+
+    monkeypatch.setattr(template_reading, "_remembered_reading", _counting)
+    template = "{{ states('sensor.duplicated') }}"
+    config = {"first": template, "second": {"nested": template}, "entity_id": template}
+
+    assert await async_entity_ids_in_configuration(config) == {"sensor.duplicated"}
+    # Once as text, once under `entity_id`, where its output counts too.
+    assert read == [template, template]
+
+
+async def test_reading_yields_by_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reading a configuration's templates hands the loop back by the clock.
+
+    Without a time limit nothing in there waits for anything; with one that
+    is always exceeded, there is a turn before every template. What is found
+    stays the same either way. #2005.
+    """
+    config = {
+        "first": "{{ states('sensor.one') }}",
+        "second": "{{ states('sensor.two') }}",
+        "third": "{{ states('sensor.three') }}",
+    }
+    expected = {"sensor.one", "sensor.two", "sensor.three"}
+    calls: list[float] = []
+    original_sleep = asyncio.sleep
+
+    async def _counting_sleep(delay: float, result: object = None) -> object:
+        calls.append(delay)
+        return await original_sleep(delay, result)
+
+    monkeypatch.setattr(asyncio, "sleep", _counting_sleep)
+
+    monkeypatch.setattr(template_reading, "YIELD_AFTER", float("inf"))
+    assert await async_entity_ids_in_configuration(config) == expected
+    assert not calls
+
+    monkeypatch.setattr(template_reading, "YIELD_AFTER", -1.0)
+    assert await async_entity_ids_in_configuration(config) == expected
+    assert calls == [0] * len(config)
+
+
+async def test_one_template_cannot_take_the_rest_down(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Should the reader raise all the same, the other templates are still read."""
+    original = template_reading.read_template
+
+    def _breaking(template: str, shadowed: frozenset[str] = frozenset()) -> Any:
+        if "broken" in template:
+            msg = "spooked"
+            raise RuntimeError(msg)
+        return original(template, shadowed)
+
+    monkeypatch.setattr(template_reading, "_remembered_reading", _breaking)
+    config = {
+        "first": "{{ states('sensor.broken') }}",
+        "second": "{{ states('sensor.fine') }}",
+    }
+
+    with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
+        assert await async_entity_ids_in_configuration(config) == {"sensor.fine"}
+
+    assert "Failed to read the entities of the template" in caplog.text
+    assert all(record.levelno == logging.DEBUG for record in caplog.records)
+
+
+# The five rulings of plan 5.4, each a configuration as the repairs read it.
+_RULINGS = {
+    "1: `states.repeat.state` looks up an entity that never exists": (
+        {
+            "sequence": [
+                {
+                    "repeat": {
+                        "for_each": ["switch.pump"],
+                        "sequence": [
+                            {
+                                "condition": "template",
+                                "value_template": "{{ states.repeat.state == 'on' }}",
+                            }
+                        ],
+                    }
+                }
+            ]
+        },
+        {"repeat.state"},
+    ),
+    "2: a variable handed out with `stop` counts": (
+        {
+            "sequence": [
+                {"variables": {"result": {"lamp": "{{ 'light.kitchen' }}"}}},
+                {"stop": "Done", "response_variable": "result"},
+            ]
+        },
+        {"light.kitchen"},
+    ),
+    "3: a subscript on an action response is no reference": (
+        {
+            "sequence": [
+                {
+                    "action": "weather.get_forecasts",
+                    "target": {"entity_id": "weather.home"},
+                    "response_variable": "forecast",
+                },
+                {
+                    "variables": {
+                        "high": "{{ forecast['weather.home'].forecast[0].temperature }}"
+                    }
+                },
+            ]
+        },
+        set(),
+    ),
+    "4: plain-string variables are followed into lookups": (
+        {
+            "variables": {"lamp": "light.kitchen"},
+            "sequence": [
+                {
+                    "condition": "template",
+                    "value_template": "{{ is_state(lamp, 'on') }}",
+                }
+            ],
+        },
+        {"light.kitchen"},
+    ),
+    "5: a call on an imported macro module counts": (
+        {
+            "sequence": [
+                {
+                    "condition": "template",
+                    "value_template": (
+                        "{% import 'tools.jinja' as tools %}"
+                        "{{ tools.is_on('light.kitchen') }}"
+                    ),
+                }
+            ]
+        },
+        {"light.kitchen"},
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [pytest.param(*case, id=ruling) for ruling, case in _RULINGS.items()],
+)
+async def test_the_rulings_hold(config: dict[str, Any], expected: set[str]) -> None:
+    """Each ruling of plan 5.4 holds for the templates the repairs read."""
+    assert await _entity_ids(config) == expected
+
+
+# One template the old reader gets wrong both ways. A branch under `if false`
+# never renders, and the old reader took it (matrix row
+# `a_lookup_under_if_false`). Two literals joined are the entity ID `states`
+# looks up, and the old reader missed it (corpus
+# `plus-concatenation-entity-literal`). And one both readers report: the
+# text of a `raw` block is a template rendered further on, so what it looks
+# up is a real, indirect reference (matrix row `a_lookup_in_raw`).
+_TEMPLATE = (
+    "{% if false %}{{ states('sensor.dead_ghost') }}{% endif %}"
+    "{{ states('sensor.' ~ 'joined_ghost') }}"
+    "{% raw %}{{ states('sensor.raw_ghost') }}{% endraw %}"
+)
+_OLD_READER_FINDS = {"sensor.dead_ghost", "sensor.raw_ghost"}
+_NEW_READER_FINDS = {"sensor.joined_ghost", "sensor.raw_ghost"}
+_REPORTED = "- `sensor.joined_ghost`\n- `sensor.raw_ghost`"
+
+
+async def test_the_template_is_one_the_old_reader_gets_wrong(
+    hass: HomeAssistant,
+) -> None:
+    """The template below is wrong both ways for the old reader, right for the new."""
+    assert await async_extract_entities_from_config(hass, _TEMPLATE, set()) == (
+        _OLD_READER_FINDS
+    )
+    assert await async_entity_ids_in_configuration(_TEMPLATE) == _NEW_READER_FINDS
+
+
+def _reported(issue_registry: ir.IssueRegistry, issue_id: str) -> str | None:
+    """Return the entities an issue reports, if there is one."""
+    issue = async_issue_about(issue_registry, issue_id)
+    if issue is None or issue.translation_placeholders is None:
+        return None
+    return issue.translation_placeholders["entities"]
+
+
+async def test_the_automation_repair_reports_what_the_reader_finds(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """An automation's template is reported the way the new reader reads it."""
+    assert await async_setup_component(
+        hass,
+        automation.DOMAIN,
+        {
+            automation.DOMAIN: [
+                {
+                    "id": "haunted",
+                    "alias": "Haunted",
+                    "triggers": [{"trigger": "event", "event_type": "poke"}],
+                    "conditions": [
+                        {"condition": "template", "value_template": _TEMPLATE}
+                    ],
+                    "actions": [],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    await AutomationRepair(hass)._async_inspect_with_cleanup()
+
+    assert (
+        _reported(
+            issue_registry,
+            "automation_unknown_entity_references_automation.haunted",
+        )
+        == _REPORTED
+    )
+
+
+async def test_the_script_repair_reports_what_the_reader_finds(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """A script's template is reported the way the new reader reads it."""
+    assert await async_setup_component(
+        hass,
+        script.DOMAIN,
+        {
+            script.DOMAIN: {
+                "haunted": {
+                    "sequence": [{"condition": "template", "value_template": _TEMPLATE}]
+                }
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    await ScriptRepair(hass)._async_inspect_with_cleanup()
+
+    assert (
+        _reported(issue_registry, "script_unknown_entity_references_script.haunted")
+        == _REPORTED
+    )
+
+
+async def test_the_template_helper_repair_reports_what_the_reader_finds(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """A template helper's template is reported the way the new reader reads it."""
+    entry = MockConfigEntry(
+        domain="template",
+        title="Haunted",
+        options={"name": "Haunted", "template_type": "sensor", "state": _TEMPLATE},
+    )
+    entry.add_to_hass(hass)
+
+    await TemplateRepair(hass).async_inspect()
+
+    assert (
+        _reported(
+            issue_registry, f"template_unknown_entity_references_{entry.entry_id}"
+        )
+        == _REPORTED
+    )

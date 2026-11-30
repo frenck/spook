@@ -541,14 +541,14 @@ async def test_yaml_configurations_are_read_without_remembering(
         {"sensor": {"name": "Haunted", "state": "{{ states('sensor.ghost') }}"}},
     )
     remembering: list[bool] = []
-    original = unknown_entity_references.async_extract_entities_from_config
+    original = unknown_entity_references.async_entity_ids_in_configuration
 
     async def _reading(*args: Any, **kwargs: Any) -> set[str]:
         remembering.append(configuration_cache._REMEMBERING.get())
         return await original(*args, **kwargs)
 
     monkeypatch.setattr(
-        unknown_entity_references, "async_extract_entities_from_config", _reading
+        unknown_entity_references, "async_entity_ids_in_configuration", _reading
     )
 
     await SpookRepair(hass).async_inspect()

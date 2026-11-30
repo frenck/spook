@@ -151,8 +151,8 @@ purpose, and a case showing one says so with `out_of_scope`:
 - IDs handed to template functions, apart from the device lookups and the
   area, floor and label lookups with the ID written out in them, like
   `area_entities('kitchen')`;
-- plain values in variables and `for_each` items under keys of somebody's
-  own, which are data until a template uses them.
+- `for_each` items, which are data until a template uses them through
+  `repeat.item`. Plain `variables:` a template uses are followed.
 
 A case whose note says a real reference is not read has either a
 `known_issue` or an `out_of_scope`, never neither.

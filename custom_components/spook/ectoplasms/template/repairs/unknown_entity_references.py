@@ -29,7 +29,7 @@ from ....reference_extraction import (
     without_never_rendered,
 )
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
-from ....template_extraction import async_extract_entities_from_config
+from ....template_reading import async_entity_ids_in_configuration
 from ...automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
@@ -145,8 +145,8 @@ class SpookRepair(AbstractSpookRepair):
         for entry in entries:
             options = self._options_of(entry)
             shadowed = names_given_to_templates(options)
-            referenced = await async_extract_entities_from_config(
-                self.hass, options, known_services, shadowed
+            referenced = await async_entity_ids_in_configuration(
+                options, shadowed, known_services=known_services
             )
 
             # Extracting the actions twice separates references that a step
@@ -247,8 +247,8 @@ class SpookRepair(AbstractSpookRepair):
         and for a trigger based one the triggers, conditions and actions of
         its section, read the way an automation's are.
         """
-        named = await async_extract_entities_from_config(
-            self.hass, without_never_rendered(config), known_services, shadowed
+        named = await async_entity_ids_in_configuration(
+            without_never_rendered(config), shadowed, known_services=known_services
         )
         # Home Assistant validates every action of a template entity into a
         # list of steps. A mapping is something else, like its attributes,

@@ -55,8 +55,6 @@
     'entities': list([
       'sun.sun',
       'switch.porch_light',
-      'switch.turn_off',
-      'switch.turn_on',
     ]),
     'floors': list([
     ]),
@@ -3084,6 +3082,7 @@
     'devices': list([
     ]),
     'entities': list([
+      'sensor.room_hall_temperature',
     ]),
     'floors': list([
     ]),
@@ -4204,6 +4203,7 @@
     'entities': list([
       'counter.relay_mismatch',
       'input_text.expected_relay_state',
+      'repeat.state',
     ]),
     'floors': list([
     ]),
@@ -5785,6 +5785,7 @@
     'devices': list([
     ]),
     'entities': list([
+      'binary_sensor.back_door',
     ]),
     'floors': list([
     ]),
@@ -5991,6 +5992,10 @@
     ]),
     'entities': list([
       'input_select.holiday',
+      'scene.driveway_christmas',
+      'scene.driveway_halloween',
+      'scene.driveway_new_year',
+      'scene.driveway_plain',
     ]),
     'floors': list([
     ]),
@@ -9756,6 +9761,9 @@
     'devices': list([
     ]),
     'entities': list([
+      'sensor.back_door_battery',
+      'sensor.front_door_battery',
+      'sensor.garage_motion_battery',
     ]),
     'floors': list([
     ]),

@@ -18,9 +18,11 @@ core, and hold for every row:
   something that holds one. A comparison finds nothing at render time, but a
   typo in it makes the template quietly never match.
 - Not a reference: a constant only written out, text outside expressions, a
-  string inside a string, `raw`, `include`, `extends`, a subscript on
-  anything but `states`, the argument of a string method, a piece of a
+  string inside a string, `include`, `extends`, a subscript on anything
+  but `states`, the argument of a string method, a piece of a
   concatenation.
+- The text of a `raw` block that is a template of its own is a template
+  rendered further on: what it looks up is a real, indirect reference.
 - The output of a template is only a reference where Home Assistant takes
   it as one: under `entity_id`, not in a message. The `key` of a row says
   where it sits; without one, its output is text.
@@ -1970,6 +1972,16 @@ COMPARISON_ROWS: tuple[Construct, ...] = (
         entities=right("light.kitchen"),
     ),
     Construct(
+        "a_name_nothing_gives_containing_a_literal",
+        Family.COMPARISON,
+        "{{ groups | select('contains', 'light.kitchen') | list }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="`groups` is given by nothing in sight, so what it holds is unknown: lists of entity IDs, or text. A literal is a reference where it is compared with something that holds entity IDs, and nothing says this does. Errs to the miss, like a comparison with any name nothing gives.",
+        ),
+    ),
+    Construct(
         "an_event_type_compared_with_a_literal",
         Family.COMPARISON,
         "{{ trigger.event.event_type == 'timer.finished' }}",
@@ -2379,17 +2391,16 @@ STRING_IN_A_STRING_ROWS: tuple[Construct, ...] = (
 )
 
 
-# `raw`, `include`, `extends` and imports: names of templates, or no code at
-# all.
+# `raw`, `include`, `extends` and imports: a template rendered further on,
+# names of templates, or no code at all.
 RAW_INCLUDE_EXTENDS_ROWS: tuple[Construct, ...] = (
     Construct(
         "a_lookup_in_raw",
         Family.RAW_INCLUDE_EXTENDS,
         "{% raw %}{{ states('light.kitchen') }}{% endraw %}",
-        entities=false_positive(
-            today=["light.kitchen"],
-            right=[],
-            note="`raw` turns its body into text. The pattern runs over the source.",
+        entities=right(
+            "light.kitchen",
+            note="`raw` passes its body on as text, and that text is a template rendered further on, an MQTT discovery `value_template` for one. A real, indirect reference: the maintainer's decision of October 2026, confirmed 2026-11-30.",
         ),
     ),
     Construct(
@@ -2563,6 +2574,26 @@ STRING_METHOD_ROWS: tuple[Construct, ...] = (
         Family.STRING_METHOD,
         "{{ states.light | selectattr('entity_id', 'contains', 'light.kitchen') | list }}",
         entities=right(note="A substring of each entity ID. #1838."),
+    ),
+    Construct(
+        "select_search_with_a_list_for_a_pattern",
+        Family.STRING_METHOD,
+        "{{ ids | select('search', ['light.kitchen']) | list }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="`search` takes a pattern, and a list is none: it raises on the first item (`RegexExtension.regex_search`, helpers/template/extensions/regex.py; rendered, 2026.11.3: unhashable type). Nothing is looked up.",
+        ),
+    ),
+    Construct(
+        "select_search_with_a_tuple_for_a_pattern",
+        Family.STRING_METHOD,
+        "{{ ids | select('search', ('a', 'light.kitchen')) | list }}",
+        entities=false_positive(
+            today=["light.kitchen"],
+            right=[],
+            note="The same with a tuple (rendered, 2026.11.3: first argument must be string or compiled pattern). Nothing is looked up.",
+        ),
     ),
     Construct(
         "a_macro_called_replace",

@@ -222,6 +222,15 @@ async def test_value_template_ignores_entity_id_suffix_string_match(
         # On the right, `-}}` and `-%}` take the whitespace after them along.
         "{{ 1 -}}  Room{{ trigger.entity_id | replace('sensor.live', '') }}",
         "{% if true -%}  {% endif %}{{ x | replace('sensor.live', '') }}",
+        # A list or a tuple is no pattern: the test raises before it looks
+        # at anything. Matrix rows `select_search_with_a_list_for_a_pattern`
+        # and `select_search_with_a_tuple_for_a_pattern`.
+        "{{ ids | select('search', ['light.kitchen']) | list }}",
+        "{{ ids | select('search', ('a', 'light.kitchen')) | list }}",
+        # What `groups` holds is unknown, so nothing says the literal is
+        # held against entity IDs. Matrix row
+        # `a_name_nothing_gives_containing_a_literal`.
+        "{{ groups | select('contains', 'light.kitchen') | list }}",
     ],
 )
 async def test_value_template_ignores_text_function_arguments(
@@ -260,12 +269,6 @@ async def test_value_template_ignores_text_function_arguments(
             "{{ states.group | selectattr('attributes.entity_id', 'contains',"
             " 'light.kitchen') | list }}"
         ),
-        # A list inside the call is not the needle, even after a text test.
-        "{{ ids | select('search', ['light.kitchen']) | list }}",
-        "{{ ids | select('search', ('a', 'light.kitchen')) | list }}",
-        # Plain select does not say its items are strings, and on a list
-        # `contains` asks about a member.
-        "{{ groups | select('contains', 'light.kitchen') | list }}",
         # As much whitespace stripped by `{{-` as there is between the start
         # of the reference and that of the text after it does not swap them.
         (
