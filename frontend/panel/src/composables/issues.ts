@@ -11,6 +11,10 @@
  * take it back.
  */
 import { addSpookExclusion } from "@spook/shared/websocket/exclusions-add";
+import {
+  fetchSpookExclusions,
+  type SpookExclusionList,
+} from "@spook/shared/websocket/exclusions-list";
 import { removeSpookExclusion } from "@spook/shared/websocket/exclusions-remove";
 import {
   fetchSpookIssueOwners,
@@ -32,7 +36,12 @@ import {
   shallowRef,
   type ShallowRef,
 } from "vue";
-import { NAMED_KINDS, type NamedKind, type Names } from "../exclusions";
+import {
+  LIST_KEYS,
+  NAMED_KINDS,
+  type NamedKind,
+  type Names,
+} from "../exclusions";
 import { useHass } from "../hass";
 import { exclusionsChanged, fetchNames } from "./exclusions";
 import { useStrings } from "./strings";
@@ -113,9 +122,23 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
    */
   const readOwners = async () => {
     const current = ++generation;
+    // What was kept out when this read started: only that can turn out to
+    // be off the list again, not a keep out that lands meanwhile.
+    const marked = keptOut.value;
     let answer: Record<string, SpookIssueOwner>;
+    let listed: SpookExclusionList | undefined;
     try {
-      ({ owners: answer } = await fetchSpookIssueOwners(hass.value));
+      [{ owners: answer }, listed] = await Promise.all([
+        fetchSpookIssueOwners(hass.value),
+        // Taken off elsewhere, like on the Exclusions page or in another
+        // tab, it is no longer kept out.
+        marked.length
+          ? fetchSpookExclusions(hass.value).then(
+              ({ excluded }) => excluded,
+              () => undefined,
+            )
+          : undefined,
+      ]);
     } catch {
       // Keep what was known: a row kept out from here keeps its Undo.
       return;
@@ -146,8 +169,14 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
 
     owners.value = answer;
     names.value = Object.fromEntries(fetched) as Names;
-    keptOut.value = keptOut.value.filter((owner) =>
-      Object.values(answer).some((other) => sameOwner(owner, other)),
+    keptOut.value = keptOut.value.filter(
+      (owner) =>
+        Object.values(answer).some((other) => sameOwner(owner, other)) &&
+        !(
+          listed &&
+          marked.includes(owner) &&
+          !listed[LIST_KEYS[owner.kind]].includes(owner.thing_id)
+        ),
     );
   };
 

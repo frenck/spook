@@ -395,6 +395,23 @@ describe("keeping what an issue is about out", () => {
     await vi.waitFor(() => expect(wrapper.find(thing).exists()).toBe(false));
   });
 
+  it("forgets what was kept out once it is off the list elsewhere", async () => {
+    const { hass, state } = withOwner();
+    const first = await mount(hass);
+    await keepOutButton(first.wrapper).trigger("click");
+    await flushPromises();
+    expect(state.exclusions.excluded.entities).toContain("automation.lights");
+
+    // Off to the Exclusions page, where it comes off the list again.
+    first.wrapper.unmount();
+    state.exclusions.excluded.entities = [];
+
+    // Back on Repairs, with the issue still up: it can be kept out again.
+    const { wrapper } = await mount(hass);
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(false);
+    expect(keepOutButton(wrapper).exists()).toBe(true);
+  });
+
   it("does not let one thing wait for another", async () => {
     const lights = issue();
     const door = issue({ issue_id: "door", translation_key: "door" });
