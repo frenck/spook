@@ -15,6 +15,7 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_area_senso
 )
 from custom_components.spook.repairs import (
     AreaUnknownSensorsFixFlow,
+    LookOutcome,
     async_create_fix_flow,
 )
 from tests.repair_helpers import (
@@ -140,6 +141,67 @@ async def test_sensors_that_exist_are_left_alone(
     await SpookRepair(hass).async_inspect()
 
     assert async_issue_about(issue_registry, _issue_id(area)) is None
+
+
+async def test_no_area_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without areas has nothing for the repair to judge."""
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_areas_without_sensors_are_nothing_to_look_at(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+) -> None:
+    """Test areas that name no sensor give the repair nothing to judge.
+
+    Most homes never set one. An area has both settings, empty by default
+    (`homeassistant/helpers/area_registry.py:79`, `:84` in 2026.11.3).
+    """
+    _kitchen(hass, area_registry)
+    area_registry.async_create("Garden")
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_an_area_with_a_sensor_that_exists_is_a_look(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+) -> None:
+    """Test one area naming a sensor that is there makes a look that went fine."""
+    _kitchen(hass, area_registry, humidity="sensor.kitchen_humidity")
+    area_registry.async_create("Garden")
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE
+
+
+async def test_an_area_with_a_sensor_that_is_gone_is_a_look(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an area naming a sensor that is gone is a finding, not nothing."""
+    area = _kitchen(hass, area_registry, temperature="sensor.kitchen_temperature")
+    hass.states.async_remove("sensor.kitchen_temperature")
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert async_issue_about(issue_registry, _issue_id(area))
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE
 
 
 async def test_a_sensor_in_the_registry_without_a_state_is_not_missing(
