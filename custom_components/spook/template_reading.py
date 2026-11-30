@@ -3425,9 +3425,11 @@ def _branches(node: nodes.CondExpr) -> list[nodes.Node]:
 def _operands(node: nodes.And | nodes.Or) -> list[nodes.Node]:
     """Return the operands of a chain of `and` and `or` its value may be, in order.
 
-    Jinja hands back one side as it is. Where the left side is one constant,
-    that says which: `'a' or 'b'` is `'a'`, `false and 'a'` is `false`,
-    `false or 'a'` is `'a'`.
+    Jinja hands back one side as it is: `or` the first that holds, `and` the
+    first that does not, or else the last. A side that is one constant says
+    whether it does: `'a' or 'b' or 'c'` is `'a'`, `false and 'a'` is
+    `false`, `false or 'a'` is `'a'`. A side nobody can tell about may be
+    the value, and so may every side after it.
     """
     operands: list[nodes.Node] = []
     stack: list[nodes.Node] = [node]
@@ -3437,14 +3439,35 @@ def _operands(node: nodes.And | nodes.Or) -> list[nodes.Node]:
             operands.append(part)
             continue
 
-        truth = _one_constant(part.left)
-        if truth is None:
-            stack.extend((part.right, part.left))
-        else:
-            stack.append(
-                part.left if truth is isinstance(part, nodes.Or) else part.right
-            )
+        # `a or b or c` is `(a or b) or c`: its sides, in the order written.
+        operator = type(part)
+        chain = [part.right]
+        while isinstance(part.left, operator):
+            part = part.left
+            chain.append(part.right)
+        chain.append(part.left)
+        chain.reverse()
+
+        stack.extend(reversed(_maybe_the_value(chain, deciding=operator is nodes.Or)))
     return operands
+
+
+def _maybe_the_value(chain: list[nodes.Node], *, deciding: bool) -> list[nodes.Node]:
+    """Return the sides of one `or` chain, or one `and` chain, its value may be.
+
+    `deciding` is what a side holds to end it: `true` for `or`, `false` for
+    `and`. A side that is one constant and does not end it is never the
+    value, unless it is the last.
+    """
+    sides: list[nodes.Node] = []
+    for index, side in enumerate(chain):
+        truth = _one_constant(side)
+        if truth is deciding:
+            sides.append(side)
+            return sides
+        if truth is None or index == len(chain) - 1:
+            sides.append(side)
+    return sides
 
 
 def _is_name(node: nodes.Node, name: str) -> bool:

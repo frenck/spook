@@ -2399,6 +2399,13 @@ def test_what_jinja_never_runs_after_and_or_or_is_not_read(template: str) -> Non
         ("{% if trigger.id == 'motion' or true %}{% endif %}", {"motion"}),
         # The value of `and` and `or` is one of its sides, as it is.
         ("{{ trigger.id == ('motion' or 'door') }}", {"motion"}),
+        ("{{ trigger.id == ('motion' or 'door' or 'window') }}", {"motion"}),
+        ("{{ trigger.id == (false or none or 'motion' or 'door') }}", {"motion"}),
+        ("{{ trigger.id == (x or 'motion' or 'door') }}", {"motion"}),
+        ("{{ trigger.id == (x or y or 'motion') }}", {"motion"}),
+        ("{{ trigger.id == ('a' and 'b' and 'motion') }}", {"motion"}),
+        ("{{ trigger.id == ('a' and '' and 'motion') }}", {""}),
+        ("{{ trigger.id == (false or ('door' and 'motion')) }}", {"motion"}),
         ("{{ trigger.id == (false or 'motion') }}", {"motion"}),
         ("{{ trigger.id == (false and 'motion') }}", set()),
         # Empty text holds no more than `false` does: it is what is compared.
