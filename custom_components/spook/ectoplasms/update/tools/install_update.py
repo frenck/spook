@@ -104,6 +104,79 @@ def _log_failure(entity_id: str, install: asyncio.Task[Any]) -> None:
     LOGGER.error("Installing the update of %s failed: %s", entity_id, err)
 
 
+def _started(state: State, *, target: str | None, backup: bool) -> ToolResult:
+    """Return the answer for an install that started and is not seen to be done."""
+    return ToolResult(
+        data={
+            "entity_id": state.entity_id,
+            "action": "install_started",
+            "version_before": state.attributes.get(ATTR_INSTALLED_VERSION),
+            "version": target,
+            "backup_first": backup,
+            "note": (
+                "The install started and runs on in the background, which "
+                "can take minutes. spook__list_updates shows in_progress "
+                "while the update reports it, and the new installed version "
+                "once it is done. An update of Home Assistant itself or of "
+                "its operating system restarts Home Assistant or the machine "
+                f"when it is done. {_WHAT_HAPPENS_NEXT}"
+            ),
+        }
+    )
+
+
+def _installed(
+    hass: HomeAssistant, state: State, *, target: str | None, backup: bool
+) -> ToolResult | None:
+    """Return the answer for an install the entity says is done, None if not.
+
+    The action being done is not the install being done. Some updates only
+    pass the request on, to a device that installs in its own time and
+    reports back later. Installed is what the entity says: the version
+    asked for, and another one than before. The same version installed
+    again cannot be seen to be done, so that is not said either.
+    """
+    version_before = state.attributes.get(ATTR_INSTALLED_VERSION)
+    state_after = hass.states.get(state.entity_id)
+    version_after = (
+        None
+        if state_after is None
+        else state_after.attributes.get(ATTR_INSTALLED_VERSION)
+    )
+    if version_after != target or version_after == version_before:
+        return None
+
+    return ToolResult(
+        data={
+            "entity_id": state.entity_id,
+            "action": "installed",
+            "version_before": version_before,
+            "version_after": version_after,
+            "backup_first": backup,
+            "note": _WHAT_HAPPENS_NEXT,
+        }
+    )
+
+
+def _failure(entity_id: str, install: asyncio.Task[Any]) -> ToolResult | None:
+    """Return the answer for an install that failed while waited for, if so."""
+    try:
+        install.result()
+    except HomeAssistantError as err:
+        return error(f"Installing the update of {entity_id} failed: {err}")
+    # The integration's own code, which can fail in any way.
+    # pylint: disable-next=broad-exception-caught
+    except Exception:  # noqa: BLE001
+        LOGGER.exception("Installing the update of %s failed", entity_id)
+        return error(
+            f"Installing the update of {entity_id} failed, the integration "
+            "behind it ran into an error. Its log, under Settings > System "
+            "> Logs, says more."
+        )
+
+    return None
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -119,9 +192,9 @@ class SpookTool(AbstractSpookTool):
         "(spook__list_updates says what each supports). This changes the "
         "house: only do it when the user asked for it, and read "
         "spook__release_notes with them first. An install can take minutes "
-        "and runs on in the background: the result says whether it is done "
-        "or still running, and spook__list_updates shows in_progress until "
-        "it is. An update of Home Assistant itself or of its operating "
+        "and runs on in the background: the result says installed only "
+        "when the update itself reports the new version, and started "
+        "otherwise. spook__list_updates shows how it stands after. An update of Home Assistant itself or of its operating "
         "system restarts Home Assistant or the machine when it is done. "
         "This tool never restarts anything by itself."
     )
@@ -173,7 +246,6 @@ class SpookTool(AbstractSpookTool):
         if (refusal := _refusal(state, version=version, backup=backup)) is not None:
             return refusal
 
-        version_before = state.attributes.get(ATTR_INSTALLED_VERSION)
         action_data: dict[str, Any] = {
             ATTR_ENTITY_ID: entity_id,
             UpdateServiceArgument.BACKUP: backup,
@@ -193,52 +265,14 @@ class SpookTool(AbstractSpookTool):
         )
         done, _ = await asyncio.wait({install}, timeout=ANSWER_WITHIN)
 
+        target = version or state.attributes.get(ATTR_LATEST_VERSION)
+        started = _started(state, target=target, backup=backup)
+
         if not done:
             install.add_done_callback(partial(_log_failure, entity_id))
-            return ToolResult(
-                data={
-                    "entity_id": entity_id,
-                    "action": "install_started",
-                    "version_before": version_before,
-                    "version": version or state.attributes.get(ATTR_LATEST_VERSION),
-                    "backup_first": backup,
-                    "note": (
-                        "The install started and runs on in the background, "
-                        "which can take minutes. spook__list_updates shows "
-                        "in_progress until it is done, and the new installed "
-                        "version after. An update of Home Assistant itself or "
-                        "of its operating system restarts Home Assistant or "
-                        f"the machine when it is done. {_WHAT_HAPPENS_NEXT}"
-                    ),
-                }
-            )
+            return started
 
-        try:
-            install.result()
-        except HomeAssistantError as err:
-            return error(f"Installing the update of {entity_id} failed: {err}")
-        # The integration's own code, which can fail in any way.
-        # pylint: disable-next=broad-exception-caught
-        except Exception:  # noqa: BLE001
-            LOGGER.exception("Installing the update of %s failed", entity_id)
-            return error(
-                f"Installing the update of {entity_id} failed, the integration "
-                "behind it ran into an error. Its log, under Settings > System "
-                "> Logs, says more."
-            )
+        if (failed := _failure(entity_id, install)) is not None:
+            return failed
 
-        state_after = hass.states.get(entity_id)
-        return ToolResult(
-            data={
-                "entity_id": entity_id,
-                "action": "installed",
-                "version_before": version_before,
-                "version_after": (
-                    None
-                    if state_after is None
-                    else state_after.attributes.get(ATTR_INSTALLED_VERSION)
-                ),
-                "backup_first": backup,
-                "note": _WHAT_HAPPENS_NEXT,
-            }
-        )
+        return _installed(hass, state, target=target, backup=backup) or started

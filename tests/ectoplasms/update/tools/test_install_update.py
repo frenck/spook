@@ -67,6 +67,48 @@ async def test_install_a_version_with_a_backup_first(
     assert updates["firmware"].installs == [("1.0.5", True)]
 
 
+async def test_install_that_is_only_passed_on_is_not_told_as_done(
+    hass_admin_user: MockUser,
+    updates: dict[str, MockUpdateEntity],
+    call: CallTool,
+) -> None:
+    """Test the action being done is not taken for the install being done.
+
+    Some updates only pass the request on to a device, which installs in
+    its own time. The entity still says the old version, so it started.
+    """
+    firmware = updates["firmware"]
+    firmware.installs_itself = False
+
+    result = await call(_NAME, hass_admin_user, entity_id="update.firmware")
+
+    assert not result.error
+    assert firmware.installs == [(None, False)]
+    assert result.data["action"] == "install_started"
+    assert result.data["version_before"] == "1.0.0"
+    assert result.data["version"] == "1.1.0"
+    assert "version_after" not in result.data
+    assert "spook__list_updates" in result.data["note"]
+
+
+async def test_install_of_the_version_that_is_installed_is_not_told_as_done(
+    hass_admin_user: MockUser,
+    updates: dict[str, MockUpdateEntity],
+    call: CallTool,
+) -> None:
+    """Test installing the same version again cannot be seen to be done.
+
+    The version says nothing then: it was that before, and is that after.
+    """
+    result = await call(
+        _NAME, hass_admin_user, entity_id="update.firmware", version="1.0.0"
+    )
+
+    assert not result.error
+    assert updates["firmware"].installs == [("1.0.0", False)]
+    assert result.data["action"] == "install_started"
+
+
 @pytest.mark.usefixtures("no_waiting")
 async def test_slow_install_runs_on(
     hass: HomeAssistant,

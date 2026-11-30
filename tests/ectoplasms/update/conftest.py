@@ -86,6 +86,9 @@ class MockUpdateEntity(UpdateEntity):
         self.hold: asyncio.Event | None = None
         #: Raised by an install, when set.
         self.install_error: Exception | None = None
+        #: Off for an entity that only passes the request on, like one of a
+        #: device that installs in its own time and reports back later.
+        self.installs_itself = True
         self.notes: str | None = "## What changed\n\nEverything, for the better."
         self.notes_error: Exception | None = None
 
@@ -101,7 +104,8 @@ class MockUpdateEntity(UpdateEntity):
             await self.hold.wait()
         if self.install_error is not None:
             raise self.install_error
-        self._attr_installed_version = version or self.latest_version
+        if self.installs_itself:
+            self._attr_installed_version = version or self.latest_version
 
     async def async_release_notes(self) -> str | None:
         """Return the release notes, or fail to."""
