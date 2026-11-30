@@ -37,6 +37,9 @@ const FACES: Record<Mood, string> = {
 /** The face while Spook is still getting to know the home. */
 export const LOOKING_FACE = "looking";
 
+/** The face for a home where nothing counts: no mood, no reason to worry. */
+const NOTHING_TO_SCORE_FACE = FACES.okay;
+
 /**
  * Where each mood starts, from `_MOODS` in Spook's
  * `happiness/model.py`. Only for a home where somebody disabled the mood
@@ -62,6 +65,16 @@ export interface HappinessSensors {
   lenses: Partial<Record<Lens, string>>;
 }
 
+/**
+ * Whether Spook has had a look at the home. Until then the sensors carry
+ * no attributes. After, the happiness sensor and the lenses say which model
+ * they scored by, even when nothing counted and there is no number.
+ */
+const hasLooked = (stateObj: HassEntity | undefined): boolean =>
+  stateObj !== undefined &&
+  stateObj.state !== "unavailable" &&
+  stateObj.attributes.model_version !== undefined;
+
 const found = new WeakMap<HomeAssistant["entities"], HappinessSensors>();
 
 /**
@@ -70,7 +83,9 @@ const found = new WeakMap<HomeAssistant["entities"], HappinessSensors>();
  *
  * The happiness sensor itself has no translation key: it is named after its
  * device. So it is the one sensor of Spook without one, on the device the
- * mood and the lenses are on.
+ * mood and the lenses are on. With all of those disabled, it is the one
+ * without a key that says which model it scores by, which only Spook's
+ * happiness does. That is in its state, and only once Spook has looked.
  */
 export const findSensors = (hass: HomeAssistant): HappinessSensors => {
   // Asked on every state change in the house, and the registry only
@@ -102,14 +117,20 @@ export const findSensors = (hass: HomeAssistant): HappinessSensors => {
     }
   }
 
-  sensors.happiness = spooks.find(
-    (entry) =>
-      !entry.translation_key &&
-      entry.device_id !== undefined &&
-      devices.has(entry.device_id),
-  )?.entity_id;
+  const keyless = spooks.filter((entry) => !entry.translation_key);
+  sensors.happiness = devices.size
+    ? keyless.find(
+        (entry) =>
+          entry.device_id !== undefined && devices.has(entry.device_id),
+      )?.entity_id
+    : keyless.find((entry) => hasLooked(hass.states[entry.entity_id]))
+        ?.entity_id;
 
-  found.set(hass.entities, sensors);
+  // Not found by its state yet: asked again on the next one, rather than
+  // remembered until the registry changes.
+  if (devices.size || sensors.happiness) {
+    found.set(hass.entities, sensors);
+  }
   return sensors;
 };
 
@@ -127,7 +148,8 @@ export interface HappinessReading {
   /**
    * `missing`: no sensor of Spook's happiness is there at all. `looking`:
    * they are, and Spook has not settled on a number yet, like right after a
-   * start. `known`: there is a number, or at least a mood.
+   * start. `known`: Spook has looked. Mostly there is a number, or at
+   * least a mood, but a home where nothing counts has neither.
    */
   status: "missing" | "looking" | "known";
   happiness?: HassEntity;
@@ -193,11 +215,15 @@ export const readHappiness = (hass: HomeAssistant): HappinessReading => {
   }
 
   const known = moodOf(mood, numberOf(happiness));
+  const looked =
+    known !== undefined ||
+    hasLooked(happiness) ||
+    rows.some((row) => hasLooked(row.stateObj));
 
-  // Unknown until the home settled after a start: every sensor is, and a
-  // lens on its own may be too, when nothing in it counts. Unavailable
-  // while Spook reloads, after which it looks again.
-  if (!known) {
+  // Unknown until the home settled after a start, and unavailable while
+  // Spook reloads, after which it looks again. Unknown after a look too,
+  // when nothing counts: that is no reason to keep looking.
+  if (!looked) {
     return {
       status: "looking",
       happiness,
@@ -214,7 +240,7 @@ export const readHappiness = (hass: HomeAssistant): HappinessReading => {
     status: "known",
     happiness: numberOf(happiness) === undefined ? undefined : happiness,
     mood: isMood(mood?.state) ? mood : undefined,
-    face: FACES[known],
+    face: known ? FACES[known] : NOTHING_TO_SCORE_FACE,
     lenses: rows,
   };
 };

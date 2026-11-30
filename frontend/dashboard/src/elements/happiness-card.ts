@@ -172,13 +172,18 @@ class SpookHappinessCard extends LitElement {
     `;
   }
 
-  /** There is a number, or at least a mood. */
+  /** Spook has looked: a number, a mood, or the word that there is none. */
   private _known(reading: HappinessReading) {
     const hass = this.hass!;
     const number = reading.happiness
       ? hass.formatEntityState(reading.happiness)
       : undefined;
-    const mood = reading.mood ? hass.formatEntityState(reading.mood) : "";
+    // Nothing counts in this home: no number, and no mood to go by.
+    const mood = reading.mood
+      ? hass.formatEntityState(reading.mood)
+      : number
+        ? ""
+        : localize(hass, "happiness_card.no_score");
     const target = reading.happiness ?? reading.mood;
 
     return html`
@@ -306,6 +311,7 @@ class SpookHappinessCard extends LitElement {
     const hass = this.hass!;
     const reading = readHappiness(hass);
     return [
+      reading.status,
       reading.happiness,
       reading.mood,
       ...reading.lenses.map((row) => row.stateObj),

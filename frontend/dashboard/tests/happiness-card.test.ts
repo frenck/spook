@@ -223,7 +223,42 @@ describe("right after a start", () => {
   });
 });
 
+describe("a home where nothing counts", () => {
+  it("says it is not scored, and keeps the lenses", async () => {
+    const element = await show(happinessHass({ looked: true }));
+
+    expect(text(element, ".number")).toEqual([]);
+    expect(text(element, ".mood")).toEqual([
+      "<component.spook.config_panel.happiness_card.no_score>",
+    ]);
+    expect(text(element, ".lens-row")).toHaveLength(6);
+  });
+});
+
 describe("without the sensors", () => {
+  it("says so when the last one is disabled while still looking", async () => {
+    const allButOneLens = [
+      HAPPINESS,
+      MOOD,
+      ...["reliable", "up_to_date", "recoverable", "secure", "system"].map(
+        lensId,
+      ),
+    ];
+    const hass = happinessHass({ disabled: allButOneLens });
+    const element = await show(hass);
+    expect(text(element, ".words")).toEqual([
+      "<component.spook.config_panel.happiness_card.looking>",
+    ]);
+
+    // Disabled: gone from the registry and from the states.
+    element.hass = { ...hass, entities: {}, states: {} };
+    await settle(element);
+
+    expect(text(element, ".words")).toEqual([
+      "<component.spook.config_panel.happiness_card.missing>",
+    ]);
+  });
+
   it("says it cannot find them", async () => {
     const hass = happinessHass();
     const element = await show({ ...hass, entities: {}, states: {} });

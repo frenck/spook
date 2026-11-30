@@ -48,7 +48,15 @@ export interface Home {
   failed?: Record<string, string[]>;
   /** Sensors somebody disabled: not in the registry, no state. */
   disabled?: string[];
+  /**
+   * Whether Spook has looked at the home, so the sensors carry what they
+   * are made of. By default, when there is a number or a mood.
+   */
+  looked?: boolean;
 }
+
+const SAID = (value: string | undefined) =>
+  value !== undefined && value !== "unknown" && value !== "unavailable";
 
 export const registry = (disabled: string[] = []): HassEntityRegistryEntry[] =>
   [
@@ -82,22 +90,27 @@ export const homeStates = ({
   lenses = {},
   failed = {},
   disabled = [],
-}: Home = {}): HassEntity[] =>
-  [
+  looked = SAID(happiness) || SAID(mood),
+}: Home = {}): HassEntity[] => {
+  const madeOf = looked ? { model_version: 1 } : {};
+  return [
     state(HAPPINESS, happiness, {
       unit_of_measurement: "%",
       icon: "mdi:ghost",
+      ...madeOf,
     }),
     state(MOOD, mood),
     ...Object.entries(LENS_ICONS).map(([lens, icon]) =>
       state(lensId(lens), lenses[lens] ?? "unknown", {
         unit_of_measurement: "%",
         icon,
+        ...madeOf,
         ...(failed[lens] ? { failed: failed[lens] } : {}),
       }),
     ),
     state("sensor.other_spook", "12"),
   ].filter((item) => !disabled.includes(item.entity_id));
+};
 
 export const happinessHass = (home: Home = {}): HomeAssistant => {
   const hass: HomeAssistant = fakeHass({

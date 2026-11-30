@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  LENSES,
   LOOKING_FACE,
   findSensors,
   readHappiness,
@@ -40,6 +41,17 @@ describe("finding the sensors", () => {
     ];
 
     expect(findSensors(happinessHass({ disabled })).happiness).toBe(HAPPINESS);
+  });
+
+  it("finds the happiness sensor on its own, once Spook has looked", () => {
+    const disabled = [MOOD, ...LENSES.map(lensId)];
+
+    expect(
+      findSensors(happinessHass({ happiness: "88", disabled })).happiness,
+    ).toBe(HAPPINESS);
+    expect(readHappiness(happinessHass({ happiness: "88", disabled }))).toEqual(
+      expect.objectContaining({ status: "known", face: "happy" }),
+    );
   });
 
   it("leaves a disabled sensor out", () => {
@@ -155,5 +167,43 @@ describe("one sensor without a word for a moment", () => {
     expect(reading.status).toBe("known");
     expect(reading.happiness).toBeUndefined();
     expect(reading.face).toBe("uneasy");
+  });
+});
+
+describe("a home where nothing counts", () => {
+  it("is done looking, without a number or a mood, and keeps the lenses", () => {
+    const reading = readHappiness(happinessHass({ looked: true }));
+
+    expect(reading.status).toBe("known");
+    expect(reading.happiness).toBeUndefined();
+    expect(reading.mood).toBeUndefined();
+    expect(reading.face).toBe("content");
+    expect(reading.lenses.map((row) => row.score)).toEqual(
+      LENSES.map(() => undefined),
+    );
+  });
+
+  it("shows the lenses with only the lens sensors left", () => {
+    const reading = readHappiness(
+      happinessHass({ ...HAPPY_HOME, disabled: [HAPPINESS, MOOD] }),
+    );
+
+    expect(reading.status).toBe("known");
+    expect(reading.lenses.map((row) => row.score)).toEqual([
+      80, 100, 100, 50, 100, 100,
+    ]);
+  });
+
+  it("is still looking while Spook reloads, even after a look", () => {
+    const reading = readHappiness(
+      happinessHass({
+        happiness: "unavailable",
+        mood: "unavailable",
+        looked: true,
+        lenses: Object.fromEntries(LENSES.map((lens) => [lens, "unavailable"])),
+      }),
+    );
+
+    expect(reading.status).toBe("looking");
   });
 });

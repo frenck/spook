@@ -123,9 +123,14 @@ class SpookHappinessBadge extends LitElement {
       reading.status === "known" && reading.mood
         ? hass.formatEntityState(reading.mood)
         : undefined;
+    // Nothing counts in this home: neither a number nor a mood to say.
+    const unscored =
+      reading.status === "known" && !number && !mood
+        ? localize(hass, "happiness_card.no_score")
+        : undefined;
     const label =
       reading.status === "known"
-        ? [localize(hass, "happiness_card.name"), number, mood]
+        ? [localize(hass, "happiness_card.name"), number, mood, unscored]
             .filter(Boolean)
             .join(", ")
         : localize(
@@ -211,6 +216,7 @@ class SpookHappinessBadge extends LitElement {
     const hass = this.hass!;
     const reading = readHappiness(hass);
     return [
+      reading.status,
       reading.happiness,
       reading.mood,
       hass.localize,

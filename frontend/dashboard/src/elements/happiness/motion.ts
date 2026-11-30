@@ -10,14 +10,19 @@
  * Every animation is cut to a whole number of its own rounds, so each part
  * stops on its last frame, where it started, and nothing snaps. While he is
  * off screen, whatever is left of it waits. With reduced motion asked for,
- * `spook.css` has no animations at all, and there is nothing to do here.
+ * `spook.css` has no animations at all, and there is nothing to play.
+ *
+ * The browser makes the animations again whenever their style comes back:
+ * when the element is put on the page again, or when reduced motion is
+ * switched off. Those loop for ever too, so then they are picked up anew.
  */
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
 /** About how long he moves, before he rests. */
 export const PLAY_FOR = 6000;
 
-type Host = ReactiveControllerHost & HTMLElement & { renderRoot: ParentNode };
+type Host = ReactiveControllerHost &
+  HTMLElement & { renderRoot: ParentNode; hasUpdated: boolean };
 
 export class GhostMotion implements ReactiveController {
   private readonly _host: Host;
@@ -32,12 +37,25 @@ export class GhostMotion implements ReactiveController {
 
   private _onScreen = true;
 
+  private _reducedMotion?: MediaQueryList;
+
   public constructor(host: Host) {
     this._host = host;
     host.addController(this);
   }
 
   public hostConnected(): void {
+    // Back on the page after a render: the drawing is the same, but its
+    // animations are new. An update finds them again.
+    if (this._host.hasUpdated) {
+      this._host.requestUpdate();
+    }
+
+    if (typeof matchMedia === "function") {
+      this._reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      this._reducedMotion.addEventListener("change", this._motionChanged);
+    }
+
     if (typeof IntersectionObserver === "undefined") {
       return;
     }
@@ -58,11 +76,11 @@ export class GhostMotion implements ReactiveController {
   public hostDisconnected(): void {
     this._observer?.disconnect();
     this._observer = undefined;
-    for (const animation of this._animations) {
-      animation.cancel();
-    }
-    this._animations = [];
-    this._svg = undefined;
+    this._reducedMotion?.removeEventListener("change", this._motionChanged);
+    this._reducedMotion = undefined;
+
+    // Off the page, the browser ends the animations itself.
+    this._forget();
   }
 
   /**
@@ -96,8 +114,26 @@ export class GhostMotion implements ReactiveController {
     this.replay();
   }
 
+  /**
+   * Switched on, reduced motion ends the animations held here. Switched
+   * off, it brings new ones. Either way, what is held is gone.
+   */
+  private readonly _motionChanged = (): void => {
+    this._forget();
+    this._host.requestUpdate();
+  };
+
+  private _forget(): void {
+    this._animations = [];
+    this._svg = undefined;
+  }
+
   /** From the start, the way he did when he turned up. */
   public readonly replay = (): void => {
+    if (this._reducedMotion?.matches) {
+      return;
+    }
+
     for (const animation of this._animations) {
       animation.currentTime = 0;
       if (this._onScreen) {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GhostMotion, PLAY_FOR } from "../src/elements/happiness/motion";
 
 /** An animation the way `getAnimations()` hands out a CSS one. */
@@ -31,6 +31,7 @@ const host = (animations: ReturnType<typeof animation>[]) => {
     addController: vi.fn(),
     removeController: vi.fn(),
     requestUpdate: vi.fn(),
+    hasUpdated: false,
     updateComplete: Promise.resolve(true),
   });
 };
@@ -74,13 +75,81 @@ describe("how long he moves", () => {
     expect(bounce.play).toHaveBeenCalledTimes(1);
   });
 
-  it("stops what is left when the element leaves the page", () => {
-    const bounce = animation(1000);
-    const motion = new GhostMotion(host([bounce]));
+  it("picks up the new animations when the element is back on the page", () => {
+    const first = animation(1000);
+    const animations = [first];
+    const element = host(animations);
+    const motion = new GhostMotion(element);
 
+    motion.hostConnected();
     motion.hostUpdated();
+    element.hasUpdated = true;
     motion.hostDisconnected();
 
-    expect(bounce.cancel).toHaveBeenCalled();
+    // The browser made them again for the same drawing.
+    const again = animation(1000);
+    animations.splice(0, 1, again);
+    motion.hostConnected();
+    expect(element.requestUpdate).toHaveBeenCalled();
+
+    motion.hostUpdated();
+    expect(again.timing.iterations).toBe(PLAY_FOR / 1000);
+    expect(again.play).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("with reduced motion", () => {
+  const preference = (reduce: boolean) => {
+    let changed: (() => void) | undefined;
+    const query = {
+      matches: reduce,
+      addEventListener: (_: string, listener: () => void) => {
+        changed = listener;
+      },
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal("matchMedia", () => query);
+    return {
+      query,
+      change: (to: boolean) => {
+        query.matches = to;
+        changed?.();
+      },
+    };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("plays nothing on hover once it is switched on", () => {
+    const { change } = preference(false);
+    const bounce = animation(1000);
+    const element = host([bounce]);
+    const motion = new GhostMotion(element);
+    motion.hostConnected();
+    motion.hostUpdated();
+
+    change(true);
+    motion.replay();
+
+    expect(bounce.play).toHaveBeenCalledTimes(1);
+    expect(element.requestUpdate).toHaveBeenCalled();
+  });
+
+  it("cuts the new animations short once it is switched off", () => {
+    const { change } = preference(true);
+    const animations: ReturnType<typeof animation>[] = [];
+    const motion = new GhostMotion(host(animations));
+    motion.hostConnected();
+    motion.hostUpdated();
+
+    const bounce = animation(1000);
+    animations.push(bounce);
+    change(false);
+    motion.hostUpdated();
+
+    expect(bounce.timing.iterations).toBe(PLAY_FOR / 1000);
+    expect(bounce.play).toHaveBeenCalledTimes(1);
   });
 });
