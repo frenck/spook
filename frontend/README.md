@@ -85,6 +85,33 @@ export default defineCardFeature({
 - Registering twice is safe. The bundle can end up on a page twice, like
   from the page and from a dashboard resource for Cast.
 
+### An icon set
+
+One file in `dashboard/src/icons/`, with a default export made by
+`defineIconSet` from `dashboard/src/icon-loader.ts`. The entry finds it like
+it finds the elements, and puts it in `window.customIcons`: the frontend's
+hook for icon sets, there since 2020 and used by every icon integration, but
+not in the developer docs.
+
+- Nothing of a set loads with the bundle but its definition. The paths come
+  from chunks behind `import()`, loaded the first time an icon of that chunk
+  shows. The list for the icon picker loads when the picker opens.
+- A chunk holds the names from its `from` up to where the next one starts,
+  compared the way JavaScript compares strings. A few icons are one chunk
+  from `""`; a set of thousands is cut in several, and nothing else changes.
+- A chunk is plain JSON, `{ "name": "path" }`, and imports nothing.
+- An icon is one path, filled with the colour of the text around it: no
+  strokes, no second colour. A hole is a part wound the other way round.
+- The prefix and every name are forever once shipped, like a tag.
+- Spook's repairs judge icons too. A set they should know about needs its
+  names where the integration can read them, like `spook:` has.
+
+The `spook:` set is made by `design/spook/icons.py` from the drawing of the
+ghost: `python3 design/spook/icons.py` after changing it. It writes the list
+of names into the integration (`custom_components/spook/icon_sets/`), the
+paths next to the set, and a picture of each for the website. A test fails
+when they are stale.
+
 ### A panel page
 
 One `.vue` file in `panel/src/pages/`. The file name is the route:

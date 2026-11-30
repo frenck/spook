@@ -16,6 +16,7 @@ The integration uses [uv](https://docs.astral.sh/uv/). From the repository root:
 - `uv run prek run --all-files`: every hook in `.pre-commit-config.yaml`.
 - `uv run zizmor .github/workflows/`: check the workflows.
 - `uv run python script/generate_skill.py`: rebuild the agent skill references after adding or changing an action, trigger, condition or repair. A test fails when they are stale.
+- `python3 design/spook/icons.py`: rebuild the `spook:` icons after changing them. A test fails when they are stale.
 - `gh actions-lock --no-narrow`: lock the actions the workflows use, after changing a `uses:` line. Commit `.github/workflows/actions.lock` with the change. Install it with `gh extension install github/gh-actions-lock`.
 
 The website, from `documentation/`:
