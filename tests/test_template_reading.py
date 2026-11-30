@@ -5,8 +5,9 @@ What the reader finds is held to the construct matrix in
 that every literal is placed in the source exactly, that a template it
 cannot read says so, that Home Assistant's environment parses the way the
 spans assume, and that the table of lookups is Home Assistant's own. And
-the attribute and state pairs, and what the registries' lookups are
-handed, form by form, where the matrix has one row for a family of them.
+the attribute and state pairs, what the registries' lookups are handed,
+and what the trigger ID and the ID of a user are held against, form by
+form, where the matrix has one row for a family of them.
 """
 
 # pylint: disable=protected-access
@@ -56,6 +57,10 @@ from custom_components.spook.template_reading import (
     state_pairs_in_reading,
     state_pairs_in_template,
     templates_in_configuration,
+    trigger_ids_in_reading,
+    trigger_ids_in_template,
+    user_ids_in_reading,
+    user_ids_in_template,
     values_given_to_templates,
 )
 from tests.template_reading_helpers import (
@@ -497,6 +502,17 @@ _HOSTILE_TEMPLATES = [
         "{{ label_entities(*x) }}{{ floor_name(**x) }}{{ x is is_device_attr }}"
         "{{ config_entry_attr(x[1]) }}{{ integration_entities(x.y) }}{{ labels() }}"
     ),
+    # The trigger ID and the user, held against what the given values hold,
+    # chained 3000 times, given from themselves in two branches 25 times over.
+    "{{ trigger.id" + " == x" * 3000 + " }}{{ context.user_id in x }}",
+    "{% set t = trigger %}"
+    + "{% if a %}{% set t = t %}{% else %}{% set t = t %}{% endif %}" * 25
+    + "{{ t.id == 'a' }}{{ t.to_state.context.user_id == 'b' }}",
+    (
+        "{{ trigger[1:] == 'a' }}{{ is_state_attr(*x) }}{{ x is is_state_attr }}"
+        "{{ state_attr(x) == 'b' }}{{ x.attributes.get() == 'c' }}{{ trigger.id is eq }}"
+        "{{ is_state_attr('person.a', 'user_id', **x) }}{{ trigger.id is in x, y }}"
+    ),
 ]
 
 
@@ -525,6 +541,8 @@ def test_nothing_makes_the_reader_raise(template: str) -> None:
     assert isinstance(lookups_in_reading(reading, given=given), frozenset)
     assert isinstance(config_entry_ids_in_reading(reading, given=given), frozenset)
     assert isinstance(integrations_in_reading(reading, given=given), frozenset)
+    assert isinstance(trigger_ids_in_reading(reading, given=given), frozenset)
+    assert isinstance(user_ids_in_reading(reading, given=given), frozenset)
 
 
 @pytest.mark.parametrize(
@@ -1909,3 +1927,318 @@ def test_names_the_configuration_gives_its_own_meaning_look_up_no_registry() -> 
     }
     assert config_entry_ids_in_template(template, shadowed) == frozenset()
     assert integrations_in_template(template, shadowed) == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Each operator, either way around, chained, and as a test.
+        ("{{ trigger.id == 'motion' }}", {"motion"}),
+        ("{{ trigger['id'] == 'motion' }}", {"motion"}),
+        ("{{ 'motion' == trigger.id }}", {"motion"}),
+        ("{{ trigger.id != 'motion' }}", {"motion"}),
+        ("{{ 'motion' != trigger['id'] }}", {"motion"}),
+        ("{{ trigger.id in ['motion', 'door'] }}", {"motion", "door"}),
+        ("{{ trigger.id in ('motion', 'door') }}", {"motion", "door"}),
+        ("{{ trigger.id not in ['motion', 'door'] }}", {"motion", "door"}),
+        ("{{ trigger.id in {'motion': 1, 'door': 2} }}", {"motion", "door"}),
+        ("{{ 'motion' == trigger.id == 'door' }}", {"motion", "door"}),
+        ("{{ trigger.id == 'motion' or trigger.id == 'door' }}", {"motion", "door"}),
+        ("{{ not trigger.id == 'motion' }}", {"motion"}),
+        ("{{ trigger.id is eq 'motion' }}", {"motion"}),
+        ("{{ trigger.id is equalto 'motion' }}", {"motion"}),
+        ("{{ trigger.id is ne 'motion' }}", {"motion"}),
+        ("{{ 'motion' is eq trigger.id }}", {"motion"}),
+        ("{{ trigger.id is in ['motion', 'door'] }}", {"motion", "door"}),
+        (
+            "{% if trigger.id == 'motion' %}a{% elif trigger.id == 'door' %}b{% endif %}",
+            {"motion", "door"},
+        ),
+        ("{{ 'a' if trigger.id == 'motion' else 'b' }}", {"motion"}),
+        # `in` a text, or a text `in` the ID, looks for a piece of it.
+        ("{{ trigger.id in 'motion_door' }}", set()),
+        ("{{ trigger.id in ('motion') }}", set()),
+        ("{{ 'motion' in trigger.id }}", set()),
+        ("{{ ['motion'] == trigger.id }}", set()),
+        # What is held against it, followed: a `set`, a ternary, a default.
+        ("{% set wanted = 'motion' %}{{ trigger.id == wanted }}", {"motion"}),
+        (
+            "{% set ids = ['motion', 'door'] %}{{ trigger.id in ids }}",
+            {"motion", "door"},
+        ),
+        ("{{ trigger.id == ('motion' if a else 'door') }}", {"motion", "door"}),
+        ("{{ trigger.id == 'mo' ~ 'tion' }}", {"motion"}),
+        ("{{ trigger.id == 'door_' ~ side }}", set()),
+        # The ID, followed through names given it.
+        ("{% set id = trigger.id %}{{ id == 'motion' }}", {"motion"}),
+        (
+            "{% set id = trigger['id'] %}{% set again = id %}{{ again == 'motion' }}",
+            {"motion"},
+        ),
+        ("{% set t = trigger %}{{ t.id == 'motion' }}", {"motion"}),
+        (
+            "{% if a %}{% set id = trigger.id %}{% endif %}{{ id == 'motion' }}",
+            {"motion"},
+        ),
+        ("{% for id in [trigger.id] %}{{ id == 'motion' }}{% endfor %}", set()),
+        # A filter makes something else of it, on either side.
+        ("{{ trigger.id | lower == 'motion' }}", set()),
+        ("{{ trigger.id | string == 'motion' }}", set()),
+        ("{{ trigger.id | default('x') == 'motion' }}", set()),
+        ("{% set id = trigger.id | lower %}{{ id == 'motion' }}", set()),
+        ("{{ trigger.id == 'Motion' | lower }}", set()),
+        ("{{ trigger.id ~ '' == 'motion' }}", set()),
+        # A branch that never runs compares nothing.
+        ("{% if false %}{{ trigger.id == 'motion' }}{% endif %}", set()),
+        ("{{ (trigger.id == 'motion') if false else 'x' }}", set()),
+        (
+            "{% if true %}{% elif trigger.id == 'door' %}{% endif %}{{ trigger.id == 'motion' }}",
+            {"motion"},
+        ),
+        # Not the trigger the run is handed, nor its ID.
+        ("{{ wait.trigger.id == 'motion' }}", set()),
+        ("{{ trigger.idx == 'motion' }}", set()),
+        ("{{ trigger.to_state.id == 'motion' }}", set()),
+        ("{{ trigger.id.startswith('motion') }}", set()),
+        ("{{ thing.trigger.id == 'motion' }}", set()),
+        ("{% set trigger = {'id': 'x'} %}{{ trigger.id == 'motion' }}", set()),
+        ("{{ trigger.id == 'motion' }}{% set trigger = {} %}", {"motion"}),
+        (
+            "{% for trigger in triggers %}{{ trigger.id == 'motion' }}{% endfor %}",
+            set(),
+        ),
+        ("{% macro m(trigger) %}{{ trigger.id == 'motion' }}{% endmacro %}", set()),
+        (
+            "{% if a %}{% set trigger = {} %}{% endif %}{{ trigger.id == 'motion' }}",
+            {"motion"},
+        ),
+    ],
+)
+def test_a_trigger_id_is_read_the_way_home_assistant_runs_it(
+    template: str, expected: set[str]
+) -> None:
+    """The literals `trigger.id` is held against, in every form."""
+    assert trigger_ids_in_template(template) == expected
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # The user behind a context Home Assistant fills in.
+        ("{{ trigger.to_state.context.user_id == 'u' }}", {"u"}),
+        ("{{ trigger.from_state.context.user_id == 'u' }}", {"u"}),
+        ("{{ trigger.event.context.user_id == 'u' }}", {"u"}),
+        ("{{ trigger.zone.context.user_id == 'u' }}", {"u"}),
+        ("{{ trigger['to_state']['context']['user_id'] == 'u' }}", {"u"}),
+        ("{{ wait.trigger.to_state.context.user_id == 'u' }}", {"u"}),
+        ("{{ context.user_id == 'u' }}", {"u"}),
+        ("{{ this.context.user_id == 'u' }}", {"u"}),
+        ("{{ states.light.kitchen.context.user_id == 'u' }}", {"u"}),
+        ("{{ states['light.kitchen'].context.user_id == 'u' }}", {"u"}),
+        ("{{ states[lamp].context.user_id == 'u' }}", {"u"}),
+        # The user of a person, every way its attribute is read.
+        ("{{ state_attr('person.alice', 'user_id') == 'u' }}", {"u"}),
+        ("{{ state_attr('Person.Alice', 'user_id') == 'u' }}", {"u"}),
+        ("{{ state_attr(entity_id='person.alice', name='user_id') == 'u' }}", {"u"}),
+        ("{{ 'person.alice' | state_attr('user_id') == 'u' }}", {"u"}),
+        ("{{ is_state_attr('person.alice', 'user_id', 'u') }}", {"u"}),
+        ("{{ not is_state_attr('person.alice', 'user_id', 'u') }}", {"u"}),
+        ("{{ 'person.alice' is is_state_attr('user_id', 'u') }}", {"u"}),
+        ("{{ states.person.alice.attributes.user_id == 'u' }}", {"u"}),
+        ("{{ states.person.alice.attributes['user_id'] == 'u' }}", {"u"}),
+        ("{{ states.person.alice.attributes.get('user_id') == 'u' }}", {"u"}),
+        ("{{ states['person.alice'].attributes.user_id == 'u' }}", {"u"}),
+        ("{% set p = 'person.alice' %}{{ state_attr(p, 'user_id') == 'u' }}", {"u"}),
+        ("{% set p = states.person.alice %}{{ p.attributes.user_id == 'u' }}", {"u"}),
+        (
+            "{% for p in ['person.alice', 'person.bob'] %}{{ is_state_attr(p, 'user_id', 'u') }}{% endfor %}",
+            {"u"},
+        ),
+        # Each operator, either way around, chained, as a test, and lists.
+        ("{{ 'u' == context.user_id }}", {"u"}),
+        ("{{ context.user_id != 'u' }}", {"u"}),
+        ("{{ context.user_id in ['u', 'v'] }}", {"u", "v"}),
+        ("{{ context.user_id not in ('u', 'v') }}", {"u", "v"}),
+        ("{{ 'u' == context.user_id == 'v' }}", {"u", "v"}),
+        ("{{ context.user_id is eq 'u' }}", {"u"}),
+        ("{{ 'u' in context.user_id }}", set()),
+        ("{{ context.user_id in 'uv' }}", set()),
+        # Followed through names, on both sides.
+        ("{% set user = context.user_id %}{{ user == 'u' }}", {"u"}),
+        ("{% set c = trigger.to_state.context %}{{ c.user_id == 'u' }}", {"u"}),
+        ("{% set u = state_attr('person.a', 'user_id') %}{{ u == 'u' }}", {"u"}),
+        ("{% set users = ['u', 'v'] %}{{ context.user_id in users }}", {"u", "v"}),
+        # A filter makes something else of it.
+        ("{{ context.user_id | lower == 'u' }}", set()),
+        ("{{ context.user_id | string == 'u' }}", set()),
+        ("{{ state_attr('person.alice', 'user_id') | string == 'u' }}", set()),
+        # A branch that never runs compares nothing.
+        ("{% if false %}{{ context.user_id == 'u' }}{% endif %}", set()),
+        # Not a context Home Assistant fills in, nor a person.
+        ("{{ trigger.event.data.user_id == 'u' }}", set()),
+        ("{{ trigger.to_state.attributes.user_id == 'u' }}", set()),
+        ("{{ trigger.context.user_id == 'u' }}", set()),
+        ("{{ trigger.user_id == 'u' }}", set()),
+        ("{{ thing.context.user_id == 'u' }}", set()),
+        ("{{ states.light.context.user_id == 'u' }}", set()),
+        ("{{ state_attr('light.kitchen', 'user_id') == 'u' }}", set()),
+        ("{{ state_attr(someone, 'user_id') == 'u' }}", set()),
+        ("{{ is_state_attr('light.kitchen', 'user_id', 'u') }}", set()),
+        ("{{ is_state_attr('person.alice', 'name', 'u') }}", set()),
+        ("{{ state_attr('person.alice', 'name') == 'u' }}", set()),
+        ("{{ states.person.alice.attributes.items() == 'u' }}", set()),
+        # Names of the template's own, and a method on somebody's object.
+        ("{% set context = {} %}{{ context.user_id == 'u' }}", set()),
+        ("{% set states = {} %}{{ states.light.a.context.user_id == 'u' }}", set()),
+        (
+            "{% set state_attr = mine %}{{ state_attr('person.a', 'user_id') == 'u' }}",
+            set(),
+        ),
+        (
+            "{% set is_state_attr = mine %}{{ is_state_attr('person.a', 'user_id', 'u') }}",
+            set(),
+        ),
+        ("{{ helper.state_attr('person.a', 'user_id') == 'u' }}", set()),
+        ("{{ helper.is_state_attr('person.a', 'user_id', 'u') }}", set()),
+    ],
+)
+def test_a_user_id_is_read_the_way_home_assistant_runs_it(
+    template: str, expected: set[str]
+) -> None:
+    """The literals the ID of a user is held against, in every form."""
+    assert user_ids_in_template(template) == expected
+
+
+def test_names_the_configuration_gives_its_own_meaning_hold_no_user_id() -> None:
+    """Names in `shadowed` are not Home Assistant's; a test stays Jinja's own."""
+    template = (
+        "{{ context.user_id == 'a' }}{{ this.context.user_id == 'b' }}"
+        "{{ trigger.to_state.context.user_id == 'c' }}"
+        "{{ states.light.x.context.user_id == 'd' }}"
+        "{{ state_attr('person.x', 'user_id') == 'e' }}"
+        "{{ is_state_attr('person.x', 'user_id', 'f') }}"
+        "{{ 'person.x' is is_state_attr('user_id', 'g') }}"
+        "{{ 'person.x' | state_attr('user_id') == 'h' }}"
+    )
+    shadowed = frozenset({"context", "is_state_attr", "state_attr", "states"})
+
+    assert user_ids_in_template(template) == set("abcdefgh")
+    assert user_ids_in_template(template, shadowed) == {"b", "c", "g", "h"}
+    assert user_ids_in_template(template, shadowed | {"this", "trigger"}) == {"g", "h"}
+
+
+def test_a_trigger_the_configuration_gives_a_value_is_still_the_runs() -> None:
+    """An automation's variables never go over its trigger; the template's own do."""
+    shadowed = frozenset({"trigger"})
+
+    assert trigger_ids_in_template("{{ trigger.id == 'a' }}", shadowed) == {"a"}
+    assert (
+        trigger_ids_in_template(
+            "{% set trigger = x %}{{ trigger.id == 'a' }}", shadowed
+        )
+        == frozenset()
+    )
+
+
+def test_what_an_id_is_held_against_is_filled_in_from_what_the_configuration_gives() -> (
+    None
+):
+    """A name held against an ID is left to whoever renders the template.
+
+    The part the template uses, like `entity_ids_in_reading` takes it: `in`
+    a list holds the ID against each item. Text is no list.
+    """
+    reading = read_template(
+        "{{ trigger.id == wanted }}{{ trigger.id in doors }}"
+        "{{ context.user_id == owner.id }}{{ is_state_attr('person.a', 'user_id', guest) }}"
+    )
+    given = {
+        "wanted": ["motion", "{{ 'templated' }}", 1],
+        "doors": [["front", "back"], "side"],
+        "owner": [{"id": "u"}],
+        "guest": ["v"],
+    }
+
+    assert trigger_ids_in_reading(reading) == frozenset()
+    assert trigger_ids_in_reading(reading, given=given) == {"motion", "front", "back"}
+    assert user_ids_in_reading(reading) == frozenset()
+    assert user_ids_in_reading(reading, given=given) == {"u", "v"}
+    # The IDs are no entity, and no lookup.
+    assert entity_ids_in_reading(reading, given=given) == {"person.a"}
+    assert lookups_in_reading(reading, given=given) == frozenset()
+
+
+def test_an_id_held_against_a_literal_points_at_it() -> None:
+    """Each literal an ID is held against keeps its span, and says what it is held against."""
+    template = "{{ trigger.id == 'motion' }}{{ context.user_id in ['u'] }}"
+    reading = read_template(template)
+
+    found = {
+        (finding.value, finding.kinds, finding.how, finding.lookup): finding.span
+        for finding in reading.findings
+    }
+    assert set(found) == {
+        ("motion", (Kind.TRIGGER_ID,), How.COMPARED, "trigger.id"),
+        ("u", (Kind.USER_ID,), How.COMPARED, "user_id"),
+    }
+    for (value, *_rest), span in found.items():
+        assert span is not None
+        assert template[span.start : span.end] == f"'{value}'"
+
+
+@pytest.mark.parametrize(
+    "comparison",
+    [
+        "trigger.id == 'id_{index}'",
+        "id == 'id_{index}'",
+        "trigger['id'] in ['id_{index}']",
+        "trigger.id is eq 'id_{index}'",
+        "context.user_id != 'user_{index}'",
+        "user == 'user_{index}'",
+        "state_attr('person.p_{index}', 'user_id') == 'user_{index}'",
+        "is_state_attr(person, 'user_id', 'user_{index}')",
+        "states.person.p_{index}.attributes.user_id in ['user_{index}']",
+    ],
+)
+def test_reading_what_ids_are_held_against_stays_linear(comparison: str) -> None:
+    """Holding an ID against 2000 literals stays linear.
+
+    Counted in steps, not timed: every literal is read from `_reference`,
+    and every side is asked what it holds from `_ids_of`. A name the ID is
+    given is followed once, not once for every comparison.
+    """
+
+    def steps(count: int) -> int:
+        template = (
+            "{% set id = trigger.id %}{% set user = context.user_id %}"
+            "{% set person = 'person.p' %}{{ "
+            + " or ".join(comparison.format(index=index) for index in range(count))
+            + " }}"
+        )
+        taken = 0
+        reference = template_reading._Reader._reference  # noqa: SLF001
+        ids_of = template_reading._Reader._ids_of  # noqa: SLF001
+
+        def counted_reference(reader: object, *args: object) -> None:
+            nonlocal taken
+            taken += 1
+            reference(reader, *args)  # type: ignore[arg-type]
+
+        def counted_ids_of(reader: object, *args: object) -> object:
+            nonlocal taken
+            taken += 1
+            return ids_of(reader, *args)  # type: ignore[arg-type]
+
+        with (
+            patch.object(template_reading._Reader, "_reference", counted_reference),  # noqa: SLF001
+            patch.object(template_reading._Reader, "_ids_of", counted_ids_of),  # noqa: SLF001
+        ):
+            reading = read_template(template)
+
+        assert reading.unread is None
+        assert len(trigger_ids_in_reading(reading) | user_ids_in_reading(reading)) == (
+            count
+        )
+        return taken
+
+    assert steps(2000) <= 2.1 * steps(1000)

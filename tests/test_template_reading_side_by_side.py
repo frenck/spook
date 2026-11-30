@@ -1,8 +1,8 @@
 """The old readers and the new one, side by side.
 
-Entities, attributes and states; devices, areas, floors and labels; and
-what nothing of Spook's reads yet: the lookups with every kind they may
-take, config entries and integrations.
+Entities, attributes and states; devices, areas, floors and labels;
+trigger IDs and users; and what nothing of Spook's reads yet: the lookups
+with every kind they may take, config entries and integrations.
 
 The new reader (`template_reading.py`) is held to the construct matrix: for
 each of them, on every row it gives the right answer, or the row is in
@@ -56,11 +56,15 @@ from tests.template_reading_helpers import (
     new_lookups,
     new_registry_lookups,
     new_state_pairs,
+    new_trigger_ids,
+    new_user_ids,
     old_attribute_pairs,
     old_device_ids,
     old_entity_ids,
     old_registry_lookups,
     old_state_pairs,
+    old_trigger_ids,
+    old_user_ids,
     templates_of_construct,
 )
 
@@ -148,6 +152,10 @@ NOT_YET: dict[Reader, dict[str, NotYet]] = {
     Reader.LOOKUPS: {},
     Reader.CONFIG_ENTRIES: {},
     Reader.INTEGRATIONS: {},
+    # What the trigger ID and the ID of a user are held against is found on
+    # the same walk too, and right on every row.
+    Reader.TRIGGER_IDS: {},
+    Reader.USER_IDS: {},
 }
 
 
@@ -232,6 +240,8 @@ LEFT_ON_PURPOSE: dict[Reader, dict[str, LeftOnPurpose]] = {
     Reader.LOOKUPS: {},
     Reader.CONFIG_ENTRIES: {},
     Reader.INTEGRATIONS: {},
+    Reader.TRIGGER_IDS: {},
+    Reader.USER_IDS: {},
 }
 
 # The readers the new one is held to, and how each is asked: the old one,
@@ -244,6 +254,8 @@ _OLD: dict[Reader, Callable[[Template], Found]] = {
     Reader.AREAS: partial(old_registry_lookups, kind="areas"),
     Reader.FLOORS: partial(old_registry_lookups, kind="floors"),
     Reader.LABELS: partial(old_registry_lookups, kind="labels"),
+    Reader.TRIGGER_IDS: old_trigger_ids,
+    Reader.USER_IDS: old_user_ids,
 }
 _NEW: dict[Reader, Callable[[Template], Found]] = {
     Reader.ENTITIES: new_entity_ids,
@@ -256,6 +268,8 @@ _NEW: dict[Reader, Callable[[Template], Found]] = {
     Reader.LOOKUPS: new_lookups,
     Reader.CONFIG_ENTRIES: new_config_entry_ids,
     Reader.INTEGRATIONS: new_integrations,
+    Reader.TRIGGER_IDS: new_trigger_ids,
+    Reader.USER_IDS: new_user_ids,
 }
 READERS = tuple(_NEW)
 # Nothing of Spook's reads the others yet, so there is nothing to compare
@@ -502,11 +516,14 @@ CORPUS_DIFFERENCES: dict[Reader, dict[str, Difference]] = {
             new=(("input_datetime.last_manual_light_off", "unknown"),),
         ),
     },
-    # The corpus holds few of these lookups, and the readers agree on all.
+    # The corpus holds few of these lookups, trigger IDs and users, and the
+    # readers agree on all.
     Reader.DEVICES: {},
     Reader.AREAS: {},
     Reader.FLOORS: {},
     Reader.LABELS: {},
+    Reader.TRIGGER_IDS: {},
+    Reader.USER_IDS: {},
 }
 
 

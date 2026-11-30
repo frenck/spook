@@ -4748,6 +4748,76 @@ TRIGGER_ID_ROWS: tuple[Construct, ...] = (
         Family.TRIGGER_ID,
         "{{ trigger.idx == '0' }}",
     ),
+    Construct(
+        "trigger_id_not_in_a_list",
+        Family.TRIGGER_ID,
+        "{{ trigger.id not in ['motion', 'door'] }}",
+        trigger_ids=right("door", "motion"),
+    ),
+    Construct(
+        "trigger_id_in_an_if_and_an_elif",
+        Family.TRIGGER_ID,
+        "{% if trigger.id == 'motion' %}on{% elif trigger.id == 'door' %}off{% endif %}",
+        trigger_ids=right("door", "motion"),
+    ),
+    Construct(
+        "trigger_id_tested_with_eq",
+        Family.TRIGGER_ID,
+        "{{ trigger.id is eq 'motion' }}",
+        trigger_ids=miss(
+            today=[],
+            right=["motion"],
+            note="The test `eq` is `operator.eq`, which `==` is too (`TESTS`, jinja2/tests.py). The old reader only reads the operators.",
+        ),
+    ),
+    Construct(
+        "trigger_id_set_to_a_name",
+        Family.TRIGGER_ID,
+        "{% set id = trigger.id %}{{ id == 'motion' }}",
+        trigger_ids=miss(
+            today=[],
+            right=["motion"],
+            note="A `set` holds the trigger ID itself. The old reader only reads the lookup and the comparison written together.",
+        ),
+    ),
+    Construct(
+        "trigger_id_in_a_list_set_before",
+        Family.TRIGGER_ID,
+        "{% set doors = ['front_door', 'back_door'] %}{{ trigger.id in doors }}",
+        trigger_ids=miss(
+            today=[],
+            right=["back_door", "front_door"],
+            note="`in` a list a `set` gives. The old reader only reads a list written in the comparison.",
+        ),
+    ),
+    Construct(
+        "trigger_id_held_against_a_variable_of_the_automation",
+        Family.TRIGGER_ID,
+        {
+            "variables": {"wanted": "motion"},
+            "conditions": [
+                {
+                    "condition": "template",
+                    "value_template": "{{ trigger.id == wanted }}",
+                }
+            ],
+        },
+        trigger_ids=miss(
+            today=[],
+            right=["motion"],
+            note="A plain value of the automation's variables, held against the trigger ID (plan 5.3, names the configuration gives). The old reader only reads a literal written in the comparison.",
+        ),
+    ),
+    Construct(
+        "trigger_id_in_a_constant_false_branch",
+        Family.TRIGGER_ID,
+        "{% if false %}{{ trigger.id == 'motion' }}{% endif %}",
+        trigger_ids=false_positive(
+            today=["motion"],
+            right=[],
+            note="A branch that never runs compares nothing. The old reader reads every expression.",
+        ),
+    ),
 )
 
 
@@ -4832,6 +4902,76 @@ USER_ID_ROWS: tuple[Construct, ...] = (
         Family.USER_ID,
         "{{ wait.trigger.to_state.context.user_id == 'abc123' }}",
         user_ids=right("abc123"),
+    ),
+    Construct(
+        "the_user_of_the_run_set_to_a_name",
+        Family.USER_ID,
+        "{% set user = context.user_id %}{{ user == 'abc123' }}",
+        user_ids=miss(
+            today=[],
+            right=["abc123"],
+            note="A `set` holds the user's ID itself. The old reader only reads the lookup and the comparison written together.",
+        ),
+    ),
+    Construct(
+        "the_user_of_the_trigger_state_tested_with_eq",
+        Family.USER_ID,
+        "{{ trigger.to_state.context.user_id is eq 'abc123' }}",
+        user_ids=miss(
+            today=[],
+            right=["abc123"],
+            note="The test `eq` is `operator.eq`, which `==` is too (`TESTS`, jinja2/tests.py). The old reader only reads the operators.",
+        ),
+    ),
+    Construct(
+        "the_user_of_a_person_with_get",
+        Family.USER_ID,
+        "{{ states.person.alice.attributes.get('user_id') == 'abc123' }}",
+        entities=right("person.alice"),
+        attributes=right(("person.alice", "user_id")),
+        user_ids=miss(
+            today=[],
+            right=["abc123"],
+            note="`.get` on the attributes reads the attribute: they are a `ReadOnlyDict` (`State.attributes`, core.py). The old reader only reads it after a dot.",
+        ),
+    ),
+    Construct(
+        "the_user_of_a_subscripted_person",
+        Family.USER_ID,
+        "{{ states['person.alice'].attributes.user_id == 'abc123' }}",
+        entities=right("person.alice"),
+        attributes=miss(
+            today=[],
+            right=[("person.alice", "user_id")],
+            note="`states['person.alice']` is `states.person.alice` (`AllStates.__getitem__` is `__getattr__`, helpers/template/states.py). The old reader only pairs the entity spelled out as names.",
+        ),
+        user_ids=miss(
+            today=[],
+            right=["abc123"],
+            note="`states['person.alice']` is `states.person.alice` (`AllStates.__getitem__` is `__getattr__`, helpers/template/states.py). The old reader only reads the person spelled out as names.",
+        ),
+    ),
+    Construct(
+        "the_user_of_a_person_as_a_filter",
+        Family.USER_ID,
+        "{{ 'person.alice' | state_attr('user_id') == 'abc123' }}",
+        entities=right("person.alice"),
+        attributes=right(("person.alice", "user_id")),
+        user_ids=miss(
+            today=[],
+            right=["abc123"],
+            note="`state_attr` is a filter too (`StateExtension`, helpers/template/extensions/state.py). The old reader only reads it called.",
+        ),
+    ),
+    Construct(
+        "a_user_id_attribute_of_no_person",
+        Family.USER_ID,
+        "{{ state_attr('light.kitchen', 'user_id') == 'abc123' }}",
+        entities=right("light.kitchen"),
+        attributes=right(("light.kitchen", "user_id")),
+        user_ids=right(
+            note="Only a person keeps the ID of its user under `user_id` (`ATTR_USER_ID`, components/person/__init__.py). On anything else it is whatever its integration put there."
+        ),
     ),
 )
 
