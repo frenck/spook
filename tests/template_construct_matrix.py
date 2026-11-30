@@ -1048,6 +1048,11 @@ FLOWING_LIST_ROWS: tuple[Construct, ...] = (
         entities=right(
             "light.kitchen", note="Rendered, 2026.11.3: looks up light.kitchen."
         ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="`StateExtension.is_state` (extensions/state.py) gets the first item, light.kitchen; the state reader only reads a literal written in the call.",
+        ),
     ),
     Construct(
         "the_first_character_of_a_literal",
@@ -1087,6 +1092,11 @@ FLOWING_LIST_ROWS: tuple[Construct, ...] = (
             "light.hallway",
             "light.kitchen",
             note="Which one comes first depends on which lamps are on (rendered, 2026.11.3: looks up light.hallway, light.kitchen).",
+        ),
+        states=miss(
+            today=[],
+            right=[("light.hallway", "on"), ("light.kitchen", "on")],
+            note="`select('is_state', 'on')` runs `is_state(item, 'on')` on each, as in `a_list_selected_by_is_state`; the state reader does not follow a list into it.",
         ),
     ),
     Construct(
@@ -1507,6 +1517,11 @@ SET_VALUE_ROWS: tuple[Construct, ...] = (
             "light.kitchen",
             "light.old",
             note="What the namespace was given holds when no lamp is on (rendered, 2026.11.3: light.old when both are off).",
+        ),
+        states=miss(
+            today=[],
+            right=[("light.hallway", "on"), ("light.kitchen", "on")],
+            note="The loop name stands for each lamp, and `is_state` holds each to `on`; the state reader only reads a literal written in the call.",
         ),
     ),
     Construct(
@@ -2849,6 +2864,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             right=["light.kitchen_suffix"],
             note="The variable holds `light.kitchen_suffix`, and that is what is looked up (rendered, 2026.11.3). Not `light.kitchen`.",
         ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen_suffix", "on")],
+            note="See the entities: the variable holds `light.kitchen_suffix`, held to `on`.",
+        ),
     ),
     Construct(
         "two_templated_values_side_by_side_in_a_variable",
@@ -2955,6 +2975,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             right=["light.kitchen"],
             note="The loop name holds in the loop only; after it, `lamp` is the variable.",
         ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="See the entities: `lamp` is the variable, held to `on`.",
+        ),
     ),
     Construct(
         "a_template_deep_in_a_variable_handed_out_as_a_response",
@@ -3003,6 +3028,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             right=["light.kitchen"],
             note="`variables` under `event_data` is a key of the data the event is fired with, not a variable block (`_async_step_event`, helpers/script.py): `lamp` is the script's variable.",
         ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="See the entities: `lamp` is the script's variable, held to `on`.",
+        ),
     ),
     Construct(
         "a_templated_variable_with_spaces_around_it",
@@ -3015,6 +3045,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["light.kitchen"],
             note="Home Assistant strips what a template renders (`Template.async_render`), so the variable holds `light.kitchen`.",
+        ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="See the entities: the variable holds `light.kitchen`, held to `on`.",
         ),
     ),
     Construct(
@@ -3040,6 +3075,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             right=["light.kitchen"],
             note="Rendered, 2026.11.3: looks up light.kitchen.",
         ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="The state of light.kitchen held to `on`; the state reader only reads a literal written in the call.",
+        ),
     ),
     Construct(
         "an_item_of_a_variable_that_is_a_list",
@@ -3052,6 +3092,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["light.hallway"],
             note="Rendered, 2026.11.3: looks up light.hallway.",
+        ),
+        states=miss(
+            today=[],
+            right=[("light.hallway", "on")],
+            note="The state of light.hallway held to `on`; the state reader only reads a literal written in the call.",
         ),
     ),
     Construct(
@@ -3067,6 +3112,11 @@ RESOLUTION_ROWS: tuple[Construct, ...] = (
             today=[],
             right=["light.kitchen"],
             note="Rendered, 2026.11.3: looks up light.kitchen.",
+        ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="The state of light.kitchen held to `on`; the state reader only reads a literal written in the call.",
         ),
     ),
     Construct(
@@ -3742,6 +3792,97 @@ STATE_PAIR_ROWS: tuple[Construct, ...] = (
         Family.STATE_PAIR,
         "{{ states('light.kitchen') == 'o' ~ suffix }}",
         entities=right("light.kitchen"),
+    ),
+    Construct(
+        "states_through_a_default_compared",
+        Family.STATE_PAIR,
+        "{{ states('light.kitchen') | default('off') == 'on' }}",
+        entities=right("light.kitchen"),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="`default` hands on what it is handed unless that is undefined (`do_default`, jinja2/filters.py), and `AllStates.__call__` (helpers/template/states.py) always gives text: what is compared is the state. The state reader reads nothing between the lookup and the comparison.",
+        ),
+    ),
+    Construct(
+        "states_as_a_filter_compared",
+        Family.STATE_PAIR,
+        "{{ 'light.kitchen' | states == 'on' }}",
+        entities=right("light.kitchen"),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="The `states` filter is `AllStates.__call__` (`StateExtension`, extensions/state.py), and a filter binds tighter than `==`. The state reader only reads `states(...)` called.",
+        ),
+    ),
+    Construct(
+        "a_state_given_a_name_and_compared",
+        Family.STATE_PAIR,
+        "{% set lamp_state = states('light.kitchen') %}{{ lamp_state == 'on' }}",
+        entities=right("light.kitchen"),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="The name holds the state, and that is compared. The state reader reads the lookup and the comparison only when they are written together.",
+        ),
+    ),
+    Construct(
+        "a_state_object_given_a_name",
+        Family.STATE_PAIR,
+        "{% set lamp = states.light.kitchen %}{{ lamp.state == 'on' and lamp.attributes.brightness > 100 }}",
+        entities=miss(
+            today=[],
+            right=["light.kitchen"],
+            note="`states.light.kitchen` looks the entity up (`DomainStates.__getattr__`, helpers/template/states.py); the entity reader only reads it with a member after it.",
+        ),
+        attributes=miss(
+            today=[],
+            right=[("light.kitchen", "brightness")],
+            note="The name holds the state object of light.kitchen (`DomainStates.__getattr__`, helpers/template/states.py). The attribute reader reads `states.domain.object_id.attributes` written out only.",
+        ),
+        states=miss(
+            today=[],
+            right=[("light.kitchen", "on")],
+            note="The name holds the state object of light.kitchen. The state reader reads `states.domain.object_id.state` written out only.",
+        ),
+    ),
+    Construct(
+        "states_compared_under_a_not",
+        Family.STATE_PAIR,
+        "{% if not states('light.kitchen') == 'on' %}off{% endif %}",
+        entities=right("light.kitchen"),
+        states=right(
+            ("light.kitchen", 'on (not one of "on")'),
+            note="`not` is looser than `==` in Jinja (`parse_not` above `parse_compare`): the state is held to not be `on`.",
+        ),
+    ),
+    Construct(
+        "a_negation_compared_once_more",
+        Family.STATE_PAIR,
+        "{{ (not is_state('light.kitchen', 'on')) == false }}",
+        entities=right("light.kitchen"),
+        states=right(
+            ("light.kitchen", "on"),
+            note="Compared with `false`, the `not` is turned back: this holds the state to be `on`.",
+        ),
+    ),
+    Construct(
+        "a_state_object_state_through_a_default",
+        Family.STATE_PAIR,
+        "{{ states.light.kitchen.state | default('off') == 'off' }}",
+        entities=right("light.kitchen"),
+        states=right(
+            note="For an entity that is not there, `DomainStates.__getattr__` (helpers/template/states.py) gives `None`, its `.state` is undefined, and `do_default` (jinja2/filters.py) replaces it: what is compared may be the default, not the state."
+        ),
+    ),
+    Construct(
+        "states_through_a_default_that_replaces_false",
+        Family.STATE_PAIR,
+        "{{ states('light.kitchen') | default('off', true) == 'on' }}",
+        entities=right("light.kitchen"),
+        states=right(
+            note="With `boolean` true, `do_default` (jinja2/filters.py) replaces an empty state too: what is compared may be the default, not the state."
+        ),
     ),
     Construct(
         "states_rounded_compared_with_a_literal",

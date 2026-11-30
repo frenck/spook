@@ -4,7 +4,9 @@ What the reader finds is held to the construct matrix in
 `test_template_reading_side_by_side.py`. This holds the parts it stands on:
 that every literal is placed in the source exactly, that a template it
 cannot read says so, that Home Assistant's environment parses the way the
-spans assume, and that the table of lookups is Home Assistant's own.
+spans assume, and that the table of lookups is Home Assistant's own. And
+the attribute and state pairs, form by form, where the matrix has one row
+for a family of them.
 """
 
 # pylint: disable=protected-access
@@ -23,6 +25,7 @@ import pytest
 from homeassistant.helpers.template import TemplateEnvironment
 
 from custom_components.spook import template_reading
+from custom_components.spook.template_extraction import ComparedState
 from custom_components.spook.template_reading import (
     HANDING_ON,
     LOOKUPS,
@@ -35,9 +38,13 @@ from custom_components.spook.template_reading import (
     Span,
     TemplateReading,
     Unread,
+    attribute_pairs_in_reading,
+    attribute_pairs_in_template,
     entity_ids_in_reading,
     entity_ids_in_template,
     read_template,
+    state_pairs_in_reading,
+    state_pairs_in_template,
     templates_in_configuration,
     values_given_to_templates,
 )
@@ -145,6 +152,36 @@ def test_every_finding_reads_back_from_its_span() -> None:
 
     assert not problems
     assert findings > 1000  # noqa: PLR2004 - the sets are this large
+
+
+def test_every_pair_reads_back_from_its_spans() -> None:
+    """The attribute or state of a pair reads back from its span, like its entity.
+
+    A second half without a span is an attribute spelled out as a name, or
+    text built from several literals.
+    """
+    problems: list[str] = []
+    pairs = 0
+    for template in _every_template():
+        reading = read_template(template.template, template.shadowed)
+        for pair in (*reading.attributes, *reading.states):
+            pairs += 1
+            for value, span in (
+                (pair.value, pair.span),
+                (pair.entity.value, None if pair.named else pair.entity.span),
+            ):
+                if span is not None:
+                    problems.extend(
+                        f"{template.origin}: {problem}"
+                        for problem in _span_problems(template.template, span, value)
+                    )
+            if pair.span is None and f".{pair.value}" not in template.template:
+                built = "~" in template.template or "+" in template.template
+                if not built:
+                    problems.append(f"{template.origin}: {pair} has no span")
+
+    assert not problems
+    assert pairs > 400  # noqa: PLR2004 - the sets are this large
 
 
 def test_every_literal_is_placed() -> None:
@@ -426,6 +463,23 @@ _HOSTILE_TEMPLATES = [
     "{% set x = trigger.state %}"
     + "{% if a %}{% set x = x %}{% else %}{% set x = x %}{% endif %}" * 25
     + "{{ x == 'light.a' }}",
+    # The same for the pairs: a `not` 5000 deep, a chain of comparisons, a
+    # list of states, defaults on defaults, and a state object given from
+    # itself in two branches 25 times over.
+    "{{ " + "not " * 5000 + "is_state('light.a', 'on') }}",
+    "{{ states('light.a')" + " == 'on'" * 3000 + " }}",
+    "{{ is_state('light.a', [" + "'on', " * 5000 + "]) }}",
+    "{{ states('light.a')" + " | default('off')" * 3000 + " == 'on' }}",
+    "{{ state_attr('light.a', " + " ~ ".join(["'b'"] * 5000) + ") }}",
+    "{{ states.light.a.attributes" + "['b']" * 3000 + " }}",
+    "{% set x = states.light.a %}"
+    + "{% if a %}{% set x = x %}{% else %}{% set x = x %}{% endif %}" * 25
+    + "{{ x.state == 'on' }}",
+    (
+        "{{ x | select('is_state') }}{{ x | map('state_attr') }}{{ is_state() }}"
+        "{{ state_attr(*x) }}{{ is_state('light.a', **x) }}{{ states(x, *y) == 'on' }}"
+    ),
+    "{% set states = states %}{{ states('light.a') == 'on' }}{{ x is eq }}",
 ]
 
 
@@ -444,6 +498,8 @@ def test_nothing_makes_the_reader_raise(template: str) -> None:
         entity_ids_in_reading(reading, written_is_reference=True, given=given),
         frozenset,
     )
+    assert isinstance(attribute_pairs_in_reading(reading, given=given), frozenset)
+    assert isinstance(state_pairs_in_reading(reading, given=given), frozenset)
 
 
 @pytest.mark.parametrize(
@@ -889,3 +945,415 @@ def test_loops_inside_loops_are_not_walked_again_and_again(
     assert [finding.value for finding in reading.findings] == ["light.a", "light.b"]
     # A handful per loop, for the few states the output can be in.
     assert walked <= depth * 8
+
+
+def _one_of(state: str, *listed: str) -> ComparedState:
+    """Return a state held to be one of a list, the way the state reader names it."""
+    return ComparedState(state, negative=False, listed=frozenset(listed))
+
+
+def _not_one_of(state: str, *listed: str) -> ComparedState:
+    """Return a state held to not be any of a list, `listed` or just itself."""
+    return ComparedState(state, negative=True, listed=frozenset(listed or (state,)))
+
+
+_ON = {("light.a", "on")}
+_NOT_ON = {("light.a", _not_one_of("on"))}
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Called, and as a test. Home Assistant offers no `is_state` filter.
+        ("{{ is_state('light.a', 'on') }}", _ON),
+        ("{{ 'light.a' is is_state('on') }}", _ON),
+        ("{{ 'light.a' | is_state('on') }}", set()),
+        # Bound the way Python binds `StateExtension.is_state(entity_id, state)`.
+        ("{{ is_state(entity_id='light.a', state='on') }}", _ON),
+        ("{{ is_state('light.a', state='on') }}", _ON),
+        ("{{ 'light.a' is is_state(state='on') }}", _ON),
+        ("{{ is_state('light.a', 'on', state='off') }}", set()),
+        ("{{ is_state('light.a', value='on') }}", set()),
+        ("{{ is_state('light.a', *wanted) }}", set()),
+        # A list, of literals only. A tuple never matches.
+        (
+            "{{ is_state('light.a', ['on', 'off']) }}",
+            {
+                ("light.a", _one_of("on", "on", "off")),
+                ("light.a", _one_of("off", "on", "off")),
+            },
+        ),
+        ("{{ is_state('light.a', ['on', wanted]) }}", set()),
+        ("{{ is_state('light.a', ('on', 'off')) }}", set()),
+        ("{{ is_state('light.a', []) }}", set()),
+        # Compared, either way around, and `in` a list or a tuple.
+        ("{{ states('light.a') == 'on' }}", _ON),
+        ("{{ 'on' == states('light.a') }}", _ON),
+        ("{{ states('light.a') != 'on' }}", _NOT_ON),
+        ("{{ 'on' != states('light.a') }}", _NOT_ON),
+        (
+            "{{ states('light.a') in ['on', 'off'] }}",
+            {
+                ("light.a", _one_of("on", "on", "off")),
+                ("light.a", _one_of("off", "on", "off")),
+            },
+        ),
+        (
+            "{{ states('light.a') not in ('on', 'off') }}",
+            {
+                ("light.a", _not_one_of("on", "on", "off")),
+                ("light.a", _not_one_of("off", "on", "off")),
+            },
+        ),
+        ("{{ states('light.a') in ['on'] }}", _ON),
+        # A text in the state, or the state in a text, looks for a piece.
+        ("{{ 'on' in states('light.a') }}", set()),
+        ("{{ states('light.a') in 'on off' }}", set()),
+        ("{{ states('light.a') in ('on') }}", set()),
+        # Chained, like Python: each comparison of two on its own.
+        (
+            "{{ 'off' != states('light.a') == 'on' }}",
+            {("light.a", _not_one_of("off")), ("light.a", "on")},
+        ),
+        # The comparing tests are the operators.
+        ("{{ states('light.a') is eq 'on' }}", _ON),
+        ("{{ states('light.a') is equalto 'on' }}", _ON),
+        ("{{ states('light.a') is ne 'on' }}", _NOT_ON),
+        ("{{ states('light.a') is not eq 'on' }}", _NOT_ON),
+        (
+            "{{ states('light.a') is not in ['on', 'off'] }}",
+            {
+                ("light.a", _not_one_of("on", "on", "off")),
+                ("light.a", _not_one_of("off", "on", "off")),
+            },
+        ),
+        # A `not` turns around what stands right behind it, a second one
+        # turns it back. In front of a chain it turns around all of it.
+        ("{{ not is_state('light.a', 'on') }}", _NOT_ON),
+        ("{{ not (is_state('light.a', 'on')) }}", _NOT_ON),
+        ("{{ not not is_state('light.a', 'on') }}", _ON),
+        ("{{ 'light.a' is not is_state('on') }}", _NOT_ON),
+        ("{{ not 'light.a' is not is_state('on') }}", _ON),
+        ("{{ not states('light.a') == 'on' }}", _NOT_ON),
+        ("{{ not states('light.a') != 'on' }}", _ON),
+        ("{{ not (states('light.a') == 'on' == evening) }}", _ON),
+        ("{{ not (is_state('light.a', 'on') and evening) }}", _ON),
+        # A `not` compared once more is taken as written.
+        ("{{ (not is_state('light.a', 'on')) == false }}", _ON),
+        ("{{ (not states('light.a') == 'on') is false }}", _ON),
+        ("{{ not is_state('light.a', 'on') == false }}", _ON),
+        # Run on each item: `reject` keeps the ones that are not.
+        (
+            "{{ ['light.a', 'light.b'] | select('is_state', 'on') | list }}",
+            {("light.a", "on"), ("light.b", "on")},
+        ),
+        (
+            "{{ ['light.a', 'light.b'] | reject('is_state', 'on') | list }}",
+            {("light.a", _not_one_of("on")), ("light.b", _not_one_of("on"))},
+        ),
+        ("{{ ['light.a'] | select('is_state', state='on') | list }}", _ON),
+        ("{{ ['light.a'] | map('is_state', 'on') | list }}", set()),
+        ("{{ [] | select('is_state', 'on') | list }}", set()),
+        # The state of a state object, written out or subscripted.
+        ("{{ states.light.a.state == 'on' }}", _ON),
+        ("{{ states['light.a'].state == 'on' }}", _ON),
+        ("{{ states.light['a'].state == 'on' }}", _ON),
+        ("{{ states.light.a.attributes.state == 'on' }}", set()),
+        ("{{ trigger.to_state.state == 'on' }}", set()),
+        # `states` as a filter is the same lookup.
+        ("{{ 'light.a' | states == 'on' }}", _ON),
+        # Made pretty for people, it is not the state.
+        ("{{ states('light.a', rounded=True) == 'on' }}", set()),
+        ("{{ states('light.a', True) == 'on' }}", set()),
+        ("{{ states('light.a', with_unit=true) == 'on' }}", set()),
+        ("{{ states('light.a', rounded=precise) == 'on' }}", set()),
+        ("{{ states('light.a', rounded=false, with_unit=false) == 'on' }}", _ON),
+        ("{{ 'light.a' | states(rounded=True) == 'on' }}", set()),
+        # Through a filter that changes it, it is not the state either.
+        ("{{ states('light.a') | lower == 'on' }}", set()),
+        ("{{ states('light.a') | trim == 'on' }}", set()),
+        ("{{ states('light.a') ~ '' == 'on' }}", set()),
+        ("{% set lamp = states('light.a') | lower %}{{ lamp == 'on' }}", set()),
+        # `default` never replaces what `states()` gives, unless told to
+        # replace what is false too. After `.state` it replaces what an
+        # entity that is not there gives.
+        ("{{ states('light.a') | default('off') == 'on' }}", _ON),
+        ("{{ states('light.a') | d('off', false) == 'on' }}", _ON),
+        ("{{ states('light.a') | default('off', true) == 'on' }}", set()),
+        ("{{ states('light.a') | default('off', boolean=true) == 'on' }}", set()),
+        ("{{ states.light.a.state | default('off') == 'off' }}", set()),
+        # The state given a name, and the state object.
+        ("{% set lamp = states('light.a') %}{{ lamp == 'on' }}", _ON),
+        ("{% set lamp = states.light.a %}{{ lamp.state == 'on' }}", _ON),
+        (
+            (
+                "{% set lamp = states['light.a'] %}{% set same = lamp %}"
+                "{{ same.state != 'on' }}"
+            ),
+            _NOT_ON,
+        ),
+        # The entity from a `set`, a loop and a macro argument.
+        ("{% set lamp = 'light.a' %}{{ is_state(lamp, 'on') }}", _ON),
+        (
+            (
+                "{% for lamp in ['light.a', 'light.b'] %}{{ states(lamp) == 'on' }}"
+                "{% endfor %}"
+            ),
+            {("light.a", "on"), ("light.b", "on")},
+        ),
+        (
+            (
+                "{% macro lit(lamp) %}{{ is_state(lamp, 'on') }}{% endmacro %}"
+                "{{ lit('light.a') }}"
+            ),
+            _ON,
+        ),
+        # The state is a literal, or no pair: never a guess.
+        ("{{ is_state('light.a', wanted) }}", set()),
+        ("{{ states('light.a') == 'o' ~ suffix }}", set()),
+        ("{{ states('light.a') == 'o' ~ 'n' }}", _ON),
+        ("{{ states('light.a') == states('light.b') }}", set()),
+        # A branch a constant test never takes is no pair.
+        ("{% if false %}{{ is_state('light.a', 'on') }}{% endif %}", set()),
+        (
+            "{{ is_state('light.b', 'on') if false else is_state('light.a', 'on') }}",
+            _ON,
+        ),
+        # The template's own `states` and `is_state`, and somebody's methods.
+        (
+            (
+                "{% set states = mine %}{{ states('light.a') == 'on' }}"
+                "{{ states.light.a.state == 'on' }}"
+            ),
+            set(),
+        ),
+        (
+            (
+                "{% macro is_state(a, b) %}{% endmacro %}{{ is_state('light.a', 'on') }}"
+                "{{ 'light.b' is is_state('on') }}"
+            ),
+            {("light.b", "on")},
+        ),
+        (
+            "{{ helper.is_state('light.a', 'on') }}{{ helper.states('light.a') == 'on' }}",
+            set(),
+        ),
+    ],
+)
+def test_a_state_pair_is_read_the_way_home_assistant_runs_it(
+    template: str, expected: set[tuple[str, str | ComparedState]]
+) -> None:
+    """A state held against an entity, in every form Home Assistant takes it."""
+    assert state_pairs_in_template(template) == expected
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Called, as a filter, and as a test: only the forms Home Assistant
+        # offers (`StateExtension`, extensions/state.py).
+        ("{{ state_attr('light.a', 'b') }}", {("light.a", "b")}),
+        ("{{ 'light.a' | state_attr('b') }}", {("light.a", "b")}),
+        ("{{ 'light.a' is state_attr('b') }}", set()),
+        ("{{ is_state_attr('light.a', 'b', 1) }}", {("light.a", "b")}),
+        ("{{ 'light.a' is is_state_attr('b', 1) }}", {("light.a", "b")}),
+        ("{{ 'light.a' | is_state_attr('b', 1) }}", set()),
+        ("{{ state_attr_translated('light.a', 'b') }}", {("light.a", "b")}),
+        ("{{ 'light.a' | state_attr_translated('b') }}", {("light.a", "b")}),
+        # Each by the name of its own parameter.
+        ("{{ state_attr('light.a', name='b') }}", {("light.a", "b")}),
+        ("{{ state_attr('light.a', attribute='b') }}", set()),
+        ("{{ state_attr_translated('light.a', attribute='b') }}", {("light.a", "b")}),
+        ("{{ state_attr_translated('light.a', name='b') }}", set()),
+        (
+            "{{ is_state_attr(entity_id='light.a', name='b', value=1) }}",
+            {("light.a", "b")},
+        ),
+        ("{{ state_attr('light.a') }}", set()),
+        # Run on each item.
+        (
+            "{{ ['light.a', 'light.b'] | map('state_attr', 'b') | list }}",
+            {("light.a", "b"), ("light.b", "b")},
+        ),
+        (
+            "{{ ['light.a'] | select('is_state_attr', 'b', 1) | list }}",
+            {("light.a", "b")},
+        ),
+        ("{{ ['light.a'] | select('state_attr', 'b') | list }}", set()),
+        # On a state object: a name, a subscript, and `.get()` as Python
+        # takes it.
+        ("{{ states.light.a.attributes.b }}", {("light.a", "b")}),
+        ("{{ states.light.a.attributes['b'] }}", {("light.a", "b")}),
+        ("{{ states.light.a.attributes.get('b') }}", {("light.a", "b")}),
+        ("{{ states.light.a.attributes.get('b', 0) }}", {("light.a", "b")}),
+        ("{{ states.light.a.attributes.get('b', 0, 1) }}", set()),
+        ("{{ states.light.a.attributes.get(key='b') }}", set()),
+        ("{{ states['light.a'].attributes.b }}", {("light.a", "b")}),
+        ("{{ states.light['a'].attributes.b }}", {("light.a", "b")}),
+        ("{% set lamp = states.light.a %}{{ lamp.attributes.b }}", {("light.a", "b")}),
+        ("{{ trigger.to_state.attributes.b }}", set()),
+        # A method of the mapping is found before an attribute of its name.
+        ("{{ states.light.a.attributes.items() | list }}", set()),
+        ("{{ states.light.a.attributes['items'] }}", {("light.a", "items")}),
+        # The entity from a `set`, a loop and a macro argument.
+        ("{% set lamp = 'light.a' %}{{ state_attr(lamp, 'b') }}", {("light.a", "b")}),
+        (
+            (
+                "{% for lamp in ['light.a', 'light.b'] %}{{ state_attr(lamp, 'b') }}"
+                "{% endfor %}"
+            ),
+            {("light.a", "b"), ("light.b", "b")},
+        ),
+        (
+            (
+                "{% macro level(lamp) %}{{ state_attr(lamp, 'b') }}{% endmacro %}"
+                "{{ level('light.a') }}"
+            ),
+            {("light.a", "b")},
+        ),
+        # The attribute is a literal, or no pair.
+        ("{{ state_attr('light.a', attribute) }}", set()),
+        ("{{ state_attr('light.a', 'b' ~ 'c') }}", {("light.a", "bc")}),
+        ("{{ state_attr('light.a', 'b' ~ suffix) }}", set()),
+        # A branch a constant test never takes is no pair.
+        ("{% if false %}{{ state_attr('light.a', 'b') }}{% endif %}", set()),
+        ("{{ states.light.a.attributes.b if 0 else 1 }}", set()),
+        # The template's own, and somebody's methods. A name of the
+        # template's hides no filter.
+        (
+            (
+                "{% set state_attr = mine %}{{ state_attr('light.a', 'b') }}"
+                "{{ 'light.b' | state_attr('c') }}"
+            ),
+            {("light.b", "c")},
+        ),
+        (
+            "{% set states = mine %}{{ states.light.a.attributes.b }}",
+            set(),
+        ),
+        ("{{ helper.state_attr('light.a', 'b') }}", set()),
+    ],
+)
+def test_an_attribute_pair_is_read_the_way_home_assistant_runs_it(
+    template: str, expected: set[tuple[str, str]]
+) -> None:
+    """An attribute read of an entity, in every form Home Assistant takes it."""
+    assert attribute_pairs_in_template(template) == expected
+
+
+def test_names_the_configuration_gives_its_own_meaning_make_no_pair() -> None:
+    """Names in `shadowed` are not Home Assistant's: no lookup, so no pair.
+
+    Neither hides a filter or a test, which are Jinja's own registries.
+    """
+    template = (
+        "{{ is_state('light.a', 'on') }}{{ states('light.a') == 'on' }}"
+        "{{ state_attr('light.a', 'b') }}{{ states.light.a.attributes.c }}"
+        "{{ 'light.b' is is_state('on') }}{{ 'light.b' | state_attr('d') }}"
+    )
+    shadowed = frozenset({"is_state", "states", "state_attr"})
+
+    assert state_pairs_in_template(template, shadowed) == {("light.b", "on")}
+    assert attribute_pairs_in_template(template, shadowed) == {("light.b", "d")}
+
+
+def test_a_name_paired_is_filled_in_from_what_the_configuration_gives() -> None:
+    """The entity of a pair can be a name, left to whoever renders the template."""
+    reading = read_template(
+        "{{ is_state(lamp, 'on') }}{{ states(lamp) != 'off' }}{{ state_attr(lamp, 'b') }}"
+    )
+    given = {"lamp": ["light.a"]}
+
+    assert all(pair.named for pair in (*reading.states, *reading.attributes))
+    assert state_pairs_in_reading(reading) == frozenset()
+    assert state_pairs_in_reading(reading, given=given) == {
+        ("light.a", "on"),
+        ("light.a", _not_one_of("off")),
+    }
+    assert attribute_pairs_in_reading(reading) == frozenset()
+    assert attribute_pairs_in_reading(reading, given=given) == {("light.a", "b")}
+
+
+@pytest.mark.parametrize(
+    ("template", "spans"),
+    [
+        ("{{ is_state('light.a', 'on') }}", [("'light.a'", "'on'")]),
+        (
+            "{{ states('light.a') in ['on', 'off'] }}",
+            [("'light.a'", "'on'"), ("'light.a'", "'off'")],
+        ),
+        ("{{ 'on' == states('light.a') }}", [("'light.a'", "'on'")]),
+        (
+            "{% set lamp = 'light.a' %}{{ lamp | state_attr('b') }}",
+            [("'light.a'", "'b'")],
+        ),
+        ("{{ states.light.a.attributes['b'] }}", [(None, "'b'")]),
+        # Spelled out as names, or built from pieces: no one literal.
+        ("{{ states.light.a.attributes.b }}", [(None, None)]),
+        ("{{ states('light.a') == 'o' ~ 'n' }}", [("'light.a'", None)]),
+    ],
+)
+def test_both_halves_of_a_pair_point_at_their_literals(
+    template: str, spans: list[tuple[str | None, str | None]]
+) -> None:
+    """The entity and the other half each keep the span of their literal."""
+    reading = read_template(template)
+
+    def written(span: Span | None) -> str | None:
+        return None if span is None else template[span.start : span.end]
+
+    assert [
+        (written(pair.entity.span), written(pair.span))
+        for pair in (*reading.attributes, *reading.states)
+    ] == spans
+
+
+def test_a_pair_says_how_the_state_was_held() -> None:
+    """A pair keeps the state as written, whether it is held not to be it, and the list."""
+    (first, second) = read_template(
+        "{{ states('light.a') not in ['On', 'off'] }}"
+    ).states
+
+    assert (first.entity.value, first.value, first.negative, first.listed) == (
+        "light.a",
+        "On",
+        True,
+        ("On", "off"),
+    )
+    assert (second.value, second.negative) == ("off", True)
+    assert not first.named
+    assert first.entity.how is How.LOOKED_UP
+
+
+def test_reading_the_pairs_of_a_long_or_chain_stays_linear() -> None:
+    """Reading the pairs of 2000 lookups joined by `or` stays linear.
+
+    Counted in steps, not timed: every entity a pair is made with is
+    followed from `_reference`. Twice the lookups, about twice the steps.
+    """
+
+    def steps(count: int) -> int:
+        template = (
+            "{{ "
+            + " or ".join(
+                f"is_state('light.room_{index}', 'on') or "
+                f"states.light.room_{index}.attributes.b"
+                for index in range(count)
+            )
+            + " }}"
+        )
+        taken = 0
+        reference = template_reading._Reader._reference  # noqa: SLF001
+
+        def counted(reader: object, *args: object) -> None:
+            nonlocal taken
+            taken += 1
+            reference(reader, *args)  # type: ignore[arg-type]
+
+        with patch.object(template_reading._Reader, "_reference", counted):  # noqa: SLF001
+            reading = read_template(template)
+
+        assert len(reading.states) == len(reading.attributes) == count
+        return taken
+
+    assert steps(2000) <= 2.1 * steps(1000)

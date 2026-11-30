@@ -13,10 +13,15 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.spook.reference_extraction import names_given_to_templates
 from custom_components.spook.template_extraction import (
+    ComparedState,
     async_extract_entities_from_template_string,
+    extract_attribute_pairs_from_template,
+    extract_state_pairs_from_template,
 )
 from custom_components.spook.template_reading import (
+    attribute_pairs_in_template,
     entity_ids_in_template,
+    state_pairs_in_template,
     templates_in_configuration,
     values_given_to_templates,
 )
@@ -175,4 +180,46 @@ def new_entity_ids(template: Template) -> frozenset[str]:
         template.shadowed,
         written_is_reference=template.written_is_reference,
         given=dict(template.given),
+    )
+
+
+def state_as_written(state: str | ComparedState) -> str:
+    """Return a state the way the matrix writes it: `on (one of "off", "on")`."""
+    if isinstance(state, str):
+        return state
+
+    listed = ", ".join(f'"{each}"' for each in sorted(state.listed))
+    how = "not one of" if state.negative else "one of"
+    return f"{state.state} ({how} {listed})"
+
+
+def old_attribute_pairs(template: Template) -> frozenset[tuple[str, str]]:
+    """Return what today's attribute reader finds in a template."""
+    return extract_attribute_pairs_from_template(template.template, template.shadowed)
+
+
+def new_attribute_pairs(template: Template) -> frozenset[tuple[str, str]]:
+    """Return what the new reader pairs with an attribute in a template."""
+    return attribute_pairs_in_template(
+        template.template, template.shadowed, given=dict(template.given)
+    )
+
+
+def old_state_pairs(template: Template) -> frozenset[tuple[str, str]]:
+    """Return what today's state reader finds in a template, as the matrix writes it."""
+    return frozenset(
+        (entity_id, state_as_written(state))
+        for entity_id, state in extract_state_pairs_from_template(
+            template.template, template.shadowed
+        )
+    )
+
+
+def new_state_pairs(template: Template) -> frozenset[tuple[str, str]]:
+    """Return what the new reader pairs with a state in a template, as the matrix writes it."""
+    return frozenset(
+        (entity_id, state_as_written(state))
+        for entity_id, state in state_pairs_in_template(
+            template.template, template.shadowed, given=dict(template.given)
+        )
     )
