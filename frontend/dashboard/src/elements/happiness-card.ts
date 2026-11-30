@@ -244,19 +244,30 @@ class SpookHappinessCard extends LitElement {
     `;
   }
 
-  /** Still looking after a start, or no sensors at all. */
+  /**
+   * Still looking after a start, or no sensors at all. Still looking, the
+   * happiness sensor is there, and selecting it opens its history.
+   */
   private _waiting(reading: HappinessReading) {
-    const key =
-      reading.status === "looking"
-        ? "happiness_card.looking"
-        : "happiness_card.missing";
-
-    return html`
-      <div class="summary waiting">
-        ${this._ghostOf(reading)}
-        <p class="words">${localize(this.hass!, key)}</p>
-      </div>
+    const looking = reading.status === "looking";
+    const words = localize(
+      this.hass!,
+      looking ? "happiness_card.looking" : "happiness_card.missing",
+    );
+    const content = html`
+      ${this._ghostOf(reading)}
+      <span class="words">${words}</span>
     `;
+
+    return looking && reading.moreInfo
+      ? html`<button
+          type="button"
+          class="summary waiting"
+          @click=${this._summarySelected}
+        >
+          ${content}
+        </button>`
+      : html`<div class="summary waiting">${content}</div>`;
   }
 
   /** His place is there from the start, so nothing moves when he comes. */

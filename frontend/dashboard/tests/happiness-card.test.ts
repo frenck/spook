@@ -195,6 +195,23 @@ describe("right after a start", () => {
     expect(text(element, ".lens-row")).toEqual([]);
   });
 
+  it("opens the happiness sensor when selected", async () => {
+    const element = await show(happinessHass());
+    const actions: unknown[] = [];
+    element.addEventListener("hass-action", (event) =>
+      actions.push((event as CustomEvent).detail),
+    );
+
+    element.shadowRoot!.querySelector<HTMLElement>("button.summary")!.click();
+
+    expect(actions).toEqual([
+      {
+        action: "tap",
+        config: { entity: HAPPINESS, tap_action: { action: "more-info" } },
+      },
+    ]);
+  });
+
   it("shows the number once the home settled", async () => {
     const hass = happinessHass();
     const element = await show(hass);
@@ -304,6 +321,13 @@ describe("without the sensors", () => {
     expect(text(element, ".words")).toEqual([
       "<component.spook.config_panel.happiness_card.missing>",
     ]);
+  });
+
+  it("has nothing to select", async () => {
+    const hass = happinessHass();
+    const element = await show({ ...hass, entities: {}, states: {} });
+
+    expect(element.shadowRoot!.querySelector("button")).toBeNull();
   });
 
   it("says it cannot find them", async () => {
