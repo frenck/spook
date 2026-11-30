@@ -4420,10 +4420,8 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         "floor_name_of_a_floor",
         Family.REGISTRY_LOOKUP,
         "{{ floor_name('upstairs') }}",
-        floors=miss(
-            today=[],
-            right=["upstairs"],
-            note="Plan 5.5: `floor_name('id')`. Takes a floor ID first (`FloorExtension.floor_name`).",
+        floors=right(
+            note=f"Takes a floor ID, and failing that what `area_id` takes, to give the name of that area's floor (`FloorExtension.floor_name`): an area's name as well, which looks no different from a floor ID. Like `floor_id`, nobody can tell which registry it names, so it is read under `lookups` with every kind it may be ({_RULED})."
         ),
         lookups=miss(
             today=[],

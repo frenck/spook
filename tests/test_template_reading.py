@@ -1654,10 +1654,9 @@ def test_a_device_is_read_the_way_home_assistant_runs_it(
         ("{{ 'outdoor' | label_areas }}", "labels", {"outdoor"}),
         ("{{ label_devices(label_id_or_name='outdoor') }}", "labels", {"outdoor"}),
         # By name too: `area_id` and `label_id` take a name, `area_name`,
-        # `floor_name`, `label_name` and `label_description` an ID.
+        # `label_name` and `label_description` an ID.
         ("{{ area_id('Kitchen') }}", "areas", {"Kitchen"}),
         ("{{ 'kitchen' | area_name }}", "areas", {"kitchen"}),
-        ("{{ floor_name('upstairs') }}", "floors", {"upstairs"}),
         ("{{ label_id('Outdoor') }}", "labels", {"Outdoor"}),
         ("{{ label_name('outdoor') }}", "labels", {"outdoor"}),
         ("{{ 'outdoor' | label_description }}", "labels", {"outdoor"}),
@@ -1665,12 +1664,14 @@ def test_a_device_is_read_the_way_home_assistant_runs_it(
         # and not this registry's. One that does not take it has it as written.
         ("{{ area_id('light.kitchen') }}", "areas", set()),
         (f"{{{{ area_name('{_DEVICE}') }}}}", "areas", set()),
-        ("{{ floor_name('light.kitchen') }}", "floors", set()),
         ("{{ area_entities('light.kitchen') }}", "areas", {"light.kitchen"}),
-        # `labels` and `floor_id` take what is no area or floor of its own shape:
-        # left to the lookups with their kinds.
+        # `labels`, `floor_id` and `floor_name` take an area's name too, which
+        # looks no different from a floor's: left to the lookups with their
+        # kinds.
         ("{{ labels('kitchen') }}", "areas", set()),
         ("{{ floor_id('Upstairs') }}", "floors", set()),
+        ("{{ floor_name('upstairs') }}", "floors", set()),
+        ("{{ floor_name('light.kitchen') }}", "floors", set()),
         # Each registry reads its own lookups only.
         ("{{ area_entities('kitchen') }}", "floors", set()),
         ("{{ label_entities('outdoor') }}", "areas", set()),
@@ -1857,7 +1858,7 @@ def test_a_registry_lookup_by_a_name_is_filled_in_from_what_the_configuration_gi
     """
     reading = read_template(
         "{{ device_attr(device, 'name') }}{{ area_entities(rooms[0]) }}"
-        "{{ floor_name(floor) }}{{ label_entities(tags.outdoor) }}"
+        "{{ floor_areas(floor) }}{{ label_entities(tags.outdoor) }}"
         "{{ labels(tag) }}{{ config_entry_attr(entry, 'title') }}"
         "{{ integration_entities(domain | first) }}"
     )

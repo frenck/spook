@@ -3844,12 +3844,14 @@ def device_ids_in_template(
 # reader gives each: those that take an ID, a name or an alias of that
 # registry first, and anything else only in a shape of its own. `labels()`
 # takes an entity, a device or an area and hands back their labels.
-# `floor_id()` takes an area's name too, to give the floor it is on, and an
-# area's name looks no different from a floor's. Both are read under
-# `lookups`, with every kind they may be.
+# `floor_id()` and `floor_name()` take an area's name too, to give the
+# floor it is on, and an area's name looks no different from a floor's name
+# or ID. These are read under `lookups`, with every kind they may be.
+# `floor_areas()` and `floor_entities()` stay: handed an area's name they
+# find nothing (`FloorExtension._floor_id_or_name`).
 _REGISTRY_LOOKUPS: dict[str, frozenset[str]] = {
     "areas": frozenset({"area_devices", "area_entities", "area_id", "area_name"}),
-    "floors": frozenset({"floor_areas", "floor_entities", "floor_name"}),
+    "floors": frozenset({"floor_areas", "floor_entities"}),
     "labels": frozenset(
         {
             "label_areas",
@@ -3900,8 +3902,8 @@ def registry_lookups_in_template(
 
     The same question, and the same shape of answer, as
     `template_extraction.extract_registry_lookups_from_config` per
-    template, with `area_id`, `area_name`, `floor_name`, `label_id`,
-    `label_name` and `label_description` read too.
+    template, with `area_id`, `area_name`, `label_id`, `label_name` and
+    `label_description` read too.
     """
     return registry_lookups_in_reading(
         read_template(template, shadowed), kind, given=given
