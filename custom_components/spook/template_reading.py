@@ -19,9 +19,14 @@ config entries, integrations) the next ones, and what it holds the trigger
 ID and the ID of a user against the last two. Every view the plan lists is
 there.
 
-The entity repairs read the entity IDs of a configuration with this, through
-`async_entity_ids_in_configuration`. The other views are held side by side
-to the old readers until those are switched too.
+The repairs read their templates with this, a whole configuration at a
+time: the entity IDs through `async_entity_ids_in_configuration`, and what
+is no entity ID, the attribute and state pairs, the devices, areas, floors
+and labels, the trigger IDs and the users through the entry points next to
+it. Those share one walk of a configuration and one reading of each of its
+templates. Config entries, integrations and the lookups with every kind
+they may take are read too, and held to the construct matrix, but nothing
+reports them yet.
 """
 
 from __future__ import annotations
@@ -45,11 +50,15 @@ from homeassistant.helpers.template import TemplateEnvironment
 
 from .configuration_cache import CACHE_SIZE, per_configuration
 from .const import LOGGER, YIELD_AFTER
-from .entity_filtering import NEVER_AN_ENTITY_PREFIXES, is_device_id_shaped
+from .entity_filtering import (
+    NEVER_AN_ENTITY_PREFIXES,
+    is_device_id_shaped,
+    is_not_an_entity_id,
+)
 from .template_extraction import ComparedState, compared_states, is_template_string
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Iterator, Mapping
+    from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 
 
 @dataclass(frozen=True, slots=True)
@@ -4313,6 +4322,48 @@ def entity_ids_in_template(
     )
 
 
+# The lookups of the state machine that take what they are handed as entity
+# IDs and nothing else. Handed text that is no entity ID, `states`,
+# `is_state`, `state_attr` and the rest find nothing, and the two translated
+# ones raise. `expand` too: it takes a list, a group or a state as well, but
+# text it only takes as one entity ID, commas and all. Not `closest` and
+# `distance`, which take a place as text too.
+_ONE_ENTITY_LOOKUPS = frozenset(
+    {"expand", "has_value", "is_state", "is_state_attr", "state_attr"}
+    | {"state_attr_translated", "state_translated", "states"}
+)
+
+
+def not_entity_ids_in_reading(reading: TemplateReading) -> frozenset[str]:
+    """Return the literals a template reading looks up as an entity that are no entity ID.
+
+    `states('cover.blind.current_position')` finds nothing, whatever the
+    house looks like. As written, and only a literal: a value built from
+    pieces, or one a name holds, is whatever it is when it renders.
+    `states.cover.blind` is names, not a literal. What
+    `entity_filtering.is_not_an_entity_id` lets go is let go here too.
+    """
+    return frozenset(
+        finding.value
+        for finding in reading.findings
+        if finding.how is How.LOOKED_UP
+        and finding.lookup in _ONE_ENTITY_LOOKUPS
+        and finding.span is not None
+        and is_not_an_entity_id(finding.value)
+    )
+
+
+def not_entity_ids_in_template(
+    template: str, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the literals a template looks up as an entity that are no entity ID.
+
+    The same question, and the same shape of answer, as
+    `template_extraction.extract_not_entity_ids_from_template`.
+    """
+    return not_entity_ids_in_reading(read_template(template, shadowed))
+
+
 def attribute_pairs_in_reading(
     reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
 ) -> frozenset[tuple[str, str]]:
@@ -4896,6 +4947,131 @@ def _held(value: Any) -> list[Any]:
 _remembered_reading = lru_cache(maxsize=CACHE_SIZE)(read_template)
 
 
+# One view of a reading: what it finds in it, handed whether the output of
+# the template is a reference where it sits, and what the configuration
+# gives the names the template leaves open.
+type _View[Found] = Callable[
+    [TemplateReading, bool, Mapping[str, Iterable[Any]]], Iterable[Found]
+]
+
+
+def _read_one_by_one[T](
+    config: Any, shadowed: frozenset[str], view: _View[T], found: set[T]
+) -> Iterator[None]:
+    """Read each template of a configuration, and add what a view finds to `found`.
+
+    The walk over the configuration, what it gives its templates, and the
+    readings themselves are remembered, so every view of the same
+    configuration shares one walk and one reading of each template. Only
+    the view is worked out again.
+
+    Yields before each template: a point where the one going through it may
+    hand the event loop back, see `async_entity_ids_in_configuration`.
+    """
+    given = values_given_to_templates(config)
+    read: set[tuple[str, bool]] = set()
+    for template, written_is_reference in templates_in_configuration(config):
+        # The same template under the same kind of key says the same, and a
+        # large configuration repeats itself a lot.
+        if (template, written_is_reference) in read:
+            continue
+        read.add((template, written_is_reference))
+
+        yield
+
+        # The reader never raises on purpose. Should it all the same, one
+        # template does not take the repair reading it down with it.
+        try:
+            found.update(
+                view(
+                    _remembered_reading(template, shadowed),
+                    written_is_reference,
+                    given,
+                )
+            )
+        # pylint: disable-next=broad-exception-caught
+        except Exception:  # noqa: BLE001 - one template, not the whole round
+            LOGGER.debug(
+                "Failed to read the template '%s...'", template[:50], exc_info=True
+            )
+
+
+@per_configuration
+def _found_in(_config: Any) -> dict[tuple[Any, ...], frozenset[Any]]:
+    """Return what the views have found in a configuration, to look up and add to.
+
+    By the view, and the names the configuration gives its templates.
+    Remembered per configuration like the walk over it, and kept with the
+    same owner, so it goes when the configuration goes. Read once
+    (`configuration_cache.read_once`), it is a new one every time.
+    """
+    return {}
+
+
+def _in_configuration[T](
+    config: Any,
+    shadowed: frozenset[str],
+    view: Callable[..., Iterable[T]],
+    *view_with: Any,
+) -> frozenset[T]:
+    """Return what a view finds in the templates of a configuration, in one go.
+
+    For the readers that are not async, and never were: they hold the
+    event loop for as long as the reading takes, as they did before.
+
+    `view` is one of the views of a reading above, handed the reading,
+    `view_with` after it, like the kind of registry, and `given`. What a
+    template writes out is no reference to any of them.
+
+    What it found is remembered: a round goes through the same
+    configurations every time, and going through each of their readings
+    again costs more than the old reader's answer per template did. With
+    the configuration, or for a template on its own, by its text.
+    """
+    if not config:
+        return frozenset()
+
+    if isinstance(config, str):
+        return _in_template(config, shadowed, view, view_with)
+
+    found_in = _found_in(config)
+    key = (view, view_with, shadowed)
+    if (known := found_in.get(key)) is None:
+        known = found_in[key] = _walked(config, shadowed, view, view_with)
+    return known
+
+
+@lru_cache(maxsize=CACHE_SIZE)
+def _in_template[T](
+    template: str,
+    shadowed: frozenset[str],
+    view: Callable[..., Iterable[T]],
+    view_with: tuple[Any, ...],
+) -> frozenset[T]:
+    """Return what a view finds in a template on its own, remembered by its text."""
+    return _walked(template, shadowed, view, view_with)
+
+
+def _walked[T](
+    config: Any,
+    shadowed: frozenset[str],
+    view: Callable[..., Iterable[T]],
+    view_with: tuple[Any, ...],
+) -> frozenset[T]:
+    """Return what a view finds in the templates of a configuration, read now."""
+    found: set[T] = set()
+    for _ in _read_one_by_one(
+        config,
+        shadowed,
+        lambda reading, _written_is_reference, given: view(
+            reading, *view_with, given=given
+        ),
+        found,
+    ):
+        pass
+    return frozenset(found)
+
+
 async def async_entity_ids_in_configuration(
     config: Any,
     shadowed: frozenset[str] = frozenset(),
@@ -4916,21 +5092,23 @@ async def async_entity_ids_in_configuration(
 
     A name in `known_services` is an action, not an entity, whatever a
     template does with it.
+
+    The other views of a configuration below are read the same way, and
+    from the same readings, but all at once: their callers are not async.
     """
     entity_ids: set[str] = set()
     if not config:
         return entity_ids
 
-    given = values_given_to_templates(config)
-    read: set[tuple[str, bool]] = set()
     slice_started = time.monotonic()
-    for template, written_is_reference in templates_in_configuration(config):
-        # The same template under the same kind of key says the same, and a
-        # large configuration repeats itself a lot.
-        if (template, written_is_reference) in read:
-            continue
-        read.add((template, written_is_reference))
-
+    for _ in _read_one_by_one(
+        config,
+        shadowed,
+        lambda reading, written_is_reference, given: entity_ids_in_reading(
+            reading, written_is_reference=written_is_reference, given=given
+        ),
+        entity_ids,
+    ):
         # Reading a template is CPU-bound and never waits for anything, so
         # without this the event loop is held until every template of the
         # configuration has been read. A large script has hundreds. #2005.
@@ -4938,20 +5116,70 @@ async def async_entity_ids_in_configuration(
             await asyncio.sleep(0)
             slice_started = time.monotonic()
 
-        # The reader never raises on purpose. Should it all the same, one
-        # template does not take the repair reading it down with it.
-        try:
-            entity_ids |= entity_ids_in_reading(
-                _remembered_reading(template, shadowed),
-                written_is_reference=written_is_reference,
-                given=given,
-            )
-        # pylint: disable-next=broad-exception-caught
-        except Exception:  # noqa: BLE001 - one template, not the whole round
-            LOGGER.debug(
-                "Failed to read the entities of the template '%s...'",
-                template[:50],
-                exc_info=True,
-            )
-
     return entity_ids.difference(known_services)
+
+
+def _not_entity_ids_view(reading: TemplateReading, **_given: Any) -> frozenset[str]:
+    """Return what is no entity ID: only a literal counts, so no name is filled in."""
+    return not_entity_ids_in_reading(reading)
+
+
+def not_entity_ids_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the literals the templates of a configuration look up as an entity that are no entity ID.
+
+    See `not_entity_ids_in_reading`. `shadowed` is what
+    `async_entity_ids_in_configuration` takes, and so it is for the rest.
+    What is handed out is shared, so whoever gets it reads it and never
+    changes it.
+    """
+    return _in_configuration(config, shadowed, _not_entity_ids_view)
+
+
+def attribute_pairs_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[tuple[str, str]]:
+    """Return the (entity ID, attribute) pairs the templates of a configuration name."""
+    return _in_configuration(config, shadowed, attribute_pairs_in_reading)
+
+
+def state_pairs_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[tuple[str, str | ComparedState]]:
+    """Return the (entity ID, state) pairs the templates of a configuration name."""
+    return _in_configuration(config, shadowed, state_pairs_in_reading)
+
+
+def device_ids_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the device IDs the templates of a configuration look up."""
+    return _in_configuration(config, shadowed, device_ids_in_reading)
+
+
+def registry_lookups_in_configuration(
+    config: Any, kind: str, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return what the templates of a configuration hand the lookups by area, floor or label.
+
+    `kind` is `areas`, `floors` or `labels`, see `registry_lookups_in_reading`.
+    """
+    return _in_configuration(config, shadowed, registry_lookups_in_reading, kind)
+
+
+def trigger_ids_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the literals the templates of a configuration hold `trigger.id` against."""
+    return _in_configuration(config, shadowed, trigger_ids_in_reading)
+
+
+def user_ids_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the literals the templates of a configuration hold the ID of a user against.
+
+    Whatever the literal is: telling a user ID apart is up to the caller.
+    """
+    return _in_configuration(config, shadowed, user_ids_in_reading)

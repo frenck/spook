@@ -17,6 +17,7 @@ from custom_components.spook.template_extraction import (
     async_extract_entities_from_template_string,
     extract_attribute_pairs_from_template,
     extract_device_ids_from_config,
+    extract_not_entity_ids_from_template,
     extract_registry_lookups_from_config,
     extract_state_pairs_from_template,
     extract_trigger_ids_from_template,
@@ -29,6 +30,7 @@ from custom_components.spook.template_reading import (
     entity_ids_in_template,
     integrations_in_template,
     lookups_in_template,
+    not_entity_ids_in_template,
     registry_lookups_in_template,
     state_pairs_in_template,
     templates_in_configuration,
@@ -192,6 +194,16 @@ def new_entity_ids(template: Template) -> frozenset[str]:
         written_is_reference=template.written_is_reference,
         given=dict(template.given),
     )
+
+
+def old_not_entity_ids(template: Template) -> frozenset[str]:
+    """Return what today's reader finds looked up as an entity that is no entity ID."""
+    return extract_not_entity_ids_from_template(template.template, template.shadowed)
+
+
+def new_not_entity_ids(template: Template) -> frozenset[str]:
+    """Return what the new reader finds looked up as an entity that is no entity ID."""
+    return not_entity_ids_in_template(template.template, template.shadowed)
 
 
 def state_as_written(state: str | ComparedState) -> str:

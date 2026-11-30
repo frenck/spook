@@ -19,10 +19,7 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import (
-    extract_template_strings_from_config,
-    extract_user_ids_from_template,
-)
+from .template_reading import user_ids_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -206,7 +203,6 @@ def extract_user_ids_from_config(config: Any) -> set[str]:
 
     found: set[str] = set()
     _add_event_trigger_users(running, found)
-    for template in extract_template_strings_from_config(running):
-        found.update(extract_user_ids_from_template(template, shadowed))
+    found.update(user_ids_in_configuration(running, shadowed))
 
     return {value for value in found if is_user_id_shaped(value)}

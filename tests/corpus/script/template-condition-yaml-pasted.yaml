@@ -4,8 +4,12 @@ note: >-
   one, so the leading `- condition: template` and `value_template: >` are
   output and the render is never `true`. The template as it was meant,
   printing `true` in one branch, is the near miss: Home Assistant strips the
-  whitespace around it.
+  whitespace around it. Either way the state set to a name is compared
+  with unknown.
 expect:
+  states:
+    find:
+      - input_datetime.last_manual_light_off: unknown
   templates:
     find:
       # The issue shows a template on one line, and so does the result.

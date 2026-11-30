@@ -371,12 +371,18 @@ async def test_somebody_s_own_event_payload_is_not_read(
         "{{ 'sensor.a.b' is is_state('on') }}",
         "{{ 'sensor.a.b' is not is_state_attr('unit', 'W') }}",
         "{%- if states('sensor.a.b') == 'on' -%}yes{%- endif -%}",
+        "{{ expand('sensor.a.b') }}",
+        "{{ 'sensor.a.b' | expand }}",
     ],
 )
 async def test_a_lookup_of_no_entity_id_is_reported(
     hass: HomeAssistant, kind: str, template: str
 ) -> None:
-    """Test every lookup taking one entity, called, as a filter and as a test."""
+    """Test every lookup taking one entity, called, as a filter and as a test.
+
+    `expand` takes a list, a group or a state too, but text only as one
+    entity ID, commas and all.
+    """
     assert await _async_reported(hass, kind, _render(template)) == {"sensor.a.b"}
 
 
@@ -390,6 +396,7 @@ async def test_a_lookup_of_no_entity_id_is_reported(
         ("{{ state_attr('sensor.a.b', 'unit') }}", None),
         ("{{ is_state_attr('sensor.a.b', 'unit', None) }}", False),
         ("{{ has_value('sensor.a.b') }}", False),
+        ("{{ expand('sensor.a.b') | list }}", []),
     ],
 )
 async def test_the_lookups_find_nothing(
@@ -447,7 +454,6 @@ async def test_a_bare_domain_for_states_is_reported(
         "{{ states('trigger.entity_id.x') }}",
         "{{ states('group.living room') }}",
         "{{ states('sensor.*') }}",
-        "{{ expand('sensor.a.b') }}",
         "{{ closest('sensor.a.b') }}",
         "{{ device_id('sensor.a.b') }}",
         "{{ 'sensor.a.b' }}",
@@ -462,9 +468,8 @@ async def test_what_is_no_lookup_of_a_literal_is_not_reported(
 
     `states.sensor` is a domain, and `states.sensor.a` names, whatever
     they spell. A computed
-    argument is whatever it is at runtime. `expand` and `closest` take
-    groups and lists as well, and the registry lookups take more than
-    entity IDs.
+    argument is whatever it is at runtime. `closest` takes a place as
+    text too, and the registry lookups take more than entity IDs.
     """
     assert await _async_reported(hass, kind, _render(template)) == set()
 

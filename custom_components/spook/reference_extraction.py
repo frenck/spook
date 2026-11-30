@@ -47,11 +47,12 @@ from .template_extraction import (
     KNOWN_DOMAINS,
     ComparedState,
     compared_states,
-    extract_attribute_pairs_from_template,
-    extract_registry_lookups_from_config,
-    extract_state_pairs_from_template,
-    extract_template_strings_from_config,
     is_template_string,
+)
+from .template_reading import (
+    attribute_pairs_in_configuration,
+    registry_lookups_in_configuration,
+    state_pairs_in_configuration,
 )
 
 if TYPE_CHECKING:
@@ -953,14 +954,15 @@ def async_raw_config_references(
     or label the way the lookup resolves it. What does find one is left out:
     a name is no ID, and would read as unknown. A call by a name the
     configuration gives its templates, as a variable or a field, is not
-    Home Assistant's lookup.
+    Home Assistant's lookup. A name a plain variable gives a value is that
+    value (`template_reading.registry_lookups_in_reading`).
     """
     targets: set[str] = getattr(
         extract_targets_from_config(config), _TARGETS_OF_KIND[kind]
     )
     shadowed = names_given_to_templates(config)
     return targets | _TEMPLATE_LOOKUPS_NOT_FOUND[kind](
-        hass, extract_registry_lookups_from_config(config, kind, shadowed)
+        hass, registry_lookups_in_configuration(config, kind, shadowed)
     )
 
 
@@ -969,9 +971,11 @@ def extract_attribute_references_from_config(config: Any) -> NamedReferences:
 
     The `attribute:` of every state and numeric state trigger and condition,
     wherever it nests (`and`, `or`, `not`, `choose`, `if`, `repeat`,
-    `wait_for_trigger`, condition steps), and the literal pairs in every
-    template that is rendered. Each entity of a list makes a pair of its own. Spook's own
-    state trigger is handed back as it is, with the attribute it follows.
+    `wait_for_trigger`, condition steps), and the pairs every template that
+    is rendered names, as `template_reading.attribute_pairs_in_reading`
+    reads them: the entity a literal, or a value a plain variable gives.
+    Each entity of a list makes a pair of its own. Spook's own state trigger
+    is handed back as it is, with the attribute it follows.
 
     Disabled steps, triggers and conditions are left out: they do nothing,
     so nothing they name can break anything.
@@ -991,10 +995,9 @@ def extract_attribute_references_from_config(config: Any) -> NamedReferences:
     followed: list[tuple[dict[str, Any], str]] = []
     _walk_attribute_references(pruned, found, followed)
 
-    for template in extract_template_strings_from_config(
-        without_never_rendered(pruned)
-    ):
-        found.update(extract_attribute_pairs_from_template(template, shadowed))
+    found.update(
+        attribute_pairs_in_configuration(without_never_rendered(pruned), shadowed)
+    )
 
     return NamedReferences(pairs=frozenset(found), followed=tuple(followed))
 
@@ -1166,8 +1169,9 @@ def extract_state_references_from_config(config: Any) -> NamedReferences:
     `state` of every state condition, wherever they nest. With an
     `attribute:`, each is a value of that attribute instead. Spook's own
     state trigger is handed back as it is, with each state or attribute
-    value it names. In templates, only a literal `is_state` and a state
-    compared to text.
+    value it names. In templates, the states `is_state` and a comparison
+    with text hold an entity to, as `template_reading.state_pairs_in_reading`
+    reads them.
 
     Disabled steps, triggers and conditions are left out, and an entity can
     be a registry ID, and a call by a name the configuration gives a meaning
@@ -1180,10 +1184,7 @@ def extract_state_references_from_config(config: Any) -> NamedReferences:
     followed: list[tuple[dict[str, Any], str | ComparedState | AttributeValue]] = []
     _walk_state_references(pruned, found, followed)
 
-    for template in extract_template_strings_from_config(
-        without_never_rendered(pruned)
-    ):
-        found.update(extract_state_pairs_from_template(template, shadowed))
+    found.update(state_pairs_in_configuration(without_never_rendered(pruned), shadowed))
 
     return NamedReferences(pairs=frozenset(found), followed=tuple(followed))
 

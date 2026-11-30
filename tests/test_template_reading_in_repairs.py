@@ -185,7 +185,7 @@ async def test_one_template_cannot_take_the_rest_down(
     with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
         assert await async_entity_ids_in_configuration(config) == {"sensor.fine"}
 
-    assert "Failed to read the entities of the template" in caplog.text
+    assert "Failed to read the template" in caplog.text
     assert all(record.levelno == logging.DEBUG for record in caplog.records)
 
 
