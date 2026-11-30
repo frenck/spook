@@ -16,12 +16,19 @@ import faces from "../../../../../design/spook/spook.css?raw";
 /**
  * The ghost with one of the faces in `spook.css`, and its stylesheet, as
  * markup for a shadow root. With `light`, an outline for a light background.
+ * With `small`, the chunkier face the drawing has for badge sizes.
  */
-export const ghostMarkup = (mood: string, size: number, light: boolean) =>
+export const ghostMarkup = (
+  mood: string,
+  size: number,
+  light: boolean,
+  small = false,
+) =>
   `<style>${faces}</style>` +
   drawing.replace(
     "<svg ",
     `<svg data-mood="${mood}" width="${size}" height="${size}" ` +
       (light ? 'data-theme="light" ' : "") +
+      (small ? 'data-size="small" ' : "") +
       'aria-hidden="true" ',
   );
