@@ -1727,6 +1727,11 @@ const shots: Shot[] = [
     theme: "Shades of Purple 👻",
   },
   {
+    name: "theme-kanagawa-dashboard",
+    path: "/lovelace/0",
+    theme: "Kanagawa 👻",
+  },
+  {
     // The neon themes.
     name: "theme-synthwave-dashboard",
     path: "/lovelace/0",

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "5b8457144d4ae4f5",
-      "source": "434e9ae30b1f7f81",
+      "hash": "8cb5365f679a9588",
+      "source": "006168357b18c225",
       "glossary": {
         "sidebar": "barra lateral"
       },
@@ -156,6 +156,17 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "kanagawa",
+      "hash": "a2c28974c2452173",
+      "source": "2c328dbeecaecb7d",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
     },
     {
       "id": "neon",
