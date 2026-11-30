@@ -88,6 +88,13 @@ export class GhostMotion implements ReactiveController {
    * are worth a few rounds.
    */
   public hostUpdated(): void {
+    // Hidden, like a badge without its sensors, the drawing has no
+    // animations. Shown again, the same drawing gets new ones.
+    if (this._host.hidden) {
+      this._forget();
+      return;
+    }
+
     const svg =
       this._host.renderRoot.querySelector<SVGSVGElement>(".ghost svg") ??
       undefined;

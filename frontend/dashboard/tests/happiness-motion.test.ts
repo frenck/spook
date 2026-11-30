@@ -98,6 +98,25 @@ describe("how long he moves", () => {
   });
 });
 
+describe("hidden", () => {
+  it("picks up the animations once the element is shown again", () => {
+    const animations: ReturnType<typeof animation>[] = [];
+    const element = host(animations);
+    const motion = new GhostMotion(element);
+
+    element.hidden = true;
+    motion.hostUpdated();
+
+    const bounce = animation(1000);
+    animations.push(bounce);
+    element.hidden = false;
+    motion.hostUpdated();
+
+    expect(bounce.timing.iterations).toBe(PLAY_FOR / 1000);
+    expect(bounce.play).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("with reduced motion", () => {
   const preference = (reduce: boolean) => {
     let changed: (() => void) | undefined;

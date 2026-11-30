@@ -184,7 +184,6 @@ class SpookHappinessCard extends LitElement {
       : number
         ? ""
         : localize(hass, "happiness_card.no_score");
-    const target = reading.moreInfo;
 
     return html`
       <button
@@ -193,7 +192,7 @@ class SpookHappinessCard extends LitElement {
         aria-label=${[localize(hass, "happiness_card.name"), number, mood]
           .filter(Boolean)
           .join(", ")}
-        @click=${() => this._moreInfo(target)}
+        @click=${this._summarySelected}
       >
         ${this._ghostOf(reading)}
         <span class="words" aria-hidden="true">
@@ -276,6 +275,14 @@ class SpookHappinessCard extends LitElement {
       }</span
     >`;
   }
+
+  /**
+   * Looked up when selected, not when drawn: the sensor it opens can change
+   * without anything on the card changing, like when one is disabled.
+   */
+  private readonly _summarySelected = (): void => {
+    this._moreInfo(readHappiness(this.hass!).moreInfo);
+  };
 
   private _moreInfo(stateObj: HassEntity | undefined): void {
     // A preview shows the card, and does nothing when it is pressed.

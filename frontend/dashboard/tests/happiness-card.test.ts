@@ -234,6 +234,36 @@ describe("a home where nothing counts", () => {
     expect(text(element, ".lens-row")).toHaveLength(6);
   });
 
+  it("opens the mood once the happiness sensor is disabled", async () => {
+    const hass = happinessHass({ looked: true });
+    const element = await show(hass);
+    const actions: unknown[] = [];
+    element.addEventListener("hass-action", (event) =>
+      actions.push((event as CustomEvent).detail),
+    );
+
+    // Nothing on the card changes: no number, and no mood to show before.
+    // Disabled: gone from the registry and the states, the rest the same.
+    const without = <T>(items: Record<string, T>) =>
+      Object.fromEntries(
+        Object.entries(items).filter(([entityId]) => entityId !== HAPPINESS),
+      );
+    element.hass = {
+      ...hass,
+      states: without(hass.states),
+      entities: without(hass.entities),
+    };
+    await settle(element);
+    element.shadowRoot!.querySelector<HTMLElement>(".summary")!.click();
+
+    expect(actions).toEqual([
+      {
+        action: "tap",
+        config: { entity: MOOD, tap_action: { action: "more-info" } },
+      },
+    ]);
+  });
+
   it("still opens the happiness sensor when the summary is selected", async () => {
     const element = await show(happinessHass({ looked: true }));
     const actions: unknown[] = [];
