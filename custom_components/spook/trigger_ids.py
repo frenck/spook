@@ -20,11 +20,8 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import (
-    extract_template_strings_from_config,
-    extract_trigger_ids_from_template,
-    is_template_string,
-)
+from .template_extraction import is_template_string
+from .template_reading import trigger_ids_in_configuration
 
 # Where an automation keeps its triggers, the current name and the old one.
 # Home Assistant takes either, never both.
@@ -147,7 +144,9 @@ def checked_trigger_ids(config: Any) -> frozenset[str] | None:
     variable or a response variable. That replaces the trigger for every
     check after it, and which ones those are is not worth guessing.
     """
-    if not isinstance(config, dict) or "trigger" in names_given_to_templates(config):
+    if not isinstance(config, dict) or "trigger" in (
+        shadowed := names_given_to_templates(config)
+    ):
         return None
 
     # Read from a copy made right here, a new one on every call, so read
@@ -170,10 +169,11 @@ def checked_trigger_ids(config: Any) -> frozenset[str] | None:
             if key not in VALUE_KEYS:
                 _walk_trigger_conditions(value, found)
 
-        for template in extract_template_strings_from_config(
-            without_never_rendered(after_a_trigger)
-        ):
-            found.update(extract_trigger_ids_from_template(template))
+        found.update(
+            trigger_ids_in_configuration(
+                without_never_rendered(after_a_trigger), shadowed
+            )
+        )
 
     return frozenset(found)
 

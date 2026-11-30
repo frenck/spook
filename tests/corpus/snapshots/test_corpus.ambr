@@ -5800,6 +5800,7 @@
       'persistent_notification.create',
     ]),
     'states': list([
+      'binary_sensor.back_door: on',
     ]),
     'templates': list([
     ]),
@@ -9753,6 +9754,9 @@
     'areas': list([
     ]),
     'attributes': list([
+      'sensor.back_door_battery: friendly_name',
+      'sensor.front_door_battery: friendly_name',
+      'sensor.garage_motion_battery: friendly_name',
     ]),
     'conditions': list([
     ]),
@@ -10394,6 +10398,7 @@
       'light.turn_on',
     ]),
     'states': list([
+      'input_datetime.last_manual_light_off: unknown',
     ]),
     'templates': list([
       "- condition: template value_template: > {% set last_off = states('input_datetime.last_manual_light_off') %} {{ last_off == 'unknown' or now() - last_off | as_datetime | as_local > timedelta(hours=4) }}",

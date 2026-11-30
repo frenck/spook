@@ -18,7 +18,7 @@ from ....repairs import (
     AbstractSpookEntityComponentUnknownReferencesRepair,
     DeviceReferencesRepairMixin,
 )
-from ....template_extraction import extract_device_ids_from_config
+from ....template_reading import device_ids_in_configuration
 
 if TYPE_CHECKING:
     from typing import Any
@@ -57,13 +57,13 @@ class SpookRepair(
             # Devices referenced through the device functions in templates.
             # The variables and fields it gives its templates hide a call.
             shadowed = names_given_to_templates(raw_config)
-            device_ids.update(extract_device_ids_from_config(raw_config, shadowed))
+            device_ids.update(device_ids_in_configuration(raw_config, shadowed))
             # A disabled step does nothing, so what only it names is left out.
             device_ids -= only_in_disabled_steps(
                 raw_config,
                 lambda found: (
                     extract_targets_from_config(found).device_ids
-                    | extract_device_ids_from_config(found, shadowed)
+                    | device_ids_in_configuration(found, shadowed)
                 ),
             )
 

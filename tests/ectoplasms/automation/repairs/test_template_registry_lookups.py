@@ -298,13 +298,40 @@ async def test_literal_is_read_in_every_form(
 
 @pytest.mark.parametrize("domain", ["automation", "script"])
 @pytest.mark.parametrize(
+    ("kind", "template", "looked_up"),
+    [
+        # Literals joined, or written side by side, are one value when the
+        # template renders, and that is what is looked up.
+        ("area", "{{ area_entities('Gho' ~ 'st') }}", "Ghost"),
+        ("area", "{{ area_entities('Gho' 'st') }}", "Ghost"),
+        ("area", "{{ 'x' 'Ghost' | area_entities }}", "xGhost"),
+        # A name the template sets to a literal holds that literal.
+        ("area", "{% set room = 'Ghost' %}{{ area_entities(room) }}", "Ghost"),
+        # The text of `raw` is a template rendered further on: what it looks
+        # up is a real, indirect reference (matrix row `a_lookup_in_raw`).
+        ("label", "{% raw %}{{ label_entities('Ghost') }}{% endraw %}", "Ghost"),
+        # A loop name holds in the loop only, after it the lookup is Home
+        # Assistant's again (matrix row `states_named_by_a_loop_after_the_loop`).
+        (
+            "label",
+            "{% for label_devices in [] %}{% endfor %}{{ label_devices('Ghost') }}",
+            "Ghost",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("house")
+async def test_what_the_lookup_is_handed_when_it_renders_is_read(
+    hass: HomeAssistant, domain: str, kind: str, template: str, looked_up: str
+) -> None:
+    """What a literal becomes before the lookup takes it is what is read."""
+    assert await _unknown(hass, domain, kind, template) == {looked_up}
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+@pytest.mark.parametrize(
     ("kind", "template"),
     [
         # Worked out while running.
-        ("area", "{{ area_entities('Gho' ~ 'st') }}"),
-        ("area", "{{ area_entities('Gho' 'st') }}"),
-        ("area", "{{ 'x' 'Ghost' | area_entities }}"),
-        ("area", "{% set room = 'Ghost' %}{{ area_entities(room) }}"),
         ("floor", "{{ floor_areas(area_id('Ghost')) }}"),
         ("label", "{{ ('Ghost' | lower) | label_entities }}"),
         # Not the lookup: another function, a method, text, a string.
@@ -314,17 +341,12 @@ async def test_literal_is_read_in_every_form(
         ("floor", "{{ this . floor_areas('Ghost') }}"),
         ("label", "label_entities('Ghost') {{ 1 }}"),
         ("label", "{{ \"label_entities('Ghost')\" }}"),
-        ("label", "{% raw %}{{ label_entities('Ghost') }}{% endraw %}"),
         # A name of the template's own, by the same name.
         (
             "area",
             "{% macro area_entities(x) %}{% endmacro %}{{ area_entities('Ghost') }}",
         ),
         ("floor", "{% set floor_areas = namespace() %}{{ floor_areas('Ghost') }}"),
-        (
-            "label",
-            "{% for label_devices in [] %}{% endfor %}{{ label_devices('Ghost') }}",
-        ),
         # They take one value and nothing more, so these fail.
         ("area", "{{ area_entities('Ghost', 'x') }}"),
         ("area", "{{ area_entities(name='Ghost') }}"),

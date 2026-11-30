@@ -1,6 +1,7 @@
 """The old readers and the new one, side by side.
 
-Entities, attributes and states; devices, areas, floors and labels;
+Entities, and what is looked up as one that is no entity ID; attributes
+and states; devices, areas, floors and labels;
 trigger IDs and users; and what nothing of Spook's reads yet: the lookups
 with every kind they may take, config entries and integrations.
 
@@ -54,6 +55,7 @@ from tests.template_reading_helpers import (
     new_entity_ids,
     new_integrations,
     new_lookups,
+    new_not_entity_ids,
     new_registry_lookups,
     new_state_pairs,
     new_trigger_ids,
@@ -61,6 +63,7 @@ from tests.template_reading_helpers import (
     old_attribute_pairs,
     old_device_ids,
     old_entity_ids,
+    old_not_entity_ids,
     old_registry_lookups,
     old_state_pairs,
     old_trigger_ids,
@@ -135,6 +138,7 @@ _ENTITIES_NOT_YET: dict[str, NotYet] = {
 # entity is not found yet, its pair is not either, for the same reason.
 NOT_YET: dict[Reader, dict[str, NotYet]] = {
     Reader.ENTITIES: _ENTITIES_NOT_YET,
+    Reader.NOT_ENTITY_IDS: {},
     Reader.ATTRIBUTES: {},
     Reader.STATES: {
         "a_templated_variable_with_a_suffix": NotYet(
@@ -225,6 +229,7 @@ _ENTITIES_LEFT_ON_PURPOSE: dict[str, LeftOnPurpose] = {
 # Where the entity is wrong on purpose, its pair is, for the same reason.
 LEFT_ON_PURPOSE: dict[Reader, dict[str, LeftOnPurpose]] = {
     Reader.ENTITIES: _ENTITIES_LEFT_ON_PURPOSE,
+    Reader.NOT_ENTITY_IDS: {},
     Reader.ATTRIBUTES: {},
     Reader.STATES: {
         name: _ENTITIES_LEFT_ON_PURPOSE[name]
@@ -248,6 +253,7 @@ LEFT_ON_PURPOSE: dict[Reader, dict[str, LeftOnPurpose]] = {
 # where there is one, and the new one, about one template.
 _OLD: dict[Reader, Callable[[Template], Found]] = {
     Reader.ENTITIES: old_entity_ids,
+    Reader.NOT_ENTITY_IDS: old_not_entity_ids,
     Reader.ATTRIBUTES: old_attribute_pairs,
     Reader.STATES: old_state_pairs,
     Reader.DEVICES: old_device_ids,
@@ -259,6 +265,7 @@ _OLD: dict[Reader, Callable[[Template], Found]] = {
 }
 _NEW: dict[Reader, Callable[[Template], Found]] = {
     Reader.ENTITIES: new_entity_ids,
+    Reader.NOT_ENTITY_IDS: new_not_entity_ids,
     Reader.ATTRIBUTES: new_attribute_pairs,
     Reader.STATES: new_state_pairs,
     Reader.DEVICES: new_device_ids,
@@ -482,6 +489,8 @@ _SET_TO_THE_STATE = "A name `set` to `states(...)`, then compared with a literal
 # where it is. Triaged by hand against Home Assistant's source.
 CORPUS_DIFFERENCES: dict[Reader, dict[str, Difference]] = {
     Reader.ENTITIES: _ENTITY_DIFFERENCES,
+    # Over the corpus, the readers agree on what is no entity ID.
+    Reader.NOT_ENTITY_IDS: {},
     Reader.ATTRIBUTES: {
         "script/namespace-loop-over-variable-list-with-secret #0": _difference(
             Triage.FIXED_MISS,

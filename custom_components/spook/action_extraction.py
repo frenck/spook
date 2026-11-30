@@ -37,12 +37,11 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import (
-    ENTITY_ID_PATTERN,
-    extract_not_entity_ids_from_template,
-    is_template_string,
+from .template_extraction import ENTITY_ID_PATTERN, is_template_string
+from .template_reading import (
+    async_entity_ids_in_configuration,
+    not_entity_ids_in_configuration,
 )
-from .template_reading import async_entity_ids_in_configuration
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable, Mapping
@@ -592,7 +591,7 @@ def _collect_not_entity_ids(
     if isinstance(config, str):
         # Asked first, so plain text does not push templates out of the cache.
         if is_template_string(config):
-            found.update(extract_not_entity_ids_from_template(config, shadowed))
+            found.update(not_entity_ids_in_configuration(config, shadowed))
         return
 
     if isinstance(config, list):

@@ -127,6 +127,11 @@ async def _unknown_devices(
         f"{{{{ '{_GHOST_DEVICE}' | device_entities ( ) | list }}}}",
         f"{{{{ '{_GHOST_DEVICE}' | device_name() }}}}",
         f"{{% set device_entities = 1 %}}{{{{ '{_GHOST_DEVICE}' | device_entities }}}}",
+        # The text of `raw` is a template rendered further on, an MQTT
+        # discovery `value_template` for one: what it looks up is a real,
+        # indirect reference (matrix row `a_lookup_in_raw`).
+        f"{{% raw %}}{{{{ device_attr('{_GHOST_DEVICE}', 'name') }}}}{{% endraw %}}",
+        f"{{% raw %}}{{{{ device_entities('{_GHOST_DEVICE}') }}}}{{% endraw %}}",
     ],
 )
 async def test_device_lookup_with_a_device_id_is_detected(
@@ -153,7 +158,6 @@ async def test_device_lookup_with_a_device_id_is_detected(
         # Text around the expressions, or inside a string, is never called.
         f"device_attr('{_GHOST_DEVICE}', 'name') {{{{ 1 }}}}",
         f"{{{{ \"device_attr('{_GHOST_DEVICE}', 'name')\" }}}}",
-        f"{{% raw %}}{{{{ device_attr('{_GHOST_DEVICE}', 'name') }}}}{{% endraw %}}",
         # A method of something else, spaces or not.
         f"{{{{ this . device_attr('{_GHOST_DEVICE}', 'name') }}}}",
         # A macro of the template's own, by the same name.
@@ -169,7 +173,6 @@ async def test_device_lookup_with_a_device_id_is_detected(
         f"{{{{ DEVICE_ENTITIES('{_GHOST_DEVICE}') }}}}",
         f"device_entities('{_GHOST_DEVICE}') {{{{ 1 }}}}",
         f"{{{{ \"device_entities('{_GHOST_DEVICE}')\" }}}}",
-        f"{{% raw %}}{{{{ device_entities('{_GHOST_DEVICE}') }}}}{{% endraw %}}",
         f"{{{{ this.device_entities('{_GHOST_DEVICE}') }}}}",
         f"{{{{ this . device_entities('{_GHOST_DEVICE}') }}}}",
         (

@@ -309,9 +309,7 @@ async def test_templates_comparing_the_trigger_id_are_read(
     "template",
     [
         "{{ trigger.id | lower == 'ghost' }}",
-        "{{ trigger.id == 'ghost' ~ 'ly' }}",
         "{{ 'ghost' in trigger.id }}",
-        "{{ trigger.id == my_id }}",
         "{{ trigger.idx == 'ghost' }}",
         "{{ trigger.id.startswith('ghost') }}",
         "{{ trigger.id in ('ghost') }}",
@@ -331,6 +329,32 @@ async def test_computed_comparisons_are_left_alone(
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("template", "held_against"),
+    [
+        # Two literals joined are one when the template renders.
+        ("{{ trigger.id == 'ghost' ~ 'ly' }}", "ghostly"),
+        # A plain value of the automation's variables (matrix row
+        # `trigger_id_held_against_a_variable_of_the_automation`).
+        ("{{ trigger.id == my_id }}", "ghost"),
+    ],
+)
+async def test_what_the_trigger_id_is_held_against_when_it_renders_is_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    template: str,
+    held_against: str,
+) -> None:
+    """Test a value worked out from literals, or given by a variable, is read."""
+    assert await _unknown(
+        hass,
+        issue_registry,
+        [ARRIVED],
+        conditions=[_when(template)],
+        variables={"my_id": "ghost"},
+    ) == {held_against}
 
 
 async def test_the_trigger_a_wait_ended_on_is_another_one(
