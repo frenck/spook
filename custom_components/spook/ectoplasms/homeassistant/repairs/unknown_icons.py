@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import (
     EVENT_COMPONENT_LOADED,
     EVENT_CORE_CONFIG_UPDATE,
+    EVENT_LABS_UPDATED,
     EVENT_STATE_CHANGED,
 )
 from homeassistant.core import callback
@@ -69,6 +70,8 @@ class SpookRepair(AbstractSpookRepair):
     inspect_events = {
         EVENT_COMPONENT_LOADED,
         EVENT_CORE_CONFIG_UPDATE,
+        # Spook's own icons are judged while its dashboard bundle is on.
+        EVENT_LABS_UPDATED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
         ar.EVENT_AREA_REGISTRY_UPDATED,
         fr.EVENT_FLOOR_REGISTRY_UPDATED,

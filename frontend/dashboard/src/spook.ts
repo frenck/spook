@@ -1,5 +1,5 @@
 /**
- * The dashboard bundle of Spook: its cards, card features and badges.
+ * The dashboard bundle of Spook: its cards, card features, badges and icons.
  *
  * Loaded on every page, for every user, so it stays small. An element with
  * something heavy behind it loads that with `import()` when it first renders.
@@ -9,7 +9,18 @@
  * when it first loads, and a feature that registers after that is missing
  * from it until the page reloads.
  */
+import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
+
+// The icons first. An icon the frontend asks for before its set is there
+// stays empty until it is drawn again, so every moment counts. Every file in
+// `icons/` is one set.
+registerIconSets(
+  import.meta.glob<IconSetDefinition>("./icons/*.ts", {
+    eager: true,
+    import: "default",
+  }),
+);
 
 registerAll(
   import.meta.glob<SpookElementDefinition>("./elements/*.ts", {

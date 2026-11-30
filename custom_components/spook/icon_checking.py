@@ -8,23 +8,29 @@ The list is read from the frontend Home Assistant has installed, so it is
 always the one the browser gets, at the version it gets. Removed icons stay
 on that list while the frontend still draws them, so being on it is exactly
 being drawn.
+
+A `spook:` icon is drawn by Spook's dashboard bundle, from the names in
+`icon_sets/spook.json`, generated with the drawings. Only while that bundle
+is switched on in Labs: without it nothing on the page knows the prefix.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import importlib
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.components.labs import async_is_preview_feature_enabled
 from homeassistant.const import CONF_ACTION, CONF_ENABLED, CONF_SERVICE
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.util.hass_dict import HassKey
 
 from .attribute_checking import suggest_name
-from .const import LOGGER
+from .const import DOMAIN, LOGGER
+from .dashboard_bundle import PREVIEW_FEATURE as DASHBOARD_BUNDLE
 from .reference_extraction import VALUE_KEYS
 from .repairs import CouldNotLook
 
@@ -34,10 +40,15 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-# The only prefix judged. The frontend reads `hass`, `hassio` and `hademo`
-# from the same list, but those are older names Spook leaves alone. Every
-# other prefix is a set of icons somebody added, which Spook has no list of.
+# The prefixes judged. The frontend reads `hass`, `hassio` and `hademo` from
+# the same list as `mdi`, but those are older names Spook leaves alone. Every
+# other prefix is a set of icons somebody added, which Spook has no list of,
+# apart from its own.
 MDI_PREFIX: Final = "mdi"
+SPOOK_PREFIX: Final = "spook"
+
+# Spook's own icons, written by `design/spook/icons.py`.
+_SPOOK_ICONS: Final = Path(__file__).parent / "icon_sets" / "spook.json"
 
 # Logos the frontend draws under the MDI prefix from its own code, not from
 # the list. Kept in sync with `CUSTOM_ICONS` in its `ha-icon.ts`.
@@ -67,8 +78,12 @@ class MdiIcons:
     version: str
     names: frozenset[str]
 
-    # Worked out once per name. Looking for the closest of thousands of names
-    # takes a moment, and the same mistake shows up round after round.
+    # The names of the `spook:` icons, or None while nothing draws them: the
+    # prefix is then left alone, like any other set somebody added.
+    spook_names: frozenset[str] | None = None
+
+    # Worked out once per `mdi:` name. Looking for the closest of thousands
+    # of names takes a moment, and the same mistake shows up round after round.
     suggestions: dict[str, str | None] = field(default_factory=dict, compare=False)
 
     def unknown_name(self, icon: Any) -> str | None:
@@ -87,7 +102,13 @@ class MdiIcons:
         name = rest.split(":", 1)[0]
 
         # Without a name the frontend draws nothing, and does not look.
-        if prefix != MDI_PREFIX or not name:
+        if not name:
+            return None
+
+        if prefix == SPOOK_PREFIX and self.spook_names is not None:
+            return None if name in self.spook_names else name
+
+        if prefix != MDI_PREFIX:
             return None
 
         if name in self.names or name in _FRONTEND_OWN_ICONS:
@@ -98,6 +119,20 @@ class MdiIcons:
     def describe(self, icon: str) -> str:
         """Return an unknown icon for an issue, with its likely meaning."""
         name = self.unknown_name(icon)
+        if (
+            name is not None
+            and self.spook_names is not None
+            and icon.startswith(f"{SPOOK_PREFIX}:")
+        ):
+            # The issue speaks of Material Design Icons, so say whose it is.
+            # A dozen names: no need to work it out ahead.
+            if (suggestion := suggest_name(name, self.spook_names)) is None:
+                return f"`{icon}` (not one of Spook's icons)"
+            return (
+                f"`{icon}` (not one of Spook's icons, "
+                f"did you mean `{SPOOK_PREFIX}:{suggestion}`?)"
+            )
+
         if name is None or (suggestion := self.suggestions.get(name)) is None:
             return f"`{icon}`"
         return f"`{icon}` (did you mean `{MDI_PREFIX}:{suggestion}`?)"
@@ -142,7 +177,19 @@ def _load_mdi_icons() -> MdiIcons | None:
     if not names:
         return None
 
-    return MdiIcons(version=version, names=frozenset(names))
+    return MdiIcons(
+        version=version, names=frozenset(names), spook_names=_load_spook_icons()
+    )
+
+
+def _load_spook_icons() -> frozenset[str] | None:
+    """Read the names of Spook's own icons, or None if they cannot be read."""
+    try:
+        icons = json.loads(_SPOOK_ICONS.read_text("utf-8"))["icons"]
+        return frozenset(icon["name"] for icon in icons)
+    except OSError, ValueError, KeyError, TypeError:
+        LOGGER.debug("Spook could not read its own icons, so those are not checked")
+        return None
 
 
 async def async_get_mdi_icons(hass: HomeAssistant) -> MdiIcons | None:
@@ -168,6 +215,11 @@ async def async_require_mdi_icons(hass: HomeAssistant) -> MdiIcons:
     if (icons := await async_get_mdi_icons(hass)) is None:
         msg = "The icons of the frontend could not be read"
         raise CouldNotLook(msg)
+
+    # Spook's own icons are drawn while its dashboard bundle is on, which can
+    # change from one round to the next.
+    if not async_is_preview_feature_enabled(hass, DOMAIN, DASHBOARD_BUNDLE):
+        return replace(icons, spook_names=None)
     return icons
 
 
@@ -255,7 +307,8 @@ async def async_suggest(
     names = {
         name
         for icon in found
-        if (name := icons.unknown_name(icon)) is not None
+        if icon.startswith(f"{MDI_PREFIX}:")
+        and (name := icons.unknown_name(icon)) is not None
         and name not in icons.suggestions
     }
     if not names:

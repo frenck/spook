@@ -11,6 +11,7 @@ from custom_components.spook.ectoplasms.lovelace.repairs.unknown_icons import (
     SpookRepair,
 )
 from custom_components.spook.repairs import CouldNotLook, LookOutcome
+from homeassistant.const import EVENT_LABS_UPDATED
 import pytest
 from tests.icon_helpers import (
     ICON_NAMES,
@@ -327,3 +328,39 @@ async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
     outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
 
     assert outcome is LookOutcome.FINE
+
+
+@pytest.mark.parametrize(("enabled", "expected"), [(True, True), (False, False)])
+async def test_spook_icons_are_judged_while_the_bundle_draws_them(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    enabled: bool,
+    expected: bool,
+) -> None:
+    """A `spook:` name Spook does not have, while its dashboard bundle is on."""
+    monkeypatch.setattr(
+        icon_checking,
+        "async_is_preview_feature_enabled",
+        lambda _hass, _domain, _feature: enabled,
+    )
+    dashboard = _dashboard(
+        {"type": "tile", "entity": "light.a", "icon": "spook:ghost"},
+        {"type": "tile", "entity": "light.b", "icon": "spook:gohst"},
+    )
+
+    reported = await _async_reported(hass, issue_registry, dashboard)
+
+    if not expected:
+        assert reported is None
+        return
+    assert reported
+    assert reported["icons"] == (
+        "- `spook:gohst` (not one of Spook's icons, did you mean `spook:ghost`?)"
+    )
+
+
+def test_switching_the_bundle_brings_a_look() -> None:
+    """Labs switched one way or the other changes what is known."""
+    assert EVENT_LABS_UPDATED in SpookRepair.inspect_events
