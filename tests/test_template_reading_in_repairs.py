@@ -20,7 +20,13 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.components import automation, script
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import template_reading
+from custom_components.spook import configuration_cache, template_reading
+from custom_components.spook.action_extraction import (
+    async_extract_entities_from_action_config,
+    async_extract_entities_from_value,
+    async_unknown_entity_ids,
+)
+from custom_components.spook.configuration_cache import reading_for
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     SpookRepair as AutomationRepair,
 )
@@ -380,3 +386,91 @@ async def test_the_template_helper_repair_reports_what_the_reader_finds(
         )
         == _REPORTED
     )
+
+
+@pytest.mark.parametrize(
+    ("action", "expected"),
+    [
+        # A whole templated value is the value it writes out, the same as
+        # `sensor: sensor.member_one_address` written plainly.
+        (
+            {
+                "action": "script.notify_member",
+                "data": {"sensor": "{{ 'sensor.member_one_address' }}"},
+            },
+            {"sensor.member_one_address"},
+        ),
+        (
+            {
+                "action": "script.turn_on",
+                "target": {"entity_id": "script.notify_member"},
+                "data": {"variables": {"sensor": "{{ 'sensor.member_one_address' }}"}},
+            },
+            {"sensor.member_one_address"},
+        ),
+        # Words for people: what is written is text, only lookups count.
+        (
+            {
+                "action": "notify.phone",
+                "data": {"message": "{{ 'sensor.member_one_address' }}"},
+            },
+            set(),
+        ),
+        (
+            {
+                "action": "notify.phone",
+                "data": {"message": "{{ states('sensor.member_one_address') }}"},
+            },
+            {"sensor.member_one_address"},
+        ),
+        # Written next to other text, it is no value of its own.
+        (
+            {
+                "action": "script.notify_member",
+                "data": {"sensor": "{{ 'sensor.member_one' }}_address"},
+            },
+            set(),
+        ),
+    ],
+)
+async def test_a_templated_value_of_an_action_is_what_it_writes(
+    hass: HomeAssistant, action: dict[str, Any], expected: set[str]
+) -> None:
+    """A template that is a whole data value names what it writes, outside text fields."""
+    found = await async_extract_entities_from_action_config(
+        hass, [action], known_services=set()
+    )
+
+    assert {entity_id for entity_id in found if entity_id.startswith("sensor.")} == (
+        expected
+    )
+
+
+async def test_a_value_read_on_its_own_is_not_kept_with_the_automation(
+    hass: HomeAssistant,
+) -> None:
+    """A configuration put together for one reading is not remembered with its owner.
+
+    A new one every round would otherwise pile up for as long as the
+    automation lives.
+    """
+
+    class _Owner:  # pylint: disable=too-few-public-methods
+        """Something to keep readings with, like an automation."""
+
+    owner = _Owner()
+    value = "{{ states('sensor.member_one_address') }}"
+    with reading_for(owner):
+        for _ in range(3):
+            assert await async_extract_entities_from_value(
+                hass, value, known_services=set()
+            ) == {"sensor.member_one_address"}
+            assert await async_unknown_entity_ids(
+                hass,
+                [value],
+                known_entity_ids=set(),
+                known_services=set(),
+            ) == {"sensor.member_one_address"}
+
+    kept = configuration_cache._READINGS.get(owner, {})
+    assert all(not readings for readings in kept.values())

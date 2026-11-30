@@ -18,7 +18,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import Template
 
-from .configuration_cache import forget_reader, owned_readings
+from .configuration_cache import forget_reader, owned_readings, read_once
 from .entity_filtering import (
     IGNORED_ENTITY_DOMAINS,
     NEVER_AN_ENTITY_PREFIXES,
@@ -293,11 +293,17 @@ _FREE_TEXT_FIELDS: dict[str, frozenset[str]] = {
 }
 
 
+def _is_text_field(service: str | None, key: str) -> bool:
+    """Return whether this data field holds words, whatever is written in it."""
+    return service is not None and key in _FREE_TEXT_FIELDS.get(
+        service.split(".", 1)[0], ()
+    )
+
+
 def _is_plain_text(service: str | None, key: str, value: Any) -> bool:
     """Return whether this data value is plain text, not something to resolve."""
     return (
-        service is not None
-        and key in _FREE_TEXT_FIELDS.get(service.split(".", 1)[0], ())
+        _is_text_field(service, key)
         and isinstance(value, str)
         and not is_template_string(value)
     )
@@ -330,7 +336,11 @@ async def _extract_entities_from_service_data(
                     continue
                 entities.update(
                     await async_extract_entities_from_value(
-                        hass, value, known_services=known_services, shadowed=shadowed
+                        hass,
+                        value,
+                        known_services=known_services,
+                        shadowed=shadowed,
+                        written_is_reference=not _is_text_field(service, key),
                     )
                 )
 
@@ -430,25 +440,36 @@ async def async_extract_entities_from_value(
     *,
     known_services: set[str] | None = None,
     shadowed: frozenset[str] = frozenset(),
+    written_is_reference: bool = True,
 ) -> set[str]:
     """Extract entity IDs from a configuration value.
 
     See `async_extract_entities_from_action_config` for what
     ``known_services`` and ``shadowed`` are and why passing them in matters.
+
+    A template that is the whole value writes out the value itself, so its
+    output names an entity the same way the value written out plainly
+    would: `sensor: "{{ 'sensor.x' }}"` is `sensor: sensor.x`. Not in a
+    field that holds words for people (``written_is_reference`` false):
+    there what it writes is text, and only what it looks up counts.
     """
     entities = set()
 
     if isinstance(value, str):
         if is_template_string(value):
-            # One template on its own, so what it writes out is text: the
-            # reading of the whole configuration knows where it sits.
             if known_services is None:
                 known_services = async_get_all_services(hass)
-            entities.update(
-                await async_entity_ids_in_configuration(
-                    value, shadowed, known_services=known_services
+
+            # Put together for this one reading, so it is not remembered:
+            # a new one every round would pile up with the automation.
+            with read_once():
+                entities.update(
+                    await async_entity_ids_in_configuration(
+                        {ATTR_ENTITY_ID: value} if written_is_reference else value,
+                        shadowed,
+                        known_services=known_services,
+                    )
                 )
-            )
         elif not value.startswith(NEVER_AN_ENTITY_PREFIXES) and _ENTITY_ID_RE.match(
             value
         ):
@@ -638,10 +659,12 @@ async def async_unknown_entity_ids(
             continue
 
         if is_template_string(text):
-            # Read as the `entity_id` it was found under.
-            candidates |= await async_entity_ids_in_configuration(
-                {ATTR_ENTITY_ID: text}, shadowed, known_services=known_services
-            )
+            # Read as the `entity_id` it was found under. Put together for
+            # this one reading, so it is not remembered with the automation.
+            with read_once():
+                candidates |= await async_entity_ids_in_configuration(
+                    {ATTR_ENTITY_ID: text}, shadowed, known_services=known_services
+                )
             continue
 
         candidates.update(
