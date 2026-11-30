@@ -323,6 +323,8 @@ class SpookHappinessCard extends LitElement {
       reading.mood,
       ...reading.lenses.map((row) => row.stateObj),
       hass.localize,
+      // A new one for another number or date format, same language.
+      hass.formatEntityState,
       hass.language,
       hass.themes.darkMode,
     ];

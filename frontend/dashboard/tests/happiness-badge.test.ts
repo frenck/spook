@@ -113,6 +113,38 @@ describe("the badge", () => {
     expect(actions).toEqual([moreInfo, moreInfo]);
   });
 
+  it("opens the happiness sensor while Spook is still looking", async () => {
+    const element = await show(happinessHass());
+    const actions: unknown[] = [];
+    element.addEventListener("hass-action", (event) =>
+      actions.push((event as CustomEvent).detail),
+    );
+
+    badge(element).click();
+
+    expect(actions).toEqual([
+      {
+        action: "tap",
+        config: { entity: HAPPINESS, tap_action: { action: "more-info" } },
+      },
+    ]);
+  });
+
+  it("follows another number format, in the same language", async () => {
+    const hass = happinessHass(HAPPY_HOME);
+    const element = await show(hass);
+
+    element.hass = {
+      ...hass,
+      formatEntityState: vi.fn((stateObj) => `${stateObj.state},0 %`),
+    };
+    await settle(element);
+
+    expect(badge(element).querySelector(".content")!.textContent).toBe(
+      "88,0 %",
+    );
+  });
+
   it("still opens the happiness sensor when nothing counts", async () => {
     const element = await show(happinessHass({ looked: true }));
     const actions: unknown[] = [];

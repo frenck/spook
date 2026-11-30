@@ -156,8 +156,8 @@ export interface HappinessReading {
   mood?: HassEntity;
   /**
    * What selecting the number opens: the happiness sensor, or the mood
-   * without it. Kept when there is no number to show, so a home where
-   * nothing counts still opens its history.
+   * without it. Also while there is no number to show, still looking or
+   * with nothing that counts: its history is there all the same.
    */
   moreInfo?: HassEntity;
   /** The face the ghost wears. */
@@ -229,11 +229,17 @@ export const readHappiness = (hass: HomeAssistant): HappinessReading => {
   // Unknown until the home settled after a start, and unavailable while
   // Spook reloads, after which it looks again. Unknown after a look too,
   // when nothing counts: that is no reason to keep looking.
+  const moreInfo =
+    happiness && happiness.state !== "unavailable"
+      ? happiness
+      : (mood ?? happiness);
+
   if (!looked) {
     return {
       status: "looking",
       happiness,
       mood,
+      moreInfo,
       face: LOOKING_FACE,
       lenses: [],
     };
@@ -246,10 +252,7 @@ export const readHappiness = (hass: HomeAssistant): HappinessReading => {
     status: "known",
     happiness: numberOf(happiness) === undefined ? undefined : happiness,
     mood: isMood(mood?.state) ? mood : undefined,
-    moreInfo:
-      happiness && happiness.state !== "unavailable"
-        ? happiness
-        : (mood ?? happiness),
+    moreInfo,
     face: known ? FACES[known] : NOTHING_TO_SCORE_FACE,
     lenses: rows,
   };

@@ -220,6 +220,8 @@ class SpookHappinessBadge extends LitElement {
       reading.happiness,
       reading.mood,
       hass.localize,
+      // A new one for another number or date format, same language.
+      hass.formatEntityState,
       hass.language,
       hass.themes.darkMode,
     ];
