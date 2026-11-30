@@ -4879,7 +4879,9 @@ def _held(value: Any) -> list[Any]:
     if not isinstance(value, str) or not is_template_string(value):
         return [value]
 
-    reading = read_template(value)
+    # Remembered with the readings of the templates themselves: the same
+    # variable comes back in every round, and after every reload.
+    reading = _remembered_reading(value, frozenset())
     if reading.output is not Output.WHOLE:
         return []
     return [finding.value for finding in reading.written]
