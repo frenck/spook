@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from custom_components.spook.happiness.catalogue import (
@@ -13,6 +16,16 @@ from custom_components.spook.happiness.catalogue import (
     Part,
 )
 from custom_components.spook.repair_documentation import REPAIR_DOCUMENTATION
+
+_PANEL_STRINGS = json.loads(
+    (
+        Path(__file__).parent.parent
+        / "custom_components"
+        / "spook"
+        / "translations"
+        / "en.json"
+    ).read_text(encoding="utf-8")
+)["config_panel"]
 
 
 def test_spook_rules_are_exactly_the_repairs() -> None:
@@ -160,3 +173,20 @@ def test_noticed_is_weight_zero() -> None:
     """Test a check is noticed exactly when it carries no weight."""
     assert Check("a", Lens.SYSTEM, 0).noticed
     assert not Check("a", Lens.SYSTEM, 1).noticed
+
+
+def test_every_check_has_a_name() -> None:
+    """Test the panel can name and explain every check of the catalogue.
+
+    Spook's rules go by the names the Rules page shows, the other checks by
+    their own, so there is one name per check and never a second.
+    """
+    rules = _PANEL_STRINGS["rules"]
+    others = _PANEL_STRINGS["happiness"]["checks"]
+
+    for check in CHECKS:
+        strings = rules if check.spook_rule else others
+        assert strings[check.key]["name"], check.key
+        assert strings[check.key]["description"], check.key
+
+    assert set(others) == {check.key for check in CHECKS if not check.spook_rule}

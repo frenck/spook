@@ -12,6 +12,8 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']
+    HappinessCheckRow: typeof import('./src/components/HappinessCheckRow.vue')['default']
+    HappinessLenses: typeof import('./src/components/HappinessLenses.vue')['default']
     IssueRow: typeof import('./src/components/IssueRow.vue')['default']
     KeepOutDialog: typeof import('./src/components/KeepOutDialog.vue')['default']
     PanelCard: typeof import('./src/components/PanelCard.vue')['default']

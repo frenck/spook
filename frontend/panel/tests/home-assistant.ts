@@ -12,6 +12,13 @@ import type {
   SpookExclusionList,
   SpookExclusionsAnswer,
 } from "@spook/shared/websocket/exclusions-list";
+import type {
+  HappinessCheck,
+  HappinessCounts,
+  HappinessLens,
+  SpookHappiness,
+  SpookHappinessEvent,
+} from "@spook/shared/websocket/happiness-subscribe";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
@@ -53,6 +60,104 @@ export const rule = (overrides: Partial<SpookRule> = {}): SpookRule => ({
   last_look: null,
   ...overrides,
 });
+
+/** A check of Spook's happiness: one that passes, unless told otherwise. */
+export const check = (
+  overrides: Partial<HappinessCheck> = {},
+): HappinessCheck => ({
+  lens: "reliable",
+  part: null,
+  weight: 3,
+  noticed: false,
+  spook_rule: false,
+  cap: null,
+  state: "passed",
+  credit: 1,
+  findings_ignored: 0,
+  gain: null,
+  ...overrides,
+});
+
+const HAPPINESS_LENSES: HappinessLens[] = [
+  "configuration",
+  "reliable",
+  "up_to_date",
+  "recoverable",
+  "secure",
+  "system",
+];
+
+const countsOf = (checks: HappinessCheck[]): HappinessCounts => {
+  const scored = checks.filter((item) => !item.noticed);
+  const inState = (state: HappinessCheck["state"]) =>
+    scored.filter((item) => item.state === state).length;
+  return {
+    checks_passed: inState("passed"),
+    checks_failed: inState("failed"),
+    checks_off: inState("off"),
+    checks_ignored: inState("ignored"),
+    checks_could_not_look: inState("could_not_look"),
+    checks_nothing_to_look_at: inState("nothing_to_look_at"),
+    findings_ignored: scored.reduce(
+      (sum, item) => sum + item.findings_ignored,
+      0,
+    ),
+  };
+};
+
+/**
+ * Spook's happiness with these checks. The counts and the failing ones are
+ * worked out from them, the way the model does. Scores are not: they are
+ * the model's arithmetic, so a test gives the ones it shows.
+ */
+export const happiness = (
+  checks: Record<string, HappinessCheck>,
+  overrides: Partial<SpookHappiness> & {
+    scores?: Partial<Record<HappinessLens, number | null>>;
+  } = {},
+): SpookHappiness => {
+  const { scores = {}, ...rest } = overrides;
+  const entries = Object.entries(checks);
+  const failing = (lens: HappinessLens | undefined, noticed: boolean) =>
+    entries
+      .filter(
+        ([, item]) =>
+          (lens === undefined || item.lens === lens) &&
+          item.noticed === noticed &&
+          item.state === "failed",
+      )
+      .map(([key]) => key)
+      .sort();
+
+  return {
+    model_version: 1,
+    number: 100,
+    total: 100,
+    mood: "over_the_moon",
+    cap: null,
+    counts: countsOf(Object.values(checks)),
+    noticed: failing(undefined, true),
+    lenses: Object.fromEntries(
+      HAPPINESS_LENSES.map((lens) => [
+        lens,
+        {
+          score: lens in scores ? scores[lens]! : 100,
+          counts: countsOf(
+            Object.values(checks).filter((item) => item.lens === lens),
+          ),
+          failing: failing(lens, false),
+          noticed: failing(lens, true),
+          parts:
+            lens === "configuration"
+              ? { automations: 100, dashboards: 100, helpers: 100 }
+              : {},
+        },
+      ]),
+    ) as SpookHappiness["lenses"],
+    checks,
+    ...rest,
+  };
+};
 
 /** Spook's own list with nothing on it, or with what is given. */
 export const listed = (
@@ -102,6 +207,10 @@ export const homeAssistant = (
     refuseInspect: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/rules/subscribe` fail with this error. */
     refuseSubscribe: undefined as { code: string; message: string } | undefined,
+    /** What the first event of `spook/happiness/subscribe` holds. */
+    happiness: null as SpookHappiness | null,
+    /** Set to make `spook/happiness/subscribe` fail with this error. */
+    refuseHappiness: undefined as { code: string; message: string } | undefined,
     /** What `spook/exclusions/list` answers. */
     exclusions: {
       label_id: "excluded_from_spook",
@@ -133,6 +242,7 @@ export const homeAssistant = (
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
+  let onHappiness: ((event: SpookHappinessEvent) => void) | undefined;
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
@@ -257,9 +367,21 @@ export const homeAssistant = (
       ) as unknown as HomeAssistant["connection"]["subscribeEvents"],
       subscribeMessage: vi.fn(
         async (
-          callback: (event: SpookRulesEvent) => void,
+          callback: (event: unknown) => void,
           message: { type: string },
         ) => {
+          if (message.type === "spook/happiness/subscribe") {
+            if (state.refuseHappiness) {
+              throw state.refuseHappiness;
+            }
+            onHappiness = callback;
+            callback({ happiness: structuredClone(state.happiness) });
+            return async () => {
+              if (onHappiness === callback) {
+                onHappiness = undefined;
+              }
+            };
+          }
           if (message.type !== "spook/rules/subscribe") {
             return async () => {};
           }
@@ -296,6 +418,10 @@ export const homeAssistant = (
     listensTo: (eventType: string) => listeners.has(eventType),
     /** Sends an event of `spook/rules/subscribe`, like another tab would. */
     fireRules: (event: SpookRulesEvent) => onRules?.(event),
+    /** Sends an event of `spook/happiness/subscribe`. */
+    fireHappiness: (event: SpookHappinessEvent) => onHappiness?.(event),
+    /** Whether the panel follows the happiness right now. */
+    followsHappiness: () => onHappiness !== undefined,
     /** Holds every list of dashboards until the returned call lets go. */
     holdDashboards: () => {
       let release!: () => void;
