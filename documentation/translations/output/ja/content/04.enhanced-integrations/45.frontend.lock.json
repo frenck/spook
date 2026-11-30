@@ -13,13 +13,13 @@
     },
     {
       "id": "intro",
-      "hash": "ea503ffa584a3f17",
-      "source": "bf3166d4f03aa232",
+      "hash": "536bc59f39a92f06",
+      "source": "b6146ec7d97d4a74",
       "glossary": {
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "spook-theme",
@@ -222,8 +222,8 @@
     },
     {
       "id": "christmas",
-      "hash": "979c1ffcf4d03db6",
-      "source": "4f82eca2eb570a6f",
+      "hash": "cc68a6b9e66957e9",
+      "source": "8e82ad70bfdd32fb",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
@@ -231,7 +231,20 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
+    },
+    {
+      "id": "new-years-eve",
+      "hash": "80b5caab6e0fc1d3",
+      "source": "dc330f02497b478e",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "scene": "シーン"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
     }
   ]
 }
