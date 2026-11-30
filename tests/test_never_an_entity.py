@@ -30,6 +30,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook import action_extraction, template_extraction
 from custom_components.spook.action_extraction import (
     async_extract_entities_from_value,
+    async_unknown_entity_ids,
 )
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -37,9 +38,9 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_refere
 from custom_components.spook.dashboard_extraction import (
     extract_entities_from_dashboard_node,
 )
-from custom_components.spook.entity_filtering import async_filter_known_entity_ids
-from custom_components.spook.template_extraction import (
-    async_filter_known_entity_ids_with_templates,
+from custom_components.spook.entity_filtering import (
+    async_filter_known_entity_ids,
+    async_get_all_services,
 )
 
 if TYPE_CHECKING:
@@ -196,10 +197,11 @@ async def test_home_assistant_handing_them_over_does_not_count_either(
     )
 
     for entity in entities:
-        unknown = await async_filter_known_entity_ids_with_templates(
+        unknown = await async_unknown_entity_ids(
             hass,
-            entity_ids=set(entity.referenced_entities),
+            set(entity.referenced_entities),
             known_entity_ids={"binary_sensor.smoke"},
+            known_services=async_get_all_services(hass),
         )
         assert not _named(unknown), f"{entity.name} reported {sorted(unknown)}"
 

@@ -12,15 +12,17 @@ from homeassistant.const import (
     EVENT_SERVICE_REGISTERED,
     EVENT_SERVICE_REMOVED,
 )
-from homeassistant.core import callback
+from homeassistant.core import callback, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_get_all_descriptions
+from homeassistant.helpers.template import Template
 
-from .configuration_cache import forget_reader, owned_readings
-from .const import LOGGER
+from .configuration_cache import forget_reader, owned_readings, read_once
 from .entity_filtering import (
+    IGNORED_ENTITY_DOMAINS,
     NEVER_AN_ENTITY_PREFIXES,
+    async_drop_existing_action_names,
     async_get_all_services,
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
@@ -37,14 +39,13 @@ from .reference_extraction import (
 )
 from .template_extraction import (
     ENTITY_ID_PATTERN,
-    async_extract_entities_from_template_string,
-    async_filter_known_entity_ids_with_templates,
     extract_not_entity_ids_from_template,
     is_template_string,
 )
+from .template_reading import async_entity_ids_in_configuration
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping
+    from collections.abc import Awaitable, Callable, Iterable, Mapping
 
     from homeassistant.core import Event, HomeAssistant
 
@@ -292,11 +293,17 @@ _FREE_TEXT_FIELDS: dict[str, frozenset[str]] = {
 }
 
 
+def _is_text_field(service: str | None, key: str) -> bool:
+    """Return whether this data field holds words, whatever is written in it."""
+    return service is not None and key in _FREE_TEXT_FIELDS.get(
+        service.split(".", 1)[0], ()
+    )
+
+
 def _is_plain_text(service: str | None, key: str, value: Any) -> bool:
     """Return whether this data value is plain text, not something to resolve."""
     return (
-        service is not None
-        and key in _FREE_TEXT_FIELDS.get(service.split(".", 1)[0], ())
+        _is_text_field(service, key)
         and isinstance(value, str)
         and not is_template_string(value)
     )
@@ -309,10 +316,14 @@ async def _extract_entities_from_service_data(
     service: str | None,
     shadowed: frozenset[str],
 ) -> set[str]:
-    """Extract entities from service data."""
+    """Extract entities from service data.
+
+    Under `data`, and under `data_template`, the old name Home Assistant
+    still takes and merges into the data.
+    """
     entities = set()
-    if "data" in config:
-        data_value = config["data"]
+    for data_key in sorted(_ACTION_DATA_KEYS & config.keys()):
+        data_value = config[data_key]
         if isinstance(data_value, str):
             # data field is a template string itself
             entities.update(
@@ -329,7 +340,11 @@ async def _extract_entities_from_service_data(
                     continue
                 entities.update(
                     await async_extract_entities_from_value(
-                        hass, value, known_services=known_services, shadowed=shadowed
+                        hass,
+                        value,
+                        known_services=known_services,
+                        shadowed=shadowed,
+                        written_is_reference=not _is_text_field(service, key),
                     )
                 )
 
@@ -429,31 +444,35 @@ async def async_extract_entities_from_value(
     *,
     known_services: set[str] | None = None,
     shadowed: frozenset[str] = frozenset(),
+    written_is_reference: bool = True,
 ) -> set[str]:
     """Extract entity IDs from a configuration value.
 
     See `async_extract_entities_from_action_config` for what
     ``known_services`` and ``shadowed`` are and why passing them in matters.
+
+    A template that is the whole value writes out the value itself, so its
+    output names an entity the same way the value written out plainly
+    would: `sensor: "{{ 'sensor.x' }}"` is `sensor: sensor.x`. Not in a
+    field that holds words for people (``written_is_reference`` false):
+    there what it writes is text, and only what it looks up counts.
     """
     entities = set()
 
     if isinstance(value, str):
-        # Check if it's a template string using util.is_template_string
         if is_template_string(value):
-            # Process as template to extract entity references
             if known_services is None:
                 known_services = async_get_all_services(hass)
-            try:
-                template_entities = await async_extract_entities_from_template_string(
-                    hass, value, known_services, shadowed
-                )
-                entities.update(template_entities)
-            # pylint: disable-next=broad-exception-caught
-            except Exception as exc:  # noqa: BLE001 - Keep broad for unexpected template issues
-                LOGGER.debug(
-                    "Failed to extract entities from template: %s, error: %s",
-                    value,
-                    exc,
+
+            # Put together for this one reading, so it is not remembered:
+            # a new one every round would pile up with the automation.
+            with read_once():
+                entities.update(
+                    await async_entity_ids_in_configuration(
+                        {ATTR_ENTITY_ID: value} if written_is_reference else value,
+                        shadowed,
+                        known_services=known_services,
+                    )
                 )
         elif not value.startswith(NEVER_AN_ENTITY_PREFIXES) and _ENTITY_ID_RE.match(
             value
@@ -466,7 +485,11 @@ async def async_extract_entities_from_value(
         for item in value:
             entities.update(
                 await async_extract_entities_from_value(
-                    hass, item, known_services=known_services, shadowed=shadowed
+                    hass,
+                    item,
+                    known_services=known_services,
+                    shadowed=shadowed,
+                    written_is_reference=written_is_reference,
                 )
             )
     elif (
@@ -617,6 +640,57 @@ def extract_not_entity_ids_from_config(hass: HomeAssistant, config: Any) -> set[
     return found
 
 
+async def async_unknown_entity_ids(
+    hass: HomeAssistant,
+    entity_ids: Iterable[Any],
+    *,
+    known_entity_ids: set[str],
+    known_services: set[str],
+    shadowed: frozenset[str] = frozenset(),
+) -> set[str]:
+    """Return which of what an automation or script names as an entity does not exist.
+
+    Home Assistant's own list can hold a template where an entity ID goes.
+    What it names is read like any template there, its output an entity ID
+    too. Text with commas is a list, like Home Assistant takes it. Never
+    reported: an existing action, the domains Spook leaves alone, and what
+    is no entity ID at all, which `extract_not_entity_ids_from_config` says
+    apart.
+
+    ``shadowed`` holds the names the configuration gives its templates, as
+    `reference_extraction.names_given_to_templates` finds them.
+    """
+    candidates: set[str] = set()
+    for value in entity_ids:
+        text = value.template if isinstance(value, Template) else value
+        if not isinstance(text, str):
+            continue
+
+        if is_template_string(text):
+            # Read as the `entity_id` it was found under. Put together for
+            # this one reading, so it is not remembered with the automation.
+            with read_once():
+                candidates |= await async_entity_ids_in_configuration(
+                    {ATTR_ENTITY_ID: text}, shadowed, known_services=known_services
+                )
+            continue
+
+        candidates.update(
+            entity_id
+            for entity_id in split_comma_separated_entity_ids(text)
+            if not entity_id.startswith(NEVER_AN_ENTITY_PREFIXES)
+        )
+
+    unknown = {
+        entity_id
+        for entity_id in candidates
+        if entity_id not in known_entity_ids
+        and not entity_id.startswith(IGNORED_ENTITY_DOMAINS)
+        and valid_entity_id(entity_id)
+    }
+    return async_drop_existing_action_names(hass, unknown)
+
+
 async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     entity_ids: set[str],
@@ -657,9 +731,9 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
             named | mentioned_only_in_disabled_steps(raw_config)
         ) - still_named
 
-    unknown = await async_filter_known_entity_ids_with_templates(
+    unknown = await async_unknown_entity_ids(
         hass,
-        entity_ids=entity_ids,
+        entity_ids,
         known_entity_ids=known_entity_ids,
         known_services=known_services,
         shadowed=shadowed,

@@ -30,41 +30,11 @@ from ....reference_extraction import (
     without_never_rendered,
 )
 from ....repairs import LOOK_AT_LEAST_DAILY
-from ....template_extraction import (
-    async_extract_entities_from_config,
-)
+from ....template_reading import async_entity_ids_in_configuration
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-
-
-async def extract_template_entities_from_automation_entity(
-    hass: HomeAssistant,
-    entity: Any,
-    known_services: set[str] | None = None,
-) -> set[str]:
-    """Extract entities from automation configuration using Template analysis.
-
-    This function finds template strings in automation configuration and creates
-    Template objects to extract entity references using Template.async_render_to_info().
-    This provides more comprehensive entity detection than regex-based parsing alone.
-    """
-    # Get the automation configuration
-    config = None
-    if hasattr(entity, "raw_config") and entity.raw_config:
-        config = entity.raw_config
-    else:
-        return set()
-
-    # A description, a name or a field example is shown, never rendered: an
-    # entity in an example template there is not one the automation uses.
-    return await async_extract_entities_from_config(
-        hass,
-        without_never_rendered(config),
-        known_services,
-        names_given_to_templates(config),
-    )
 
 
 async def extract_entities_from_automation_config(
@@ -369,11 +339,10 @@ class SpookRepair(AbstractSpookAutomationReferencesRepair):
         named = await extract_entities_from_automation_config(
             self.hass, config, self._known_services, shadowed
         )
-        named |= await async_extract_entities_from_config(
-            self.hass,
+        named |= await async_entity_ids_in_configuration(
             without_never_rendered(config),
-            self._known_services,
             shadowed,
+            known_services=self._known_services,
         )
         return named
 

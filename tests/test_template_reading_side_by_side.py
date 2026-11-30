@@ -379,11 +379,6 @@ _ENTITY_DIFFERENCES: dict[str, Difference] = {
         "Two literals joined with `~` are one entity ID when it renders, and `states` looks that up.",
         new=("sensor.room_hall_temperature",),
     ),
-    "automation/raw-block-hides-entity-text #0": _difference(
-        Triage.FIXED_FALSE_POSITIVE,
-        "Inside `raw`, which is text, not code.",
-        old=("sensor.hallway_display_text",),
-    ),
     "automation/shadowed-template-names #0": _difference(
         Triage.FIXED_FALSE_POSITIVE,
         _WRITTEN_OUT + " A mapping key in a variable nothing looks up.",
@@ -391,7 +386,7 @@ _ENTITY_DIFFERENCES: dict[str, Difference] = {
     ),
     "automation/states-dot-repeat-loop #0": _difference(
         Triage.FIXED_MISS,
-        "`states.repeat.state` looks up the entity `repeat.state`: `repeat` is a valid domain name (`AllStates.__getattr__`, `DomainStates.__getattr__`). It is a mistake in the template, and it is what Home Assistant looks up. The case says not to find it: a question for the maintainer.",
+        "`states.repeat.state` looks up the entity `repeat.state`: `repeat` is a valid domain name (`AllStates.__getattr__`, `DomainStates.__getattr__`). It is a mistake in the template, and it is what Home Assistant looks up. Reported (plan 5.4, ruling 1).",
         new=("repeat.state",),
     ),
     "automation/todo-response-variable-for-each #0": _difference(
@@ -435,7 +430,7 @@ _ENTITY_DIFFERENCES: dict[str, Difference] = {
     "automation/variables-mapping-state-to-scene #0": _difference(
         Triage.FIXED_MISS,
         _GIVEN
-        + " A member of a `variables:` mapping by a key worked out when it renders, written out under `entity_id`: any of its scenes. The case calls following a variable out of scope for the old reader and lists one scene under `not_find`; Home Assistant targets it all the same.",
+        + " A member of a `variables:` mapping by a key worked out when it renders, written out under `entity_id`: any of its scenes. Home Assistant targets it all the same (plan 5.4, ruling 4).",
         new=(
             "scene.driveway_christmas",
             "scene.driveway_halloween",

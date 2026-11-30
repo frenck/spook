@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.marketplace.const import DOMAIN as MARKETPLACE_DOMAIN
 from homeassistant.components.marketplace.enums import RepositoryCategory
+from homeassistant.helpers import translation
 
 from custom_components.spook.llm_tools import MAX_LIMIT
 import probatio
@@ -50,6 +51,9 @@ async def test_set_up_but_not_loaded_is_an_answer(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test a Marketplace without a loaded entry is told, not raised."""
+    # The Marketplace says so in its own words, from its translations. Loaded
+    # here, the test does not hang on another one having loaded them first.
+    await translation.async_load_integrations(hass, {MARKETPLACE_DOMAIN})
     hass.config.components.add(MARKETPLACE_DOMAIN)
 
     result = await call(_NAME, hass_admin_user, queries=["zigbee"])

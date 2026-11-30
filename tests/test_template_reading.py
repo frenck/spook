@@ -230,9 +230,10 @@ def test_every_literal_is_placed() -> None:
 def _parsed(template: str) -> tuple[nodes.Template, dict[int, Span]] | None:
     """Return the tree and spans of a template, or `None` when it cannot be read."""
     try:
-        return template_reading._parse(template)  # noqa: SLF001
+        tree, spans, _raw_texts = template_reading._parse(template)  # noqa: SLF001
     except template_reading._CouldNotRead, TemplateError, RecursionError:  # noqa: SLF001
         return None
+    return tree, spans
 
 
 def _quoted(value: str, quote: str) -> str:
@@ -266,7 +267,7 @@ def test_a_literal_rewritten_by_its_span_changes_nothing_else() -> None:
                 + _quoted(new_value, source[span.start])
                 + source[span.end :]
             )
-            new_tree, _ = template_reading._parse(rewritten)  # noqa: SLF001
+            new_tree, _, _ = template_reading._parse(rewritten)  # noqa: SLF001
 
             old_value, node.value = node.value, new_value
             try:
@@ -290,7 +291,7 @@ def test_a_literal_rewritten_by_its_span_changes_nothing_else() -> None:
 )
 def test_spans_are_in_the_template_as_held(template: str, spans: list[Span]) -> None:
     """Offsets count code points of the template as held, not stripped."""
-    _tree, found = template_reading._parse(template)  # noqa: SLF001
+    _tree, found, _raw_texts = template_reading._parse(template)  # noqa: SLF001
 
     assert sorted(found.values(), key=lambda span: span.start) == spans
 
@@ -521,6 +522,13 @@ _HOSTILE_TEMPLATES = [
     "{% set c = context %}"
     + "{% if a %}{% set c = c.a %}{% else %}{% set c = c.b %}{% endif %}" * 20
     + "{{ c.user_id == 'x' }}",
+    # Raw inside raw, 500 deep. The first `endraw` ends the outer block, so
+    # its text holds 499 `raw` that never close; closed 500 times over, the
+    # template around it does not parse either. And a text nested too deep
+    # for Python's stack.
+    "{% raw %}" * 500 + "{{ states('light.a') }}" + "{% endraw %}",
+    "{% raw %}" * 500 + "{{ states('light.a') }}" + "{% endraw %}" * 500,
+    "{% raw %}{{ " + "(" * 5000 + "states('light.a')" + ")" * 5000 + " }}{% endraw %}",
 ]
 
 
@@ -942,6 +950,173 @@ def test_names_are_left_to_whoever_renders_the_template() -> None:
 def test_the_hard_cases_are_all_there() -> None:
     """The spike's hard cases stay in the set, one per name."""
     assert len(HARD_CASES) == len(hard_case_templates())
+
+
+# The text of a `raw` block that is a template of its own is a template
+# rendered further on, an MQTT discovery `value_template` for one: what it
+# looks up is a real, indirect reference (Frenck, October 2026, confirmed
+# 2026-11-30).
+@pytest.mark.parametrize(
+    ("template", "entity_ids"),
+    [
+        pytest.param(
+            "{% raw %}{{ states('light.a') }}{% endraw %}", {"light.a"}, id="one"
+        ),
+        pytest.param(
+            "{% raw %}{{ states('light.a') }} {{ is_state('light.b', 'on') }}"
+            "{% endraw %}{{ states('light.c') }}{% raw %}{{ states.light.d }}"
+            "{% endraw %}",
+            {"light.a", "light.b", "light.c", "light.d"},
+            id="several",
+        ),
+        pytest.param(
+            "a  {%- raw -%}  {{ states('light.a') }}  {%- endraw -%}  b",
+            {"light.a"},
+            id="with stripping",
+        ),
+        pytest.param(
+            "x\r\n{% raw %}\r\n{{ states('light.a') }}\r\n{% endraw %}",
+            {"light.a"},
+            id="windows line endings",
+        ),
+        pytest.param(
+            "{% macro m() %}{% raw %}{{ states('light.a') }}{% endraw %}"
+            "{% endmacro %}{% set t %}{% raw %}{{ states('light.b') }}"
+            "{% endraw %}{% endset %}",
+            {"light.a", "light.b"},
+            id="in a macro and a block set",
+        ),
+        pytest.param(
+            "{% if x %}{% raw %}{{ states('light.a') }}{% endraw %}{% endif %}",
+            {"light.a"},
+            id="under an if that may run",
+        ),
+        # A branch that never runs passes nothing on.
+        pytest.param(
+            "{% if false %}{% raw %}{{ states('light.a') }}{% endraw %}{% endif %}",
+            set(),
+            id="under an if that never runs",
+        ),
+        pytest.param(
+            "{% raw %}states('light.a'), light.b{% endraw %}",
+            set(),
+            id="no template",
+        ),
+        # Text outside any expression is never read as a template, and
+        # neither is a string an expression writes out: that is one written
+        # literal, no entity ID.
+        pytest.param("states('light.a') }}", set(), id="plain text"),
+        pytest.param(
+            "{{ \"{{ states('light.a') }}\" }}", set(), id="a string written out"
+        ),
+        # The first `endraw` ends the block, so the `raw` inside is never
+        # closed: the inner text does not parse.
+        pytest.param(
+            "{% raw %}{% raw %}{{ states('light.a') }}{% endraw %}",
+            set(),
+            id="raw inside raw",
+        ),
+    ],
+)
+def test_the_text_of_a_raw_block_is_read_as_a_template(
+    template: str, entity_ids: set[str]
+) -> None:
+    """What the text of a `raw` block looks up is a reference, placed where it is written."""
+    reading = read_template(template)
+
+    assert reading.unread is None
+    assert entity_ids_in_reading(reading) == entity_ids
+    assert entity_ids_in_reading(reading, written_is_reference=True) == entity_ids
+    for finding in reading.findings:
+        if finding.span is not None:
+            assert not _span_problems(template, finding.span, finding.value)
+
+
+def test_a_raw_block_that_does_not_parse_leaves_the_template_read() -> None:
+    """A syntax error inside the text leaves that text unread, not the template."""
+    reading = read_template(
+        "{% raw %}{{ states('light.a' }}{% endraw %}{{ states('light.b') }}"
+    )
+
+    assert reading.unread is None
+    assert entity_ids_in_reading(reading) == {"light.b"}
+
+
+def test_a_literal_in_a_raw_block_points_at_it() -> None:
+    """The span of a literal in the text is where it is written in the template."""
+    template = "a\r\n  {%- raw -%}\r\n {{ is_state('light.' 'a', \"on\") }}{% endraw %}"
+    reading = read_template(template)
+
+    (finding,) = reading.findings
+    (pair,) = reading.states
+    assert finding.span == Span(31, 43, folded=True)
+    assert template[finding.span.start : finding.span.end] == "'light.' 'a'"
+    assert pair.entity == finding
+    assert template[pair.span.start : pair.span.end] == '"on"'  # type: ignore[union-attr]
+    assert not _span_problems(template, pair.span, "on")  # type: ignore[arg-type]
+
+
+def test_what_a_raw_block_names_is_in_every_view_it_belongs_to() -> None:
+    """Lookups, comparisons and pairs count; its names, output and runs do not.
+
+    What it looks up keeps how and where: the lookups of the registries read
+    it like any other. A name in it, what it writes, and what it holds the
+    trigger ID or a user against belong to whoever renders it later, not to
+    the configuration around this template.
+    """
+    reading = read_template(
+        "{% raw %}"
+        "{{ is_state('light.a', 'on') }}{{ state_attr('light.b', 'brightness') }}"
+        "{{ area_entities('Kitchen') }}{{ trigger.entity_id == 'light.c' }}"
+        "{{ states(lamp) == 'off' }}{{ 'light.written' }}"
+        "{{ trigger.id == 'motion' }}{{ context.user_id == 'abc' }}"
+        "{% endraw %}"
+    )
+    given = {"lamp": ["light.given"]}
+
+    assert all(finding.in_raw for finding in reading.findings)
+    assert {
+        (finding.value, finding.how, finding.lookup) for finding in reading.findings
+    } == {
+        ("light.a", How.LOOKED_UP, "is_state"),
+        ("light.b", How.LOOKED_UP, "state_attr"),
+        ("Kitchen", How.LOOKED_UP, "area_entities"),
+        ("light.c", How.COMPARED, ""),
+    }
+    assert reading.names == reading.written == ()
+    assert entity_ids_in_reading(reading, written_is_reference=True, given=given) == {
+        "light.a",
+        "light.b",
+        "light.c",
+    }
+    assert state_pairs_in_reading(reading, given=given) == {("light.a", "on")}
+    assert attribute_pairs_in_reading(reading, given=given) == {
+        ("light.b", "brightness")
+    }
+    assert registry_lookups_in_reading(reading, "areas") == {"Kitchen"}
+    assert trigger_ids_in_reading(reading) == frozenset()
+    assert user_ids_in_reading(reading) == frozenset()
+
+
+def test_a_raw_block_spends_the_budget_of_the_template_around_it() -> None:
+    """Following names in the text counts against the template, not on its own.
+
+    Each text alone is well within a budget; thirty of them are not.
+    """
+    text = (
+        "{% set x = "
+        + "[" * 8
+        + "'light.a'"
+        + "]" * 8
+        + " %}"
+        + "{% set x = x[0] or x[1] %}" * 8
+        + "{{ states(x) }}"
+    )
+    raw = "{% raw %}" + text + "{% endraw %}"
+
+    assert entity_ids_in_reading(read_template(text)) == {"light.a"}
+    assert entity_ids_in_reading(read_template(raw)) == {"light.a"}
+    assert read_template(raw * 30).unread is Unread.TOO_MUCH_WORK
 
 
 def test_a_variable_under_the_data_of_an_event_is_not_handed_out() -> None:

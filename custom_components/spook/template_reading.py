@@ -19,17 +19,21 @@ config entries, integrations) the next ones, and what it holds the trigger
 ID and the ID of a user against the last two. Every view the plan lists is
 there.
 
-Built next to the old reader, not in its place. Nothing calls this yet.
+The entity repairs read the entity IDs of a configuration with this, through
+`async_entity_ids_in_configuration`. The other views are held side by side
+to the old readers until those are switched too.
 """
 
 from __future__ import annotations
 
+import asyncio
 import bisect
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from enum import Enum, StrEnum
-from functools import cache
+from functools import cache, lru_cache
 import re
+import time
 from typing import TYPE_CHECKING, Any
 
 from jinja2 import TemplateError, nodes
@@ -39,12 +43,13 @@ from jinja2.parser import Parser
 from homeassistant.core import valid_domain, valid_entity_id
 from homeassistant.helpers.template import TemplateEnvironment
 
-from .const import LOGGER
+from .configuration_cache import CACHE_SIZE, per_configuration
+from .const import LOGGER, YIELD_AFTER
 from .entity_filtering import NEVER_AN_ENTITY_PREFIXES, is_device_id_shaped
 from .template_extraction import ComparedState, compared_states, is_template_string
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Collection, Iterable, Iterator, Mapping
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +140,11 @@ class Finding:  # pylint: disable=too-many-instance-attributes
     # renders the template: that name, as the entity reader leaves it. It
     # holds a user ID only where the name is given a person.
     person: Finding | None = None
+    # Found in the text of a `raw` block: a template of its own, rendered
+    # later by whatever this one hands it to, an MQTT discovery
+    # `value_template` for one. `how` and `lookup` are what that template
+    # does with the value, so the views take it like any other.
+    in_raw: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +222,13 @@ class TemplateReading:
 
     What it holds the trigger ID or the ID of a user against is in
     `findings` and `names` too, with the kind of ID it is held against.
+
+    The text of a `raw` block that is a template of its own is read too:
+    what it looks up, compares or hands on is in `findings`, and its pairs
+    with a literal entity in `attributes` and `states`, each with `in_raw`
+    set. What it writes, its names, and what it holds the trigger ID or a
+    user against are left out: those belong to whoever renders it later,
+    not to whoever renders this one.
 
     Read or not is in `unread`: a template that could not be read has
     nothing in it, and says why, so it is not mistaken for one that names
@@ -999,12 +1016,15 @@ class _SpanParser(Parser):
         return node
 
 
-def _parse(template: str) -> tuple[nodes.Template, dict[int, Span]]:
+def _parse(
+    template: str,
+) -> tuple[nodes.Template, dict[int, Span], dict[int, tuple[int, str]]]:
     """Parse a template, and place every string literal in it.
 
-    Returns the tree and the span of each string constant, by the
-    constant's `id`. Raises `_CouldNotRead` for anything that cannot be
-    read, including spans that do not add up.
+    Returns the tree, the span of each string constant by the constant's
+    `id`, and the text of each `raw` block as `_raw_texts` places it.
+    Raises `_CouldNotRead` for anything that cannot be read, including
+    spans that do not add up.
     """
     environment = _environment()
     if environment.preprocess(template) != template:
@@ -1023,7 +1043,54 @@ def _parse(template: str) -> tuple[nodes.Template, dict[int, Span]]:
 
     spans, claims = _placed(parser.taken, raw_number_of, raw_tokens, starts, line_map)
     _check_spans(tree, spans, raw_tokens, claims)
-    return tree, spans
+    raw_texts = _raw_texts(template, tree, raw_tokens, starts, line_map)
+    return tree, spans, raw_texts
+
+
+def _raw_texts(
+    template: str,
+    tree: nodes.Template,
+    raw_tokens: list[tuple[int, str, str]],
+    starts: list[int],
+    line_map: _LineMap,
+) -> dict[int, tuple[int, str]]:
+    """Return the text of each `raw` block, by the `id` of its text node.
+
+    With where it starts in the template, and as the template holds it:
+    `template[start:start + len(text)]`. Jinja turns a raw block into the
+    same plain text as text outside any expression, so only the tokens say
+    which is which. The parser makes one text node of each data token that
+    holds something, in order, so the two are matched up in order. Should
+    that ever stop being true, the template is not read.
+    """
+    data = [
+        number
+        for number, (_line, kind, value) in enumerate(raw_tokens)
+        if kind == "data" and value
+    ]
+    in_raw = {
+        number
+        for number in data
+        if number > 0 and raw_tokens[number - 1][1] == "raw_begin"
+    }
+    if not in_raw:
+        return {}
+
+    texts = [
+        node for node in _in_source_order(tree) if isinstance(node, nodes.TemplateData)
+    ]
+    if [node.data for node in texts] != [raw_tokens[number][2] for number in data]:
+        msg = "the text of the template does not add up to its data tokens"
+        raise _CouldNotRead(Unread.SPANS, msg)
+
+    found: dict[int, tuple[int, str]] = {}
+    for node, number in zip(texts, data, strict=True):
+        if number not in in_raw:
+            continue
+        start = line_map(starts[number])
+        end = line_map(starts[number] + len(raw_tokens[number][2]))
+        found[id(node)] = (start, template[start:end])
+    return found
 
 
 def _placed(
@@ -1151,6 +1218,19 @@ def _check_spans(
         if kind == "string" and claims.get(number, 0) != 1:
             msg = f"the string {value!r} is taken {claims.get(number, 0)} times"
             raise _CouldNotRead(Unread.SPANS, msg)
+
+
+def _in_source_order(tree: nodes.Node) -> Iterator[nodes.Node]:
+    """Yield every node of a tree in the order it is written, without recursion.
+
+    Jinja keeps the fields of a node in the order they are written, so a
+    walk that goes down each field in turn goes through the source in order.
+    """
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(reversed(list(node.iter_child_nodes())))
 
 
 def _every_node(tree: nodes.Node) -> Iterator[nodes.Node]:
@@ -1389,13 +1469,25 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     handed on, written out, or none of that.
     """
 
-    def __init__(
-        self, tree: nodes.Template, spans: dict[int, Span], shadowed: frozenset[str]
+    def __init__(  # pylint: disable=too-many-arguments
+        self,
+        tree: nodes.Template,
+        spans: dict[int, Span],
+        shadowed: frozenset[str],
+        raw_texts: Mapping[int, tuple[int, str]],
+        *,
+        follows_left: int = _FOLLOWS_AT_LEAST,
     ) -> None:
-        """Collect what the template defines before reading it in order."""
+        """Collect what the template defines before reading it in order.
+
+        `follows_left` is the budget it starts with: the floor for a
+        template, what the template around it has left for the text of a
+        `raw` block.
+        """
         self._tree = tree
         self._spans = spans
         self._shadowed = shadowed
+        self._raw_texts = raw_texts
         self._findings: dict[tuple[Any, ...], Finding] = {}
         self._written: dict[tuple[Any, ...], Finding] = {}
         self._names: dict[tuple[Any, ...], Finding] = {}
@@ -1403,7 +1495,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # and how many more times it may follow one.
         self._followed: dict[tuple[int, _Use, int], _Bound] = {}
         self._following = 0
-        self._follows_left = _FOLLOWS_AT_LEAST
+        self._follows_left = follows_left
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
@@ -1526,6 +1618,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if isinstance(node, nodes.Output):
             for part in node.nodes:
                 if isinstance(part, nodes.TemplateData):
+                    if (raw := self._raw_texts.get(id(part))) is not None:
+                        self._raw(*raw)
                     continue
                 if self._writing:
                     self._reference(part, env, _WRITTEN)
@@ -1598,6 +1692,56 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # `include` and `extends`: the name of a template, not a reference.
         # `break`, `continue` and the rest name nothing.
         return env
+
+    def _raw(self, start: int, text: str) -> None:
+        """Read the text of a `raw` block that is a template of its own.
+
+        It is not run here: it is handed on, to whatever renders it later.
+        What that template looks up, compares or hands on is a reference
+        all the same (Frenck, October 2026, confirmed 2026-11-30). Its
+        literals keep their place, moved to where the text starts.
+
+        Its names, what it writes, and what it holds the trigger ID or a
+        user against are left out: they belong to whoever renders it, not
+        to the configuration around this template. A text that cannot be
+        read leaves this template read; following its names spends this
+        template's budget, so a text that takes too much gives up on both.
+        """
+        if not is_template_string(text):
+            return
+
+        try:
+            tree, spans, _raw_texts = _parse(text)
+        except _CouldNotRead, TemplateError, RecursionError:
+            return
+
+        # Raw text cannot hold a raw block of its own: its first `endraw`
+        # ends the outer one, so an inner `raw` never parses. Handed no raw
+        # texts, the inner reader goes no deeper whatever Jinja does.
+        inner = _Reader(tree, spans, frozenset(), {}, follows_left=self._follows_left)
+        try:
+            reading = inner.read()
+        except RecursionError:
+            return
+        finally:
+            # One budget for the template, the text in it included.
+            self._follows_left = inner._follows_left  # pylint: disable=protected-access
+
+        for finding in reading.findings:
+            if (moved := _moved_from_raw(finding, start)) is not None:
+                self._findings.setdefault((moved,), moved)
+
+        for inner_pairs, pairs in (
+            (reading.attributes, self._attribute_pairs),
+            (reading.states, self._state_pairs),
+        ):
+            for pair in inner_pairs:
+                if pair.named:
+                    continue
+                if (entity := _moved_from_raw(pair.entity, start)) is not None:
+                    pairs.setdefault(
+                        replace(pair, entity=entity, span=_moved(pair.span, start))
+                    )
 
     def _quietly(self, body: list[nodes.Node], env: _Env | None) -> _Env | None:
         """Read statements whose output goes somewhere other than the output."""
@@ -3073,6 +3217,28 @@ _STATES_OBJECT = _Use(_ENTITY, How.LOOKED_UP, f"{_STATES}.", any_case=True)
 _STATES_SUBSCRIPT = _Use(_ENTITY, How.LOOKED_UP, f"{_STATES}[]", any_case=True)
 
 
+# Held against the trigger, or a user, of whoever renders the template.
+_HELD_AGAINST_A_RUN = frozenset({Kind.TRIGGER_ID, Kind.USER_ID})
+
+
+def _moved_from_raw(finding: Finding, start: int) -> Finding | None:
+    """Return a finding of the text of a `raw` block, placed in the template around it.
+
+    `None` for what belongs to whoever renders that text: what it holds
+    its trigger ID or a user against.
+    """
+    if finding.person is not None or _HELD_AGAINST_A_RUN.intersection(finding.kinds):
+        return None
+    return replace(finding, span=_moved(finding.span, start), in_raw=True)
+
+
+def _moved(span: Span | None, start: int) -> Span | None:
+    """Return a span of the text of a `raw` block as a span of the template."""
+    if span is None:
+        return None
+    return Span(start + span.start, start + span.end, span.folded)
+
+
 def _in_order(found: dict[tuple[Any, ...], Finding]) -> tuple[Finding, ...]:
     """Return findings in the order they are written, the unplaced ones first."""
     return tuple(
@@ -3980,8 +4146,8 @@ def read_template(
     Not cached: what to keep, and for how long, is the caller's to decide.
     """
     try:
-        tree, spans = _parse(template)
-        return _Reader(tree, spans, shadowed).read()
+        tree, spans, raw_texts = _parse(template)
+        return _Reader(tree, spans, shadowed, raw_texts).read()
     except _CouldNotRead as error:
         _say_once(template, error.unread, str(error))
         return TemplateReading(unread=error.unread)
@@ -4586,6 +4752,7 @@ _STOP = "stop"
 _RESPONSE_VARIABLE = "response_variable"
 
 
+@per_configuration
 def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
     """Return each template of a configuration, and whether its output is a reference.
 
@@ -4593,6 +4760,9 @@ def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
     `template_extraction.extract_template_strings_from_config`. The output
     is a reference under `entity_id`, and anywhere in a variable a script
     hands out as its response.
+
+    Remembered per configuration (`per_configuration`): what is handed out
+    is shared, so whoever gets it reads it and never changes it.
     """
     responses: set[str] = set()
     _collect_responses(config, responses)
@@ -4662,6 +4832,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             _collect_templates(item, key, collecting)
 
 
+@per_configuration
 def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
     """Return the values each variable of a configuration may hold.
 
@@ -4671,6 +4842,8 @@ def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
     a literal and all of the output. A template inside a list or a mapping
     is no text anybody can tell, so it finds nothing. A name given in
     several places may hold any of what it is given.
+
+    Remembered per configuration, like `templates_in_configuration`.
     """
     values: defaultdict[str, list[Any]] = defaultdict(list)
     _collect_values(config, values)
@@ -4706,7 +4879,79 @@ def _held(value: Any) -> list[Any]:
     if not isinstance(value, str) or not is_template_string(value):
         return [value]
 
-    reading = read_template(value)
+    # Remembered with the readings of the templates themselves: the same
+    # variable comes back in every round, and after every reload.
+    reading = _remembered_reading(value, frozenset())
     if reading.output is not Output.WHOLE:
         return []
     return [finding.value for finding in reading.written]
+
+
+# What each template the repairs read was found to name, by the template and
+# the names the configuration around it gives. A round goes through the same
+# templates every time, and Home Assistant hands in the same text until a
+# configuration changes. Bounded like the caches of the reader before this
+# one, and a reading takes about a quarter of what that one kept per
+# template.
+_remembered_reading = lru_cache(maxsize=CACHE_SIZE)(read_template)
+
+
+async def async_entity_ids_in_configuration(
+    config: Any,
+    shadowed: frozenset[str] = frozenset(),
+    *,
+    known_services: Collection[str] = frozenset(),
+) -> set[str]:
+    """Return the entity IDs the templates of a configuration name.
+
+    Each template is read with what the configuration around it says:
+    whether its output is a reference where it sits, and the values the
+    configuration gives the names it leaves open. A template on its own is
+    a configuration too, one whose output is text.
+
+    `shadowed` holds the names the whole configuration gives its templates,
+    as `reference_extraction.names_given_to_templates` finds them. The
+    caller hands them in, so a part of a configuration, or a copy without
+    its disabled steps, is read with the names all of it gives.
+
+    A name in `known_services` is an action, not an entity, whatever a
+    template does with it.
+    """
+    entity_ids: set[str] = set()
+    if not config:
+        return entity_ids
+
+    given = values_given_to_templates(config)
+    read: set[tuple[str, bool]] = set()
+    slice_started = time.monotonic()
+    for template, written_is_reference in templates_in_configuration(config):
+        # The same template under the same kind of key says the same, and a
+        # large configuration repeats itself a lot.
+        if (template, written_is_reference) in read:
+            continue
+        read.add((template, written_is_reference))
+
+        # Reading a template is CPU-bound and never waits for anything, so
+        # without this the event loop is held until every template of the
+        # configuration has been read. A large script has hundreds. #2005.
+        if time.monotonic() - slice_started > YIELD_AFTER:
+            await asyncio.sleep(0)
+            slice_started = time.monotonic()
+
+        # The reader never raises on purpose. Should it all the same, one
+        # template does not take the repair reading it down with it.
+        try:
+            entity_ids |= entity_ids_in_reading(
+                _remembered_reading(template, shadowed),
+                written_is_reference=written_is_reference,
+                given=given,
+            )
+        # pylint: disable-next=broad-exception-caught
+        except Exception:  # noqa: BLE001 - one template, not the whole round
+            LOGGER.debug(
+                "Failed to read the entities of the template '%s...'",
+                template[:50],
+                exc_info=True,
+            )
+
+    return entity_ids.difference(known_services)
