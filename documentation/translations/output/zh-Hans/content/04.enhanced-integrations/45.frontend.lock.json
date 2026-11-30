@@ -171,19 +171,20 @@
     },
     {
       "id": "synthwave",
-      "hash": "6f4ffc25ea3fdabe",
-      "source": "f9ad3dc767e33034",
+      "hash": "951ae944732453f2",
+      "source": "dce98331fb9fc255",
       "glossary": {
         "action": "动作",
-        "dashboard": "仪表盘"
+        "dashboard": "仪表盘",
+        "scene": "场景"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "cyberpunk",
-      "hash": "ced1a72860839b6f",
-      "source": "5544e068f4a1a337",
+      "hash": "fde87874e25c031d",
+      "source": "678952d8723717f1",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
@@ -191,7 +192,7 @@
         "sidebar": "侧边栏"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "seasons",
