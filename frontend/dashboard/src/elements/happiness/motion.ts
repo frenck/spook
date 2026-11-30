@@ -124,6 +124,12 @@ export class GhostMotion implements ReactiveController {
       return;
     }
 
+    // Hidden, the browser cancelled what it had: those are gone for good.
+    // Finished ones stay, for hover to play again.
+    this._animations = this._animations.filter(
+      (animation) => animation.playState !== "idle",
+    );
+
     const held = new Set(this._animations);
     const fresh = svg
       .getAnimations({ subtree: true })

@@ -161,6 +161,43 @@ describe("under something hidden", () => {
     expect(bounce.play).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
+
+  it("lets go of what the browser cancelled, and keeps what finished", () => {
+    let seen: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const bounce = animation(1000);
+    const blink = animation(1000);
+    const animations = [bounce, blink];
+    const motion = new GhostMotion(host(animations));
+    motion.hostConnected();
+    motion.hostUpdated();
+
+    // Hidden and shown: the bounce was cancelled and made anew, the blink
+    // had already come to rest.
+    bounce.playState = "idle";
+    blink.playState = "finished";
+    const again = animation(1000);
+    animations.splice(0, 2, again);
+    seen!([{ isIntersecting: true }]);
+    motion.replay();
+
+    expect(blink.play).toHaveBeenCalledTimes(2);
+    expect(again.play).toHaveBeenCalledTimes(1);
+
+    // Nothing to see from outside: what grows is what is held.
+    const held = (motion as unknown as { _animations: unknown[] })._animations;
+    expect(held).toEqual([blink, again]);
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("with reduced motion", () => {
