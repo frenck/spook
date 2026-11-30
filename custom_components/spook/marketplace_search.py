@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from dataclasses import dataclass
+import math
 import re
 from typing import TYPE_CHECKING
 
@@ -34,19 +35,77 @@ _MAX_JOINED_WORDS = 3
 # one, and phrasings this long are rare. A longer one matches word by word.
 _MAX_SEGMENTED_WORDS = 8
 
-# Where a phrasing matched decides how high it ranks. Each weight is more
-# than all the ones below it together, so a hit in the name always beats a
-# repository that only mentions it in its topics, description and authors.
-# Within that, more fields beat fewer.
-_EXACT = 1000
-_NAME = 100
-_TOPICS = 30
-_DESCRIPTION = 10
-_AUTHORS = 5
+# A word this long or shorter is not tried as a plural.
+_PLURAL_MIN_LENGTH = 3
 
-# The fields a run of query words, joined, may match: the ones written as
-# names, where `HomeAssistant` and `home assistant` mean the same.
-_JOINED_FIELDS = frozenset({_NAME, _TOPICS})
+# A word shorter than this only matches a whole word: `ai` is not an `air`
+# purifier, and a `car` is not one of the catalog's thousand cards.
+_PREFIX_MIN_LENGTH = 4
+
+# How well a word matched, by where, with 1 for a whole word in the name. A
+# name says what a repository is, a topic what it is about, a description is
+# prose that mentions things. Topics are below the name by a good bit: they
+# are free to fill in, and some fill in everything.
+_NAME = 1.0
+_TOPICS = 0.7
+_DESCRIPTION = 0.5
+_AUTHORS = 0.25
+
+# A word that only starts a longer one counts for less: `light` is a `light`
+# more than it is a `lightning`.
+_PREFIX = 0.7
+
+# A word that also matched in other fields than its best one: a little
+# more, for each. Small, so a repository repeating a word everywhere does
+# not outrank the one people mean.
+_ALSO = 0.1
+
+# A word naming what kind of thing a repository is, matched by its category
+# rather than its texts: `mushroom card` is the Mushroom cards, whether or
+# not their texts say card. Low, it only decides between near equals.
+_KIND = 0.3
+
+# Naming a repository exactly, separators aside, counts three times. That
+# puts it first among what matches as well. It does not put a repository
+# nobody uses above one with a hundred stars that has every word in its name
+# too: being called `Weather` is not being the weather card people mean.
+_EXACT = 3
+
+# The words a person uses for each kind, per category of the Marketplace.
+_KIND_WORDS = {
+    "plugin": frozenset(
+        {"card", "dashboard", "lovelace", "frontend", "resource", "plugin"}
+    ),
+    "integration": frozenset({"integration", "component"}),
+    "theme": frozenset({"theme", "skin"}),
+    "template": frozenset({"template", "macro", "jinja"}),
+}
+
+# Words that say nothing in this catalog: nearly every repository is for
+# Home Assistant, custom, and found through HACS. They count when they
+# match, they never leave a repository out.
+_OPTIONAL_WORDS = frozenset(
+    {
+        "home",
+        "assistant",
+        "homeassistant",
+        "ha",
+        "hass",
+        "hacs",
+        "custom",
+        "for",
+        "the",
+        "a",
+        "an",
+        "my",
+        "with",
+        "and",
+    }
+)
+
+# What a word that says nothing weighs in a phrasing, next to 1 for a word
+# that says something.
+_OPTIONAL = 0.25
 
 # One sentence fits a row, a paragraph does not.
 DESCRIPTION_LIMIT = 200
@@ -101,15 +160,13 @@ def short_description(text: str, limit: int = DESCRIPTION_LIMIT) -> str:
 class _Field:
     """The words of one field of a repository, ready to be matched."""
 
-    __slots__ = ("_prefixes", "words")
+    __slots__ = ("_prefixes", "_runs")
 
     def __init__(self, texts: Iterable[str], *, join: bool) -> None:
         """Split the texts, and keep every run of words sorted for lookup."""
-        self.words: set[str] = set()
         prefixes: set[str] = set()
         for text in texts:
             split = words(text)
-            self.words.update(split)
             longest = _MAX_JOINED_WORDS if join else 1
             for start in range(len(split)):
                 for length in range(1, longest + 1):
@@ -120,7 +177,14 @@ class _Field:
             # its separators is still that name, also when it has four.
             if join:
                 prefixes.add("".join(split))
+
+        # A plural in the texts is the word too: `themes` is a whole `theme`.
+        self._runs = frozenset(form for run in prefixes for form in _forms(run))
         self._prefixes = sorted(prefixes)
+
+    def whole(self, word: str) -> bool:
+        """Return whether a word of the field, or a run of them, is the word."""
+        return word in self._runs
 
     def matches(self, word: str) -> bool:
         """Return whether a word of the field, or a run of them, starts with it.
@@ -132,89 +196,188 @@ class _Field:
         return index < len(self._prefixes) and self._prefixes[index].startswith(word)
 
 
+def _forms(word: str) -> tuple[str, ...]:
+    """Return a query word, and the word it is the plural of.
+
+    `cards` is `card` too, `switches` is `switch`. Short words are left
+    alone: `bus` is no plural.
+    """
+    if len(word) <= _PLURAL_MIN_LENGTH:
+        return (word,)
+    if word.endswith("es"):
+        return (word, word[:-1], word[:-2])
+    if word.endswith("s"):
+        return (word, word[:-1])
+    return (word,)
+
+
+def _weight(word: str) -> float:
+    """Return what a word of a phrasing weighs in how well it matched."""
+    return _OPTIONAL if word in _OPTIONAL_WORDS else 1
+
+
+def _name_texts(candidate: Candidate) -> list[str]:
+    """Return everything a repository is called by."""
+    texts = [candidate.name, candidate.full_name.rpartition("/")[2]]
+    if candidate.domain:
+        texts.append(candidate.domain)
+    return texts
+
+
+def _author_texts(candidate: Candidate) -> list[str]:
+    """Return who a repository is by: its owner on GitHub, and its authors.
+
+    The owner is not a part of its name. A search for `backup` is not after
+    the repositories of someone called BackupFan.
+    """
+    return [candidate.full_name.partition("/")[0], *candidate.authors]
+
+
 # Scoring is all it does.
 # pylint: disable-next=too-few-public-methods
 class _Indexed:
     """One candidate, split into the fields the search looks in."""
 
-    __slots__ = ("candidate", "exact", "fields")
+    __slots__ = ("exact", "fields", "kinds")
 
     def __init__(self, candidate: Candidate) -> None:
         """Split the candidate up."""
-        self.candidate = candidate
-        repository_name = candidate.full_name.rpartition("/")[2]
-        name_texts = [candidate.name, candidate.full_name, repository_name]
-        if candidate.domain:
-            name_texts.append(candidate.domain)
+        name_texts = _name_texts(candidate)
 
         # What a phrasing has to be, separators aside, to name it exactly.
-        self.exact = {"".join(words(text)) for text in name_texts} - {""}
+        self.exact = {
+            "".join(words(text)) for text in (*name_texts, candidate.full_name)
+        } - {""}
+        self.kinds = _KIND_WORDS.get(candidate.category, frozenset())
+        # Each with its weight, and whether a run of query words, joined, may
+        # match it: a name or a topic, where `HomeAssistant` and `home
+        # assistant` mean the same.
         self.fields = (
-            (_NAME, _Field(name_texts, join=True)),
-            (_TOPICS, _Field(candidate.topics, join=True)),
-            (_DESCRIPTION, _Field([candidate.description], join=False)),
-            (_AUTHORS, _Field(candidate.authors, join=True)),
+            (_NAME, _Field(name_texts, join=True), True),
+            (_TOPICS, _Field(candidate.topics, join=True), True),
+            (_DESCRIPTION, _Field([candidate.description], join=False), False),
+            (_AUTHORS, _Field(_author_texts(candidate), join=True), False),
         )
 
-    def _segments(
-        self, phrasing: list[str], start: int
-    ) -> Iterator[tuple[int, set[int], bool]]:
+    def _quality(self, word: str, *, joined: bool = False) -> float:
+        """Return how well a word, or a run of words joined, matches; 0 if not.
+
+        The best field counts in full, every other field it is in adds a
+        little. A word for the kind of thing this is matches its category.
+        """
+        forms = _forms(word)
+        found: list[float] = []
+        for weight, field, joinable in self.fields:
+            if joined and not joinable:
+                continue
+            for form in forms:
+                if field.whole(form):
+                    found.append(weight)
+                    break
+                if len(form) >= _PREFIX_MIN_LENGTH and field.matches(form):
+                    found.append(weight * _PREFIX)
+                    break
+
+        if not joined and any(form in self.kinds for form in forms):
+            found.append(_KIND)
+
+        if not found:
+            return 0
+        return max(found) + _ALSO * (len(found) - 1)
+
+    def _segments(self, phrasing: list[str], start: int) -> Iterator[tuple[int, float]]:
         """Yield every way a part of the phrasing from `start` on can match.
 
         A word on its own matches in any field. A run of adjacent words,
         joined, matches a name or a topic written as one word: `home
-        assistant` finds `HomeAssistant`. Each comes as where the part ends,
-        the fields it hit, and whether it matched a whole word.
+        assistant` finds `HomeAssistant`. A word that says nothing may also
+        match nothing. Each comes as where the part ends, and how well it
+        matched, weighed by the words it covers.
         """
         word = phrasing[start]
-        if hits := {weight for weight, field in self.fields if field.matches(word)}:
-            yield start + 1, hits, any(word in field.words for _, field in self.fields)
+        quality = self._quality(word)
+        if quality or word in _OPTIONAL_WORDS:
+            yield start + 1, quality * _weight(word)
 
         if len(phrasing) > _MAX_SEGMENTED_WORDS:
             return
 
         for end in range(start + 2, min(start + _MAX_JOINED_WORDS, len(phrasing)) + 1):
-            joined = "".join(phrasing[start:end])
-            if hits := {
-                weight
-                for weight, field in self.fields
-                if weight in _JOINED_FIELDS and field.matches(joined)
-            }:
-                yield (
-                    end,
-                    hits,
-                    any(joined in field.words for _, field in self.fields),
-                )
+            run = phrasing[start:end]
+            if quality := self._quality("".join(run), joined=True):
+                yield end, quality * sum(_weight(word) for word in run)
 
-    def score(self, phrasing: list[str]) -> tuple[int, int] | None:
+    def score(self, phrasing: list[str]) -> float | None:
         """Return how well a phrasing matches, or None when it does not.
 
         Every word of the phrasing has to match somewhere, on its own or
-        joined with its neighbours. Of all the ways it matches, the best
-        counts. The second number counts the parts that matched a whole
-        word, so `light` ranks a `light` above a `lightning`.
+        joined with its neighbours, except the words that say nothing. A
+        phrasing of only those has to match something all the same. Of all
+        the ways it matches, the best counts.
+
+        The answer is the average over its words: 1 when each is a whole
+        word of the name. So a long phrasing and a short one compare, and
+        the best of several phrasings is the best match, not the longest.
         """
-        best: tuple[int, int] | None = None
-        # What is left to match, the fields hit so far, the whole words so far.
-        pending: list[tuple[int, frozenset[int], int]] = [(0, frozenset(), 0)]
+        best = 0.0
+        pending: list[tuple[int, float]] = [(0, 0)]
         while pending:
-            start, matched, whole_words = pending.pop()
+            start, quality = pending.pop()
             if start == len(phrasing):
-                found = (sum(matched), whole_words)
-                best = found if best is None else max(best, found)
+                best = max(best, quality)
                 continue
             pending.extend(
-                (end, matched | hits, whole_words + whole)
-                for end, hits, whole in self._segments(phrasing, start)
+                (end, quality + part) for end, part in self._segments(phrasing, start)
             )
 
-        if best is None:
+        if not best:
             return None
 
-        score, whole_words = best
-        if "".join(phrasing) in self.exact:
-            score += _EXACT
-        return score, whole_words
+        best /= sum(_weight(word) for word in phrasing)
+
+        # Exactly, separators, plurals and the words that say nothing aside:
+        # `weather cards` names the Weather Card.
+        meaningful = [word for word in phrasing if word not in _OPTIONAL_WORDS]
+        if any(
+            form in self.exact
+            for joined in ("".join(phrasing), "".join(meaningful))
+            for form in _forms(joined)
+        ):
+            best *= _EXACT
+        return best
+
+
+def _can_match(candidate: Candidate, phrasings: list[list[str]]) -> bool:
+    """Return whether a candidate can match any phrasing at all.
+
+    Splitting a candidate into its fields is the slow part, and of thousands
+    of candidates a search matches a handful. Whatever way a word matches,
+    it is then somewhere in the texts with their separators taken out. So a
+    candidate without one of the words in there is skipped unsplit.
+    """
+    texts = " ".join(
+        (
+            *_name_texts(candidate),
+            *candidate.topics,
+            candidate.description,
+            *_author_texts(candidate),
+        )
+    )
+    haystack = "".join(words(texts))
+    kinds = _KIND_WORDS.get(candidate.category, frozenset())
+
+    def _found(word: str) -> bool:
+        return any(form in haystack or form in kinds for form in _forms(word))
+
+    for phrasing in phrasings:
+        needed = [word for word in phrasing if word not in _OPTIONAL_WORDS]
+        if (
+            all(_found(word) for word in needed)
+            if needed
+            else any(_found(word) for word in phrasing)
+        ):
+            return True
+    return False
 
 
 def _phrasings(queries: Sequence[str]) -> list[list[str]]:
@@ -247,12 +410,19 @@ def search(
 ) -> list[Candidate]:
     """Return the candidates matching any of the phrasings, best first.
 
+    A repository scores by how well its best phrasing matched, times how
+    much it is used: its stars, on a log scale. Each tenfold of stars adds
+    as much as the tenfold before it, and a thousand stars count four times
+    none. So among repositories matching as well, the one people use comes
+    first, and a small one with the word in its name still comes before a
+    big one that only mentions it.
+
     A repository the catalog hides is left out, unless it is installed: what
-    is in the house is always found. Ties go to the repository more people
-    use, then to the name, so the same search gives the same order.
+    is in the house is always found. Ties go to more downloads, then to the
+    name, so the same search gives the same order.
     """
     phrasings = _phrasings(queries)
-    ranked: list[tuple[tuple[int, int, int, int, str, str], Candidate]] = []
+    ranked: list[tuple[tuple[float, int, str, str], Candidate]] = []
 
     for candidate in candidates:
         if candidate.hidden and not candidate.installed:
@@ -260,6 +430,8 @@ def search(
         if category is not None and candidate.category != category:
             continue
         if installed is not None and candidate.installed is not installed:
+            continue
+        if not _can_match(candidate, phrasings):
             continue
 
         indexed = _Indexed(candidate)
@@ -271,13 +443,11 @@ def search(
         if not scores:
             continue
 
-        best, whole_words = max(scores)
+        popularity = 1 + math.log10(1 + max(candidate.stars, 0))
         ranked.append(
             (
                 (
-                    -best,
-                    -whole_words,
-                    -candidate.stars,
+                    -max(scores) * popularity,
                     -candidate.downloads,
                     candidate.name.casefold(),
                     candidate.full_name.casefold(),

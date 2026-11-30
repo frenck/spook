@@ -29,3 +29,7 @@ design/spook/meetup/
 # Written by Nuxt UI's Vite plugin whenever the panel builds, in its own style.
 frontend/panel/auto-imports.d.ts
 frontend/panel/components.d.ts
+
+# A snapshot of the Marketplace's catalog, one repository a line, to keep it
+# small. Spread out by a formatter it grows by a fifth.
+tests/fixtures/marketplace_catalog.json

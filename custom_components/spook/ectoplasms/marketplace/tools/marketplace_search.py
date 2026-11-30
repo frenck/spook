@@ -52,8 +52,10 @@ class SpookTool(AbstractSpookMarketplaceTool):
         "Search Home Assistant's Marketplace for custom integrations, "
         "dashboard cards and resources, themes and templates to install. "
         "Looks in names, owner/name, descriptions, topics, authors and "
-        "integration domains, best match first. Send the same wish in a few "
-        "phrasings at once, like a synonym and the English term. Use "
+        "integration domains; well matched and much used comes first. Name "
+        "the kind in words, like 'mushroom card', 'nord theme' or 'alarm "
+        "integration'. Send the same wish in a few phrasings at once: a "
+        "short one next to a longer one, a synonym, the English term. Use "
         "spook__marketplace_info next for the details of one result, and "
         "spook__marketplace_install to install it."
     )
@@ -66,7 +68,9 @@ class SpookTool(AbstractSpookMarketplaceTool):
                     "One to five phrasings of the same wish, like "
                     "['zigbee', 'zigbee2mqtt'] or ['weather card', 'forecast']. "
                     "A repository matches when every word of one phrasing "
-                    "matches; a word also matches the start of a longer one."
+                    "matches. A word of four letters or more also matches "
+                    "the start of a longer one, and words like 'home "
+                    "assistant' or 'for' may be left unmatched."
                 ),
             ): probatio.All([str], probatio.Length(min=1, max=5)),
             probatio.Optional(

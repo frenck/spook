@@ -83,7 +83,7 @@ async def test_search(
     )
     add_repository("someone/weather-card", RepositoryCategory.PLUGIN)
 
-    result = await call(_NAME, hass_admin_user, queries=["zig"])
+    result = await call(_NAME, hass_admin_user, queries=["zigb"])
 
     assert not result.error
     assert result.data["total"] == 2  # noqa: PLR2004

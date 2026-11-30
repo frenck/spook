@@ -272,11 +272,11 @@ CATALOG = (
         stars=5,
     ),
     _repository(
-        "someone/hatools",
-        "HomeAssistant Tools",
+        "someone/gridwatch",
+        "GridWatch Tools",
         description="Helpers for your meters.",
         topics=("energy",),
-        domain="hatools",
+        domain="gridwatch",
         stars=3,
     ),
     _repository(
@@ -329,7 +329,7 @@ def _first(*queries: str, **filters: object) -> str | None:
         # An exact domain.
         (("adaptive_lighting",), {}, "basnijholt/adaptive-lighting"),
         # A word matches the start of a longer one.
-        (("zig",), {}, "zigbee2mqtt/hassio-zigbee2mqtt"),
+        (("zigb",), {}, "zigbee2mqtt/hassio-zigbee2mqtt"),
         (("mush",), {}, "piitaya/lovelace-mushroom"),
         # Separators are no difference: a dash, an underscore, a space.
         (("mini graph card",), {}, "kalkih/mini-graph-card"),
@@ -342,7 +342,7 @@ def _first(*queries: str, **filters: object) -> str | None:
         (("home assistant tools",), {}, "someone/homeassistant-tools"),
         # Words run together match a name written as one word, while the
         # other words match elsewhere: here a topic.
-        (("home assistant energy",), {}, "someone/hatools"),
+        (("grid watch energy",), {}, "someone/gridwatch"),
         # A name of four words, typed without its separators, is that name.
         (("powerflowcardplus",), {}, "someone/power-flow-card-plus"),
         (("power-flow-card-plus",), {}, "someone/power-flow-card-plus"),
@@ -353,8 +353,9 @@ def _first(*queries: str, **filters: object) -> str | None:
         (("weather",), {}, "bramkragten/weather-card"),
         (("circadian",), {}, "basnijholt/adaptive-lighting"),
         (("brightness",), {}, "basnijholt/adaptive-lighting"),
-        # A whole word beats the start of a longer one.
-        (("light",), {}, "someone/light-switch-card"),
+        # The one people use beats a small one with the word in its name:
+        # 2,000 stars and lights in its description, against 10 stars.
+        (("light",), {}, "basnijholt/adaptive-lighting"),
         # Several phrasings: the best of them counts.
         (("burglar", "alarm system"), {}, "alarmo/alarmo"),
         (("robot hoover", "vacuum map"), {}, "someone/xiaomi-vacuum-map"),
@@ -367,7 +368,8 @@ def _first(*queries: str, **filters: object) -> str | None:
         (("timekeeper",), {}, "someone/easy_time_jinja"),
         # Ties go to more stars, then more downloads, then the name.
         (("vacuum",), {}, "someone/xiaomi-vacuum-map"),
-        (("simply dark",), {}, "someone/darker-theme"),
+        # Matching as well, a whole word in the name beats a longer one.
+        (("simply dark",), {}, "someone/dark-theme"),
         (("shows the time",), {}, "someone/clock-alpha"),
         # Hidden is left out, unless it is installed.
         (("hidden",), {}, "someone/ha-hidden-thing"),
@@ -380,6 +382,114 @@ def test_ranking(
 ) -> None:
     """Test the repository that has to come first does."""
     assert _first(*queries, **filters) == expected
+
+
+def test_a_whole_word_beats_the_start_of_a_longer_one() -> None:
+    """Test `light` ranks a `light` above a `lightning`, the rest equal."""
+    catalog = [
+        _repository("someone/lightning-bar", "Lightning Bar", stars=100),
+        _repository("someone/light-bar", "Light Bar", stars=100),
+    ]
+
+    assert [candidate.full_name for candidate in search(catalog, ["light"])] == [
+        "someone/light-bar",
+        "someone/lightning-bar",
+    ]
+
+
+def test_a_short_word_matches_whole_words_only() -> None:
+    """Test a word of three letters is not the start of a longer one.
+
+    The catalog holds a thousand cards and a handful of things for a car.
+    Someone asking for `car` or `ai` is not after cards and air purifiers.
+    """
+    catalog = [
+        _repository("someone/button-card", "Button Card", stars=5000),
+        _repository("someone/air-purifier", "Air Purifier", stars=5000),
+        _repository("someone/car-charger", "Car Charger", stars=3),
+        _repository("someone/ai-helper", "AI Helper", stars=3),
+    ]
+
+    assert [candidate.full_name for candidate in search(catalog, ["car"])] == [
+        "someone/car-charger"
+    ]
+    assert [candidate.full_name for candidate in search(catalog, ["ai"])] == [
+        "someone/ai-helper"
+    ]
+    # Its plural is still the word.
+    assert [candidate.full_name for candidate in search(catalog, ["cars"])] == [
+        "someone/car-charger"
+    ]
+
+
+def test_the_owner_is_not_the_name() -> None:
+    """Test a word in the owner counts as who it is by, not what it is."""
+    catalog = [
+        _repository("backupfan/energy-prices", "Energy Prices", stars=500),
+        _repository("someone/auto-backup", "Auto Backup", stars=50),
+    ]
+
+    assert [candidate.full_name for candidate in search(catalog, ["backup"])] == [
+        "someone/auto-backup",
+        "backupfan/energy-prices",
+    ]
+
+
+def test_much_used_does_not_beat_well_matched() -> None:
+    """Test a name still wins from a mention in something far more used."""
+    catalog = [
+        _repository(
+            "someone/lighting",
+            "Lighting",
+            description="Follows the sun.",
+            topics=("zigbee",),
+            stars=3600,
+        ),
+        _repository("someone/zigbee-toolkit", "Zigbee Toolkit", stars=300),
+    ]
+
+    assert [candidate.full_name for candidate in search(catalog, ["zigbee"])] == [
+        "someone/zigbee-toolkit",
+        "someone/lighting",
+    ]
+
+
+def test_an_exact_name_nobody_uses_is_not_first() -> None:
+    """Test being called exactly what was asked is not enough on its own.
+
+    Both have every word in their name. One is named exactly that and has no
+    stars, the other is what people use.
+    """
+    catalog = [
+        _repository("someone/solar-forecast", "Solar Forecast", stars=0),
+        _repository("someone/meteo-solar-forecast", "Meteo Solar Forecast", stars=400),
+    ]
+
+    found = search(catalog, ["solar forecast"])
+
+    assert [candidate.full_name for candidate in found] == [
+        "someone/meteo-solar-forecast",
+        "someone/solar-forecast",
+    ]
+
+
+def test_a_long_phrasing_is_not_a_better_one() -> None:
+    """Test the best of several phrasings is the best match, not the longest.
+
+    The short phrasing names the first exactly as well as the long one names
+    the second, so the stars decide.
+    """
+    catalog = [
+        _repository("someone/alarmo", "Alarmo", stars=2000),
+        _repository("someone/home-alarm-panel", "Home Alarm Panel", stars=20),
+    ]
+
+    found = search(catalog, ["alarmo", "home alarm panel"])
+
+    assert [candidate.full_name for candidate in found] == [
+        "someone/alarmo",
+        "someone/home-alarm-panel",
+    ]
 
 
 def test_hidden_and_not_installed_is_never_found() -> None:
