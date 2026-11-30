@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3ebc64aeaf65f28f",
-      "source": "7c85858497203b10",
+      "hash": "51b59133c4cb1f3c",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "azione"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "d1a6aeb7f3e2691f",
-      "source": "fb3cf58e551f8043",
+      "hash": "24318ce31f52e83e",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "azione",
         "integration": "integrazione"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "dcebd334971efa21",
-      "source": "9d824e8559122882",
+      "hash": "254df71d059341d6",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "azione"
       },
@@ -318,8 +318,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "14365ff72e2349cb",
-      "source": "05b2338026872f19",
+      "hash": "e53bf160e08669e9",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -352,6 +352,83 @@
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
         "string": "stringa",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "65ce6717bc804eb0",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Duration": "Durata",
+        "Brightness": "Luminosità",
+        "Color temperature": "Temperatura di colore",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "59d21c7b801753b5",
+      "source": "f527f16c3ac4e8bb",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Save": "Salva",
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "label": "etichetta",
+        "script": "script",
+        "snooze": "rimandare",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
         "try this action": "prova questa azione"
       },
       "model": "manual",

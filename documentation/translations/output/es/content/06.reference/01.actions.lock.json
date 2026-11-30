@@ -1415,6 +1415,28 @@
       "date": "2026-11-29"
     },
     {
+      "id": "light-fade",
+      "hash": "c752d8b1dc9b4cc6",
+      "source": "c8d8198baa0123c3",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-stop-fade",
+      "hash": "d9fee1cc21498bcf",
+      "source": "ea4b6b54ffc3a64f",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "653e101a4337a17a",
       "source": "e3877319b2187f0a",

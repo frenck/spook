@@ -299,6 +299,60 @@ light_turn_off_for:
       selector:
         duration:
 
+light_fade:
+  name: Fade 👻
+  description: >-
+    Fades lights from where they are to a brightness or color temperature,
+    in steps, over minutes or hours. Somebody else changing a light stops its
+    fade.
+  target:
+    entity:
+      domain: light
+  fields:
+    duration:
+      name: Duration
+      description: How long the fade takes.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+    brightness_pct:
+      name: Brightness
+      description: The brightness to end at. 0 ends with the lights off.
+      example: 100
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    color_temp_kelvin:
+      name: Color temperature
+      description: The color temperature to end at.
+      example: 4000
+      selector:
+        color_temp:
+          unit: kelvin
+          min: 2000
+          max: 6500
+    interval:
+      name: Interval
+      description: The shortest time between two steps.
+      example: 5
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 3600
+          unit_of_measurement: seconds
+
+light_stop_fade:
+  name: Stop fade 👻
+  description: >-
+    Stops the fades running on lights, leaving each where it is.
+  target:
+    entity:
+      domain: light
+
 calendar_delete_event:
   name: Delete event 👻
   description: >-

@@ -1407,6 +1407,28 @@
       "date": "2026-11-29"
     },
     {
+      "id": "light-fade",
+      "hash": "f3bf1eb0e30bc75e",
+      "source": "c8d8198baa0123c3",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-stop-fade",
+      "hash": "59cc13445e303a2e",
+      "source": "ea4b6b54ffc3a64f",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "0d5ceb06cc05eb86",
       "source": "e3877319b2187f0a",

@@ -1294,6 +1294,21 @@ Data:
 
 Documentation: https://spook.boo/light#decrease-brightness
 
+### `light.fade`: Fade
+
+Fades lights from where they are to a brightness or color temperature, in steps, over minutes or hours.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long the fade takes. Somebody else changing a light, or turning it off, stops its fade there. Example: `00:30:00`.
+- `brightness_pct` (optional, number, 0 to 100 %): The brightness to end at, as a percentage. 0 ends with the lights off. A light that is off comes on at the first step. Example: `100`.
+- `color_temp_kelvin` (optional, color_temp): The color temperature to end at, in kelvin. Every light is held to its own range. Example: `4000`.
+- `interval` (optional, number, 1 to 3600 seconds): The shortest time between two steps, in seconds. The steps are spread evenly over the duration, and a light that supports transitions moves through each one until the next. Default: `5`. Example: `5`.
+
+Documentation: https://spook.boo/light#fade
+
 ### `light.increase_brightness`: Increase brightness
 
 Turns up the lights that are already on, and leaves the ones that are off alone.
@@ -1357,6 +1372,14 @@ Data:
 - `effect` (required, text): The name of the effect to set. Effect names differ per manufacturer, so lights that do not have this one are left as they are. Example: `Colorloop`.
 
 Documentation: https://spook.boo/light#set-effect
+
+### `light.stop_fade`: Stop fade
+
+Stops the fades running on lights, leaving each where it is.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/light#stop-fade
 
 ### `light.turn_off_for`: Turn off for
 

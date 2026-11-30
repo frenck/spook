@@ -424,6 +424,9 @@
     "light_decrease_brightness": {
       "service": "mdi:brightness-5"
     },
+    "light_fade": {
+      "service": "mdi:transition"
+    },
     "light_increase_brightness": {
       "service": "mdi:brightness-7"
     },
@@ -438,6 +441,9 @@
     },
     "light_set_effect": {
       "service": "mdi:auto-fix"
+    },
+    "light_stop_fade": {
+      "service": "mdi:pause-circle-outline"
     },
     "light_turn_off_for": {
       "service": "mdi:timer-off-outline"

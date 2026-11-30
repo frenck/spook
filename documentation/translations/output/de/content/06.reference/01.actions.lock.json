@@ -1281,6 +1281,26 @@
       "date": "2026-11-29"
     },
     {
+      "id": "light-fade",
+      "hash": "1012bad3973743ef",
+      "source": "c8d8198baa0123c3",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-stop-fade",
+      "hash": "b47bcd36b93f9878",
+      "source": "ea4b6b54ffc3a64f",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "5dec1f7a30fbee8e",
       "source": "e3877319b2187f0a",

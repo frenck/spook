@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3f18bca4898a44fa",
-      "source": "7c85858497203b10",
+      "hash": "8fcab9a53e81280d",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "action"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "f73b13ea47c7f2b4",
-      "source": "fb3cf58e551f8043",
+      "hash": "9118fdcd5fa41d2e",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "action",
         "integration": "intégration"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "5937714748d528f5",
-      "source": "9d824e8559122882",
+      "hash": "43ecc51f46d5e4b5",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "action"
       },
@@ -313,8 +313,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "fa158f5f5892f065",
-      "source": "05b2338026872f19",
+      "hash": "ba7ae405fafcd79f",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -347,6 +347,82 @@
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
         "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "cdb0af5574d49d35",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Brightness": "Luminosité",
+        "Color temperature": "Température de couleur",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "helper": "entrée",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "111496a969b7eedc",
+      "source": "f527f16c3ac4e8bb",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Save": "Enregistrer",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "snooze": "mettre en veille",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
         "try this action": "essayer cette action"
       },
       "model": "manual",

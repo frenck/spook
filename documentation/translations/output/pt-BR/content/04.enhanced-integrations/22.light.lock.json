@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ed1256317f6c9b2f",
-      "source": "7c85858497203b10",
+      "hash": "462ec62ab38393cb",
+      "source": "9daab3e7a7cd649a",
       "glossary": {
         "action": "ação"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "336d0a9c668e11ae",
-      "source": "fb3cf58e551f8043",
+      "hash": "95a318476d32a2d4",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "ação",
         "integration": "integração"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "4b75f3261433f7a6",
-      "source": "9d824e8559122882",
+      "hash": "186230452166780b",
+      "source": "a31a7db38bdf6669",
       "glossary": {
         "action": "ação"
       },
@@ -213,8 +213,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "55e01a9a21ef2a45",
-      "source": "05b2338026872f19",
+      "hash": "41c4bb9b788202b9",
+      "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -234,6 +234,55 @@
         "script": "script",
         "search for": "pesquise por",
         "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "9be2697a32ddb30e",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Brightness": "Brilho",
+        "Color temperature": "Temperatura da cor",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "1305225026294090",
+      "source": "f527f16c3ac4e8bb",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "snooze": "adiar",
+        "search for": "pesquise por"
       },
       "model": "manual",
       "date": "2026-11-29"

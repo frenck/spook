@@ -5,7 +5,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.light import ColorMode, LightEntity
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_COLOR_TEMP_KELVIN,
+    ColorMode,
+    LightEntity,
+    LightEntityFeature,
+)
 from homeassistant.config_entries import ConfigEntry, ConfigFlow
 from homeassistant.const import Platform
 from homeassistant.core import CoreState
@@ -78,6 +84,61 @@ class SwitchedLight(LightEntity):
     def reach(self, *, available: bool) -> None:
         """Drop off the network, or come back on it."""
         self._attr_available = available
+        self.async_write_ha_state()
+
+
+class WhiteLight(SwitchedLight):
+    """A dimmable white light, that keeps everything it was asked for.
+
+    With a color temperature from 2000 to 6500 K, or brightness only, and
+    with or without transitions, the way bulbs come.
+    """
+
+    _attr_min_color_temp_kelvin = 2000
+    _attr_max_color_temp_kelvin = 6500
+
+    def __init__(
+        self,
+        name: str,
+        *,
+        brightness: int | None = None,
+        kelvin: int | None = 2700,
+        transition: bool = True,
+    ) -> None:
+        """Initialize the light, on at a brightness, or off without one."""
+        super().__init__(name, on=brightness is not None)
+        self._attr_brightness = brightness or 255
+        self._attr_color_temp_kelvin = kelvin
+        mode = ColorMode.BRIGHTNESS if kelvin is None else ColorMode.COLOR_TEMP
+        self._attr_supported_color_modes = {mode}
+        self._attr_color_mode = mode
+        self._attr_supported_features = (
+            LightEntityFeature.TRANSITION if transition else LightEntityFeature(0)
+        )
+        self.asked: list[dict[str, Any]] = []
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the light on, at what was asked for."""
+        self.asked.append(kwargs)
+        self._attr_brightness = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness)
+        self._attr_color_temp_kelvin = kwargs.get(
+            ATTR_COLOR_TEMP_KELVIN, self._attr_color_temp_kelvin
+        )
+        await super().async_turn_on()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the light off, keeping what it was asked for too."""
+        self.asked.append({"off": True, **kwargs})
+        await super().async_turn_off()
+
+    def report(
+        self, *, brightness: int | None = None, kelvin: int | None = None
+    ) -> None:
+        """Say it is somewhere else, the way a light reporting by itself does."""
+        if brightness is not None:
+            self._attr_brightness = brightness
+        if kelvin is not None:
+            self._attr_color_temp_kelvin = kelvin
         self.async_write_ha_state()
 
 
