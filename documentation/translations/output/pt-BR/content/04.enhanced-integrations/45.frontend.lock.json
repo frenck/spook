@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "921aae905b45384f",
-      "source": "1c8eb962b702f42f",
+      "hash": "5b8457144d4ae4f5",
+      "source": "434e9ae30b1f7f81",
       "glossary": {
         "sidebar": "barra lateral"
       },
@@ -242,8 +242,20 @@
     },
     {
       "id": "easter",
-      "hash": "4f2aba740e652848",
-      "source": "017753ba6dbd09f1",
+      "hash": "d8bdb592a6cdbde6",
+      "source": "70defb85ac45dfb8",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "scene": "cena"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "kings-day",
+      "hash": "3f992e19a26edbf5",
+      "source": "341103678ff155d8",
       "glossary": {
         "action": "ação",
         "dashboard": "dashboard",

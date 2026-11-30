@@ -1758,6 +1758,11 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Easter 👻",
   },
+  {
+    name: "theme-kings-day-dashboard",
+    path: "/lovelace/0",
+    theme: "King's Day 👻",
+  },
 ];
 
 /** The part of the window around a target, to crop the picture to. */
