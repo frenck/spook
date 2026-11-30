@@ -367,6 +367,34 @@ describe("keeping what an issue is about out", () => {
     expect(keepOutButton(wrapper).exists()).toBe(true);
   });
 
+  it("lets the Exclusions page hear about an undo from the toast", async () => {
+    const { hass } = withOwner();
+    const { wrapper, router } = await mount(hass);
+    await keepOutButton(wrapper).trigger("click");
+    await flushPromises();
+    const toastUndo = await vi.waitFor(() => {
+      const button = [...document.body.querySelectorAll("button")]
+        .reverse()
+        .find(
+          (candidate) =>
+            !candidate.hasAttribute("data-let-back-in") &&
+            candidate.textContent?.includes("repairs.undo"),
+        );
+      expect(button).toBeDefined();
+      return button!;
+    });
+
+    await router.push("/exclusions");
+    await flushPromises();
+    const thing = '[data-thing="automation.lights"]';
+    expect(wrapper.find(thing).exists()).toBe(true);
+
+    toastUndo.click();
+    await flushPromises();
+
+    await vi.waitFor(() => expect(wrapper.find(thing).exists()).toBe(false));
+  });
+
   it("does not let one thing wait for another", async () => {
     const lights = issue();
     const door = issue({ issue_id: "door", translation_key: "door" });

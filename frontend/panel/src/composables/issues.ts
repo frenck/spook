@@ -34,7 +34,7 @@ import {
 } from "vue";
 import { NAMED_KINDS, type NamedKind, type Names } from "../exclusions";
 import { useHass } from "../hass";
-import { fetchNames } from "./exclusions";
+import { exclusionsChanged, fetchNames } from "./exclusions";
 import { useStrings } from "./strings";
 
 export type IssuesProblem = "not_loaded" | "failed";
@@ -200,6 +200,7 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
     await inTurn(owner, () =>
       addSpookExclusion(hass.value, owner.kind, owner.thing_id),
     );
+    exclusionsChanged();
     if (!keptOut.value.some((other) => sameOwner(owner, other))) {
       keptOut.value = [...keptOut.value, owner];
     }
@@ -210,6 +211,7 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
     await inTurn(owner, () =>
       removeSpookExclusion(hass.value, owner.kind, owner.thing_id),
     );
+    exclusionsChanged();
     keptOut.value = keptOut.value.filter((other) => !sameOwner(owner, other));
   };
 

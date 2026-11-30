@@ -164,6 +164,17 @@ const namedKindsIn = (answer: SpookExclusionsAnswer): NamedKind[] =>
 export const busyKey = (kind: SpookExclusionKind, thingId: string) =>
   `${kind}\u0000${thingId}`;
 
+// Every page showing the list, to hear about a change made elsewhere in the
+// panel, like an undo from a toast the Repairs page left behind.
+const changeListeners = new Set<() => void>();
+
+/** Tells every page showing the list that it changed under it. */
+export const exclusionsChanged = () => {
+  for (const listener of changeListeners) {
+    listener();
+  }
+};
+
 export const useSpookExclusions = () => {
   const hass = useHass();
   const t = useStrings();
@@ -334,7 +345,10 @@ export const useSpookExclusions = () => {
   };
   document.addEventListener("visibilitychange", lookedAt);
 
+  changeListeners.add(readSoon);
+
   onScopeDispose(() => {
+    changeListeners.delete(readSoon);
     stopped = true;
     clearTimeout(settleTimer);
     clearTimeout(retryTimer);
