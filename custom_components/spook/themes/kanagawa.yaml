@@ -98,8 +98,14 @@ Kanagawa 👻:
       ha-color-on-success-quiet: "#394f13"
       ha-color-on-success-normal: "#394f13"
 
-      # The gray border of a field, dark enough to find it by.
-      ha-color-border-neutral-normal: "#989688"
+      # The gray border of a field and a checkbox, dark enough to find it
+      # by, also on a hovered field.
+      ha-color-border-neutral-normal: "#7f7c6f"
+
+      # A hovered field, just a touch darker than the paper: the frontend's
+      # own hover is a shade too dark for the secondary text and the red
+      # label of a field with an error.
+      ha-color-form-background-hover: "#eee9b9"
 
       # Danger, one step darker: the label of a field with an error is in
       # this red too.
@@ -182,6 +188,11 @@ Kanagawa 👻:
       ha-color-fill-neutral-loud-active: "#6d6e88"
 
       ha-color-on-neutral-normal: "#c8c093"
+
+      # A hovered field, just a touch lighter than at rest: the frontend's
+      # own hover is a shade too light for the red label of a field with
+      # an error.
+      ha-color-form-background-hover: "#2b2c39"
 
       # Danger, warning and success the same way as the blue: a light fill
       # with dark text. The label of a field with an error is in this red.
