@@ -62,6 +62,7 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
@@ -283,7 +284,8 @@ def integral_helpers(hass: HomeAssistant) -> dict[str, list[str]]:
 
     A helper made in the helper dialog is read through its config entry,
     the way the repairs about helpers read it. One made in YAML says what it
-    is made from in its state, and is only known with a unique ID.
+    is made from in its state. It is found through the platform that runs
+    it, as one without a unique ID is not in the entity registry at all.
     """
     entity_registry = er.async_get(hass)
     found: dict[str, list[str]] = defaultdict(list)
@@ -300,15 +302,14 @@ def integral_helpers(hass: HomeAssistant) -> dict[str, list[str]]:
             if resolved := er.async_resolve_entity_id(entity_registry, source):
                 found[resolved].extend(helpers)
 
-    for registry_entry in entity_registry.entities.values():
-        if (
-            registry_entry.platform != INTEGRATION_DOMAIN
-            or registry_entry.config_entry_id is not None
-            or (state := hass.states.get(registry_entry.entity_id)) is None
-        ):
+    for platform in async_get_platforms(hass, INTEGRATION_DOMAIN):
+        if platform.config_entry is not None or platform.domain != SENSOR_DOMAIN:
             continue
-        if isinstance(source := state.attributes.get("source"), str):
-            found[source].append(registry_entry.entity_id)
+        for entity_id in platform.entities:
+            if (state := hass.states.get(entity_id)) is None:
+                continue
+            if isinstance(source := state.attributes.get("source"), str):
+                found[source].append(entity_id)
 
     return found
 

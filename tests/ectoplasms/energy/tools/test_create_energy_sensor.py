@@ -7,6 +7,10 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.components.integration.sensor import (
+    PLATFORM_SCHEMA as INTEGRAL_PLATFORM_SCHEMA,
+)
+from homeassistant.components.sensor import DATA_COMPONENT as SENSOR_COMPONENT
 
 import pytest
 from tests.ectoplasms.energy.tools.conftest import before, integral_entries, set_sensor
@@ -259,3 +263,43 @@ async def test_two_requests_at_once_make_one(
     assert len(integral_entries(hass)) == 1
     assert sorted(bool(result.error) for result in results) == [False, True]
     assert any("just now" in result.data["error"] for result in results if result.error)
+
+
+async def test_an_integral_helper_in_yaml_without_a_unique_id(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an integral helper made in YAML counts, also without a unique ID.
+
+    It is not in the entity registry, only running on its platform.
+    """
+    # The sensor component is up already, so the platform is loaded the way
+    # a sensor entry of configuration.yaml loads it.
+    await hass.data[SENSOR_COMPONENT].async_setup_platform(
+        "integration",
+        INTEGRAL_PLATFORM_SCHEMA(
+            {
+                "platform": "integration",
+                "name": "Washer yaml energy",
+                "source": "sensor.washing_machine_power",
+                "unit_prefix": "k",
+                "method": "left",
+            }
+        ),
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.washer_yaml_energy") is not None
+    assert er.async_get(hass).async_get("sensor.washer_yaml_energy") is None
+    preferences = before(energy)
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.washing_machine_power"
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "already_made"
+    assert result.data["entity_id"] == "sensor.washer_yaml_energy"
+    assert not integral_entries(hass)
+    assert before(energy) == preferences
