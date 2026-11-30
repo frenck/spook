@@ -1,0 +1,262 @@
+# King's Day: Dutch orange and the blue of the flag, and behind the
+# dashboard, a canal in Amsterdam on the 27th of April: gabled houses on
+# the quay, bunting across the street, the flag with its orange pennant, a
+# windmill, and a boat on the water. Its colours are its own, not taken
+# from another theme.
+#
+# Orange leads: buttons and links. The blue of the flag is the second:
+# the accent and the focus ring. The cards glow orange. Errors are the red
+# of the flag; warnings yellow, to stay apart from the orange; success
+# green, and information cyan. Light mode is the day itself; dark mode
+# King's Night, the evening before, with the windows lit.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+King's Day 👻:
+  # Dutch orange, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#290f00"
+  ha-color-primary-10: "#3b1901"
+  ha-color-primary-20: "#562700"
+  ha-color-primary-30: "#753700"
+  ha-color-primary-40: "#9a4c07"
+  ha-color-primary-50: "#ba5c04"
+  ha-color-primary-60: "#e87612"
+  ha-color-primary-70: "#fd964f"
+  ha-color-primary-80: "#febe97"
+  ha-color-primary-90: "#ffe2d0"
+  ha-color-primary-95: "#fff1e9"
+
+  # Grays in the blue of the night over the canal.
+  ha-color-neutral-05: "#0a0f1f"
+  ha-color-neutral-10: "#111a30"
+  ha-color-neutral-20: "#1d273e"
+  ha-color-neutral-30: "#263148"
+  ha-color-neutral-40: "#525a69"
+  ha-color-neutral-50: "#687080"
+  ha-color-neutral-60: "#82899b"
+  ha-color-neutral-70: "#afb3be"
+  ha-color-neutral-80: "#cfd3de"
+  ha-color-neutral-90: "#ebeef3"
+  ha-color-neutral-95: "#f5f7fd"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#370005"
+  ha-color-red-10: "#4c020a"
+  ha-color-red-20: "#6d0513"
+  ha-color-red-30: "#95021b"
+  ha-color-red-40: "#c30c28"
+  ha-color-red-50: "#e22939"
+  ha-color-red-60: "#fd6060"
+  ha-color-red-70: "#fe918c"
+  ha-color-red-80: "#febbb7"
+  ha-color-red-90: "#ffe1de"
+  ha-color-red-95: "#fff1ef"
+
+  # Yellow, for warnings. The frontend calls this scale orange, but
+  # orange leads here.
+  ha-color-orange-05: "#1e1500"
+  ha-color-orange-10: "#2b2101"
+  ha-color-orange-20: "#413200"
+  ha-color-orange-30: "#594600"
+  ha-color-orange-40: "#775f07"
+  ha-color-orange-50: "#907304"
+  ha-color-orange-60: "#b59112"
+  ha-color-orange-70: "#d4ab15"
+  ha-color-orange-80: "#e5ca7c"
+  ha-color-orange-90: "#f6e7bb"
+  ha-color-orange-95: "#fcf4db"
+
+  # Green, for success.
+  ha-color-green-05: "#001b08"
+  ha-color-green-10: "#002910"
+  ha-color-green-20: "#003d1b"
+  ha-color-green-30: "#015428"
+  ha-color-green-40: "#007137"
+  ha-color-green-50: "#078844"
+  ha-color-green-60: "#23ab5c"
+  ha-color-green-70: "#48c675"
+  ha-color-green-80: "#98dba9"
+  ha-color-green-90: "#caf1d3"
+  ha-color-green-95: "#e4f9e8"
+
+  modes:
+    light:
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#9a4c07"
+      ha-color-on-primary-normal: "#753700"
+      ha-color-on-neutral-quiet: "#525a69"
+      ha-color-on-neutral-normal: "#3f4655"
+      ha-color-on-danger-quiet: "#c30c28"
+      ha-color-on-danger-normal: "#95021b"
+      ha-color-on-warning-quiet: "#775f07"
+      ha-color-on-warning-normal: "#594600"
+      ha-color-on-success-quiet: "#007137"
+      ha-color-on-success-normal: "#015428"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#82899b"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#c30c28"
+      ha-color-fill-danger-loud-hover: "#95021b"
+      ha-color-fill-danger-loud-active: "#c30c28"
+      ha-color-fill-warning-loud-resting: "#775f07"
+      ha-color-fill-warning-loud-hover: "#594600"
+      ha-color-fill-warning-loud-active: "#775f07"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#007137"
+      ha-color-fill-success-loud-hover: "#015428"
+      ha-color-fill-success-loud-active: "#007137"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Orange for links and buttons, the flag blue for the accent and the
+      # focus ring: both darkened for daylight, with white text on them.
+      primary-color: "#9a4c07"
+      accent-color: "#305cbe"
+      ha-color-focus: "#305cbe"
+      primary-background-color: "#f5f7fd"
+      secondary-background-color: "#ebeef3"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on an orange edge, with an orange glow.
+      ha-card-border-color: "#febe97"
+      ha-card-box-shadow: "0 0 18px rgba(255, 127, 0, 0.3)"
+
+      # King's Day on the canal: gabled houses, bunting, the flag, a
+      # windmill and a boat, in pale colours, light enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/kings-day-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #e9f1ff 0%, #f4f8ff 60%, #fbfcff 100%)"
+
+      ha-color-text-primary: "#1d273e"
+      ha-color-text-secondary: "#5a6271"
+      primary-text-color: "#1d273e"
+      secondary-text-color: "#5a6271"
+      disabled-text-color: "#82899b"
+      state-icon-color: "#5a6271"
+
+      error-color: "#c30c28"
+      warning-color: "#775f07"
+      success-color: "#007137"
+      info-color: "#086c79"
+
+      # YAML and templates in the colours of King's Day, darkened to read on
+      # white. All of them: the frontend's own for light mode are not these.
+      codemirror-property: "#305cbe"
+      codemirror-variable: "#1d273e"
+      codemirror-def: "#305cbe"
+      codemirror-keyword: "#9a4c07"
+      codemirror-string: "#775f07"
+      codemirror-string-2: "#775f07"
+      codemirror-string2: "#775f07"
+      codemirror-number: "#c30c28"
+      codemirror-atom: "#086c79"
+      codemirror-builtin: "#086c79"
+      codemirror-type: "#007137"
+      codemirror-qualifier: "#775f07"
+      codemirror-variable-2: "#086c79"
+      codemirror-variable-3: "#007137"
+      codemirror-tag: "#9a4c07"
+      codemirror-meta: "#775f07"
+      codemirror-attribute: "#305cbe"
+      codemirror-operator: "#9a4c07"
+      codemirror-comment: "#086c79"
+
+    dark:
+      # Orange for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#fe8627"
+      ha-color-fill-primary-loud-resting: "#fe8627"
+      ha-color-fill-primary-loud-hover: "#ffa367"
+      ha-color-fill-primary-loud-active: "#ff7f00"
+      ha-color-on-primary-loud: "#111a30"
+      ha-color-border-primary-loud: "#fe8627"
+
+      # The flag blue for the focus ring.
+      ha-color-focus: "#5b8cf2"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#656d7d"
+      ha-color-fill-neutral-loud-hover: "#687080"
+      ha-color-fill-neutral-loud-active: "#656d7d"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#fe8c3a"
+      ha-color-on-neutral-normal: "#afb3be"
+
+      # Danger, warning and success like the orange: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd6969"
+      ha-color-fill-danger-loud-hover: "#ff8d89"
+      ha-color-fill-danger-loud-active: "#fd6969"
+      ha-color-on-danger-loud: "#111a30"
+      ha-color-on-danger-normal: "#fe8782"
+      ha-color-border-danger-normal: "#fd6969"
+      ha-color-border-danger-loud: "#fd6969"
+      ha-color-fill-warning-loud-resting: "#f2c200"
+      ha-color-fill-warning-loud-hover: "#ffd241"
+      ha-color-fill-warning-loud-active: "#f2c200"
+      ha-color-on-warning-loud: "#111a30"
+      ha-color-on-warning-normal: "#f2c200"
+      ha-color-border-warning-normal: "#f2c200"
+      ha-color-border-warning-loud: "#f2c200"
+      ha-color-fill-success-loud-resting: "#3cbc6c"
+      ha-color-fill-success-loud-hover: "#53d07e"
+      ha-color-fill-success-loud-active: "#3cbc6c"
+      ha-color-on-success-loud: "#111a30"
+      ha-color-on-success-normal: "#3cbc6c"
+      ha-color-border-success-loud: "#3cbc6c"
+
+      primary-color: "#fe8627"
+      # The accent is the flag blue, like the count next to Settings.
+      accent-color: "#5b8cf2"
+      text-accent-color: "#111a30"
+      text-primary-color: "#111a30"
+      primary-background-color: "#0a0f1f"
+      secondary-background-color: "#1d273e"
+      card-background-color: "#111a30"
+      clear-background-color: "#0a0f1f"
+
+      # Cards on an orange edge, with an orange glow.
+      ha-card-border-color: "#9a4c07"
+      ha-card-box-shadow: "0 0 18px rgba(255, 127, 0, 0.22)"
+
+      # King's Night: the same canal in the dark, the windows lit, string
+      # lights over the street. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/kings-day-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0a0f1f 0%, #111a30 55%, #1b2542 100%)"
+
+      ha-color-text-primary: "#f1f4f9"
+      ha-color-text-secondary: "#afb3be"
+      primary-text-color: "#f1f4f9"
+      secondary-text-color: "#afb3be"
+      disabled-text-color: "#687080"
+      state-icon-color: "#afb3be"
+
+      error-color: "#fd6969"
+      warning-color: "#f2c200"
+      success-color: "#3cbc6c"
+      info-color: "#36c3d9"
+
+      codemirror-property: "#72a1ff"
+      codemirror-variable: "#f1f4f9"
+      codemirror-def: "#72a1ff"
+      codemirror-keyword: "#ff7f00"
+      codemirror-string: "#f2c200"
+      codemirror-string-2: "#f2c200"
+      codemirror-string2: "#f2c200"
+      codemirror-number: "#fd7a77"
+      codemirror-atom: "#36c3d9"
+      codemirror-builtin: "#36c3d9"
+      codemirror-type: "#3cbc6c"
+      codemirror-qualifier: "#f2c200"
+      codemirror-variable-2: "#36c3d9"
+      codemirror-variable-3: "#3cbc6c"
+      codemirror-tag: "#ff7f00"
+      codemirror-meta: "#f2c200"
+      codemirror-attribute: "#72a1ff"
+      codemirror-operator: "#ff7f00"
+      codemirror-comment: "#36c3d9"

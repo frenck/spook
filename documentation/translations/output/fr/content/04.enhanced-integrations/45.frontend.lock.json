@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "0df46dfa80dabc74",
-      "source": "1c8eb962b702f42f",
+      "hash": "5468d1a815a6143d",
+      "source": "434e9ae30b1f7f81",
       "glossary": {
         "sidebar": "barre latérale"
       },
@@ -246,8 +246,20 @@
     },
     {
       "id": "easter",
-      "hash": "4385b51a2b201896",
-      "source": "017753ba6dbd09f1",
+      "hash": "6d84ccd0ba275844",
+      "source": "70defb85ac45dfb8",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "scene": "scène"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "kings-day",
+      "hash": "10186dd90014bca3",
+      "source": "341103678ff155d8",
       "glossary": {
         "action": "action",
         "dashboard": "tableau de bord",
