@@ -1,0 +1,134 @@
+"""Tests for the spook__marketplace_warnings tool."""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.components.marketplace.const import STORAGE_VERSION
+
+import pytest
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.components.marketplace.base import MarketplaceManager
+
+    from tests.ectoplasms.marketplace.conftest import AddRepository, CallTool
+
+_NAME = "spook__marketplace_warnings"
+
+
+@pytest.fixture
+def warnings(
+    hass_storage: dict[str, Any],
+    marketplace: MarketplaceManager,
+    add_repository: AddRepository,
+) -> None:
+    """Store critical repositories, and remove some from the catalog."""
+    hass_storage["marketplace.critical"] = {
+        "version": STORAGE_VERSION,
+        "key": "marketplace.critical",
+        "data": [
+            # Removed from this house, nobody confirmed its repair yet.
+            {
+                "repository": "bad/actor",
+                "reason": "Steals tokens",
+                "link": "https://example.com/bad",
+                "acknowledged": False,
+            },
+            {
+                "repository": "worse/actor",
+                "reason": "Mines coins",
+                "link": "https://example.com/worse",
+                "acknowledged": False,
+            },
+            # Never installed here.
+            {
+                "repository": "other/bad",
+                "reason": "Also bad",
+                "link": "https://example.com/other",
+                "acknowledged": True,
+            },
+        ],
+    }
+
+    add_repository("old/abandoned", installed=True, domain="abandoned")
+    add_repository("old/ignored", installed=True, domain="ignored")
+    add_repository("old/not-installed")
+    for full_name in ("old/abandoned", "old/ignored", "old/not-installed"):
+        marketplace.repositories.removed_repository(full_name).update_data(
+            {"reason": "Not maintained", "removal_type": "remove"}
+        )
+    marketplace.common.ignored_repositories.add("old/ignored")
+
+
+@pytest.mark.usefixtures("warnings")
+async def test_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test what concerns this house, and nothing the user chose to ignore."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    assert result.data == {
+        "critical_total": 2,
+        "critical": [
+            {
+                "repository": "bad/actor",
+                "reason": "Steals tokens",
+                "link": "https://example.com/bad",
+                "installed": False,
+                "acknowledged": False,
+            },
+            {
+                "repository": "worse/actor",
+                "reason": "Mines coins",
+                "link": "https://example.com/worse",
+                "installed": False,
+                "acknowledged": False,
+            },
+        ],
+        "removed_total": 1,
+        "removed": [
+            {
+                "repository": "old/abandoned",
+                "name": "Abandoned",
+                "category": "integration",
+                "reason": "Not maintained",
+                "link": None,
+                "removal_type": "remove",
+            }
+        ],
+    }
+
+
+@pytest.mark.usefixtures("marketplace")
+async def test_no_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test a Marketplace without warnings says so plainly."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data == {
+        "critical_total": 0,
+        "critical": [],
+        "removed_total": 0,
+        "removed": [],
+    }
+
+
+@pytest.mark.usefixtures("warnings")
+async def test_warnings_limit(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test the limit caps each list, and the totals still count them."""
+    result = await call(_NAME, hass_admin_user, limit=1)
+
+    assert result.data["critical_total"] == 2  # noqa: PLR2004
+    assert [entry["repository"] for entry in result.data["critical"]] == ["bad/actor"]
+
+
+@pytest.mark.usefixtures("marketplace")
+async def test_warnings_are_for_administrators(
+    hass_read_only_user: MockUser, call: CallTool
+) -> None:
+    """Test a user who is not an administrator gets nothing."""
+    result = await call(_NAME, hass_read_only_user)
+
+    assert result.error
+    assert "administrators" in result.data["error"]
