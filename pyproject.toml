@@ -147,7 +147,7 @@ dev = [
   "aiosqlite==0.22.1",
   "numpy==2.5.5",  # Required by the trend integration exercised in tests
   "pre-commit-hooks==6.0.0",
-  "pylint==4.1.4",
+  "pylint==4.1.5",
   "pytest-homeassistant==2026.11.3",
   "prek==0.5.12",
   "pytest-cov==7.1.0",
