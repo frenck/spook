@@ -38,6 +38,9 @@ _MAX_SEGMENTED_WORDS = 8
 # A word this long or shorter is not tried as a plural.
 _PLURAL_MIN_LENGTH = 3
 
+# What a word ends in when its plural takes `es`: a bus, a box, a switch.
+_PLURAL_ES_STEMS = ("s", "x", "z", "ch", "sh")
+
 # A word shorter than this only matches a whole word: `ai` is not an `air`
 # purifier, and a `car` is not one of the catalog's thousand cards.
 _PREFIX_MIN_LENGTH = 4
@@ -200,15 +203,20 @@ def _forms(word: str) -> tuple[str, ...]:
     """Return a query word, and the word it is the plural of.
 
     `cards` is `card` too, `switches` is `switch`. Short words are left
-    alone: `bus` is no plural.
+    alone, and so is a word on `ss`: a `bus` and a `glass` are no plurals.
+
+    Only an `s` comes off, unless what is left ends the way a word that
+    takes `es` does. Then both are tried, as `houses` are a `house` and
+    `buses` a `bus`. Taking `es` off any word makes `notes` a `not`, and
+    `modes` a `mod`.
     """
-    if len(word) <= _PLURAL_MIN_LENGTH:
+    if len(word) <= _PLURAL_MIN_LENGTH or not word.endswith("s"):
         return (word,)
-    if word.endswith("es"):
+    if word.endswith("ss"):
+        return (word,)
+    if word.endswith("es") and word[:-2].endswith(_PLURAL_ES_STEMS):
         return (word, word[:-1], word[:-2])
-    if word.endswith("s"):
-        return (word, word[:-1])
-    return (word,)
+    return (word, word[:-1])
 
 
 def _weight(word: str) -> float:
@@ -264,19 +272,23 @@ class _Indexed:
 
         The best field counts in full, every other field it is in adds a
         little. A word for the kind of thing this is matches its category.
+
+        A whole word is looked for first, in every form of the word. Else
+        `lights` would count as the start of a `lightstrip` in a field that
+        also has a `light`.
         """
         forms = _forms(word)
         found: list[float] = []
         for weight, field, joinable in self.fields:
             if joined and not joinable:
                 continue
-            for form in forms:
-                if field.whole(form):
-                    found.append(weight)
-                    break
-                if len(form) >= _PREFIX_MIN_LENGTH and field.matches(form):
-                    found.append(weight * _PREFIX)
-                    break
+            if any(field.whole(form) for form in forms):
+                found.append(weight)
+            elif any(
+                len(form) >= _PREFIX_MIN_LENGTH and field.matches(form)
+                for form in forms
+            ):
+                found.append(weight * _PREFIX)
 
         if not joined and any(form in self.kinds for form in forms):
             found.append(_KIND)

@@ -422,6 +422,57 @@ def test_a_short_word_matches_whole_words_only() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        # A plural is its word, either way around.
+        ("cards", True),
+        ("switches", True),
+        ("houses", True),
+        ("buses", True),
+        ("glasses", True),
+        ("switch", True),
+        # Taking `es` off any word makes another word of it.
+        ("notes", False),
+        ("modes", False),
+        ("themes", False),
+    ],
+)
+def test_a_plural_is_its_word_and_no_other(query: str, *, found: bool) -> None:
+    """Test a plural finds its own word, and not what is left without `es`."""
+    catalog = [
+        _repository(
+            "someone/thing",
+            "Thing",
+            description=(
+                "A card, a switch, a house, a bus and a glass. Not for them, "
+                "and a mod it is not."
+            ),
+        ),
+        _repository("someone/switches", "Switches"),
+    ]
+
+    assert bool(search(catalog, [query])) is found
+
+
+def test_a_plural_that_starts_a_longer_word_is_still_its_word() -> None:
+    """Test `lights` is a whole `light` before it is the start of something.
+
+    Both have a lightstrip in their name, one has a light too. Asked for
+    lights, that one is the better match, as it is when asked for a light.
+    """
+    catalog = [
+        _repository("someone/lightstrip", "Lightstrip", stars=100),
+        _repository("someone/lightstrip-light", "Lightstrip Light", stars=100),
+    ]
+
+    for query in ("light", "lights"):
+        assert [candidate.full_name for candidate in search(catalog, [query])] == [
+            "someone/lightstrip-light",
+            "someone/lightstrip",
+        ]
+
+
 def test_the_owner_is_not_the_name() -> None:
     """Test a word in the owner counts as who it is by, not what it is."""
     catalog = [
