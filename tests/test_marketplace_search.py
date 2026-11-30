@@ -486,6 +486,20 @@ def test_a_plural_on_ies_ranks_as_its_word(query: str) -> None:
     ]
 
 
+@pytest.mark.parametrize("query", ["battery", "batteries"])
+def test_a_name_that_is_a_plural_is_named_by_its_word(query: str) -> None:
+    """Test a repository called by a plural is named exactly either way."""
+    catalog = [
+        _repository("someone/battery-monitor", "Battery Monitor", stars=300),
+        _repository("someone/batteries", "Batteries", stars=100),
+    ]
+
+    assert [candidate.full_name for candidate in search(catalog, [query])] == [
+        "someone/batteries",
+        "someone/battery-monitor",
+    ]
+
+
 def test_a_plural_that_starts_a_longer_word_is_still_its_word() -> None:
     """Test `lights` is a whole `light` before it is the start of something.
 

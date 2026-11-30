@@ -260,8 +260,12 @@ class _Indexed:
         name_texts = _name_texts(candidate)
 
         # What a phrasing has to be, separators aside, to name it exactly.
+        # A name that is a plural is named by its word too, as a plural
+        # asked for names the word: `battery` names the Batteries.
         self.exact = {
-            "".join(words(text)) for text in (*name_texts, candidate.full_name)
+            form
+            for text in (*name_texts, candidate.full_name)
+            for form in _forms("".join(words(text)))
         } - {""}
         self.kinds = _KIND_WORDS.get(candidate.category, frozenset())
         # Each with its weight, and whether a run of query words, joined, may
