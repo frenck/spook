@@ -338,6 +338,35 @@ describe("keeping what an issue is about out", () => {
     expect(removesOf(callWS)).toHaveLength(2);
   });
 
+  it("lets an undo from the toast reach the page that came after it", async () => {
+    const { hass } = withOwner();
+    const first = await mount(hass);
+    await keepOutButton(first.wrapper).trigger("click");
+    await flushPromises();
+    const toastUndo = await vi.waitFor(() => {
+      const button = [...document.body.querySelectorAll("button")]
+        .reverse()
+        .find(
+          (candidate) =>
+            !candidate.hasAttribute("data-let-back-in") &&
+            candidate.textContent?.includes("repairs.undo"),
+        );
+      expect(button).toBeDefined();
+      return button!;
+    });
+
+    // Off to another page and back: a new Repairs page, the toast stays.
+    first.wrapper.unmount();
+    const { wrapper } = await mount(hass);
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(true);
+
+    toastUndo.click();
+    await flushPromises();
+
+    expect(wrapper.find("[data-issue] [data-kept-out]").exists()).toBe(false);
+    expect(keepOutButton(wrapper).exists()).toBe(true);
+  });
+
   it("does not let one thing wait for another", async () => {
     const lights = issue();
     const door = issue({ issue_id: "door", translation_key: "door" });

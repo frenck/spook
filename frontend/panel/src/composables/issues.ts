@@ -25,7 +25,13 @@ import {
   sortIssues,
   type RepairsIssue,
 } from "@spook/shared/repairs";
-import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import {
+  computed,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  type ShallowRef,
+} from "vue";
 import { NAMED_KINDS, type NamedKind, type Names } from "../exclusions";
 import { useHass } from "../hass";
 import { fetchNames } from "./exclusions";
@@ -39,6 +45,23 @@ const sameOwner = (a: SpookIssueOwner, b: SpookIssueOwner) =>
 // The last change on its way per thing, for every page at once: a toast
 // with an undo outlives the page that showed it.
 const changing = new Map<string, Promise<unknown>>();
+
+// What was kept out from here and waits for its issues to go, per
+// connection to Home Assistant: one list for every page, as an undo from
+// a toast can land after its page made way for a new one.
+const keptOutLists = new WeakMap<
+  object,
+  ShallowRef<readonly SpookIssueOwner[]>
+>();
+
+const keptOutOn = (connection: object) => {
+  let list = keptOutLists.get(connection);
+  if (!list) {
+    list = shallowRef<readonly SpookIssueOwner[]>([]);
+    keptOutLists.set(connection, list);
+  }
+  return list;
+};
 
 /**
  * Runs a change to the list once the changes before it, to the same thing,
@@ -76,8 +99,7 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
   // to keep out, or Spook could not say: it gets no button either way.
   const owners = shallowRef<Readonly<Record<string, SpookIssueOwner>>>({});
   const names = shallowRef<Names>({});
-  // What was kept out from here, and waits for its issues to go.
-  const keptOut = shallowRef<readonly SpookIssueOwner[]>([]);
+  const keptOut = keptOutOn(hass.value.connection);
 
   let stopped = false;
   // Counts up for every ask, so an answer that arrives after a newer ask
