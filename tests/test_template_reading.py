@@ -1421,6 +1421,14 @@ _not_on = ComparedState("on", negative=True, listed=frozenset({"on"}))
             {("light.a", "on")},
         ),
         ("{{ (not states('light.a') == 'on') == true }}", {("light.a", _not_on)}),
+        ("{{ (not is_state('light.a', 'on')) is true }}", {("light.a", _not_on)}),
+        ("{{ (not is_state('light.a', 'on')) is false }}", {("light.a", "on")}),
+        ("{{ (not is_state('light.a', 'on')) is eq true }}", {("light.a", _not_on)}),
+        ("{{ (not is_state('light.a', 'on')) is ne true }}", {("light.a", "on")}),
+        (
+            "{{ (not is_state('light.a', 'on')) is not false }}",
+            {("light.a", _not_on)},
+        ),
     ],
 )
 def test_a_not_held_to_a_boolean_counts_its_turns(

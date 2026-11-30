@@ -832,6 +832,7 @@ _TESTS_AS_OPERATORS = {
     "in": "in",
 }
 _NEGATIVE_OPERATORS = frozenset({"ne", "notin"})
+_BOOLEAN_TESTS = frozenset({"true", "false"})
 _EQUALITY_OPERATORS = frozenset({"eq", "ne"})
 _REJECT = "reject"
 
@@ -2242,6 +2243,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._states_compared(node, env)
         elif isinstance(node, nodes.Test):
             self._outcomes_compared([node.node, *node.args])
+            self._tested_for_a_boolean(node)
             self._paired_by_lookup(node, env)
             self._state_tested(node, env)
         elif isinstance(node, nodes.Call):
@@ -2270,15 +2272,36 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         operator, other = node.ops[0].op, node.ops[0].expr
         for turned, held_to in ((node.expr, other), (other, node.expr)):
-            if (
-                isinstance(turned, nodes.Not)
-                and isinstance(held_to, nodes.Const)
-                and isinstance(held_to.value, bool)
-            ):
-                turns = 1 + (not held_to.value) + (operator in _NEGATIVE_OPERATORS)
-                self._negations[id(turned.node)] = (
-                    self._negations.get(id(node), 0) + turns
-                )
+            self._turned_by_a_boolean(node, turned, held_to, operator)
+
+    def _tested_for_a_boolean(self, node: nodes.Test) -> None:
+        """Count the turns of a `not` tested with `is true`, `is false`, `is eq true`."""
+        if node.kwargs or _spread(node):
+            return
+
+        if node.name in _BOOLEAN_TESTS and not node.args:
+            held_to: nodes.Node = nodes.Const(node.name == "true")
+            operator = "eq"
+        elif node.name in _TESTS_AS_OPERATORS and len(node.args) == 1:
+            held_to = node.args[0]
+            operator = _TESTS_AS_OPERATORS[node.name]
+        else:
+            return
+
+        if operator in _EQUALITY_OPERATORS:
+            self._turned_by_a_boolean(node, node.node, held_to, operator)
+
+    def _turned_by_a_boolean(
+        self, node: nodes.Node, turned: nodes.Node, held_to: nodes.Node, operator: str
+    ) -> None:
+        """Count the turns of `turned`, when it is a `not` held to `true` or `false`."""
+        if (
+            isinstance(turned, nodes.Not)
+            and isinstance(held_to, nodes.Const)
+            and isinstance(held_to.value, bool)
+        ):
+            turns = 1 + (not held_to.value) + (operator in _NEGATIVE_OPERATORS)
+            self._negations[id(turned.node)] = self._negations.get(id(node), 0) + turns
 
     def _negated(self, node: nodes.Node) -> bool:
         """Return whether a `not` turns an expression around: one, or three."""
