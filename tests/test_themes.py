@@ -555,11 +555,12 @@ def test_themes_keep_their_contrast(
 
     too_low.extend(_buttons_too_low(colours, mode, text))
 
-    # The line numbers of the code editor: the secondary text, on the
-    # gutter in the secondary background.
-    if "secondary-background-color" in colours and "secondary-text-color" in colours:
+    # The line numbers of the code editor: the secondary text, the theme's
+    # own or the frontend's, on the gutter in the secondary background.
+    if "secondary-background-color" in colours:
         ratio = _contrast(
-            colours["secondary-text-color"], colours["secondary-background-color"]
+            _page_text(colours, mode)["secondary-text-color"],
+            colours["secondary-background-color"],
         )
         if ratio < text:
             too_low.append(f"line numbers in the code editor: {ratio:.2f}")
