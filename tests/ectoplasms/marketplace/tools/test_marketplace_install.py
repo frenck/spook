@@ -141,6 +141,25 @@ async def test_install_asks_before_replacing_a_built_in(
     assert repository.data.installed
 
 
+async def test_install_of_a_version_leaves_the_built_in_check_to_core(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a given version is not judged by the domain of the newest one.
+
+    Another version can declare another domain, which only the install reads.
+    Here the domain known now is a built-in, the version asked for is not.
+    """
+    repository = add_repository("someone/was-a-light", domain="light")
+    installs = fake_install(repository)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/was-a-light", version="0.9.0"
+    )
+
+    assert not result.error
+    assert installs == ["0.9.0"]
+
+
 async def test_install_tells_core_finding_a_built_in(
     hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
 ) -> None:

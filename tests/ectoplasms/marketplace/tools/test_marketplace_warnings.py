@@ -101,6 +101,37 @@ async def test_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
     }
 
 
+async def test_a_critical_one_it_could_not_remove(
+    hass_admin_user: MockUser,
+    marketplace: MarketplaceManager,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a critical repository still installed is reported.
+
+    When the Marketplace fails to remove one, it does not store it, so it
+    tries again. Only the list it fetched has it. One in that list that is
+    not installed here is none of this house's business.
+    """
+    add_repository("bad/stuck", installed=True, domain="stuck")
+    marketplace.critical_repositories = [
+        {"repository": "bad/stuck", "reason": "Steals tokens", "link": "https://x"},
+        {"repository": "bad/elsewhere", "reason": "Also bad", "link": "https://y"},
+    ]
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["critical"] == [
+        {
+            "repository": "bad/stuck",
+            "reason": "Steals tokens",
+            "link": "https://x",
+            "installed": True,
+            "acknowledged": False,
+        }
+    ]
+
+
 @pytest.mark.usefixtures("marketplace")
 async def test_no_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test a Marketplace without warnings says so plainly."""

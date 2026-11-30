@@ -72,6 +72,23 @@ async def _async_detected_category(
     return str(detected[0])
 
 
+def _not_added(marketplace: MarketplaceManager, repository: str) -> ToolResult:
+    """Return why the Marketplace registered nothing, as far as it is known."""
+    if repository in marketplace.common.archived_repositories:
+        return error(core_message("repository_archived", {"repository": repository}))
+
+    if renamed := marketplace.common.renamed_repositories.get(repository):
+        return error(
+            f"{repository} is called {renamed} on GitHub now. Add it by that "
+            "name instead."
+        )
+
+    return error(
+        f"The Marketplace did not add {repository}. Check the Home Assistant "
+        "logs for why."
+    )
+
+
 async def _async_add(
     marketplace: MarketplaceManager, repository: str, category: str
 ) -> ToolResult:
@@ -99,7 +116,11 @@ async def _async_add(
     if errors:
         return failure(errors[0], "add_failed", {"repository": repository})
 
-    added = marketplace.repositories.get_by_full_name(repository)
+    # An archived repository, or one renamed on GitHub, is not added, and
+    # the Marketplace says nothing about it. What it noted down says why.
+    if (added := marketplace.repositories.get_by_full_name(repository)) is None:
+        return _not_added(marketplace, repository)
+
     return ToolResult(
         data={
             "repository": repository,
@@ -108,7 +129,7 @@ async def _async_add(
             "version_before": None,
             "version_after": None,
             "restart_required": False,
-            **({"details": row(added)} if added is not None else {}),
+            "details": row(added),
         }
     )
 

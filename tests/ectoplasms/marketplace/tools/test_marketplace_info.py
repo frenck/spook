@@ -10,6 +10,7 @@ from aiogithubapi import GitHubReleaseModel
 
 from homeassistant.components.marketplace.exceptions import (
     GitHubAnonymousRateLimitError,
+    MarketplaceError,
 )
 
 from custom_components.spook.ectoplasms.marketplace.tools.marketplace_info import (
@@ -156,6 +157,33 @@ async def test_info_readme_when_rate_limited(
     assert not result.error
     assert result.data["readme"] == "# Spook"
     assert result.data["readme_truncated"] is False
+
+
+async def test_info_readme_that_failed_is_said_and_tried_again(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a failed fetch is told apart from no readme, and retried."""
+    repository = add_repository("frenck/spook", domain="spook")
+    repository.update_repository = AsyncMock(side_effect=MarketplaceError("Boo"))
+
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert not result.error
+    assert result.data["readme"] == ""
+    assert (
+        "Could not update the information of frenck/spook: Boo"
+        in (result.data["readme_error"])
+    )
+
+    repository.update_repository.side_effect = None
+    result = await call(
+        _NAME, hass_admin_user, repository="frenck/spook", include_readme=True
+    )
+
+    assert repository.update_repository.await_count == 2  # noqa: PLR2004
+    assert "readme_error" not in result.data
 
 
 async def test_info_releases_are_capped(

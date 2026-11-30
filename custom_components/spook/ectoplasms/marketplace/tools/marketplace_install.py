@@ -92,6 +92,11 @@ class SpookTool(AbstractSpookMarketplaceTool):
         only once it has downloaded what to install. Asked first here, with
         the same question it asks, so the user is asked before anything is
         fetched. The Marketplace still asks it again itself.
+
+        Only for the newest version, which the domain the Marketplace knows
+        now belongs to. Another version can declare another domain, and only
+        the install itself reads that, so that one is left to the
+        Marketplace's own check.
         """
         if (repository := resolve(marketplace, args["repository"])) is None:
             return unknown_repository(args["repository"])
@@ -109,7 +114,8 @@ class SpookTool(AbstractSpookMarketplaceTool):
             return error(core_message("invalid_version", {"version": version}))
 
         if (
-            not args["confirm_replace_built_in"]
+            version is None
+            and not args["confirm_replace_built_in"]
             and await repository.async_replaces_built_in()
         ):
             return replaces_built_in(repository, str(repository.data.domain))

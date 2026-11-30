@@ -119,8 +119,9 @@ class SpookTool(AbstractSpookMarketplaceTool):
         if (repository := resolve(marketplace, args["repository"])) is None:
             return unknown_repository(args["repository"])
 
+        readme_error = None
         if args["include_readme"] and not repository.updated_info:
-            await self._async_refresh(repository)
+            readme_error = await self._async_refresh(repository)
 
         data: JsonObjectType = {
             "repository": repository.data.full_name,
@@ -142,6 +143,8 @@ class SpookTool(AbstractSpookMarketplaceTool):
             data["readme"], data["readme_truncated"] = _capped(
                 repository.additional_info or "", README_LIMIT
             )
+            if readme_error is not None:
+                data["readme_error"] = readme_error
 
         if args["include_releases"]:
             data.update(await self._async_releases(repository))
@@ -149,11 +152,17 @@ class SpookTool(AbstractSpookMarketplaceTool):
         return ToolResult(data=data)
 
     @staticmethod
-    async def _async_refresh(repository: Repository) -> None:
+    async def _async_refresh(repository: Repository) -> str | None:
         """Fetch the repository from GitHub, its readme with it.
 
         As the info command does it. Out of requests, it shows what is known
         and tries the readme alone, which is no request to GitHub's API.
+        Returns why it failed, or None when it did not.
+
+        One difference: the command marks a failed fetch as done, so its
+        page does not ask again on every visit. Here a failure is said, and
+        the next call tries again, so a model can tell a readme that could
+        not be fetched from one that is not there.
         """
         try:
             await repository.update_repository(ignore_issues=True, force=True)
@@ -163,14 +172,18 @@ class SpookTool(AbstractSpookMarketplaceTool):
                 repository.additional_info = (
                     await repository.async_get_readme_contents()
                 )
+            return None
         except MarketplaceError as exception:
             # As the Marketplace logs it: what went wrong, no traceback.
             repository.logger.error(  # noqa: TRY400
                 "%s %s", repository.string, exception
             )
-            repository.updated_info = True
-        else:
-            repository.updated_info = True
+            return failure_message(
+                exception, "refresh_failed", {"repository": repository.data.full_name}
+            )
+
+        repository.updated_info = True
+        return None
 
     @staticmethod
     async def _async_releases(repository: Repository) -> JsonObjectType:

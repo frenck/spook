@@ -14,7 +14,7 @@ import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Iterator, Sequence
 
 # Letters and digits make a word, everything else sits between words: a
 # space, and just as well a `-`, `_`, `.` or `/`.
@@ -29,6 +29,11 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s")
 # `zigbee-2-mqtt`. A description is matched word by word, it is prose.
 _MAX_JOINED_WORDS = 3
 
+# Joining adjacent query words is tried for a phrasing of up to this many
+# words. With runs of up to three words, that is at most 81 ways to split
+# one, and phrasings this long are rare. A longer one matches word by word.
+_MAX_SEGMENTED_WORDS = 8
+
 # Where a phrasing matched decides how high it ranks. Each weight is more
 # than all the ones below it together, so a hit in the name always beats a
 # repository that only mentions it in its topics, description and authors.
@@ -38,6 +43,10 @@ _NAME = 100
 _TOPICS = 30
 _DESCRIPTION = 10
 _AUTHORS = 5
+
+# The fields a run of query words, joined, may match: the ones written as
+# names, where `HomeAssistant` and `home assistant` mean the same.
+_JOINED_FIELDS = frozenset({_NAME, _TOPICS})
 
 # One sentence fits a row, a paragraph does not.
 DESCRIPTION_LIMIT = 200
@@ -142,24 +151,62 @@ class _Indexed:
             (_AUTHORS, _Field(candidate.authors, join=True)),
         )
 
+    def _segments(
+        self, phrasing: list[str], start: int
+    ) -> Iterator[tuple[int, set[int], bool]]:
+        """Yield every way a part of the phrasing from `start` on can match.
+
+        A word on its own matches in any field. A run of adjacent words,
+        joined, matches a name or a topic written as one word: `home
+        assistant` finds `HomeAssistant`. Each comes as where the part ends,
+        the fields it hit, and whether it matched a whole word.
+        """
+        word = phrasing[start]
+        if hits := {weight for weight, field in self.fields if field.matches(word)}:
+            yield start + 1, hits, any(word in field.words for _, field in self.fields)
+
+        if len(phrasing) > _MAX_SEGMENTED_WORDS:
+            return
+
+        for end in range(start + 2, min(start + _MAX_JOINED_WORDS, len(phrasing)) + 1):
+            joined = "".join(phrasing[start:end])
+            if hits := {
+                weight
+                for weight, field in self.fields
+                if weight in _JOINED_FIELDS and field.matches(joined)
+            }:
+                yield (
+                    end,
+                    hits,
+                    any(joined in field.words for _, field in self.fields),
+                )
+
     def score(self, phrasing: list[str]) -> tuple[int, int] | None:
         """Return how well a phrasing matches, or None when it does not.
 
-        Every word of the phrasing has to match somewhere. The second number
-        counts the words that matched a whole word, so `light` ranks a
-        `light` above a `lightning`.
+        Every word of the phrasing has to match somewhere, on its own or
+        joined with its neighbours. Of all the ways it matches, the best
+        counts. The second number counts the parts that matched a whole
+        word, so `light` ranks a `light` above a `lightning`.
         """
-        matched: set[int] = set()
-        whole_words = 0
-        for word in phrasing:
-            hits = {weight for weight, field in self.fields if field.matches(word)}
-            if not hits:
-                return None
-            matched |= hits
-            if any(word in field.words for _, field in self.fields):
-                whole_words += 1
+        best: tuple[int, int] | None = None
+        # What is left to match, the fields hit so far, the whole words so far.
+        pending: list[tuple[int, frozenset[int], int]] = [(0, frozenset(), 0)]
+        while pending:
+            start, matched, whole_words = pending.pop()
+            if start == len(phrasing):
+                found = (sum(matched), whole_words)
+                best = found if best is None else max(best, found)
+                continue
+            pending.extend(
+                (end, matched | hits, whole_words + whole)
+                for end, hits, whole in self._segments(phrasing, start)
+            )
 
-        score = sum(matched)
+        if best is None:
+            return None
+
+        score, whole_words = best
         if "".join(phrasing) in self.exact:
             score += _EXACT
         return score, whole_words

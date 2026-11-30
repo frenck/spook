@@ -9,8 +9,14 @@ from unittest.mock import AsyncMock
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.components.marketplace.const import DOMAIN as MARKETPLACE_DOMAIN
 from homeassistant.components.marketplace.enums import RepositoryCategory
-from homeassistant.components.marketplace.exceptions import MarketplaceError
-from homeassistant.components.marketplace.repositories import REPOSITORY_CLASSES
+from homeassistant.components.marketplace.exceptions import (
+    MarketplaceError,
+    RepositoryArchivedError,
+)
+from homeassistant.components.marketplace.repositories import (
+    REPOSITORY_CLASSES,
+    IntegrationRepository,
+)
 
 import pytest
 
@@ -18,6 +24,7 @@ if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.components.marketplace.base import MarketplaceManager
+    from homeassistant.components.marketplace.repositories.base import Repository
     from homeassistant.core import HomeAssistant
 
     from tests.ectoplasms.marketplace.conftest import AddRepository, CallTool
@@ -177,6 +184,33 @@ async def test_add_that_fails(
 
     assert result.error
     assert "has no hacs.json in its root" in result.data["error"]
+
+
+async def test_add_of_an_archived_repository(
+    hass_admin_user: MockUser,
+    marketplace: MarketplaceManager,
+    monkeypatch: pytest.MonkeyPatch,
+    call: CallTool,
+) -> None:
+    """Test an archived repository is not reported as added.
+
+    The Marketplace's own register step catches the archived error and
+    registers nothing, without a word. It notes the repository as archived.
+    """
+
+    async def _archived(repository: Repository) -> None:
+        marketplace.common.archived_repositories.add(repository.data.full_name)
+        raise RepositoryArchivedError
+
+    monkeypatch.setattr(IntegrationRepository, "async_registration", _archived)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/old", category="integration"
+    )
+
+    assert result.error
+    assert "someone/old is archived" in result.data["error"]
+    assert marketplace.repositories.get_by_full_name("someone/old") is None
 
 
 @pytest.mark.usefixtures("marketplace")
