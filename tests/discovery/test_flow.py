@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
+from datetime import timedelta
 from ipaddress import ip_address
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from zeroconf import ServiceStateChange
 
 from homeassistant.components.marketplace.const import CONF_WARNING_ACCEPTED
@@ -32,12 +33,14 @@ from homeassistant.data_entry_flow import (
 )
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.loader import async_get_zeroconf
+from homeassistant.util import dt as dt_util
 
 import custom_components
 from custom_components.spook.const import DOMAIN
 from custom_components.spook import discovery as spook_discovery
 from custom_components.spook.discovery import (
     DATA_DISCOVERY,
+    HANDOFF_SETTLE_SECONDS,
     DiscoveredDevice,
     async_setup_discovery,
 )
@@ -72,6 +75,13 @@ async def _open_card(hass: HomeAssistant, discovery: Discovery) -> dict[str, Any
     await discovery.announce(RADIO)
     (flow,) = discovery.flows()
     return await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+
+def _settle(hass: HomeAssistant) -> None:
+    """Let the time pass after which a closed hand-off gets another look."""
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=HANDOFF_SETTLE_SECONDS + 1)
+    )
 
 
 async def _through_progress(hass: HomeAssistant, flow_id: str) -> dict[str, Any]:
@@ -472,6 +482,45 @@ async def test_install_and_hand_off(
     )
 
 
+async def test_set_up_in_the_integration_s_own_flow_stays_set_up(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """The hand-off closes with an entry: the second look keeps quiet."""
+    fake_install(meshtastic_repository, drop_integration)
+    card = await _open_card(hass, discovery)
+    result = await _through_progress(hass, card["flow_id"])
+
+    await hass.config_entries.flow.async_configure(result["next_flow"][1], {})
+    _settle(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert len(hass.config_entries.async_entries("meshtastic")) == 1
+    assert discovery.flows() == []
+
+
+async def test_a_hand_off_closed_without_an_answer_brings_the_card_back(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """The device does not announce itself again: Spook looks again by itself."""
+    fake_install(meshtastic_repository, drop_integration)
+    card = await _open_card(hass, discovery)
+    result = await _through_progress(hass, card["flow_id"])
+
+    hass.config_entries.flow.async_abort(result["next_flow"][1])
+    _settle(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        RADIO_UNIQUE_ID
+    ]
+
+
 async def test_a_second_radio_before_the_restart(
     hass: HomeAssistant,
     discovery: Discovery,
@@ -543,6 +592,8 @@ async def test_an_installed_integration_ignored_and_taken_back(
     (ignored,) = hass.config_entries.async_entries("meshtastic", include_ignore=True)
 
     await discovery.announce(RADIO)
+    _settle(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert discovery.flows() == []
 
     await hass.config_entries.async_remove(ignored.entry_id)

@@ -57,7 +57,8 @@ if TYPE_CHECKING:
 MESHTASTIC_REPOSITORY = "meshtastic/home-assistant"
 
 # A Meshtastic integration that does what the real one does with zeroconf:
-# turn away an `_http` name that is not exactly the radio's, else ask.
+# turn away an `_http` name that is not exactly the radio's, else ask. Over
+# Bluetooth it asks, by address.
 _FAKE_CONFIG_FLOW = '''
 """Config flow of the Meshtastic stand-in."""
 
@@ -88,8 +89,20 @@ class MeshtasticStandInFlow(ConfigFlow, domain="meshtastic"):
         return await self.async_step_discovery_zeroconf_confirm()
 
     async def async_step_discovery_zeroconf_confirm(self, user_input=None):
-        """Ask to connect."""
+        """Ask to connect, and connect once asked."""
+        if user_input is not None:
+            return self.async_create_entry(title="Radio", data={})
         return self.async_show_form(step_id="discovery_zeroconf_confirm")
+
+    async def async_step_bluetooth(self, discovery_info):
+        """Take the radio, by its address."""
+        await self.async_set_unique_id(discovery_info.address)
+        self._abort_if_unique_id_configured()
+        return await self.async_step_discovery_bluetooth_confirm()
+
+    async def async_step_discovery_bluetooth_confirm(self, user_input=None):
+        """Ask to connect."""
+        return self.async_show_form(step_id="discovery_bluetooth_confirm")
 '''
 
 _FAKE_TRANSLATIONS = {
@@ -265,6 +278,12 @@ def drop_integration(
                     "iot_class": "local_push",
                     "requirements": [],
                     "version": "0.8.0",
+                    "bluetooth": [
+                        {
+                            "service_uuid": "6ba1b218-15a8-461f-9fa8-5dcae273eafd",
+                            "connectable": True,
+                        }
+                    ],
                     "zeroconf": [
                         "_meshtastic._tcp.local.",
                         {"type": "_http._tcp.local.", "name": "meshtastic*"},

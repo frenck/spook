@@ -24,6 +24,7 @@ from homeassistant.components.labs import (
     async_subscribe_preview_feature,
 )
 from homeassistant.config_entries import (
+    SOURCE_BLUETOOTH,
     SOURCE_INTEGRATION_DISCOVERY,
     SOURCE_SSDP,
     SOURCE_ZEROCONF,
@@ -34,7 +35,9 @@ from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers import discovery_flow
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
@@ -43,22 +46,28 @@ from .guards import async_reason_to_stay_quiet
 from .listeners.ssdp import SsdpListener
 from .listeners.zeroconf import ZeroconfListener
 from .matching import ssdp_matching_rule, ssdp_udn
-from .schema import PROTOCOL_SSDP, PROTOCOL_ZEROCONF
+from .schema import PROTOCOL_BLUETOOTH, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
 
+    from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
     from homeassistant.components.labs import EventLabsUpdatedData
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
-    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
     from .listeners import Listener
+    from .listeners.bluetooth import BluetoothListener
 
 # Forever once shipped: Labs remembers who switched it on by this key.
 PREVIEW_FEATURE: Final = "discovery"
 
 DATA_DISCOVERY: HassKey[SpookDiscovery] = HassKey(f"{DOMAIN}_discovery")
+
+# How long after the integration's own flow closed to look at its device
+# again. Home Assistant closes that flow before the entry that closed it, a
+# set up one or an ignored one, is stored. Looking at once would miss it.
+HANDOFF_SETTLE_SECONDS: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +76,7 @@ class DiscoveredDevice:
 
     domain: str
     protocol: str
-    service_info: ZeroconfServiceInfo | SsdpServiceInfo
+    service_info: ZeroconfServiceInfo | SsdpServiceInfo | BluetoothServiceInfoBleak
 
     #: What the device is, when the rule that found it says more than the
     #: entry does. Else the entry's own word for it.
@@ -80,22 +89,31 @@ class DiscoveredDevice:
         By the device, not by service: one device often announces more than
         one service. A Meshtastic radio its own and its web server, so by
         host name. An SSDP device a service per type it answers to, so by
-        its UDN.
+        its UDN. A Bluetooth device by its address, like Home Assistant does.
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return f"{self.domain}:{_udn(info).lower()}"
 
-        return f"{self.domain}:{(info.hostname or info.name).lower()}"
+        if isinstance(info, ZeroconfServiceInfo):
+            return f"{self.domain}:{(info.hostname or info.name).lower()}"
+
+        return f"{self.domain}:{info.address.lower()}"
 
     @property
     def service_id(self) -> str:
-        """Return the name of the service it announced, the one a goodbye names."""
+        """Return the name of the service it announced, the one a goodbye names.
+
+        For Bluetooth, the address: the one that stops being heard.
+        """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return info.ssdp_usn
 
-        return info.name
+        if isinstance(info, ZeroconfServiceInfo):
+            return info.name
+
+        return info.address
 
     @property
     def service_key(self) -> tuple[str, str]:
@@ -111,9 +129,12 @@ class DiscoveredDevice:
                 domain=DOMAIN, key=(self.protocol, _udn(info)), version=1
             )
 
-        return DiscoveryKey(
-            domain=DOMAIN, key=(self.protocol, info.type, info.name), version=1
-        )
+        if isinstance(info, ZeroconfServiceInfo):
+            return DiscoveryKey(
+                domain=DOMAIN, key=(self.protocol, info.type, info.name), version=1
+            )
+
+        return DiscoveryKey(domain=DOMAIN, key=(self.protocol, info.address), version=1)
 
     @property
     def handoff_source(self) -> str:
@@ -121,7 +142,10 @@ class DiscoveredDevice:
         if isinstance(self.service_info, SsdpServiceInfo):
             return SOURCE_SSDP
 
-        return SOURCE_ZEROCONF
+        if isinstance(self.service_info, ZeroconfServiceInfo):
+            return SOURCE_ZEROCONF
+
+        return SOURCE_BLUETOOTH
 
     @property
     def handoff_discovery_key(self) -> DiscoveryKey:
@@ -134,9 +158,12 @@ class DiscoveredDevice:
         if isinstance(info, SsdpServiceInfo):
             return DiscoveryKey(domain=SOURCE_SSDP, key=_udn(info), version=1)
 
-        return DiscoveryKey(
-            domain=SOURCE_ZEROCONF, key=(info.type, info.name), version=1
-        )
+        if isinstance(info, ZeroconfServiceInfo):
+            return DiscoveryKey(
+                domain=SOURCE_ZEROCONF, key=(info.type, info.name), version=1
+            )
+
+        return DiscoveryKey(domain=SOURCE_BLUETOOTH, key=info.address, version=1)
 
 
 def _udn(info: SsdpServiceInfo) -> str:
@@ -175,14 +202,19 @@ class SpookDiscovery:
         # also after Labs switched discovery off and on: that card stays.
         self.handed_off: dict[str, str] = {}
 
-        # Offers still deciding whether to put up a card, by service name.
+        # Offers still deciding whether to put up a card, by service name or
+        # Bluetooth address.
         # A goodbye, or switching off, while one decides makes it old news.
         self._offers: dict[str, asyncio.Task[None]] = {}
 
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
         self._listeners: list[Listener] = []
+        self._bluetooth: BluetoothListener | None = None
         self._unsubscribe_removed: list[CALLBACK_TYPE] = []
+
+        # Devices to look at again once a closed hand-off has settled.
+        self._look_again: dict[str, CALLBACK_TYPE] = {}
         self._lock = asyncio.Lock()
 
     async def async_switch(self, *, enabled: bool) -> None:
@@ -215,8 +247,17 @@ class SpookDiscovery:
                 signal_discovered_config_entry_removed(domain),
                 self._async_ignore_taken_back,
             )
-            for domain in (DOMAIN, SOURCE_ZEROCONF, SOURCE_SSDP)
+            for domain in (DOMAIN, SOURCE_ZEROCONF, SOURCE_SSDP, SOURCE_BLUETOOTH)
         ]
+
+        # A device handed to its integration's own flow gets another look
+        # once that flow closed. Set up or ignored in there, the guards keep
+        # quiet. Closed without an answer, the card comes back: a device does
+        # not always announce itself again, and the Bluetooth listener
+        # reports a device only once.
+        self._unsubscribe_removed.append(
+            self.hass.config_entries.flow.async_subscribe_flow(self._async_flow_changed)
+        )
 
         self._zeroconf = ZeroconfListener(
             self.hass,
@@ -243,6 +284,51 @@ class SpookDiscovery:
         except Exception:  # noqa: BLE001
             LOGGER.exception("Discovery could not start listening, it stays off")
             await self._async_stop()
+            return
+
+        await self._async_start_bluetooth()
+
+    async def _async_start_bluetooth(self) -> None:
+        """Start listening to Bluetooth, when Home Assistant has it.
+
+        A home without Bluetooth gets the other protocols, and not a word about
+        it: nothing is wrong. Bluetooth that fails to start is worth a word,
+        but it never takes the other protocols down with it.
+        """
+        if "bluetooth" not in self.hass.config.components:
+            LOGGER.debug("Discovery skips Bluetooth: Home Assistant has none")
+            return
+
+        try:
+            # Imported here: it brings Bluetooth's libraries along, and a
+            # Home Assistant without them still has the other protocols.
+            # pylint: disable-next=import-outside-toplevel
+            from .listeners.bluetooth import BluetoothListener  # noqa: PLC0415
+        except ImportError as err:
+            LOGGER.debug("Discovery skips Bluetooth: %s", err)
+            return
+
+        self._bluetooth = BluetoothListener(
+            self.hass,
+            self.catalog.values(),
+            self._async_found_bluetooth,
+            self._async_gone,
+            self._async_heard_again_bluetooth,
+        )
+
+        try:
+            await self._bluetooth.async_start()
+        # pylint: disable-next=broad-exception-caught
+        except Exception:  # noqa: BLE001
+            LOGGER.exception("Discovery could not start listening to Bluetooth")
+
+            # The callbacks that did register may have reported devices
+            # already. Nothing follows them once it stops, so they go now.
+            heard = self._bluetooth.heard
+            await self._bluetooth.async_stop()
+            self._bluetooth = None
+            for address in heard:
+                self._async_gone(address)
 
     async def _async_stop(self) -> None:
         """Stop listening, and take down the cards Spook put up.
@@ -256,6 +342,9 @@ class SpookDiscovery:
         for unsubscribe in self._unsubscribe_removed:
             unsubscribe()
         self._unsubscribe_removed.clear()
+        for pending in self._look_again.values():
+            pending()
+        self._look_again.clear()
         self.present.clear()
         for offer in self._offers.values():
             offer.cancel()
@@ -265,6 +354,10 @@ class SpookDiscovery:
             await listener.async_stop()
         self._listeners.clear()
         self._zeroconf = None
+
+        if self._bluetooth is not None:
+            await self._bluetooth.async_stop()
+            self._bluetooth = None
 
         flows = self.hass.config_entries.flow
         for flow in flows.async_progress_by_handler(
@@ -295,6 +388,67 @@ class SpookDiscovery:
                 service_info=info,
                 device=rule.device if rule is not None else None,
             )
+        )
+
+    @callback
+    def _async_found_bluetooth(
+        self, entry: CatalogEntry, info: BluetoothServiceInfoBleak
+    ) -> None:
+        """Consider a Bluetooth device that matches an entry."""
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain, protocol=PROTOCOL_BLUETOOTH, service_info=info
+            )
+        )
+
+    @callback
+    def _async_heard_again_bluetooth(
+        self, entry: CatalogEntry, info: BluetoothServiceInfoBleak
+    ) -> None:
+        """Keep the latest of what a Bluetooth device said, for its hand-off."""
+        device = DiscoveredDevice(
+            domain=entry.domain, protocol=PROTOCOL_BLUETOOTH, service_info=info
+        )
+        if self.enabled and device.service_key in self.present:
+            self.present[device.service_key] = device
+
+    @callback
+    def _async_flow_changed(self, change: str, flow_id: str) -> None:
+        """Look again at a device whose hand-off just ended."""
+        if change != "removed":
+            return
+
+        unique_id = next(
+            (
+                unique_id
+                for unique_id, handed_to in self.handed_off.items()
+                if handed_to == flow_id
+            ),
+            None,
+        )
+        if unique_id is None:
+            return
+
+        del self.handed_off[unique_id]
+
+        @callback
+        def _async_look_again(_now: Any) -> None:
+            """Offer the device again, unless it was set up or ignored in there."""
+            self._look_again.pop(unique_id, None)
+            if device := next(
+                (
+                    device
+                    for device in self.present.values()
+                    if device.unique_id == unique_id
+                ),
+                None,
+            ):
+                self._async_found(device)
+
+        if (pending := self._look_again.pop(unique_id, None)) is not None:
+            pending()
+        self._look_again[unique_id] = async_call_later(
+            self.hass, HANDOFF_SETTLE_SECONDS, _async_look_again
         )
 
     @callback
@@ -409,11 +563,13 @@ class SpookDiscovery:
         one that is there is in `present`, and Home Assistant hears it again
         by itself every ten minutes.
         """
-        if self._zeroconf is None:
-            return
+        if self._zeroconf is not None:
+            for service_type, name in self._zeroconf_services(entry):
+                self._zeroconf.async_look_again(service_type, name)
 
-        for service_type, name in self._zeroconf_services(entry):
-            self._zeroconf.async_look_again(service_type, name)
+        if self._bluetooth is not None:
+            for address in self._bluetooth_addresses(entry):
+                self._bluetooth.async_look_again(address)
 
         # Ignore names the services that announced while it was ignored, not
         # the ones that were there already. One of those can be the one left.
@@ -448,6 +604,27 @@ class SpookDiscovery:
                     services.append((service_type, name))
 
         return services
+
+    def _bluetooth_addresses(self, entry: ConfigEntry) -> list[str]:
+        """Return the Bluetooth addresses an ignored entry remembers."""
+        addresses: list[str] = []
+
+        for discovery_key in entry.discovery_keys.get(DOMAIN, ()):
+            match discovery_key:
+                case DiscoveryKey(version=1, key=(protocol, str() as address)) if (
+                    protocol == PROTOCOL_BLUETOOTH
+                ):
+                    addresses.append(address)
+
+        if entry.domain not in self.catalog:
+            return addresses
+
+        for discovery_key in entry.discovery_keys.get(SOURCE_BLUETOOTH, ()):
+            match discovery_key:
+                case DiscoveryKey(version=1, key=str() as address):
+                    addresses.append(address)
+
+        return addresses
 
 
 async def async_setup_discovery(

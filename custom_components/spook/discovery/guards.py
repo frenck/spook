@@ -13,13 +13,14 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.loader import (
+    async_get_bluetooth,
     async_get_custom_components,
     async_get_ssdp,
     async_get_zeroconf,
 )
 
-from .matching import ssdp_claimed_by, zeroconf_claimed_by
-from .schema import PROTOCOL_ZEROCONF
+from .matching import bluetooth_claimed_by, ssdp_claimed_by, zeroconf_claimed_by
+from .schema import PROTOCOL_BLUETOOTH, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -28,7 +29,8 @@ if TYPE_CHECKING:
 
     from . import DiscoveredDevice
 
-# What a moved or renamed internal of zeroconf or SSDP raises when touched.
+# What a moved or renamed internal of zeroconf, SSDP or Bluetooth raises when
+# touched.
 _MOVED = (ImportError, AttributeError, KeyError, TypeError)
 
 
@@ -72,6 +74,11 @@ async def _async_claimed_by_running(
     if isinstance(info, SsdpServiceInfo):
         return await _async_ssdp_claimed_by_running(hass, info)
 
+    if device.protocol == PROTOCOL_BLUETOOTH:
+        if (running := _running_bluetooth_matchers()) is None:
+            running = await async_get_bluetooth(hass)
+        return bluetooth_claimed_by(running, info)  # type: ignore[arg-type]
+
     return _claimed_by(await _async_running_matchers(hass), device)
 
 
@@ -84,6 +91,14 @@ async def _async_claimed_by_itself(
         matchers = await async_get_ssdp(hass)
         own = {device.domain: matchers.get(device.domain, [])}
         return ssdp_claimed_by(own, info) is not None
+
+    if device.protocol == PROTOCOL_BLUETOOTH:
+        own_bluetooth = [
+            matcher
+            for matcher in await async_get_bluetooth(hass)
+            if matcher.get("domain") == device.domain
+        ]
+        return bluetooth_claimed_by(own_bluetooth, info) is not None  # type: ignore[arg-type]
 
     matchers = await async_get_zeroconf(hass)
     return _claimed_by(matchers, device, only=device.domain) is not None
@@ -140,6 +155,27 @@ async def _async_running_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
             return dict(running.zeroconf_types)
 
     return await async_get_zeroconf(hass)
+
+
+def _running_bluetooth_matchers() -> list[dict[str, Any]] | None:
+    """Return the matchers Home Assistant's Bluetooth discovery runs with.
+
+    Held by its manager, in private. None when that cannot be had: not set
+    up, or moved. The loader's list then stands in, the one it would start
+    with now.
+    """
+    with suppress(*_MOVED, RuntimeError):
+        # Imported here, and for Bluetooth's libraries too: a Home Assistant
+        # without them still loads Spook.
+        # pylint: disable-next=import-outside-toplevel
+        from habluetooth import get_manager  # noqa: PLC0415
+
+        # pylint: disable-next=protected-access
+        matcher = get_manager()._integration_matcher  # noqa: SLF001
+        # pylint: disable-next=protected-access
+        return list(matcher._integration_matchers)  # noqa: SLF001
+
+    return None
 
 
 def _claimed_by(

@@ -12,6 +12,7 @@ import probatio
 import pytest
 
 import homeassistant.components
+from homeassistant.generated.bluetooth import BLUETOOTH
 from homeassistant.generated.ssdp import SSDP
 from homeassistant.generated.zeroconf import ZEROCONF
 
@@ -21,6 +22,9 @@ from custom_components.spook.discovery.entries import (
     load_catalog,
 )
 from custom_components.spook.discovery.matching import (
+    bluetooth_claimed_by,
+    bluetooth_entry_matches,
+    bluetooth_rule_matches,
     ssdp_claimed_by,
     ssdp_entry_matches,
     ssdp_rule_matches,
@@ -30,7 +34,7 @@ from custom_components.spook.discovery.matching import (
 )
 from custom_components.spook.discovery.schema import CATALOG_ENTRY
 
-from .helpers import FIXTURES, fixtures, ssdp_info, zeroconf_info
+from .helpers import FIXTURES, bluetooth_info, fixtures, ssdp_info, zeroconf_info
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -88,8 +92,8 @@ def test_every_entry_points_at_the_generated_schema() -> None:
 
 
 def test_the_catalog_has_the_first_entries() -> None:
-    """The three entries of the first slice load, nothing left out."""
-    assert set(load_catalog()) == {"homematicip_local", "meshtastic", "vaca"}
+    """The entries load, nothing left out."""
+    assert set(load_catalog()) == {"ef_ble", "homematicip_local", "meshtastic", "vaca"}
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
@@ -130,7 +134,7 @@ def test_no_look_alike_matches(file: Path) -> None:
     entry = _entry(file.stem)
     look_alikes = fixtures(entry.domain, "look_alikes")
 
-    assert look_alikes, f"{file.name} has no look-alike"
+    assert look_alikes or not entry.zeroconf, f"{file.name} has no look-alike"
     for fixture in look_alikes:
         assert not zeroconf_entry_matches(entry, zeroconf_info(fixture)), fixture[
             "about"
@@ -188,6 +192,64 @@ def test_no_built_in_integration_claims_an_ssdp_match(file: Path) -> None:
     """Spook never suggests an SSDP device Home Assistant has an integration for."""
     for fixture in fixtures(file.stem, "matches", "ssdp"):
         assert ssdp_claimed_by(SSDP, ssdp_info(fixture)) is None, fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_bluetooth_rule_matches_a_fixture(file: Path) -> None:
+    """Every Bluetooth rule has a device it is for, as that device advertises."""
+    entry = _entry(file.stem)
+    infos = [
+        bluetooth_info(fixture)
+        for fixture in fixtures(entry.domain, "matches", "bluetooth")
+    ]
+
+    for rule in entry.bluetooth:
+        assert any(bluetooth_rule_matches(rule, info) for info in infos), (
+            f"{file.name}: no fixture matches the Bluetooth rule {rule.matcher}"
+        )
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_bluetooth_fixture_matches(file: Path) -> None:
+    """A fixture that should match, and does not, is a test that tests nothing."""
+    entry = _entry(file.stem)
+
+    for fixture in fixtures(entry.domain, "matches", "bluetooth"):
+        assert bluetooth_entry_matches(entry, bluetooth_info(fixture)), fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_bluetooth_look_alike_matches(file: Path) -> None:
+    """A Bluetooth device that only looks like it is never suggested."""
+    entry = _entry(file.stem)
+    look_alikes = fixtures(entry.domain, "look_alikes", "bluetooth")
+
+    assert look_alikes or not entry.bluetooth, (
+        f"{file.name} has no Bluetooth look-alike"
+    )
+    for fixture in look_alikes:
+        assert not bluetooth_entry_matches(entry, bluetooth_info(fixture)), fixture[
+            "about"
+        ]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_built_in_integration_claims_a_bluetooth_match(file: Path) -> None:
+    """Spook never suggests a Bluetooth device Home Assistant has an integration for."""
+    for fixture in fixtures(file.stem, "matches", "bluetooth"):
+        claimed_by = bluetooth_claimed_by(BLUETOOTH, bluetooth_info(fixture))
+        assert claimed_by is None, f"{fixture['about']}: claimed by {claimed_by}"
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_bluetooth_rule_is_one_of_a_built_in_integration(file: Path) -> None:
+    """A Bluetooth matcher Home Assistant already has is not Spook's to suggest."""
+    built_in = [
+        {key: value for key, value in matcher.items() if key != "domain"}
+        for matcher in BLUETOOTH
+    ]
+    for rule in _entry(file.stem).bluetooth:
+        assert rule.matcher not in built_in, f"{rule.matcher} is built in"
 
 
 def test_every_entry_has_fixtures() -> None:
@@ -260,6 +322,60 @@ def test_the_schema_turns_away(change: Any, where: str) -> None:
     assert where in str(err.value)
 
 
+def _bluetooth_match(entry: dict[str, Any]) -> dict[str, Any]:
+    """Return the match of the Bluetooth rule of an entry."""
+    return next(
+        rule["match"] for rule in entry["rules"] if rule["protocol"] == "bluetooth"
+    )
+
+
+def _bluetooth_rule(entry: dict[str, Any]) -> dict[str, Any]:
+    """Return the Bluetooth rule of an entry."""
+    return next(rule for rule in entry["rules"] if rule["protocol"] == "bluetooth")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda entry: _bluetooth_match(entry).pop("service_uuid"),
+        lambda entry: _bluetooth_match(entry).update(local_name="EF*"),
+        lambda entry: _bluetooth_match(entry).update(local_name="E?-X"),
+        lambda entry: _bluetooth_match(entry).update(manufacturer_data_start=[19]),
+        lambda entry: _bluetooth_match(entry).update(manufacturer_id=65536),
+        lambda entry: _bluetooth_match(entry).update(
+            manufacturer_id=46517, manufacturer_data_start=[256]
+        ),
+        lambda entry: _bluetooth_match(entry).update(
+            service_uuid="6BA1B218-15A8-461F-9FA8-5DCAE273EAFD"
+        ),
+        lambda entry: _bluetooth_match(entry).update(address="AA:BB:CC:DD:EE:FF"),
+        lambda entry: _bluetooth_rule(entry).update({"class": "b"}),
+        lambda entry: _bluetooth_rule(entry).update(
+            require=[{"check": "name_equals", "value": "Meshtastic"}]
+        ),
+    ],
+    ids=[
+        "a matcher that matches every device in range",
+        "a name pattern too broad for Home Assistant",
+        "a wildcard in the first three characters",
+        "the start of manufacturer data without its manufacturer",
+        "a manufacturer ID that does not fit in two bytes",
+        "a byte that is not one",
+        "a UUID in capitals, which never matches",
+        "an address, which a rule for every such device never has",
+        "a checked Bluetooth rule",
+        "a check on a Bluetooth rule",
+    ],
+)
+def test_the_schema_turns_away_a_bluetooth_rule(change: Any) -> None:
+    """A Bluetooth rule is Home Assistant's own matcher, and a safe one."""
+    entry = _valid()
+    change(entry)
+
+    with pytest.raises(probatio.Invalid):
+        CATALOG_ENTRY(entry)
+
+
 def test_a_broken_entry_is_left_out_and_the_others_keep_working(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -314,6 +430,9 @@ def test_an_entry_loads_into_what_discovery_works_with() -> None:
         "_http._tcp.local.",
     ]
     assert entry.ssdp == ()
+    assert [rule.matcher for rule in entry.bluetooth] == [
+        {"service_uuid": "6ba1b218-15a8-461f-9fa8-5dcae273eafd", "connectable": True}
+    ]
 
 
 def test_an_ssdp_rule_loads_next_to_a_zeroconf_one() -> None:
@@ -328,3 +447,19 @@ def test_an_ssdp_rule_loads_next_to_a_zeroconf_one() -> None:
     # The zeroconf rule finds the loom daemon, the SSDP one the CCU itself.
     assert entry.device == "OpenCCU loom daemon"
     assert [rule.device for rule in entry.ssdp] == ["OpenCCU"]
+
+
+def test_a_bluetooth_rule_hands_out_a_matcher_of_its_own() -> None:
+    """Home Assistant's Bluetooth keeps the matcher it gets, so each is a fresh one."""
+    rule = _entry("ef_ble").bluetooth[0]
+
+    first = rule.matcher
+    first["manufacturer_data_start"].append(0)
+
+    assert rule.matcher != first
+    assert rule.matcher == {
+        "connectable": True,
+        "local_name": "EF-HD3*",
+        "manufacturer_data_start": [19, 72, 68, 51, 49],
+        "manufacturer_id": 46517,
+    }

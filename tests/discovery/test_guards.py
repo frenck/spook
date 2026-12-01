@@ -20,9 +20,13 @@ from homeassistant.components.zeroconf.const import (
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
-from custom_components.spook.discovery.schema import PROTOCOL_SSDP, PROTOCOL_ZEROCONF
+from custom_components.spook.discovery.schema import (
+    PROTOCOL_BLUETOOTH,
+    PROTOCOL_SSDP,
+    PROTOCOL_ZEROCONF,
+)
 
-from .helpers import fixtures, ssdp_info, zeroconf_info
+from .helpers import bluetooth_info, fixtures, ssdp_info, zeroconf_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -260,4 +264,135 @@ async def test_installed_and_not_asking_for_it_over_ssdp(hass: HomeAssistant) ->
     ):
         assert await guards.async_reason_to_stay_quiet(hass, _ccu()) == (
             "homematicip_local is installed already"
+        )
+
+
+def _bluetooth_device() -> DiscoveredDevice:
+    """Return a Meshtastic radio heard over Bluetooth."""
+    return DiscoveredDevice(
+        domain="meshtastic",
+        protocol=PROTOCOL_BLUETOOTH,
+        service_info=bluetooth_info(fixtures("meshtastic", "matches", "bluetooth")[0]),
+    )
+
+
+MESHTASTIC_SERVICE = "6ba1b218-15a8-461f-9fa8-5dcae273eafd"
+
+
+async def test_a_bluetooth_device_nobody_has_is_suggested(
+    hass: HomeAssistant,
+) -> None:
+    """Not installed, no entry, no matcher of Home Assistant claims it."""
+    with patch.object(guards, "_running_bluetooth_matchers", return_value=None):
+        assert (
+            await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) is None
+        )
+
+
+async def test_a_bluetooth_device_home_assistant_runs_a_matcher_for(
+    hass: HomeAssistant,
+) -> None:
+    """Claimed by the matchers Home Assistant's Bluetooth discovery started with."""
+    with patch.object(
+        guards,
+        "_running_bluetooth_matchers",
+        return_value=[{"domain": "lora_thing", "service_uuid": MESHTASTIC_SERVICE}],
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) == (
+            "the device is claimed by lora_thing"
+        )
+
+
+async def test_a_bluetooth_matcher_that_does_not_fit_claims_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Home Assistant's own matcher decides, connectable and all."""
+    with patch.object(
+        guards,
+        "_running_bluetooth_matchers",
+        return_value=[
+            {
+                "domain": "lora_thing",
+                "service_uuid": MESHTASTIC_SERVICE,
+                "local_name": "LoRa*",
+            },
+            {
+                "domain": "uart_thing",
+                "service_uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            },
+        ],
+    ):
+        assert (
+            await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) is None
+        )
+
+
+async def test_without_bluetooth_s_own_matchers_the_loader_decides(
+    hass: HomeAssistant,
+) -> None:
+    """Bluetooth not set up, or moved: the matchers it would start with now."""
+    with (
+        patch.object(guards, "_running_bluetooth_matchers", return_value=None),
+        patch.object(
+            guards,
+            "async_get_bluetooth",
+            AsyncMock(
+                return_value=[
+                    {"domain": "lora_thing", "service_uuid": MESHTASTIC_SERVICE}
+                ]
+            ),
+        ),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) == (
+            "the device is claimed by lora_thing"
+        )
+
+
+def test_bluetooth_s_own_matchers_without_bluetooth() -> None:
+    """No manager: nothing to read, and no error either."""
+    with patch("habluetooth.get_manager", side_effect=RuntimeError("not set")):
+        assert guards._running_bluetooth_matchers() is None  # noqa: SLF001  pylint: disable=protected-access
+
+
+async def test_a_bluetooth_device_of_an_integration_installed_since_the_restart(
+    hass: HomeAssistant,
+) -> None:
+    """Installed without a restart: the card stays Spook's, for what it asks for."""
+    with (
+        patch.object(guards, "_running_bluetooth_matchers", return_value=[]),
+        patch.object(
+            guards,
+            "async_get_custom_components",
+            AsyncMock(return_value={"meshtastic": object()}),
+        ),
+        patch.object(
+            guards,
+            "async_get_bluetooth",
+            AsyncMock(
+                return_value=[
+                    {"domain": "meshtastic", "service_uuid": MESHTASTIC_SERVICE}
+                ]
+            ),
+        ),
+    ):
+        assert (
+            await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) is None
+        )
+
+
+async def test_a_bluetooth_device_an_installed_integration_does_not_ask_for(
+    hass: HomeAssistant,
+) -> None:
+    """Installed, and its own matchers do not take the device: not Spook's to push."""
+    with (
+        patch.object(guards, "_running_bluetooth_matchers", return_value=[]),
+        patch.object(
+            guards,
+            "async_get_custom_components",
+            AsyncMock(return_value={"meshtastic": object()}),
+        ),
+        patch.object(guards, "async_get_bluetooth", AsyncMock(return_value=[])),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) == (
+            "meshtastic is installed already"
         )
