@@ -511,7 +511,34 @@ async def async_make_integral(
                 f"by another request: {made[0]}. Nothing more was made."
             )
 
+        if (title := _integral_without_sensor(hass, state.entity_id)) is not None:
+            return error(
+                f"There is an integral helper for {state.entity_id} already, "
+                f"{title}, but it has no sensor. It may have failed to set up. "
+                "Look at it under Settings > Devices & services > Helpers, "
+                "rather than making another one. Nothing was made."
+            )
+
         return await _async_run_integral_flow(hass, state, name)
+
+
+def _integral_without_sensor(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return the title of an integral helper of the sensor that has no sensor.
+
+    Made in the helper dialog, it can fail to set up, or lose its sensor.
+    It is there all the same, and one more would not be the answer.
+    """
+    entity_registry = er.async_get(hass)
+    for entry in hass.config_entries.async_entries(INTEGRATION_DOMAIN):
+        sources = {
+            er.async_resolve_entity_id(entity_registry, source)
+            for source in async_helper_sources(entry)
+        }
+        if entity_id in sources and not er.async_entries_for_config_entry(
+            entity_registry, entry.entry_id
+        ):
+            return entry.title
+    return None
 
 
 async def _async_run_integral_flow(

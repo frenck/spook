@@ -310,3 +310,31 @@ async def test_an_integral_helper_in_yaml_without_a_unique_id(
     assert result.data["entity_id"] == "sensor.washer_yaml_energy"
     assert not integral_entries(hass)
     assert before(energy) == preferences
+
+
+async def test_an_integral_helper_that_has_no_sensor(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an integral helper without its sensor is not made again.
+
+    It may have failed to set up. Asked again, the tool points at it
+    rather than making one more.
+    """
+    _ = energy
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.washing_machine_power"
+    )
+    assert not result.error, result.data
+    entity_registry = er.async_get(hass)
+    entity_registry.async_remove(result.data["entity_id"])
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.washing_machine_power"
+    )
+
+    assert result.error
+    assert "has no sensor" in result.data["error"]
+    assert len(integral_entries(hass)) == 1
