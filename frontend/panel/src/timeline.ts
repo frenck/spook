@@ -144,7 +144,7 @@ export const chartPoints = (
 /**
  * The lowest number the chart shows: a round ten under the lowest point,
  * so a home that moves between 88 and 94 does not look like a flat line at
- * the top. Never under 0.
+ * the top. Never under 0, and never over 90: the chart needs room to 100.
  */
 export const chartFloor = (points: ChartPoint[]): number => {
   const numbers = points
@@ -153,7 +153,8 @@ export const chartFloor = (points: ChartPoint[]): number => {
   if (numbers.length === 0) {
     return 0;
   }
-  return Math.max(0, Math.floor((Math.min(...numbers) - 1) / 10) * 10);
+  const floor = Math.floor((Math.min(...numbers) - 1) / 10) * 10;
+  return Math.min(90, Math.max(0, floor));
 };
 
 /**

@@ -36,6 +36,9 @@ KEPT_FOR: Final = timedelta(days=365)
 # Assistant writes what is still waiting when it stops.
 _SAVE_DELAY: Final = 30
 
+# A number of the home is a score: nothing above this.
+HIGHEST_NUMBER: Final = 100
+
 DATA_HAPPINESS_TIMELINE: HassKey[Timeline] = HassKey(f"{DOMAIN}_happiness_timeline")
 
 _STATES: Final = {state.value: state for state in CheckState}
@@ -207,6 +210,15 @@ def what_moved(
     }
 
 
+def _is_number(value: object) -> bool:
+    """Return whether a value read back from disk can be a number of the home."""
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and 0 <= value <= HIGHEST_NUMBER
+    )
+
+
 def _is_move(stored: object) -> bool:
     """Return whether something read back from disk looks like a move.
 
@@ -226,9 +238,16 @@ def _is_move(stored: object) -> bool:
         and at.tzinfo is not None
         and isinstance(stored.get("started"), bool)
         # Null is fine for these, missing is not: a frontend reads every key.
+        # A number is a score, so 0 to 100: a chart that gets 150 has
+        # nowhere to draw it.
         and all(
-            key in stored and (stored[key] is None or isinstance(stored[key], int))
-            for key in ("number", "previous", "previous_model_version")
+            key in stored and (stored[key] is None or _is_number(stored[key]))
+            for key in ("number", "previous")
+        )
+        and "previous_model_version" in stored
+        and (
+            stored["previous_model_version"] is None
+            or isinstance(stored["previous_model_version"], int)
         )
         and isinstance(stored.get("model_version"), int)
         and isinstance(stored.get("checks"), list)

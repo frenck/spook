@@ -144,6 +144,8 @@ describe("the chart", () => {
     );
     expect(chartFloor(chartPoints([move({ number: 3 })], NOW))).toBe(0);
     expect(chartFloor([])).toBe(0);
+    // A number no score can be still leaves the chart room to draw.
+    expect(chartFloor(chartPoints([move({ number: 150 })], NOW))).toBe(90);
   });
 
   it("steps, and leaves a gap where there was no number", () => {
