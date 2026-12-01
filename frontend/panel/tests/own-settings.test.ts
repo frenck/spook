@@ -321,6 +321,37 @@ describe("the low battery level", () => {
     expect(state.settings.low_battery_level).toBe(35);
   });
 
+  it("lets a page opened again set back what a save before it is setting", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const first = await mountPanel(hass, "/settings");
+
+    // 35 is on its way when the page goes, and the page opened again still
+    // shows 20: that is what Spook held when it opened.
+    const release = holdSettingsUpdates();
+    await type(first.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    first.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    expect(field(again.wrapper).element.value).toBe("20");
+    await type(again.wrapper, "40");
+    await type(again.wrapper, "20");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    // 20 is meant: once 35 landed, it is a change, and saved after it.
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 20,
+    });
+    expect(state.settings.low_battery_level).toBe(20);
+    expect(field(again.wrapper).element.value).toBe("20");
+  });
+
   it("starts over after a reconnect", async () => {
     const { hass, followsSettings, settingsUnloaded } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
