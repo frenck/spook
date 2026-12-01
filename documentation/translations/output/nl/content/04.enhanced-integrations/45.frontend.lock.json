@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "00eb6943bbfd2f8e",
-      "source": "4c91c64f2b210808",
+      "hash": "e8f5deebed7d2853",
+      "source": "1a344a67c6a5a7bd",
       "glossary": {
         "blueprint": "blueprint",
         "sidebar": "zijbalk"
@@ -263,6 +263,27 @@
         "action": "actie",
         "blueprint": "blueprint",
         "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "250f87f17d4e47b0",
+      "source": "d2e5f5b39dd30575",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "paper",
+      "hash": "dc1f47b6599fc71a",
+      "source": "f90059c3d6836ff6",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "sidebar": "zijbalk"
       },
       "model": "manual",
       "date": "2026-12-01"
