@@ -275,6 +275,16 @@ async def test_an_entity_of_another_kind_is_reported(
             id="a-list-and-one-that-does-not-exist",
         ),
         pytest.param(
+            _set_value(
+                {
+                    "entity_id": ["number.offset", "number.ghost"],
+                    "exclude": {"entity_id": "number.ghost"},
+                }
+            ),
+            {"number.offset"},
+            id="one-left-out-again",
+        ),
+        pytest.param(
             {
                 "action": "select.select_option",
                 "target": {"entity_id": "input_select.mode"},
@@ -334,6 +344,24 @@ async def test_where_an_entity_of_another_kind_is_found(
                 "target": {"entity_id": "input_number.offset"},
             },
             id="data-under-a-target",
+        ),
+        pytest.param(
+            _set_value(
+                {
+                    "entity_id": ["input_number.offset", "number.offset"],
+                    "exclude": {"entity_id": "number.offset"},
+                }
+            ),
+            id="left-out-again",
+        ),
+        pytest.param(
+            _set_value(
+                {
+                    "entity_id": ["input_number.offset", "number.offset"],
+                    "exclude": {"area_id": "garage"},
+                }
+            ),
+            id="left-out-by-area",
         ),
         pytest.param(_set_value({"entity_id": "all"}), id="all"),
         pytest.param(_set_value({"entity_id": "none"}), id="none"),

@@ -924,6 +924,9 @@ type EntityActionDomains = dict[str, frozenset[str]]
 # `group.kitchen` turns on the lights in it.
 _GROUP_DOMAIN = "group"
 
+# A target can leave entities out again, in a block of its own.
+_EXCLUDE = "exclude"
+
 
 def _target_entity_domains(description: Mapping[str, Any]) -> frozenset[str]:
     """Return the domains an action's description holds its target entities to.
@@ -987,6 +990,37 @@ def _entity_ids_handed_over(config: dict[str, Any]) -> Any:
     return _data_entity_id(config)
 
 
+def _excluded_entity_ids(config: dict[str, Any]) -> set[str] | None:
+    """Return the entity IDs a step leaves out of its target, if that is known.
+
+    Home Assistant takes those out before it looks for the entities to act
+    on. Left out by area, device, floor, label or template, which entities
+    go is only known when it runs, so then nothing is known.
+    """
+    excluded: set[str] = set()
+    for holder in (
+        config.get("target"),
+        *(config.get(key) for key in _DATA_KEYS_LAST_FIRST),
+    ):
+        if not isinstance(holder, dict) or (exclude := holder.get(_EXCLUDE)) is None:
+            continue
+        if not isinstance(exclude, dict) or set(exclude) - {ATTR_ENTITY_ID}:
+            return None
+
+        value = exclude.get(ATTR_ENTITY_ID)
+        for item in value if isinstance(value, list) else [value]:
+            if not isinstance(item, str):
+                continue
+            if is_template_string(item):
+                return None
+            excluded.update(
+                entity_id.lower()
+                for entity_id in split_comma_separated_entity_ids(item)
+            )
+
+    return excluded
+
+
 def _wrong_domain_entity_ids(value: Any, domains: frozenset[str]) -> set[str]:
     """Return the entity IDs written out in ``value`` of none of these domains.
 
@@ -1031,12 +1065,14 @@ def _collect_wrong_domain_targets(
         not in_values
         and (action := _get_action_service(config)) is not None
         and (domains := actions.get(action.lower())) is not None
+        and (excluded := _excluded_entity_ids(config)) is not None
     ):
         found.update(
             (entity_id, action.lower())
             for entity_id in _wrong_domain_entity_ids(
                 _entity_ids_handed_over(config), domains
             )
+            if entity_id.lower() not in excluded
         )
 
     for key, value in config.items():
