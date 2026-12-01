@@ -224,6 +224,41 @@
       "date": "2026-11-25"
     },
     {
+      "id": "event-triggers-on-split-devices",
+      "hash": "62b5dae7bdc56338",
+      "source": "2a85fdb62ed15a3c",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "split-devices",
+      "hash": "4f4bb39a36982de5",
+      "source": "809969416ad4ead8",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "1917a077237f50ef",
       "source": "aaa8982ecf6bf512",

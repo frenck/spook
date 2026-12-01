@@ -286,6 +286,46 @@
       "date": "2026-11-25"
     },
     {
+      "id": "event-triggers-on-split-devices",
+      "hash": "7ef1a6bf7dca5ff5",
+      "source": "2a85fdb62ed15a3c",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "split-devices",
+      "hash": "b7531e0966514bcc",
+      "source": "809969416ad4ead8",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "3f104b5fa0eacd6e",
       "source": "aaa8982ecf6bf512",
