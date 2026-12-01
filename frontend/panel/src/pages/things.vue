@@ -11,11 +11,12 @@ import {
   type HappinessThingCheck,
   type HappinessThingFinding,
 } from "@spook/shared/websocket/happiness-list-things";
+import { ISSUE_REGISTRY_UPDATED } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
-import { computed, shallowRef, watch } from "vue";
+import { computed, onScopeDispose, shallowRef, watch } from "vue";
 import PanelCard from "../components/PanelCard.vue";
 import { useAskedWithHappiness } from "../composables/asked-with-happiness";
-import { fetchNames } from "../composables/exclusions";
+import { fetchNames, SETTLE_FOR } from "../composables/exclusions";
 import { useSpookHappiness } from "../composables/happiness";
 import { useNow } from "../composables/now";
 import { useStrings } from "../composables/strings";
@@ -39,7 +40,26 @@ const {
   answer,
   loaded,
   problem: thingsProblem,
+  refresh,
 } = useAskedWithHappiness(fetchHappinessThings, happiness, happinessProblem);
+
+// Putting one of two things right that fail the same check leaves the
+// check failing, and the happiness where it was: no event comes. The issue
+// that went says so, so that asks again too, once a look stops filing and
+// clearing issues one by one.
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+const stopListening = hass.value.connection.subscribeEvents(() => {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => void refresh(), SETTLE_FOR);
+}, ISSUE_REGISTRY_UPDATED);
+onScopeDispose(() => {
+  clearTimeout(settleTimer);
+  stopListening
+    .then((stop) => stop())
+    .catch(() => {
+      // Gone with the connection: nothing left to stop.
+    });
+});
 
 const problem = computed(() => thingsProblem.value ?? happinessProblem.value);
 const things = computed(() => answer.value?.things ?? []);

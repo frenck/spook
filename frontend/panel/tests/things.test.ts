@@ -2,12 +2,15 @@ import type {
   HappinessThing,
   HappinessThingCheck,
 } from "@spook/shared/websocket/happiness-list-things";
-import { afterEach, describe, expect, it } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SETTLE_FOR } from "../src/composables/exclusions";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import { areaOfThing, checkGain, groupThings, thingGain } from "../src/things";
 import { check, happiness, homeAssistant, mountPanel } from "./home-assistant";
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.innerHTML = "";
 });
 
@@ -205,6 +208,28 @@ describe("the things page", () => {
 
     expect(wrapper.find("[data-thing]").exists()).toBe(true);
     expect(wrapper.find("[data-finding]").exists()).toBe(false);
+  });
+
+  it("asks again when an issue goes, also with the happiness unmoved", async () => {
+    vi.useFakeTimers();
+    const { hass, state, fireIssueRegistryUpdated } = homeAssistant();
+    state.happiness = HOME;
+    state.things = [
+      thing("automation.hall", [hit({ things: 2 })]),
+      thing("automation.kitchen", [hit({ things: 2 })]),
+    ];
+
+    const { wrapper } = await mountPanel(hass, "/things");
+    expect(wrapper.findAll("[data-thing]")).toHaveLength(2);
+
+    // The kitchen is put right: the check still fails on the hall.
+    state.things = [thing("automation.hall", [hit()])];
+    fireIssueRegistryUpdated();
+    await vi.advanceTimersByTimeAsync(SETTLE_FOR);
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-thing]")).toHaveLength(1);
+    expect(wrapper.find("[data-check-shared]").exists()).toBe(false);
   });
 
   it("says when nothing costs anything", async () => {

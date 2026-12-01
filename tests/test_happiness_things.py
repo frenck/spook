@@ -13,7 +13,11 @@ from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.entity_renames import async_setup_entity_renames
 from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
-from custom_components.spook.happiness.things import async_describe_things
+from custom_components.spook.happiness.catalogue import CHECKS_BY_KEY
+from custom_components.spook.happiness.things import (
+    _ENTITY_FINDINGS,
+    async_describe_things,
+)
 
 from .repair_helpers import async_delete_entity
 
@@ -158,6 +162,28 @@ async def test_a_removed_entity_says_when(hass: HomeAssistant) -> None:
 
     assert finding["removed_at"] is not None
     assert finding["renamed_to"] is None
+
+
+def test_every_rule_of_entity_findings_is_scored() -> None:
+    """Test a rule renamed or dropped from the catalogue fails here, not quietly."""
+    for key in _ENTITY_FINDINGS:
+        check = CHECKS_BY_KEY[key]
+        assert check.spook_rule, key
+        assert not check.noticed, key
+
+
+async def test_only_entity_findings_get_a_why(hass: HomeAssistant) -> None:
+    """Test a finding of a rule about something else borrows no history.
+
+    An icon or a theme can be spelled like an entity ID. A removed entity
+    of that name is not why it is missing.
+    """
+    async_delete_entity(hass, "sensor.gone")
+    _file(hass, ICONS, "automation.hall", ("sensor.gone",))
+
+    (finding,) = async_describe_things(hass)[0]["checks"][0]["findings"]
+
+    assert finding == _no_why("sensor.gone")
 
 
 async def test_no_why_is_made_up(

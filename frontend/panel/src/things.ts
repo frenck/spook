@@ -84,7 +84,12 @@ export const groupThings = (
   const byArea = new Map<string | null, HappinessThing[]>();
   for (const thing of things) {
     const area = areaOfThing(thing, hass) ?? null;
-    byArea.set(area, [...(byArea.get(area) ?? []), thing]);
+    const inArea = byArea.get(area);
+    if (inArea) {
+      inArea.push(thing);
+    } else {
+      byArea.set(area, [thing]);
+    }
   }
 
   const areaName = (area: string | null) =>

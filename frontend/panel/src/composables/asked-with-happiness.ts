@@ -75,5 +75,8 @@ export const useAskedWithHappiness = <Answer>(
     connection.removeEventListener("ready", reconnected);
   });
 
-  return { answer, loaded, problem };
+  /** Asks again now, for a page that knows of a change the happiness misses. */
+  const refresh = () => ask();
+
+  return { answer, loaded, problem, refresh };
 };

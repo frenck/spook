@@ -22,6 +22,25 @@ if TYPE_CHECKING:
 # rule costs nothing, so it has no place in what a thing costs.
 _SCORED_RULES = [check.key for check in CHECKS if check.spook_rule and check.weight]
 
+# The rules whose findings are entity IDs, as they are, and nothing else.
+# Only those are asked about a rename or a removal: a missing icon or theme
+# can be spelled like an entity ID, and would borrow the history of an
+# entity it has nothing to do with. The template rule writes "(disabled)"
+# after some, and the notify group's members are services, so they are not
+# among them.
+_ENTITY_FINDINGS = frozenset(
+    {
+        "alert_unknown_entity_references",
+        "automation_unknown_entity_references",
+        "group_unknown_members",
+        "homekit_unknown_entity_references",
+        "lovelace_unknown_entity_references",
+        "proximity_unknown_tracked_entities",
+        "scene_unknown_entity_references",
+        "script_unknown_entity_references",
+    }
+)
+
 
 def _check_of(issue_id: str) -> str | None:
     """Return the scored rule an issue of Spook's is a finding of, if any.
@@ -33,7 +52,7 @@ def _check_of(issue_id: str) -> str | None:
 
 
 @callback
-def _async_why(hass: HomeAssistant, finding: str) -> dict[str, Any]:
+def _async_why(hass: HomeAssistant, check: str, finding: str) -> dict[str, Any]:
     """Return what Spook knows about why a finding is not there.
 
     Only for an entity, and only from what Home Assistant or Spook wrote down
@@ -48,7 +67,9 @@ def _async_why(hass: HomeAssistant, finding: str) -> dict[str, Any]:
         "removed_at": None,
     }
 
-    if not (valid_entity_id(finding) or is_registry_id_shaped(finding)):
+    if check not in _ENTITY_FINDINGS or not (
+        valid_entity_id(finding) or is_registry_id_shaped(finding)
+    ):
         return why
 
     # Still there, then nothing went anywhere: the rule found something else
@@ -115,7 +136,7 @@ def async_describe_things(hass: HomeAssistant) -> list[dict[str, Any]]:
                         "issue_ids": sorted(issue_id for issue_id, _ in checks[check]),
                         "things": things_per_check[check],
                         "findings": [
-                            _async_why(hass, finding)
+                            _async_why(hass, check, finding)
                             for finding in sorted(
                                 {
                                     finding
