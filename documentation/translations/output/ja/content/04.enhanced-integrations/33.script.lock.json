@@ -366,6 +366,31 @@
       "date": "2026-12-01"
     },
     {
+      "id": "wrong-kind-of-entity",
+      "hash": "34aad0323d6fc376",
+      "source": "029287cdbdb40b48",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "blueprint": "ブループリント",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "205c52e91e3ae885",
       "source": "67b31552830f566c",

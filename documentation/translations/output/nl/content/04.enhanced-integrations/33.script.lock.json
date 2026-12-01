@@ -325,6 +325,29 @@
       "date": "2026-12-01"
     },
     {
+      "id": "wrong-kind-of-entity",
+      "hash": "8f31a5ec59615c11",
+      "source": "029287cdbdb40b48",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "blueprint": "blueprint",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "scene": "scène",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "797dd4a54613512c",
       "source": "67b31552830f566c",

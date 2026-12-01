@@ -452,6 +452,29 @@
       "date": "2026-12-01"
     },
     {
+      "id": "wrong-kind-of-entity",
+      "hash": "1ad175153e8067fd",
+      "source": "7cb466a8d4cde8d4",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "scene": "cena",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "a295d9371e35298f",
       "source": "4cbad7ba1c95a312",

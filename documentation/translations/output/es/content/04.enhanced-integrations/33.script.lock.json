@@ -370,6 +370,31 @@
       "date": "2026-12-01"
     },
     {
+      "id": "wrong-kind-of-entity",
+      "hash": "c972c19cfb4c776b",
+      "source": "029287cdbdb40b48",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "blueprint": "plano",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "floor": "planta",
+        "integration": "integración",
+        "label": "etiqueta",
+        "logs": "registros",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "6f6617953b347562",
       "source": "67b31552830f566c",

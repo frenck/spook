@@ -363,6 +363,31 @@
       "date": "2026-12-01"
     },
     {
+      "id": "wrong-kind-of-entity",
+      "hash": "60fa3562c4defe78",
+      "source": "029287cdbdb40b48",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "blueprint": "蓝图",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "6a5f1bded15afe62",
       "source": "67b31552830f566c",
