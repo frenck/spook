@@ -927,6 +927,9 @@ _GROUP_DOMAIN = "group"
 # A target can leave entities out again, in a block of its own.
 _EXCLUDE = "exclude"
 
+# Stands in for an exclude block that is only known when the step runs.
+_UNKNOWN = object()
+
 
 def _target_entity_domains(description: Mapping[str, Any]) -> frozenset[str]:
     """Return the domains an action's description holds its target entities to.
@@ -990,33 +993,54 @@ def _entity_ids_handed_over(config: dict[str, Any]) -> Any:
     return _data_entity_id(config)
 
 
+def _exclude_block(config: dict[str, Any]) -> Any:
+    """Return the exclude block Home Assistant goes by, if that is known now.
+
+    The target is laid over the data, and `data_template` over `data`, so
+    the first block found wins, whole. Data that is a template as a whole
+    can hold one of its own, only known when it runs.
+    """
+    target = config.get("target")
+    if isinstance(target, dict) and _EXCLUDE in target:
+        return target[_EXCLUDE]
+
+    for key in _DATA_KEYS_LAST_FIRST:
+        data = config.get(key)
+        if isinstance(data, str):
+            return _UNKNOWN
+        if isinstance(data, dict) and _EXCLUDE in data:
+            return data[_EXCLUDE]
+
+    return None
+
+
 def _excluded_entity_ids(config: dict[str, Any]) -> set[str] | None:
     """Return the entity IDs a step leaves out of its target, if that is known.
 
     Home Assistant takes those out before it looks for the entities to act
-    on. Left out by area, device, floor, label or template, which entities
-    go is only known when it runs, so then nothing is known.
+    on. Left out by area, device, floor, label, group or template, which
+    entities go is only known when it runs, so then nothing is known.
     """
+    exclude = _exclude_block(config)
+    if exclude is None:
+        return set()
+    if not isinstance(exclude, dict) or set(exclude) - {ATTR_ENTITY_ID}:
+        return None
+
     excluded: set[str] = set()
-    for holder in (
-        config.get("target"),
-        *(config.get(key) for key in _DATA_KEYS_LAST_FIRST),
-    ):
-        if not isinstance(holder, dict) or (exclude := holder.get(_EXCLUDE)) is None:
+    value = exclude.get(ATTR_ENTITY_ID)
+    for item in value if isinstance(value, list) else [value]:
+        if not isinstance(item, str):
             continue
-        if not isinstance(exclude, dict) or set(exclude) - {ATTR_ENTITY_ID}:
+        if is_template_string(item):
             return None
 
-        value = exclude.get(ATTR_ENTITY_ID)
-        for item in value if isinstance(value, list) else [value]:
-            if not isinstance(item, str):
-                continue
-            if is_template_string(item):
+        for entity_id in split_comma_separated_entity_ids(item):
+            lower_cased = entity_id.lower()
+            # A group leaves out its members, whatever those are right now.
+            if lower_cased.partition(".")[0] == _GROUP_DOMAIN:
                 return None
-            excluded.update(
-                entity_id.lower()
-                for entity_id in split_comma_separated_entity_ids(item)
-            )
+            excluded.add(lower_cased)
 
     return excluded
 

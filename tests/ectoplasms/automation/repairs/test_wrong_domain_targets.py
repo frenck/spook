@@ -286,6 +286,18 @@ async def test_an_entity_of_another_kind_is_reported(
         ),
         pytest.param(
             {
+                "action": "input_number.set_value",
+                "target": {
+                    "entity_id": "number.offset",
+                    "exclude": {"entity_id": "number.ghost"},
+                },
+                "data": {"value": 5, "exclude": {"entity_id": "number.offset"}},
+            },
+            {"number.offset"},
+            id="the-target-exclude-goes-over-the-data-one",
+        ),
+        pytest.param(
+            {
                 "action": "select.select_option",
                 "target": {"entity_id": "input_select.mode"},
                 "data": {"option": "away"},
@@ -362,6 +374,23 @@ async def test_where_an_entity_of_another_kind_is_found(
                 }
             ),
             id="left-out-by-area",
+        ),
+        pytest.param(
+            _set_value(
+                {
+                    "entity_id": "number.offset",
+                    "exclude": {"entity_id": "group.offsets"},
+                }
+            ),
+            id="left-out-by-group",
+        ),
+        pytest.param(
+            {
+                "action": "input_number.set_value",
+                "target": {"entity_id": "number.offset"},
+                "data": "{{ {'value': 5, 'exclude': {'entity_id': 'number.offset'}} }}",
+            },
+            id="left-out-in-templated-data",
         ),
         pytest.param(_set_value({"entity_id": "all"}), id="all"),
         pytest.param(_set_value({"entity_id": "none"}), id="none"),
