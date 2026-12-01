@@ -27,13 +27,14 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "2d52fb16ae3a43a9",
-      "source": "b32630abf7bf1cc8",
+      "hash": "0510716d9224c1bd",
+      "source": "07fcdf722fbd19a4",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Helpers": "ヘルパー",
         "action": "アクション",
+        "attribute": "属性",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "condition": "条件",

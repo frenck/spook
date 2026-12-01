@@ -27,13 +27,14 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "36acc26a3641dac7",
-      "source": "b32630abf7bf1cc8",
+      "hash": "3c0480622f0d30c5",
+      "source": "07fcdf722fbd19a4",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "action": "actie",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",

@@ -5,9 +5,10 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "fd0a61f1a376ec86",
-      "source": "28a90baecdf9d710",
+      "hash": "fdaf4730216fea7e",
+      "source": "e9653641c0dbddaf",
       "glossary": {
+        "attribute": "属性",
         "entity": "エンティティ",
         "helper": "ヘルパー",
         "state": "状態"
@@ -17,13 +18,14 @@
     },
     {
       "id": "intro",
-      "hash": "8bef43813c6eff77",
-      "source": "329bfc696a2fee8b",
+      "hash": "b554035866e7a0a0",
+      "source": "debabd5fc6041421",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Helpers": "ヘルパー",
         "+ Create helper": "+ ヘルパーを作成",
+        "attribute": "属性",
         "cover": "カバー",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -31,6 +33,7 @@
         "helper": "ヘルパー",
         "restart": "再起動",
         "state": "状態",
+        "template": "テンプレート",
         "list": "リスト"
       },
       "model": "manual",
