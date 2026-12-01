@@ -11,9 +11,14 @@ from __future__ import annotations
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.loader import async_get_custom_components, async_get_zeroconf
+from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
+from homeassistant.loader import (
+    async_get_custom_components,
+    async_get_ssdp,
+    async_get_zeroconf,
+)
 
-from .matching import zeroconf_claimed_by
+from .matching import ssdp_claimed_by, zeroconf_claimed_by
 from .schema import PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
@@ -23,7 +28,7 @@ if TYPE_CHECKING:
 
     from . import DiscoveredDevice
 
-# What a moved or renamed internal of zeroconf raises when touched.
+# What a moved or renamed internal of zeroconf or SSDP raises when touched.
 _MOVED = (ImportError, AttributeError, KeyError, TypeError)
 
 
@@ -42,7 +47,7 @@ async def async_reason_to_stay_quiet(
     ):
         return f"{domain} has a config entry already"
 
-    if claimed_by := _claimed_by(await _async_running_matchers(hass), device):
+    if claimed_by := await _async_claimed_by_running(hass, device):
         return f"the device is claimed by {claimed_by}"
 
     # Installed, and known to the loader: through the Marketplace at once,
@@ -51,12 +56,69 @@ async def async_reason_to_stay_quiet(
     # Until then the card stays Spook's, for the devices the integration
     # asks for itself. Only those: Spook never discovers more for an
     # integration than it does on its own.
-    if domain in await async_get_custom_components(hass):
-        matchers = await async_get_zeroconf(hass)
-        if _claimed_by(matchers, device, only=domain) is None:
-            return f"{domain} is installed already"
+    if domain in await async_get_custom_components(
+        hass
+    ) and not await _async_claimed_by_itself(hass, device):
+        return f"{domain} is installed already"
 
     return None
+
+
+async def _async_claimed_by_running(
+    hass: HomeAssistant, device: DiscoveredDevice
+) -> str | None:
+    """Return the integration Home Assistant's running discovery gives it to."""
+    info = device.service_info
+    if isinstance(info, SsdpServiceInfo):
+        return await _async_ssdp_claimed_by_running(hass, info)
+
+    return _claimed_by(await _async_running_matchers(hass), device)
+
+
+async def _async_claimed_by_itself(
+    hass: HomeAssistant, device: DiscoveredDevice
+) -> bool:
+    """Return whether the integration's own matchers ask for the device."""
+    info = device.service_info
+    if isinstance(info, SsdpServiceInfo):
+        matchers = await async_get_ssdp(hass)
+        own = {device.domain: matchers.get(device.domain, [])}
+        return ssdp_claimed_by(own, info) is not None
+
+    matchers = await async_get_zeroconf(hass)
+    return _claimed_by(matchers, device, only=device.domain) is not None
+
+
+async def _async_ssdp_claimed_by_running(
+    hass: HomeAssistant, info: SsdpServiceInfo
+) -> str | None:
+    """Return the integration Home Assistant's SSDP discovery gives it to.
+
+    Asked with the matchers it started with: an integration installed after
+    that is not in them until the next restart. Without those to ask, the
+    loader's table stands in, the one it would start with now.
+    """
+    with suppress(*_MOVED):
+        # Imported here: a moved internal is the loader's table, not a Spook
+        # that fails to load. The SSDP integration's requirements come with
+        # it, and are only there when that integration is.
+        # pylint: disable-next=import-outside-toplevel
+        from async_upnp_client.utils import CaseInsensitiveDict  # noqa: PLC0415
+
+        # pylint: disable-next=import-outside-toplevel
+        from homeassistant.components.ssdp.const import (  # noqa: PLC0415
+            DOMAIN as SSDP_DOMAIN,
+            SSDP_SCANNER,
+        )
+
+        if (running := hass.data.get(SSDP_DOMAIN)) is not None:
+            fields = CaseInsensitiveDict(dict(info.ssdp_headers), **info.upnp)
+            claimed = running[SSDP_SCANNER].integration_matchers.async_matching_domains(
+                fields
+            )
+            return min(claimed) if claimed else None
+
+    return ssdp_claimed_by(await async_get_ssdp(hass), info)
 
 
 async def _async_running_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
@@ -88,9 +150,9 @@ def _claimed_by(
 ) -> str | None:
     """Return the integration whose matchers claim the device, if any does.
 
-    Home Assistant's own matchers, built-in and installed integrations
-    alike, asked the way its discovery asks them. With `only`, the matchers
-    of that one integration.
+    Home Assistant's own zeroconf matchers, built-in and installed
+    integrations alike, asked the way its discovery asks them. With `only`,
+    the matchers of that one integration.
     """
     if device.protocol != PROTOCOL_ZEROCONF:
         return None

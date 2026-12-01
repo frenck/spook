@@ -1,4 +1,7 @@
-"""What the discovery tests share: the fixtures of the catalog, as service info."""
+"""What the discovery tests share: the fixtures of the catalog, as service info.
+
+A fixture is for zeroconf unless its `protocol` says otherwise.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -26,7 +30,26 @@ def zeroconf_info(fixture: dict[str, Any]) -> ZeroconfServiceInfo:
     )
 
 
-def fixtures(domain: str, kind: str) -> list[dict[str, Any]]:
-    """Return the fixtures of an entry: `matches` or `look_alikes`."""
+def ssdp_info(fixture: dict[str, Any]) -> SsdpServiceInfo:
+    """Return a fixture as the service info Home Assistant's SSDP builds."""
+    return SsdpServiceInfo(
+        ssdp_usn=fixture["ssdp_usn"],
+        ssdp_st=fixture["ssdp_st"],
+        ssdp_location=fixture.get("ssdp_location"),
+        ssdp_udn=fixture.get("ssdp_udn"),
+        ssdp_server=fixture.get("ssdp_server"),
+        ssdp_headers=fixture["ssdp_headers"],
+        upnp=fixture["upnp"],
+    )
+
+
+def fixtures(
+    domain: str, kind: str, protocol: str = "zeroconf"
+) -> list[dict[str, Any]]:
+    """Return the fixtures of an entry for a protocol: `matches` or `look_alikes`."""
     path = FIXTURES / domain / f"{kind}.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    return [
+        fixture
+        for fixture in json.loads(path.read_text(encoding="utf-8"))
+        if fixture.get("protocol", "zeroconf") == protocol
+    ]

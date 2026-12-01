@@ -9,15 +9,20 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.components.ssdp.const import (
+    DOMAIN as SSDP_DOMAIN,
+    SSDP_SCANNER,
+)
+from homeassistant.components.ssdp.scanner import IntegrationMatchers
 from homeassistant.components.zeroconf.const import (
     DATA_DISCOVERY as ZEROCONF_DISCOVERY,
 )
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
-from custom_components.spook.discovery.schema import PROTOCOL_ZEROCONF
+from custom_components.spook.discovery.schema import PROTOCOL_SSDP, PROTOCOL_ZEROCONF
 
-from .helpers import fixtures, zeroconf_info
+from .helpers import fixtures, ssdp_info, zeroconf_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -137,4 +142,122 @@ async def test_a_changed_zeroconf_falls_back_to_the_loader(
     ):
         assert await guards.async_reason_to_stay_quiet(hass, _device()) == (
             "the device is claimed by lora_thing"
+        )
+
+
+OPENCCU = {"manufacturer": "OpenCCU", "manufacturerURL": "https://openccu.de"}
+
+
+def _ccu() -> DiscoveredDevice:
+    """Return an OpenCCU, as discovery hands it to its guards."""
+    return DiscoveredDevice(
+        domain="homematicip_local",
+        protocol=PROTOCOL_SSDP,
+        service_info=ssdp_info(fixtures("homematicip_local", "matches", "ssdp")[0]),
+    )
+
+
+def _running_ssdp(
+    hass: HomeAssistant, matchers: dict[str, list[dict[str, str]]]
+) -> None:
+    """Have Home Assistant's SSDP discovery run, with the matchers it started with."""
+    integration_matchers = IntegrationMatchers()
+    integration_matchers.async_setup(matchers)
+    hass.data[SSDP_DOMAIN] = {
+        SSDP_SCANNER: SimpleNamespace(integration_matchers=integration_matchers)
+    }
+
+
+async def test_an_ssdp_device_nobody_has_is_suggested(hass: HomeAssistant) -> None:
+    """Home Assistant's SSDP runs, and nothing in it asks for an OpenCCU."""
+    _running_ssdp(
+        hass, {"dlna_dmr": [{"st": "urn:schemas-upnp-org:device:MediaRenderer:1"}]}
+    )
+
+    assert await guards.async_reason_to_stay_quiet(hass, _ccu()) is None
+
+
+async def test_what_home_assistant_ssdp_runs_with_decides(hass: HomeAssistant) -> None:
+    """Claimed by the matchers Home Assistant's SSDP discovery started with."""
+    _running_ssdp(hass, {"ccu_thing": [OPENCCU]})
+
+    assert await guards.async_reason_to_stay_quiet(hass, _ccu()) == (
+        "the device is claimed by ccu_thing"
+    )
+
+
+async def test_an_ssdp_matcher_matches_the_way_home_assistant_does(
+    hass: HomeAssistant,
+) -> None:
+    """Values exactly, keys in any case: a matcher in other words claims nothing."""
+    _running_ssdp(
+        hass,
+        {
+            "lower_case": [{"manufacturer": "openccu"}],
+            "other_key_case": [{"MANUFACTURER": "OpenCCU"}],
+        },
+    )
+
+    assert await guards.async_reason_to_stay_quiet(hass, _ccu()) is None
+
+
+async def test_without_ssdp_running_the_loader_decides(hass: HomeAssistant) -> None:
+    """Without the table it runs with, the one it would start with now decides."""
+    with patch.object(
+        guards,
+        "async_get_ssdp",
+        AsyncMock(return_value={"ccu_thing": [OPENCCU], "other": [{"st": "x"}]}),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _ccu()) == (
+            "the device is claimed by ccu_thing"
+        )
+
+
+async def test_a_changed_ssdp_falls_back_to_the_loader(hass: HomeAssistant) -> None:
+    """A moved internal of Home Assistant's SSDP is the loader's table, not an error."""
+    hass.data[SSDP_DOMAIN] = {SSDP_SCANNER: SimpleNamespace()}
+
+    with patch.object(
+        guards, "async_get_ssdp", AsyncMock(return_value={"ccu_thing": [OPENCCU]})
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _ccu()) == (
+            "the device is claimed by ccu_thing"
+        )
+
+
+async def test_installed_before_home_assistant_ssdp_knows_it(
+    hass: HomeAssistant,
+) -> None:
+    """Installed without a restart: the card stays Spook's, for what it asks for."""
+    _running_ssdp(hass, {})
+
+    with (
+        patch.object(
+            guards,
+            "async_get_custom_components",
+            AsyncMock(return_value={"homematicip_local": object()}),
+        ),
+        patch.object(
+            guards,
+            "async_get_ssdp",
+            AsyncMock(return_value={"homematicip_local": [OPENCCU]}),
+        ),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _ccu()) is None
+
+
+async def test_installed_and_not_asking_for_it_over_ssdp(hass: HomeAssistant) -> None:
+    """An installed integration that does not ask for the device is left alone."""
+    _running_ssdp(hass, {})
+
+    with (
+        patch.object(
+            guards,
+            "async_get_custom_components",
+            AsyncMock(return_value={"homematicip_local": object()}),
+        ),
+        patch.object(guards, "async_get_ssdp", AsyncMock(return_value={})),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _ccu()) == (
+            "homematicip_local is installed already"
         )

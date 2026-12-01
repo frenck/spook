@@ -21,6 +21,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant import loader
 from homeassistant.components.labs import async_update_preview_feature
 from homeassistant.components.marketplace.enums import MarketplaceSignal
+from homeassistant.components.ssdp import SsdpChange
 from homeassistant.components.zeroconf.const import (
     DATA_DISCOVERY as ZEROCONF_DISCOVERY,
 )
@@ -32,6 +33,7 @@ import custom_components
 from custom_components.spook import discovery as spook_discovery
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.discovery import PREVIEW_FEATURE, async_setup_discovery
+from custom_components.spook.discovery.listeners.ssdp import SsdpListener
 from custom_components.spook.discovery.listeners.zeroconf import ZeroconfListener
 
 # The Marketplace, as the tests of Spook's Marketplace tools set it up.
@@ -47,6 +49,7 @@ if TYPE_CHECKING:
 
     from homeassistant.components.marketplace.repositories.base import Repository
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
     from tests.ectoplasms.marketplace.conftest import AddRepository
@@ -125,12 +128,41 @@ class HearingListener(ZeroconfListener):
         self.async_hear(info)
 
 
+class HearingSsdpListener(SsdpListener):
+    """An SSDP listener that hears what the test announces."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Set up, not listening yet."""
+        super().__init__(*args, **kwargs)
+        self.listening = False
+
+    async def async_start(self) -> None:
+        """Listen, without a network."""
+        self.listening = True
+
+    async def async_stop(self) -> None:
+        """Stop listening."""
+        await super().async_stop()
+        self.listening = False
+
+
 @dataclass
 class Discovery:
     """Discovery under test, and what the test drives it with."""
 
     hass: HomeAssistant
     listeners: list[HearingListener] = field(default_factory=list)
+    ssdp_listeners: list[HearingSsdpListener] = field(default_factory=list)
+
+    @property
+    def ssdp(self) -> HearingSsdpListener:
+        """Return the SSDP listener that runs now."""
+        return self.ssdp_listeners[-1]
+
+    async def announce_ssdp(self, info: SsdpServiceInfo, change: str = "ALIVE") -> None:
+        """Have a device announce itself over SSDP, or say goodbye with BYEBYE."""
+        self.ssdp.async_hear(info, SsdpChange[change])
+        await self.hass.async_block_till_done(wait_background_tasks=True)
 
     @property
     def listener(self) -> HearingListener:
@@ -189,7 +221,13 @@ async def discovery(
         under_test.listeners.append(listener)
         return listener
 
+    def _ssdp_listener(*args: Any, **kwargs: Any) -> HearingSsdpListener:
+        listener = HearingSsdpListener(*args, **kwargs)
+        under_test.ssdp_listeners.append(listener)
+        return listener
+
     monkeypatch.setattr(spook_discovery, "ZeroconfListener", _listener)
+    monkeypatch.setattr(spook_discovery, "SsdpListener", _ssdp_listener)
     unload = await async_setup_discovery(hass)
     await under_test.switch(enabled=True)
 

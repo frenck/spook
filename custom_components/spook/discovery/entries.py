@@ -18,7 +18,7 @@ import probatio
 import homeassistant.components
 
 from ..const import LOGGER
-from .schema import CATALOG_ENTRY, PROTOCOL_ZEROCONF
+from .schema import CATALOG_ENTRY, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -46,6 +46,16 @@ class ZeroconfRule:
 
 
 @dataclass(frozen=True, slots=True)
+class SsdpRule:
+    """An SSDP matcher, as a manifest has it: keys and the values they must have."""
+
+    match: tuple[tuple[str, str], ...]
+
+    #: What the device is, when it is something else than the entry says.
+    device: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class CatalogEntry:
     """An integration from the Marketplace, and how to recognise its devices."""
 
@@ -54,6 +64,7 @@ class CatalogEntry:
     name: str
     device: str
     zeroconf: tuple[ZeroconfRule, ...]
+    ssdp: tuple[SsdpRule, ...] = ()
 
     @property
     def author(self) -> str:
@@ -114,6 +125,13 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             _zeroconf_rule(rule)
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_ZEROCONF
+        ),
+        ssdp=tuple(
+            SsdpRule(
+                match=tuple(sorted(rule["match"].items())), device=rule.get("device")
+            )
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_SSDP
         ),
     )
 

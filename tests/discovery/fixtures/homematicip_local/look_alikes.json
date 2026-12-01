@@ -7,5 +7,64 @@
     "ip_address": "192.168.1.20",
     "port": 80,
     "properties": {}
+  },
+  {
+    "about": "A classic eQ-3 CCU3, which says eq-3 and is no OpenCCU",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:upnp-BasicDevice-1_0-0001ABCDEF12::upnp:rootdevice",
+    "ssdp_st": "upnp:rootdevice",
+    "ssdp_location": "http://192.168.1.5/upnp/basic_dev.cgi",
+    "ssdp_udn": "uuid:upnp-BasicDevice-1_0-0001ABCDEF12",
+    "ssdp_server": "HomeMatic",
+    "ssdp_headers": {
+      "ST": "upnp:rootdevice",
+      "USN": "uuid:upnp-BasicDevice-1_0-0001ABCDEF12::upnp:rootdevice",
+      "LOCATION": "http://192.168.1.5/upnp/basic_dev.cgi",
+      "_udn": "uuid:upnp-BasicDevice-1_0-0001ABCDEF12"
+    },
+    "upnp": {
+      "friendlyName": "HomeMatic Central - 0001ABCDEF12",
+      "manufacturer": "eq-3",
+      "modelName": "CCU3",
+      "modelDescription": "HomeMatic Central 0001ABCDEF12",
+      "UDN": "uuid:upnp-BasicDevice-1_0-0001ABCDEF12"
+    }
+  },
+  {
+    "about": "Something that calls itself OpenCCU, without the project's address",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:upnp-BasicDevice-1_0-FAKE000001::upnp:rootdevice",
+    "ssdp_st": "upnp:rootdevice",
+    "ssdp_location": "http://192.168.1.40/upnp/basic_dev.cgi",
+    "ssdp_udn": "uuid:upnp-BasicDevice-1_0-FAKE000001",
+    "ssdp_headers": {
+      "ST": "upnp:rootdevice",
+      "USN": "uuid:upnp-BasicDevice-1_0-FAKE000001::upnp:rootdevice",
+      "_udn": "uuid:upnp-BasicDevice-1_0-FAKE000001"
+    },
+    "upnp": {
+      "friendlyName": "OpenCCU",
+      "manufacturer": "OpenCCU",
+      "manufacturerURL": "http://openccu.de/",
+      "UDN": "uuid:upnp-BasicDevice-1_0-FAKE000001"
+    }
+  },
+  {
+    "about": "The right fields in other words: Home Assistant matches values exactly, so does Spook",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:upnp-BasicDevice-1_0-FAKE000002::upnp:rootdevice",
+    "ssdp_st": "upnp:rootdevice",
+    "ssdp_location": "http://192.168.1.41/upnp/basic_dev.cgi",
+    "ssdp_udn": "uuid:upnp-BasicDevice-1_0-FAKE000002",
+    "ssdp_headers": {
+      "ST": "upnp:rootdevice",
+      "USN": "uuid:upnp-BasicDevice-1_0-FAKE000002::upnp:rootdevice",
+      "_udn": "uuid:upnp-BasicDevice-1_0-FAKE000002"
+    },
+    "upnp": {
+      "manufacturer": "openccu",
+      "manufacturerURL": "https://openccu.de",
+      "UDN": "uuid:upnp-BasicDevice-1_0-FAKE000002"
+    }
   }
 ]
