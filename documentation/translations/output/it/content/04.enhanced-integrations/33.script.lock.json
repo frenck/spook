@@ -305,6 +305,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "unknown-template-functions",
+      "hash": "0e9ce0f6eab7a3de",
+      "source": "1f254983d8020359",
+      "glossary": {
+        "blueprint": "progetto",
+        "custom integration": "integrazione personalizzata",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "63c4ae078e65d80f",
       "source": "67b31552830f566c",

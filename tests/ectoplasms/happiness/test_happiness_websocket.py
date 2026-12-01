@@ -311,7 +311,7 @@ async def test_the_whole_shape(
         "mood": "uneasy",
         "cap": {"value": 74, "check": "low_disk_space"},
         "counts": _counts(
-            checks_passed=87,
+            checks_passed=89,
             checks_failed=2,
             checks_off=1,
             checks_ignored=1,
@@ -322,7 +322,7 @@ async def test_the_whole_shape(
         "lenses": {
             "configuration": {
                 "score": 100,
-                "counts": _counts(checks_passed=61),
+                "counts": _counts(checks_passed=63),
                 "failing": [],
                 "noticed": ["unused_blueprints"],
                 "parts": {"automations": 100, "dashboards": 100, "helpers": 100},

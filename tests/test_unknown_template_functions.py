@@ -1,0 +1,363 @@
+"""Tests for finding calls of what Home Assistant's templates do not have.
+
+First the premise, held to a real Home Assistant: a call of a name nothing
+defines raises every time it is reached, however the template is rendered.
+Then the reader, which finds such calls and leaves every name something
+gives a value alone, and the environment the names are held against.
+"""
+
+# pylint: disable=wrong-import-order
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import async_capture_events
+import pytest
+
+from homeassistant.exceptions import TemplateError
+from homeassistant.helpers.template import Template
+from homeassistant.setup import async_setup_component
+from homeassistant.util.hass_dict import HassKey
+
+from custom_components.spook.template_reading import (
+    called_names_in_configuration,
+    called_names_in_template,
+    read_template,
+)
+from custom_components.spook.unknown_template_functions import (
+    TEMPLATE_ENVIRONMENT,
+    template_globals,
+    unknown_template_functions,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+# `states` was meant, and `float(x, 0)`.
+TYPO = "{{ state('light.hall') }}"
+FROM_ANOTHER_LANGUAGE = "{{ float_or(x, 0) }}"
+
+
+# The premise, against Home Assistant itself.
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        TYPO,
+        FROM_ANOTHER_LANGUAGE,
+        # A `default` after the call does not help: the call raises first.
+        "{{ state('light.hall') | default('off') }}",
+        # Neither does asking about what it returns.
+        "{{ state('light.hall') is defined }}",
+        # In a branch that runs.
+        "{{ state('light.hall') if x else 'off' }}",
+    ],
+)
+@pytest.mark.parametrize("strict", [False, True])
+async def test_home_assistant_raises_on_every_render(
+    hass: HomeAssistant, template: str, *, strict: bool
+) -> None:
+    """Test a call of an unknown name raises every time, with variables or not."""
+    for variables in ({"x": 1}, {"x": 1, "this": None, "trigger": {"id": "0"}}):
+        for _ in range(3):
+            with pytest.raises(TemplateError, match="is undefined"):
+                Template(template, hass).async_render(variables, strict=strict)
+
+
+async def test_home_assistant_raises_in_a_limited_template(hass: HomeAssistant) -> None:
+    """Test a limited template raises on it too.
+
+    Its environment has every name the full one has, only some of them
+    refuse to run: left out here all the same, see `_rendered_in_full`.
+    """
+    with pytest.raises(TemplateError, match="is undefined"):
+        Template(TYPO, hass).async_render({"x": 1}, limited=True)
+
+    limited = hass.data[HassKey("template.environment_limited")]
+    assert set(limited.globals) == template_globals(hass)
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{% if false %}{{ state('light.hall') }}{% endif %}fine",
+        "{{ 'fine' if true else state('light.hall') }}",
+        "{{ state('light.hall') if x else 'fine' }}",
+    ],
+)
+async def test_home_assistant_does_not_raise_where_the_call_is_not_reached(
+    hass: HomeAssistant, template: str
+) -> None:
+    """Test a call in a branch that does not run does not raise."""
+    assert Template(template, hass).async_render({"x": 0}) == "fine"
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        {"variables": {"value": "{{ state(hall) }}"}},
+        {"condition": "template", "value_template": "{{ state(hall) == 'on' }}"},
+        {"delay": "{{ state(hall) }}"},
+        {"repeat": {"for_each": "{{ state(hall) }}", "sequence": []}},
+    ],
+)
+async def test_an_automation_stops_at_the_call_every_run(
+    hass: HomeAssistant, step: dict[str, Any]
+) -> None:
+    """Test an automation stops at a step with the call, whatever the run hands it."""
+    after = async_capture_events(hass, "spook_after")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "haunted",
+                "triggers": [{"trigger": "event", "event_type": "haunt"}],
+                "actions": [
+                    {"variables": {"hall": "{{ trigger.event.data.hall }}"}},
+                    step,
+                    {"event": "spook_after"},
+                ],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    for hall in ("light.hall", "light.attic", None):
+        hass.bus.async_fire("haunt", {"hall": hall})
+        await hass.async_block_till_done()
+
+    assert not after
+
+
+async def test_an_event_step_goes_on_without_its_data(hass: HomeAssistant) -> None:
+    """Test an event step logs the failed template, and fires without that data.
+
+    The one step that does not stop: what it was told to send never arrives.
+    """
+    fired = async_capture_events(hass, "spook_during")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "haunted",
+                "triggers": [{"trigger": "event", "event_type": "haunt"}],
+                "actions": [
+                    {
+                        "event": "spook_during",
+                        "event_data": {"value": TYPO},
+                    },
+                ],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    hass.bus.async_fire("haunt")
+    await hass.async_block_till_done()
+
+    assert [event.data for event in fired] == [{}]
+
+
+# The reader.
+
+
+@pytest.mark.parametrize(
+    ("template", "called"),
+    [
+        (TYPO, {"state"}),
+        (FROM_ANOTHER_LANGUAGE, {"float_or"}),
+        ("{{ states('sensor.load') | float_or(0) }}", {"states"}),
+        ("{% if x %}{{ nope() }}{% endif %}", {"nope"}),
+        ("{{ nope() if x else 0 }}", {"nope"}),
+        # A call block calls the macro it names.
+        ("{% call nope() %}x{% endcall %}", {"nope"}),
+        # Calling it from a macro fails just the same.
+        ("{% macro m() %}{{ nope() }}{% endmacro %}{{ m() }}", {"nope"}),
+    ],
+)
+def test_a_called_name_is_found(template: str, called: set[str]) -> None:
+    """Test a bare name called is found, whatever it is."""
+    assert called_names_in_template(template) == called
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # Given a value by the template itself.
+        "{% set f = x %}{{ f() }}",
+        "{{ f() }}{% set f = x %}",
+        "{% macro f() %}{% endmacro %}{{ f() }}",
+        "{% from 'tools.jinja' import f %}{{ f() }}",
+        "{% from 'tools.jinja' import tool as f %}{{ f() }}",
+        "{% import 'tools.jinja' as tools %}{{ tools.f() }}",
+        "{% for f in xs %}{{ f() }}{% endfor %}",
+        "{% for a, f in xs %}{{ f() }}{% endfor %}",
+        "{% with f = x %}{{ f() }}{% endwith %}",
+        "{% macro m(f) %}{{ f() }}{% endmacro %}",
+        "{% macro m(f=x) %}{{ f() }}{% endmacro %}",
+        "{% call(f) m() %}{{ f() }}{% endcall %}{% macro m() %}{% endmacro %}",
+        "{% set ns = x %}{{ ns.f() }}",
+        # Given by Jinja where it is written.
+        "{% macro m() %}{{ caller() }}{% endmacro %}",
+        "{% for x in xs recursive %}{{ loop(x) }}{% endfor %}",
+        # Guarded.
+        "{% if f is defined %}{{ f() }}{% endif %}",
+        "{% if f is not undefined %}{{ f() }}{% endif %}",
+        "{{ f() if f is callable }}",
+        "{{ f is defined and f() }}",
+        "{{ f | default(none) }}{{ f() }}",
+        "{{ (f | d(g))() }}",
+        # Not a bare name.
+        "{{ x.f() }}",
+        "{{ x['f']() }}",
+        "{{ x | f }}",
+        "{{ x is f }}",
+        # Never runs.
+        "{% if false %}{{ f() }}{% endif %}",
+        "{% macro m() %}{{ f() }}{% endmacro %}",
+        "{{ 0 if true else f() }}",
+        "{{ false and f() }}",
+        # Text, rendered by somebody else later.
+        "{% raw %}{{ f() }}{% endraw %}",
+        # Cannot be read at all: Home Assistant refuses it itself.
+        "{{ f( }}",
+    ],
+)
+def test_a_name_given_a_value_is_left_alone(template: str) -> None:
+    """Test a name the template gives a value, or guards, is not found."""
+    assert called_names_in_template(template) == frozenset()
+
+
+def test_a_name_the_configuration_gives_is_left_alone() -> None:
+    """Test a name handed in as shadowed is the configuration's."""
+    assert called_names_in_template(TYPO, frozenset({"state"})) == frozenset()
+
+
+def test_the_reading_says_what_it_calls() -> None:
+    """Test the reading lists the names in the order they are met, once."""
+    assert read_template("{{ b() }}{{ a() }}{{ b() }}").called == ("b", "a")
+
+
+def test_a_configuration_is_read_with_its_given_names() -> None:
+    """Test every template of a configuration is read, with what it is given."""
+    config = {
+        "variables": {"state": "{{ 'on' }}"},
+        "actions": [{"event": "x", "event_data": {"a": TYPO, "b": "{{ nope() }}"}}],
+    }
+
+    assert called_names_in_configuration(config) == {"state", "nope"}
+    assert called_names_in_configuration(config, frozenset({"state"})) == {"nope"}
+
+
+# What Home Assistant has, asked at the time of the look.
+
+
+async def test_globals_are_those_of_the_running_environment(
+    hass: HomeAssistant,
+) -> None:
+    """Test the names are the environment's, made if nothing rendered yet."""
+    assert TEMPLATE_ENVIRONMENT not in hass.data
+
+    names = template_globals(hass)
+
+    environment = hass.data[TEMPLATE_ENVIRONMENT]
+    assert names == set(environment.globals)
+    assert {"states", "float", "range", "namespace", "lipsum"} <= names
+    assert "state" not in names
+
+    # The very environment Home Assistant renders a template in.
+    Template("{{ 1 }}", hass).async_render()
+    assert hass.data[TEMPLATE_ENVIRONMENT] is environment
+
+
+async def test_a_function_added_while_running_counts(hass: HomeAssistant) -> None:
+    """Test a function an integration adds later is known from then on."""
+    config = {"actions": [{"event": "x", "event_data": {"a": "{{ spooky(1) }}"}}]}
+    assert unknown_template_functions(hass, config) == {"spooky"}
+
+    hass.data[TEMPLATE_ENVIRONMENT].globals["spooky"] = lambda value: value
+
+    assert unknown_template_functions(hass, config) == set()
+    assert Template("{{ spooky(1) }}", hass).async_render() == 1
+
+
+# What of an automation or a script is read.
+
+
+def _event(value: Any) -> dict[str, Any]:
+    """Return a step firing an event with a value."""
+    return {"event": "x", "event_data": {"value": value}}
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"actions": [_event(TYPO)]},
+        {"actions": [{"variables": {"a": TYPO}}]},
+        {"conditions": [TYPO]},
+        {"conditions": [{"condition": "template", "value_template": TYPO}]},
+        {"triggers": [{"trigger": "template", "value_template": TYPO}]},
+        {"trigger": [{"platform": "template", "value_template": TYPO}]},
+        {"triggers": [{"triggers": [{"trigger": "template", "value_template": TYPO}]}]},
+        {
+            "actions": [
+                {"wait_for_trigger": [{"trigger": "template", "value_template": TYPO}]}
+            ]
+        },
+        {"actions": [{"if": [TYPO], "then": [], "enabled": True}]},
+        {"actions": [{"repeat": {"for_each": TYPO, "sequence": []}}]},
+        {"sequence": [{"choose": [{"conditions": TYPO, "sequence": []}]}]},
+    ],
+)
+async def test_templates_that_render_in_full_are_read(
+    hass: HomeAssistant, config: dict[str, Any]
+) -> None:
+    """Test the templates Home Assistant renders in its full environment are read."""
+    assert unknown_template_functions(hass, config) == {"state"}
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        # Disabled, or never rendered.
+        {"actions": [{**_event(TYPO), "enabled": False}]},
+        {"description": TYPO, "actions": []},
+        {"fields": {"a": {"description": TYPO}}, "sequence": []},
+        # Rendered in a limited environment.
+        {"trigger_variables": {"a": TYPO}},
+        {"triggers": [{"trigger": "event", "event_type": TYPO}]},
+        {"triggers": [{"trigger": "time", "at": TYPO}]},
+        {
+            "triggers": [
+                {"trigger": "template", "value_template": "{{ 1 }}", "enabled": TYPO}
+            ]
+        },
+        {
+            "conditions": [
+                {
+                    "condition": "state",
+                    "entity_id": "a.b",
+                    "state": "on",
+                    "enabled": TYPO,
+                }
+            ]
+        },
+        {
+            "actions": [
+                {"wait_for_trigger": [{"trigger": "event", "event_data": {"a": TYPO}}]}
+            ]
+        },
+        # Given by the configuration, or by Home Assistant to every run.
+        {"variables": {"state": "{{ 1 }}"}, "actions": [_event(TYPO)]},
+        {"actions": [{"action": "a.b", "response_variable": "state"}, _event(TYPO)]},
+        {"fields": {"state": {}}, "sequence": [_event(TYPO)]},
+        {"actions": [_event("{{ trigger() }} {{ this() }} {{ repeat() }}")]},
+        {"actions": [_event("{{ wait() }} {{ context() }}")]},
+    ],
+)
+async def test_templates_left_out(hass: HomeAssistant, config: dict[str, Any]) -> None:
+    """Test what is never rendered, or not in full, or given a value, is left out."""
+    assert unknown_template_functions(hass, config) == set()

@@ -309,6 +309,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "unknown-template-functions",
+      "hash": "2240b4e84feb6071",
+      "source": "1f254983d8020359",
+      "glossary": {
+        "blueprint": "plano",
+        "custom integration": "integración personalizada",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "script": "script",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "6f6617953b347562",
       "source": "67b31552830f566c",

@@ -25,7 +25,9 @@ and labels, the trigger IDs and the users through the entry points next to
 it. Those share one walk of a configuration and one reading of each of its
 templates. Config entries, integrations and the lookups with every kind
 they may take are read too, and held to the construct matrix, but nothing
-reports them yet.
+reports them yet. And the names a template calls without anything in it
+giving them a value, for the repairs to hold against what Home Assistant
+offers.
 """
 
 from __future__ import annotations
@@ -214,7 +216,7 @@ class Output(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class TemplateReading:
+class TemplateReading:  # pylint: disable=too-many-instance-attributes
     """Everything one template names, read once.
 
     `findings` are references wherever the template sits. `written` is what
@@ -226,6 +228,11 @@ class TemplateReading:
 
     `attributes` pairs an entity with an attribute it reads, `states` with
     a state it holds the state of that entity against.
+
+    `called` are the bare names it calls without giving them a value
+    anywhere, and without asking whether they are there: `state(...)`, not
+    `x.state(...)`. Whether anything else gives them one, the configuration
+    or the environment, is for the caller to ask.
 
     What it holds the trigger ID or the ID of a user against is in
     `findings` and `names` too, with the kind of ID it is held against.
@@ -247,6 +254,7 @@ class TemplateReading:
     names: tuple[Finding, ...] = ()
     attributes: tuple[Pair, ...] = ()
     states: tuple[Pair, ...] = ()
+    called: tuple[str, ...] = ()
     output: Output = Output.WHOLE
     unread: Unread | None = None
 
@@ -803,6 +811,15 @@ _COMBINE = "combine"
 _STATES = "states"
 # What a macro calls to run the body of the call block it was called from.
 _CALLER = "caller"
+
+# Names Jinja gives a template while it runs, by where they are written:
+# `caller` in a macro, `loop` in a recursive loop, `super` in a block. None
+# of them is in the environment, and calling them there is fine.
+_GIVEN_BY_JINJA = frozenset({_CALLER, "loop", "super"})
+
+# Tests that ask whether a name holds anything, or anything to call. A call
+# of a name asked about like that is guarded, wherever the question is.
+_GUARDING_TESTS = frozenset({"callable", "defined", "undefined"})
 
 # The tests that hold one value against another: Jinja's own, and
 # Home Assistant's `contains` (extensions/functional.py).
@@ -1506,8 +1523,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
-        # How many macro bodies deep the reader is.
+        # How many macro bodies deep the reader is, and how many of those
+        # are of a macro the template never calls: what that one calls never
+        # runs.
         self._in_macro = 0
+        self._in_uncalled_macro = 0
 
         # The pairs found so far, kept in the order found. How many `not`
         # stand right in front of an expression, by its `id`, and which `not`
@@ -1545,6 +1565,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The calls by each name, to follow a macro's parameters to what it
         # is handed.
         self._calls: defaultdict[str, list[nodes.Call]] = defaultdict(list)
+        # The names asked whether they are there, anywhere: `is defined`,
+        # `is callable`, or given a `default`.
+        self._guarded: set[str] = set()
+        # The names called that nothing in the template gives a value, in
+        # the order they are met.
+        self._called: dict[str, None] = {}
         self._collect_definitions(tree)
 
     def read(self) -> TemplateReading:
@@ -1556,13 +1582,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             names=_in_order(self._names),
             attributes=_pairs_in_order(self._attribute_pairs),
             states=_pairs_in_order(self._state_pairs),
+            called=tuple(name for name in self._called if name not in self._guarded),
             output=_output_of(self._tree.body),
         )
 
     def _collect_definitions(self, tree: nodes.Template) -> None:
         """Note every name the template gives a value, and its imports.
 
-        And how many nodes it has, which is what following its names may cost.
+        And how many nodes it has, which is what following its names may
+        cost, and the names it asks whether they are there.
         """
         for node in _every_node(tree):
             self._follows_left += _FOLLOWS_PER_NODE
@@ -1579,6 +1607,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._modules.add(node.target)
             elif isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
                 self._calls[node.node.name].append(node)
+            elif (guarded := _guarded_name(node)) is not None:
+                self._guarded.add(guarded)
 
     def _is_home_assistants(self, name: str, env: _Env | None) -> bool:
         """Return whether a name used here is Home Assistant's own.
@@ -1823,12 +1853,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             inner = _Env(parameter.name, literal, inner)
 
         writing, self._writing = self._writing, False
+        uncalled = node.name not in self._calls
         self._in_macro += 1
+        self._in_uncalled_macro += uncalled
         try:
             return self._statements(node.body, inner)
         finally:
             self._writing = writing
             self._in_macro -= 1
+            self._in_uncalled_macro -= uncalled
 
     # Expressions, read for whatever they look up.
 
@@ -1889,6 +1922,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # A macro's `caller` is given by the call block, not by a name.
             if name == _CALLER or self._may_be_own(name, env):
                 self._hand_on(name, node, env)
+            # A name the template gives a value anywhere is left alone, even
+            # where it is called before that: only what it never gives counts.
+            elif (
+                name not in self._local
+                and name not in _GIVEN_BY_JINJA
+                and not self._in_uncalled_macro
+            ):
+                self._called.setdefault(name)
             if (
                 (lookup := LOOKUPS.get(name)) is not None
                 and lookup.as_function
@@ -3275,6 +3316,20 @@ def _pairs_in_order(found: dict[Pair, None]) -> tuple[Pair, ...]:
             ),
         )
     )
+
+
+def _guarded_name(node: nodes.Node) -> str | None:
+    """Return the name a test or a filter asks whether it is there, if it does.
+
+    `foo is defined`, `foo is callable`, `foo | default(...)`.
+    """
+    if not isinstance(node, (nodes.Test, nodes.Filter)) or not isinstance(
+        node.node, nodes.Name
+    ):
+        return None
+
+    guards = _GUARDING_TESTS if isinstance(node, nodes.Test) else _DEFAULTS
+    return node.node.name if node.name in guards else None
 
 
 def _is_member(node: nodes.Node, name: str) -> bool:
@@ -4804,6 +4859,25 @@ def user_ids_in_template(
     return user_ids_in_reading(read_template(template, shadowed), given=given)
 
 
+def called_names_in_reading(reading: TemplateReading, **_given: Any) -> frozenset[str]:
+    """Return the bare names a template reading calls without giving them a value.
+
+    A value the configuration gives a name is data, never something to
+    call, so what it holds says nothing here.
+    """
+    return frozenset(reading.called)
+
+
+def called_names_in_template(
+    template: str, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the bare names a template calls without giving them a value.
+
+    A name in `shadowed` is the configuration's, and so never counted.
+    """
+    return called_names_in_reading(read_template(template, shadowed))
+
+
 def is_template_string(value: str) -> bool:
     """Check if a string looks like a Jinja2 template.
 
@@ -5278,3 +5352,14 @@ def user_ids_in_configuration(
     Whatever the literal is: telling a user ID apart is up to the caller.
     """
     return _in_configuration(config, shadowed, user_ids_in_reading)
+
+
+def called_names_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the bare names the templates of a configuration call without giving them a value.
+
+    Whether Home Assistant's environment has them is for the caller to
+    ask: that changes while it runs, what a template says does not.
+    """
+    return _in_configuration(config, shadowed, called_names_in_reading)

@@ -273,6 +273,23 @@
       "date": "2026-11-25"
     },
     {
+      "id": "unknown-template-functions",
+      "hash": "e40c1cd876e205c1",
+      "source": "1f254983d8020359",
+      "glossary": {
+        "blueprint": "Blueprint",
+        "custom integration": "benutzerdefinierte Integration",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "78c36e2bf0319502",
       "source": "67b31552830f566c",

@@ -387,6 +387,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "unknown-template-functions",
+      "hash": "1808e23b95fe57a2",
+      "source": "88601b92c81a54db",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "custom integration": "benutzerdefinierte Integration",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "df3e154ed43e9618",
       "source": "4cbad7ba1c95a312",
