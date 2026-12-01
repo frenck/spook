@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']
+    HappinessChart: typeof import('./src/components/HappinessChart.vue')['default']
     HappinessCheckRow: typeof import('./src/components/HappinessCheckRow.vue')['default']
     HappinessCheer: typeof import('./src/components/HappinessCheer.vue')['default']
     HappinessLenses: typeof import('./src/components/HappinessLenses.vue')['default']

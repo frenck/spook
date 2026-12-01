@@ -3879,7 +3879,8 @@
         "overview": "Overview",
         "repairs": "Repairs",
         "rules": "Rules",
-        "exclusions": "Exclusions"
+        "exclusions": "Exclusions",
+        "timeline": "Timeline"
       }
     },
     "severity": {
@@ -4716,6 +4717,39 @@
         "integrations": "Open the integrations",
         "devices": "Open the devices",
         "settings": "Open the settings"
+      },
+      "timeline": {
+        "title": "How my happiness moved",
+        "chart": "My happiness over time",
+        "moves": "What moved it",
+        "empty": "Nothing moved yet. From here on, I note every move, and why.",
+        "learn_more": "How the timeline works",
+        "no_number": "None",
+        "show_all": "Show all of them: {count}",
+        "show_fewer": "Show fewer",
+        "reasons": {
+          "started": "I started keeping track",
+          "model": "How I work out the number changed: version {version}",
+          "failed": "{check} fails",
+          "passed": "{check} passes",
+          "worse": "{check} fails by more",
+          "better": "{check} fails by less",
+          "switched_off": "You switched {check} off",
+          "switched_on": "You switched {check} on",
+          "ignored": "You ignored what {check} found",
+          "could_not_look": "I could not look at {check}",
+          "nothing_to_look_at": "{check} no longer applies to your home",
+          "added": "{check} is new in how I work out the number",
+          "removed": "{check} is no longer part of how I work out the number",
+          "moved": "{check} moved",
+          "now_apply": "Checks that now apply to your home, and pass: {count}",
+          "no_longer_apply": "Passing checks that no longer apply to your home: {count}",
+          "number": "The number moved"
+        },
+        "model_versions": {
+          "1": "The first version."
+        },
+        "model_learn_more": "Every version"
       },
       "checks": {
         "automations_not_loading": {

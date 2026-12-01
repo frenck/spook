@@ -39,6 +39,7 @@ from .sources.spook_rules import async_read_spook_rules, async_rules_still_to_lo
 from .sources.system import async_read_system
 from .sources.versions import async_read_versions
 from .sources.waiting import async_read_waiting
+from .timeline import async_load_timeline
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -51,6 +52,7 @@ if TYPE_CHECKING:
     from .lasts import Lasts
     from .model import Happiness
     from .readings import Reading
+    from .timeline import Timeline
 
 DATA_HAPPINESS: HassKey[HappinessGathering] = HassKey(f"{DOMAIN}_happiness")
 
@@ -117,12 +119,17 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
     """
 
     def __init__(
-        self, hass: HomeAssistant, repairs: SpookRepairManager, lasts: Lasts
+        self,
+        hass: HomeAssistant,
+        repairs: SpookRepairManager,
+        lasts: Lasts,
+        timeline: Timeline,
     ) -> None:
         """Get ready to gather, without listening to anything yet."""
         self.hass = hass
         self._repairs = repairs
         self._lasts = lasts
+        self._timeline = timeline
 
         #: The happiness as last worked out. None until the home settled.
         self.happiness: Happiness | None = None
@@ -266,6 +273,11 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             return
 
         self.happiness = happiness
+
+        # Before anybody is told, so a frontend that asks what moved once it
+        # hears of it finds this move in there.
+        self._timeline.async_note(happiness)
+
         LOGGER.debug(
             "Spook's happiness is %s, %s, failing: %s",
             happiness.number,
@@ -289,10 +301,15 @@ async def async_setup_happiness(
     """Start gathering Spook's happiness, and return how to stop it.
 
     How long each finding has been there is loaded first, so a finding that
-    lasted before a restart does not start over after it.
+    lasted before a restart does not start over after it. And what moved the
+    happiness, so the first happiness after a restart is held against the
+    last one before it.
     """
     lasts = await async_load_lasts(hass)
-    gathering = hass.data[DATA_HAPPINESS] = HappinessGathering(hass, repairs, lasts)
+    timeline = await async_load_timeline(hass)
+    gathering = hass.data[DATA_HAPPINESS] = HappinessGathering(
+        hass, repairs, lasts, timeline
+    )
     gathering.async_start()
 
     @callback

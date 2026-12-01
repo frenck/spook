@@ -38,6 +38,7 @@ from .entity_renames import async_remove_entity_renames, async_setup_entity_rena
 from .exclusions import async_setup_exclusions
 from .happiness.gathering import async_setup_happiness
 from .happiness.lasts import async_remove_lasts
+from .happiness.timeline import async_remove_timeline
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
 from .llm import async_setup_tools
@@ -314,6 +315,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await async_remove_settings(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)
+    await async_remove_timeline(hass)
     await async_remove_device_availability(hass)
 
     # Its issues go too, here and not when Spook unloads: a reload keeps
