@@ -1002,9 +1002,11 @@ _CONSTANT_TEST_PARTS = (
     nodes.And,
     nodes.Compare,
     nodes.Const,
+    nodes.Neg,
     nodes.Not,
     nodes.Operand,
     nodes.Or,
+    nodes.Pos,
 )
 
 # The line breaks Jinja's lexer knows (`Lexer.tokeniter`). It turns each into
@@ -1517,7 +1519,7 @@ def _in_force(name: str, env: _Env | None) -> _Env | None:
 def _constant_truth(node: nodes.Node) -> bool | None:
     """Return whether a test holds whatever runs, or `None` when nobody can tell.
 
-    Made of constants alone: `true`, `0`, `not`, `and`, `or` and comparisons
+    Made of constants alone: `true`, `0`, `-1`, `not`, `and`, `or` and comparisons
     of constants, nothing that runs a filter or a function to find out. Or
     an `and` or `or` decided by a left side that is one constant: `false
     and ...` never holds, `true or ...` always does, and the right side

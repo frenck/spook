@@ -326,6 +326,10 @@ async def test_how_long_a_trigger_holds_renders_in_full(
             {"1 > states('sensor.temperature')"},
         ),
         (
+            "{{ -1 < 0 > (states('sensor.temperature') + 1) }}",
+            {"states('sensor.temperature') + 1"},
+        ),
+        (
             "{{ 2 > 1 > (states('sensor.temperature') + 1) }}",
             {"states('sensor.temperature') + 1"},
         ),
@@ -416,6 +420,7 @@ def test_a_state_used_as_a_number_is_found(template: str, found: set[str]) -> No
         "{{ true or states('sensor.temperature') > 20 }}",
         "{{ 0 > 1 > states('sensor.temperature') }}",
         "{{ 0 > 1 > (states('sensor.temperature') + 1) }}",
+        "{{ -1 > 0 > (states('sensor.temperature') + 1) }}",
         "{% macro m(hot=0 > 1 > (states('sensor.temperature') + 1)) %}{{ hot }}{% endmacro %}{{ m() }}",
         "{% macro m(hot=states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m(true) }}",
         "{% macro m(hot=false and states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m() }}",
