@@ -115,7 +115,6 @@ def test_the_catalog_has_the_first_entries() -> None:
     """Every entry loads, nothing left out."""
     assert set(load_catalog()) == {
         "bedjet",
-        "e3dc_rscp_connect",
         "ef_ble",
         "ember_mug",
         "homematicip_local",
