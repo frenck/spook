@@ -478,8 +478,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "5882d4d8c7207dc0",
-      "source": "f1300c0b50b6d57d",
+      "hash": "3e87b8f1f35916f5",
+      "source": "b9141be2a925fe62",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -522,8 +522,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "10cd54a77867937d",
-      "source": "72e6c706ab3dcf02",
+      "hash": "6fecf9139d5d2827",
+      "source": "ac98751dad56b6ed",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -544,8 +544,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "69b06bb2c8d26b4d",
-      "source": "457b86067155f8b5",
+      "hash": "e3efddfe48d41d06",
+      "source": "41fce716412ec850",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",

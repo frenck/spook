@@ -308,8 +308,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "2d0b96e2fc3566f2",
-      "source": "bb2e0a5065253b60",
+      "hash": "aad9be1a7455f0ed",
+      "source": "3d2436f621bb1ff6",
       "glossary": {
         "blueprint": "ブループリント",
         "condition": "条件",
@@ -348,8 +348,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "ed7965323c80870a",
-      "source": "357ed854a5ef6ebe",
+      "hash": "4bfa00e53e837dfd",
+      "source": "96b045aa175d87b3",
       "glossary": {
         "blueprint": "ブループリント",
         "condition": "条件",
@@ -369,8 +369,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "9d27e1c6dc027623",
-      "source": "61fd396ba1960210",
+      "hash": "24c1c9c3b593f4dd",
+      "source": "3f23f1283b6fab97",
       "glossary": {
         "blueprint": "ブループリント",
         "condition": "条件",

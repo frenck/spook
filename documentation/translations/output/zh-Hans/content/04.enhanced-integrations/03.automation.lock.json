@@ -475,8 +475,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "394f8f37ac4242d0",
-      "source": "f1300c0b50b6d57d",
+      "hash": "4448ffbb9565c383",
+      "source": "b9141be2a925fe62",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -519,8 +519,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "7ff39334e7df3034",
-      "source": "72e6c706ab3dcf02",
+      "hash": "3cea803357a9c931",
+      "source": "ac98751dad56b6ed",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -541,8 +541,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "1cab321b4f91c6ed",
-      "source": "457b86067155f8b5",
+      "hash": "8a0890c42b85f315",
+      "source": "41fce716412ec850",
       "glossary": {
         "action": "动作",
         "automation": "自动化",

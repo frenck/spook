@@ -389,8 +389,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "ee3116dedda9a5ab",
-      "source": "f1300c0b50b6d57d",
+      "hash": "a4421a4dcd03b392",
+      "source": "b9141be2a925fe62",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -427,8 +427,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "f7bf61e2569cf271",
-      "source": "72e6c706ab3dcf02",
+      "hash": "c591d0fbd2f14a31",
+      "source": "ac98751dad56b6ed",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -446,8 +446,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "a42c4f5b97138791",
-      "source": "457b86067155f8b5",
+      "hash": "fdb7bf68385ba43c",
+      "source": "41fce716412ec850",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",

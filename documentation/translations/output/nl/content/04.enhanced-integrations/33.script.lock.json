@@ -275,8 +275,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "b8f5e9b649e15ddc",
-      "source": "bb2e0a5065253b60",
+      "hash": "67d6bf54dce2d617",
+      "source": "3d2436f621bb1ff6",
       "glossary": {
         "blueprint": "blueprint",
         "condition": "voorwaarde",
@@ -309,8 +309,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "56b3ef5cad5851e8",
-      "source": "357ed854a5ef6ebe",
+      "hash": "9b9822555929c052",
+      "source": "96b045aa175d87b3",
       "glossary": {
         "blueprint": "blueprint",
         "condition": "voorwaarde",
@@ -327,8 +327,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "ec2ac0f9bec6d8d2",
-      "source": "61fd396ba1960210",
+      "hash": "ea793ccfdb5a3d03",
+      "source": "3f23f1283b6fab97",
       "glossary": {
         "blueprint": "blueprint",
         "condition": "voorwaarde",
