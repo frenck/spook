@@ -1,0 +1,280 @@
+"""Spook - Your homie. Discovery of devices that need an integration from the Marketplace.
+
+Home Assistant discovers devices for the integrations it has. A device that
+needs a custom integration announces itself all the same, and nothing
+happens. Spook listens for the devices in its catalog: curated entries,
+each checked against the integration's own discovery. A match shows up as a
+discovered card in Devices and services. Its flow explains what was found,
+installs the integration from the Marketplace once somebody asks for it, and
+hands the device over to that integration's own flow.
+
+Suggesting code Spook did not write is a promise of its own, so it is a
+preview first, off until somebody switches it on under Settings, System,
+Labs. Switching it is followed while Home Assistant runs, both ways.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.components.labs import (
+    async_is_preview_feature_enabled,
+    async_subscribe_preview_feature,
+)
+from homeassistant.config_entries import (
+    SOURCE_INTEGRATION_DISCOVERY,
+    SOURCE_ZEROCONF,
+    signal_discovered_config_entry_removed,
+)
+from homeassistant.core import callback
+from homeassistant.helpers import discovery_flow
+from homeassistant.helpers.discovery_flow import DiscoveryKey
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util.hass_dict import HassKey
+
+from ..const import DOMAIN, LOGGER
+from .entries import CatalogEntry, load_catalog
+from .guards import async_reason_to_stay_quiet
+from .listeners.zeroconf import ZeroconfListener
+from .schema import PROTOCOL_ZEROCONF
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Coroutine
+
+    from homeassistant.components.labs import EventLabsUpdatedData
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+# Forever once shipped: Labs remembers who switched it on by this key.
+PREVIEW_FEATURE: Final = "discovery"
+
+DATA_DISCOVERY: HassKey[SpookDiscovery] = HassKey(f"{DOMAIN}_discovery")
+
+
+@dataclass(frozen=True, slots=True)
+class DiscoveredDevice:
+    """A device Spook found, as its own discovery flow gets it."""
+
+    domain: str
+    protocol: str
+    service_info: ZeroconfServiceInfo
+
+    @property
+    def unique_id(self) -> str:
+        """Return the ID of Spook's flow for it: one per device, per integration."""
+        return f"{self.domain}:{self.service_info.name}"
+
+    @property
+    def discovery_key(self) -> DiscoveryKey:
+        """Return Spook's own key for it, to look again once it is un-ignored."""
+        info = self.service_info
+        return DiscoveryKey(
+            domain=DOMAIN, key=(self.protocol, info.type, info.name), version=1
+        )
+
+    @property
+    def handoff_source(self) -> str:
+        """Return the source of the integration's own flow."""
+        return SOURCE_ZEROCONF
+
+    @property
+    def handoff_discovery_key(self) -> DiscoveryKey:
+        """Return the key Home Assistant's own discovery would have used.
+
+        So ignoring the integration's flow, and taking that back, works as
+        if Home Assistant had found the device itself.
+        """
+        info = self.service_info
+        return DiscoveryKey(
+            domain=SOURCE_ZEROCONF, key=(info.type, info.name), version=1
+        )
+
+
+# Switching is all there is to do from outside, the rest follows from it.
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
+class SpookDiscovery:
+    """Discovery while Spook runs: the catalog, the listeners, what was refused."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Set up discovery, switched off."""
+        self.hass = hass
+        self.catalog: dict[str, CatalogEntry] = {}
+        self.enabled = False
+
+        # Devices an integration refused after it was installed for them.
+        # Offering those again would only end the same way, for as long as
+        # Spook runs.
+        self.refused: set[str] = set()
+
+        self._catalog_loaded = False
+        self._zeroconf: ZeroconfListener | None = None
+        self._unsubscribe_removed: CALLBACK_TYPE | None = None
+        self._lock = asyncio.Lock()
+
+    async def async_switch(self, *, enabled: bool) -> None:
+        """Start or stop listening. Switching twice to the same is a no-op."""
+        async with self._lock:
+            if enabled == self.enabled:
+                return
+
+            if enabled:
+                await self._async_start()
+            else:
+                await self._async_stop()
+
+    async def _async_start(self) -> None:
+        """Load the catalog once, and start listening for its devices."""
+        if not self._catalog_loaded:
+            self.catalog = await self.hass.async_add_executor_job(load_catalog)
+            self._catalog_loaded = True
+
+        # Before the listeners start: a browser reports what zeroconf has in
+        # its cache already while it is being created, all of it at once.
+        self.enabled = True
+
+        self._unsubscribe_removed = async_dispatcher_connect(
+            self.hass,
+            signal_discovered_config_entry_removed(DOMAIN),
+            self._async_ignore_taken_back,
+        )
+
+        self._zeroconf = ZeroconfListener(
+            self.hass,
+            self.catalog.values(),
+            self._async_found_zeroconf,
+            self._async_gone,
+        )
+
+        # A preview that cannot start, a zeroconf that cannot bind for one,
+        # stays off. It never takes the rest of Spook down with it.
+        try:
+            await self._zeroconf.async_start()
+        # pylint: disable-next=broad-exception-caught
+        except Exception:  # noqa: BLE001
+            LOGGER.exception("Discovery could not start listening, it stays off")
+            await self._async_stop()
+
+    async def _async_stop(self) -> None:
+        """Stop listening, and take down the cards Spook put up.
+
+        Not the card somebody is working through: that can be an install
+        halfway, and cutting it off leaves the Marketplace halfway too. It
+        ends the way it would have, and nothing new comes after it.
+        """
+        self.enabled = False
+
+        if self._unsubscribe_removed is not None:
+            self._unsubscribe_removed()
+            self._unsubscribe_removed = None
+
+        if self._zeroconf is not None:
+            await self._zeroconf.async_stop()
+            self._zeroconf = None
+
+        flows = self.hass.config_entries.flow
+        for flow in flows.async_progress_by_handler(
+            DOMAIN, match_context={"source": SOURCE_INTEGRATION_DISCOVERY}
+        ):
+            if not flow["context"].get("dismiss_protected"):
+                flows.async_abort(flow["flow_id"])
+
+    @callback
+    def _async_found_zeroconf(
+        self, entry: CatalogEntry, info: ZeroconfServiceInfo
+    ) -> None:
+        """Consider a zeroconf announcement that matches an entry."""
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain, protocol=PROTOCOL_ZEROCONF, service_info=info
+            )
+        )
+
+    @callback
+    def _async_found(self, device: DiscoveredDevice) -> None:
+        """Consider a device the listeners matched to the catalog."""
+        if not self.enabled or device.unique_id in self.refused:
+            return
+
+        # Devices repeat themselves. One card per device is plenty.
+        if self.hass.config_entries.flow.async_progress_by_handler(
+            DOMAIN, match_context={"unique_id": device.unique_id}
+        ):
+            return
+
+        self.hass.async_create_background_task(
+            self._async_offer(device), name=f"spook discovery {device.unique_id}"
+        )
+
+    async def _async_offer(self, device: DiscoveredDevice) -> None:
+        """Put up a discovered card for the device, unless it is covered."""
+        if reason := await async_reason_to_stay_quiet(self.hass, device):
+            LOGGER.debug("Discovery stays quiet about %s: %s", device.unique_id, reason)
+            return
+
+        discovery_flow.async_create_flow(
+            self.hass,
+            DOMAIN,
+            {"source": SOURCE_INTEGRATION_DISCOVERY},
+            device,
+            discovery_key=device.discovery_key,
+        )
+
+    @callback
+    def _async_gone(self, name: str) -> None:
+        """Take down the card of a device that said goodbye.
+
+        Not one somebody is working through: a device often goes quiet
+        exactly because it is being set up.
+        """
+        self.hass.config_entries.flow.async_dismiss_discovery_flows(
+            DiscoveredDevice,
+            lambda device: bool(device.service_info.name == name),
+        )
+
+    @callback
+    def _async_ignore_taken_back(self, entry: ConfigEntry) -> None:
+        """Look at a device again, once somebody took back ignoring it."""
+        if self._zeroconf is None:
+            return
+
+        for discovery_key in entry.discovery_keys.get(DOMAIN, ()):
+            if discovery_key.version != 1:
+                continue
+
+            match discovery_key.key:
+                case (protocol, str() as service_type, str() as name) if (
+                    protocol == PROTOCOL_ZEROCONF
+                ):
+                    self._zeroconf.async_look_again(service_type, name)
+
+
+async def async_setup_discovery(
+    hass: HomeAssistant,
+) -> Callable[[], Coroutine[Any, Any, None]]:
+    """Follow the switch in Labs, listening while it is on.
+
+    Returns what stops it all again, for when Spook unloads.
+    """
+    discovery = hass.data[DATA_DISCOVERY] = SpookDiscovery(hass)
+
+    async def _async_switched(event_data: EventLabsUpdatedData) -> None:
+        """Follow the switch in Labs."""
+        await discovery.async_switch(enabled=event_data["enabled"])
+
+    unsubscribe = async_subscribe_preview_feature(
+        hass, DOMAIN, PREVIEW_FEATURE, _async_switched
+    )
+    await discovery.async_switch(
+        enabled=async_is_preview_feature_enabled(hass, DOMAIN, PREVIEW_FEATURE)
+    )
+
+    async def _async_unload() -> None:
+        """Stop following Labs, and stop listening."""
+        unsubscribe()
+        hass.data.pop(DATA_DISCOVERY, None)
+        await discovery.async_switch(enabled=False)
+
+    return _async_unload

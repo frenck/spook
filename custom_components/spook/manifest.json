@@ -34,7 +34,8 @@
     "timer",
     "todo",
     "valve",
-    "water_heater"
+    "water_heater",
+    "zeroconf"
   ],
   "codeowners": ["@frenck"],
   "config_flow": true,
@@ -65,6 +66,11 @@
     "panel": {
       "feedback_url": "https://github.com/frenck/spook/discussions",
       "report_issue_url": "https://github.com/frenck/spook/issues"
+    },
+    "discovery": {
+      "feedback_url": "https://github.com/frenck/spook/discussions",
+      "learn_more_url": "https://spook.boo/discovery",
+      "report_issue_url": "https://github.com/frenck/spook/issues/new?template=bug_report.yml"
     }
   },
   "requirements": [],

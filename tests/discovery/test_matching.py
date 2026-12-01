@@ -1,0 +1,144 @@
+"""Tests for matching an announcement to a rule of the catalog."""
+
+from __future__ import annotations
+
+from ipaddress import ip_address
+
+import pytest
+
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+from custom_components.spook.discovery.entries import Check, ZeroconfRule
+from custom_components.spook.discovery.matching import (
+    zeroconf_claimed_by,
+    zeroconf_rule_matches,
+)
+
+
+def _info(
+    name: str = "Radio._thing._tcp.local.",
+    service_type: str = "_thing._tcp.local.",
+    properties: dict[str, str] | None = None,
+) -> ZeroconfServiceInfo:
+    """Return an announcement."""
+    address = ip_address("192.168.1.10")
+    return ZeroconfServiceInfo(
+        ip_address=address,
+        ip_addresses=[address],
+        port=80,
+        hostname="radio.local.",
+        type=service_type,
+        name=name,
+        properties=properties or {},
+    )
+
+
+def _rule(
+    name: str | None = None,
+    properties: dict[str, str] | None = None,
+    require: tuple[Check, ...] = (),
+) -> ZeroconfRule:
+    """Return a rule for `_thing._tcp`."""
+    return ZeroconfRule(
+        type="_thing._tcp.local.",
+        name=name,
+        properties=tuple(sorted((properties or {}).items())),
+        require=require,
+    )
+
+
+def test_the_type_has_to_be_the_same() -> None:
+    """A rule is for one service type."""
+    assert zeroconf_rule_matches(_rule(), _info())
+    assert not zeroconf_rule_matches(_rule(), _info(service_type="_other._tcp.local."))
+
+
+def test_the_name_matches_in_lower_case_like_home_assistant() -> None:
+    """Home Assistant lowercases the name before matching, so does Spook."""
+    assert zeroconf_rule_matches(
+        _rule(name="radio*"), _info(name="RADIO-1._thing._tcp.local.")
+    )
+    assert not zeroconf_rule_matches(
+        _rule(name="radio*"), _info(name="tv._thing._tcp.local.")
+    )
+
+
+def test_properties_match_in_lower_case_and_have_to_be_there() -> None:
+    """The way Home Assistant matches properties of a manifest."""
+    rule = _rule(properties={"vendor": "acme*"})
+
+    assert zeroconf_rule_matches(rule, _info(properties={"vendor": "ACME Corp"}))
+    assert not zeroconf_rule_matches(rule, _info(properties={"vendor": "Other"}))
+    assert not zeroconf_rule_matches(rule, _info())
+
+
+@pytest.mark.parametrize(
+    ("check", "properties", "name", "passes"),
+    [
+        (
+            Check("name_equals", value="Radio._thing._tcp.local."),
+            {},
+            "Radio._thing._tcp.local.",
+            True,
+        ),
+        (
+            Check("name_equals", value="Radio._thing._tcp.local."),
+            {},
+            "radio._thing._tcp.local.",
+            False,
+        ),
+        (
+            Check("property_equals", key="model", value="X1"),
+            {"model": "X1"},
+            None,
+            True,
+        ),
+        (
+            Check("property_equals", key="model", value="X1"),
+            {"model": "x1"},
+            None,
+            False,
+        ),
+        (Check("property_equals", key="model", value="X1"), {}, None, False),
+        (Check("property_present", key="model"), {"model": ""}, None, True),
+        (Check("property_present", key="model"), {}, None, False),
+        (Check("not_a_check_spook_knows", value="anything"), {}, None, False),
+    ],
+    ids=[
+        "name equals",
+        "name equals is exact about case",
+        "property equals",
+        "property equals is exact about case",
+        "property equals needs the property",
+        "property present",
+        "property present needs the property",
+        "a check Spook does not know never passes",
+    ],
+)
+def test_checks_are_exact(
+    check: Check, properties: dict[str, str], name: str | None, *, passes: bool
+) -> None:
+    """The checks on top of the matcher do not do wildcards or case."""
+    info = _info(name=name or "Radio._thing._tcp.local.", properties=properties)
+    assert zeroconf_rule_matches(_rule(require=(check,)), info) is passes
+
+
+def test_claimed_by_reports_who() -> None:
+    """The first matcher in Home Assistant's table that fits, by its domain."""
+    matchers = {
+        "_thing._tcp.local.": [
+            {"domain": "tv", "name": "tv*"},
+            {"domain": "radio_maker", "properties": {"vendor": "acme*"}},
+            {"domain": "catch_all"},
+        ]
+    }
+
+    assert zeroconf_claimed_by(matchers, _info(name="tv._thing._tcp.local.")) == "tv"
+    assert (
+        zeroconf_claimed_by(matchers, _info(properties={"vendor": "acme"}))
+        == "radio_maker"
+    )
+    assert zeroconf_claimed_by(matchers, _info()) == "catch_all"
+    assert (
+        zeroconf_claimed_by(matchers, _info(service_type="_other._tcp.local.")) is None
+    )

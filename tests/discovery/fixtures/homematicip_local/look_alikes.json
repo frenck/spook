@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The CCU's own web interface, on plain HTTP, which is not the loom daemon",
+    "type": "_http._tcp.local.",
+    "name": "raspberrymatic._http._tcp.local.",
+    "hostname": "raspberrymatic.local.",
+    "ip_address": "192.168.1.20",
+    "port": 80,
+    "properties": {}
+  }
+]

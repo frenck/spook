@@ -25,6 +25,7 @@ from .device_availability import (
     async_remove_device_availability,
     async_setup_device_availability,
 )
+from .discovery import async_setup_discovery
 from .dismissals import async_remove_dismissals, async_setup_dismissals
 from .ectoplasms.light.fading import async_setup_light_fades
 from .ectoplasms.lovelace.dashboards import (
@@ -114,6 +115,8 @@ def _async_restart_for_sub_integrations(hass: HomeAssistant) -> bool:
     return True
 
 
+# One step per part of Spook, in the order they depend on each other. Split
+# up, that order would be harder to see, not easier.
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  # noqa: PLR0915  # pylint: disable=too-many-statements
     """Set up from a config entry."""
     # Symlink all sub integrations from Spook to the parent integrations folder.
@@ -284,6 +287,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # The dashboard bundle, for who switched it on in Labs. After the files,
     # so a page is never told to load what is not served.
     entry.async_on_unload(await async_setup_dashboard_bundle(hass))
+
+    # Discovery of devices that need an integration from the Marketplace, for
+    # who switched it on in Labs.
+    entry.async_on_unload(await async_setup_discovery(hass))
 
     # Yay, we didn't got spooked!
     return True
