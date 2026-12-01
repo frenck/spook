@@ -11,9 +11,11 @@ reads configuration.
 
 So these pin two separate things. That they are turned away at the last gate,
 which is where the reported bug lives and where anything Home Assistant supplies
-turns up. And that nothing picks them out of a template either, which holds
-today only because neither is a domain Home Assistant knows, off a list that
-grows every release and was never chosen with these in mind.
+turns up. And that nothing picks them out of a template or a plain value
+either. The template reader takes any domain Home Assistant would, so there
+only the placeholders themselves keep them out. A plain value is still held
+to the domains Spook knows, off a list that grows every release and was never
+chosen with these in mind.
 """
 
 # pylint: disable=wrong-import-order
@@ -27,7 +29,7 @@ import yaml
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import action_extraction, template_extraction
+from custom_components.spook import action_extraction, entity_filtering
 from custom_components.spook.action_extraction import (
     async_extract_entities_from_value,
     async_unknown_entity_ids,
@@ -101,7 +103,7 @@ def test_the_yardstick_still_matches_the_code() -> None:
     A third placeholder worth excluding should be added to both. This failing
     is the reminder, not a bug in itself.
     """
-    assert set(template_extraction.NEVER_AN_ENTITY_PREFIXES) == _THE_PLACEHOLDERS
+    assert set(entity_filtering.NEVER_AN_ENTITY_PREFIXES) == _THE_PLACEHOLDERS
 
 
 async def test_no_way_of_writing_them_reads_as_an_entity(
@@ -191,7 +193,7 @@ async def test_home_assistant_handing_them_over_does_not_count_either(
     handed_over = set()
     for entity in entities:
         handed_over |= {str(e) for e in entity.referenced_entities}
-    assert handed_over & set(template_extraction.NEVER_AN_ENTITY_PREFIXES), (
+    assert handed_over & set(entity_filtering.NEVER_AN_ENTITY_PREFIXES), (
         f"Home Assistant stopped reporting these, so this test is now testing "
         f"nothing: {sorted(handed_over)}"
     )
@@ -225,37 +227,24 @@ async def test_they_stay_out_even_if_the_domains_ever_let_them_in(
 ) -> None:
     """Which is the whole point of naming them rather than leaving it to luck.
 
-    `trigger` and `this` are kept out today by not being domains Home Assistant
-    knows. That list is `Platform` plus a handful, it grows every release, and
-    nothing about it was chosen with these in mind. So: let them through it, and
-    check they are still turned away.
+    In a plain value, `trigger` and `this` are kept out by not being domains
+    Spook knows. That list is `Platform` plus a handful, it grows every
+    release, and nothing about it was chosen with these in mind. So: let them
+    through it, and check they are still turned away. A template is read for
+    any domain already, so there it takes no letting through.
     """
-    domains = [*template_extraction.KNOWN_DOMAINS, "trigger", "this"]
-    pattern = r"(?:" + "|".join(domains) + r")\." + template_extraction._OBJECT_ID  # noqa: SLF001
+    domains = [*entity_filtering.KNOWN_DOMAINS, "trigger", "this"]
+    pattern = r"(?:" + "|".join(domains) + r")\." + entity_filtering._OBJECT_ID  # noqa: SLF001
 
-    monkeypatch.setattr(
-        template_extraction,
-        "COMPILED_ENTITY_ID_TEMPLATE_PATTERNS",
-        tuple(
-            re.compile(
-                p.pattern.replace(template_extraction.ENTITY_ID_PATTERN, pattern),
-                re.IGNORECASE,
-            )
-            for p in template_extraction.COMPILED_ENTITY_ID_TEMPLATE_PATTERNS
-        ),
-    )
     monkeypatch.setattr(
         action_extraction,
         "_ENTITY_ID_RE",
         re.compile(rf"^{pattern}$"),
     )
-    template_extraction._extract_entity_candidates_from_template.cache_clear()  # noqa: SLF001
 
     for written in _WRITTEN_AS:
         found = await async_extract_entities_from_value(hass, written)
         assert not _named(found), f"{written!r} got through: {sorted(found)}"
-
-    template_extraction._extract_entity_candidates_from_template.cache_clear()  # noqa: SLF001
 
 
 async def test_a_dashboard_does_not_report_them_either(

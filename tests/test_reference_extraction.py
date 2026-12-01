@@ -6,7 +6,6 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.template_extraction import extract_device_ids_from_config
 from custom_components.spook.reference_extraction import (
     extract_platform_keys_from_config,
     extract_targets_from_config,
@@ -17,6 +16,7 @@ from custom_components.spook.reference_extraction import (
     with_blueprint_switches_off,
     without_disabled_steps,
 )
+from custom_components.spook.template_reading import device_ids_in_configuration
 
 
 def test_repeat_nested_targets_are_found() -> None:
@@ -269,14 +269,14 @@ def test_device_ids_extracted_from_template_config() -> None:
         ],
     }
 
-    assert extract_device_ids_from_config(config) == {"abc123device", "def456device"}
+    assert device_ids_in_configuration(config) == {"abc123device", "def456device"}
 
 
 def test_device_extraction_ignores_non_device_templates() -> None:
     """Test templates without device_entities yield no device IDs."""
     config = {"value_template": "{{ states('sensor.x') }}"}
 
-    assert extract_device_ids_from_config(config) == set()
+    assert device_ids_in_configuration(config) == set()
 
 
 def test_a_device_id_that_is_not_a_registry_id_is_not_a_reference() -> None:

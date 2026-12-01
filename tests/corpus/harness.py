@@ -62,7 +62,7 @@ from custom_components.spook.repairs import (
     AbstractSpookUnknownEntityNamesRepair,
     CouldNotLook,
 )
-from custom_components.spook.template_extraction import ComparedState
+from custom_components.spook.template_reading import ComparedState
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

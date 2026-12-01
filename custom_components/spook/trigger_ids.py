@@ -20,8 +20,7 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import is_template_string
-from .template_reading import trigger_ids_in_configuration
+from .template_reading import is_template_string, trigger_ids_in_configuration
 
 # Where an automation keeps its triggers, the current name and the old one.
 # Home Assistant takes either, never both.

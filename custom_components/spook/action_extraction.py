@@ -20,6 +20,7 @@ from homeassistant.helpers.template import Template
 
 from .configuration_cache import forget_reader, owned_readings, read_once
 from .entity_filtering import (
+    ENTITY_ID_PATTERN,
     IGNORED_ENTITY_DOMAINS,
     NEVER_AN_ENTITY_PREFIXES,
     async_drop_existing_action_names,
@@ -37,9 +38,9 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import ENTITY_ID_PATTERN, is_template_string
 from .template_reading import (
     async_entity_ids_in_configuration,
+    is_template_string,
     not_entity_ids_in_configuration,
 )
 

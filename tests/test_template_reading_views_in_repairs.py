@@ -47,14 +47,6 @@ from custom_components.spook.reference_extraction import (
     extract_attribute_references_from_config,
     extract_state_references_from_config,
 )
-from custom_components.spook.template_extraction import (
-    extract_attribute_pairs_from_template,
-    extract_device_ids_from_config,
-    extract_registry_lookups_from_config,
-    extract_state_pairs_from_template,
-    extract_trigger_ids_from_template,
-    extract_user_ids_from_template,
-)
 from custom_components.spook.template_reading import (
     attribute_pairs_in_configuration,
     device_ids_in_configuration,
@@ -263,7 +255,6 @@ async def test_the_attribute_repair_reports_what_the_reader_finds(
     `namespace-loop-over-variable-list-with-secret`).
     """
     template = "{% for lamp in lamps %}{{ state_attr(lamp, 'Brightness') }}{% endfor %}"
-    assert not extract_attribute_pairs_from_template(template)
 
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
     await async_setup_haunted_automation(
@@ -291,7 +282,6 @@ async def test_the_state_repair_reports_what_the_reader_finds(
     written together (corpus `template-condition-yaml-pasted`).
     """
     template = "{% set lamp = states('light.kitchen') %}{{ lamp == 'On' }}"
-    assert not extract_state_pairs_from_template(template)
 
     give_entity_objects(hass, "light.kitchen", kind=LightEntity)
     hass.states.async_set("light.kitchen", "off")
@@ -316,7 +306,6 @@ async def test_the_device_repair_reports_what_the_reader_finds(
     template = (
         f"{{% set lamp = '{_GHOST_DEVICE}' %}}{{{{ device_attr(lamp, 'name') }}}}"
     )
-    assert not extract_device_ids_from_config(template)
 
     await async_setup_haunted_automation(hass, [BOO], conditions=[_when(template)])
 
@@ -344,7 +333,6 @@ async def test_the_label_repair_reports_what_the_reader_finds(
         "{{ label_entities(label) | count }}"
     )
     config = {"variables": {"label": "Phantom"}, "conditions": [_when(template)]}
-    assert extract_registry_lookups_from_config(config, "labels") == {"Dead"}
 
     await async_setup_haunted_automation(hass, [BOO], **config)
 
@@ -369,7 +357,6 @@ async def test_the_trigger_id_repair_reports_what_the_reader_finds(
     template = (
         "{% if false %}{{ trigger.id == 'dead' }}{% endif %}{{ trigger.id == wanted }}"
     )
-    assert extract_trigger_ids_from_template(template) == {"dead"}
 
     await async_setup_haunted_automation(
         hass,
@@ -396,7 +383,6 @@ async def test_the_user_repair_reports_what_the_reader_finds(
     """
     removed = await async_removed_user_id(hass)
     template = f"{{% set user = context.user_id %}}{{{{ user == '{removed}' }}}}"
-    assert not extract_user_ids_from_template(template)
 
     await async_setup_haunted_automation(hass, [BOO], conditions=[_when(template)])
 

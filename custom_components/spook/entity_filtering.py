@@ -69,6 +69,38 @@ IGNORED_ENTITY_DOMAINS = (
     "persistent_notification.",
 )
 
+# The domains a plain value has to be in to be taken for an entity ID, past
+# the ones of the entity platforms: integrations with entities of their own.
+ADDITIONAL_DOMAINS = [
+    "alert",
+    "automation",
+    "counter",
+    "group",
+    "input_boolean",
+    "input_button",
+    "input_datetime",
+    "input_number",
+    "input_select",
+    "input_text",
+    "person",
+    "plant",
+    "proximity",
+    "schedule",
+    "script",
+    "sun",
+    "tag",
+    "timer",
+    "zone",
+]
+
+KNOWN_DOMAINS = [platform.value for platform in Platform] + ADDITIONAL_DOMAINS
+
+# Core's own pattern of an entity ID (`homeassistant/core.py`), with the
+# domain narrowed down to the known ones.
+_OBJECT_ID = r"(?!_)[\da-z_]+(?<!_)"
+_DOMAIN = r"(?:" + "|".join(KNOWN_DOMAINS) + r")"
+ENTITY_ID_PATTERN = _DOMAIN + r"\." + _OBJECT_ID
+
 # `scene.create` builds a scene at runtime, named after its `scene_id`.
 _SCENE_CREATE_ACTIONS = ("scene.create",)
 _CONF_SCENE_ID = "scene_id"

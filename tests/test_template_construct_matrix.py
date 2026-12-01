@@ -1,10 +1,10 @@
-"""Hold today's template readers to the construct matrix.
+"""Hold the construct matrix together, and what the entity repairs report to it.
 
 The matrix is in `template_construct_matrix.py`: every construct a template
-can name something with, what each reader finds in it today, and what is
-right. This pins today's answers, right or wrong. A change to a reader that
-moves one fails here, and the row is then updated on purpose, verdict and
-all.
+can name something with, what the old readers found in it, and what is
+right. The old readers are gone; `today` keeps their answers as data, and
+the scoreboard below still counts them against `right`. The new reader is
+held to `right` row by row in `test_template_reading_side_by_side.py`.
 
 Read the wrong ones with:
 
@@ -14,39 +14,24 @@ Read the wrong ones with:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 from custom_components.spook.action_extraction import async_unknown_entity_ids
 from custom_components.spook.entity_filtering import async_get_all_services
 from custom_components.spook.reference_extraction import names_given_to_templates
-from custom_components.spook.template_extraction import (
-    ComparedState,
-    async_extract_entities_from_template_string,
-    extract_attribute_pairs_from_template,
-    extract_device_ids_from_config,
-    extract_not_entity_ids_from_template,
-    extract_registry_lookups_from_config,
-    extract_state_pairs_from_template,
-    extract_template_strings_from_config,
-    extract_trigger_ids_from_template,
-    extract_user_ids_from_template,
-)
+from custom_components.spook.template_reading import templates_in_configuration
 from tests.template_construct_matrix import (
     CONSTRUCTS,
     Construct,
     Family,
-    Found,
-    Reader,
     Verdict,
     summary,
     verdict_of,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Coroutine
-
     from homeassistant.core import HomeAssistant
 
 
@@ -54,94 +39,9 @@ if TYPE_CHECKING:
 def auto_enable_custom_integrations() -> None:
     """Start no Home Assistant for every row.
 
-    The one in `conftest.py` asks for `hass`, and nearly every row here only
-    reads a template. The test that needs one asks for it itself.
+    The one in `conftest.py` asks for `hass`, and nearly every test here
+    only reads the table. The test that needs one asks for it itself.
     """
-
-
-def _run_by_hand[T](coroutine: Coroutine[Any, Any, T]) -> T:
-    """Return what a coroutine that never waits for anything returns.
-
-    The entity reader is async in name only, and handed the services it
-    would otherwise ask `hass` for, it needs no `hass` either. Run to its end
-    without an event loop, the rows that use it stay cheap. Should it ever
-    wait for something, this says so instead of hanging.
-    """
-    try:
-        coroutine.send(None)
-    except StopIteration as done:
-        return done.value
-
-    coroutine.close()
-    msg = "The entity reader waited for something; run it on an event loop"
-    raise AssertionError(msg)
-
-
-def _entities(template: str, shadowed: frozenset[str]) -> Found:
-    """Return the entity IDs the entity reader finds in one template."""
-    return frozenset(
-        _run_by_hand(
-            async_extract_entities_from_template_string(
-                None,  # type: ignore[arg-type]
-                template,
-                known_services=set(),
-                shadowed=shadowed,
-            )
-        )
-    )
-
-
-def _compared(state: str | ComparedState) -> str:
-    """Return a state the way the matrix writes it."""
-    if isinstance(state, str):
-        return state
-
-    listed = ", ".join(f'"{each}"' for each in sorted(state.listed))
-    how = "not one of" if state.negative else "one of"
-    return f"{state.state} ({how} {listed})"
-
-
-def _states(template: str, shadowed: frozenset[str]) -> Found:
-    """Return the (entity ID, state) pairs, a compared state written out."""
-    return frozenset(
-        (entity_id, _compared(state))
-        for entity_id, state in extract_state_pairs_from_template(template, shadowed)
-    )
-
-
-# The readers that take one template at a time. A configuration is read
-# template by template, the way `extract_template_strings_from_config` hands
-# them out.
-_TEMPLATE_READERS: dict[Reader, Callable[[str, frozenset[str]], Found]] = {
-    Reader.ENTITIES: _entities,
-    Reader.NOT_ENTITY_IDS: extract_not_entity_ids_from_template,
-    Reader.ATTRIBUTES: extract_attribute_pairs_from_template,
-    Reader.STATES: _states,
-    Reader.TRIGGER_IDS: lambda template, _shadowed: extract_trigger_ids_from_template(
-        template
-    ),
-    Reader.USER_IDS: extract_user_ids_from_template,
-}
-
-# The readers that take a whole configuration.
-_CONFIGURATION_READERS: dict[Reader, Callable[[Any, frozenset[str]], Found]] = {
-    Reader.DEVICES: lambda config, shadowed: frozenset(
-        extract_device_ids_from_config(config, shadowed)
-    ),
-    Reader.AREAS: lambda config, shadowed: frozenset(
-        extract_registry_lookups_from_config(config, "areas", shadowed)
-    ),
-    Reader.FLOORS: lambda config, shadowed: frozenset(
-        extract_registry_lookups_from_config(config, "floors", shadowed)
-    ),
-    Reader.LABELS: lambda config, shadowed: frozenset(
-        extract_registry_lookups_from_config(config, "labels", shadowed)
-    ),
-    # Nothing reads these yet.
-    Reader.CONFIG_ENTRIES: lambda _config, _shadowed: frozenset(),
-    Reader.INTEGRATIONS: lambda _config, _shadowed: frozenset(),
-    Reader.LOOKUPS: lambda _config, _shadowed: frozenset(),
-}
 
 
 def shadowed_in(construct: Construct) -> frozenset[str]:
@@ -149,49 +49,6 @@ def shadowed_in(construct: Construct) -> frozenset[str]:
     if isinstance(construct.template, dict):
         return construct.shadowed | names_given_to_templates(construct.template)
     return construct.shadowed
-
-
-def read_today(construct: Construct, reader: Reader) -> Found:
-    """Return what one of today's readers finds in a construct.
-
-    Not for `Reader.REPORTED`, which needs `hass`.
-    """
-    shadowed = shadowed_in(construct)
-    if reader in _CONFIGURATION_READERS:
-        return _CONFIGURATION_READERS[reader](construct.template, shadowed)
-
-    read = _TEMPLATE_READERS[reader]
-    found: set[str | tuple[str, str]] = set()
-    for template in extract_template_strings_from_config(construct.template):
-        found |= read(template, shadowed)
-    return frozenset(found)
-
-
-def _answer(construct: Construct, reader: Reader) -> Found | type[BaseException]:
-    """Return what a reader finds today, or the type of what it raises."""
-    try:
-        return read_today(construct, reader)
-    # pylint: disable-next=broad-exception-caught
-    except Exception as exception:  # noqa: BLE001 - which one is the answer
-        return type(exception)
-
-
-_PURE_READERS = [reader for reader in Reader if reader is not Reader.REPORTED]
-
-
-@pytest.mark.parametrize(
-    "construct",
-    [pytest.param(construct, id=construct.name) for construct in CONSTRUCTS],
-)
-def test_today_is_pinned(construct: Construct) -> None:
-    """Every reader answers what the row says it answers today.
-
-    A reader the row does not name finds nothing.
-    """
-    answers = {reader: _answer(construct, reader) for reader in _PURE_READERS}
-    pinned = {reader: construct.reading(reader).today for reader in _PURE_READERS}
-
-    assert answers == pinned
 
 
 @pytest.mark.parametrize(
@@ -202,21 +59,24 @@ def test_today_is_pinned(construct: Construct) -> None:
         if construct.reported is not None
     ],
 )
-async def test_today_is_pinned_for_what_is_reported(
+async def test_what_is_reported_is_right(
     hass: HomeAssistant, construct: Construct
 ) -> None:
-    """What the entity repairs report in an empty house is what the row says.
+    """What the entity repairs report in an empty house is what the row says is right.
 
     Only the rows that name it: these are about the filters after the
-    readers, not about the readers again. A row's template is handed over
+    reader, not about the reader again. A row's template is handed over
     as a value of an entity field would be, template or not. The house has
     one action, `notify.family`, which is what tells an action name apart.
     """
     assert construct.reported is not None
+    assert construct.reported.right is not None
     values = (
         [construct.template]
         if isinstance(construct.template, str)
-        else extract_template_strings_from_config(construct.template)
+        else [
+            template for template, _ in templates_in_configuration(construct.template)
+        ]
     )
 
     hass.services.async_register("notify", "family", lambda _call: None)
@@ -228,7 +88,7 @@ async def test_today_is_pinned_for_what_is_reported(
         shadowed=shadowed_in(construct),
     )
 
-    assert frozenset(reported) == construct.reported.today
+    assert frozenset(reported) == construct.reported.right
 
 
 def test_the_table_holds_together() -> None:

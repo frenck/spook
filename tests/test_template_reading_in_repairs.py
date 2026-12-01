@@ -37,9 +37,6 @@ from custom_components.spook.ectoplasms.template.repairs.unknown_entity_referenc
     SpookRepair as TemplateRepair,
 )
 from custom_components.spook.reference_extraction import names_given_to_templates
-from custom_components.spook.template_extraction import (
-    async_extract_entities_from_config,
-)
 from custom_components.spook.template_reading import async_entity_ids_in_configuration
 import pytest
 from tests.repair_helpers import async_issue_about
@@ -164,6 +161,66 @@ async def test_reading_yields_by_the_clock(monkeypatch: pytest.MonkeyPatch) -> N
     assert calls == [0] * len(config)
 
 
+async def test_reading_the_variables_yields_by_the_clock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The templated variables of a configuration are read with turns in between.
+
+    What a configuration gives its templates is read before the templates
+    themselves, and a templated variable is a template to read too. With a
+    time limit that is always exceeded, there is a turn before each one, not
+    one turn after all of them. A plain variable needs no reading, and gets
+    no turn. #2005.
+    """
+    config = {
+        "variables": {
+            "first": "{{ 'sensor.one' }}",
+            "second": "{{ 'sensor.two' }}",
+            "plain": "sensor.three",
+        },
+        "value_template": "{{ states(first) ~ states(second) ~ states(plain) }}",
+    }
+    happened: list[str] = []
+    original_sleep = asyncio.sleep
+    original_reading = template_reading.read_template
+
+    async def _counting_sleep(delay: float, result: object = None) -> object:
+        happened.append("turn")
+        return await original_sleep(delay, result)
+
+    remembered: dict[tuple[str, frozenset[str]], Any] = {}
+
+    def _reading(template: str, shadowed: frozenset[str] = frozenset()) -> Any:
+        # Only what is read, not what is looked up again once it was.
+        if (template, shadowed) not in remembered:
+            happened.append(template)
+            remembered[template, shadowed] = original_reading(template, shadowed)
+        return remembered[template, shadowed]
+
+    monkeypatch.setattr(asyncio, "sleep", _counting_sleep)
+    monkeypatch.setattr(template_reading, "_remembered_reading", _reading)
+    monkeypatch.setattr(template_reading, "YIELD_AFTER", -1.0)
+
+    assert await async_entity_ids_in_configuration(config) == {
+        "sensor.one",
+        "sensor.two",
+        "sensor.three",
+    }
+    first, second = config["variables"]["first"], config["variables"]["second"]
+    assert happened == [
+        # The variables, each read after a turn of its own.
+        "turn",
+        first,
+        "turn",
+        second,
+        # Then every template, the variables among them, already read.
+        "turn",
+        "turn",
+        "turn",
+        config["value_template"],
+    ]
+
+
 async def test_one_template_cannot_take_the_rest_down(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -273,7 +330,7 @@ async def test_the_rulings_hold(config: dict[str, Any], expected: set[str]) -> N
     assert await _entity_ids(config) == expected
 
 
-# One template the old reader gets wrong both ways. A branch under `if false`
+# One template the old reader got wrong both ways. A branch under `if false`
 # never renders, and the old reader took it (matrix row
 # `a_lookup_under_if_false`). Two literals joined are the entity ID `states`
 # looks up, and the old reader missed it (corpus
@@ -285,18 +342,12 @@ _TEMPLATE = (
     "{{ states('sensor.' ~ 'joined_ghost') }}"
     "{% raw %}{{ states('sensor.raw_ghost') }}{% endraw %}"
 )
-_OLD_READER_FINDS = {"sensor.dead_ghost", "sensor.raw_ghost"}
 _NEW_READER_FINDS = {"sensor.joined_ghost", "sensor.raw_ghost"}
 _REPORTED = "- `sensor.joined_ghost`\n- `sensor.raw_ghost`"
 
 
-async def test_the_template_is_one_the_old_reader_gets_wrong(
-    hass: HomeAssistant,
-) -> None:
-    """The template below is wrong both ways for the old reader, right for the new."""
-    assert await async_extract_entities_from_config(hass, _TEMPLATE, set()) == (
-        _OLD_READER_FINDS
-    )
+async def test_the_template_is_read_right() -> None:
+    """The template below is read the way Home Assistant runs it."""
     assert await async_entity_ids_in_configuration(_TEMPLATE) == _NEW_READER_FINDS
 
 

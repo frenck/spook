@@ -21,7 +21,11 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import configuration_cache, reference_extraction
+from custom_components.spook import (
+    configuration_cache,
+    reference_extraction,
+    template_reading,
+)
 from custom_components.spook.action_extraction import RememberedNames
 from custom_components.spook.configuration_cache import (
     forget_dashboard,
@@ -45,9 +49,7 @@ from custom_components.spook.reference_extraction import (
     without_never_rendered,
 )
 from custom_components.spook.repairs import SpookRepairManager
-from custom_components.spook.template_extraction import (
-    extract_template_strings_from_config,
-)
+from custom_components.spook.template_reading import templates_in_configuration
 from custom_components.spook.trigger_ids import unknown_trigger_ids
 from custom_components.spook.usage_finding import async_find_usages
 from custom_components.spook.user_references import (
@@ -536,10 +538,10 @@ def test_templates_of_a_configuration_are_found_once() -> None:
     """Test the templates of one configuration are collected once."""
     config = {"value": "{{ states('light.kitchen') }}", "other": "plain"}
 
-    first = extract_template_strings_from_config(config)
+    first = templates_in_configuration(config)
 
-    assert first == ["{{ states('light.kitchen') }}"]
-    assert extract_template_strings_from_config(config) is first
+    assert first == [("{{ states('light.kitchen') }}", False)]
+    assert templates_in_configuration(config) is first
 
 
 def test_dashboard_readings_are_forgotten_when_asked() -> None:
@@ -1038,7 +1040,8 @@ async def test_reloading_spook_keeps_no_more_with_an_automation(
 # each remembering what it read.
 _READERS_OF_A_FIND = (
     extract_targets_from_config,
-    extract_template_strings_from_config,
+    templates_in_configuration,
+    template_reading._given,  # noqa: SLF001  # pylint: disable=protected-access
     reference_extraction.names_given_to_templates,
     without_never_rendered,
 )

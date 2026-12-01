@@ -26,13 +26,13 @@ import pytest
 from homeassistant.helpers.template import TemplateEnvironment
 
 from custom_components.spook import template_reading
-from custom_components.spook.template_extraction import ComparedState
 from custom_components.spook.template_reading import (
     HANDING_ON,
     LOOKUPS,
     MAKES_SOMETHING_ELSE,
     TAKES_NO_VALUE,
     Arguments,
+    ComparedState,
     Hands,
     How,
     Kind,

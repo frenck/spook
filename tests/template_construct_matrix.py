@@ -1,11 +1,12 @@
 """The construct matrix: each way a template names something, and what is read.
 
 One row per construct: a template, or a configuration holding templates, and
-per reader what Spook reads from it today and what a correct reader would
-read. Today's answers are pinned by `test_template_construct_matrix.py`, so a
-change to a reader that moves any answer fails there and updates the row on
-purpose. The table is data, so a second reader can be run over the very same
-rows and held to the same `right` answers.
+per reader what the old readers of Spook read from it (`today`) and what a
+correct reader would read. The old readers went by patterns over the
+source; they were removed once the template reader took over (plan 5.4),
+and `today` keeps what they answered, as a record. The table is data, so
+the template reader runs over the very same rows and is held to the same
+`right` answers, in `test_template_reading_side_by_side.py`.
 
 What is right comes from Home Assistant, not from Spook: what the template
 looks up when it renders. The source behind a ruling is named in the note.
@@ -38,9 +39,9 @@ never reach: neither looks anything up.
 note asks the question. Frenck ruled on every such row on 2026-11-29; the
 note of each says so.
 
-A second reader plugs in the way today's do in the test: a function from a
-row to the answer of one `Reader`, held to `reading(reader).right` where that
-is not None.
+A reader plugs in the way the template reader does in that test: a
+function from a row to the answer of one `Reader`, held to
+`reading(reader).right` where that is not None.
 
 A reader a row does not name finds nothing, and rightly so. Each answer is a
 set of text: entity IDs, `(entity ID, attribute)` pairs, `(entity ID, state)`
@@ -72,8 +73,8 @@ class Reader(StrEnum):
     AREAS = "areas"
     FLOORS = "floors"
     LABELS = "labels"
-    # No reader of Spook's reads these two today. The rows say what a
-    # template names there all the same.
+    # No old reader of Spook's read these two. The rows say what a template
+    # names there all the same.
     CONFIG_ENTRIES = "config_entries"
     INTEGRATIONS = "integrations"
     # What a lookup that takes more than one kind is handed, as written,
@@ -82,9 +83,9 @@ class Reader(StrEnum):
     # It is wrong only when none of those kinds has it (ruling by Frenck,
     # 2026-11-29). `device_attr` takes an entity ID or the name of a device
     # when the value has a dot, a device ID when it has none, so a row names
-    # what it may be. No reader of Spook's reads these yet either; the
-    # single kind readers above read what they read today. The new template
-    # reader reads all of them, held to the matrix side by side.
+    # what it may be. No old reader read these either; the single kind
+    # readers above read what they read in `today`. The new template reader
+    # reads all of them, held to the matrix side by side.
     LOOKUPS = "lookups"
     # What the entity repairs report in a house with nothing in it, past the
     # filters after the template readers. The only one that needs `hass`.
@@ -141,7 +142,7 @@ class Family(StrEnum):
 
 
 class Verdict(StrEnum):
-    """How today's answer compares to the right one."""
+    """How the old readers' answer, `today`, compares to the right one."""
 
     RIGHT = "right"
     FALSE_POSITIVE = "false positive"
@@ -172,7 +173,7 @@ def _found(values: Any) -> Found:
 
 
 def right(*values: str | tuple[str, str], note: str = "") -> Reading:
-    """Return a reading that is right today."""
+    """Return a reading the old readers got right."""
     return Reading(_found(values), _found(values), Verdict.RIGHT, note)
 
 
@@ -259,7 +260,7 @@ def verdict_of(
 
 
 def summary() -> str:
-    """Return the counts per family, reader and verdict, and the wrong rows."""
+    """Return the old readers' counts per family, reader and verdict, and their wrong rows."""
     by_family: Counter[tuple[Family, Verdict]] = Counter()
     by_reader: Counter[tuple[Reader, Verdict]] = Counter()
     wrong: list[str] = []
@@ -288,7 +289,7 @@ def summary() -> str:
             if any(counts[key, verdict] for verdict in Verdict)
         )
         lines.append("")
-    lines.append("Not right today")
+    lines.append("Not right by the old readers")
     lines.extend(sorted(wrong))
     return "\n".join(lines)
 
@@ -2494,7 +2495,7 @@ SUBSCRIPT_ROWS: tuple[Construct, ...] = (
         entities=false_positive(
             today=["sensor.outdoor_temperature"],
             right=[],
-            note=f"Kept as a reference on purpose today (comment at `_dictionary_key_offsets`). A membership test on a payload (`value`, `value_json`, `trigger.payload`, `trigger.payload_json`) is not a reference; one on a list or `expand(...)` is ({_RULED}).",
+            note=f"Kept as a reference on purpose by the old reader (a comment at its `_dictionary_key_offsets`). A membership test on a payload (`value`, `value_json`, `trigger.payload`, `trigger.payload_json`) is not a reference; one on a list or `expand(...)` is ({_RULED}).",
         ),
     ),
 )
@@ -4651,7 +4652,7 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
 )
 
 
-# Config entries and integrations: nothing reads these today.
+# Config entries and integrations: no old reader read these.
 CONFIG_ENTRY_ROWS: tuple[Construct, ...] = (
     Construct(
         "config_entry_attr_of_an_entry",

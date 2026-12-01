@@ -1,12 +1,11 @@
 """Spook - Your homie. Templates read by Jinja's own syntax tree.
 
-`template_extraction.py` finds references with patterns over the source, and
-then vetoes what a pattern took that is no reference. This reads a template
-the way Home Assistant does: Jinja parses it, with Home Assistant's own
-environment, and each string literal is judged by where it sits in the tree.
-A literal handed to a lookup is a reference; one only written out in a
-message is not. Nothing has to be vetoed, because nothing is taken that the
-tree does not hand over.
+This reads a template the way Home Assistant does: Jinja parses it, with
+Home Assistant's own environment, and each string literal is judged by where
+it sits in the tree. A literal handed to a lookup is a reference; one only
+written out in a message is not. Nothing has to be vetoed afterwards, the
+way the patterns over the source this replaced had to, because nothing is
+taken that the tree does not hand over.
 
 Every literal found keeps where it sits in the template as the configuration
 holds it, so a later fix can rewrite that one literal and leave every other
@@ -55,7 +54,6 @@ from .entity_filtering import (
     is_device_id_shaped,
     is_not_an_entity_id,
 )
-from .template_extraction import ComparedState, compared_states, is_template_string
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
@@ -4189,8 +4187,8 @@ def entity_ids_in_reading(
     """Return the entity IDs a template reading names.
 
     The literals that may be an entity ID and are one: lower cased where
-    Home Assistant lower cases them, and the placeholders the old reader
-    lets go let go here too. What the template writes out counts when its
+    Home Assistant lower cases them, and never one of the placeholders
+    (`NEVER_AN_ENTITY_PREFIXES`). What the template writes out counts when its
     output is a reference (`written_is_reference`, see
     `templates_in_configuration`): then comma separated text is split, like
     `cv.comp_entity_ids` does.
@@ -4309,11 +4307,10 @@ def entity_ids_in_template(
     written_is_reference: bool = False,
     given: Mapping[str, Iterable[Any]] | None = None,
 ) -> frozenset[str]:
-    """Return the entity IDs a template names, like the old entity reader.
+    """Return the entity IDs a template names.
 
-    The same question `template_extraction.extract_entities_from_template_regex`
-    answers, without the action names it drops: which names are actions is
-    the caller's to know, not the template's.
+    Action names included: which names are actions is the caller's to know,
+    not the template's.
     """
     return entity_ids_in_reading(
         read_template(template, shadowed),
@@ -4356,11 +4353,7 @@ def not_entity_ids_in_reading(reading: TemplateReading) -> frozenset[str]:
 def not_entity_ids_in_template(
     template: str, shadowed: frozenset[str] = frozenset()
 ) -> frozenset[str]:
-    """Return the literals a template looks up as an entity that are no entity ID.
-
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_not_entity_ids_from_template`.
-    """
+    """Return the literals a template looks up as an entity that are no entity ID."""
     return not_entity_ids_in_reading(read_template(template, shadowed))
 
 
@@ -4378,6 +4371,40 @@ def attribute_pairs_in_reading(
         for pair in reading.attributes
         for entity_id in _paired_entity_ids(pair, given)
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ComparedState:
+    """A state named in a comparison that says more than the state alone.
+
+    Held to be one of a list, `in ['on', 'home']`, or held to not be it,
+    `!= 'none'`, `not in [...]` or `not_to: unavailable`. Both work fine
+    while naming a state the entity is never in: the list as long as one of
+    its other states can happen, the negative one always. That is how a
+    guard is written. So the state checker judges these by rules of their
+    own, and needs to know how the state was named.
+
+    A state held to be that one state is no `ComparedState`, only the text.
+    """
+
+    state: str
+    # Named as what the state must not be.
+    negative: bool
+    # Every state the comparison names, this one too.
+    listed: frozenset[str]
+
+
+def compared_states(
+    states: Iterable[str], *, negative: bool = False
+) -> list[str | ComparedState]:
+    """Return the states one comparison names, each with how it was named.
+
+    One state, held to be just that, is only the text.
+    """
+    listed = frozenset(states)
+    if not negative and len(listed) == 1:
+        return [*listed]
+    return [ComparedState(state, negative=negative, listed=listed) for state in listed]
 
 
 def state_pairs_in_reading(
@@ -4441,11 +4468,7 @@ def attribute_pairs_in_template(
     *,
     given: Mapping[str, Iterable[Any]] | None = None,
 ) -> frozenset[tuple[str, str]]:
-    """Return the (entity ID, attribute) pairs a template names.
-
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_attribute_pairs_from_template`.
-    """
+    """Return the (entity ID, attribute) pairs a template names."""
     return attribute_pairs_in_reading(read_template(template, shadowed), given=given)
 
 
@@ -4455,11 +4478,7 @@ def state_pairs_in_template(
     *,
     given: Mapping[str, Iterable[Any]] | None = None,
 ) -> frozenset[tuple[str, str | ComparedState]]:
-    """Return the (entity ID, state) pairs a template names.
-
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_state_pairs_from_template`.
-    """
+    """Return the (entity ID, state) pairs a template names."""
     return state_pairs_in_reading(read_template(template, shadowed), given=given)
 
 
@@ -4528,18 +4547,16 @@ def device_ids_in_template(
 ) -> frozenset[str]:
     """Return the device IDs a template looks up.
 
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_device_ids_from_config` per template. Also
-    where a lookup of an area, a floor or a label falls back to a device:
-    Home Assistant looks a device ID up there too.
+    Also where a lookup of an area, a floor or a label falls back to a
+    device: Home Assistant looks a device ID up there too.
     """
     return device_ids_in_reading(read_template(template, shadowed), given=given)
 
 
-# The lookups the area, floor and label readers read, by the name the old
-# reader gives each: those that take an ID, a name or an alias of that
-# registry first, and anything else only in a shape of its own. `labels()`
-# takes an entity, a device or an area and hands back their labels.
+# The lookups the area, floor and label repairs read, by the kind they are
+# read for: those that take an ID, a name or an alias of that registry
+# first, and anything else only in a shape of its own. `labels()` takes an
+# entity, a device or an area and hands back their labels.
 # `floor_id()` and `floor_name()` take an area's name too, to give the
 # floor it is on, and an area's name looks no different from a floor's name
 # or ID. These are read under `lookups`, with every kind they may be.
@@ -4596,10 +4613,7 @@ def registry_lookups_in_template(
 ) -> frozenset[str]:
     """Return what a template hands the lookups by area, floor or label.
 
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_registry_lookups_from_config` per
-    template, with `area_id`, `area_name`, `label_id`, `label_name` and
-    `label_description` read too.
+    See `registry_lookups_in_reading`.
     """
     return registry_lookups_in_reading(
         read_template(template, shadowed), kind, given=given
@@ -4755,9 +4769,7 @@ def trigger_ids_in_template(
 ) -> frozenset[str]:
     """Return the literals a template holds `trigger.id` against, as written.
 
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_trigger_ids_from_template`. A `trigger`
-    the configuration gives a value is still the run's, see
+    A `trigger` the configuration gives a value is still the run's, see
     `_Reader._is_the_runs_trigger`.
     """
     return trigger_ids_in_reading(read_template(template, shadowed), given=given)
@@ -4778,12 +4790,33 @@ def user_ids_in_template(
 ) -> frozenset[str]:
     """Return the literals a template holds the ID of a user against, as written.
 
-    The same question, and the same shape of answer, as
-    `template_extraction.extract_user_ids_from_template`: the user behind a
-    context, and the user of a person. Whatever the literal is: telling a
-    user ID apart from anything else is up to the caller.
+    The user behind a context, and the user of a person. Whatever the
+    literal is: telling a user ID apart from anything else is up to the
+    caller.
     """
     return user_ids_in_reading(read_template(template, shadowed), given=given)
+
+
+def is_template_string(value: str) -> bool:
+    """Check if a string looks like a Jinja2 template.
+
+    All three of Jinja's delimiters, comments included. A comment on its own
+    is a template as far as Home Assistant is concerned, and it will take one
+    as a shorthand condition, so anything that does not know that reads it as
+    the name of an integration instead. #1520.
+
+    Stricter than `homeassistant.helpers.template.is_template_string`, which
+    is happy with an opening delimiter and no closing one. That is deliberate
+    and tested: a half-written template is not something to go extracting
+    references out of.
+    """
+    if not isinstance(value, str):
+        return False
+    return (
+        ("{{" in value and "}}" in value)
+        or ("{%" in value and "%}" in value)
+        or ("{#" in value and "#}" in value)
+    )
 
 
 # Where a configuration gives its templates a value, and where it does not:
@@ -4807,10 +4840,9 @@ _RESPONSE_VARIABLE = "response_variable"
 def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
     """Return each template of a configuration, and whether its output is a reference.
 
-    The same templates, in the same order, as
-    `template_extraction.extract_template_strings_from_config`. The output
-    is a reference under `entity_id`, and anywhere in a variable a script
-    hands out as its response.
+    In the order the configuration holds them, every time one comes back.
+    The output is a reference under `entity_id`, and anywhere in a variable
+    a script hands out as its response.
 
     Remembered per configuration (`per_configuration`): what is handed out
     is shared, so whoever gets it reads it and never changes it.
@@ -4883,7 +4915,6 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             _collect_templates(item, key, collecting)
 
 
-@per_configuration
 def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
     """Return the values each variable of a configuration may hold.
 
@@ -4896,33 +4927,75 @@ def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
 
     Remembered per configuration, like `templates_in_configuration`.
     """
-    values: defaultdict[str, list[Any]] = defaultdict(list)
-    _collect_values(config, values)
-    return {name: tuple(held) for name, held in values.items()}
+    return _given(config).values_of(config)
 
 
-def _collect_values(node: Any, values: defaultdict[str, list[Any]]) -> None:
-    """Collect the variables a part of a configuration gives its templates."""
+class _Given:  # pylint: disable=too-few-public-methods
+    """What a configuration gives its templates, read as far as it was asked.
+
+    The variables that are a template are found first and read later, so
+    whoever reads them can take turns in between, see `_read_one_by_one`.
+    What they hold is put together once, after that.
+    """
+
+    __slots__ = ("templated", "values")
+
+    def __init__(self, templated: tuple[str, ...]) -> None:
+        """Start with the templated variables found, and nothing read."""
+        self.templated = templated
+        self.values: dict[str, tuple[Any, ...]] | None = None
+
+    def values_of(self, config: Any) -> dict[str, tuple[Any, ...]]:
+        """Return what each variable may hold, put together the first time."""
+        if self.values is None:
+            values: defaultdict[str, list[Any]] = defaultdict(list)
+            _collect_values(config, values, _held)
+            self.values = {name: tuple(held) for name, held in values.items()}
+        return self.values
+
+
+@per_configuration
+def _given(config: Any) -> _Given:
+    """Return what a configuration gives its templates, remembered with it.
+
+    One lookup per round, whatever has been read of it already.
+    """
+    templates: defaultdict[str, list[Any]] = defaultdict(list)
+    _collect_values(
+        config, templates, lambda held: [held] if is_template_string(held) else []
+    )
+    return _Given(tuple(each for held in templates.values() for each in held))
+
+
+def _collect_values(
+    node: Any,
+    values: defaultdict[str, list[Any]],
+    held: Callable[[Any], list[Any]],
+) -> None:
+    """Collect the variables a part of a configuration gives its templates.
+
+    `held` says what a variable may hold, by how it is given.
+    """
     if isinstance(node, list):
         for item in node:
-            _collect_values(item, values)
+            _collect_values(item, values, held)
         return
     if not isinstance(node, dict):
         return
 
     for key, value in node.items():
         if key in _VARIABLE_BLOCKS and isinstance(value, dict):
-            for name, held in value.items():
+            for name, given in value.items():
                 if isinstance(name, str):
                     # Two mappings that compare equal can still go in another
                     # order, and `first` takes another key. Only text goes once.
                     values[name].extend(
                         each
-                        for each in _held(held)
+                        for each in held(given)
                         if isinstance(each, (list, dict)) or each not in values[name]
                     )
         elif key not in _PAYLOAD_KEYS:
-            _collect_values(value, values)
+            _collect_values(value, values, held)
 
 
 def _held(value: Any) -> list[Any]:
@@ -4941,9 +5014,8 @@ def _held(value: Any) -> list[Any]:
 # What each template the repairs read was found to name, by the template and
 # the names the configuration around it gives. A round goes through the same
 # templates every time, and Home Assistant hands in the same text until a
-# configuration changes. Bounded like the caches of the reader before this
-# one, and a reading takes about a quarter of what that one kept per
-# template.
+# configuration changes. The one record per template every view, and every
+# variable that is a template, reads from; bounded by `CACHE_SIZE`.
 _remembered_reading = lru_cache(maxsize=CACHE_SIZE)(read_template)
 
 
@@ -4965,10 +5037,20 @@ def _read_one_by_one[T](
     configuration shares one walk and one reading of each template. Only
     the view is worked out again.
 
-    Yields before each template: a point where the one going through it may
-    hand the event loop back, see `async_entity_ids_in_configuration`.
+    Yields before each templated variable, and before each template: a
+    point where the one going through it may hand the event loop back, see
+    `async_entity_ids_in_configuration`.
     """
-    given = values_given_to_templates(config)
+    # A templated variable is read before the templates that use it, one
+    # at a time like them, so that is a point to hand the loop back too.
+    # Then what the variables hold is put together from what is remembered.
+    configuration_gives = _given(config)
+    if configuration_gives.values is None:
+        for template in configuration_gives.templated:
+            yield
+            _remembered_reading(template, frozenset())
+    given = configuration_gives.values_of(config)
+
     read: set[tuple[str, bool]] = set()
     for template, written_is_reference in templates_in_configuration(config):
         # The same template under the same kind of key says the same, and a
@@ -5025,8 +5107,8 @@ def _in_configuration[T](
 
     What it found is remembered: a round goes through the same
     configurations every time, and going through each of their readings
-    again costs more than the old reader's answer per template did. With
-    the configuration, or for a template on its own, by its text.
+    again costs more than looking the answer up. With the configuration, or
+    for a template on its own, by its text.
     """
     if not config:
         return frozenset()
@@ -5048,7 +5130,12 @@ def _in_template[T](
     view: Callable[..., Iterable[T]],
     view_with: tuple[Any, ...],
 ) -> frozenset[T]:
-    """Return what a view finds in a template on its own, remembered by its text."""
+    """Return what a view finds in a template on its own, remembered by its text.
+
+    Remembered apart from its reading: a view goes through all of what one
+    reading found, which takes many times as long as looking the answer up,
+    and the repairs ask again every round.
+    """
     return _walked(template, shadowed, view, view_with)
 
 

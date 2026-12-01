@@ -45,10 +45,10 @@ if TYPE_CHECKING:
 # drops each one right before it is asked for again and never hits.
 #
 # Counted on a house with about 23,000 distinct templates in its automations,
-# scripts and dashboards: the readers of one template each keep about that
-# many, `_expressions` about twice that, and the lookup of areas, floors and
-# labels keeps one per template and per kind, about 69,000. Anything below
-# that last number misses on every one of them in the second round.
+# scripts and dashboards. The template reader keeps one reading per template,
+# and one more where a template comes back with other names given to it. The
+# readers before it kept one per template and per kind of registry, about
+# 69,000, which is where this number comes from: it leaves room to spare.
 CACHE_SIZE = 131072
 
 # Off while a configuration is read that was put together for that reading.
