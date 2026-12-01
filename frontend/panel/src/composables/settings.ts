@@ -148,5 +148,18 @@ export const useSpookSettings = () => {
     }
   };
 
-  return { settings, problem, busy, update };
+  /**
+   * What Spook holds, and how many events told it so far: read at the very
+   * moment, not at the next render, which a save that just finished cannot
+   * wait for. An answer and a newer event arrive together.
+   */
+  const heard = (): {
+    settings: SpookSettings | undefined;
+    events: number;
+  } => ({
+    settings: settings.value,
+    events,
+  });
+
+  return { settings, problem, busy, update, heard };
 };

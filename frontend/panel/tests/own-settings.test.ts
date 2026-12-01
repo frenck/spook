@@ -291,6 +291,36 @@ describe("the low battery level", () => {
     expect(state.settings.low_battery_level).toBe(20);
   });
 
+  it("follows another administrator who puts the level back meanwhile", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, changeSettings, state } = homeAssistant();
+    const answers = callWS.getMockImplementation()!;
+    let first = true;
+    callWS.mockImplementation(async (message) => {
+      if (message.type !== "spook/settings/update" || !first) {
+        return answers(message);
+      }
+      first = false;
+      // 35 is saved, and before the answer arrives another administrator
+      // puts back 20, the level this save started from.
+      changeSettings({ low_battery_level: 35 });
+      changeSettings({ low_battery_level: 20 });
+      return { settings: { ...state.settings, low_battery_level: 35 } };
+    });
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(field(wrapper).element.value).toBe("20");
+
+    // And 35 again is a change once more, and saved.
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(state.settings.low_battery_level).toBe(35);
+  });
+
   it("starts over after a reconnect", async () => {
     const { hass, followsSettings, settingsUnloaded } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");

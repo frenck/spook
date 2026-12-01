@@ -10,7 +10,7 @@ import { useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
 const t = useStrings();
-const { settings, problem, update } = useSpookSettings();
+const { settings, problem, update, heard } = useSpookSettings();
 </script>
 
 <template>
@@ -39,6 +39,7 @@ const { settings, problem, update } = useSpookSettings();
           :description="t('settings_page.batteries.level.description')"
           unit="%"
           :update="update"
+          :heard="heard"
         />
       </PanelCard>
 
@@ -56,6 +57,7 @@ const { settings, problem, update } = useSpookSettings();
           "
           :unit="t('settings_page.units.days')"
           :update="update"
+          :heard="heard"
         />
       </PanelCard>
     </template>

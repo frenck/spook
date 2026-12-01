@@ -25,6 +25,8 @@ const props = defineProps<{
   unit: string;
   /** Changes settings, and resolves once Home Assistant answered. */
   update: (changes: Partial<SpookSettings>) => Promise<void>;
+  /** What Spook holds, and how many events told it, read right now. */
+  heard: () => { settings: SpookSettings | undefined; events: number };
 }>();
 
 const t = useStrings();
@@ -75,14 +77,17 @@ const saveEdit = async (edit: number) => {
   const wanted = level.value;
   if (wanted !== undefined && Number.isInteger(wanted) && wanted !== held) {
     saving.value = true;
-    const before = held;
+    const before = props.heard().events;
     try {
       await props.update({ [props.setting]: wanted });
-      // Saved. Unless Spook told something newer meanwhile, like another
-      // administrator's change, that is what it holds now.
-      if (held === before) {
-        held = wanted;
-      }
+      // Saved, so that is what Spook holds now. Unless an event came in
+      // meanwhile: that one says it, like another administrator's change,
+      // also one that put back the very value this one started from.
+      const now = props.heard();
+      held =
+        now.events === before
+          ? wanted
+          : (now.settings?.[props.setting] ?? held);
     } catch (error) {
       // Spook reloads, or Home Assistant starts: it is not refused, only
       // asked too early. The edit stays, and is saved again in a moment,
