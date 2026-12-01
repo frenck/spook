@@ -890,6 +890,32 @@ async def test_an_uninstalled_integration_is_forgotten(
 
 
 @pytest.mark.usefixtures("install")
+async def test_a_folder_removed_before_a_restart_is_gone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test removing the folder by hand takes the repair along at once.
+
+    The loader keeps its list until a restart, so it still names it.
+    """
+    folder = install("ghost")
+    await _look_past_the_grace(hass, freezer)
+    assert _reported(issue_registry, "ghost")
+
+    for file in folder.iterdir():
+        file.unlink()
+    folder.rmdir()
+
+    assert "ghost" in await loader.async_get_custom_components(hass)
+
+    repair = SpookRepair(hass)
+    await repair.async_inspect()
+
+    assert "ghost" not in repair.possible_issue_ids
+
+
 async def test_nothing_custom_is_nothing_to_look_at(hass: HomeAssistant) -> None:
     """Test a home without custom integrations of its own has nothing to judge.
 

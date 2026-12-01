@@ -66,13 +66,19 @@ def _read_folders(
 ) -> dict[str, float | None]:
     """Return the change time of the folder of each integration, by domain.
 
-    This does I/O. Spook's own sub integrations are left out.
+    This does I/O. Spook's own sub integrations are left out, and so is a
+    folder that is gone.
     """
     spook_folder = _SPOOK_FOLDER.resolve()
     change_times: dict[str, float | None] = {}
     for integration in integrations:
         folder = Path(integration.file_path)
         if folder.resolve().is_relative_to(spook_folder):
+            continue
+
+        # Removed since the loader last looked, which it does again only at
+        # a restart. Gone is nothing left to clean up.
+        if not folder.exists():
             continue
 
         change_times[integration.domain] = _change_time(folder)
