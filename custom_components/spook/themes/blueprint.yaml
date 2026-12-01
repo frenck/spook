@@ -83,14 +83,14 @@ Blueprint 👻:
   # and switches, stay round.
   ha-card-border-radius: "0px"
   ha-border-radius-sm: "0px"
-  ha-border-radius-md: "2px"
-  ha-border-radius-lg: "2px"
-  ha-border-radius-xl: "2px"
-  ha-border-radius-2xl: "2px"
-  ha-border-radius-3xl: "2px"
-  ha-border-radius-4xl: "2px"
-  ha-border-radius-5xl: "2px"
-  ha-border-radius-6xl: "2px"
+  ha-border-radius-md: "0px"
+  ha-border-radius-lg: "0px"
+  ha-border-radius-xl: "0px"
+  ha-border-radius-2xl: "0px"
+  ha-border-radius-3xl: "0px"
+  ha-border-radius-4xl: "0px"
+  ha-border-radius-5xl: "0px"
+  ha-border-radius-6xl: "0px"
 
   # Cards are drawn, not lifted: a thin line, no shadow.
   ha-card-box-shadow: "none"
