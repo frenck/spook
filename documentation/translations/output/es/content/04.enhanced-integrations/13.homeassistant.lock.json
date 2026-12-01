@@ -67,20 +67,22 @@
     },
     {
       "id": "repairs",
-      "hash": "17a60e4415749d41",
-      "source": "41305b0ffaef266e",
+      "hash": "08e7d2c3977bcb0d",
+      "source": "862b995c3748eda3",
       "glossary": {
         "area": "área",
         "blueprint": "plano",
+        "custom integration": "integración personalizada",
         "dashboard": "panel de control",
         "floor": "planta",
+        "integration": "integración",
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",
@@ -266,6 +268,26 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "7651844aefb1d542",
+      "source": "f5b3a6e341dc00a6",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "automation": "automatización",
+        "condition": "condición",
+        "custom integration": "integración personalizada",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",

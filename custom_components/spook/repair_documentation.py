@@ -88,6 +88,7 @@ REPAIR_DOCUMENTATION: Final = {
     "unknown_helper_source_references": "homeassistant#unknown-helper-sources",
     "unknown_icons": "homeassistant#unknown-icons",
     "unused_blueprints": "homeassistant#unused-blueprints",
+    "unused_custom_integrations": "homeassistant#unused-custom-integrations",
     "unused_labels": "homeassistant#unused-labels",
 }
 

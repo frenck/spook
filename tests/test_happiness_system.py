@@ -31,6 +31,7 @@ from custom_components.spook.happiness.catalogue import (
     WEIGHT_AMISS,
     WEIGHT_BROKEN,
     WEIGHT_LOSS,
+    WEIGHT_NOTICED,
     Lens,
 )
 from custom_components.spook.happiness.gathering import async_read_home
@@ -154,8 +155,21 @@ def _raise_from_the_supervisor(hass: HomeAssistant, key: str) -> None:
 
 
 def test_the_checks_are_the_system_lens_of_the_catalogue() -> None:
-    """Test the reader is for exactly the system checks, at their weights."""
-    assert {check.key for check in CHECKS if check.lens is Lens.SYSTEM} == SYSTEM
+    """Test the reader is for exactly the system checks, at their weights.
+
+    All but one: the system lens holds one of Spook's own rules too, read
+    the way every rule is.
+    """
+    assert {
+        check.key
+        for check in CHECKS
+        if check.lens is Lens.SYSTEM and not check.spook_rule
+    } == SYSTEM
+    assert {
+        check.key: check.weight
+        for check in CHECKS
+        if check.lens is Lens.SYSTEM and check.spook_rule
+    } == {"unused_custom_integrations": WEIGHT_NOTICED}
     assert {key: CHECKS_BY_KEY[key].weight for key in SYSTEM} == {
         SUPERVISOR_UNHEALTHY: WEIGHT_LOSS,
         LOW_DISK_SPACE: WEIGHT_LOSS,

@@ -64,19 +64,21 @@
     },
     {
       "id": "repairs",
-      "hash": "41415df8de832ae3",
-      "source": "41305b0ffaef266e",
+      "hash": "290a4e774c427588",
+      "source": "862b995c3748eda3",
       "glossary": {
         "area": "ruimte",
         "blueprint": "blueprint",
+        "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "floor": "verdieping",
+        "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",
@@ -238,6 +240,24 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "8392ded08b17e2db",
+      "source": "f5b3a6e341dc00a6",
+      "glossary": {
+        "Ignore": "Negeer",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "custom integration": "aangepaste integratie",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",

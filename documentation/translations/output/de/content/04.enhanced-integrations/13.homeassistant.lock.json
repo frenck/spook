@@ -64,19 +64,21 @@
     },
     {
       "id": "repairs",
-      "hash": "36c57aee9fb607bb",
-      "source": "41305b0ffaef266e",
+      "hash": "02e1a464f13ced63",
+      "source": "862b995c3748eda3",
       "glossary": {
         "area": "Bereich",
         "blueprint": "Blueprint",
+        "custom integration": "benutzerdefinierte Integration",
         "dashboard": "Dashboard",
         "floor": "Etage",
+        "integration": "Integration",
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",
@@ -238,6 +240,24 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "2cbe1b1d8654a9e3",
+      "source": "f5b3a6e341dc00a6",
+      "glossary": {
+        "Ignore": "Ignorieren",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "custom integration": "benutzerdefinierte Integration",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",
