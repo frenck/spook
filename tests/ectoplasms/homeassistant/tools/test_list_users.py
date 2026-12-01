@@ -116,3 +116,25 @@ async def test_no_user_is_told_nothing(call: CallTool) -> None:
     assert result.error
     assert "signed-in administrator" in result.data["error"]
     assert set(result.data) == {"error"}
+
+
+@pytest.mark.usefixtures("people")
+async def test_the_first_person_of_a_user_as_whoami_picks_it(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a user two people point at gets the same person as in whoami.
+
+    Two people from YAML can point at the same user.
+    """
+    hass.states.async_set(
+        "person.twin", "home", {"user_id": hass_admin_user.id, "friendly_name": "Twin"}
+    )
+
+    users = await call(_NAME, hass_admin_user)
+    whoami = await call("spook__whoami", hass_admin_user)
+
+    admin = next(
+        user for user in users.data["users"] if user["user_id"] == hass_admin_user.id
+    )
+    assert admin["person"]["entity_id"] == whoami.data["person"]["entity_id"]
+    assert admin["person"]["entity_id"] == "person.frenck"

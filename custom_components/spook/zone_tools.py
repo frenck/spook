@@ -26,11 +26,15 @@ from homeassistant.const import (
     ATTR_ICON,
     ATTR_LATITUDE,
     ATTR_LONGITUDE,
+    CONF_NAME,
 )
 from homeassistant.core import split_entity_id, valid_entity_id
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util.hass_dict import HassKey
 
+from .helper_collections import async_get_storage_collection
 from .llm_tools import error
 from .people_tools import PERSON_DOMAIN, zone_of
 
@@ -181,16 +185,30 @@ def same_name(
     Home Assistant allows two zones of the same name, and a tracker in
     either reports the same state then. A model asking twice should not
     end up with both.
+
+    The running zones are not all of them: a zone made in the UI and then
+    disabled is stored, without an entity. So the stored ones count too.
     """
     wanted = name.strip().casefold()
-    return next(
-        (
-            state.entity_id
-            for state in hass.states.async_all(ZONE_DOMAIN)
-            if state.name.casefold() == wanted and state.entity_id != besides
-        ),
-        None,
-    )
+
+    for state in hass.states.async_all(ZONE_DOMAIN):
+        if state.name.casefold() == wanted and state.entity_id != besides:
+            return state.entity_id
+
+    try:
+        stored = async_get_storage_collection(hass, ZONE_DOMAIN).data
+    except HomeAssistantError:
+        return None
+
+    registry = er.async_get(hass)
+    for item_id, item in stored.items():
+        entity_id = registry.async_get_entity_id(ZONE_DOMAIN, ZONE_DOMAIN, item_id)
+        if str(item.get(CONF_NAME, "")).casefold() == wanted and (
+            entity_id is None or entity_id != besides
+        ):
+            return entity_id or f"a stored zone with ID {item_id}"
+
+    return None
 
 
 def writing(hass: HomeAssistant) -> asyncio.Lock:

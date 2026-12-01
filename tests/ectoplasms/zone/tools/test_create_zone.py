@@ -83,6 +83,23 @@ async def test_a_name_that_is_taken_is_refused(
     assert len(hass.states.async_all("zone")) == 3  # noqa: PLR2004
 
 
+async def test_a_name_a_disabled_zone_has_is_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the name of a zone that is stored, but not running, counts too.
+
+    A zone made in the UI and then disabled has no entity, and no state.
+    """
+    hass.states.async_remove("zone.work")
+
+    result = await call(
+        _NAME, hass_admin_user, name="work", latitude=52.0, longitude=4.0
+    )
+
+    assert result.error
+    assert "already" in result.data["error"]
+
+
 async def test_two_at_once_make_one(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:

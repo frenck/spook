@@ -110,11 +110,12 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """List the users, by name, with the people they are linked to."""
-        people = {
-            state.attributes[ATTR_USER_ID]: state
-            for state in hass.states.async_all(PERSON_DOMAIN)
-            if state.attributes.get(ATTR_USER_ID)
-        }
+        # The first person of a user, as spook__whoami picks it. Two people
+        # from YAML can point at the same user.
+        people: dict[str, State] = {}
+        for state in hass.states.async_all(PERSON_DOMAIN):
+            if user_id := state.attributes.get(ATTR_USER_ID):
+                people.setdefault(user_id, state)
 
         users = sorted(
             await hass.auth.async_get_users(),
