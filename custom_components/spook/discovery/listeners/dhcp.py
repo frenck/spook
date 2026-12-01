@@ -120,10 +120,13 @@ class DhcpListener:
         said = (info.ip, info.hostname)
         if self._heard.get(info.macaddress) == said:
             return
-        self._heard[info.macaddress] = said
 
         for entry in matches:
             self._found(entry, info)
+
+        # Only once it got through: a request that did not is news again
+        # the next time the timer reads the list.
+        self._heard[info.macaddress] = said
 
     @callback
     def _async_hear(self, info: DhcpServiceInfo) -> None:

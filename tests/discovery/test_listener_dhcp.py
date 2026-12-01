@@ -189,6 +189,32 @@ async def test_trouble_in_spook_never_reaches_home_assistant_discovery(
     await listener.async_stop()
 
 
+async def test_the_timer_hears_what_spook_tripped_over(
+    hass: HomeAssistant, watcher: dhcp.DHCPWatcher
+) -> None:
+    """A request that did not get through is news again for the timer."""
+    found = _Found()
+    tripped: list[str] = []
+
+    def _found_once_tripped(entry: CatalogEntry, info: DhcpServiceInfo) -> None:
+        if not tripped:
+            tripped.append(info.macaddress)
+            msg = "Spook tripped"
+            raise RuntimeError(msg)
+        found(entry, info)
+
+    listener = DhcpListener(hass, [PLUG], _found_once_tripped)
+    await listener.async_start()
+    _packet(watcher)
+    assert not found
+
+    async_fire_time_changed(hass, dt_util.utcnow() + SNAPSHOT_INTERVAL)
+    await hass.async_block_till_done()
+
+    assert found == [("ghost_plug", "02deadbeef01", "192.168.1.20", "ghost-plug")]
+    await listener.async_stop()
+
+
 async def test_data_of_another_shape_is_skipped(
     hass: HomeAssistant, watcher: dhcp.DHCPWatcher
 ) -> None:
