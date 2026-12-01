@@ -12,7 +12,7 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import { SETTING_LIMITS } from "@spook/shared/websocket/settings-update";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
-import { inLine, SAVE_AFTER } from "../composables/settings";
+import { inLine, lastKnown, SAVE_AFTER } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
 const props = defineProps<{
@@ -74,8 +74,11 @@ const saveEdit = async (edit: number) => {
     return;
   }
 
+  // Compared with the newest word of any page: a save of an earlier visit
+  // may have landed while this page was gone too, and nothing told it.
+  const current = lastKnown(props.setting) ?? held;
   const wanted = level.value;
-  if (wanted !== undefined && Number.isInteger(wanted) && wanted !== held) {
+  if (wanted !== undefined && Number.isInteger(wanted) && wanted !== current) {
     saving.value = true;
     const before = props.heard().events;
     try {

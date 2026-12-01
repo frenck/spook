@@ -27,6 +27,17 @@ export const SAVE_AFTER = 800;
 // it waits for that one.
 let line: Promise<void> = Promise.resolve();
 
+// What Spook holds, as far as any page knows: what it was told last, and
+// what a save of any page set. Outside any page too: a page that went still
+// has saves in line, and they compare with the newest word, also one that
+// came from a save of another visit to the page.
+const known: Partial<SpookSettings> = {};
+
+/** What Spook holds of one setting, by the newest word any page had. */
+export const lastKnown = <Key extends keyof SpookSettings>(
+  key: Key,
+): SpookSettings[Key] | undefined => known[key];
+
 /** Runs a save once every save before it is done, also one that failed. */
 export const inLine = (save: () => Promise<void>): Promise<void> => {
   line = line.then(save, save);
@@ -94,6 +105,7 @@ export const useSpookSettings = () => {
 
       events++;
       settings.value = event.settings;
+      Object.assign(known, event.settings);
       problem.value = undefined;
     }).catch((error: unknown) => {
       if (current === generation) {
@@ -142,6 +154,7 @@ export const useSpookSettings = () => {
       // What an event said since the change was asked for wins.
       if (events === asked) {
         settings.value = answer.settings;
+        Object.assign(known, answer.settings);
       }
     } finally {
       busy.value = false;

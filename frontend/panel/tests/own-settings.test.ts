@@ -352,6 +352,34 @@ describe("the low battery level", () => {
     expect(field(again.wrapper).element.value).toBe("20");
   });
 
+  it("sets back what a save before it sets, also with both pages gone", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const first = await mountPanel(hass, "/settings");
+
+    // 35 is on its way when the page goes. Opened again, 40 and back to 20,
+    // and that page goes too, before 35 landed.
+    const release = holdSettingsUpdates();
+    await type(first.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    first.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    await type(again.wrapper, "40");
+    await type(again.wrapper, "20");
+    again.wrapper.unmount();
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 20,
+    });
+    expect(state.settings.low_battery_level).toBe(20);
+  });
+
   it("starts over after a reconnect", async () => {
     const { hass, followsSettings, settingsUnloaded } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
