@@ -34,6 +34,7 @@ import {
   currentTime,
   dayPeriodsOf,
   kindOf,
+  momentOf,
   needsDate,
   sameTime,
   timeCall,
@@ -144,8 +145,13 @@ class SpookTimeSetFeature extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has("context")) {
-      // Another entity: what was typed was meant for the one before.
+    // Another entity: what was typed was meant for the one before. A card
+    // can hand over a new context for the same entity, and what was typed
+    // for it stays.
+    if (
+      changed.has("context") &&
+      changed.get("context")?.entity_id !== this.context?.entity_id
+    ) {
       this._draft = undefined;
       this._failed = false;
     }
@@ -216,8 +222,17 @@ class SpookTimeSetFeature extends LitElement {
       return nothing;
     }
 
-    const { kind, timeZone, twelve, current, draft, parts, disabled, time } =
-      view;
+    const {
+      stateObj,
+      kind,
+      timeZone,
+      twelve,
+      current,
+      draft,
+      parts,
+      disabled,
+      time,
+    } = view;
 
     const changed =
       this._draft !== undefined &&
@@ -267,12 +282,13 @@ class SpookTimeSetFeature extends LitElement {
         </button>`
       : nothing;
 
-    // A moment is shown in a time zone, and says which. A clock time has
-    // none to say.
+    // A moment is shown in a time zone, and says which, by its name on the
+    // day of that moment: summer time in July, also when looked at in
+    // December. A clock time has none to say.
     const zone =
       kind === "datetime"
         ? html`<span class="zone" title=${timeZone}>
-            ${zoneName(timeZone, this.hass.language)}
+            ${zoneName(timeZone, this.hass.language, momentOf(stateObj))}
           </span>`
         : nothing;
 
@@ -397,6 +413,9 @@ class SpookTimeSetFeature extends LitElement {
     const key = event.key.toLowerCase();
     if (this._view()?.twelve && (key === "a" || key === "p")) {
       event.preventDefault();
+      if (this._sending) {
+        return;
+      }
       this._draft = { ...this._startDraft(), pm: key === "p" };
       this._failed = false;
     }
@@ -404,6 +423,11 @@ class SpookTimeSetFeature extends LitElement {
 
   /** The arrow keys count a field up or down, round the clock. */
   private _step(element: HTMLElement, by: 1 | -1): void {
+    // On its way: what is sent stays what the fields show.
+    if (this._sending) {
+      return;
+    }
+
     const draft = this._startDraft();
     this._failed = false;
 
@@ -427,6 +451,10 @@ class SpookTimeSetFeature extends LitElement {
   }
 
   private _togglePeriod(): void {
+    if (this._sending) {
+      return;
+    }
+
     const draft = this._startDraft();
     this._draft = { ...draft, pm: !draft.pm };
     this._failed = false;

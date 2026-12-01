@@ -162,7 +162,7 @@ export const fromZonedParts = (parts: ZonedParts, timeZone: string): Date => {
 };
 
 /** The moment a `datetime` entity holds, if it holds one. */
-const momentOf = (stateObj: HassEntity): Date | undefined => {
+export const momentOf = (stateObj: HassEntity): Date | undefined => {
   if (NO_VALUE.has(stateObj.state)) {
     return undefined;
   }

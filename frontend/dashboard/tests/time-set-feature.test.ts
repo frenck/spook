@@ -448,6 +448,14 @@ describe("on a datetime entity", () => {
     );
   });
 
+  it("names the time zone as it is on the day of the moment", async () => {
+    const summer = entity("datetime.departure", "2026-07-01T06:30:00+00:00");
+    const element = await show(hassWith([summer]), summer.entity_id);
+
+    expect(shown(element)).toBe("08:30");
+    expect(parts(element).zone!.textContent!.trim()).toBe("GMT+2");
+  });
+
   it("follows a profile that picked another time zone", async () => {
     const hass = hassWith([DEPARTURE], {
       config: { time_zone: "America/New_York" },
@@ -467,6 +475,41 @@ describe("on a datetime entity", () => {
   });
 });
 
+describe("while it is on its way", () => {
+  it("leaves the fields alone, so what was sent is what they show", async () => {
+    let answer!: () => void;
+    const hass = hassWith([ALARM], {
+      callService: vi.fn(
+        () => new Promise((resolve) => (answer = () => resolve({}))),
+      ),
+    });
+    const element = await show(hass, ALARM.entity_id);
+
+    await type(element, parts(element).hours!, "06");
+    parts(element).form!.requestSubmit();
+    await element.updateComplete;
+
+    await press(element, parts(element).hours!, "ArrowUp");
+    await press(element, parts(element).minutes!, "ArrowDown");
+    expect(shown(element)).toBe("06:30");
+
+    answer();
+  });
+
+  it("leaves AM and PM alone too", async () => {
+    const hass = twelveHours([WAKE]);
+    hass.callService = vi.fn(() => new Promise(() => {}));
+    const element = await show(hass, WAKE.entity_id);
+
+    await type(element, parts(element).minutes!, "20");
+    parts(element).form!.requestSubmit();
+    await element.updateComplete;
+
+    await press(element, parts(element).minutes!, "p");
+    expect(shown(element)).toBe("06:20 AM");
+  });
+});
+
 describe("on another entity", () => {
   it("forgets what was typed for the one before", async () => {
     const hass = hassWith([ALARM, WAKE]);
@@ -476,5 +519,14 @@ describe("on another entity", () => {
     element.context = { entity_id: WAKE.entity_id };
     await element.updateComplete;
     expect(shown(element)).toBe("06:15");
+  });
+
+  it("keeps what was typed when the card hands over the same entity again", async () => {
+    const element = await show(hassWith([ALARM]), ALARM.entity_id);
+
+    await type(element, parts(element).hours!, "09");
+    element.context = { entity_id: ALARM.entity_id };
+    await element.updateComplete;
+    expect(shown(element)).toBe("09:30");
   });
 });
