@@ -796,6 +796,22 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     return "#" + "".join(f"{channel:02x}" for channel in channels)
 
 
+def _stack(under: str, layers: list[tuple[str, float]]) -> str:
+    """Return the colour see-through layers make, laid over another one by one.
+
+    Rounded once, at the end: the exact blend. Rounding after every layer
+    drifts, with four faint white layers enough to let text through that
+    misses AA on the spot where they all meet.
+    """
+    channels = [int(under[index : index + 2], 16) for index in (1, 3, 5)]
+    for colour, alpha in layers:
+        channels = [
+            int(colour[index : index + 2], 16) * alpha + channel * (1 - alpha)
+            for index, channel in zip((1, 3, 5), channels, strict=True)
+        ]
+    return "#" + "".join(f"{round(channel):02x}" for channel in channels)
+
+
 @pytest.mark.parametrize(
     "theme",
     [
@@ -1047,10 +1063,7 @@ def _spots_under_gradient(background: str) -> list[str]:
             for layer, alpha in layers
             for fraction in fractions
         )
-        stacked = base
-        for layer, alpha in own_layers:
-            stacked = _blend(layer, stacked, alpha)
-        spots.append(stacked)
+        spots.append(_stack(base, own_layers))
     return spots
 
 
@@ -1063,6 +1076,25 @@ def test_gradient_spots_include_the_blends() -> None:
     spots = _spots_under_gradient("linear-gradient(180deg, #000000 0%, #ffffff 100%)")
 
     assert "#808080" in spots
+
+
+def test_gradient_spots_stack_the_layers_without_drift() -> None:
+    """Where every see-through layer meets, the spot is the exact blend.
+
+    Four faint white lines crossing on blueprint blue make #315783.
+    Rounding after every layer gave #305683, a shade darker, and let text
+    through that missed AA there.
+    """
+    spots = _spots_under_gradient(
+        "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px), "
+        "repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px), "
+        "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px), "
+        "repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px), "
+        "linear-gradient(180deg, #0f3b6f 0%, #0f3b6f 100%)"
+    )
+
+    assert "#315783" in spots
+    assert "#305683" not in spots
 
 
 def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
