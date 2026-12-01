@@ -1619,6 +1619,10 @@
       "description": "Spook has found a ghost in your settings 👻\n\nThe following icons do not exist in the Material Design Icons that come with Home Assistant (version {version}):\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, give each of these an icon that exists: an entity, helper or zone in its settings, an area, floor or label in the settings of your areas, labels and zones, a category where it is used, and `customize:` in your configuration.\n\nSpook 👻 Your homie.",
       "title": "Unknown icons in your settings"
     },
+    "unknown_yaml_helper_sources": {
+      "title": "Unknown source entities used in YAML helper: {helper}",
+      "description": "Spook has found a ghost in your helpers 👻\n\nThe helper {helper} (`{domain}`, `{entity_id}`) is set up in YAML, and runs on the following source entities, which are unknown to Home Assistant:\n\n{sources}\n\nWithout its sources this helper cannot work. A source that is just not there yet, like a sensor of an integration that is still starting up, looks exactly the same. If that is it, this repair goes away by itself once the source shows up.\n\nTo fix this, change the helper in your YAML configuration: point it at an entity that exists, or remove the helper. Then restart Home Assistant, or reload the helper if it can be reloaded.\n\nSpook 👻 Your homie."
+    },
     "unused_blueprints": {
       "title": "Unused blueprint: {blueprint}",
       "fix_flow": {
@@ -4400,6 +4404,10 @@
       "unknown_icons": {
         "name": "Unknown icons",
         "description": "Finds entities, helpers, zones, areas, floors, labels and categories with an icon that does not exist."
+      },
+      "unknown_yaml_helper_sources": {
+        "name": "Unknown YAML helper sources",
+        "description": "Finds helpers set up in YAML that are built on an entity that no longer exists."
       },
       "unused_blueprints": {
         "name": "Unused blueprints",
