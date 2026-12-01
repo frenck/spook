@@ -85,11 +85,11 @@ class AbstractSpookTemplateRegistryReferencesRepair(AbstractSpookRepair, ABC):
         # one asks for again, pushing out what the other repairs remembered.
         with read_once():
             # What a blueprint switches off with a template never runs, and
-            # whoever uses the blueprint cannot change it anyway.
-            readable = _readable(
-                blueprint_config_to_judge(
-                    config, made_from_blueprint=made_from_blueprint
-                )
+            # whoever uses the blueprint cannot change it anyway. Judged
+            # after the attribute names are gone: an attribute called
+            # `enabled` is something the entity shows, not a switch.
+            readable = blueprint_config_to_judge(
+                _readable(config), made_from_blueprint=made_from_blueprint
             )
             references = partial(async_raw_config_references, self.hass, kind=self.kind)
             # A disabled step does nothing, so what only it names is left out.

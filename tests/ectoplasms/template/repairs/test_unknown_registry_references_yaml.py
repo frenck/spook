@@ -457,6 +457,51 @@ async def test_blueprint_switched_off_steps_are_not_reported(
     assert _listed(issue_registry, kind, "sensor.by_hand") == "- `gone`"
 
 
+# A blueprint whose entity has an attribute called `enabled`, holding a
+# template. That is something the entity shows, not a switch on a step.
+BLUEPRINT_ENABLED_ATTRIBUTE = """
+blueprint:
+  name: Shows enabled
+  domain: template
+sensor:
+  state: "1"
+  attributes:
+    enabled: "{{ LOOKUP }}"
+"""
+
+
+@KINDS
+async def test_blueprint_attribute_called_enabled_is_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    kind: Kind,
+    tmp_path: Path,
+) -> None:
+    """Test an attribute called `enabled` on a blueprint entity is still read.
+
+    Attribute names are the user's own. One called `enabled` switches
+    nothing off, so the lookup in its value is read like any other.
+    """
+    hass.config.config_dir = str(tmp_path)
+    blueprint = tmp_path / "blueprints" / "template" / "frenck" / "shows.yaml"
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(
+        BLUEPRINT_ENABLED_ATTRIBUTE.replace(
+            "{{ LOOKUP }}", kind.lookup().replace('"', "'")
+        ),
+        encoding="utf-8",
+    )
+
+    await _setup(
+        hass, {"use_blueprint": {"path": "frenck/shows.yaml"}, "name": "Shows"}
+    )
+    assert hass.states.get("sensor.shows")
+
+    await kind.repair(hass).async_inspect()
+
+    assert _listed(issue_registry, kind, "sensor.shows") == "- `gone`"
+
+
 @KINDS
 async def test_issue_goes_once_it_exists(
     hass: HomeAssistant,
