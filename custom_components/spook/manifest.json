@@ -37,6 +37,7 @@
     "template",
     "timer",
     "todo",
+    "trace",
     "valve",
     "water_heater",
     "zeroconf"
