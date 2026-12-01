@@ -1144,6 +1144,23 @@ def test_gradient_spots_stack_the_images_in_paint_order() -> None:
     assert "#400080" not in spots
 
 
+def test_gradient_spots_never_stack_two_stops_of_one_image() -> None:
+    """Two stops of one gradient blend into each other, they never stack.
+
+    Half red to half blue, on black: no spot is red over blue or blue over
+    red, #800040 or #400080, as two images would make.
+    """
+    spots = _spots_under_gradient(
+        "linear-gradient(0deg, rgba(255, 0, 0, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%), "
+        "linear-gradient(180deg, #000000 0%, #000000 100%)"
+    )
+
+    assert "#800000" in spots
+    assert "#000080" in spots
+    assert "#800040" not in spots
+    assert "#400080" not in spots
+
+
 def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
     """Return the text that sits right on the page, the theme's own or not.
 
