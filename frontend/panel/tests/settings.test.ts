@@ -319,6 +319,32 @@ describe("the settings page", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps one line of asks when the language goes there and back", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS, holdTranslations } = settingsHomeAssistant();
+    state.refuseTranslations = { code: "unknown_error", message: "Not now" };
+    const release = holdTranslations();
+    const asked = () =>
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "frontend/get_translations",
+      ).length;
+
+    // English, Dutch, English again, all three still on their way.
+    const { hassRef } = await mountPanel(hass, "/settings");
+    hassRef.value = { ...hass, language: "nl" };
+    await flushPromises();
+    hassRef.value = { ...hass, language: "en" };
+    await flushPromises();
+    release();
+    await flushPromises();
+    expect(asked()).toBe(3);
+
+    // Both asks for English failed: only the newest asks again.
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+    expect(asked()).toBe(4);
+  });
+
   it("holds the switches after a change of language, until its strings are in", async () => {
     const { hass, callWS, holdTranslations } = settingsHomeAssistant();
     const { wrapper, hassRef } = await mountPanel(hass, "/settings");

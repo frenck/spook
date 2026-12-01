@@ -55,8 +55,13 @@ export const usePreviewFeatureStrings = (): {
   const strings = shallowRef<Record<string, string>>();
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  // Counts every ask. Only the newest one acts on its answer, or plans the
+  // next ask: one that a change of language overtook, even back to the
+  // language it asked for, is left be.
+  let asks = 0;
 
   const load = async (language: string) => {
+    const ask = ++asks;
     try {
       const answer = await hass.value.callWS<{
         resources: Record<string, string>;
@@ -66,11 +71,11 @@ export const usePreviewFeatureStrings = (): {
         category: "preview_features",
         integration: ["spook"],
       });
-      if (!stopped && hass.value.language === language) {
+      if (!stopped && ask === asks) {
         strings.value = answer.resources;
       }
     } catch {
-      if (!stopped && hass.value.language === language) {
+      if (!stopped && ask === asks) {
         retryTimer = setTimeout(() => void load(language), RETRY_AFTER);
       }
     }
