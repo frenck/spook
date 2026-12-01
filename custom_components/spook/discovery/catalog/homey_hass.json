@@ -1,0 +1,77 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "homey_hass",
+  "repository": "ifMike/homeyHASS",
+  "name": "Homey 2.x",
+  "device": "Homey Pro",
+  "reviewed": {
+    "ref": "v2.1.6",
+    "manifest_sha256": "d47f1fd0884d99c6dccf88ac61a9238cb46ad302231d5978ce2f664e277c516b",
+    "config_flow_sha256": "0a20122b43ec500c477940c75a9a54740cdd26979c686568accffc64d7d9f630",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:25-27 announces _homey._tcp. config_flow.py:714-763 turns away a Homey whose TXT model is missing or on its list of models without a local API (config_flow.py:242-260, lists at 65-71), and shows a card for the rest, also for a model it does not know"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_homey._tcp.local.",
+        "properties": {
+          "model": "homey5q"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:65 lists homey5q as a model with the local API, the Homey Pro (Early 2023); upstream's CHANGELOG.md has the model IDs from its discovery logs. Spook only takes the models upstream names, not the unknown ones it lets through"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_homey._tcp.local.",
+        "properties": {
+          "model": "homey6q"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:65 lists homey6q as a model with the local API, the Homey Pro mini; upstream's CHANGELOG.md has the model IDs from its discovery logs. Spook only takes the models upstream names, not the unknown ones it lets through"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_homey._tcp.local.",
+        "properties": {
+          "model": "homey7q"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:65 lists homey7q as a model with the local API, the Homey Pro (2026); upstream's CHANGELOG.md has the model IDs from its discovery logs. Spook only takes the models upstream names, not the unknown ones it lets through"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_homey._tcp.local.",
+        "properties": {
+          "model": "shs"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:65 lists shs as a model with the local API, the Homey Self-Hosted Server; upstream's CHANGELOG.md has the model IDs from its discovery logs. Spook only takes the models upstream names, not the unknown ones it lets through"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_homey._tcp.local.",
+        "properties": {
+          "model": "desktop"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:65 lists desktop as a model with the local API, the Homey Pro on the desktop; upstream's CHANGELOG.md has the model IDs from its discovery logs. Spook only takes the models upstream names, not the unknown ones it lets through"
+    }
+  ],
+  "left_out": [
+    "dhcp registered_devices: only for a Homey that is already set up, nothing to suggest",
+    "dhcp 9013DA*: Athom's whole block, so also the Homeys from 2019 and before without a local API, which the flow says still show up in discovery (config_flow.py:263-272); the zeroconf rules keep them out by model, a MAC block cannot"
+  ]
+}

@@ -91,6 +91,7 @@ async def test_it_browses_for_the_types_of_the_catalog(hass: HomeAssistant) -> N
         instance.zeroconf,
         [
             "_beaver._tcp.local.",
+            "_homey._tcp.local.",
             "_http._tcp.local.",
             "_huesync._tcp.local.",
             "_lightwave._tcp.local.",

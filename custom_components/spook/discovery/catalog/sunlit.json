@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sunlit",
+  "repository": "cedricziel/ha-sunlit",
+  "name": "SunEnergyXT (previously Sunlit Solar)",
+  "device": "SunEnergyXT BK215 battery",
+  "reviewed": {
+    "ref": "v1.12.1",
+    "manifest_sha256": "23b3c4360993788910117e6c17cbca4fdad1595534ca9b3dd3ff9d18a455dd1a",
+    "config_flow_sha256": "78a85cb1c62ea85652a7a1b0f0dc910cde03188e6903aea8eb4967b4a39d3604",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:16-21 announces _http._tcp with names starting hp-bk215. config_flow.py:108-147 parses the announcement with config_flow.py:53-83, which turns away one without a TXT id, and takes the rest"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "hp-bk215*",
+        "properties": {
+          "id": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:66-68 needs a TXT id that is not empty, so the matcher does too. The BK215 battery, made by Highpower, announces itself as hp-bk215 with its serial as id and its control port as TXT port, observed as 8000 (config_flow.py:56-63)"
+    }
+  ]
+}

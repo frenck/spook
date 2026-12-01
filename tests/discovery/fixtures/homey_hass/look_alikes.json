@@ -1,0 +1,33 @@
+[
+  {
+    "about": "A Homey from 2019, without a local API, which the integration's flow turns away",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-old._homey._tcp.local.",
+    "hostname": "homey-old.local.",
+    "ip_address": "192.168.1.150",
+    "port": 80,
+    "properties": {
+      "model": "homey4d"
+    }
+  },
+  {
+    "about": "A Homey on older firmware that announces no model, which the flow turns away",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-older._homey._tcp.local.",
+    "hostname": "homey-older.local.",
+    "ip_address": "192.168.1.151",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A Homey model nobody knows yet: upstream shows a card, Spook stays quiet until it is reviewed",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-new._homey._tcp.local.",
+    "hostname": "homey-new.local.",
+    "ip_address": "192.168.1.152",
+    "port": 80,
+    "properties": {
+      "model": "homey9q"
+    }
+  }
+]
