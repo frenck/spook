@@ -154,7 +154,7 @@ def _marketplace_installs(hass: HomeAssistant) -> dict[str, str]:
     try:
         return {
             repository.data.domain: str(repository.data.id)
-            for repository in entries[0].runtime_data.list_installed
+            for repository in entries[0].runtime_data.repositories.list_installed
             if repository.data.category == "integration" and repository.data.domain
         }
     except AttributeError:

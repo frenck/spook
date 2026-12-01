@@ -16,7 +16,6 @@ from pathlib import Path
 import sys
 import time
 from textwrap import dedent
-from types import SimpleNamespace
 from unittest.mock import patch
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +23,9 @@ import custom_components
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import config as conf_util, loader
+from homeassistant.components.marketplace.base import MarketplaceManager
+from homeassistant.components.marketplace.enums import RepositoryCategory
+from homeassistant.components.marketplace.repositories import REPOSITORY_CLASSES
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
@@ -230,6 +232,29 @@ async def test_one_issue_per_integration(
     assert _reported(issue_registry, "phantom")
 
 
+async def _marketplace(hass: HomeAssistant) -> MarketplaceManager:
+    """Return Home Assistant's own Marketplace, loaded, with nothing in it."""
+    assert await async_setup_component(hass, "lovelace", {})
+    entry = MockConfigEntry(domain="marketplace", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    entry.runtime_data = MarketplaceManager(hass, entry)
+    return entry.runtime_data
+
+
+def _installed_from(
+    marketplace: MarketplaceManager,
+    full_name: str,
+    category: RepositoryCategory,
+    domain: str,
+) -> None:
+    """Have the Marketplace hold a repository it installed."""
+    repository = REPOSITORY_CLASSES[category](marketplace, full_name)
+    repository.data.update_data(
+        {"id": "1234", "domain": domain, "installed": True, "default_branch": "main"}
+    )
+    marketplace.repositories.register(repository, default=True)
+
+
 async def test_installed_from_the_marketplace_links_there(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -244,19 +269,12 @@ async def test_installed_from_the_marketplace_links_there(
     install("ghost")
     install("phantom")
     install("spectre")
-    marketplace = MockConfigEntry(domain="marketplace", state=ConfigEntryState.LOADED)
-    marketplace.add_to_hass(hass)
-    marketplace.runtime_data = SimpleNamespace(
-        list_installed=[
-            SimpleNamespace(
-                data=SimpleNamespace(domain="ghost", id=1234, category="integration")
-            ),
-            # A theme that happens to share the name is not the integration.
-            SimpleNamespace(
-                data=SimpleNamespace(domain="phantom", id=5678, category="theme")
-            ),
-        ]
+    marketplace = await _marketplace(hass)
+    _installed_from(
+        marketplace, "frenck/ghost", RepositoryCategory.INTEGRATION, "ghost"
     )
+    # A theme that happens to share the name is not the integration.
+    _installed_from(marketplace, "frenck/phantom", RepositoryCategory.THEME, "phantom")
 
     await _look_past_the_grace(hass, freezer)
 
@@ -286,7 +304,7 @@ async def test_a_marketplace_spook_cannot_read_names_the_folder(
     install("ghost")
     marketplace = MockConfigEntry(domain="marketplace", state=ConfigEntryState.LOADED)
     marketplace.add_to_hass(hass)
-    marketplace.runtime_data = SimpleNamespace()
+    marketplace.runtime_data = object()
 
     await _look_past_the_grace(hass, freezer)
 
