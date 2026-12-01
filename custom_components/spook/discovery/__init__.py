@@ -127,7 +127,8 @@ class SpookDiscovery:
         self.present: dict[tuple[str, str], DiscoveredDevice] = {}
 
         # Devices handed to their integration's own flow, by unique ID, with
-        # that flow's ID. Its card is the one to look at while it is open.
+        # that flow's ID. Its card is the one to look at while it is open,
+        # also after Labs switched discovery off and on: that card stays.
         self.handed_off: dict[str, str] = {}
 
         # Offers still deciding whether to put up a card, by service name.
@@ -201,7 +202,6 @@ class SpookDiscovery:
             unsubscribe()
         self._unsubscribe_removed.clear()
         self.present.clear()
-        self.handed_off.clear()
         for offer in self._offers.values():
             offer.cancel()
         self._offers.clear()

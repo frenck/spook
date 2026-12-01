@@ -280,6 +280,12 @@ async def test_no_second_card_while_the_integration_has_the_device(
     await discovery.announce(RADIO)
     assert discovery.flows() == []
 
+    # Labs off and on again leaves that card alone, and Spook knows it.
+    await discovery.switch(enabled=False)
+    await discovery.switch(enabled=True)
+    await discovery.announce(RADIO)
+    assert discovery.flows() == []
+
     # Once that card is gone, unanswered, the device is Spook's again.
     hass.config_entries.flow.async_abort(result["next_flow"][1])
     await discovery.announce(RADIO)
