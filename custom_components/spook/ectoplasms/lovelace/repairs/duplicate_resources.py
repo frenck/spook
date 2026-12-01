@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ....dashboard_resources import describe, find_duplicates, target_of
+from ....dashboard_resources import describe, find_duplicates, shown_name
 from ..resource_repairs import AbstractSpookDashboardResourcesRepair
 
 
@@ -36,12 +36,12 @@ class SpookRepair(AbstractSpookDashboardResourcesRepair):
                 is_fixable=True,
                 data={
                     "duplicate_resource_url": key,
-                    "resource": target_of(key),
+                    "resource": shown_name(key, urls),
                     "resources": describe(key, urls),
                     "count": str(len(urls)),
                 },
                 translation_placeholders={
-                    "resource": target_of(key),
+                    "resource": shown_name(key, urls),
                     "resources": describe(key, urls),
                     "count": str(len(urls)),
                 },

@@ -77,6 +77,20 @@ def target_of(key: str) -> str:
     return key.split(_SEPARATOR, 1)[-1]
 
 
+def shown_name(key: str, urls: list[str]) -> str:
+    """Return the name to show for a duplicated resource.
+
+    The key spells a HACS card as `/hacsfiles/`, which may not be how it is
+    listed. When every copy uses one spelling, that spelling is the name, so
+    nobody is sent looking for a URL they never wrote down.
+    """
+    listed = {url.split("?", 1)[0] if is_local(url) else url for url in urls}
+    if len(listed) == 1:
+        return listed.pop()
+
+    return target_of(key)
+
+
 def find_duplicates(items: Iterable[dict]) -> dict[str, list[str]]:
     """Return every resource listed more than once, by what it points at."""
     seen: dict[str, list[str]] = {}
@@ -97,7 +111,7 @@ def describe(key: str, urls: list[str]) -> str:
         return f"- `{unique[0]}`, listed {len(urls)} times"
 
     listed = ", ".join(f"`{url}`" for url in unique)
-    return f"- `{target_of(key)}`, listed {len(urls)} times: {listed}"
+    return f"- `{shown_name(key, urls)}`, listed {len(urls)} times: {listed}"
 
 
 def redundant_item_ids(items: Iterable[dict], key: str) -> list[str]:

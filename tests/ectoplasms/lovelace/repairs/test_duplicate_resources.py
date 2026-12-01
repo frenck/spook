@@ -559,3 +559,78 @@ async def test_the_two_spellings_under_two_types_are_not_a_repeat(
     await SpookRepair(hass).async_inspect()
 
     assert _reported(issue_registry) is None
+
+
+async def test_a_card_only_listed_through_local_community_is_named_that_way(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """The key says `/hacsfiles/`, but nobody wrote that down.
+
+    The title, and the hint for YAML resources, name the resource. Naming a
+    URL that is not in the list would send somebody looking for it.
+    """
+    _set_resources(
+        hass,
+        [
+            "/local/community/button-card/button-card.js?v=1",
+            "/local/community/button-card/button-card.js?v=2",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = issue_registry.async_get_issue(
+        DOMAIN, _issue_id("/hacsfiles/button-card/button-card.js")
+    )
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["resource"] == (
+        "/local/community/button-card/button-card.js"
+    )
+    assert issue.translation_placeholders["resources"] == (
+        "- `/local/community/button-card/button-card.js`, listed 2 times: "
+        "`/local/community/button-card/button-card.js?v=1`, "
+        "`/local/community/button-card/button-card.js?v=2`"
+    )
+
+
+async def test_a_card_listed_both_ways_is_named_the_hacs_way(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """With both spellings in the list, the one HACS writes names it."""
+    _set_resources(
+        hass,
+        [
+            "/local/community/button-card/button-card.js",
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = issue_registry.async_get_issue(
+        DOMAIN, _issue_id("/hacsfiles/button-card/button-card.js")
+    )
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["resource"] == (
+        "/hacsfiles/button-card/button-card.js"
+    )
+
+
+async def test_an_external_url_is_named_with_its_query(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """On somebody else's server the query is part of what is loaded."""
+    url = "https://example.com/card.js?v=1"
+    _set_resources(hass, [url, url])
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = issue_registry.async_get_issue(DOMAIN, _issue_id(url))
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["resource"] == url
