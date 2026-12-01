@@ -138,6 +138,23 @@ describe("the low battery level", () => {
     expect(updates(callWS)).toEqual([]);
   });
 
+  it("saves a level typed away and back again in the field", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35, cleared, 35 again, all without leaving the field.
+    await field(wrapper).setValue("35");
+    await field(wrapper).setValue("");
+    await field(wrapper).setValue("35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+  });
+
   it("keeps a newer change of another administrator over its own answer", async () => {
     vi.useFakeTimers();
     const { hass, callWS, changeSettings } = homeAssistant();

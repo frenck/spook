@@ -126,9 +126,9 @@ const typed = (event: Event) => {
     return;
   }
 
-  if (value !== level.value) {
-    changed(value);
-  }
+  // Also the same number again: typed away and back, it was called off,
+  // and is meant once more. A save of the level Spook holds sends nothing.
+  changed(value);
 };
 
 // Left before the moment was over: what was typed is still meant.
