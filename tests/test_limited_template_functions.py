@@ -31,6 +31,7 @@ from custom_components.spook.rendered_in_full import (
     names_given_when_set_up,
     rendered_limited,
 )
+from custom_components.spook import template_reading
 from custom_components.spook.template_reading import FunctionUse, read_template
 
 if TYPE_CHECKING:
@@ -290,6 +291,69 @@ async def test_a_wait_for_a_trigger_it_cannot_set_up_ends_right_away(
     assert after[0].data["completed"] is None
 
 
+# What a lazy filter holds back, and what goes through it.
+LAZY = "['a.b'] | map('states')"
+GONE_THROUGH = [
+    *(
+        "{{ " + LAZY + " | " + consuming + " }}"
+        for consuming in sorted(template_reading._CONSUMING_FILTERS)  # noqa: SLF001 # pylint: disable=protected-access
+    ),
+    "{{ " + LAZY + " | unique | select('eq', 'x') | batch(1) | slice(1) | list }}",
+    "{{ " + LAZY + " | reject('eq', 'x') | rejectattr('a') | selectattr('a') | list }}",
+    "{% for x in " + LAZY + " %}{% endfor %}",
+    "{{ 'x' in " + LAZY + " }}",
+    "{{ 'x' not in " + LAZY + " }}",
+]
+HELD_BACK = [
+    "{{ " + LAZY + " }}",
+    "{% set u = " + LAZY + " %}x",
+    "{{ " + LAZY + " | string }}",
+    "{{ " + LAZY + " | unique | select('eq', 'x') }}",
+    "{% macro m(u) %}x{% endmacro %}{{ m(" + LAZY + ") }}",
+]
+
+
+@pytest.mark.parametrize("template", GONE_THROUGH)
+async def test_what_a_lazy_filter_holds_back_runs_when_gone_through(
+    hass: HomeAssistant, template: str
+) -> None:
+    """Test a refused filter `map` runs fails once what it hands back is gone through."""
+    with pytest.raises(TemplateError, match="Use of 'states' is not supported"):
+        Template(template, hass).async_render(limited=True)
+
+
+@pytest.mark.parametrize("template", HELD_BACK)
+async def test_what_a_lazy_filter_holds_back_never_runs_otherwise(
+    hass: HomeAssistant, template: str
+) -> None:
+    """Test what is not gone through renders: the refused filter never runs."""
+    Template(template, hass).async_render(limited=True)
+
+
+@pytest.mark.parametrize("filter_name", ["count", "length", "last"])
+async def test_some_filters_refuse_a_generator_before_going_through(
+    hass: HomeAssistant, filter_name: str
+) -> None:
+    """Test these fail on what a lazy filter hands back, but not on what it holds back."""
+    with pytest.raises(TemplateError) as raised:
+        Template("{{ " + LAZY + " | " + filter_name + " }}", hass).async_render(
+            limited=True
+        )
+    assert "not supported in limited" not in str(raised.value)
+
+
+@pytest.mark.parametrize("template", GONE_THROUGH)
+def test_what_is_gone_through_is_read(template: str) -> None:
+    """Test the reader notes what a lazy filter runs where it is gone through."""
+    assert "states" in read_template(template).filtered
+
+
+@pytest.mark.parametrize("template", HELD_BACK)
+def test_what_is_held_back_is_not_read(template: str) -> None:
+    """Test the reader leaves alone what a lazy filter runs where it is not gone through."""
+    assert "states" not in read_template(template).filtered
+
+
 # What Home Assistant refuses, asked of its environment.
 
 
@@ -525,6 +589,18 @@ async def test_what_a_limited_template_may_not_use_is_found(
         # Disabled, or never rendered.
         {"triggers": [{**EVENT, "event_data": {"a": REFUSED}, "enabled": False}]},
         {"description": REFUSED, "trigger_variables": {}},
+        # A lazy filter whose result is not gone through right there.
+        {"trigger_variables": {"a": "{{ ['a.b'] | map('states') }}"}},
+        {"trigger_variables": {"a": "{% set u = x | map('states') %}{{ 1 }}"}},
+        # Plain data that looks like a condition, rendered in full.
+        {"variables": {"sample": {"if": [{"enabled": "{{ now() }}"}]}}},
+        {"sequence": [], "variables": {"sample": {"if": [{"enabled": "{{ now() }}"}]}}},
+        {
+            "actions": [
+                {"variables": {"sample": {"if": [{"enabled": "{{ now() }}"}]}}},
+                {"event": "x", "event_data": {"or": [{"enabled": "{{ now() }}"}]}},
+            ]
+        },
         # Given a value.
         {"trigger_variables": {"now": "{{ 1 }}", "a": "{{ now() }}"}},
         {

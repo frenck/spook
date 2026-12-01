@@ -335,7 +335,7 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     or the environment, is for the caller to ask. `filtered` and `tested`
     are the filters and tests it uses, by name: `| states`, `is is_state`,
     and the ones `map`, `select`, `reject`, `selectattr` and `rejectattr`
-    run on each item. `read_deep` are the members it reads two steps deep
+    run on each item, where what they hand back is gone through. `read_deep` are the members it reads two steps deep
     of a bare name it gives no value, as written: `states.sensor.x`,
     `states['sensor.x'].state`. Like `called`, only where the template
     gets to.
@@ -988,6 +988,35 @@ _MEMBERSHIP_OPERATORS = frozenset({"in", "notin"})
 _SELECTING_FILTERS = frozenset({"reject", "select"})
 _MAPPING_FILTER = "map"
 _SELECTING_BY_ATTRIBUTE = frozenset({"rejectattr", "selectattr"})
+
+# Filters that hand back a generator: they run nothing until what they hand
+# back is gone through. `map('states')` written out as it is runs no
+# `states` at all. Jinja's own (jinja2/filters.py).
+_LAZY_FILTERS = frozenset(
+    {"batch", "map", "reject", "rejectattr", "select", "selectattr", "slice", "unique"}
+)
+# Filters that go through what they are handed, and so run what a lazy
+# filter in front of them holds back. Each held to a limited render of Home
+# Assistant by a test. Not `count`, `length` or `last`: those raise on a
+# generator before going through it.
+_CONSUMING_FILTERS = frozenset(
+    {
+        "average",
+        "first",
+        "flatten",
+        "join",
+        "list",
+        "max",
+        "median",
+        "min",
+        "reverse",
+        "shuffle",
+        "sort",
+        "statistical_mode",
+        "sum",
+        "urlencode",
+    }
+)
 
 # Where on a state, or on anything else, an entity ID is kept.
 _ENTITY_ID = "entity_id"
@@ -2099,6 +2128,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         a branch of an `if` a constant test never takes.
         """
         self._expression(node.iter, env)
+        self._gone_through(node.iter)
         count = _known_count(node)
         if count == 0:
             return _carried_out(env, self._statements(node.else_, env))
@@ -2435,7 +2465,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Note the filter or the test used right here, or a name read two steps deep.
 
         Filters and tests are Jinja's own registries, which no name of the
-        template's hides.
+        template's hides. And what a lazy filter runs, where what it hands
+        back is gone through, see `_gone_through`.
         """
         if isinstance(node, (nodes.Getattr, nodes.Getitem)):
             self._read_deep_at(node, env)
@@ -2443,7 +2474,26 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._tested.setdefault((self._context, node.name))
         elif isinstance(node, nodes.Filter):
             self._filtered.setdefault((self._context, node.name))
+            if node.name in _CONSUMING_FILTERS and node.node is not None:
+                self._gone_through(node.node)
+        elif isinstance(node, nodes.Compare):
+            for operand in self._reached_operands(node, env):
+                if operand.op in _MEMBERSHIP_OPERATORS:
+                    self._gone_through(operand.expr)
+
+    def _gone_through(self, node: nodes.Node) -> None:
+        """Note what the lazy filters a value is made with run, now it is gone through.
+
+        By a filter that goes through it, a loop over it, or `in` it. Each
+        lazy filter in a row hands the question on to the one in front.
+        Anywhere else, like written out as it is or `set` to a name, what
+        they hold back never runs here.
+        """
+        while isinstance(node, nodes.Filter) and node.name in _LAZY_FILTERS:
             self._run_on_each_at(node)
+            if node.node is None:
+                return
+            node = node.node
 
     def _run_on_each_at(self, node: nodes.Filter) -> None:
         """Note the filter or the test a filter runs on each item, by its name.

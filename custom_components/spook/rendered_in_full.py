@@ -215,15 +215,16 @@ def rendered_limited(config: Any) -> RenderedLimited:
         if key in running:
             _limited_of_steps(running[key], when_set_up, conditions=True)
 
+    # The rest goes through the same walk as a whole, so a payload at the
+    # top, like the `variables`, is skipped the way one further in is.
     while_running: list[Any] = []
-    for key, value in running.items():
-        if key not in (
-            *_TRIGGER_KEYS,
-            _VARIABLES_OF_THE_TRIGGERS,
-            "conditions",
-            "condition",
-        ):
-            _limited_of_steps(value, while_running, conditions=False)
+    rest = {
+        key: value
+        for key, value in running.items()
+        if key
+        not in (*_TRIGGER_KEYS, _VARIABLES_OF_THE_TRIGGERS, "conditions", "condition")
+    }
+    _limited_of_steps(rest, while_running, conditions=False)
     return RenderedLimited(when_set_up, while_running)
 
 
