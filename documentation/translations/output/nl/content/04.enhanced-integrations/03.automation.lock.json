@@ -182,8 +182,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "80ffb2e428713aea",
-      "source": "21cd6fe298b1bfe0",
+      "hash": "8ce25c1c246888d3",
+      "source": "72cfdbd265c1136d",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -203,7 +203,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-devices",

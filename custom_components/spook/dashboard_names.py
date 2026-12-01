@@ -38,11 +38,12 @@ from .dashboard_extraction import (
 from .reference_extraction import (
     _attribute_reference,
     _is_literal_attribute,
-    _state_reference,
+    _literal_states,
 )
 from .template_reading import (
     ComparedState,
     attribute_pairs_in_reading,
+    compared_states,
     state_pairs_in_reading,
 )
 
@@ -51,6 +52,10 @@ if TYPE_CHECKING:
 
 type Pair = tuple[str, str]
 type Group = frozenset[Pair]
+# A state compared as one of a list, or as what it must not be, says so,
+# the way the automation readers say it.
+type StatePair = tuple[str, str | ComparedState]
+type StateGroup = frozenset[StatePair]
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,10 +67,10 @@ class DashboardNames:
     """
 
     attributes: frozenset[Group] = frozenset()
-    states: frozenset[Group] = frozenset()
+    states: frozenset[StateGroup] = frozenset()
 
     @property
-    def pairs(self) -> frozenset[Pair]:
+    def pairs(self) -> frozenset[StatePair]:
         """Return every pair named, attributes and states alike."""
         return frozenset(
             pair for group in self.attributes | self.states for pair in group
@@ -77,9 +82,9 @@ class _Found:
     """What the walk found so far."""
 
     attributes: set[Group] = field(default_factory=set)
-    states: set[Group] = field(default_factory=set)
+    states: set[StateGroup] = field(default_factory=set)
 
-    def add(self, kind: str, group: Iterable[Pair]) -> None:
+    def add(self, kind: str, group: Iterable[StatePair]) -> None:
         """Add a group of pairs, if there is anything in it."""
         if group := frozenset(group):
             getattr(self, kind).add(group)
@@ -156,14 +161,18 @@ def _compared_states(condition: dict[str, Any]) -> Any:
 
 
 def _leaf_names(
-    condition: dict[str, Any], kind: str, entity_id: str
-) -> Iterator[tuple[str, str]]:
+    condition: dict[str, Any], kind: str, entity_id: str, *, negated: bool
+) -> Iterator[tuple[str, str | ComparedState]]:
     """Yield what one state or numeric state condition names, by kind.
 
     Put in core's shape and read by the automation readers, so what counts
     as a written out attribute or state is the same everywhere. On top of
     that: the frontend compares a state with the state of any entity it is
     shaped like, so none of those are taken as a state.
+
+    A `state_not` holds the state to not be it, and so does a `state` under
+    an odd number of `not` conditions (`negated`). See `checkStateCondition`
+    and `checkNotCondition` in the frontend's `validate-condition.ts`.
     """
     as_core = {
         "condition": kind,
@@ -178,16 +187,18 @@ def _leaf_names(
         if _is_literal_attribute(attribute) and _name(attribute):
             yield _ATTRIBUTES, attribute
 
-    if kind != "state" or (reference := _state_reference(as_core)) is None:
+    # With an attribute, what is compared is that attribute's value.
+    if kind != "state" or "attribute" in condition:
         return
 
-    # Taken as plain states, each on its own. A `state_not` is handed over
-    # as a `state` above, so how the automation readers say a state was
-    # compared would be wrong here.
-    for compared in reference[1]:
-        state = compared.state if isinstance(compared, ComparedState) else compared
-        if _name(state) and not _compared_with_an_entity(state):
-            yield _STATES, state
+    written = [
+        state
+        for state in _literal_states(as_core["state"], in_condition=True)
+        if _name(state) and not _compared_with_an_entity(state)
+    ]
+    negative = (condition.get("state") is None) != negated
+    for state in compared_states(written, negative=negative):
+        yield _STATES, state
 
 
 def _compared_with_an_entity(state: str) -> bool:
@@ -203,12 +214,15 @@ def _compared_with_an_entity(state: str) -> bool:
 
 
 def _condition_leaves(
-    conditions: Any, context: str | None
-) -> Iterator[tuple[int, str, str, str]]:
+    conditions: Any, context: str | None, *, negated: bool = False
+) -> Iterator[tuple[int, str, str, str | ComparedState]]:
     """Yield each condition's leaf, kind, entity ID and name.
 
     The leaf is the condition itself, by identity, so the same condition held
     against several entities can be told apart from another one.
+
+    A `not` holds when none of its conditions do. So by De Morgan, every
+    leaf under it, through any `and` and `or`, is turned around.
     """
     items = conditions if isinstance(conditions, list) else [conditions]
     for condition in items:
@@ -225,14 +239,18 @@ def _condition_leaves(
         if not isinstance(kind, str):
             continue
         if kind in _LOGICAL_CONDITIONS:
-            yield from _condition_leaves(condition.get("conditions"), context)
+            yield from _condition_leaves(
+                condition.get("conditions"),
+                context,
+                negated=negated != (kind == "not"),
+            )
             continue
         if kind not in _STATE_CONDITIONS:
             continue
 
         if (entity_id := _condition_entity(condition, context)) is None:
             continue
-        for name_kind, name in _leaf_names(condition, kind, entity_id):
+        for name_kind, name in _leaf_names(condition, kind, entity_id, negated=negated):
             yield id(condition), name_kind, entity_id, name
 
 
@@ -243,7 +261,9 @@ def _add_conditions(found: _Found, conditions: Any, contexts: list[str | None]) 
     filter held against every entity listed, and then each condition is one
     group across all of them.
     """
-    groups: dict[tuple[int, str, str], set[Pair]] = defaultdict(set)
+    groups: dict[tuple[int, str, str | ComparedState], set[StatePair]] = defaultdict(
+        set
+    )
     for context in contexts:
         for leaf, kind, entity_id, name in _condition_leaves(conditions, context):
             groups[leaf, kind, name].add((entity_id, name))
@@ -267,14 +287,18 @@ def _compared_as_number(value: str) -> bool:
 # compare two numbers as numbers.
 _EQUALITY_OPERATORS = frozenset({"==", "!="})
 _MEMBERSHIP_OPERATORS = frozenset({"in", "not in"})
+_NEGATIVE_OPERATORS = frozenset({"!=", "not in"})
 
 
-def _state_filter_names(state_filter: Any) -> Iterator[tuple[int, str, str]]:
+def _state_filter_names(
+    state_filter: Any,
+) -> Iterator[tuple[int, str, str | ComparedState]]:
     """Yield each filter of an entity filter's `state_filter`, kind and name.
 
     A filter is text or a number, compared with the state, or a mapping with
     an `operator`, a `value` and perhaps an `attribute`, whose value is then
-    compared instead. See `evaluateStateFilter` in the frontend.
+    compared instead. See `evaluateStateFilter` in the frontend. `!=` and
+    `not in` hold the state to not be what they name.
     """
     if not isinstance(state_filter, list):
         return
@@ -289,20 +313,24 @@ def _state_filter_names(state_filter: Any) -> Iterator[tuple[int, str, str]]:
             continue
 
         operator, value = config.get("operator"), config.get("value")
+        negative = operator in _NEGATIVE_OPERATORS
         if operator in _EQUALITY_OPERATORS:
             if (state := _name(value)) and not _compared_as_number(state):
-                yield index, _STATES, state
+                for named in compared_states([state], negative=negative):
+                    yield index, _STATES, named
         elif operator in _MEMBERSHIP_OPERATORS and isinstance(value, list):
             # Each member is turned into text and looked for as it is, so
             # `"1.0"` in a list only ever matches a state of `1.0`.
-            for member in value:
-                if state := _name(member):
-                    yield index, _STATES, state
+            written = [state for member in value if (state := _name(member))]
+            for named in compared_states(written, negative=negative):
+                yield index, _STATES, named
 
 
 def _add_state_filter(found: _Found, state_filter: Any, contexts: list[str]) -> None:
     """Add what a `state_filter` names, held against each of these entities."""
-    groups: dict[tuple[int, str, str], set[Pair]] = defaultdict(set)
+    groups: dict[tuple[int, str, str | ComparedState], set[StatePair]] = defaultdict(
+        set
+    )
     for context in contexts:
         for index, kind, name in _state_filter_names(state_filter):
             groups[index, kind, name].add((context, name))
@@ -545,7 +573,17 @@ def extract_names_from_dashboard_node(node: Any) -> DashboardNames:
     )
 
 
-def reported(groups: Iterable[Group], unknown: Iterable[Pair]) -> set[Pair]:
+def reported(
+    groups: Iterable[frozenset[StatePair]], unknown: Iterable[StatePair]
+) -> set[StatePair]:
     """Return the pairs of every group that is unknown through and through."""
     unknown = set(unknown)
     return {pair for group in groups if group <= unknown for pair in group}
+
+
+def as_written(pair: StatePair) -> Pair:
+    """Return a pair with the state as it is written, however it was compared."""
+    entity_id, name = pair
+    if isinstance(name, ComparedState):
+        return entity_id, name.state
+    return entity_id, name

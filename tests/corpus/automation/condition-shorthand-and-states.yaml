@@ -4,13 +4,14 @@ note: >-
   state trigger on an attribute, and a state written with a capital that a
   `person` is never in. The pairs are what the state repair would check.
   The `not` shorthand is not reported as a condition key; it is built in,
-  so it can never be unknown, and the state condition inside it is read.
+  so it can never be unknown, and the state condition inside it is read,
+  held to not be one of its states.
 expect:
   states:
     find:
       - person.alex: not_home
-      - alarm_control_panel.house: armed_away (one of "armed_away", "armed_night")
-      - alarm_control_panel.house: armed_night (one of "armed_away", "armed_night")
+      - alarm_control_panel.house: armed_away (not one of "armed_away", "armed_night")
+      - alarm_control_panel.house: armed_night (not one of "armed_away", "armed_night")
       - person.sam: Home
   attributes:
     find:

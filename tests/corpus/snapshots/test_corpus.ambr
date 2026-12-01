@@ -658,8 +658,8 @@
     'split_devices': list([
     ]),
     'states': list([
-      'alarm_control_panel.house: armed_away (one of "armed_away", "armed_night")',
-      'alarm_control_panel.house: armed_night (one of "armed_away", "armed_night")',
+      'alarm_control_panel.house: armed_away (not one of "armed_away", "armed_night")',
+      'alarm_control_panel.house: armed_night (not one of "armed_away", "armed_night")',
       'person.alex: not_home',
       'person.sam: Home',
     ]),
@@ -3392,6 +3392,70 @@
     ]),
   })
 # ---
+# name: test_automation_case[not-condition-around-state-conditions]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+      'not',
+      'state',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'binary_sensor.front_door',
+      'event.doorbell',
+      'input_boolean.guest_mode',
+      'media_player.living_room',
+      'tts.home_assistant_cloud',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'tts.speak',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+      'binary_sensor.front_door: on (not one of "on")',
+      'input_boolean.guest_mode: on',
+      'media_player.living_room: unavailable (not one of "unavailable", "unknown")',
+      'media_player.living_room: unknown (not one of "unavailable", "unknown")',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_automation_case[not-to-list-with-none-string]
   dict({
     'areas': list([
@@ -4965,7 +5029,7 @@
     'split_devices': list([
     ]),
     'states': list([
-      'input_boolean.guest_mode: on',
+      'input_boolean.guest_mode: on (not one of "on")',
       'person.alex: home',
       'person.sam: home',
     ]),
@@ -11130,6 +11194,33 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_dashboard_case[state-not-and-not-in-guards]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'media_player.kitchen',
+      'media_player.living_room',
+    ]),
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+      'media_player.kitchen: unavailable',
+      'media_player.kitchen: unknown',
+      'media_player.living_room: unavailable',
     ]),
     'themes': list([
     ]),

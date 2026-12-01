@@ -64,10 +64,6 @@ NOT_ON_AND_DIMMED = _compared("On", "Dimmed", negative=True)
         pytest.param({"conditions": [_condition()]}, id="condition"),
         pytest.param({"conditions": [_condition(state=["On"])]}, id="condition list"),
         pytest.param(
-            {"conditions": [{"condition": "not", "conditions": [_condition()]}]},
-            id="not",
-        ),
-        pytest.param(
             {"actions": [{"choose": [{"conditions": [_condition()], "sequence": []}]}]},
             id="choose",
         ),
@@ -144,6 +140,76 @@ def test_state_references_are_found(config: dict[str, Any]) -> None:
             {"conditions": [_condition(state=["On", "Dimmed"])]},
             ON_AND_DIMMED,
             id="condition list",
+        ),
+        # A `not` holds when none of its conditions do: each state condition
+        # under it, through any `and` and `or`, is held to not be its state.
+        pytest.param(
+            {"conditions": [{"condition": "not", "conditions": [_condition()]}]},
+            NOT_ON,
+            id="not",
+        ),
+        pytest.param(
+            {"conditions": [{"condition": "not", "conditions": _condition()}]},
+            NOT_ON,
+            id="not with one condition",
+        ),
+        pytest.param({"conditions": [{"not": [_condition()]}]}, NOT_ON, id="not:"),
+        pytest.param(
+            {"conditions": [{"not": [_condition(state=["On", "Dimmed"])]}]},
+            NOT_ON_AND_DIMMED,
+            id="not around a list",
+        ),
+        pytest.param(
+            {
+                "conditions": [
+                    {
+                        "condition": "not",
+                        "conditions": [
+                            {"or": [{"and": [_condition()]}]},
+                        ],
+                    }
+                ]
+            },
+            NOT_ON,
+            id="not around or and and",
+        ),
+        pytest.param(
+            {
+                "conditions": [
+                    {"condition": "not", "conditions": [{"not": [_condition()]}]}
+                ]
+            },
+            PAIR,
+            id="not twice",
+        ),
+        pytest.param(
+            {
+                "actions": [
+                    {
+                        "if": [{"not": [_condition()]}],
+                        "then": [{"wait_for_trigger": [_trigger(to="On")]}],
+                    }
+                ]
+            },
+            NOT_ON | PAIR,
+            id="not ends with its conditions",
+        ),
+        # A template under a `not` is taken as it is written.
+        pytest.param(
+            {
+                "conditions": [
+                    {
+                        "not": [
+                            {
+                                "condition": "template",
+                                "value_template": "{{ is_state('light.kitchen', 'On') }}",
+                            }
+                        ]
+                    }
+                ]
+            },
+            PAIR,
+            id="template under a not",
         ),
     ],
 )
@@ -598,9 +664,34 @@ def test_state_comparisons_in_templates(
         # A `not` that belongs to something else.
         ("{{ not x or states('light.kitchen') == 'On' }}", PAIR),
         ("{{ iif(states('light.kitchen') == 'On', 1, 2) }}", PAIR),
-        # Further away than this reader looks: taken as it is written.
-        ("{{ not (x and states('light.kitchen') == 'On') }}", PAIR),
-        ("{{ not (states('light.kitchen') == 'On' and x) }}", PAIR),
+        # Further away, through `and`, `or` and the branches of a ternary,
+        # the way `not (a and b)` is `not a or not b`.
+        ("{{ not (x and states('light.kitchen') == 'On') }}", NOT_ON),
+        ("{{ not (states('light.kitchen') == 'On' and x) }}", NOT_ON),
+        ("{{ not (true and states('light.kitchen') == 'On') }}", NOT_ON),
+        ("{{ not (x or (y and is_state('light.kitchen', 'On'))) }}", NOT_ON),
+        (
+            "{{ not (x or states('light.kitchen') in ['On', 'Dimmed']) }}",
+            NOT_ON_AND_DIMMED,
+        ),
+        (
+            "{% if not (x and states('light.kitchen') == 'On') %}{% endif %}",
+            NOT_ON,
+        ),
+        ("{{ not (is_state('light.kitchen', 'On') if x else y) }}", NOT_ON),
+        ("{{ not (y if x else is_state('light.kitchen', 'On')) }}", NOT_ON),
+        # Not the test of a ternary: that only picks a branch.
+        ("{{ not (x if is_state('light.kitchen', 'On') else y) }}", PAIR),
+        # A second `not` inside turns it back.
+        ("{{ not (x and not is_state('light.kitchen', 'On')) }}", PAIR),
+        ("{{ not (x and states('light.kitchen') != 'On') }}", PAIR),
+        # So does holding all of it to `false`, and holding it to `false`
+        # once more turns it around again.
+        ("{{ (is_state('light.kitchen', 'On') and x) == false }}", NOT_ON),
+        ("{{ not ((is_state('light.kitchen', 'On') and x) == false) }}", PAIR),
+        ("{{ (not (is_state('light.kitchen', 'On') and x)) == false }}", PAIR),
+        # The side Jinja never gets to is not read at all.
+        ("{{ not (false and is_state('light.kitchen', 'On')) }}", set()),
         # Turned around once more, by a second `not` or by what it is then
         # compared with: taken as it is written too.
         ("{{ not not is_state('light.kitchen', 'On') }}", PAIR),
@@ -623,13 +714,13 @@ def test_state_comparisons_in_templates(
         ("{{ not foo(is_state('light.kitchen', 'On')) }}", PAIR),
         # A comma left behind the states does not move where the call ends.
         ("{{ not is_state('light.kitchen', 'On',) }}", NOT_ON),
-        ("{{ not (is_state('light.kitchen', 'On',) and x) }}", PAIR),
+        ("{{ not (is_state('light.kitchen', 'On',) and x) }}", NOT_ON),
     ],
 )
 def test_a_not_next_to_a_comparison_turns_it_around(
     template: str, expected: set[tuple[str, str | ComparedState]]
 ) -> None:
-    """Test only a `not` right next to a comparison makes it negative."""
+    """Test a `not` makes a comparison negative, and a second one turns it back."""
     assert state_pairs_in_template(template) == expected
 
 

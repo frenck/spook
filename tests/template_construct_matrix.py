@@ -3914,6 +3914,48 @@ STATE_PAIR_ROWS: tuple[Construct, ...] = (
         ),
     ),
     Construct(
+        "states_compared_under_a_not_around_an_and",
+        Family.STATE_PAIR,
+        "{{ not (true and states('light.kitchen') == 'none') }}",
+        entities=right("light.kitchen"),
+        states=right(
+            ("light.kitchen", 'none (not one of "none")'),
+            note="`not (a and b)` is `not a or not b`: the `not` turns around each side of the `and`, so the state is held to not be `none`. Renders true for a light that is `off`.",
+        ),
+    ),
+    Construct(
+        "states_in_a_list_under_a_not_around_an_or",
+        Family.STATE_PAIR,
+        "{{ not (is_state('light.kitchen', 'on') or states('light.kitchen') in ['none', '']) }}",
+        entities=right("light.kitchen"),
+        states=right(
+            ("light.kitchen", 'on (not one of "on")'),
+            ("light.kitchen", ' (not one of "", "none")'),
+            ("light.kitchen", 'none (not one of "", "none")'),
+            note="`not (a or b)` is `not a and not b`: both sides are turned around.",
+        ),
+    ),
+    Construct(
+        "states_compared_in_a_branch_under_a_not",
+        Family.STATE_PAIR,
+        "{{ not (is_state('light.kitchen', 'none') if evening else false) }}",
+        entities=right("light.kitchen"),
+        states=right(
+            ("light.kitchen", 'none (not one of "none")'),
+            note="A `not` around a ternary turns around the branch it takes, never the test that picks it.",
+        ),
+    ),
+    Construct(
+        "states_compared_in_the_test_of_a_ternary_under_a_not",
+        Family.STATE_PAIR,
+        "{{ not (evening if is_state('light.kitchen', 'none') else false) }}",
+        entities=right("light.kitchen"),
+        states=right(
+            ("light.kitchen", "none"),
+            note="The test only picks a branch: the `not` turns around what that branch is, not the test.",
+        ),
+    ),
+    Construct(
         "a_state_object_state_through_a_default",
         Family.STATE_PAIR,
         "{{ states.light.kitchen.state | default('off') == 'off' }}",

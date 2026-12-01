@@ -115,8 +115,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "44023895247e8a77",
-      "source": "e0dfc901927901c6",
+      "hash": "13a444ea834e5f16",
+      "source": "89ad221c19085471",
       "glossary": {
         "Save": "Speichern",
         "attribute": "Attribut",
@@ -132,7 +132,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-actions",

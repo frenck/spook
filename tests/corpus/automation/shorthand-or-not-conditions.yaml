@@ -1,7 +1,7 @@
 source: https://www.home-assistant.io/docs/scripts/conditions/#shorthand-notation-for-condition
 note: >-
   The shorthand `or:` and `not:` conditions, without `condition:` keys, with
-  state conditions inside.
+  state conditions inside. The one under `not:` is held to not be `on`.
 expect:
   entities:
     find: [person.alex, person.sam, input_boolean.guest_mode]
@@ -9,7 +9,7 @@ expect:
     find:
       - person.alex: home
       - person.sam: home
-      - input_boolean.guest_mode: "on"
+      - input_boolean.guest_mode: on (not one of "on")
 ---
 alias: Heating when someone is home
 triggers:

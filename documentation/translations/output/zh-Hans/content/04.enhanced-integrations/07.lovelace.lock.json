@@ -126,8 +126,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "0f5afff5af6cc551",
-      "source": "e0dfc901927901c6",
+      "hash": "9971f2b54ee5bc12",
+      "source": "89ad221c19085471",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -143,10 +143,11 @@
         "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
-        "known limitations": "已知限制"
+        "known limitations": "已知限制",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-actions",
