@@ -25,6 +25,7 @@ from homeassistant.components.labs import (
 )
 from homeassistant.config_entries import (
     SOURCE_INTEGRATION_DISCOVERY,
+    SOURCE_SSDP,
     SOURCE_ZEROCONF,
     signal_discovered_config_entry_removed,
 )
@@ -33,13 +34,16 @@ from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers import discovery_flow
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
 from .entries import CatalogEntry, load_catalog
 from .guards import async_reason_to_stay_quiet
+from .listeners.ssdp import SsdpListener
 from .listeners.zeroconf import ZeroconfListener
-from .schema import PROTOCOL_ZEROCONF
+from .matching import ssdp_matching_rule, ssdp_udn
+from .schema import PROTOCOL_SSDP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -48,6 +52,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+    from .listeners import Listener
 
 # Forever once shipped: Labs remembers who switched it on by this key.
 PREVIEW_FEATURE: Final = "discovery"
@@ -61,27 +67,50 @@ class DiscoveredDevice:
 
     domain: str
     protocol: str
-    service_info: ZeroconfServiceInfo
+    service_info: ZeroconfServiceInfo | SsdpServiceInfo
+
+    #: What the device is, when the rule that found it says more than the
+    #: entry does. Else the entry's own word for it.
+    device: str | None = None
 
     @property
     def unique_id(self) -> str:
         """Return the ID of Spook's flow for it: one per device, per integration.
 
-        By host name, not by service: one device often announces more than
-        one service, a Meshtastic radio its own and its web server.
+        By the device, not by service: one device often announces more than
+        one service. A Meshtastic radio its own and its web server, so by
+        host name. An SSDP device a service per type it answers to, so by
+        its UDN.
         """
         info = self.service_info
+        if isinstance(info, SsdpServiceInfo):
+            return f"{self.domain}:{_udn(info).lower()}"
+
         return f"{self.domain}:{(info.hostname or info.name).lower()}"
+
+    @property
+    def service_id(self) -> str:
+        """Return the name of the service it announced, the one a goodbye names."""
+        info = self.service_info
+        if isinstance(info, SsdpServiceInfo):
+            return info.ssdp_usn
+
+        return info.name
 
     @property
     def service_key(self) -> tuple[str, str]:
         """Return what tells this announcement apart from the device's others."""
-        return (self.domain, self.service_info.name)
+        return (self.domain, self.service_id)
 
     @property
     def discovery_key(self) -> DiscoveryKey:
         """Return Spook's own key for it, to look again once it is un-ignored."""
         info = self.service_info
+        if isinstance(info, SsdpServiceInfo):
+            return DiscoveryKey(
+                domain=DOMAIN, key=(self.protocol, _udn(info)), version=1
+            )
+
         return DiscoveryKey(
             domain=DOMAIN, key=(self.protocol, info.type, info.name), version=1
         )
@@ -89,6 +118,9 @@ class DiscoveredDevice:
     @property
     def handoff_source(self) -> str:
         """Return the source of the integration's own flow."""
+        if isinstance(self.service_info, SsdpServiceInfo):
+            return SOURCE_SSDP
+
         return SOURCE_ZEROCONF
 
     @property
@@ -99,9 +131,21 @@ class DiscoveredDevice:
         if Home Assistant had found the device itself.
         """
         info = self.service_info
+        if isinstance(info, SsdpServiceInfo):
+            return DiscoveryKey(domain=SOURCE_SSDP, key=_udn(info), version=1)
+
         return DiscoveryKey(
             domain=SOURCE_ZEROCONF, key=(info.type, info.name), version=1
         )
+
+
+def _udn(info: SsdpServiceInfo) -> str:
+    """Return the UDN of an SSDP device.
+
+    The listener only hears devices that have one. The USN stands in for the
+    type checker, never for a device.
+    """
+    return ssdp_udn(info) or info.ssdp_usn
 
 
 # Switching is all there is to do from outside, the rest follows from it.
@@ -137,6 +181,7 @@ class SpookDiscovery:
 
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
+        self._listeners: list[Listener] = []
         self._unsubscribe_removed: list[CALLBACK_TYPE] = []
         self._lock = asyncio.Lock()
 
@@ -170,7 +215,7 @@ class SpookDiscovery:
                 signal_discovered_config_entry_removed(domain),
                 self._async_ignore_taken_back,
             )
-            for domain in (DOMAIN, SOURCE_ZEROCONF)
+            for domain in (DOMAIN, SOURCE_ZEROCONF, SOURCE_SSDP)
         ]
 
         self._zeroconf = ZeroconfListener(
@@ -179,11 +224,21 @@ class SpookDiscovery:
             self._async_found_zeroconf,
             self._async_gone,
         )
+        self._listeners = [
+            self._zeroconf,
+            SsdpListener(
+                self.hass,
+                self.catalog.values(),
+                self._async_found_ssdp,
+                self._async_gone,
+            ),
+        ]
 
         # A preview that cannot start, a zeroconf that cannot bind for one,
         # stays off. It never takes the rest of Spook down with it.
         try:
-            await self._zeroconf.async_start()
+            for listener in self._listeners:
+                await listener.async_start()
         # pylint: disable-next=broad-exception-caught
         except Exception:  # noqa: BLE001
             LOGGER.exception("Discovery could not start listening, it stays off")
@@ -206,9 +261,10 @@ class SpookDiscovery:
             offer.cancel()
         self._offers.clear()
 
-        if self._zeroconf is not None:
-            await self._zeroconf.async_stop()
-            self._zeroconf = None
+        for listener in self._listeners:
+            await listener.async_stop()
+        self._listeners.clear()
+        self._zeroconf = None
 
         flows = self.hass.config_entries.flow
         for flow in flows.async_progress_by_handler(
@@ -229,6 +285,19 @@ class SpookDiscovery:
         )
 
     @callback
+    def _async_found_ssdp(self, entry: CatalogEntry, info: SsdpServiceInfo) -> None:
+        """Consider an SSDP announcement that matches an entry."""
+        rule = ssdp_matching_rule(entry, info)
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain,
+                protocol=PROTOCOL_SSDP,
+                service_info=info,
+                device=rule.device if rule is not None else None,
+            )
+        )
+
+    @callback
     def _async_found(self, device: DiscoveredDevice) -> None:
         """Consider a device the listeners matched to the catalog."""
         if not self.enabled or device.unique_id in self.refused:
@@ -245,7 +314,7 @@ class SpookDiscovery:
         ):
             return
 
-        name = device.service_info.name
+        name = device.service_id
         if name in self._offers:
             return
 
@@ -327,10 +396,7 @@ class SpookDiscovery:
             DiscoveredDevice,
             lambda device: bool(
                 device.unique_id in gone_ids
-                or (
-                    device.service_info.name == name
-                    and device.unique_id not in still_there
-                )
+                or (device.service_id == name and device.unique_id not in still_there)
             ),
         )
 
@@ -339,7 +405,9 @@ class SpookDiscovery:
         """Look at a device again, once somebody took back ignoring it.
 
         Ignored on Spook's own card, or on the integration's own flow Spook
-        handed the device to.
+        handed the device to. A device on SSDP needs no asking again: the
+        one that is there is in `present`, and Home Assistant hears it again
+        by itself every ten minutes.
         """
         if self._zeroconf is None:
             return
