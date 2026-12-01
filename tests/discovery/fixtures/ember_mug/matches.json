@@ -1,0 +1,35 @@
+[
+  {
+    "about": "An Ember Mug 2, Ember's manufacturer ID with its name and service",
+    "protocol": "bluetooth",
+    "name": "Ember Ceramic Mug",
+    "address": "C9:0F:59:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "961": "8101"
+    },
+    "service_uuids": ["fc543621-236c-4c94-8fa9-944a3e5353fa"]
+  },
+  {
+    "about": "An Ember Travel Mug 2",
+    "protocol": "bluetooth",
+    "name": "Ember Travel Mug",
+    "address": "C9:0F:59:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "961": "8102"
+    },
+    "service_uuids": ["fc543621-236c-4c94-8fa9-944a3e5353fa"]
+  },
+  {
+    "about": "A mug advertising Ember's second service with a name of its own",
+    "protocol": "bluetooth",
+    "name": "Kitchen mug",
+    "address": "C9:0F:59:00:00:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "961": "8103"
+    },
+    "service_uuids": ["fc543622-236c-4c94-8fa9-944a3e5353fa"]
+  }
+]

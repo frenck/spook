@@ -1,0 +1,22 @@
+[
+  {
+    "about": "A device named after Ember without Ember's manufacturer data",
+    "protocol": "bluetooth",
+    "name": "Ember Ceramic Mug",
+    "address": "C9:0F:59:00:01:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "Another maker's device with Ember's service but not its manufacturer ID",
+    "protocol": "bluetooth",
+    "name": "Mug",
+    "address": "C9:0F:59:00:01:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "76": "0215"
+    },
+    "service_uuids": ["fc543621-236c-4c94-8fa9-944a3e5353fa"]
+  }
+]

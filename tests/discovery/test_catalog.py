@@ -114,16 +114,22 @@ def test_every_entry_points_at_the_generated_schema() -> None:
 def test_the_catalog_has_the_first_entries() -> None:
     """Every entry loads, nothing left out."""
     assert set(load_catalog()) == {
+        "bedjet",
         "ef_ble",
+        "ember_mug",
         "homematicip_local",
+        "homewhiz",
         "homey_hass",
         "huesyncbox",
         "lightwave_smart",
         "meshtastic",
         "mitsubishi_wf_rac",
         "openhasp",
+        "pax_ble",
         "ranzenpost",
         "sunlit",
+        "svs_subwoofer",
+        "tuiss2ha",
         "unfoldedcircle",
         "unraid_management_agent",
         "vaca",

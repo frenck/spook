@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Nordic UART board, the generic serial service many speakers carry",
+    "protocol": "bluetooth",
+    "name": "SVS SB-1000",
+    "address": "00:1B:66:00:01:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  },
+  {
+    "about": "A subwoofer heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "LEFT",
+    "address": "00:1B:66:00:01:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["1fee6acf-a826-4e37-9635-4d8a01642c5d"]
+  }
+]

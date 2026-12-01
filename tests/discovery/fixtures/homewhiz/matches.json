@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A washing machine, as an ESPHome proxy logged it in the integration's issue 130",
+    "protocol": "bluetooth",
+    "name": "HwZ_fb1149e742000b2506",
+    "address": "00:A0:50:85:19:46",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]
