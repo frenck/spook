@@ -1,0 +1,76 @@
+---
+name: Discovery catalog
+
+# Every entry of the discovery catalog was reviewed at one release of its
+# integration. Each night this compares the files that review rests on with
+# the latest release, opens an issue to re-review what changed, and fails
+# when an entry no longer clears the trust bar. On a pull request that
+# touches the catalog it only checks, and files nothing.
+
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  pull_request:
+    paths:
+      - "custom_components/spook/discovery/catalog/**"
+      - "script/check_discovery_catalog.py"
+      - ".github/workflows/discovery-catalog.yaml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEFAULT_PYTHON: "3.14"
+
+jobs:
+  check:
+    name: Check the catalog against upstream
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: ⤵️ Check out code from GitHub
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🏗 Set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: false
+          python-version: ${{ env.DEFAULT_PYTHON }}
+
+      - name: 🚀 Check the catalog
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run --no-project python script/check_discovery_catalog.py
+
+  nightly:
+    name: Keep the catalog current
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: ⤵️ Check out code from GitHub
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🏗 Set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: false
+          python-version: ${{ env.DEFAULT_PYTHON }}
+
+      - name: 🚀 Check the catalog, and file what changed upstream
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run --no-project python script/check_discovery_catalog.py --file-issues

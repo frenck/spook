@@ -8,6 +8,9 @@ workflows:
     '.github/workflows/dependency-review.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/dependency-review-action@v5.0.1'
+    '.github/workflows/discovery-catalog.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'astral-sh/setup-uv@v10.4.0'
     '.github/workflows/documentation.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/deploy-pages@v5.0.1'
