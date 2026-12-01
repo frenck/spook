@@ -349,6 +349,70 @@ def test_a_call_block_body_counts_when_its_macro_calls_caller() -> None:
     ) == {"nope"}
 
 
+_CALLS_CALLER = "{% macro m() %}{{ caller() }}{% endmacro %}"
+
+
+def test_each_call_block_runs_on_its_own() -> None:
+    """Test a block that runs does not make another of the same macro run."""
+    unused = "{% macro unused() %}{% call m() %}{{ nope() }}{% endcall %}{% endmacro %}"
+
+    assert (
+        called_names_in_template(
+            f"{_CALLS_CALLER}{unused}{{% call m() %}}ok{{% endcall %}}"
+        )
+        == frozenset()
+    )
+    assert called_names_in_template(f"{_CALLS_CALLER}{unused}{{{{ unused() }}}}") == {
+        "nope"
+    }
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # A parameter, a loop, a `with` or a `set` by the name of the macro.
+        f"{_BROKEN}{{% macro run(m) %}}{{{{ m() }}}}{{% endmacro %}}{{{{ run(dict) }}}}",
+        f"{_BROKEN}{{% for m in [dict] %}}{{{{ m() }}}}{{% endfor %}}",
+        f"{_BROKEN}{{% with m = dict %}}{{{{ m() }}}}{{% endwith %}}",
+        f"{_BROKEN}{{% if x %}}{{% set m = dict %}}{{% endif %}}{{{{ m() }}}}",
+        # The same for a name a `set` handed the macro.
+        f"{_BROKEN}{{% set run = m %}}{{% for run in [dict] %}}{{{{ run() }}}}{{% endfor %}}",
+        (
+            f"{_BROKEN}{{% set run = m | as_function %}}"
+            "{% macro u(run) %}{{ run() }}{% endmacro %}{{ u(dict) }}"
+        ),
+        # Set again to something else, or set where it may not hold.
+        f"{_BROKEN}{{% set run = m %}}{{% set run = dict %}}{{{{ run() }}}}",
+        f"{_BROKEN}{{% if x %}}{{% set run = m %}}{{% endif %}}{{{{ run() }}}}",
+        (
+            f"{_BROKEN}{{% for i in xs %}}{{% set run = m %}}"
+            "{{ run() }}{% endfor %}"
+        ),
+        # And for the macro of a call block.
+        (
+            f"{_CALLS_CALLER}{{% for m in [dict] %}}"
+            "{% call m() %}{{ nope() }}{% endcall %}{% endfor %}"
+        ),
+    ],
+)
+def test_a_name_that_may_be_something_else_runs_no_macro(template: str) -> None:
+    """Test a call by a name the template also gives another value runs no macro."""
+    assert called_names_in_template(template) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        f"{_BROKEN}{{% macro run(f) %}}{{{{ m() }}}}{{% endmacro %}}{{{{ run(dict) }}}}",
+        f"{_BROKEN}{{% for f in [dict] %}}{{{{ m() }}}}{{% endfor %}}",
+        f"{_BROKEN}{{% set run = m %}}{{{{ run() }}}}",
+    ],
+)
+def test_a_name_that_is_only_the_macro_runs_it(template: str) -> None:
+    """Test other names given around the call do not keep the macro from running."""
+    assert called_names_in_template(template) == {"nope"}
+
+
 @pytest.mark.parametrize(
     ("call", "called"),
     [

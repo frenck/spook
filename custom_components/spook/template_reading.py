@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import bisect
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from enum import Enum, StrEnum
 from functools import cache, lru_cache
@@ -1578,6 +1578,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # hands one to (`_macro_given`).
         self._macros: dict[str, list[nodes.Macro]] = defaultdict(list)
         self._aliases: dict[str, str] = {}
+        # How many times the template gives each name a value: a macro, a
+        # parameter, a loop, a `set`, a `with`, an import. A call only runs
+        # a macro by a name given nothing else, see `_macro_named`.
+        self._bindings: Counter[str] = Counter()
         # Where the reader is, for what it calls: the top of the template, the
         # body of a macro, a default of one of its parameters, or the body of
         # a call block. What one of those calls only runs when it runs itself,
@@ -1588,6 +1592,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
         self._runs: defaultdict[_Context, set[_Context]] = defaultdict(set)
+        # Each call block: where it is, the macro it calls, and its body. And
+        # the macros whose body calls `caller`, which runs that body.
+        self._blocks: list[tuple[_Context, str, _Context]] = []
+        self._call_caller: set[str] = set()
         self._collect_definitions(tree)
 
     def read(self) -> TemplateReading:
@@ -1607,9 +1615,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Return the names called where the template gets to, unguarded.
 
         The top of the template runs, and so does whatever a context that
-        runs calls, however many steps away. A call in a branch that never
-        runs is never read, so it reaches nothing.
+        runs calls, however many steps away. The body of a call block runs
+        when the block runs and its macro calls `caller`. A call in a branch
+        that never runs is never read, so it reaches nothing.
         """
+        for where, macro, body in self._blocks:
+            if macro in self._call_caller:
+                self._runs[where].add(body)
+
         reached = {_TOP}
         waiting = [_TOP]
         while waiting:
@@ -1638,14 +1651,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 isinstance(node, nodes.Name) and node.ctx in ("store", "param")
             ) or isinstance(node, nodes.Macro):
                 self._local.add(node.name)
+                self._bindings[node.name] += 1
                 if isinstance(node, nodes.Macro):
                     self._macros[node.name].append(node)
             elif isinstance(node, nodes.FromImport):
                 for imported in node.names:
                     name = imported if isinstance(imported, str) else imported[1]
                     self._local.add(name)
+                    self._bindings[name] += 1
             elif isinstance(node, nodes.Import):
                 self._local.add(node.target)
+                self._bindings[node.target] += 1
                 self._modules.add(node.target)
             elif isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
                 self._calls[node.node.name].append(node)
@@ -1707,8 +1723,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Assign):
             self._expression(node.node, env)
-            if isinstance(node.target, nodes.Name) and (
-                macro := self._macro_given(node.node)
+            # Only a `set` at the top of the template, which runs once and
+            # holds from there on. In a branch, a loop or a macro, which one
+            # holds where the name is called is not clear from here.
+            if (
+                any(node is top for top in self._tree.body)
+                and isinstance(node.target, nodes.Name)
+                and (macro := self._macro_given(node.node))
             ):
                 self._aliases[node.target.name] = macro
             return _assigned(node.target, node.node, env, env)
@@ -1734,22 +1755,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return _Env(node.name, (), _merged(env, [env, after]))
 
         if isinstance(node, nodes.CallBlock):
-            self._expression(node.call, env)
-            inner = env
-            for parameter in node.args:
-                inner = _Env(parameter.name, (), inner)
-            # The body runs as often as the macro calls `caller`: maybe never.
-            # A macro that is no name here has no `caller` this can see.
-            callee = node.call.node
-            context, self._context = (
-                self._context,
-                ("caller", callee.name if isinstance(callee, nodes.Name) else ""),
-            )
-            try:
-                after = _carried_out(env, self._quietly(node.body, inner))
-            finally:
-                self._context = context
-            return _merged(env, [env, after])
+            return self._call_block(node, env)
 
         if isinstance(node, nodes.FilterBlock):
             self._expression(node.filter, env)
@@ -1784,6 +1790,31 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # `include` and `extends`: the name of a template, not a reference.
         # `break`, `continue` and the rest name nothing.
         return env
+
+    def _call_block(self, node: nodes.CallBlock, env: _Env | None) -> _Env | None:
+        """Read a call block: the call, and the body it hands the macro.
+
+        The body runs as often as the macro calls `caller`: maybe never.
+        Each block is a context of its own, which only runs when the block
+        does. One whose macro is no macro here never runs as far as this
+        can tell.
+        """
+        self._expression(node.call, env)
+        inner = env
+        for parameter in node.args:
+            inner = _Env(parameter.name, (), inner)
+
+        body: _Context = ("caller", str(id(node)))
+        callee = node.call.node
+        if isinstance(callee, nodes.Name) and (macro := self._macro_named(callee.name)):
+            self._blocks.append((self._context, macro, body))
+
+        context, self._context = self._context, body
+        try:
+            after = _carried_out(env, self._quietly(node.body, inner))
+        finally:
+            self._context = context
+        return _merged(env, [env, after])
 
     def _raw(self, start: int, text: str) -> None:
         """Read the text of a `raw` block that is a template of its own.
@@ -2023,20 +2054,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         that called the macro the reader is in.
         """
         callee = node.node
-        if (macro := _as_function_of(callee)) is not None:
-            self._runs_macro(macro, node)
+        if (as_function := _as_function_of(callee)) is not None:
+            if macro := self._macro_named(as_function):
+                self._runs_macro(macro, node)
             return
         if not isinstance(callee, nodes.Name):
             return
 
         name = callee.name
         if name == _CALLER:
-            if self._macro_names:
-                self._runs[self._context].add(("caller", self._macro_names[-1]))
-        elif name in self._macros:
-            self._runs_macro(name, node)
-        elif name in self._aliases:
-            self._runs_macro(self._aliases[name], node)
+            # Straight in the body of the macro: anywhere else, it may be
+            # the `caller` of another.
+            if self._macro_names and self._context == (
+                "macro",
+                self._macro_names[-1],
+            ):
+                self._call_caller.add(self._macro_names[-1])
+        elif macro := self._macro_named(name):
+            self._runs_macro(macro, node)
         # A name the template gives a value anywhere is left alone, even
         # where it is called before that: only what it never gives counts.
         elif (
@@ -2054,12 +2089,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         a name that was handed one before.
         """
         if (macro := _as_function_of(value)) is not None:
-            return macro
+            return self._macro_named(macro)
         if not isinstance(value, nodes.Name):
             return None
-        if value.name in self._macros:
-            return value.name
-        return self._aliases.get(value.name)
+        return self._macro_named(value.name)
+
+    def _macro_named(self, name: str) -> str | None:
+        """Return the macro a name runs, when nothing else could be meant by it.
+
+        The macro by that name, or the one a `set` handed that name. Only
+        for a name the template gives a value once: a parameter, a loop or
+        another `set` by the same name may stand for something else where it
+        is called, and then it runs no macro as far as this can tell.
+        """
+        if self._bindings[name] != 1:
+            return None
+        if name in self._macros:
+            return name
+        return self._aliases.get(name)
 
     def _runs_macro(self, name: str, call: nodes.Call) -> None:
         """Note a call of a macro: its body runs, and the defaults it leaves out.
