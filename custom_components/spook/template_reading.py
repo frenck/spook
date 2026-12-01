@@ -1523,6 +1523,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         `raw` block.
         """
         self._tree = tree
+        # The statements at the top of the template, by identity: checked
+        # for every `set`, so a lookup, not a scan.
+        self._at_the_top = {id(statement) for statement in tree.body}
         self._spans = spans
         self._shadowed = shadowed
         self._raw_texts = raw_texts
@@ -1750,9 +1753,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # holds from there on. In a branch, a loop or a macro, which one
             # holds where the name is called is not clear from here.
             if (
-                any(node is top for top in self._tree.body)
-                and isinstance(node.target, nodes.Name)
+                isinstance(node.target, nodes.Name)
                 and (macro := self._macro_given(node.node))
+                and id(node) in self._at_the_top
             ):
                 self._aliases[node.target.name] = macro
             return _assigned(node.target, node.node, env, env)
