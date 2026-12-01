@@ -455,3 +455,134 @@ def test_writes_within_a_millisecond_are_matched_exactly(hass: HomeAssistant) ->
     between = _write("on", 1, 300)
     assert why._enriched(facts, between) is between  # noqa: SLF001
     assert "more than once within a millisecond" in why.notes[-1]
+
+
+@pytest.mark.parametrize(
+    ("step", "called"),
+    [
+        (
+            {
+                "domain": "cover",
+                "type": "open",
+                "device_id": "x",
+                "entity_id": "cover.door",
+            },
+            "cover.open_cover",
+        ),
+        (
+            {
+                "domain": "light",
+                "type": "flash",
+                "device_id": "x",
+                "entity_id": "light.a",
+            },
+            "light.turn_on",
+        ),
+        (
+            {
+                "domain": "switch",
+                "type": "toggle",
+                "device_id": "x",
+                "entity_id": "switch.a",
+            },
+            "switch.toggle",
+        ),
+        ({"domain": "mobile_app", "type": "notify", "device_id": "x"}, None),
+        (
+            {"domain": "cover", "type": "dance", "device_id": "x", "entity_id": "c.x"},
+            None,
+        ),
+    ],
+)
+def test_a_device_action_is_only_named_when_known(
+    hass: HomeAssistant, step: dict[str, Any], called: str | None
+) -> None:
+    """Test a device action is named by the action it calls, never a made-up one.
+
+    One that does not call an action on its entity, like a notification to a
+    phone, calls nothing on any of the device's entities.
+    """
+    found = why_tools._call_of(hass, step)  # noqa: SLF001
+
+    assert (None if found is None else found[0]) == called
+
+
+def test_the_event_asked_about_is_the_one_explained() -> None:
+    """Test two events of one type in a context: the one the trigger named."""
+    context = why_tools._Context("01KB")  # noqa: SLF001
+    moment = dt_util.utc_from_timestamp(1_800_000_000)
+    first, second = (
+        why_tools._Event("doorbell", moment + timedelta(seconds=offset), {}, context)  # noqa: SLF001
+        for offset in (1, 2)
+    )
+    facts = why_tools._Facts(context, events=[first, second])  # noqa: SLF001
+
+    hint = why_tools._Event("doorbell", second.when, {}, context)  # noqa: SLF001
+    assert why_tools._Why._cause(facts, hint) is second  # noqa: SLF001
+
+    later = moment + timedelta(seconds=9)
+    unrecorded = why_tools._Event("doorbell", later, {}, context)  # noqa: SLF001
+    assert why_tools._Why._cause(facts, unrecorded) is unrecorded  # noqa: SLF001
+
+
+def test_a_trace_path_through_a_shorthand_parallel_branch() -> None:
+    """Test a branch written as a list, which a trace still calls a sequence."""
+    device_step = {"domain": "light", "type": "turn_on", "device_id": "x"}
+    config = {"actions": [{"parallel": [[{"delay": 0}, device_step]]}]}
+
+    assert (
+        why_tools._config_at(config, "action/0/parallel/0/sequence/1")  # noqa: SLF001
+        is device_step
+    )
+
+
+def test_calls_at_the_same_moment_are_not_told_apart(hass: HomeAssistant) -> None:
+    """Test two calls the trace keeps at the same last moment: neither is named."""
+    change = _write("on", 10)
+    moment = (change.when - timedelta(seconds=2)).isoformat()
+    run = why_tools._Run(  # noqa: SLF001
+        domain="automation",
+        entity_id="automation.blink",
+        name="Blink",
+        when=change.when - timedelta(seconds=5),
+        steps=[
+            _call("action/0", "turn_on", moment),
+            _call("action/1", "toggle", moment),
+        ],
+    )
+
+    link = why_tools._Why(hass)._run_link(run, change)  # noqa: SLF001
+
+    assert "called" not in link
+    assert link["calls_on_it"] == 2  # noqa: PLR2004
+
+
+async def test_an_unclear_write_stays_unclear_through_the_records(
+    hass: HomeAssistant,
+) -> None:
+    """Test a write more than one record could be is told as unclear, all the way.
+
+    Followed the way the tool follows a change: its records are gathered
+    first, then the change is matched against them. Gathering must not make
+    the asked write a record of its own, which it would then match exactly.
+    """
+    first, off, last = _write("on", 1), _write("off", 1, 300), _write("on", 1, 600)
+    why = why_tools._Why(hass)  # noqa: SLF001
+    why.recorder = True
+
+    async def _recorder(job: Any, *_args: Any) -> Any:
+        if job is why_tools._read_contexts:  # noqa: SLF001
+            return {
+                first.context.id: why_tools._Recorded(  # noqa: SLF001
+                    changes=[first, off, last]
+                )
+            }
+        return None
+
+    why.async_ask = _recorder  # type: ignore[method-assign]
+    asked = _write("on", 1, 300)
+
+    chain, _end = await why.async_follow(asked)
+
+    assert chain[0]["when"] == why_tools.as_time(asked.when)
+    assert any("more than once within a millisecond" in note for note in why.notes)

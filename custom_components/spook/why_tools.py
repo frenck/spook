@@ -69,13 +69,14 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
 )
-from homeassistant.core import valid_entity_id
+from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, valid_entity_id
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.json import ExtendedJSONEncoder
 from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.helpers.target import (
     TargetSelection,
+    async_extract_excluded_entity_ids,
     async_extract_referenced_entity_ids,
 )
 from homeassistant.helpers.template import is_template_string
@@ -617,10 +618,21 @@ def entities_targeted(
 
     # All of them: Home Assistant reads this itself, before its target
     # helper, as every entity of the action's domain.
+    # What an exclusion takes out, Home Assistant resolves with rules of its
+    # own: hidden entities in an excluded area go too.
     if ENTITY_MATCH_ALL in _list(target.get(ATTR_ENTITY_ID)):
-        excluded = target.get(CONF_EXCLUDE)
-        return set(hass.states.async_entity_ids(domain if entity_domain else None)) - (
-            _targeted(hass, excluded) if isinstance(excluded, dict) else set()
+        try:
+            excluded = async_extract_excluded_entity_ids(
+                hass,
+                TargetSelection(
+                    {key: target[key] for key in _TARGET_KEYS if key in target}
+                ),
+            )
+        except TypeError, ValueError:
+            excluded = set()
+        return (
+            set(hass.states.async_entity_ids(domain if entity_domain else None))
+            - excluded
         )
 
     entity_ids = _targeted(hass, target)
@@ -662,7 +674,8 @@ def _config_at(config: Any, path: str) -> Any:
 
     A trace says "action/0/parallel/1/sequence/0" where the configuration as
     written can say `actions`, can hold one step where a list goes, and can
-    leave out a `sequence` around a step of its own.
+    leave out a `sequence` around a step of its own, or around a list of
+    steps that is a branch of a parallel.
     """
     node = config
     for part in path.split("/"):
@@ -671,6 +684,8 @@ def _config_at(config: Any, path: str) -> Any:
             node = node[index] if index < len(node) else None
         elif isinstance(node, dict) and part.isdigit():
             node = node if part == "0" else None
+        elif isinstance(node, list) and part == "sequence":
+            continue
         elif isinstance(node, dict):
             key = "actions" if part == "action" and part not in node else part
             if key not in node and key == "sequence":
@@ -679,6 +694,31 @@ def _config_at(config: Any, path: str) -> Any:
         else:
             return None
     return node
+
+
+def _step_call(
+    hass: HomeAssistant, step: dict[str, Any], config: Any
+) -> tuple[str, dict[str, Any]] | None:
+    """Return the action a trace step called and its target, None if none.
+
+    A device action leaves no call in its step, so what it calls is read
+    from the configuration at that step.
+    """
+    # Skipped as disabled: Home Assistant keeps the step in the trace,
+    # without running it.
+    result = step.get("result") or {}
+    if isinstance(result, dict) and result.get("enabled") is False:
+        return None
+
+    if (called := _step_action(step)) is not None:
+        return called
+    device_step = _config_at(config, str(step.get("path", "")))
+    if (
+        isinstance(device_step, dict)
+        and _kind(device_step) == cv.SCRIPT_ACTION_DEVICE_AUTOMATION
+    ):
+        return _call_of(hass, device_step)
+    return None
 
 
 def acting_steps(  # noqa: PLR0913 # pylint: disable=too-many-arguments
@@ -699,13 +739,7 @@ def acting_steps(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     acted: list[tuple[str, str, datetime | None]] = []
     for step in steps:
         path = str(step.get("path", ""))
-        called = _step_action(step)
-        if (
-            called is None
-            and isinstance(device_step := _config_at(config, path), dict)
-            and _kind(device_step) == cv.SCRIPT_ACTION_DEVICE_AUTOMATION
-        ):
-            called = _call_of(hass, device_step)
+        called = _step_call(hass, step, config)
         if called is not None and entity_id in (
             entities_targeted(hass, called[1], called[0])
         ):
@@ -780,13 +814,23 @@ def _acted_on(
 
     The last call on the entity before the change: a run can turn a light
     on and later off, and only one of those made the change asked about.
-    When a call has no moment in the trace, the order says nothing, and
-    then no call is named.
+    When a call has no moment in the trace, or two share the last one, the
+    order says nothing, and then no call is named.
     """
     calls = _calls_before(hass, run, change, traces)
     if not calls or (len(calls) > 1 and any(when is None for *_, when in calls)):
         return None
-    path, action, _when = max(calls, key=lambda call: call[2] or change.when)
+
+    # Two calls at the same last moment: their order says nothing either.
+    latest = max(when or change.when for *_, when in calls)
+    last = [
+        (path, action)
+        for path, action, when in calls
+        if (when or change.when) == latest
+    ]
+    if len(last) > 1:
+        return None
+    path, action = last[0]
     return action, path
 
 
@@ -852,6 +896,8 @@ class _Facts:
     changes: list[_Change] = field(default_factory=list)
     events: list[_Event] = field(default_factory=list)
     runs: list[_Run] = field(default_factory=list)
+    # Records of a write that more than one record could be, kept apart.
+    undecided: list[_Change] = field(default_factory=list)
 
     @property
     def anything(self) -> bool:
@@ -1027,7 +1073,12 @@ class _Why(_Investigation):
     @staticmethod
     def _merge_change(facts: _Facts, change: _Change) -> None:
         """Add a change, or what this record adds to one already known."""
-        known, _undecided = _record_of(facts.changes, change)
+        known, undecided = _record_of(facts.changes, change)
+        if undecided:
+            # Not merged, and not added as a write of its own either: then
+            # it would match itself, and nobody would hear it is unclear.
+            facts.undecided.append(change)
+            return
         if known is None:
             facts.changes.append(change)
             return
@@ -1212,12 +1263,12 @@ class _Why(_Investigation):
         if change.attributes_only:
             return change
         known, undecided = _record_of(facts.changes, change)
-        if undecided:
+        if undecided or change in facts.undecided:
             self.notes.append(
                 f"{change.entity_id} was written more than once within a "
                 "millisecond, and the records do not tell which write this is."
             )
-        return known or change
+        return change if undecided or change in facts.undecided else known or change
 
     @staticmethod
     def _cause(facts: _Facts, hint: Any) -> _Change | _Event | None:
@@ -1232,9 +1283,18 @@ class _Why(_Investigation):
             known, _undecided = _record_of(facts.changes, hint)
             return known or hint
         if isinstance(hint, _Event):
-            for event in facts.events:
-                if event.event_type == hint.event_type:
-                    return event
+            # The event the trigger fired on: a context can hold several of
+            # one type, so the moment counts too. Not on record, the trigger's
+            # own record of it stays.
+            return next(
+                (
+                    event
+                    for event in facts.events
+                    if event.event_type == hint.event_type
+                    and abs(event.when - hint.when) <= _SAME_WRITE
+                ),
+                hint,
+            )
         for event in facts.events:
             if event.event_type not in _RUN_EVENTS:
                 return event
@@ -1651,12 +1711,28 @@ def _list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
-# What a device action of a type calls, where its type is not the action.
-_DEVICE_ACTIONS: Final = {
-    "brightness_decrease": "turn_on",
-    "brightness_increase": "turn_on",
-    "flash": "turn_on",
+# What the device actions of Home Assistant call on their entity, by domain
+# and type, as their own device_action modules call them. A type that turns
+# its entity on, off or over calls the action of that name in any domain.
+# Any other device action is not named: guessed, it would be an action that
+# does not exist, or one that does not act on an entity at all, like a
+# notification to a phone.
+_DEVICE_ACTIONS: Final[dict[tuple[str, str], str]] = {
+    ("light", "brightness_decrease"): "turn_on",
+    ("light", "brightness_increase"): "turn_on",
+    ("light", "flash"): "turn_on",
+    ("cover", "open"): "open_cover",
+    ("cover", "close"): "close_cover",
+    ("cover", "stop"): "stop_cover",
+    ("cover", "open_tilt"): "open_cover_tilt",
+    ("cover", "close_tilt"): "close_cover_tilt",
+    ("cover", "set_position"): "set_cover_position",
+    ("cover", "set_tilt_position"): "set_cover_tilt_position",
+    ("lock", "lock"): "lock",
+    ("lock", "unlock"): "unlock",
+    ("lock", "open"): "open",
 }
+_TOGGLE_TYPES: Final = frozenset({"turn_on", "turn_off", "toggle"})
 
 # What a call of a script by its own action name does not run.
 _NOT_A_RUN: Final = frozenset({"turn_off", "reload"})
@@ -1695,17 +1771,28 @@ def _call_of(
 
     if kind != cv.SCRIPT_ACTION_DEVICE_AUTOMATION:
         return None
+    return _device_call(hass, step)
+
+
+def _device_call(
+    hass: HomeAssistant, step: dict[str, Any]
+) -> tuple[str, dict[str, Any]] | None:
+    """Return the action a device action calls on its entity, if it is known."""
     domain, action_type = step.get(CONF_DOMAIN), step.get(CONF_TYPE)
     if not isinstance(domain, str) or not isinstance(action_type, str):
         return None
-    if isinstance(entity := step.get(ATTR_ENTITY_ID), str):
-        target = {
-            ATTR_ENTITY_ID: er.async_resolve_entity_id(er.async_get(hass), entity)
-            or entity
-        }
-    else:
-        target = {ATTR_DEVICE_ID: step.get(ATTR_DEVICE_ID)}
-    return f"{domain}.{_DEVICE_ACTIONS.get(action_type, action_type)}", target
+    if action_type in _TOGGLE_TYPES:
+        called = action_type
+    elif (called := _DEVICE_ACTIONS.get((domain, action_type))) is None:
+        return None
+
+    # The actions above call their action on the one entity named.
+    if not isinstance(entity := step.get(ATTR_ENTITY_ID), str):
+        return None
+    target = {
+        ATTR_ENTITY_ID: er.async_resolve_entity_id(er.async_get(hass), entity) or entity
+    }
+    return f"{domain}.{called}", target
 
 
 def _nested(step: dict[str, Any], kind: str | None) -> Iterator[Any]:
@@ -1723,10 +1810,9 @@ def _nested(step: dict[str, Any], kind: str | None) -> Iterator[Any]:
         yield step.get("then")
         yield step.get("else")
     elif kind == cv.SCRIPT_ACTION_PARALLEL:
-        for branch in _list(step.get("parallel")):
-            # A branch of its own, or one step that is the branch.
-            if isinstance(branch, dict):
-                yield branch.get("sequence", branch)
+        # Each branch is a step of its own, which can be disabled, or a list
+        # of steps as written.
+        yield _list(step.get("parallel"))
     elif kind == cv.SCRIPT_ACTION_REPEAT and isinstance(step.get("repeat"), dict):
         yield step["repeat"].get("sequence")
     elif kind == cv.SCRIPT_ACTION_SEQUENCE:
@@ -1756,9 +1842,17 @@ def _scripts_called(
     """Return the scripts an action call runs, by entity ID.
 
     `script.turn_on` reaches its scripts the way any action reaches its
-    target: by entity, and through areas, devices, floors and labels.
+    target: by entity, and through areas, devices, floors and labels. So
+    does `homeassistant.turn_on`, which starts the scripts it targets.
     """
     domain, _, name = action.partition(".")
+    if domain == HOMEASSISTANT_DOMAIN and name in ("turn_on", "toggle"):
+        # Home Assistant calls script.turn_on for the scripts among them.
+        return {
+            entity_id
+            for entity_id in entities_targeted(hass, target, action)
+            if entity_id.startswith(f"{SCRIPT_DOMAIN}.")
+        }
     if domain != SCRIPT_DOMAIN or name in _NOT_A_RUN:
         return set()
     if name in ("turn_on", "toggle"):
@@ -1876,7 +1970,7 @@ _SHOWN: Final = frozenset(
 _A_TEMPLATE: Final = "(a template)"
 
 # Parts of a finding that come from a configuration or a trace as written.
-_AS_WRITTEN: Final = ("condition", "triggers", "result")
+_AS_WRITTEN: Final = ("condition", "triggers", "result", "reason")
 
 
 def shown(value: Any) -> Any:
@@ -2109,13 +2203,17 @@ class _WhyNot(_Investigation):
                 trace_id=trace_id,
             )
 
-        if (error := extended.get("error")) or execution == "error":
+        if extended.get("error") or execution == "error":
             failed_at = next(
                 (step.get("path") for step in steps if step.get("error")), None
             )
+            # Not the error itself: Home Assistant quotes the template that
+            # failed in it, and whatever the template held.
             return _finding(
                 "error",
-                f"It stopped with an error: {error}.",
+                f"It stopped with an error at {failed_at}."
+                if failed_at
+                else "It stopped with an error.",
                 {FROM_TRACE},
                 when=when,
                 at_step=failed_at,
