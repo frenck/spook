@@ -70,6 +70,7 @@
     },
     "panel": {
       "feedback_url": "https://github.com/frenck/spook/discussions",
+      "learn_more_url": "https://spook.boo/panel",
       "report_issue_url": "https://github.com/frenck/spook/issues"
     },
     "discovery": {

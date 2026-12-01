@@ -3905,7 +3905,8 @@
         "rules": "Rules",
         "exclusions": "Exclusions",
         "timeline": "Timeline",
-        "things": "Things"
+        "things": "Things",
+        "settings": "Settings"
       }
     },
     "severity": {
@@ -4957,6 +4958,29 @@
       "only": "Only: {name}",
       "all_rules": "Show all rules",
       "all_repairs": "Show all repairs"
+    },
+    "settings_page": {
+      "intro": "What you can switch about me, in one place.",
+      "failed": "I could not ask Home Assistant for my preview features. Reload this page to try again.",
+      "documentation": "Read about this preview feature",
+      "refused": "I could not confirm that switch. The switches show how things are now.",
+      "previews": {
+        "title": "Preview features",
+        "intro": "Things I am still growing. These are the same switches as under Settings, System, Labs in Home Assistant: switch one here or there, and both show it.",
+        "open_labs": "Open Labs",
+        "empty": "I have no preview features right now."
+      },
+      "confirm": {
+        "enable": "Switch on {name}?",
+        "disable": "Switch off {name}?",
+        "cancel": "Cancel",
+        "switch_on": "Switch on",
+        "switch_off": "Switch off"
+      },
+      "panel_off": {
+        "title": "Switch off Spook's panel?",
+        "text": "This page goes away the moment you do, for every administrator. I take you to Labs, where you can switch it back on. Your rules and exclusions stay as they are."
+      }
     }
   },
   "preview_features": {
