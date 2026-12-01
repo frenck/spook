@@ -300,6 +300,10 @@ class Timeline:
         if self._standing is None:
             self._moves = []
 
+        # A quiet home notes nothing for months, and nobody may ask. What is
+        # past its year goes now, from the disk too, not on the next move.
+        self._async_drop_old(dt_util.utcnow())
+
     @callback
     def async_moves(self) -> list[dict[str, Any]]:
         """Return the moves that are kept, the oldest first."""

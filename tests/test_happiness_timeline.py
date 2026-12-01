@@ -277,6 +277,27 @@ async def test_moves_older_than_kept_are_dropped(
     assert moves[0]["number"] == CAP_NOT_OKAY
 
 
+async def test_moves_older_than_kept_go_at_the_start(
+    hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a quiet home drops what is past its year when it loads, disk too.
+
+    Nothing moves and nobody asks, so only the start can do it.
+    """
+    timeline = await async_load_timeline(hass)
+    timeline.async_note(_happiness())
+    freezer.tick(timedelta(days=30))
+    timeline.async_note(_happiness(low_disk_space=FAILED))
+    await _write_down(hass)
+
+    freezer.tick(KEPT_FOR - timedelta(days=29))
+    await _restart(hass)
+    await _write_down(hass)
+
+    stored = hass_storage[STORAGE_KEY]["data"]["moves"]
+    assert [move["number"] for move in stored] == [CAP_NOT_OKAY]
+
+
 async def test_a_file_that_makes_no_sense_starts_over(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
