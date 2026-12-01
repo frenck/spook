@@ -77,6 +77,9 @@ jobs:
           yq e -P -o=json \
             -i ".version = \"${version}\"" \
             "${{ github.workspace }}/custom_components/spook/integrations/spook_calibration/manifest.json"
+          yq e -P -o=json \
+            -i ".version = \"${version}\"" \
+            "${{ github.workspace }}/custom_components/spook/integrations/spook_read_only/manifest.json"
 
       # Into custom_components/spook/static, so the zip below has them.
       - name: ⤵️ Fetch the built frontends

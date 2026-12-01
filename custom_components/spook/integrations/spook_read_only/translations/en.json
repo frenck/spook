@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "entity_id": "Source entity",
+          "name": "Name"
+        },
+        "data_description": {
+          "entity_id": "The lock, cover, valve, switch, light or the like to show. The copy follows it, and cannot control it."
+        },
+        "description": "This helper shows the state of a lock, a garage door or a switch, without the power to change it. Put the copy on a dashboard, or expose it to a voice assistant, and the original stays out of reach.",
+        "title": "Read-only copy 👻"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "entity_id": "Source entity"
+        },
+        "data_description": {
+          "entity_id": "The lock, cover, valve, switch, light or the like to show. The copy follows it, and cannot control it."
+        },
+        "title": "Read-only copy 👻"
+      }
+    }
+  },
+  "title": "Read-only copy 👻"
+}

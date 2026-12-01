@@ -5,26 +5,27 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2c10eb22dbff9ec4",
-      "source": "03e8c2a0a71a2b37",
+      "hash": "fd0a61f1a376ec86",
+      "source": "28a90baecdf9d710",
       "glossary": {
         "entity": "エンティティ",
         "helper": "ヘルパー",
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "5eaeb2a4ecad2d2e",
-      "source": "a39f5cea564ebdef",
+      "hash": "8bef43813c6eff77",
+      "source": "329bfc696a2fee8b",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Helpers": "ヘルパー",
         "+ Create helper": "+ ヘルパーを作成",
         "cover": "カバー",
+        "dashboard": "ダッシュボード",
         "device": "デバイス",
         "entity": "エンティティ",
         "helper": "ヘルパー",
@@ -33,7 +34,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }
