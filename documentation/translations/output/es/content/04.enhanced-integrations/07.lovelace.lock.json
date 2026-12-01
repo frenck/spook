@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8582132e53acbd80",
-      "source": "d6e1802148a1734d",
+      "hash": "64fa6bf7938699c7",
+      "source": "5141098421dbacac",
       "glossary": {
         "action": "acción",
         "area": "área",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "icon": "icono"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -81,6 +82,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "fb791f775cb2894e",
+      "source": "dc2f6170ad643381",
+      "glossary": {
+        "Save": "Guardar",
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "frontend": "frontend"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",

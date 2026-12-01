@@ -744,6 +744,116 @@ def extract_actions_from_dashboard_node(node: Any) -> set[str]:
     return actions
 
 
+# A target names what something works on: entities, and devices, areas,
+# floors and labels that resolve to entities. The area walk above takes an
+# `area_id` wherever it sits. These walks are stricter, and only read a
+# target where the frontend reads one, on the things it reads one from. A
+# `device_id` anywhere else is somebody else's: a protocol address in the
+# data of an action, an option of a custom card.
+#
+# Written for any key a target holds, as the floors and labels in there are
+# read the same way. An ID that resolves to nothing leaves the target empty
+# without a word: an action that reaches no entity, a logbook that shows
+# nothing.
+_TARGET_KEY = "target"
+_EXCLUDE_KEY = "exclude"
+
+# The logbook card resolves its target to entities and shows what happened to
+# those. It takes no `exclude`. Its type is `_LOGBOOK_CARD_TYPE`, further up.
+
+# The location condition of a card's or section's visibility, and of the
+# conditional card. Its target picks zones, `exclude` taking some out again
+# the way it does for a strategy below. Read off the condition itself, so
+# wherever one sits: a `visibility` list, `conditions`, inside `and`, `or`
+# and `not`.
+_CONDITION_KEY = "condition"
+_LOCATION_CONDITION = "location"
+
+# Section strategies. A dict under `strategy` is one, and only that: the
+# entities card says `type: entities` too, and takes no target. The entities
+# section strategy resolves its target to the entities it shows, and its
+# `exclude` like a target, to take those out again.
+_STRATEGY_KEY = "strategy"
+_ENTITIES_SECTION_STRATEGY = "entities"
+
+# And the strategies that show one thing, named by its ID at the top level.
+# The device section strategy looks its `device_id` up as is, so only a
+# single string is one; a device it does not find says so in the section.
+_SINGLE_REFERENCE_STRATEGIES = {"device": "device_id"}
+
+
+def _collect_target(target: Any, key: str, found: set[str], *, exclude: bool) -> None:
+    """Collect the IDs under ``key`` in a target, and its exclude if read."""
+    if not isinstance(target, dict):
+        return
+
+    _collect_plain(target.get(key), found)
+
+    if exclude and isinstance(excluded := target.get(_EXCLUDE_KEY), dict):
+        _collect_plain(excluded.get(key), found)
+
+
+def _collect_strategy_targets(
+    strategy: dict[str, Any], key: str, found: set[str]
+) -> None:
+    """Collect the IDs under ``key`` a section strategy reads."""
+    if not isinstance(strategy_type := strategy.get("type"), str):
+        return
+
+    if strategy_type == _ENTITIES_SECTION_STRATEGY:
+        _collect_target(strategy.get(_TARGET_KEY), key, found, exclude=True)
+    elif _SINGLE_REFERENCE_STRATEGIES.get(strategy_type) == key and isinstance(
+        reference := strategy.get(key), str
+    ):
+        _collect_plain(reference, found)
+
+
+def _walk_targets(node: Any, key: str, found: set[str]) -> None:
+    """Recursively collect the IDs under ``key`` in the targets the frontend reads."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_targets(item, key, found)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    # A performed action hands its `target` to Home Assistant, which resolves
+    # it to the entities to act on. Its `data` goes to the action as is, and
+    # names no target. Read off the action itself, like the actions above.
+    # The call-service row of the entities card passes its `data` only, so a
+    # `target` on one is never used.
+    if (
+        isinstance(action_type := node.get("action"), str)
+        and action_type in _PERFORM_ACTION_TYPES
+    ):
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=False)
+
+    # The picture-elements button element performs its action with the
+    # `target` it has at the top level. The logbook card keeps its own there.
+    if isinstance(node_type := node.get("type"), str) and (
+        node_type in _BUTTON_ELEMENT_TYPES or node_type == _LOGBOOK_CARD_TYPE
+    ):
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=False)
+
+    if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
+
+    if isinstance(strategy := node.get(_STRATEGY_KEY), dict):
+        _collect_strategy_targets(strategy, key, found)
+
+    for child in _worth_descending_into(node):
+        _walk_targets(child, key, found)
+
+
+@per_dashboard_node
+def extract_devices_from_dashboard_node(node: Any) -> set[str]:
+    """Return the devices targeted anywhere in a dashboard node."""
+    devices: set[str] = set()
+    _walk_targets(node, "device_id", devices)
+    return devices
+
+
 # A navigate action sends the browser to its `navigation_path`. Read off the
 # action itself, like the actions above, so `tap_action`, `hold_action` and
 # whatever a custom card calls the same shape are all covered.

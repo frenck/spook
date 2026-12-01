@@ -132,6 +132,7 @@ _SPOOK_RULES: Final = {
         "lovelace_public_www_files": WEIGHT_NOTICED,
         "lovelace_unknown_area_references": WEIGHT_BROKEN,
         "lovelace_unknown_attribute_references": WEIGHT_AMISS,
+        "lovelace_unknown_device_references": WEIGHT_BROKEN,
         "lovelace_unknown_entity_references": WEIGHT_BROKEN,
         "lovelace_unknown_icons": WEIGHT_AMISS,
         "lovelace_unknown_service_references": WEIGHT_BROKEN,

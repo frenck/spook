@@ -1,0 +1,481 @@
+# pylint: disable=duplicate-code  # Mirrors test_unknown_area_references by design.
+"""Tests for the Lovelace unknown device references repair."""
+
+# pylint: disable=protected-access,wrong-import-order
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
+
+from custom_components.spook.dashboard_extraction import (
+    extract_devices_from_dashboard_node,
+)
+from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
+    SpookRepair,
+)
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry
+import pytest
+from tests.device_registry_helpers import simulate_composite_split
+from tests.repair_helpers import async_issue_about
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import device_registry as dr, issue_registry as ir
+
+# Shaped like the IDs the device registry hands out, which is all a dashboard
+# repair reports: anything else under `device_id` is somebody else's.
+_GHOST = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+_OTHER_GHOST = "1b2c3d4e5f60718293a4b5c6d7e8f90a"
+_PRE_SPLIT = "2c3d4e5f60718293a4b5c6d7e8f90a1b"
+
+
+async def test_an_unknown_device_in_a_target_reaches_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Test the premise: a target with a device nobody knows reaches no entity.
+
+    Home Assistant resolves a target to entities before performing the action
+    on them. A device ID it does not know resolves to none, so the action runs
+    on nothing, and nobody is told. What the same call does with an entity
+    shows the call itself works.
+    """
+    assert await async_setup_component(
+        hass, "input_boolean", {"input_boolean": {"hallway": {"initial": False}}}
+    )
+
+    await hass.services.async_call(
+        "input_boolean",
+        "turn_on",
+        target={"device_id": _GHOST},
+        blocking=True,
+    )
+    assert hass.states.get("input_boolean.hallway").state == "off"
+
+    await hass.services.async_call(
+        "input_boolean",
+        "turn_on",
+        target={"entity_id": "input_boolean.hallway"},
+        blocking=True,
+    )
+    assert hass.states.get("input_boolean.hallway").state == "on"
+
+
+def _perform(target: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    """Return a button that performs an action on this target."""
+    return {
+        "type": "button",
+        "tap_action": {
+            "action": "perform-action",
+            "perform_action": "light.turn_on",
+            "target": target,
+            **extra,
+        },
+    }
+
+
+@pytest.mark.parametrize("value", [_GHOST, [_GHOST]], ids=["string", "list"])
+@pytest.mark.parametrize(
+    "node",
+    [
+        pytest.param(lambda value: _perform({"device_id": value}), id="perform-action"),
+        pytest.param(
+            lambda value: {
+                "type": "button",
+                "hold_action": {
+                    "action": "call-service",
+                    "service": "light.turn_on",
+                    "target": {"device_id": value},
+                },
+            },
+            id="call-service under another key",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "custom:some-card",
+                "double_click": {
+                    "action": "perform-action",
+                    "perform_action": "light.turn_on",
+                    "target": {"device_id": value},
+                },
+            },
+            id="custom name for the action",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "picture-elements",
+                "elements": [
+                    {
+                        "type": "service-button",
+                        "service": "light.turn_on",
+                        "target": {"device_id": value},
+                    },
+                ],
+            },
+            id="service-button element",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "action-button",
+                "action": "light.turn_on",
+                "target": {"device_id": value},
+            },
+            id="action-button element",
+        ),
+        pytest.param(
+            lambda value: {"type": "logbook", "target": {"device_id": value}},
+            id="logbook card",
+        ),
+        pytest.param(
+            lambda value: {
+                "sections": [
+                    {"strategy": {"type": "entities", "target": {"device_id": value}}}
+                ],
+            },
+            id="entities section strategy",
+        ),
+        pytest.param(
+            lambda value: {
+                "sections": [
+                    {
+                        "strategy": {
+                            "type": "entities",
+                            "target": {
+                                "area_id": "kitchen",
+                                "exclude": {"device_id": value},
+                            },
+                        },
+                    },
+                ],
+            },
+            id="entities section strategy exclude",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "tile",
+                "entity": "light.kitchen",
+                "visibility": [
+                    {"condition": "location", "target": {"device_id": value}}
+                ],
+            },
+            id="location condition",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "conditional",
+                "conditions": [
+                    {
+                        "condition": "not",
+                        "conditions": [
+                            {
+                                "condition": "location",
+                                "target": {
+                                    "area_id": "home",
+                                    "exclude": {"device_id": value},
+                                },
+                            },
+                        ],
+                    },
+                ],
+                "card": {"type": "markdown", "content": "Away"},
+            },
+            id="location condition exclude, nested",
+        ),
+    ],
+)
+def test_every_target_the_frontend_reads_is_read(node: Any, value: Any) -> None:
+    """Test a device is found in every target the frontend reads one from."""
+    assert extract_devices_from_dashboard_node(node(value)) == {_GHOST}
+
+
+def test_the_device_section_strategy_names_its_device() -> None:
+    """Test the device section strategy's own `device_id` is read.
+
+    The frontend looks it up as is, so only a single string is a device.
+    """
+    view = {
+        "sections": [
+            {"strategy": {"type": "device", "device_id": _GHOST}},
+            {"strategy": {"type": "device", "device_id": [_OTHER_GHOST]}},
+        ],
+    }
+
+    assert extract_devices_from_dashboard_node(view) == {_GHOST}
+
+
+def test_only_the_targets_the_frontend_reads_are_read() -> None:
+    """Test a `device_id` anywhere the frontend does not read a target is left alone.
+
+    The data of an action goes to it as is, and some integrations take a
+    `device_id` there meaning their own hardware. The call-service row passes
+    its data only, so a `target` on one goes nowhere. The entities card says
+    `type: entities` like the strategy, and takes no target. Neither does a
+    logbook card take an `exclude`, or a `device` strategy its ID in a target.
+    """
+    view = {
+        "cards": [
+            _perform({"entity_id": "light.kitchen"}, data={"device_id": _GHOST}),
+            {
+                "type": "button",
+                "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "light.turn_on",
+                    "service_data": {"device_id": _GHOST},
+                },
+            },
+            {
+                "type": "entities",
+                "entities": [
+                    {
+                        "type": "call-service",
+                        "name": "Hallway",
+                        "action": "light.turn_on",
+                        "target": {"device_id": _GHOST},
+                    },
+                ],
+                "target": {"device_id": _GHOST},
+            },
+            {
+                "type": "logbook",
+                "target": {
+                    "entity_id": "light.kitchen",
+                    "exclude": {"device_id": _GHOST},
+                },
+            },
+            {"type": "custom:some-card", "device_id": _GHOST},
+            {"type": "custom:some-card", "target": {"device_id": _GHOST}},
+            {"type": "markdown", "content": "Hi", "device_id": _GHOST},
+        ],
+        "sections": [
+            {"strategy": {"type": "device", "target": {"device_id": _GHOST}}},
+            {"type": "grid", "device_id": _GHOST},
+        ],
+    }
+
+    assert extract_devices_from_dashboard_node(view) == set()
+
+
+def test_templates_and_placeholders_are_no_devices() -> None:
+    """Test what is filled in later, or is a pattern, is not looked up."""
+    placeholders = ["[[device]]", "[[[ return 'x' ]]]", "${device}", "{{ device }}"]
+
+    assert (
+        extract_devices_from_dashboard_node(
+            {
+                "cards": [
+                    _perform({"device_id": placeholders}),
+                    *(
+                        {"type": "logbook", "target": {"device_id": placeholder}}
+                        for placeholder in placeholders
+                    ),
+                ],
+            }
+        )
+        == set()
+    )
+
+
+def test_a_matcher_is_not_read_as_a_target() -> None:
+    """Test what is under a `filter` picks entities, and names no target."""
+    card = {
+        "type": "custom:auto-entities",
+        "filter": {"include": [{"device": "Kitchen", "target": {"device_id": _GHOST}}]},
+        "card": {"type": "entities"},
+    }
+
+    assert extract_devices_from_dashboard_node(card) == set()
+
+
+def _dashboard(url_path: str, config: dict[str, Any]) -> SimpleNamespace:
+    """Return a stored dashboard with this config."""
+
+    async def async_load(*, force: bool) -> dict[str, Any]:
+        """Return the dashboard config."""
+        del force
+        return config
+
+    return SimpleNamespace(
+        url_path=url_path, config={"title": url_path}, async_load=async_load
+    )
+
+
+def _known_device(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry, name: str
+) -> dr.DeviceEntry:
+    """Return a device Home Assistant knows."""
+    entry = MockConfigEntry(domain="test", title=name)
+    entry.add_to_hass(hass)
+    return device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", name)}
+    )
+
+
+async def test_unknown_device_creates_issue(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a dashboard targeting a device nobody knows is reported, and where."""
+    known = _known_device(hass, device_registry, "hallway")
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "views": [
+                    {"path": "home", "cards": [_perform({"device_id": known.id})]},
+                    {
+                        "path": "kitchen",
+                        "cards": [
+                            _perform({"device_id": [known.id, _GHOST]}),
+                            {"type": "logbook", "target": {"device_id": _OTHER_GHOST}},
+                        ],
+                    },
+                ],
+            },
+        ),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_lovelace"
+    )
+    assert issue
+    assert issue.translation_placeholders == {
+        "devices": f"- `{_GHOST}`\n- `{_OTHER_GHOST}`",
+        "dashboard": "lovelace",
+        "edit": "/lovelace/kitchen?edit=1",
+    }
+
+
+async def test_issue_goes_once_the_device_is_back(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the issue is cleaned up when the device it names is known again.
+
+    A device removed and added again by the same integration gets its old ID
+    back from the registry.
+    """
+    device = _known_device(hass, device_registry, "hallway")
+    device_registry.async_remove_device(device.id)
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace", {"views": [{"cards": [_perform({"device_id": device.id})]}]}
+        ),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_lovelace"
+    )
+
+    restored = device_registry.async_get_or_create(
+        config_entry_id=device.config_entry_id,
+        identifiers={("test", "hallway")},
+    )
+    assert restored.id == device.id
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert (
+        async_issue_about(issue_registry, "lovelace_unknown_device_references_lovelace")
+        is None
+    )
+
+
+async def test_a_split_device_old_id_is_not_reported(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the ID a device had before Home Assistant split it still counts.
+
+    Home Assistant still resolves it to the devices it was split into, so the
+    target keeps working.
+    """
+    split = _known_device(hass, device_registry, "split")
+    simulate_composite_split(device_registry, split, _PRE_SPLIT)
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace", {"views": [{"cards": [_perform({"device_id": _PRE_SPLIT})]}]}
+        ),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert (
+        async_issue_about(issue_registry, "lovelace_unknown_device_references_lovelace")
+        is None
+    )
+
+
+async def test_a_strategy_dashboard_opens_its_first_view(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a device in the options of a dashboard strategy points at view 0.
+
+    A dashboard run by a strategy stores no views to point at; the views it
+    makes open from the first one.
+    """
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "custom": _dashboard(
+            "custom",
+            {
+                "strategy": {
+                    "type": "custom:my-strategy",
+                    "sections": [{"strategy": {"type": "device", "device_id": _GHOST}}],
+                },
+            },
+        ),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_custom"
+    )
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["devices"] == f"- `{_GHOST}`"
+    assert issue.translation_placeholders["edit"] == "/custom/0?edit=1"
+
+
+@pytest.mark.parametrize(
+    ("event_data", "worth_a_look"),
+    [
+        ({"action": "create", "device_id": _GHOST}, True),
+        ({"action": "remove", "device_id": _GHOST, "device": {}}, True),
+        (
+            {"action": "update", "device_id": _GHOST, "changes": {"name": "Old"}},
+            False,
+        ),
+        (
+            {
+                "action": "update",
+                "device_id": _GHOST,
+                "changes": {"composite_device_id": None},
+            },
+            True,
+        ),
+    ],
+    ids=["created", "removed", "renamed", "split"],
+)
+def test_only_a_device_coming_or_going_is_worth_a_look(
+    hass: HomeAssistant, event_data: Any, *, worth_a_look: bool
+) -> None:
+    """Test a device registry event is only worth a look when it can change what is known."""
+    repair = SpookRepair(hass)
+
+    assert (
+        repair._device_registry_event_worth_a_look(event_data)  # noqa: SLF001
+        is worth_a_look
+    )

@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "28b5ccd1abc4b566",
-      "source": "d6e1802148a1734d",
+      "hash": "c20c68cb050060c5",
+      "source": "5141098421dbacac",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "dashboard": "仪表盘",
+        "device": "设备",
         "icon": "图标"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -79,6 +80,27 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "677d1e94ea14da0c",
+      "source": "dc2f6170ad643381",
+      "glossary": {
+        "Save": "保存",
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "label": "标签",
+        "repair": "修复",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",

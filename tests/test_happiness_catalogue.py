@@ -113,7 +113,7 @@ def test_points_of_each_outside_lens(lens: Lens, points: int) -> None:
     ("part", "scored", "noticed", "points"),
     [
         (Part.AUTOMATIONS, 42, 1, 114),
-        (Part.DASHBOARDS, 12, 1, 28),
+        (Part.DASHBOARDS, 13, 1, 31),
         (Part.HELPERS, 15, 5, 41),
     ],
 )

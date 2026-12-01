@@ -50,6 +50,7 @@ from custom_components.spook.draft_checking import DRAFT_REPAIRS
 from custom_components.spook.ectoplasms.lovelace.repairs import (
     unknown_area_references as dashboard_areas,
     unknown_attribute_references as dashboard_attributes,
+    unknown_device_references as dashboard_devices,
     unknown_entity_references as dashboard_entities,
     unknown_service_references as dashboard_services,
     unknown_state_references as dashboard_states,
@@ -86,6 +87,7 @@ SCRIPT_REPAIRS = DRAFT_REPAIRS[script.DOMAIN]
 DASHBOARD_REPAIRS: dict[str, ModuleType] = {
     "entities": dashboard_entities,
     "areas": dashboard_areas,
+    "devices": dashboard_devices,
     "services": dashboard_services,
     "themes": dashboard_themes,
     "users": dashboard_users,

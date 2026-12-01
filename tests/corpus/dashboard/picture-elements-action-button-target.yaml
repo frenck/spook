@@ -1,0 +1,25 @@
+source: https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/elements/hui-service-button-element.ts
+note: >-
+  The button element of a picture elements card performs its action with a
+  target of its own at the top level, here on a device. A device_id in its
+  data goes to the action as is, and is no target.
+expect:
+  services:
+    find: [light.turn_on]
+  devices:
+    find: [60718293a4b5c6d7e8f90a1b2c3d4e5f]
+    not_find: [718293a4b5c6d7e8f90a1b2c3d4e5f60]
+---
+type: picture-elements
+image: /local/floorplan.png
+elements:
+  - type: action-button
+    title: Hallway
+    action: light.turn_on
+    target:
+      device_id: 60718293a4b5c6d7e8f90a1b2c3d4e5f
+    data:
+      device_id: 718293a4b5c6d7e8f90a1b2c3d4e5f60
+    style:
+      top: 20%
+      left: 50%

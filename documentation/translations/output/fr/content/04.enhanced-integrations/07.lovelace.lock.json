@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcee5b5da2e03ced",
-      "source": "d6e1802148a1734d",
+      "hash": "5f37906badbdf68b",
+      "source": "5141098421dbacac",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "dashboard": "tableau de bord",
+        "device": "appareil",
         "icon": "icône"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -80,6 +81,27 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "978557d7d6012383",
+      "source": "dc2f6170ad643381",
+      "glossary": {
+        "Save": "Enregistrer",
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",
