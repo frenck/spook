@@ -131,6 +131,11 @@ async def test_it_takes_the_position_along(hass: HomeAssistant) -> None:
     await _set_up(hass, "cover.blind")
     assert hass.states.get(_COPY).attributes["current_position"] == _HALF_OPEN
 
+    # Unavailable shows no attributes of the state before it.
+    hass.states.async_set("cover.blind", STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert "current_position" not in hass.states.get(_COPY).attributes
+
     hass.states.async_set("cover.blind", "open")
     await hass.async_block_till_done()
     assert "current_position" not in hass.states.get(_COPY).attributes
@@ -170,7 +175,9 @@ async def test_it_is_unavailable_with_its_source(hass: HomeAssistant) -> None:
 
     hass.states.async_set("lock.front_door", STATE_UNAVAILABLE)
     await hass.async_block_till_done()
-    assert hass.states.get(_COPY).state == STATE_UNAVAILABLE
+    state = hass.states.get(_COPY)
+    assert state.state == STATE_UNAVAILABLE
+    assert ATTR_SOURCE_STATE not in state.attributes
 
     hass.states.async_set("lock.front_door", "unlocked")
     await hass.async_block_till_done()
