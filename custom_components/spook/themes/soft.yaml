@@ -1,0 +1,266 @@
+# Soft: a gentle theme to glance at. Muted pastels on a soft gray by day
+# and a soft slate by night, round cards that float on gentle shadows,
+# and no hard lines. Its colours are its own, not taken from another
+# theme or from a product.
+#
+# A dusty teal leads. Errors are a rose red, warnings honey, success sage
+# and information a soft blue: in light mode deep enough to read, in dark
+# mode the same colours in pastel.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+Soft 👻:
+  # Dusty teal at 40, its pastel for the night at 60, and the steps of
+  # the frontend around them.
+  ha-color-primary-05: "#001a19"
+  ha-color-primary-10: "#012727"
+  ha-color-primary-20: "#013b39"
+  ha-color-primary-30: "#045250"
+  ha-color-primary-40: "#21716f"
+  ha-color-primary-50: "#68aca5"
+  ha-color-primary-60: "#8fd3cc"
+  ha-color-primary-70: "#9ee3db"
+  ha-color-primary-80: "#acd4cf"
+  ha-color-primary-90: "#d5ece9"
+  ha-color-primary-95: "#eaf7f5"
+
+  # Soft slate, from the page of dark mode up, and the soft gray of light
+  # mode at 90 and 95.
+  ha-color-neutral-05: "#1d2026"
+  ha-color-neutral-10: "#252931"
+  ha-color-neutral-20: "#2f343d"
+  ha-color-neutral-30: "#40444d"
+  ha-color-neutral-40: "#4a515c"
+  ha-color-neutral-50: "#636975"
+  ha-color-neutral-60: "#808793"
+  ha-color-neutral-70: "#a2a9b7"
+  ha-color-neutral-80: "#e6e9ef"
+  ha-color-neutral-90: "#e2e6ec"
+  ha-color-neutral-95: "#eef0f4"
+
+  # Rose red, for danger and errors.
+  ha-color-red-05: "#35010a"
+  ha-color-red-10: "#4c0112"
+  ha-color-red-20: "#6d031d"
+  ha-color-red-30: "#8b1c2f"
+  ha-color-red-40: "#b0404c"
+  ha-color-red-50: "#ce7b84"
+  ha-color-red-60: "#f19aa3"
+  ha-color-red-70: "#ffadb5"
+  ha-color-red-80: "#f4bec3"
+  ha-color-red-90: "#ffe0e2"
+  ha-color-red-95: "#fff1f1"
+
+  # Honey, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#221300"
+  ha-color-orange-10: "#311f01"
+  ha-color-orange-20: "#482f02"
+  ha-color-orange-30: "#644201"
+  ha-color-orange-40: "#8a5d08"
+  ha-color-orange-50: "#c19b53"
+  ha-color-orange-60: "#e9c27a"
+  ha-color-orange-70: "#f8d188"
+  ha-color-orange-80: "#e0c99f"
+  ha-color-orange-90: "#f3e6cd"
+  ha-color-orange-95: "#faf3e5"
+
+  # Sage, for success.
+  ha-color-green-05: "#001c01"
+  ha-color-green-10: "#012a02"
+  ha-color-green-20: "#0a3d0b"
+  ha-color-green-30: "#235222"
+  ha-color-green-40: "#41713f"
+  ha-color-green-50: "#72ac86"
+  ha-color-green-60: "#98d3ac"
+  ha-color-green-70: "#a7e3bb"
+  ha-color-green-80: "#b1d4bc"
+  ha-color-green-90: "#d8edde"
+  ha-color-green-95: "#ebf7ee"
+
+  # Round cards with no border: they float on their shadow.
+  ha-card-border-radius: "20px"
+  ha-card-border-width: "0px"
+
+  modes:
+    light:
+      ha-color-surface-default: "#ffffff"
+
+      # Quiet buttons and their text, two steps darker than the frontend
+      # picks, to read on their own tint, also on hover.
+      ha-color-on-primary-quiet: "#045250"
+      ha-color-on-primary-normal: "#045250"
+      ha-color-on-neutral-quiet: "#30343c"
+      ha-color-on-neutral-normal: "#23272e"
+      ha-color-on-danger-quiet: "#8b1c2f"
+      ha-color-on-danger-normal: "#8b1c2f"
+      ha-color-on-warning-quiet: "#644201"
+      ha-color-on-warning-normal: "#644201"
+      ha-color-on-success-quiet: "#235222"
+      ha-color-on-success-normal: "#235222"
+
+      # Fields on the page, hovered a shade darker, with a border dark
+      # enough to find an empty field or checkbox by.
+      ha-color-form-background: "#eef0f4"
+      ha-color-form-background-hover: "#e2e6ec"
+      ha-color-border-neutral-normal: "#606673"
+
+      # Gray buttons in a slate gray, dark enough for white text.
+      ha-color-fill-neutral-loud-resting: "#69707d"
+      ha-color-fill-neutral-loud-hover: "#585e6a"
+      ha-color-fill-neutral-loud-active: "#69707d"
+
+      # Danger, warning and success, one step darker: white on their
+      # buttons. The label of a field with an error is in this red too,
+      # and so is the line under it: the frontend's own is too pale to see.
+      ha-color-border-danger-normal: "#b0404c"
+      ha-color-fill-danger-loud-resting: "#b0404c"
+      ha-color-fill-danger-loud-hover: "#8b1c2f"
+      ha-color-fill-danger-loud-active: "#b0404c"
+      ha-color-fill-warning-loud-resting: "#8a5d08"
+      ha-color-fill-warning-loud-hover: "#644201"
+      ha-color-fill-warning-loud-active: "#8a5d08"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#41713f"
+      ha-color-fill-success-loud-hover: "#235222"
+      ha-color-fill-success-loud-active: "#41713f"
+      ha-color-on-success-loud: "#ffffff"
+
+      # The dusty teal for links, the accent and the focus ring.
+      primary-color: "#21716f"
+      accent-color: "#21716f"
+      ha-color-focus: "#21716f"
+      primary-background-color: "#eef0f4"
+      # The code editor's gutter too: on the page, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#eef0f4"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+      ha-card-border-color: "#ffffff"
+      # A gentle shadow, wide and faint.
+      ha-card-box-shadow: "0 8px 24px -8px rgba(40, 50, 70, 0.18), 0 2px 6px -2px rgba(40, 50, 70, 0.08)"
+      lovelace-background: "#eef0f4"
+
+      ha-color-text-primary: "#30343c"
+      ha-color-text-secondary: "#606673"
+      primary-text-color: "#30343c"
+      secondary-text-color: "#606673"
+      disabled-text-color: "#646b78"
+      state-icon-color: "#606673"
+
+      error-color: "#b0404c"
+      warning-color: "#8a5d08"
+      success-color: "#41713f"
+      info-color: "#3a68a2"
+
+      # YAML and templates, all of them: the frontend's own for light mode
+      # are made for white.
+      codemirror-property: "#875777"
+      codemirror-variable: "#30343c"
+      codemirror-def: "#21716f"
+      codemirror-keyword: "#21716f"
+      codemirror-string: "#41713f"
+      codemirror-string-2: "#41713f"
+      codemirror-string2: "#41713f"
+      codemirror-number: "#8a5d08"
+      codemirror-atom: "#3a68a2"
+      codemirror-builtin: "#3a68a2"
+      codemirror-type: "#3a68a2"
+      codemirror-qualifier: "#21716f"
+      codemirror-variable-2: "#875777"
+      codemirror-variable-3: "#3a68a2"
+      codemirror-tag: "#21716f"
+      codemirror-meta: "#875777"
+      codemirror-attribute: "#875777"
+      codemirror-operator: "#30343c"
+      codemirror-comment: "#606673"
+
+    dark:
+      # The pastel teal for links, buttons and the focus ring, with the
+      # slate as text on it.
+      ha-color-fill-primary-loud-resting: "#8fd3cc"
+      ha-color-fill-primary-loud-hover: "#9ee3db"
+      ha-color-fill-primary-loud-active: "#8fd3cc"
+      ha-color-on-primary-loud: "#252931"
+      ha-color-border-primary-loud: "#8fd3cc"
+      ha-color-focus: "#8fd3cc"
+
+      # Gray buttons keep white text, on a slate gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#666d78"
+      ha-color-fill-neutral-loud-hover: "#5b626d"
+      ha-color-fill-neutral-loud-active: "#666d78"
+
+      ha-color-on-neutral-normal: "#a2a9b7"
+
+      # Fields a shade lighter than the card, hovered lighter still, with a
+      # border light enough to find an empty field or checkbox by.
+      ha-color-form-background: "#2f343d"
+      ha-color-form-background-hover: "#393e47"
+      ha-color-border-neutral-normal: "#a2a9b6"
+
+      # Danger, warning and success the same way as the blue: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#f19aa3"
+      ha-color-fill-danger-loud-hover: "#ffadb5"
+      ha-color-fill-danger-loud-active: "#f19aa3"
+      ha-color-on-danger-loud: "#252931"
+      ha-color-on-danger-normal: "#fea9b1"
+      ha-color-border-danger-normal: "#f19aa3"
+      ha-color-border-danger-loud: "#f19aa3"
+      ha-color-fill-warning-loud-resting: "#e9c27a"
+      ha-color-fill-warning-loud-hover: "#f8d188"
+      ha-color-fill-warning-loud-active: "#e9c27a"
+      ha-color-on-warning-loud: "#252931"
+      ha-color-on-warning-normal: "#f6ce86"
+      ha-color-border-warning-normal: "#e9c27a"
+      ha-color-border-warning-loud: "#e9c27a"
+      ha-color-fill-success-loud-resting: "#98d3ac"
+      ha-color-fill-success-loud-hover: "#a7e3bb"
+      ha-color-fill-success-loud-active: "#98d3ac"
+      ha-color-on-success-loud: "#252931"
+      ha-color-on-success-normal: "#a4e0b8"
+      ha-color-border-success-loud: "#98d3ac"
+
+      primary-color: "#8fd3cc"
+      accent-color: "#8fd3cc"
+      text-accent-color: "#252931"
+      text-primary-color: "#252931"
+      primary-background-color: "#1d2026"
+      secondary-background-color: "#2f343d"
+      card-background-color: "#252931"
+      clear-background-color: "#1d2026"
+      ha-card-border-color: "#252931"
+      ha-card-box-shadow: "0 8px 24px -8px rgba(0, 0, 0, 0.55), 0 2px 6px -2px rgba(0, 0, 0, 0.3)"
+      lovelace-background: "#1d2026"
+
+      ha-color-text-primary: "#e6e9ef"
+      ha-color-text-secondary: "#a2a9b7"
+      primary-text-color: "#e6e9ef"
+      secondary-text-color: "#a2a9b7"
+      disabled-text-color: "#636975"
+      state-icon-color: "#a2a9b7"
+
+      error-color: "#f19aa3"
+      warning-color: "#e9c27a"
+      success-color: "#98d3ac"
+      info-color: "#9dbbe6"
+
+      codemirror-property: "#d6a8c8"
+      codemirror-variable: "#e6e9ef"
+      codemirror-def: "#8fd3cc"
+      codemirror-keyword: "#8fd3cc"
+      codemirror-string: "#98d3ac"
+      codemirror-string-2: "#98d3ac"
+      codemirror-string2: "#98d3ac"
+      codemirror-number: "#e9c27a"
+      codemirror-atom: "#9dbbe6"
+      codemirror-builtin: "#9dbbe6"
+      codemirror-type: "#9dbbe6"
+      codemirror-qualifier: "#8fd3cc"
+      codemirror-variable-2: "#d6a8c8"
+      codemirror-variable-3: "#9dbbe6"
+      codemirror-tag: "#8fd3cc"
+      codemirror-meta: "#d6a8c8"
+      codemirror-attribute: "#d6a8c8"
+      codemirror-operator: "#e6e9ef"
+      codemirror-comment: "#a2a9b7"

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "e8f5deebed7d2853",
-      "source": "1a344a67c6a5a7bd",
+      "hash": "3ca192bf9d496501",
+      "source": "c1575aa83d3b6165",
       "glossary": {
         "blueprint": "blueprint",
         "sidebar": "zijbalk"
@@ -284,6 +284,17 @@
         "dashboard": "dashboard",
         "device": "apparaat",
         "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "soft",
+      "hash": "17b3c5fc516a37c3",
+      "source": "951940292f2d150e",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
       },
       "model": "manual",
       "date": "2026-12-01"

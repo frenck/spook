@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "2c27d10018985a78",
-      "source": "1a344a67c6a5a7bd",
+      "hash": "a8074513cad73d37",
+      "source": "c1575aa83d3b6165",
       "glossary": {
         "blueprint": "progetto",
         "sidebar": "barra laterale"
@@ -291,6 +291,18 @@
         "dashboard": "plancia",
         "device": "dispositivo",
         "sidebar": "barra laterale"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "soft",
+      "hash": "e10a39bf20ec455d",
+      "source": "951940292f2d150e",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "float": "decimale"
       },
       "model": "manual",
       "date": "2026-12-01"

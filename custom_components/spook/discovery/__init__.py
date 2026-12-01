@@ -31,6 +31,7 @@ from homeassistant.config_entries import (
     SOURCE_ZEROCONF,
     signal_discovered_config_entry_removed,
 )
+from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers import discovery_flow
@@ -57,7 +58,8 @@ if TYPE_CHECKING:
     from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
     from homeassistant.components.labs import EventLabsUpdatedData
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+    from homeassistant.setup import EventComponentLoaded
 
     from .listeners import Listener
     from .listeners.bluetooth import BluetoothListener
@@ -193,6 +195,12 @@ class DiscoveredDevice:
         return DiscoveryKey(domain=SOURCE_BLUETOOTH, key=info.address, version=1)
 
 
+@callback
+def _is_bluetooth(event_data: EventComponentLoaded) -> bool:
+    """Return whether the integration just set up is Home Assistant's Bluetooth."""
+    return event_data["component"] == "bluetooth"
+
+
 def _udn(info: SsdpServiceInfo) -> str:
     """Return the UDN of an SSDP device.
 
@@ -239,6 +247,10 @@ class SpookDiscovery:
         self._listeners: list[Listener] = []
         self._bluetooth: BluetoothListener | None = None
         self._dhcp: DhcpListener | None = None
+
+        # Waiting for Home Assistant to set up Bluetooth, when it had none
+        # yet as discovery started.
+        self._unsubscribe_bluetooth_loaded: CALLBACK_TYPE | None = None
         self._unsubscribe_removed: list[CALLBACK_TYPE] = []
 
         # Devices to look at again once a closed hand-off has settled.
@@ -333,11 +345,18 @@ class SpookDiscovery:
         """Start listening to Bluetooth, when Home Assistant has it.
 
         A home without Bluetooth gets the other protocols, and not a word about
-        it: nothing is wrong. Bluetooth that fails to start is worth a word,
-        but it never takes the other protocols down with it.
+        it: nothing is wrong. Bluetooth set up later, an adapter plugged in
+        after the start, is listened to from then on. Bluetooth that fails to
+        start is worth a word, but it never takes the other protocols down
+        with it.
         """
         if "bluetooth" not in self.hass.config.components:
-            LOGGER.debug("Discovery skips Bluetooth: Home Assistant has none")
+            LOGGER.debug("Discovery waits for Home Assistant to set up Bluetooth")
+            self._unsubscribe_bluetooth_loaded = self.hass.bus.async_listen(
+                EVENT_COMPONENT_LOADED,
+                self._async_bluetooth_loaded,
+                event_filter=_is_bluetooth,
+            )
             return
 
         try:
@@ -371,6 +390,18 @@ class SpookDiscovery:
             for address in heard:
                 self._async_gone(address)
 
+    async def _async_bluetooth_loaded(
+        self, _event: Event[EventComponentLoaded]
+    ) -> None:
+        """Start listening to Bluetooth, now that Home Assistant has it."""
+        async with self._lock:
+            if self._unsubscribe_bluetooth_loaded is None:
+                return
+
+            self._unsubscribe_bluetooth_loaded()
+            self._unsubscribe_bluetooth_loaded = None
+            await self._async_start_bluetooth()
+
     async def _async_stop(self) -> None:
         """Stop listening, and take down the cards Spook put up.
 
@@ -396,6 +427,10 @@ class SpookDiscovery:
         self._listeners.clear()
         self._zeroconf = None
         self._dhcp = None
+
+        if self._unsubscribe_bluetooth_loaded is not None:
+            self._unsubscribe_bluetooth_loaded()
+            self._unsubscribe_bluetooth_loaded = None
 
         if self._bluetooth is not None:
             await self._bluetooth.async_stop()

@@ -15,7 +15,7 @@ import time
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.components.bluetooth import (
     NON_CONNECTABLE_REMOTE_SOURCE_ADDRESS,
     FakeScanner,
@@ -32,6 +32,7 @@ from homeassistant.components.bluetooth.const import (
 from homeassistant.config_entries import SOURCE_BLUETOOTH, SOURCE_IGNORE, FlowType
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.discovery_flow import DiscoveryKey
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.const import DOMAIN
@@ -569,3 +570,63 @@ async def test_taking_ignore_back_keeps_following_the_device(
     await _time_passes(hass, start)
 
     assert bluetooth_discovery.flows() == []
+
+
+async def _set_up_bluetooth(hass: HomeAssistant) -> MockConfigEntry:
+    """Set up Home Assistant's Bluetooth now, the way an added adapter does.
+
+    The discovery fixture skips dependencies, so Bluetooth's own comes first.
+    """
+    assert await async_setup_component(hass, "usb", {})
+    entry = MockConfigEntry(domain="bluetooth", unique_id="00:00:00:00:00:01")
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return entry
+
+
+async def test_bluetooth_set_up_after_discovery_started(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    mock_bleak_scanner_start: Any,
+) -> None:
+    """No Bluetooth as discovery started: listened to once Home Assistant has it."""
+    _ = mock_bleak_scanner_start
+    assert "bluetooth" not in hass.config.components
+
+    entry = await _set_up_bluetooth(hass)
+    await _advertised(hass, RADIO)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        RADIO_UNIQUE_ID
+    ]
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_bluetooth_set_up_after_switching_off_is_left_alone(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    mock_bleak_scanner_start: Any,
+) -> None:
+    """Switched off before Bluetooth came: off stays off."""
+    _ = mock_bleak_scanner_start
+    await discovery.switch(enabled=False)
+
+    entry = await _set_up_bluetooth(hass)
+    await _advertised(hass, RADIO)
+
+    assert discovery.flows() == []
+    assert hass.data[DATA_DISCOVERY]._bluetooth is None  # noqa: SLF001  pylint: disable=protected-access
+
+    # On again, with Bluetooth there: listening straight away.
+    await discovery.switch(enabled=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        RADIO_UNIQUE_ID
+    ]
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
