@@ -42,14 +42,16 @@ def _members_of(state: State | None) -> list[Any] | tuple[Any, ...] | None:
 
 
 def _renamed_pairs(hass: HomeAssistant, entity_ids: Iterable[str]) -> str:
-    """Return the renamed ones as `old=new` pairs, for the fix to replace.
+    """Return the renamed ones as `old=new=registry ID`, for the fix to replace.
 
     Comma-joined and sorted, like the unknown members next to it. The fix
-    checks each pair again, and replaces nothing it was not shown.
+    checks each one again, and replaces nothing it was not shown. With the
+    entity registry ID, because the entity ID is a name: another entity can
+    be renamed to it later, and that is not the one anybody was shown.
     """
     renames = async_get_entity_renames(hass)
     return ",".join(
-        f"{entity_id}={rename.entity_id}"
+        f"{entity_id}={rename.entity_id}={rename.registry_id}"
         for entity_id in sorted(entity_ids)
         if (rename := renames.async_renamed_to(entity_id)) is not None
     )

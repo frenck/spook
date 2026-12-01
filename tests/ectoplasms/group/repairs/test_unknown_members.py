@@ -521,7 +521,9 @@ async def test_a_renamed_member_can_be_replaced(
 
     assert menu["menu_options"] == ["replace", "manage", "ignore"]
     assert flow.data
-    assert flow.data["group_renamed_entity_ids"] == "light.old=light.new"
+    assert flow.data["group_renamed_entity_ids"] == (
+        f"light.old=light.new={entity_registry.async_get('light.new').id}"
+    )
     assert (
         flow.data["entities"] == "- `light.old` (renamed to `light.new` on 2026-11-26)"
     )
@@ -601,6 +603,36 @@ async def test_a_member_renamed_again_is_not_replaced(
     assert entry.options["entities"] == ["light.old"]
 
 
+async def test_another_entity_renamed_to_the_same_id_is_not_replaced(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the entity somebody was shown is the one that gets in.
+
+    The entity moves on, another one takes the old ID and is renamed to the
+    entity ID the issue showed. Same names, another entity, and not what
+    anybody agreed to.
+    """
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.old"])
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+
+    entity_registry.async_update_entity("light.new", new_entity_id="light.third")
+    entity_registry.async_get_or_create(
+        "light", "hue", "stranger", suggested_object_id="old"
+    )
+    entity_registry.async_update_entity("light.old", new_entity_id="light.new")
+    await hass.async_block_till_done()
+    menu = await flow.async_step_init()
+    result = await flow.async_step_replace()
+
+    assert menu["menu_options"] == ["manage", "ignore"]
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "renamed_changed"
+    assert entry.options["entities"] == ["light.old"]
+
+
 async def test_a_member_whose_old_id_came_back_is_not_replaced(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
@@ -646,7 +678,9 @@ async def test_renamed_and_deleted_members_each_get_their_button(
 
     assert menu["menu_options"] == ["replace", "remove", "manage", "ignore"]
     assert flow.data
-    assert flow.data["group_renamed_entity_ids"] == "light.old=light.new"
+    assert flow.data["group_renamed_entity_ids"] == (
+        f"light.old=light.new={entity_registry.async_get('light.new').id}"
+    )
     assert replaced["type"] is FlowResultType.CREATE_ENTRY
     assert after_replacing == ["light.gone", "light.new", "light.known"]
     assert removed["type"] is FlowResultType.CREATE_ENTRY

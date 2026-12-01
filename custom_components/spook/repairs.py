@@ -2947,21 +2947,29 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
 
         Only the pairs the issue showed, and of those only the ones that still
         hold: the old ID still unknown, asked the way the repair asked it, and
-        still renamed to the very entity ID somebody was shown. One renamed
-        again since points somewhere nobody agreed to.
+        still renamed to the very entity somebody was shown, under the same
+        entity ID. One renamed again since, or another entity that ended up
+        under that entity ID, is somewhere nobody agreed to.
         """
-        offered = dict(
-            pair.split("=", 1)
-            for pair in _offered(self.data, "group_renamed_entity_ids")
-            if "=" in pair
-        )
+        offered: dict[str, tuple[str, str]] = {}
+        for item in _offered(self.data, "group_renamed_entity_ids"):
+            old_entity_id, _, rest = item.partition("=")
+            new_entity_id, _, registry_id = rest.partition("=")
+            if old_entity_id and new_entity_id and registry_id:
+                offered[old_entity_id] = (new_entity_id, registry_id)
+
         still_gone = async_filter_known_entity_ids(self.hass, list(offered))
         renames = async_get_entity_renames(self.hass)
 
+        # The same entity too, not only the same entity ID: another one can
+        # take the old ID and be renamed to the very same new one.
         replacing: dict[str, str] = {}
         for old_entity_id in still_gone:
             rename = renames.async_renamed_to(old_entity_id)
-            if rename is not None and rename.entity_id == offered[old_entity_id]:
+            if (
+                rename is not None
+                and (rename.entity_id, rename.registry_id) == offered[old_entity_id]
+            ):
                 replacing[old_entity_id] = rename.entity_id
 
         return replacing
