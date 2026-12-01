@@ -13,6 +13,8 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
 
+import pytest
+
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -35,6 +37,7 @@ from custom_components.spook.happiness.readings import (
     age_reading,
 )
 from custom_components.spook.happiness.timeline import (
+    _read_standing,
     DATA_HAPPINESS_TIMELINE,
     KEPT_FOR,
     KEPT_MOVES,
@@ -326,6 +329,15 @@ async def test_a_file_that_makes_no_sense_starts_over(
                 {**good, "number": 150},
                 {**good, "number": True},
                 {**good, "model_version": True},
+                {**good, "checks": [{"check": DISK, "from": [], "to": "failed"}]},
+                {**good, "checks": [{"check": DISK, "from": "dozing", "to": None}]},
+                {**good, "checks": [{"check": DISK, "to": "failed"}]},
+                {
+                    **good,
+                    "checks": [
+                        {"check": DISK, "from": "failed", "to": "failed", "worse": 1}
+                    ],
+                },
                 {key: value for key, value in good.items() if key != "previous"},
                 {**good, "checks": [{"no": "check"}]},
             ],
@@ -394,6 +406,21 @@ async def test_the_gathering_notes_a_move_before_it_tells(
 
     stop()
     await manager.async_on_unload()
+
+
+@pytest.mark.parametrize("credit", ["1", "0", "3/2", "-1/2", 0.5, "half"])
+def test_a_credit_no_failing_check_keeps_is_left_out(credit: object) -> None:
+    """Test a stored credit outside what a failing check keeps reads as none.
+
+    Kept, it would make the next look say "worse" or "better" for nothing.
+    """
+    stored = Standing.of(_happiness()).as_dict()
+    stored["credits"] = {HOME_ASSISTANT_AGE: credit}
+
+    standing = _read_standing(stored)
+
+    assert standing is not None
+    assert standing.credits == {}
 
 
 def test_a_credit_survives_the_disk() -> None:

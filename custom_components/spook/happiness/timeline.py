@@ -122,10 +122,17 @@ def _read_standing(stored: object) -> Standing | None:
 
     read_credits: dict[str, Fraction] = {}
     for key, credit in stored_credits.items():
-        try:
-            read_credits[key] = Fraction(credit)
-        except TypeError, ValueError, ZeroDivisionError:
+        if not isinstance(credit, str):
             continue
+        try:
+            value = Fraction(credit)
+        except ValueError, ZeroDivisionError:
+            continue
+
+        # Only a failing check keeps part of its weight, never all of it or
+        # none: anything else would say "worse" or "better" for nothing.
+        if 0 < value < 1:
+            read_credits[key] = value
 
     return Standing(
         model_version=model_version,
@@ -224,6 +231,24 @@ def what_moved(
     }
 
 
+def _is_state(value: object) -> bool:
+    """Return whether a value read back from disk is a state, or None for none.
+
+    A string first: a list cannot even be looked up.
+    """
+    return value is None or (isinstance(value, str) and value in _STATES)
+
+
+def _is_check_move(stored: object) -> bool:
+    """Return whether something read back from disk looks like a check's move."""
+    return (
+        isinstance(stored, Mapping)
+        and isinstance(stored.get("check"), str)
+        and all(key in stored and _is_state(stored[key]) for key in ("from", "to"))
+        and ("worse" not in stored or isinstance(stored["worse"], bool))
+    )
+
+
 def _is_move(stored: object) -> bool:
     """Return whether something read back from disk looks like a move.
 
@@ -256,10 +281,7 @@ def _is_move(stored: object) -> bool:
         )
         and _is_version(stored.get("model_version"))
         and isinstance(stored.get("checks"), list)
-        and all(
-            isinstance(move, Mapping) and isinstance(move.get("check"), str)
-            for move in stored["checks"]
-        )
+        and all(_is_check_move(move) for move in stored["checks"])
     )
 
 
