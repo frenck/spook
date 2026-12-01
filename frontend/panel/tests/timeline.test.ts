@@ -264,6 +264,26 @@ describe("the timeline page", () => {
     expect(wrapper.findAll("[data-move]")).toHaveLength(1);
   });
 
+  it("asks again after a reconnect, also when the happiness is as it was", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseMoves = { code: "failed", message: "Gone" };
+
+    const { wrapper } = await mountPanel(hass, "/timeline");
+    expect(wrapper.find("[data-timeline]").exists()).toBe(false);
+
+    state.refuseMoves = undefined;
+    state.moves = [STARTED];
+    for (const [event, listener] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (event === "ready") {
+        (listener as () => void)();
+      }
+    }
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-move]")).toHaveLength(1);
+  });
+
   it("says when there is nothing yet", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = happiness({});

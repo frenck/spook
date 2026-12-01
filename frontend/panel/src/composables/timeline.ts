@@ -62,10 +62,18 @@ export const useHappinessMoves = (
   // says so, and the one after its return brings the moves back.
   watch([happiness, happinessProblem], () => void ask(), { immediate: true });
 
+  // The connection is back, after Home Assistant restarted or the network
+  // dropped. The happiness can come back as it was, null and all, so the
+  // moves are asked for on their own.
+  const reconnected = () => void ask();
+  const connection = hass.value.connection;
+  connection.addEventListener("ready", reconnected);
+
   onScopeDispose(() => {
     // An answer that comes after the page is gone changes nothing either.
     asked++;
     clearTimeout(retryTimer);
+    connection.removeEventListener("ready", reconnected);
   });
 
   return { moves, loaded, problem };
