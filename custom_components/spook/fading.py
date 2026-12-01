@@ -152,21 +152,13 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
 
     @callback
     def _async_on_course_for_replaced(self, state: State) -> bool:
-        """Return whether a report is on course for a fade this one took over from.
+        """Return whether a report is on course for the fade this one took over from.
 
         Until this fade sends a step, the one it took over from can still be
         heard from: an entity that says where it is late says where the old
-        fade put it after this one read where it was. One replaced in turn
-        before it sent a step of its own passes on what it took over from,
-        so a third fade in a row still hears the first.
+        fade put it after this one read where it was.
         """
-        replaced = self._replaced
-        while replaced is not None:
-            if replaced._async_on_course(state):  # noqa: SLF001  # pylint: disable=protected-access
-                return True
-            replaced = replaced._replaced  # noqa: SLF001  # pylint: disable=protected-access
-
-        return False
+        return self._replaced is not None and self._replaced._async_on_course(state)  # noqa: SLF001  # pylint: disable=protected-access
 
     @callback
     def _gone(self, state: State) -> bool:
@@ -176,6 +168,13 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
     @callback
     def async_start(self, replaced: Fade[LevelsT] | None = None) -> None:
         """Start watching, and send the first step when it is due."""
+        # One that never sent a step has nothing of its own to be heard from,
+        # so what it took over from goes on in its place. What this one keeps
+        # is then always a fade that sent a step, or nothing: a fade asked
+        # for again and again on an entity already where it goes does not
+        # pile up every one before it.
+        while replaced is not None and replaced._sent_step == 0:  # noqa: SLF001  # pylint: disable=protected-access
+            replaced = replaced._replaced  # noqa: SLF001  # pylint: disable=protected-access
         self._replaced = replaced
         self._unsub_state = async_track_state_change_event(
             self._hass, [self.entity_id], self._async_changed

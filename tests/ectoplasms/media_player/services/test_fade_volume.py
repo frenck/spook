@@ -1181,6 +1181,28 @@ async def test_a_late_report_two_fades_back_keeps_the_newest_fade(
     assert players.attic.told == pytest.approx([0.47, 0.3, 0.1])
 
 
+async def test_fades_asked_for_again_and_again_do_not_pile_up(
+    hass: HomeAssistant,
+) -> None:
+    """Test a fade that never sent a step is not kept by the one after it.
+
+    The kitchen is already where it goes, so none of these sends a step.
+    Each new one keeps nothing of the ones before.
+    """
+    players = await _async_set_up(hass)
+
+    for _ in range(3):
+        await _fade(
+            hass, KITCHEN, volume_level=KITCHEN_VOLUME, duration={"minutes": 15}
+        )
+
+    # pylint: disable-next=protected-access
+    newest = async_get_volume_fades(hass)._fades[KITCHEN]  # noqa: SLF001
+    assert newest._replaced is None  # noqa: SLF001  # pylint: disable=protected-access
+
+    players.stop()
+
+
 async def test_the_replaced_fade_counts_only_until_the_first_step(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
