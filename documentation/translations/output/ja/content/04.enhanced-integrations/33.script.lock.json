@@ -163,9 +163,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "5f730b6b245d0c46",
-      "source": "69d3b56848a5ecbc",
+      "hash": "519aa764019a68cf",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "アクション",
         "automation": "オートメーション",
         "condition": "条件",
         "entity": "エンティティ",

@@ -306,9 +306,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "219f8128cefe9b3a",
-      "source": "1fbde983d61ba68e",
+      "hash": "9cb0328735ad5a2d",
+      "source": "c7271c41feff8390",
       "glossary": {
+        "action": "动作",
         "automation": "自动化",
         "condition": "条件",
         "entity": "实体",

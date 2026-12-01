@@ -149,9 +149,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "f4f78b8aaaa99801",
-      "source": "69d3b56848a5ecbc",
+      "hash": "6206ac0d8069a519",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "actie",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "entity": "entiteit",

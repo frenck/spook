@@ -149,9 +149,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "587f7bd64638016e",
-      "source": "69d3b56848a5ecbc",
+      "hash": "a5b0766ce56782bd",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "ação",
         "automation": "automação",
         "condition": "condição",
         "entity": "entidade",
