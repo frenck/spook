@@ -32,6 +32,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
 from .entity_filtering import async_get_deleted_entities
+from .entity_renames import async_get_entity_renames
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -78,7 +79,15 @@ def async_deleted_entry(
 
     # Registered right now, under that entity ID, is no longer deleted. It
     # may even be a different entity than the one that was.
-    if registry.async_get(reference) is not None:
+    #
+    # Renamed away from is no longer deleted either, and that came last: a
+    # rename from an ID ends once anything takes the ID again. The record of
+    # deleting an earlier entity under it is about one the references were no
+    # longer for.
+    if (
+        registry.async_get(reference) is not None
+        or async_get_entity_renames(hass).async_renamed_to(reference) is not None
+    ):
         return None
 
     if (remembered := async_get_deleted_entities(hass).get(reference)) is None:

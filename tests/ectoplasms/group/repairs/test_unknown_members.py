@@ -667,3 +667,31 @@ async def test_removing_leaves_a_renamed_member_alone(
     await flow.async_step_remove()
 
     assert entry.options["entities"] == ["light.old"]
+
+
+async def test_a_rename_beats_an_older_deletion_under_the_same_id(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a member renamed away from an ID that was deleted once is renamed.
+
+    The entity registry keeps its record of deleting the first entity under
+    that ID, also once another entity took the ID and was renamed away from
+    it. The rename is what happened last, so the member gets replaced, and
+    not removed.
+    """
+    async_delete_entity(hass, "light.gone")
+    await _renamed(hass, entity_registry, "light.gone", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.gone"])
+
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+    menu = await flow.async_step_init()
+    removed = await flow.async_step_remove()
+
+    assert flow.data
+    assert str(flow.data["entities"]).startswith("- `light.gone` (renamed to ")
+    assert menu["menu_options"] == ["replace", "manage", "ignore"]
+    assert removed["type"] is FlowResultType.ABORT
+    assert removed["reason"] == "changed"
+    assert entry.options["entities"] == ["light.gone"]
