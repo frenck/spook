@@ -79,6 +79,37 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
             self.hass, config, references, known_references
         )
 
+    @override
+    def _first_view_path(
+        self,
+        config: Any,
+        references_by_view_path: dict[str, int | str],
+        unknown_references: set[str],
+    ) -> int | str:
+        """Return the path of the first view where a reported device fails.
+
+        The ID of a split device only fails where the browser looks it up. The
+        same ID on an earlier view, in an action that still works, is not the
+        one to open.
+        """
+        unknown_anywhere = async_filter_known_device_ids(
+            self.hass, device_ids=unknown_references
+        )
+        unknown_in_the_browser = unknown_references - unknown_anywhere
+
+        views = config.get("views") if isinstance(config, dict) else None
+        for view_index, view in enumerate(views if isinstance(views, list) else []):
+            if not isinstance(view, dict):
+                continue
+
+            if unknown_anywhere & extract_devices_from_dashboard_node(
+                view
+            ) or unknown_in_the_browser & extract_devices_the_browser_looks_up(view):
+                return view.get("path") or view_index
+
+        # A strategy dashboard has no views stored; its views open from the first.
+        return 0
+
     @callback
     @override
     def _device_registry_event_worth_a_look(

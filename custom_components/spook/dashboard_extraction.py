@@ -850,6 +850,12 @@ def _collect_node_targets(
     """
     if not browser_only:
         _collect_targets_resolved_elsewhere(node, key, found)
+    elif node.get("type") == _LOGBOOK_CARD_TYPE and isinstance(
+        target := _logbook_target(node), dict
+    ):
+        # The logbook card maps the IDs of split devices in its target, but
+        # not in its `exclude`: that one it resolves like the rest.
+        _collect_target(target.get(_EXCLUDE_KEY), key, found, exclude=False)
 
     if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
         _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)

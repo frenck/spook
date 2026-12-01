@@ -507,6 +507,17 @@ async def test_a_split_device_old_id_is_not_reported(
         ),
         pytest.param(
             {
+                "type": "logbook",
+                "target": {
+                    "entity_id": "light.kitchen",
+                    "exclude": {"device_id": _PRE_SPLIT},
+                },
+            },
+            True,
+            id="logbook card exclude, which it does not map",
+        ),
+        pytest.param(
+            {
                 "type": "tile",
                 "entity": "light.kitchen",
                 "visibility": [
@@ -590,6 +601,56 @@ async def test_a_split_device_old_id_in_a_section_strategy_is_reported(
     )
     assert issue is not None
     assert _PRE_SPLIT in issue.translation_placeholders["devices"]
+
+
+async def test_a_split_device_old_id_opens_the_view_where_it_fails(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the edit link opens the view where the old split ID fails.
+
+    On the first view it is in an action, which still works. The second
+    view's location condition is where it finds nothing.
+    """
+    split = _known_device(hass, device_registry, "split")
+    simulate_composite_split(device_registry, split, _PRE_SPLIT)
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "views": [
+                    {"path": "home", "cards": [_perform({"device_id": _PRE_SPLIT})]},
+                    {
+                        "path": "away",
+                        "cards": [
+                            {
+                                "type": "tile",
+                                "entity": "light.kitchen",
+                                "visibility": [
+                                    {
+                                        "condition": "location",
+                                        "entity": "person.frenck",
+                                        "target": {"device_id": _PRE_SPLIT},
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_lovelace"
+    )
+    assert issue is not None
+    assert issue.translation_placeholders["edit"] == "/lovelace/away?edit=1"
 
 
 async def test_a_strategy_dashboard_opens_its_first_view(
