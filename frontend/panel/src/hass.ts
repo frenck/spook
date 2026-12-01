@@ -9,7 +9,9 @@ declare global {
      * window that holds the iframe. It takes navigation for the main window,
      * the way the frontend's own `custom-panel` entry uses it.
      */
-    customPanel?: HTMLElement & { navigate(path: string): void };
+    customPanel?: HTMLElement & {
+      navigate(path: string, options?: { replace?: boolean }): void;
+    };
   }
 }
 

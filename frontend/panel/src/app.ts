@@ -6,6 +6,7 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import { routes } from "vue-router/auto-routes";
 import App from "./App.vue";
 import { HASS, PORTAL } from "./hass";
+import { createHomeAssistantHistory } from "./history";
 import { followTheme } from "./theme";
 
 export interface SpookPanelApp {
@@ -17,15 +18,24 @@ export interface SpookPanelApp {
 export const createSpookPanel = (
   element: HTMLElement,
   hass: HomeAssistant,
+  /** Where Home Assistant shows the panel, `/spook`. */
+  prefix?: string,
 ): SpookPanelApp => {
   const current = shallowRef(hass);
 
+  // In Home Assistant, the page goes in the main window's URL, which
+  // outlives the iframe. On its own, like in `npm run dev`, in the hash.
+  const mainWindow = window.parent === window ? undefined : window.parent;
+  const followed =
+    mainWindow?.customPanel && prefix
+      ? createHomeAssistantHistory(mainWindow, prefix)
+      : undefined;
+
   const router = createRouter({
-    // In the hash, so the panel's own pages never collide with the URL
-    // Home Assistant shows for it.
-    history: createWebHashHistory(),
+    history: followed?.history ?? createWebHashHistory(),
     routes,
   });
+  const stopFollowing = followed?.follow(router);
 
   // What Nuxt UI puts on top of the page, like the toasts, goes in here
   // rather than in `body`. Home Assistant empties `body` when the panel
@@ -49,6 +59,7 @@ export const createSpookPanel = (
       current.value = next;
     },
     unmount() {
+      stopFollowing?.();
       stopTheme();
       app.unmount();
       element.replaceChildren();

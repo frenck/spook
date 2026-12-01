@@ -35,9 +35,11 @@ export class SpookPanelElement extends HTMLElement {
   }
 
   // Home Assistant sets these too. The panel lays itself out by the width
-  // of the iframe, and has one address, so it has no use for them.
+  // of the iframe, so it has no use for `narrow` and `panel`. From `route`
+  // it takes where it lives, `/spook`; the page itself it reads from the
+  // main window's URL, as `route` leaves out the query.
   narrow = false;
-  route?: unknown;
+  route?: { prefix?: string };
   panel?: unknown;
 
   connectedCallback(): void {
@@ -66,7 +68,7 @@ export class SpookPanelElement extends HTMLElement {
       document.head.append(link);
     }
 
-    this._app = createSpookPanel(this, this._hass);
+    this._app = createSpookPanel(this, this._hass, this.route?.prefix);
   }
 }
 
