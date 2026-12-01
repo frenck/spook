@@ -74,6 +74,63 @@ async def test_removing_clears_every_extra_copy(hass: HomeAssistant) -> None:
     assert _urls(resources) == ["/local/card.js?v=3"]
 
 
+async def test_removing_keeps_the_hacs_copy_even_when_it_is_older(
+    hass: HomeAssistant,
+) -> None:
+    """HACS only looks after its own `/hacsfiles/` entry.
+
+    Clear that one and HACS adds it back on its next update, next to the
+    `/local/community/` copy that was kept, and the duplicate is back. So the
+    HACS copy stays, even though it was not the last one added.
+    """
+    resources = _FakeStorageResources(
+        [
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+            "/local/community/button-card/button-card.js?v=3",
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+
+    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=1"]
+
+
+async def test_removing_keeps_the_most_recent_of_several_hacs_copies(
+    hass: HomeAssistant,
+) -> None:
+    """Among the HACS copies, the newest is still the one meant."""
+    resources = _FakeStorageResources(
+        [
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+            "/hacsfiles/button-card/button-card.js?hacstag=2",
+            "/local/community/button-card/button-card.js?v=3",
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+
+    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=2"]
+
+
+async def test_removing_copies_all_through_local_community_keeps_the_last(
+    hass: HomeAssistant,
+) -> None:
+    """Without a HACS copy among them, the usual rule applies."""
+    resources = _FakeStorageResources(
+        [
+            "/local/community/button-card/button-card.js?v=1",
+            "/local/community/button-card/button-card.js?v=2",
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+
+    assert _urls(resources) == ["/local/community/button-card/button-card.js?v=2"]
+
+
 async def test_removing_leaves_other_resources_alone(hass: HomeAssistant) -> None:
     """Only the resource the issue is about is touched."""
     resources = _FakeStorageResources(

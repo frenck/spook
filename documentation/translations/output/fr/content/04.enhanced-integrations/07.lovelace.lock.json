@@ -250,8 +250,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "7186015a61dc62a1",
-      "source": "0288a5728c8a5ac5",
+      "hash": "cf03deb6f43e3f0e",
+      "source": "80540a67972bea89",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Supprimer les copies superflues, garder la plus récente",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -268,7 +268,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "public-files-in-the-www-folder",
