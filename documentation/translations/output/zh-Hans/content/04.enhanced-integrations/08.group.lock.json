@@ -194,8 +194,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "678c99a10bf5b723",
-      "source": "74dd03b66eec1b0d",
+      "hash": "b82a0a39e26e8afe",
+      "source": "0258d5c996e04c57",
       "glossary": {
         "Remove the deleted members": "移除这些成员",
         "Let me fix it myself": "让我自己处理",
@@ -205,6 +205,7 @@
         "Keep them, stop telling me": "保留，不要再提示我",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "helper": "辅助元素",
         "integration": "集成",
         "label": "标签",
@@ -215,7 +216,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-01"
     }
   ]
 }

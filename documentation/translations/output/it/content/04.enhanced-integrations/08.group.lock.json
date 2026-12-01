@@ -194,8 +194,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "40b18b8a6825e803",
-      "source": "74dd03b66eec1b0d",
+      "hash": "f3b67aa40736232d",
+      "source": "0258d5c996e04c57",
       "glossary": {
         "Remove the deleted members": "Rimuovi questi membri",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -205,6 +205,7 @@
         "Keep them, stop telling me": "Tienili e non dirmelo più",
         "device": "dispositivo",
         "entity": "entità",
+        "entity ID": "ID entità",
         "helper": "aiutante",
         "integration": "integrazione",
         "label": "etichetta",
@@ -212,10 +213,11 @@
         "state": "stato",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
+        "made in the UI": "creato nell'interfaccia",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-01"
     }
   ]
 }

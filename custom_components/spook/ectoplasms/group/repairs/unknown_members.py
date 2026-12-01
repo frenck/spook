@@ -16,12 +16,13 @@ from homeassistant.helpers import entity_registry as er
 
 from ....const import LOGGER
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
+from ....entity_renames import async_get_entity_renames
 from ....entity_suggestions import async_describe_unknown_entities
 from ....helper_sources import async_group_members
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from homeassistant.core import Event, HomeAssistant, State
 
@@ -40,6 +41,20 @@ def _members_of(state: State | None) -> list[Any] | tuple[Any, ...] | None:
     return members if isinstance(members, (list, tuple)) else None
 
 
+def _renamed_pairs(hass: HomeAssistant, entity_ids: Iterable[str]) -> str:
+    """Return the renamed ones as `old=new` pairs, for the fix to replace.
+
+    Comma-joined and sorted, like the unknown members next to it. The fix
+    checks each pair again, and replaces nothing it was not shown.
+    """
+    renames = async_get_entity_renames(hass)
+    return ",".join(
+        f"{entity_id}={rename.entity_id}"
+        for entity_id in sorted(entity_ids)
+        if (rename := renames.async_renamed_to(entity_id)) is not None
+    )
+
+
 def _restored(state: State | None) -> bool:
     """Return whether a state is the one Home Assistant keeps while away."""
     return state is not None and state.attributes.get(ATTR_RESTORED) is True
@@ -54,6 +69,9 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    # Whether a group is made in the UI, and so gets a button to replace the
+    # members it lists under an old entity ID.
+    inspect_entity_registry_fields = frozenset({"config_entry_id"})
     inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = group.DOMAIN
     # A member can be state-only, set by a template or a script without a
@@ -122,6 +140,7 @@ class SpookRepair(AbstractSpookRepair):
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
         known_entity_ids = async_get_all_entity_ids(self.hass)
+        entity_registry = er.async_get(self.hass)
         groups = list(async_group_members(self.hass))
         # Added to, never replaced: a group being reloaded is missing from its
         # platform until it is back, and a look in between would forget it
@@ -137,17 +156,30 @@ class SpookRepair(AbstractSpookRepair):
                     sorted(unknown_entities),
                     referenced_by={entity.entity_id},
                 )
+                data = {
+                    "group_entity_id": entity.entity_id,
+                    # What the fix checks again before dropping any.
+                    "group_unknown_entity_ids": ",".join(sorted(unknown_entities)),
+                    "group": entity.name,
+                    "entities": described,
+                }
+
+                # Only a group made in the UI can be changed by Spook. One in
+                # YAML still says what its members were renamed to, but gets
+                # no button that could only tell it cannot.
+                registry_entry = entity_registry.async_get(entity.entity_id)
+                if (
+                    registry_entry is not None
+                    and registry_entry.config_entry_id is not None
+                    and (renamed := _renamed_pairs(self.hass, unknown_entities))
+                ):
+                    data["group_renamed_entity_ids"] = renamed
+
                 self.async_create_issue(
                     issue_id=entity.entity_id,
                     references=unknown_entities,
                     is_fixable=True,
-                    data={
-                        "group_entity_id": entity.entity_id,
-                        # What the fix checks again before dropping any.
-                        "group_unknown_entity_ids": ",".join(sorted(unknown_entities)),
-                        "group": entity.name,
-                        "entities": described,
-                    },
+                    data=data,
                     translation_placeholders={
                         "entities": described,
                         "group": entity.name,
