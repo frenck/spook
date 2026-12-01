@@ -6,7 +6,8 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import SOURCE_IMPORT
+from homeassistant.components.remote import RemoteEntityFeature
+from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entityfilter import FILTER_SCHEMA, EntityFilter
@@ -25,6 +26,13 @@ _ENTITY_CONFIG = "entity_config"
 # Every HomeKit setting linking a sensor to an accessory starts with this,
 # from the battery to the doorbell. A prefix keeps up with the next one.
 _LINKED_PREFIX = "linked_"
+_MODE = "mode"
+_BRIDGE_MODE = "bridge"
+_EXCLUDE_ACCESSORY_MODE = "exclude_accessory_mode"
+# What HomeKit wants paired on its own, in accessory mode. A bridge set up
+# to leave those out makes no accessory of them.
+_ACCESSORY_MODE_DOMAINS = frozenset({"camera", "lock"})
+_ACCESSORY_MODE_MEDIA_PLAYERS = frozenset({"projector", "receiver", "tv"})
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -77,7 +85,7 @@ class SpookRepair(AbstractSpookRepair):
                 )
 
             unknown_linked = self._unknown_linked(
-                entry.options.get(_ENTITY_CONFIG),
+                entry,
                 entity_filter,
                 known_entity_ids,
             )
@@ -156,9 +164,10 @@ class SpookRepair(AbstractSpookRepair):
         )
 
     def _unknown_linked(
-        self, entity_config: Any, entity_filter: Any, known_entity_ids: set[str]
+        self, entry: ConfigEntry, entity_filter: Any, known_entity_ids: set[str]
     ) -> dict[str, set[str]]:
         """Return the unknown linked sensors, by the accessory they belong to."""
+        entity_config = entry.options.get(_ENTITY_CONFIG)
         if not isinstance(entity_config, dict):
             return {}
 
@@ -175,7 +184,7 @@ class SpookRepair(AbstractSpookRepair):
             if (
                 accessory not in known_entity_ids
                 or not isinstance(settings, dict)
-                or not self._is_bridged(accessory, bridged)
+                or not self._is_bridged(entry, accessory, bridged)
             ):
                 continue
 
@@ -191,7 +200,9 @@ class SpookRepair(AbstractSpookRepair):
 
         return unknown_linked
 
-    def _is_bridged(self, entity_id: str, bridged: EntityFilter) -> bool:
+    def _is_bridged(
+        self, entry: ConfigEntry, entity_id: str, bridged: EntityFilter
+    ) -> bool:
         """Return whether HomeKit makes an accessory of this entity.
 
         The way HomeKit picks them: what its filter lets through, minus the
@@ -203,12 +214,43 @@ class SpookRepair(AbstractSpookRepair):
         if not bridged(entity_id):
             return False
 
-        entry = er.async_get(self.hass).async_get(entity_id)
-        if entry is not None and entry.disabled_by is not None:
+        registry_entry = er.async_get(self.hass).async_get(entity_id)
+        if registry_entry is not None and registry_entry.disabled_by is not None:
+            return False
+
+        if self._left_out_for_accessory_mode(entry, entity_id):
             return False
 
         return (
-            entry is None
-            or (entry.entity_category is None and entry.hidden_by is None)
+            registry_entry is None
+            or (
+                registry_entry.entity_category is None
+                and registry_entry.hidden_by is None
+            )
             or bridged.explicitly_included(entity_id)
         )
+
+    def _left_out_for_accessory_mode(self, entry: ConfigEntry, entity_id: str) -> bool:
+        """Return whether a bridge leaves this out, as one for accessory mode.
+
+        Only a bridge set up to leave those out does. A camera or a lock
+        always is one. A media player or a remote only by what its state
+        says, so one without a state yet still counts.
+        """
+        if entry.options.get(_MODE, _BRIDGE_MODE) != _BRIDGE_MODE or not entry.data.get(
+            _EXCLUDE_ACCESSORY_MODE
+        ):
+            return False
+
+        domain = entity_id.partition(".")[0]
+        if domain in _ACCESSORY_MODE_DOMAINS:
+            return True
+
+        if (state := self.hass.states.get(entity_id)) is None:
+            return False
+        if domain == "media_player":
+            return state.attributes.get("device_class") in _ACCESSORY_MODE_MEDIA_PLAYERS
+        if domain == "remote":
+            features = state.attributes.get("supported_features", 0)
+            return bool(features & RemoteEntityFeature.ACTIVITY)
+        return False

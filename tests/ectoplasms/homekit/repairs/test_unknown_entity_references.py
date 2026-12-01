@@ -516,3 +516,66 @@ async def test_the_links_of_a_disabled_entity_are_left_alone(
     assert not async_issue_about(
         issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
     )
+
+
+async def test_a_bridge_leaving_out_accessory_mode_entities_skips_their_links(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a bridge that leaves out what wants accessory mode skips its links.
+
+    Such a bridge makes no accessory of a camera or a lock, or of a TV, so a
+    stale link on one costs nothing. A light is bridged all the same.
+    """
+    hass.states.async_set("lock.front_door", "locked")
+    hass.states.async_set("media_player.living_room", "on", {"device_class": "tv"})
+    hass.states.async_set("light.porch", "on")
+    gone_battery = {"linked_battery_sensor": "sensor.renamed_away"}
+    entry = _bridge(
+        hass,
+        entity_config={
+            "lock.front_door": gone_battery,
+            "media_player.living_room": gone_battery,
+            "light.porch": {"linked_battery_sensor": "sensor.porch_gone"},
+        },
+        data={"exclude_accessory_mode": True},
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )
+    assert issue
+    entities = issue.translation_placeholders["entities"]
+    assert "sensor.porch_gone" in entities
+    assert "sensor.renamed_away" not in entities
+
+
+async def test_a_bridge_with_a_filter_it_cannot_read_does_not_stop_the_rest(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a filter HomeKit refuses skips that bridge's links, not the others.
+
+    Home Assistant's own filter schema raises on it; the next bridge is still
+    looked at.
+    """
+    hass.states.async_set("lock.front_door", "locked")
+    gone_battery = {"linked_battery_sensor": "sensor.renamed_away"}
+    broken = MockConfigEntry(
+        domain="homekit",
+        title="Broken Bridge",
+        options={
+            "filter": {"include_domains": ["Not A Domain!"]},
+            "entity_config": {"lock.front_door": gone_battery},
+        },
+    )
+    broken.add_to_hass(hass)
+    entry = _bridge(hass, entity_config={"lock.front_door": gone_battery})
+
+    await SpookRepair(hass).async_inspect()
+
+    assert async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )
