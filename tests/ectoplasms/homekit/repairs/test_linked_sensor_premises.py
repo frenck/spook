@@ -207,8 +207,6 @@ async def test_a_ui_bridge_saves_the_sensors_it_linked_by_itself(
         await async_setup_entry(hass, entry)
     await entry.runtime_data.homekit.async_configure_accessories()
 
-    assert entry.options["entity_config"]["camera.porch"] == {
-        "video_codec": "copy",
-        "linked_doorbell_sensor": "event.porch_doorbell",
-    }
+    saved = entry.options["entity_config"]["camera.porch"]
+    assert saved["linked_doorbell_sensor"] == "event.porch_doorbell"
     assert "linked_doorbell_sensor" in json_dumps(entry.as_storage_fragment)

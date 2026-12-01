@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.helpers import entity_registry as er
 from homeassistant.config_entries import (
     SOURCE_IMPORT,
     SOURCE_USER,
@@ -412,3 +413,76 @@ async def test_linking_an_included_entity_instead_is_a_new_finding(
     assert included
     assert linked
     assert included.issue_id != linked.issue_id
+
+
+async def test_the_links_of_an_entity_the_bridge_leaves_out_are_left_alone(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a stale link on an entity HomeKit makes no accessory of is ignored.
+
+    The filter can leave an entity out while its settings stay behind, and
+    HomeKit skips a hidden entity unless the filter names it. Either way
+    there is no accessory to lose anything.
+    """
+    hass.states.async_set("lock.front_door", "locked")
+    hass.states.async_set("lock.back_door", "locked")
+    hidden = entity_registry.async_get_or_create(
+        "lock", "test", "garage", hidden_by=er.RegistryEntryHider.USER
+    )
+    hass.states.async_set(hidden.entity_id, "locked")
+    gone_battery = {"linked_battery_sensor": "sensor.renamed_away"}
+    entry = _bridge(
+        hass,
+        exclude=["lock.front_door"],
+        entity_config={
+            "lock.front_door": gone_battery,
+            hidden.entity_id: gone_battery,
+        },
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert not async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )
+
+
+async def test_the_same_gone_sensor_on_another_accessory_is_a_new_finding(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a missing link on one more accessory is reported anew.
+
+    Ignoring "the front door misses its battery" is no answer to "the back
+    door misses it too", even when it is the same sensor.
+    """
+    hass.states.async_set("lock.front_door", "locked")
+    hass.states.async_set("lock.back_door", "locked")
+    gone_battery = {"linked_battery_sensor": "sensor.renamed_away"}
+    entry = _bridge(hass, entity_config={"lock.front_door": gone_battery})
+    repair = SpookRepair(hass)
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    front_only = async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            "entity_config": {
+                "lock.front_door": gone_battery,
+                "lock.back_door": gone_battery,
+            },
+        },
+    )
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    both = async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )
+
+    assert front_only
+    assert both
+    assert front_only.issue_id != both.issue_id

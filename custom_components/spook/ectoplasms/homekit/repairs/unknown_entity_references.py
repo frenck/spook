@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entityfilter import FILTER_SCHEMA, EntityFilter
 
 from ....const import LOGGER
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
@@ -43,6 +46,9 @@ class SpookRepair(AbstractSpookRepair):
     inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "homekit"
     inspect_on_entity_added_or_removed = True
+    # HomeKit makes no accessory of a hidden entity, or one with a category,
+    # so changing either changes which links count.
+    inspect_entity_registry_fields = frozenset({"entity_category", "hidden_by"})
 
     automatically_clean_up_issues = True
     # By the ID of the config entry every issue is filed under.
@@ -69,7 +75,9 @@ class SpookRepair(AbstractSpookRepair):
                 )
 
             unknown_linked = self._unknown_linked(
-                entry.options.get(_ENTITY_CONFIG), known_entity_ids
+                entry.options.get(_ENTITY_CONFIG),
+                entity_filter,
+                known_entity_ids,
             )
             if not unknown_included and not unknown_excluded and not unknown_linked:
                 continue
@@ -106,14 +114,14 @@ class SpookRepair(AbstractSpookRepair):
                 # Excluded ones carry their role along. Moving an entity from
                 # one list to the other turns the warning around, and an
                 # "ignore" given to the one is no answer to the other.
-                # Linked ones carry theirs too: a sensor missing from an
-                # accessory is not the same finding as one missing from the
-                # bridge.
+                # Linked ones carry theirs too, with the accessory: a sensor
+                # missing from an accessory is not the same finding as one
+                # missing from the bridge, or from another accessory.
                 references=unknown_included
                 | {f"excluded:{entity_id}" for entity_id in unknown_excluded}
                 | {
-                    f"linked:{entity_id}"
-                    for linked in unknown_linked.values()
+                    f"linked:{accessory}:{entity_id}"
+                    for accessory, linked in unknown_linked.items()
                     for entity_id in linked
                 },
                 translation_placeholders={
@@ -146,16 +154,27 @@ class SpookRepair(AbstractSpookRepair):
         )
 
     def _unknown_linked(
-        self, entity_config: Any, known_entity_ids: set[str]
+        self, entity_config: Any, entity_filter: Any, known_entity_ids: set[str]
     ) -> dict[str, set[str]]:
         """Return the unknown linked sensors, by the accessory they belong to."""
         if not isinstance(entity_config, dict):
             return {}
 
+        try:
+            bridged = FILTER_SCHEMA(entity_filter or {})
+        except vol.Invalid:
+            # HomeKit itself refuses to start on a filter it cannot read.
+            return {}
+
         unknown_linked: dict[str, set[str]] = {}
         for accessory, settings in entity_config.items():
-            # An accessory that is gone itself has nothing left to lose.
-            if accessory not in known_entity_ids or not isinstance(settings, dict):
+            # An accessory that is gone itself has nothing left to lose, and
+            # one the bridge leaves out is no accessory at all.
+            if (
+                accessory not in known_entity_ids
+                or not isinstance(settings, dict)
+                or not self._is_bridged(accessory, bridged)
+            ):
                 continue
 
             linked = {
@@ -169,3 +188,20 @@ class SpookRepair(AbstractSpookRepair):
                 unknown_linked[accessory] = unknown
 
         return unknown_linked
+
+    def _is_bridged(self, entity_id: str, bridged: EntityFilter) -> bool:
+        """Return whether HomeKit makes an accessory of this entity.
+
+        The way HomeKit picks them: what its filter lets through, minus the
+        hidden entities and the ones with a category, unless the filter
+        names them one by one.
+        """
+        if not bridged(entity_id):
+            return False
+
+        entry = er.async_get(self.hass).async_get(entity_id)
+        return (
+            entry is None
+            or (entry.entity_category is None and entry.hidden_by is None)
+            or bridged.explicitly_included(entity_id)
+        )
