@@ -239,6 +239,58 @@ describe("the low battery level", () => {
     expect(field(wrapper).element.value).toBe("45");
   });
 
+  it("keeps an edit waiting while Spook reloads, and saves it once back", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, settingsUnloaded } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 typed, and Spook goes before it is saved.
+    await type(wrapper, "35");
+    settingsUnloaded();
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Away" };
+    await flushPromises();
+
+    // The field stays, under the word that Spook is away, with 35 in it.
+    expect(wrapper.find("[data-own-settings] [data-problem]").exists()).toBe(
+      true,
+    );
+    expect(field(wrapper).element.value).toBe("35");
+
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(state.settings.low_battery_level).toBe(35);
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 35,
+    });
+  });
+
+  it("compares a save in line with what it saved, also once the page went", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 on its way, 20 typed back, and the page goes.
+    const release = holdSettingsUpdates();
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await type(wrapper, "20");
+    wrapper.unmount();
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+      { type: "spook/settings/update", low_battery_level: 20 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(20);
+  });
+
   it("starts over after a reconnect", async () => {
     const { hass, followsSettings, settingsUnloaded } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");

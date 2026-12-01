@@ -49,9 +49,15 @@ let settled = 0;
 // The page went: a save that is asked too early is not asked again.
 let gone = false;
 
+// What Spook holds, as far as this row knows: what it was told, and what
+// a save of its own just set. Its own, not `saved`: once the page is gone,
+// that is not told anything any more, while a save in line still compares.
+let held = props.saved;
+
 watch(
   () => props.saved,
   (saved) => {
+    held = saved;
     if (settled === edits) {
       level.value = saved;
     }
@@ -67,14 +73,16 @@ const saveEdit = async (edit: number) => {
   }
 
   const wanted = level.value;
-  if (
-    wanted !== undefined &&
-    Number.isInteger(wanted) &&
-    wanted !== props.saved
-  ) {
+  if (wanted !== undefined && Number.isInteger(wanted) && wanted !== held) {
     saving.value = true;
+    const before = held;
     try {
       await props.update({ [props.setting]: wanted });
+      // Saved. Unless Spook told something newer meanwhile, like another
+      // administrator's change, that is what it holds now.
+      if (held === before) {
+        held = wanted;
+      }
     } catch (error) {
       // Spook reloads, or Home Assistant starts: it is not refused, only
       // asked too early. The edit stays, and is saved again in a moment,
@@ -102,7 +110,7 @@ const saveEdit = async (edit: number) => {
   // Saved, refused, or nothing to save: the field shows what Spook goes by,
   // unless somebody typed again meanwhile.
   if (edit === edits) {
-    level.value = props.saved;
+    level.value = held;
   }
 };
 

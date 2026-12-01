@@ -15,6 +15,8 @@ const { settings, problem, update } = useSpookSettings();
 
 <template>
   <div class="flex flex-col gap-4" data-own-settings>
+    <!-- Above the cards, not in their place: a field with an edit waiting
+         stays, and saves it once Spook is back. -->
     <UAlert
       v-if="problem"
       color="warning"
@@ -24,7 +26,7 @@ const { settings, problem, update } = useSpookSettings();
       data-problem
     />
 
-    <template v-else-if="settings">
+    <template v-if="settings">
       <PanelCard
         :title="t('settings_page.batteries.title')"
         icon="i-mdi-battery-alert-variant-outline"
