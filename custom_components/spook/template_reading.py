@@ -936,6 +936,10 @@ _GIVEN_BY_JINJA = frozenset({_CALLER, "loop", "super"})
 type _Context = tuple[str, ...]
 _TOP: _Context = ("top",)
 
+# Whether a pair of a chain never holds, whatever runs: the left side, the
+# operator as Jinja names it, and the right side. Where the chain stops.
+type _NeverHolds = Callable[[nodes.Node, str, nodes.Node], bool]
+
 # Home Assistant's filter that makes a macro a function that returns.
 _AS_FUNCTION = "as_function"
 
@@ -2136,7 +2140,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         for parameter, default in defaults.items():
             context, self._context = self._context, ("default", node.name, parameter)
             try:
-                for part in _live_parts(default):
+                for part in _live_parts(default, self._never_holds_in(env)):
                     self._numbers_at(part, env)
                     self._compared_with_numbers_at(part, env)
                     if isinstance(part, nodes.Call):
@@ -2176,7 +2180,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Compare):
             self._compare(node, env)
-            return [node.expr, *(operand.expr for operand in _live_operands(node))]
+            reached = self._reached_operands(node, env)
+            return [node.expr, *(operand.expr for operand in reached)]
 
         if isinstance(node, (nodes.Getattr, nodes.Getitem)):
             return self._states_object(node, env)
@@ -2404,11 +2409,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         Anything in between may make it a number, or something else that
         does not raise: `| float`, `(states(x) or 0)`, a name that holds it.
         Each pair of a chain is its own: `0 < states(x) < 10` is two. Up to
-        a pair of constants that does not hold: Python stops the chain there.
+        a pair that never holds: Python stops the chain there, see
+        `_reached_operands`.
         """
         if isinstance(node, nodes.Compare):
             left = node.expr
-            for operand in _live_operands(node):
+            for operand in self._reached_operands(node, env):
                 if (operator := _ORDERING_OPERATORS.get(operand.op)) is not None:
                     self._state_against_number(left, operator, operand.expr, env)
                 left = operand.expr
@@ -2442,15 +2448,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         that do the same, like `is eq 5`. And `is_state('sensor.x', 5)`,
         called or as a test. Like `_numbers_at`: only the state as it is,
         straight against a value written out, and each pair of a chain up
-        to where Python stops it. Which is also right after a pair that
-        never holds: `5 == states(x) != 6` never gets to `!= 6`.
+        to where Python stops it, see `_reached_operands`.
         """
         if isinstance(node, nodes.Compare):
             left = node.expr
-            for operand in _live_operands(node):
-                noted = self._state_held_to(left, operand.op, operand.expr, env)
-                if noted and operand.op not in _NEGATIVE_OPERATORS:
-                    break
+            for operand in self._reached_operands(node, env):
+                self._state_held_to(left, operand.op, operand.expr, env)
                 left = operand.expr
         elif isinstance(node, nodes.Test):
             if node.name == _IS_STATE:
@@ -2466,17 +2469,48 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         elif isinstance(node, nodes.Call) and _is_name(node.node, _IS_STATE):
             self._is_state_held_to(node, node.args, env)
 
+    def _reached_operands(
+        self, node: nodes.Compare, env: _Env | None
+    ) -> list[nodes.Operand]:
+        """Return the pairs of a chain Python gets to, with the names in force here.
+
+        Up to and with the first pair that never holds: a pair of constants
+        that does not, like `0 > 1`, or a state held equal to a number or a
+        boolean, like `states(x) == 5`. `!=` and `not in` always hold, so
+        the chain goes on after those. Every walk of the reader stops here,
+        so what comes after is never read: it never runs.
+        """
+        return _live_operands(node, self._never_holds_in(env))
+
+    def _never_holds_in(self, env: _Env | None) -> _NeverHolds:
+        """Return the check for a pair of a chain that never holds, with these names."""
+
+        def never_holds(left: nodes.Node, operator: str, right: nodes.Node) -> bool:
+            return (
+                operator not in _NEGATIVE_OPERATORS
+                and self._held_to_number(left, operator, right, env) is not None
+            )
+
+        return never_holds
+
     def _state_held_to(
         self, left: nodes.Node, operator: str, right: nodes.Node, env: _Env | None
-    ) -> bool:
-        """Note a state on one side of `==` or `!=` and a number or a boolean on the other.
+    ) -> None:
+        """Note a state held equal to a number or a boolean, see `_held_to_number`."""
+        if (compared := self._held_to_number(left, operator, right, env)) is not None:
+            self._compared_with_numbers.setdefault((self._context, compared))
+
+    def _held_to_number(
+        self, left: nodes.Node, operator: str, right: nodes.Node, env: _Env | None
+    ) -> StateComparedWithNumber | None:
+        """Return a state on one side of `==` or `!=` and a number or a boolean on the other.
 
         Or a state in front of `in` or `not in`, and a list of only those
         behind it. A number in front of `in` the state raises instead.
-        Return whether one was noted.
+        Notes nothing: `_reached_operands` asks this too.
         """
         if (written := _HOLDING_OPERATORS.get(operator)) is None:
-            return False
+            return None
 
         if operator in _MEMBERSHIP_OPERATORS:
             sides = [(left, _listed_numbers(right), False)]
@@ -2492,12 +2526,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if (state := self._bare_state(state_side, env)) is None:
                 continue
             lookup, entity, literal = state
-            compared = StateComparedWithNumber(
+            return StateComparedWithNumber(
                 lookup, entity, literal, written, value, value_first=value_first
             )
-            self._compared_with_numbers.setdefault((self._context, compared))
-            return True
-        return False
+        return None
 
     def _is_state_held_to(
         self,
@@ -3863,11 +3895,12 @@ def _as_function_of(node: nodes.Node | None) -> str | None:
     return None
 
 
-def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
+def _live_parts(node: nodes.Node, never_holds: _NeverHolds) -> Iterator[nodes.Node]:
     """Return the parts of an expression, but those in a part that never runs.
 
     Like `_Reader._look_at` leaves those out: the branch a constant test
-    never takes, and the right side `false and` or `true or` never gets to.
+    never takes, the right side `false and` or `true or` never gets to, and
+    the rest of a chain after a pair that never holds.
     """
     stack = [node]
     while stack:
@@ -3886,23 +3919,27 @@ def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
             stack.append(part.left)
         elif isinstance(part, nodes.Compare):
             stack.append(part.expr)
-            stack.extend(operand.expr for operand in _live_operands(part))
+            stack.extend(operand.expr for operand in _live_operands(part, never_holds))
         else:
             stack.extend(part.iter_child_nodes())
 
 
-def _live_operands(node: nodes.Compare) -> list[nodes.Operand]:
+def _live_operands(
+    node: nodes.Compare, never_holds: _NeverHolds
+) -> list[nodes.Operand]:
     """Return the pairs of a chain Python gets to: `0 > 1 > x` never gets to `x`.
 
-    Up to and with the first pair of constants that does not hold: the
-    chain stops there.
+    Up to and with the first pair that does not hold: of constants, or one
+    `never_holds` says never does. The chain stops there.
     """
     live = []
     left = node.expr
     for operand in node.ops:
         live.append(operand)
         pair = nodes.Compare(left, [operand], environment=node.environment)
-        if _constant_truth(pair) is False:
+        if _constant_truth(pair) is False or never_holds(
+            left, operand.op, operand.expr
+        ):
             break
         left = operand.expr
     return live

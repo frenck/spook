@@ -328,6 +328,21 @@ async def test_an_automation_never_gets_past_it(hass: HomeAssistant) -> None:
             {"states('sensor.mode') in [1]"},
         ),
         (
+            "{{ states('sensor.a') == 5 == is_state('sensor.b', 6) }}",
+            {"states('sensor.a') == 5"},
+        ),
+        (
+            (
+                "{% macro m(a=states('sensor.a') == 5 == is_state('sensor.b', 6)) %}"
+                "{{ a }}{% endmacro %}{{ m() }}"
+            ),
+            {"states('sensor.a') == 5"},
+        ),
+        (
+            "{{ states('sensor.a') != 5 == is_state('sensor.b', 6) }}",
+            {"states('sensor.a') != 5", "is_state('sensor.b', 6)"},
+        ),
+        (
             "{{ 2 > 1 == (states('sensor.temperature') == 5) }}",
             {"states('sensor.temperature') == 5"},
         ),
