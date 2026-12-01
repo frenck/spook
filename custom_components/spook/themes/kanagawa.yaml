@@ -82,6 +82,10 @@ Kanagawa 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#bc354a"
+
       ha-color-surface-default: "#faf6e0"
 
       # Quiet buttons and their text, two steps darker than the frontend

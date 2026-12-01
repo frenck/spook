@@ -57,6 +57,10 @@ Spook 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#c71219"
+
       # A hovered field, a shade closer to the field at rest than the
       # frontend's own: every colour of text still reads on it.
       ha-color-form-background-hover: "#f1f3f5"

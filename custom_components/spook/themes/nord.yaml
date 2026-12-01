@@ -84,6 +84,10 @@ Nord 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#9c424d"
+
       # Cards in Snow Storm, not in white.
       ha-color-surface-default: "#eceff4"
 

@@ -79,6 +79,10 @@ Synthwave 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#ae2f05"
+
       # Quiet buttons and their text, one step darker than the frontend
       # picks, to read on their own tint. The text of the tinted buttons
       # too, for when the tint gets darker on hover.
