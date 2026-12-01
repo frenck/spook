@@ -1,0 +1,28 @@
+[
+  {
+    "about": "A HyperHDR server, its description as the sample in upstream's config_flow.py shows it",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:f9aab089-f85a-55cf-b7c1-222a72faebe9::urn:hyperhdr.eu:device:basic:1",
+    "ssdp_st": "urn:hyperhdr.eu:device:basic:1",
+    "ssdp_location": "http://192.168.1.170:8090/description.xml",
+    "ssdp_udn": "uuid:f9aab089-f85a-55cf-b7c1-222a72faebe9",
+    "ssdp_server": "Linux/5.15 UPnP/1.0 HyperHDR/22.0.0.0",
+    "ssdp_headers": {
+      "ST": "urn:hyperhdr.eu:device:basic:1",
+      "USN": "uuid:f9aab089-f85a-55cf-b7c1-222a72faebe9::urn:hyperhdr.eu:device:basic:1",
+      "LOCATION": "http://192.168.1.170:8090/description.xml",
+      "SERVER": "Linux/5.15 UPnP/1.0 HyperHDR/22.0.0.0",
+      "_udn": "uuid:f9aab089-f85a-55cf-b7c1-222a72faebe9"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:Basic:1",
+      "friendlyName": "HyperHDR (192.168.1.170)",
+      "manufacturer": "HyperHDR Open Source Ambient Lighting",
+      "manufacturerURL": "http://www.hyperhdr.eu/",
+      "modelName": "HyperHDR",
+      "modelNumber": "22.0.0.0",
+      "serialNumber": "f9aab089-f85a-55cf-b7c1-222a72faebe9",
+      "UDN": "uuid:f9aab089-f85a-55cf-b7c1-222a72faebe9"
+    }
+  }
+]

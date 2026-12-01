@@ -1,0 +1,25 @@
+[
+  {
+    "about": "Another maker's heating controller with the same standard device type",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:1234abcd-0000-0000-0000-000000000001::urn:schemas-upnp-org:device:HVAC_System:1",
+    "ssdp_st": "urn:schemas-upnp-org:device:HVAC_System:1",
+    "ssdp_location": "http://192.168.1.181:80/description.xml",
+    "ssdp_udn": "uuid:1234abcd-0000-0000-0000-000000000001",
+    "ssdp_server": "Linux UPnP/1.0",
+    "ssdp_headers": {
+      "ST": "urn:schemas-upnp-org:device:HVAC_System:1",
+      "USN": "uuid:1234abcd-0000-0000-0000-000000000001::urn:schemas-upnp-org:device:HVAC_System:1",
+      "LOCATION": "http://192.168.1.181:80/description.xml",
+      "SERVER": "Linux UPnP/1.0",
+      "_udn": "uuid:1234abcd-0000-0000-0000-000000000001"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:HVAC_System:1",
+      "friendlyName": "Heat pump",
+      "manufacturer": "Other Heating GmbH",
+      "serialNumber": "HP-1",
+      "UDN": "uuid:1234abcd-0000-0000-0000-000000000001"
+    }
+  }
+]

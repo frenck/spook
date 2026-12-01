@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "hyperhdr",
+  "repository": "Shaffer-Softworks/hyperhdr-ha",
+  "name": "HyperHDR",
+  "device": "HyperHDR ambient lighting server",
+  "reviewed": {
+    "ref": "v1.3.3",
+    "manifest_sha256": "342c75b9061287f5cdc9a2c98b3ca976da14268567e9ec8ed159e15d079d5b7d",
+    "config_flow_sha256": "b4d13059a182ae65fe881d5a2a8d64b2070b6751eef8dd411154351dac3f8658",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:21-26 matches HyperHDR's own search target with its manufacturer, both exactly. config_flow.py:161-237 takes every one of them that has a serial number in its description, which HyperHDR always serves (the sample in config_flow.py:165-199), then connects to see whether the server answers"
+  },
+  "rules": [
+    {
+      "protocol": "ssdp",
+      "match": {
+        "manufacturer": "HyperHDR Open Source Ambient Lighting",
+        "st": "urn:hyperhdr.eu:device:basic:1"
+      },
+      "class": "a",
+      "evidence": "Both values exactly as the manifest has them, a search target and a manufacturer of HyperHDR's own. Home Assistant's hyperion matches Hyperion's, urn:hyperion-project.org:device:basic:1, a different project's"
+    }
+  ]
+}

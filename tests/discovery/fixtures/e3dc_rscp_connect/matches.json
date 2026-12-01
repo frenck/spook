@@ -1,0 +1,25 @@
+[
+  {
+    "about": "An E3/DC S10, its description as upstream's tests have it",
+    "protocol": "ssdp",
+    "ssdp_usn": "S10-742210004447::urn:schemas-upnp-org:device:HVAC_System:1",
+    "ssdp_st": "urn:schemas-upnp-org:device:HVAC_System:1",
+    "ssdp_location": "http://192.168.1.180:49152/description.xml",
+    "ssdp_udn": "S10-742210004447",
+    "ssdp_server": "Linux UPnP/1.0 E3DC",
+    "ssdp_headers": {
+      "ST": "urn:schemas-upnp-org:device:HVAC_System:1",
+      "USN": "S10-742210004447::urn:schemas-upnp-org:device:HVAC_System:1",
+      "LOCATION": "http://192.168.1.180:49152/description.xml",
+      "SERVER": "Linux UPnP/1.0 E3DC",
+      "_udn": "S10-742210004447"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:HVAC_System:1",
+      "friendlyName": "S10-742210004447",
+      "manufacturer": "E3DC",
+      "serialNumber": "S10-742210004447",
+      "UDN": "S10-742210004447"
+    }
+  }
+]
