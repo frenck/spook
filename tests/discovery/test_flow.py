@@ -8,6 +8,7 @@ loader. Only the network and GitHub are stood in for.
 from __future__ import annotations
 
 from dataclasses import replace
+from ipaddress import ip_address
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -17,12 +18,16 @@ from zeroconf import ServiceStateChange
 
 from homeassistant.components.marketplace.const import CONF_WARNING_ACCEPTED
 from homeassistant.components.marketplace.exceptions import MarketplaceError
+from homeassistant.components.zeroconf.const import (
+    DATA_DISCOVERY as ZEROCONF_DISCOVERY,
+)
 from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_ZEROCONF, FlowType
 from homeassistant.data_entry_flow import (
     EVENT_DATA_ENTRY_FLOW_PROGRESS_UPDATE,
     FlowResultType,
 )
 from homeassistant.helpers.discovery_flow import DiscoveryKey
+from homeassistant.loader import async_get_zeroconf
 
 import custom_components
 from custom_components.spook.const import DOMAIN
@@ -45,7 +50,14 @@ if TYPE_CHECKING:
 MANIFEST = Path(__file__).parents[2] / "custom_components" / "spook" / "manifest.json"
 
 RADIO = zeroconf_info(fixtures("meshtastic", "matches")[0])
-RADIO_UNIQUE_ID = "meshtastic:Meshtastic._meshtastic._tcp.local."
+RADIO_WEB = zeroconf_info(fixtures("meshtastic", "matches")[1])
+RADIO_UNIQUE_ID = "meshtastic:meshtastic.local."
+OTHER_RADIO = replace(
+    RADIO,
+    name="Other._meshtastic._tcp.local.",
+    hostname="Other.local.",
+    ip_address=ip_address("192.168.1.88"),
+)
 
 
 async def _open_card(hass: HomeAssistant, discovery: Discovery) -> dict[str, Any]:
@@ -133,6 +145,59 @@ async def test_a_device_that_repeats_itself_gets_one_card(
     await discovery.announce(replace(RADIO, port=4404))
 
     assert len(discovery.flows()) == 1
+
+
+async def test_a_device_with_two_services_gets_one_card(
+    discovery: Discovery,
+) -> None:
+    """The radio announces itself and its web server: still one radio."""
+    await discovery.announce(RADIO)
+    await discovery.announce(RADIO_WEB)
+
+    (flow,) = discovery.flows()
+    assert flow["context"]["unique_id"] == RADIO_UNIQUE_ID
+
+
+async def test_ignoring_a_device_covers_all_its_services(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """One Ignore for the radio, whichever service brought it up."""
+    await discovery.announce(RADIO_WEB)
+    (flow,) = discovery.flows()
+
+    await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": flow["context"]["discovery_key"],
+        },
+        data={"unique_id": RADIO_UNIQUE_ID, "title": "Meshtastic radio"},
+    )
+    await hass.async_block_till_done()
+
+    await discovery.announce(RADIO)
+
+    assert discovery.flows() == []
+
+
+async def test_the_hand_off_gets_what_the_device_said_last(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """A radio that moved while its card was open is handed over where it is now."""
+    fake_install(meshtastic_repository, drop_integration)
+    card = await _open_card(hass, discovery)
+    moved = replace(RADIO, ip_address=ip_address("192.168.1.78"), port=4404)
+    await discovery.announce(moved)
+    await discovery.announce(RADIO_WEB)
+
+    result = await _through_progress(hass, card["flow_id"])
+
+    handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
+    assert handed_to["context"]["unique_id"] == "192.168.1.78"
+    assert hass.data[DATA_DISCOVERY].latest == {}
 
 
 async def test_ignoring_sticks_and_taking_it_back_shows_the_card_again(
@@ -233,9 +298,86 @@ async def test_install_and_hand_off(
         version=1,
     )
 
-    # Installed is installed: no second card for a second radio.
-    await discovery.announce(replace(RADIO, name="Other._meshtastic._tcp.local."))
+
+async def test_a_second_radio_before_the_restart(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """Home Assistant's discovery learns the integration at the next restart.
+
+    Until then a second radio still gets Spook's card, which skips the
+    install and goes straight to the integration's own flow.
+    """
+    fake_install(meshtastic_repository, drop_integration)
+    card = await _open_card(hass, discovery)
+    await _through_progress(hass, card["flow_id"])
+
+    await discovery.announce(OTHER_RADIO)
+    (flow,) = discovery.flows()
+    await hass.config_entries.flow.async_configure(flow["flow_id"])
+    result = await _through_progress(hass, flow["flow_id"])
+
+    assert result["reason"] == "handed_off"
+    handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
+    assert handed_to["context"]["discovery_key"].key == (
+        OTHER_RADIO.type,
+        OTHER_RADIO.name,
+    )
+
+
+async def test_after_the_restart_home_assistant_takes_over(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    drop_integration: Callable[[], None],
+) -> None:
+    """Once Home Assistant's own discovery knows the integration, Spook is quiet."""
+    drop_integration()
+    hass.data[ZEROCONF_DISCOVERY].zeroconf_types = await async_get_zeroconf(hass)
+
+    await discovery.announce(RADIO)
+
     assert discovery.flows() == []
+
+
+async def test_an_installed_integration_ignored_and_taken_back(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """Ignored on the integration's own flow, before the restart: taken back, seen again.
+
+    Home Assistant's own discovery does not know the integration yet, so it
+    cannot look again. Spook does.
+    """
+    fake_install(meshtastic_repository, drop_integration)
+    card = await _open_card(hass, discovery)
+    result = await _through_progress(hass, card["flow_id"])
+    handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
+
+    # What the Ignore button does, on the integration's own card.
+    await hass.config_entries.flow.async_init(
+        "meshtastic",
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": handed_to["context"]["discovery_key"],
+        },
+        data={"unique_id": handed_to["context"]["unique_id"], "title": "Radio"},
+    )
+    await hass.async_block_till_done()
+    (ignored,) = hass.config_entries.async_entries("meshtastic", include_ignore=True)
+
+    await discovery.announce(RADIO)
+    assert discovery.flows() == []
+
+    await hass.config_entries.async_remove(ignored.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        RADIO_UNIQUE_ID
+    ]
 
 
 async def test_a_device_the_integration_turns_away(
@@ -258,9 +400,7 @@ async def test_a_device_the_integration_turns_away(
     assert result["description_placeholders"]["reason"] == (
         "The radio is talking to another client"
     )
-    assert (
-        "meshtastic:Busy._meshtastic._tcp.local." in hass.data[DATA_DISCOVERY].refused
-    )
+    assert RADIO_UNIQUE_ID in hass.data[DATA_DISCOVERY].refused
 
 
 async def test_an_install_that_needs_a_restart(

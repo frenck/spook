@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import json
 import sys
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -20,8 +21,12 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant import loader
 from homeassistant.components.labs import async_update_preview_feature
 from homeassistant.components.marketplace.enums import MarketplaceSignal
+from homeassistant.components.zeroconf.const import (
+    DATA_DISCOVERY as ZEROCONF_DISCOVERY,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
+from homeassistant.loader import async_get_zeroconf
 
 import custom_components
 from custom_components.spook import discovery as spook_discovery
@@ -166,6 +171,12 @@ async def discovery(
     MockConfigEntry(
         domain=DOMAIN, title="Your homie", data={}, state=ConfigEntryState.LOADED
     ).add_to_hass(hass)
+
+    # Home Assistant's own zeroconf discovery, with the matchers it started
+    # with: the integrations installed before this test, and no others.
+    hass.data[ZEROCONF_DISCOVERY] = SimpleNamespace(
+        zeroconf_types=await async_get_zeroconf(hass)
+    )
 
     under_test = Discovery(hass)
 

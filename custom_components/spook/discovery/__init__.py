@@ -64,8 +64,18 @@ class DiscoveredDevice:
 
     @property
     def unique_id(self) -> str:
-        """Return the ID of Spook's flow for it: one per device, per integration."""
-        return f"{self.domain}:{self.service_info.name}"
+        """Return the ID of Spook's flow for it: one per device, per integration.
+
+        By host name, not by service: one device often announces more than
+        one service, a Meshtastic radio its own and its web server.
+        """
+        info = self.service_info
+        return f"{self.domain}:{(info.hostname or info.name).lower()}"
+
+    @property
+    def service_key(self) -> tuple[str, str]:
+        """Return what tells this announcement apart from the device's others."""
+        return (self.domain, self.service_info.name)
 
     @property
     def discovery_key(self) -> DiscoveryKey:
@@ -109,9 +119,13 @@ class SpookDiscovery:
         # Spook runs.
         self.refused: set[str] = set()
 
+        # What a device said last, for its card that is open already: an
+        # address or a port can change before somebody selects Install.
+        self.latest: dict[tuple[str, str], DiscoveredDevice] = {}
+
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
-        self._unsubscribe_removed: CALLBACK_TYPE | None = None
+        self._unsubscribe_removed: list[CALLBACK_TYPE] = []
         self._lock = asyncio.Lock()
 
     async def async_switch(self, *, enabled: bool) -> None:
@@ -135,11 +149,17 @@ class SpookDiscovery:
         # its cache already while it is being created, all of it at once.
         self.enabled = True
 
-        self._unsubscribe_removed = async_dispatcher_connect(
-            self.hass,
-            signal_discovered_config_entry_removed(DOMAIN),
-            self._async_ignore_taken_back,
-        )
+        # Spook's own cards, and the integration's own flows Spook handed a
+        # device to: Home Assistant's discovery does not look again at those
+        # before it knows the integration, at the next restart.
+        self._unsubscribe_removed = [
+            async_dispatcher_connect(
+                self.hass,
+                signal_discovered_config_entry_removed(domain),
+                self._async_ignore_taken_back,
+            )
+            for domain in (DOMAIN, SOURCE_ZEROCONF)
+        ]
 
         self._zeroconf = ZeroconfListener(
             self.hass,
@@ -166,9 +186,10 @@ class SpookDiscovery:
         """
         self.enabled = False
 
-        if self._unsubscribe_removed is not None:
-            self._unsubscribe_removed()
-            self._unsubscribe_removed = None
+        for unsubscribe in self._unsubscribe_removed:
+            unsubscribe()
+        self._unsubscribe_removed.clear()
+        self.latest.clear()
 
         if self._zeroconf is not None:
             await self._zeroconf.async_stop()
@@ -198,10 +219,12 @@ class SpookDiscovery:
         if not self.enabled or device.unique_id in self.refused:
             return
 
-        # Devices repeat themselves. One card per device is plenty.
+        # Devices repeat themselves. One card per device is plenty, with the
+        # latest of what it said for when somebody gets to it.
         if self.hass.config_entries.flow.async_progress_by_handler(
             DOMAIN, match_context={"unique_id": device.unique_id}
         ):
+            self.latest[device.service_key] = device
             return
 
         self.hass.async_create_background_task(
@@ -223,12 +246,25 @@ class SpookDiscovery:
         )
 
     @callback
+    def async_forget(self, device: DiscoveredDevice) -> None:
+        """Forget what a device said last, once its card is gone."""
+        for key in [
+            key
+            for key, latest in self.latest.items()
+            if latest.unique_id == device.unique_id
+        ]:
+            del self.latest[key]
+
+    @callback
     def _async_gone(self, name: str) -> None:
         """Take down the card of a device that said goodbye.
 
         Not one somebody is working through: a device often goes quiet
         exactly because it is being set up.
         """
+        for key in [key for key in self.latest if key[1] == name]:
+            del self.latest[key]
+
         self.hass.config_entries.flow.async_dismiss_discovery_flows(
             DiscoveredDevice,
             lambda device: bool(device.service_info.name == name),
@@ -236,7 +272,11 @@ class SpookDiscovery:
 
     @callback
     def _async_ignore_taken_back(self, entry: ConfigEntry) -> None:
-        """Look at a device again, once somebody took back ignoring it."""
+        """Look at a device again, once somebody took back ignoring it.
+
+        Ignored on Spook's own card, or on the integration's own flow Spook
+        handed the device to.
+        """
         if self._zeroconf is None:
             return
 
@@ -248,6 +288,17 @@ class SpookDiscovery:
                 case (protocol, str() as service_type, str() as name) if (
                     protocol == PROTOCOL_ZEROCONF
                 ):
+                    self._zeroconf.async_look_again(service_type, name)
+
+        if entry.domain not in self.catalog:
+            return
+
+        for discovery_key in entry.discovery_keys.get(SOURCE_ZEROCONF, ()):
+            if discovery_key.version != 1:
+                continue
+
+            match discovery_key.key:
+                case (str() as service_type, str() as name):
                     self._zeroconf.async_look_again(service_type, name)
 
 

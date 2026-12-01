@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.components.zeroconf.const import (
+    DATA_DISCOVERY as ZEROCONF_DISCOVERY,
+)
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
@@ -69,6 +73,63 @@ async def test_a_device_another_integration_claims_is_left_to_it(
     hass: HomeAssistant,
 ) -> None:
     """Home Assistant's own card is always the better answer."""
+    with patch.object(
+        guards,
+        "async_get_zeroconf",
+        AsyncMock(return_value={"_meshtastic._tcp.local.": [{"domain": "lora_thing"}]}),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _device()) == (
+            "the device is claimed by lora_thing"
+        )
+
+
+async def test_what_home_assistant_discovery_runs_with_decides(
+    hass: HomeAssistant,
+) -> None:
+    """Claimed by the matchers Home Assistant's own discovery started with."""
+    hass.data[ZEROCONF_DISCOVERY] = SimpleNamespace(
+        zeroconf_types={"_meshtastic._tcp.local.": [{"domain": "lora_thing"}]}
+    )
+
+    assert await guards.async_reason_to_stay_quiet(hass, _device()) == (
+        "the device is claimed by lora_thing"
+    )
+
+
+async def test_installed_before_home_assistant_discovery_knows_it(
+    hass: HomeAssistant,
+) -> None:
+    """Installed without a restart: the card stays Spook's, for what it asks for."""
+    hass.data[ZEROCONF_DISCOVERY] = SimpleNamespace(zeroconf_types={})
+
+    with (
+        patch.object(
+            guards,
+            "async_get_custom_components",
+            AsyncMock(return_value={"meshtastic": object()}),
+        ),
+        patch.object(
+            guards,
+            "async_get_zeroconf",
+            AsyncMock(
+                return_value={
+                    "_meshtastic._tcp.local.": [
+                        {"domain": "lora_thing", "name": "nope*"},
+                        {"domain": "meshtastic"},
+                    ]
+                }
+            ),
+        ),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _device()) is None
+
+
+async def test_a_changed_zeroconf_falls_back_to_the_loader(
+    hass: HomeAssistant,
+) -> None:
+    """Without the table it runs with, the one it would start with now decides."""
+    hass.data[ZEROCONF_DISCOVERY] = SimpleNamespace()
+
     with patch.object(
         guards,
         "async_get_zeroconf",

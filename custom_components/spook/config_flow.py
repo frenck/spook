@@ -179,6 +179,15 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         }
         return await self.async_step_explain()
 
+    @callback
+    def async_remove(self) -> None:
+        """Forget what the device said while this card was open."""
+        # Only a discovery card has a device, the flow of the user step not.
+        device: DiscoveredDevice | None = getattr(self, "_device", None)
+        discovery = self.hass.data.get(DATA_DISCOVERY)
+        if device is not None and discovery is not None:
+            discovery.async_forget(device)
+
     async def async_step_explain(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -325,8 +334,11 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         await self._async_start_integration()
 
     async def _async_start_integration(self) -> None:
-        """Start the integration's own flow, with what Spook heard."""
+        """Start the integration's own flow, with what Spook heard last."""
         device = self._device
+        if discovery := self.hass.data.get(DATA_DISCOVERY):
+            device = discovery.latest.pop(device.service_key, device)
+
         try:
             result = await self.hass.config_entries.flow.async_init(
                 device.domain,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -28,6 +29,9 @@ class _Service:
 
     cached = True
 
+    # Set to make the device take its time answering, until it is set again.
+    answer: asyncio.Event | None = None
+
     def __init__(self, service_type: str, name: str) -> None:
         """Look a service up, refusing a name zeroconf would refuse."""
         if name.startswith("bad"):
@@ -40,7 +44,9 @@ class _Service:
         return self.cached
 
     async def async_request(self, _zeroconf: Any, _timeout: int) -> bool:
-        """Ask the network, which always answers here."""
+        """Ask the network, which always answers here, sooner or later."""
+        if self.answer is not None:
+            await self.answer.wait()
         return True
 
 
@@ -141,4 +147,59 @@ async def test_it_reports_goodbyes(hass: HomeAssistant) -> None:
     )
 
     assert gone == [RADIO.name]
+    assert not found
+
+
+async def test_a_lookup_is_old_news_once_the_device_said_goodbye(
+    hass: HomeAssistant,
+) -> None:
+    """An answer that comes in after the goodbye brings back no card."""
+    listener, found, gone = _listener(hass)
+    answer = asyncio.Event()
+
+    with (
+        patch.object(listener_module, "AsyncServiceInfo", _Service),
+        patch.object(_Service, "cached", new=False),
+        patch.object(_Service, "answer", new=answer),
+        patch.object(listener_module, "info_from_service", _info_of),
+    ):
+        listener.async_service_update(
+            MagicMock(), RADIO.type, RADIO.name, ServiceStateChange.Added
+        )
+        listener.async_service_update(
+            MagicMock(), RADIO.type, RADIO.name, ServiceStateChange.Removed
+        )
+        answer.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert gone == [RADIO.name]
+    assert not found
+
+
+async def test_stopping_drops_the_lookups_still_waiting(
+    hass: HomeAssistant,
+) -> None:
+    """Off is off, for an answer that was still on its way too."""
+    listener, found, _ = _listener(hass)
+    answer = asyncio.Event()
+
+    with (
+        patch.object(listener_module, "AsyncServiceInfo", _Service),
+        patch.object(_Service, "cached", new=False),
+        patch.object(_Service, "answer", new=answer),
+        patch.object(listener_module, "info_from_service", _info_of),
+    ):
+        listener.async_service_update(
+            MagicMock(), RADIO.type, RADIO.name, ServiceStateChange.Added
+        )
+        listener.async_service_update(
+            MagicMock(), RADIO.type, RADIO.name, ServiceStateChange.Updated
+        )
+        # A stop that waits for the device instead of dropping its lookup
+        # fails here rather than hanging the run.
+        async with asyncio.timeout(1):
+            await listener.async_stop()
+        answer.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
     assert not found

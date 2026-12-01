@@ -9,6 +9,7 @@ announcement up the way Home Assistant's discovery does.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 from zeroconf import BadTypeInNameException, ServiceStateChange
@@ -60,6 +61,11 @@ class ZeroconfListener:
         self._browser: AsyncServiceBrowser | None = None
         self._zeroconf: Zeroconf | None = None
 
+        # Lookups still waiting for a device to answer, by service name. What
+        # one hears after its device said goodbye, or after listening
+        # stopped, is old news.
+        self._lookups: dict[str, asyncio.Task[None]] = {}
+
     async def async_start(self) -> None:
         """Start browsing."""
         types = sorted(
@@ -75,10 +81,16 @@ class ZeroconfListener:
         )
 
     async def async_stop(self) -> None:
-        """Stop browsing."""
+        """Stop browsing, and the lookups still waiting for an answer."""
         if self._browser is not None:
             await self._browser.async_cancel()
             self._browser = None
+
+        lookups = list(self._lookups.values())
+        self._lookups.clear()
+        for lookup in lookups:
+            lookup.cancel()
+        await asyncio.gather(*lookups, return_exceptions=True)
 
     @callback
     def async_look_again(self, service_type: str, name: str) -> None:
@@ -96,6 +108,8 @@ class ZeroconfListener:
     ) -> None:
         """Follow what the browser hears."""
         if state_change is ServiceStateChange.Removed:
+            if (lookup := self._lookups.pop(name, None)) is not None:
+                lookup.cancel()
             self._gone(name)
             return
 
@@ -114,10 +128,22 @@ class ZeroconfListener:
             self._async_process(service)
             return
 
-        self._hass.async_create_background_task(
+        # One lookup per service at a time: the device answers them all.
+        if name in self._lookups:
+            return
+
+        lookup = self._hass.async_create_background_task(
             self._async_request_and_process(zeroconf, service),
             name=f"spook discovery zeroconf lookup {name}",
         )
+        self._lookups[name] = lookup
+        lookup.add_done_callback(lambda _: self._async_lookup_done(name, lookup))
+
+    @callback
+    def _async_lookup_done(self, name: str, lookup: asyncio.Task[None]) -> None:
+        """Forget a lookup once it is done, unless a newer one took its place."""
+        if self._lookups.get(name) is lookup:
+            del self._lookups[name]
 
     async def _async_request_and_process(
         self, zeroconf: Zeroconf, service: AsyncServiceInfo
