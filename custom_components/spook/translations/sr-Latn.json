@@ -3816,20 +3816,6 @@
             "failed": "Spook nije mogao da zatraži probleme od Home Assistant-a. Ponovo učitajte ovu stranicu da biste pokušali ponovo."
         },
         "overview": {
-            "state": {
-                "clear": {
-                    "title": "Trenutno vas ništa ne opseda",
-                    "text": "Nastavljam da lebdim unaokolo i javiću vam kada nešto pronađem."
-                },
-                "warning": {
-                    "title": "Nekoliko stvari bi valjalo pogledati",
-                    "text": "Ništa ne gori. Pogledajte popravke kada budete imali vremena."
-                },
-                "error": {
-                    "title": "Nešto zahteva vašu pažnju",
-                    "text": "Bar jedna od stvari koje sam pronašao je ozbiljna. Popravke vam govore o čemu se radi."
-                }
-            },
             "show_repairs": "Prikaži popravke",
             "version": "Spook {version}",
             "found": {
