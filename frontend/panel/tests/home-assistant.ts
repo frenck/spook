@@ -549,14 +549,17 @@ export const mountPanel = async (hass: HomeAssistant, path = "/") => {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
 
+  // What Home Assistant hands the panel. A test replaces it the way Home
+  // Assistant does, like after a change of language.
+  const hassRef = shallowRef(hass);
   const wrapper = mount(App, {
     attachTo: document.body,
     global: {
       plugins: [router, ui],
-      provide: { [HASS as symbol]: shallowRef(hass) },
+      provide: { [HASS as symbol]: hassRef },
     },
   });
   await router.isReady();
   await flushPromises();
-  return { wrapper, router };
+  return { wrapper, router, hassRef };
 };

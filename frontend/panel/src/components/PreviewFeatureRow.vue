@@ -4,28 +4,25 @@
  * and its switch. The same switch as in Home Assistant's Labs.
  */
 import { computed } from "vue";
-import { usePreviewFeatureStrings, useStrings } from "../composables/strings";
+import { useStrings } from "../composables/strings";
 import { boldParts, type PreviewFeature } from "../labs";
 
 const props = defineProps<{
   feature: PreviewFeature;
+  /** Its name, the way Labs shows it. */
+  name: string;
+  /** What it does, the way Labs shows it. */
+  description: string;
   /** A switch of this feature is under way: it waits for the answer. */
   busy: boolean;
+  /** The switch waits, like for the strings that say whether it asks first. */
+  disabled: boolean;
 }>();
 const emit = defineEmits<{ switch: [enabled: boolean] }>();
 
 const t = useStrings();
-const labs = usePreviewFeatureStrings();
 
-// A feature newer than the strings goes by its key rather than by nothing.
-const name = computed(
-  () =>
-    labs(`${props.feature.preview_feature}.name`) ||
-    props.feature.preview_feature,
-);
-const description = computed(() =>
-  boldParts(labs(`${props.feature.preview_feature}.description`)),
-);
+const description = computed(() => boldParts(props.description));
 </script>
 
 <template>
@@ -87,7 +84,7 @@ const description = computed(() =>
         :model-value="feature.enabled"
         :loading="busy"
         loading-icon="i-mdi-loading"
-        :disabled="busy"
+        :disabled="busy || disabled"
         :aria-label="name"
         class="mt-0.5"
         @update:model-value="(value: boolean) => emit('switch', value)"

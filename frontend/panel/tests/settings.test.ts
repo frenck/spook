@@ -1,12 +1,14 @@
 import type { LocalizeValues } from "@spook/shared/hass";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RETRY_AFTER } from "../src/composables/rules";
 import { boldParts, confirmationOf } from "../src/labs";
 import { homeAssistant, mountPanel, previewFeature } from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 /** Labs with Spook's three, and one of somebody else. */
@@ -240,6 +242,67 @@ describe("the settings page", () => {
 
     expect(wrapper.find("[data-problem]").exists()).toBe(true);
     expect(wrapper.find("[data-previews]").exists()).toBe(false);
+  });
+
+  it("waits with the switches until Labs' strings are in, and asks again", async () => {
+    vi.useFakeTimers();
+    const { hass } = settingsHomeAssistant();
+    const loaded = hass.loadBackendTranslation;
+    let refuse = true;
+    hass.loadBackendTranslation = vi.fn(async (category, integration) => {
+      if (category === "preview_features" && refuse) {
+        throw new Error("No strings now");
+      }
+      return loaded(category, integration);
+    });
+
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // The rest of the panel does not wait for them.
+    expect(wrapper.find("[data-previews]").exists()).toBe(true);
+    const discovery = () =>
+      wrapper.find('[data-feature="discovery"] [role="switch"]');
+    expect(discovery().attributes("disabled")).toBeDefined();
+
+    refuse = false;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(discovery().attributes("disabled")).toBeUndefined();
+  });
+
+  it("holds the switches after a change of language, until its strings are in", async () => {
+    const { hass, callWS } = settingsHomeAssistant();
+    const { wrapper, hassRef } = await mountPanel(hass, "/settings");
+    let release!: () => void;
+    const loaded = hass.loadBackendTranslation;
+    hassRef.value = {
+      ...hass,
+      language: "nl",
+      loadBackendTranslation: vi.fn(async (category, integration) => {
+        if (category === "preview_features") {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        }
+        return loaded(category, integration);
+      }),
+    };
+    await flushPromises();
+
+    const discovery = () =>
+      wrapper.find('[data-feature="discovery"] [role="switch"]');
+    expect(discovery().attributes("disabled")).toBeDefined();
+    await discovery().trigger("click");
+    await flushPromises();
+    expect(callWS).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "labs/update" }),
+    );
+
+    release();
+    await flushPromises();
+
+    expect(discovery().attributes("disabled")).toBeUndefined();
   });
 
   it("stops following Labs when the page goes", async () => {

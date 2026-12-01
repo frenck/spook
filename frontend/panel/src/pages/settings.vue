@@ -18,7 +18,7 @@ import {
 } from "../labs";
 
 const t = useStrings();
-const labs = usePreviewFeatureStrings();
+const { t: labs, ready } = usePreviewFeatureStrings();
 const toast = useToast();
 const { features, loaded, failed, busy, setFeature } = useSpookLabs();
 
@@ -67,7 +67,17 @@ const change = async (feature: PreviewFeature, enabled: boolean) => {
   }
 };
 
+// A feature newer than the strings goes by its key rather than by nothing.
+const nameOf = (feature: PreviewFeature) =>
+  labs(`${feature.preview_feature}.name`) || feature.preview_feature;
+
 const flip = (feature: PreviewFeature, enabled: boolean) => {
+  // Without the strings of now, a missing sentence would pass for a switch
+  // that asks nothing. The switches wait for them; this is the last guard.
+  if (!ready.value) {
+    return;
+  }
+
   const confirmation = confirmationOf(
     feature.preview_feature,
     enabled,
@@ -102,9 +112,7 @@ const confirmTitle = computed(() => {
   if (asked.panel) {
     return t("settings_page.panel_off.title");
   }
-  const name =
-    labs(`${asked.feature.preview_feature}.name`) ||
-    asked.feature.preview_feature;
+  const name = nameOf(asked.feature);
   return asked.enabled
     ? t("settings_page.confirm.enable", { name })
     : t("settings_page.confirm.disable", { name });
@@ -155,7 +163,10 @@ const confirmTitle = computed(() => {
           v-for="feature in features"
           :key="feature.preview_feature"
           :feature="feature"
+          :name="nameOf(feature)"
+          :description="labs(`${feature.preview_feature}.description`)"
           :busy="busy.has(feature.preview_feature)"
+          :disabled="!ready"
           @switch="(enabled) => flip(feature, enabled)"
         />
 
