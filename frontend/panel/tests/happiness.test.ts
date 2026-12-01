@@ -1,12 +1,17 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  applying,
   checkStrings,
+  cheerUp,
   counted,
   keptPercent,
   lensChecks,
   lensDocumentation,
   lensesOf,
-  applying,
+  noticedChecks,
+  wayTo,
 } from "../src/happiness";
 import { check, happiness } from "./home-assistant";
 
@@ -133,5 +138,101 @@ describe("lensDocumentation", () => {
     expect(lensDocumentation("up_to_date")).toBe(
       "https://spook.boo/happiness#up-to-date",
     );
+  });
+});
+
+describe("cheerUp", () => {
+  it("lists what fails across the lenses, the biggest gain first", () => {
+    const home = happiness({
+      integration_retrying: check({ state: "failed", weight: 1, gain: 1 }),
+      automatic_backup_works: check({
+        lens: "recoverable",
+        weight: 5,
+        state: "failed",
+        credit: 0,
+        gain: 26,
+      }),
+      integration_missing: check(),
+      restart_waiting: check({
+        lens: "up_to_date",
+        weight: 1,
+        state: "failed",
+        gain: 1,
+      }),
+      unused_blueprints: check({
+        lens: "configuration",
+        noticed: true,
+        weight: 0,
+        state: "failed",
+      }),
+    });
+
+    expect(cheerUp(home).map(({ key }) => key)).toEqual([
+      "automatic_backup_works",
+      "integration_retrying",
+      "restart_waiting",
+    ]);
+  });
+});
+
+describe("noticedChecks", () => {
+  it("lists what the noticed checks found, and leaves out what is not sent", () => {
+    const home = happiness({
+      unused_blueprints: check({
+        lens: "configuration",
+        noticed: true,
+        weight: 0,
+        state: "failed",
+      }),
+    });
+
+    expect(
+      noticedChecks({ ...home, noticed: ["unused_blueprints", "gone"] }).map(
+        ({ key }) => key,
+      ),
+    ).toEqual(["unused_blueprints"]);
+  });
+});
+
+describe("wayTo", () => {
+  it("leads from Spook's own rule to the rule and its issues", () => {
+    expect(
+      wayTo(
+        "automation_unknown_entity_references",
+        check({ spook_rule: true, lens: "configuration" }),
+      ),
+    ).toEqual({ kind: "rule", rule: "automation_unknown_entity_references" });
+  });
+
+  it("knows a page of Home Assistant for every other check", () => {
+    const strings = JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "../../../custom_components/spook/translations/en.json",
+        ),
+        "utf8",
+      ),
+    ) as { config_panel: { happiness: { checks: Record<string, unknown> } } };
+
+    // The test of the catalogue holds that these are exactly the checks
+    // that are not Spook's own rules.
+    for (const key of Object.keys(strings.config_panel.happiness.checks)) {
+      expect(wayTo(key, check()), key).toMatchObject({
+        kind: "home_assistant",
+      });
+    }
+  });
+
+  it("leads nowhere for a check this panel does not know", () => {
+    expect(wayTo("something_newer", check())).toBeUndefined();
+  });
+
+  it("sends the backups to the backups", () => {
+    expect(wayTo("automatic_backup_works", check())).toEqual({
+      kind: "home_assistant",
+      page: "backups",
+      path: "/config/backup/overview",
+    });
   });
 });

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 /**
  * One check of Spook's happiness: what it looks at, and where it stands.
+ *
+ * In a list across the lenses it says which lens it is in, and what it
+ * would add to the number instead of its state. With the way, it links to
+ * where it gets solved.
  */
 import type {
   HappinessCheck,
@@ -9,10 +13,20 @@ import type {
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
 import { checkStrings, keptPercent } from "../happiness";
+import HappinessWay from "./HappinessWay.vue";
 
 const props = defineProps<{
   checkKey: string;
   check: HappinessCheck;
+  /** The name of its lens, for a list across the lenses. */
+  lens?: string;
+  /**
+   * In a list of findings, where every check found something: what passing
+   * would add to the number, in place of the state.
+   */
+  finding?: boolean;
+  /** Where it gets solved. */
+  showWay?: boolean;
 }>();
 
 const t = useStrings();
@@ -36,12 +50,23 @@ const strings = computed(() => checkStrings(props.checkKey, props.check));
 const name = computed(() => t(`${strings.value}.name`) || props.checkKey);
 const description = computed(() => t(`${strings.value}.description`));
 
-const look = computed(
-  () =>
+const look = computed(() => {
+  // A noticed check found something worth a look, never something broken.
+  if (props.check.noticed) {
+    return { icon: "i-mdi-eye-outline", color: "text-dimmed" };
+  }
+  return (
     STATES[props.check.state] ?? {
       icon: "i-mdi-help-circle-outline",
       color: "text-dimmed",
-    },
+    }
+  );
+});
+
+// A gain of 0 says nothing worth showing: a small check in a full lens, or
+// one under another check's cap.
+const gain = computed(() =>
+  props.finding && props.check.gain ? props.check.gain : undefined,
 );
 
 const stateText = computed(() => {
@@ -65,12 +90,29 @@ const stateText = computed(() => {
       :class="look.color"
     />
     <div class="min-w-0 flex-1">
+      <div
+        v-if="lens"
+        class="font-mono text-[10px] tracking-wide text-dimmed uppercase"
+        data-check-lens
+      >
+        {{ lens }}
+      </div>
       <div class="text-[13px] text-highlighted">{{ name }}</div>
       <div v-if="description" class="text-xs/relaxed text-muted">
         {{ description }}
       </div>
+      <HappinessWay v-if="showWay" :check-key="checkKey" :check="check" />
     </div>
     <span
+      v-if="gain"
+      class="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap text-primary tabular-nums"
+      :title="t('happiness.cheer.gain_title')"
+      data-gain
+    >
+      {{ t("happiness.cheer.gain", { gain }) }}
+    </span>
+    <span
+      v-else-if="!finding"
       class="shrink-0 font-mono text-[11px] whitespace-nowrap"
       :class="check.state === 'failed' ? 'text-warning' : 'text-dimmed'"
     >

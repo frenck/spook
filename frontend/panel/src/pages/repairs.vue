@@ -7,8 +7,10 @@
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 import IssueRow from "../components/IssueRow.vue";
+import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookIssues } from "../composables/issues";
@@ -19,11 +21,12 @@ import { useHass } from "../hass";
 const hass = useHass();
 const t = useStrings();
 const toast = useToast();
+const route = useRoute();
 const {
   loaded,
   problem,
-  open,
-  ignored,
+  open: allOpen,
+  ignored: allIgnored,
   names,
   setIgnored,
   ownerOf,
@@ -31,6 +34,19 @@ const {
   keepOut,
   letBackIn,
 } = useSpookIssues({ owners: true });
+
+// The issues of one rule only, like after following a check of Spook's
+// happiness here: `?rule=automation_unknown_entity_references`. Every issue
+// of a rule carries the rule's key as its translation key.
+const onlyRule = computed(() =>
+  typeof route.query.rule === "string" ? route.query.rule : undefined,
+);
+const ofTheRule = (issues: RepairsIssue[]) =>
+  onlyRule.value
+    ? issues.filter((issue) => issue.translation_key === onlyRule.value)
+    : issues;
+const open = computed(() => ofTheRule(allOpen.value));
+const ignored = computed(() => ofTheRule(allIgnored.value));
 
 // The issue whose keep out, or undo of it, is on its way. Changes to the
 // same thing wait for each other in the composable.
@@ -140,6 +156,12 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
     />
 
     <template v-if="loaded && !problem">
+      <OnlyRuleBar
+        v-if="onlyRule"
+        :rule="onlyRule"
+        everything="/repairs"
+        :label="t('rule_filter.all_repairs')"
+      />
       <PanelCard
         :title="t('repairs.title')"
         icon="i-mdi-wrench-outline"

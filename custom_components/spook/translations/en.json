@@ -4652,6 +4652,28 @@
         "could_not_look": "Could not look",
         "nothing_to_look_at": "Not for your home"
       },
+      "cheer": {
+        "title": "What would cheer me up most",
+        "empty": "Nothing is haunting me right now.",
+        "gain": "+{gain}",
+        "gain_title": "What this adds to the number once it passes",
+        "show_all": "Show all of them: {count}",
+        "show_fewer": "Show fewer"
+      },
+      "noticed": {
+        "title": "Things I noticed",
+        "text": "Worth a look, and never counted in the number."
+      },
+      "ways": {
+        "issues": "Show the issues",
+        "rule": "Show the rule",
+        "repairs": "Open the repairs",
+        "backups": "Open the backups",
+        "updates": "Open the updates",
+        "integrations": "Open the integrations",
+        "devices": "Open the devices",
+        "settings": "Open the settings"
+      },
       "checks": {
         "automations_not_loading": {
           "name": "Automations that do not load",
@@ -4793,6 +4815,11 @@
       "unavailable_devices": "Unavailable devices",
       "batteries": "Batteries",
       "held_automations": "Held automations"
+    },
+    "rule_filter": {
+      "only": "Only: {name}",
+      "all_rules": "Show all rules",
+      "all_repairs": "Show all repairs"
     }
   },
   "preview_features": {

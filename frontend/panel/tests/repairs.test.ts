@@ -451,3 +451,51 @@ describe("keeping what an issue is about out", () => {
     expect(document.body.textContent).toContain("repairs.failed");
   });
 });
+
+describe("the issues of one rule", () => {
+  const ISSUES = [
+    issue({ issue_id: "one", translation_key: "a_warning" }),
+    issue({ issue_id: "two", translation_key: "another_warning" }),
+    issue({
+      issue_id: "three",
+      translation_key: "a_warning",
+      ignored: true,
+      dismissed_version: "2026.12.0",
+    }),
+    issue({
+      issue_id: "four",
+      translation_key: "another_warning",
+      ignored: true,
+      dismissed_version: "2026.12.0",
+    }),
+  ];
+
+  it("shows only what that rule found, open and ignored", async () => {
+    const { hass } = homeAssistant(ISSUES);
+
+    const { wrapper } = await mountPanel(hass, "/repairs?rule=a_warning");
+
+    expect(titles(wrapper, "")).toEqual([
+      '<component.spook.issues.a_warning.title {"automation":"Lights"}>',
+      '<component.spook.issues.a_warning.title {"automation":"Lights"}>',
+    ]);
+    expect(wrapper.find("[data-only-rule]").text()).toContain(
+      '<component.spook.config_panel.rule_filter.only {"name":"<component.spook.config_panel.rules.a_warning.name>"}>',
+    );
+  });
+
+  it("leads back to every repair", async () => {
+    const { hass } = homeAssistant(ISSUES);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/repairs?rule=a_warning",
+    );
+
+    await wrapper.find("[data-only-rule-clear]").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/repairs");
+    expect(wrapper.find("[data-only-rule]").exists()).toBe(false);
+    expect(titles(wrapper, "")).toHaveLength(4);
+  });
+});

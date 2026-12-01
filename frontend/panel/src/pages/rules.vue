@@ -6,6 +6,7 @@
  */
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
 import RuleRow from "../components/RuleRow.vue";
 import SpookGhost from "../components/SpookGhost.vue";
@@ -48,6 +49,12 @@ watch(
   },
 );
 
+// One rule only, like after following a check of Spook's happiness here:
+// `?rule=automation_unknown_entity_references`.
+const onlyRule = computed(() =>
+  typeof route.query.rule === "string" ? route.query.rule : undefined,
+);
+
 // What each group looks at, by its domain. A domain without one of its own
 // gets the ghost.
 const ICONS: Record<string, string> = {
@@ -86,7 +93,9 @@ const lookableOf = (inGroup: DescribedRule[]) =>
   inGroup.filter((rule) => rule.state === "set_up" && !waitsForFirstLook(rule));
 
 const visible = (rule: DescribedRule) =>
-  passesFilter(rule, filter.value) && matchesSearch(rule, search.value);
+  onlyRule.value
+    ? rule.rule_id === onlyRule.value
+    : passesFilter(rule, filter.value) && matchesSearch(rule, search.value);
 
 // Every group with a rule the search and the filter keep. The count and the
 // group switch are about the whole group, not only what shows: "switch all
@@ -164,7 +173,13 @@ const change = async (switches: Record<string, boolean>) => {
         <p data-switching-off>{{ t("rules_page.switching_off") }}</p>
       </div>
 
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <OnlyRuleBar
+        v-if="onlyRule"
+        :rule="onlyRule"
+        everything="/rules"
+        :label="t('rule_filter.all_rules')"
+      />
+      <div v-else class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <UInput
           v-model="search"
           icon="i-mdi-magnify"
