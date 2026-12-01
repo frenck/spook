@@ -1,0 +1,32 @@
+source: tests/test_unknown_registry_ids.py
+note: >-
+  An entity registry ID in place of an entity ID in an action's target, the
+  way Home Assistant takes it. It is only looked up when the step runs, so the
+  automation loads and the step fails every time. The house is empty, so the
+  ID leads nowhere and is reported with the entities, not as something that
+  is no entity ID. The same shape in a device target and in event data stays
+  quiet.
+expect:
+  entities:
+    find: [5f0c3e1a9b7d4c2e8a6f1b3d7e9c0a24]
+    not_find: [9d2b7e4f1a3c5e7b9d1f3a5c7e9b1d3f, c4e6a8b0d2f4a6c8e0b2d4f6a8c0e2b4]
+  not_entity_ids:
+    not_find: [5f0c3e1a9b7d4c2e8a6f1b3d7e9c0a24]
+---
+alias: Hall light on with the front door
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.front_door
+    to: "on"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id:
+        - light.hall
+        - 5f0c3e1a9b7d4c2e8a6f1b3d7e9c0a24
+  - action: light.turn_on
+    target:
+      device_id: 9d2b7e4f1a3c5e7b9d1f3a5c7e9b1d3f
+  - event: front_door_opened
+    event_data:
+      entity_id: c4e6a8b0d2f4a6c8e0b2d4f6a8c0e2b4

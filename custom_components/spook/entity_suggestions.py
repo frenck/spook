@@ -12,9 +12,13 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING
 
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
+
 from .entity_filtering import (
     async_get_all_entity_ids_by_domain,
     async_get_rename_suggestion_cache,
+    is_not_an_entity_id,
 )
 from .removal_evidence import (
     async_deleted_entry,
@@ -91,6 +95,20 @@ def async_describe_warmed_unknown_entities(
         + suffix
         for entity_id in entity_ids
     )
+
+
+@callback
+def async_is_said_to_be_no_entity_id(hass: HomeAssistant, value: str) -> bool:
+    """Return whether an issue lists this as something that is no entity ID.
+
+    An entity registry ID no entry has is an entity reference all the same,
+    only written the other way. It is described with the entities that do not
+    exist, so a deleted one can say what it was. One that resolves is only
+    ever reported where Home Assistant takes no registry ID at all.
+    """
+    if is_registry_id_shaped(value):
+        return er.async_get(hass).entities.get_entry(value) is not None
+    return is_not_an_entity_id(value)
 
 
 def _detail(

@@ -90,6 +90,7 @@ from .entity_filtering import (
 )
 from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
+    async_is_said_to_be_no_entity_id,
     async_warm_rename_suggestions,
 )
 from .exclusions import IssueOwner, async_get_exclusions, async_get_issue_owners
@@ -1309,16 +1310,21 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
         # do not exist, said to be what it is. No guess at what was meant:
         # `cover.blind.position` may have meant the cover, its position or
         # something else entirely, and a wrong suggestion is worse than none.
+        said_apart = {
+            value
+            for value in references
+            if async_is_said_to_be_no_entity_id(self.hass, value)
+        }
         lines = [
             # Warmed for the whole round in `async_inspect` already.
             async_describe_warmed_unknown_entities(
                 self.hass,
-                [entity for entity in references if not is_not_an_entity_id(entity)],
+                [entity for entity in references if entity not in said_apart],
             ),
             *(
                 f"- `{value}` (not an entity ID)"
                 for value in references
-                if is_not_an_entity_id(value)
+                if value in said_apart
             ),
         ]
         return "\n".join(line for line in lines if line)
