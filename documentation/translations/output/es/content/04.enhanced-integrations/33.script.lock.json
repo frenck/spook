@@ -164,21 +164,25 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "1d4509b7cc9d6680",
-      "source": "1525b70bd94cbec5",
+      "hash": "203dea48a393ce57",
+      "source": "69d3b56848a5ecbc",
       "glossary": {
         "automation": "automatización",
+        "condition": "condición",
         "entity": "entidad",
         "entity ID": "ID de entidad",
+        "helper": "ayudante",
         "label": "etiqueta",
         "repair": "reparación",
         "script": "script",
+        "state": "estado",
         "template": "plantilla",
+        "trigger": "disparador",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",

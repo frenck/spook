@@ -308,22 +308,26 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "1ac9dafa69d1ff1d",
-      "source": "d1ec65727456cb67",
+      "hash": "92dbf4e8e69cb40d",
+      "source": "1fbde983d61ba68e",
       "glossary": {
         "automation": "automazione",
+        "condition": "condizione",
         "entity": "entità",
         "entity ID": "ID entità",
+        "helper": "aiutante",
         "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
+        "state": "stato",
         "template": "modello",
+        "trigger": "attivazione",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",

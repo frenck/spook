@@ -161,21 +161,25 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "b117c08a69ca10e3",
-      "source": "1525b70bd94cbec5",
+      "hash": "bb3eb24ce4ccc561",
+      "source": "69d3b56848a5ecbc",
       "glossary": {
         "automation": "自动化",
+        "condition": "条件",
         "entity": "实体",
         "entity ID": "实体标识符",
+        "helper": "辅助元素",
         "label": "标签",
         "repair": "修复",
         "script": "脚本",
+        "state": "状态",
         "template": "模板",
+        "trigger": "触发条件",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",

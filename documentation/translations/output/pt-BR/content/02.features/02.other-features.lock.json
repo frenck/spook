@@ -765,8 +765,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "8ca642c6c372d875",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "b4cf606ba951f4de",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -782,6 +782,7 @@
         "condition": "condição",
         "cover": "cobertura",
         "entity": "entidade",
+        "helper": "helper",
         "label": "etiqueta",
         "script": "script",
         "state": "estado",
@@ -791,7 +792,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",
