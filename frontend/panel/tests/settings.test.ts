@@ -1,4 +1,3 @@
-import type { LocalizeValues } from "@spook/shared/hass";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RETRY_AFTER } from "../src/composables/rules";
@@ -32,20 +31,31 @@ const labsOf = (state: ReturnType<typeof homeAssistant>["state"]) => {
 };
 
 /**
- * A Home Assistant whose strings know only what Spook has: no sentence to
- * confirm switching discovery on, like in `en.json`.
+ * The strings of Spook's preview features, with the sentences to confirm
+ * that `en.json` has: none to switch discovery on, none for the panel.
  */
+const PREVIEW_STRINGS = Object.fromEntries(
+  [
+    "dashboard_elements.name",
+    "dashboard_elements.description",
+    "dashboard_elements.enable_confirmation",
+    "dashboard_elements.disable_confirmation",
+    "panel.name",
+    "panel.description",
+    "discovery.name",
+    "discovery.description",
+    "discovery.disable_confirmation",
+  ].map((key) => {
+    const full = `component.spook.preview_features.${key}`;
+    return [full, `<${full}>`];
+  }),
+);
+
+/** A Home Assistant with Labs, and the strings of Spook's features. */
 const settingsHomeAssistant = () => {
   const home = homeAssistant();
   labsOf(home.state);
-  const known = home.hass.localize;
-  home.hass.localize = vi.fn((key: string, values?: LocalizeValues) =>
-    key.endsWith("discovery.enable_confirmation") ||
-    key.endsWith("panel.enable_confirmation") ||
-    key.endsWith("panel.disable_confirmation")
-      ? ""
-      : known(key, values),
-  );
+  home.state.translations = { ...PREVIEW_STRINGS };
   return home;
 };
 
@@ -246,15 +256,8 @@ describe("the settings page", () => {
 
   it("waits with the switches until Labs' strings are in, and asks again", async () => {
     vi.useFakeTimers();
-    const { hass } = settingsHomeAssistant();
-    const loaded = hass.loadBackendTranslation;
-    let refuse = true;
-    hass.loadBackendTranslation = vi.fn(async (category, integration) => {
-      if (category === "preview_features" && refuse) {
-        throw new Error("No strings now");
-      }
-      return loaded(category, integration);
-    });
+    const { hass, state } = settingsHomeAssistant();
+    state.refuseTranslations = { code: "unknown_error", message: "Not now" };
 
     const { wrapper } = await mountPanel(hass, "/settings");
 
@@ -264,30 +267,64 @@ describe("the settings page", () => {
       wrapper.find('[data-feature="discovery"] [role="switch"]');
     expect(discovery().attributes("disabled")).toBeDefined();
 
-    refuse = false;
+    state.refuseTranslations = undefined;
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
     await flushPromises();
 
     expect(discovery().attributes("disabled")).toBeUndefined();
   });
 
+  it("asks for the strings again, not for what an earlier ask left", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS } = settingsHomeAssistant();
+    state.refuseTranslations = { code: "unknown_error", message: "Not now" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseTranslations = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "frontend/get_translations",
+      ),
+    ).toHaveLength(2);
+
+    // The sentence came with the second ask, so the switch asks first.
+    await wrapper
+      .find('[data-feature="dashboard_elements"] [role="switch"]')
+      .trigger("click");
+    await flushPromises();
+    expect(modal()?.textContent).toContain(
+      "<component.spook.preview_features.dashboard_elements.enable_confirmation>",
+    );
+  });
+
+  it("asks no more once the page is gone", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS, holdTranslations } = settingsHomeAssistant();
+    state.refuseTranslations = { code: "unknown_error", message: "Not now" };
+    const release = holdTranslations();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    wrapper.unmount();
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER * 3);
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "frontend/get_translations",
+      ),
+    ).toHaveLength(1);
+  });
+
   it("holds the switches after a change of language, until its strings are in", async () => {
-    const { hass, callWS } = settingsHomeAssistant();
+    const { hass, callWS, holdTranslations } = settingsHomeAssistant();
     const { wrapper, hassRef } = await mountPanel(hass, "/settings");
-    let release!: () => void;
-    const loaded = hass.loadBackendTranslation;
-    hassRef.value = {
-      ...hass,
-      language: "nl",
-      loadBackendTranslation: vi.fn(async (category, integration) => {
-        if (category === "preview_features") {
-          await new Promise<void>((resolve) => {
-            release = resolve;
-          });
-        }
-        return loaded(category, integration);
-      }),
-    };
+
+    const release = holdTranslations();
+    hassRef.value = { ...hass, language: "nl" };
     await flushPromises();
 
     const discovery = () =>
@@ -297,6 +334,12 @@ describe("the settings page", () => {
     await flushPromises();
     expect(callWS).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "labs/update" }),
+    );
+    expect(callWS).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: "frontend/get_translations",
+        language: "nl",
+      }),
     );
 
     release();

@@ -268,6 +268,11 @@ export const homeAssistant = (
     /** Set to make `labs/update` fail with this error. */
     refuseLabsUpdate: undefined as
       { code: string; message: string } | undefined,
+    /** What `frontend/get_translations` answers, by full key. */
+    translations: {} as Record<string, string>,
+    /** Set to make `frontend/get_translations` fail with this error. */
+    refuseTranslations: undefined as
+      { code: string; message: string } | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -279,6 +284,8 @@ export const homeAssistant = (
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
   let holdChange: Promise<void> | undefined;
+  // What `frontend/get_translations` waits for, when a test holds it.
+  let holdTranslations: Promise<void> | undefined;
   // What `lovelace/dashboards/list` waits for, when a test holds it.
   let holdDashboards: Promise<void> | undefined;
 
@@ -298,6 +305,12 @@ export const homeAssistant = (
         }
         return null;
       }
+      case "frontend/get_translations":
+        await holdTranslations;
+        if (state.refuseTranslations) {
+          throw state.refuseTranslations;
+        }
+        return { resources: { ...state.translations } };
       case "labs/list":
         if (state.refuseLabs) {
           throw state.refuseLabs;
@@ -508,6 +521,17 @@ export const homeAssistant = (
     followedFeatures: () => [...onLabs.keys()].sort(),
     /** Whether the panel follows the happiness right now. */
     followsHappiness: () => onHappiness !== undefined,
+    /** Holds every ask for strings until the returned call lets go. */
+    holdTranslations: () => {
+      let release!: () => void;
+      holdTranslations = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdTranslations = undefined;
+        release();
+      };
+    },
     /** Holds every list of dashboards until the returned call lets go. */
     holdDashboards: () => {
       let release!: () => void;

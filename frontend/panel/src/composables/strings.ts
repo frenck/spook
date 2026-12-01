@@ -1,5 +1,5 @@
 /** Spook's strings, for the pages of the panel. */
-import type { LocalizeFunc, LocalizeValues } from "@spook/shared/hass";
+import type { LocalizeValues } from "@spook/shared/hass";
 import { localize, loadTranslations } from "@spook/shared/localize";
 import { loadIssueTranslations } from "@spook/shared/repairs";
 import {
@@ -36,33 +36,41 @@ export const useEntityStrings = (): Translate => {
  * The strings of Spook's preview features in Labs, by their key under
  * `preview_features`, like `panel.name`. Labs shows the same words.
  *
- * Loaded here, for the page that uses them, not by the shell: they decide
+ * Asked here, for the page that uses them, not by the shell: they decide
  * whether a switch asks first, so `ready` says whether they are in for the
  * language of now. Until then, a missing sentence could pass for a switch
- * that asks nothing. A load that fails is tried again, and only this page
- * waits for it.
+ * that asks nothing.
+ *
+ * Asked with `frontend/get_translations` itself, not through `hass`: Home
+ * Assistant marks a category as loaded before it fetches it, so a second
+ * ask, or one after a failure, would answer without the strings. This one
+ * always fetches, and holds what it got. A failure is asked again later,
+ * while the page is there.
  */
 export const usePreviewFeatureStrings = (): {
   t: Translate;
   ready: ComputedRef<boolean>;
 } => {
   const hass = useHass();
-  // The `localize` the load resolved with: it has the strings in, while the
-  // `hass` of the page may still hold the one from before.
-  const loaded = shallowRef<LocalizeFunc>();
+  const strings = shallowRef<Record<string, string>>();
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
 
   const load = async (language: string) => {
     try {
-      const localize = await hass.value.loadBackendTranslation(
-        "preview_features",
-        "spook",
-      );
-      if (hass.value.language === language) {
-        loaded.value = localize;
+      const answer = await hass.value.callWS<{
+        resources: Record<string, string>;
+      }>({
+        type: "frontend/get_translations",
+        language,
+        category: "preview_features",
+        integration: ["spook"],
+      });
+      if (!stopped && hass.value.language === language) {
+        strings.value = answer.resources;
       }
     } catch {
-      if (hass.value.language === language) {
+      if (!stopped && hass.value.language === language) {
         retryTimer = setTimeout(() => void load(language), RETRY_AFTER);
       }
     }
@@ -72,20 +80,21 @@ export const usePreviewFeatureStrings = (): {
     () => hass.value.language,
     (language) => {
       clearTimeout(retryTimer);
-      loaded.value = undefined;
+      strings.value = undefined;
       void load(language);
     },
     { immediate: true },
   );
-  onScopeDispose(() => clearTimeout(retryTimer));
+  onScopeDispose(() => {
+    stopped = true;
+    clearTimeout(retryTimer);
+  });
 
   return {
-    t: (key, values) =>
-      (loaded.value ?? hass.value.localize)(
-        `component.spook.preview_features.${key}`,
-        values,
-      ),
-    ready: computed(() => loaded.value !== undefined),
+    // Spook's preview feature strings have no placeholders.
+    t: (key) =>
+      strings.value?.[`component.spook.preview_features.${key}`] ?? "",
+    ready: computed(() => strings.value !== undefined),
   };
 };
 
