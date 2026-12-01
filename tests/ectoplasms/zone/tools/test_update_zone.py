@@ -3,8 +3,11 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
+from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.zone_tools import writing
 import probatio
 import pytest
 
@@ -154,3 +157,27 @@ async def test_update_zone_needs_a_user(hass: HomeAssistant, call: CallTool) -> 
     state = hass.states.get("zone.work")
     assert state is not None
     assert state.attributes["radius"] == 200.0  # noqa: PLR2004
+
+
+async def test_a_zone_removed_while_waiting_is_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a zone removed while the call waited is refused, not a crash.
+
+    Another zone tool can hold the lock, and the zone can go in the UI
+    meanwhile.
+    """
+    lock = writing(hass)
+    await lock.acquire()
+    task = hass.async_create_task(
+        call(_NAME, hass_admin_user, entity_id="zone.work", radius=500)
+    )
+    await asyncio.sleep(0)
+
+    collection = async_get_storage_collection(hass, "zone")
+    del collection.data[next(iter(collection.data))]
+    lock.release()
+    result = await task
+
+    assert result.error
+    assert "removed just now" in result.data["error"]

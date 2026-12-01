@@ -145,7 +145,13 @@ class SpookTool(AbstractSpookTool):
 
             try:
                 collection = async_get_storage_collection(hass, DOMAIN)
-                before = dict(collection.data[stored_id(entity)])
+                # Removed in the UI while this call waited for the lock.
+                if (stored := collection.data.get(stored_id(entity))) is None:
+                    return error(
+                        f"{entity.entity_id} was removed just now. "
+                        "spook__list_zones lists the zones there are."
+                    )
+                before = dict(stored)
                 after = await collection.async_update_item(stored_id(entity), changes)
             except probatio.Invalid as err:
                 return error(f"Home Assistant did not take the change: {err}.")
