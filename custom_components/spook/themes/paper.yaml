@@ -109,7 +109,9 @@ Paper 👻:
       ha-color-fill-neutral-loud-active: "#776e65"
 
       # Danger, warning and success, one step darker: white on their
-      # buttons. The label of a field with an error is in this red too.
+      # buttons. The label of a field with an error is in this red too,
+      # and so is the line under it: the frontend's own is too pale to see.
+      ha-color-border-danger-normal: "#a83a2c"
       ha-color-fill-danger-loud-resting: "#a83a2c"
       ha-color-fill-danger-loud-hover: "#8c1e12"
       ha-color-fill-danger-loud-active: "#a83a2c"
