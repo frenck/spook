@@ -116,7 +116,9 @@ def _read_standing(stored: object) -> Standing | None:
         states={
             key: _STATES[state]
             for key, state in states.items()
-            if isinstance(key, str) and state in _STATES
+            # A list or a mapping cannot even be looked up: only a string can
+            # be a state.
+            if isinstance(key, str) and isinstance(state, str) and state in _STATES
         },
         credits=read_credits,
     )

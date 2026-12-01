@@ -1,6 +1,7 @@
 import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
 import { flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RETRY_AFTER } from "../src/composables/rules";
 import {
   chartFloor,
   chartPoints,
@@ -11,6 +12,7 @@ import {
 import { check, happiness, homeAssistant, mountPanel } from "./home-assistant";
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.innerHTML = "";
 });
 
@@ -222,6 +224,26 @@ describe("the timeline page", () => {
         ([message]) => message.type === "spook/happiness/list_moves",
       ),
     ).toHaveLength(2);
+  });
+
+  it("asks again once Spook is back, also while it has no word yet", async () => {
+    vi.useFakeTimers();
+    const { hass, state, fireHappiness } = homeAssistant();
+    state.refuseMoves = { code: "not_loaded", message: "Not now" };
+
+    const { wrapper } = await mountPanel(hass, "/timeline");
+    fireHappiness({ not_loaded: true });
+    await flushPromises();
+    expect(wrapper.find("[data-timeline]").exists()).toBe(false);
+
+    // Back, with no word yet: the happiness is null before and after, and
+    // only the problem going away says Spook is back.
+    state.refuseMoves = undefined;
+    state.moves = [STARTED];
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-move]")).toHaveLength(1);
   });
 
   it("says when there is nothing yet", async () => {

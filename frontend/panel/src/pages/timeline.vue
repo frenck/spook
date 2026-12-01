@@ -24,7 +24,11 @@ const hass = useHass();
 const t = useStrings();
 const now = useNow();
 const { happiness, problem: happinessProblem } = useSpookHappiness();
-const { moves, loaded, problem: movesProblem } = useHappinessMoves(happiness);
+const {
+  moves,
+  loaded,
+  problem: movesProblem,
+} = useHappinessMoves(happiness, happinessProblem);
 
 const problem = computed(() => movesProblem.value ?? happinessProblem.value);
 const showAll = ref(false);

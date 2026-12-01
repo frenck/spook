@@ -309,6 +309,12 @@ async def test_a_file_that_makes_no_sense_starts_over(
     timeline = await async_load_timeline(hass)
     assert timeline.async_moves() == [good]
 
+    # A state that cannot even be looked up leaves that one check out.
+    del hass.data[DATA_HAPPINESS_TIMELINE]
+    hass_storage[STORAGE_KEY]["data"]["standing"]["states"][DISK] = []
+    timeline = await async_load_timeline(hass)
+    assert timeline.async_moves() == [good]
+
     del hass.data[DATA_HAPPINESS_TIMELINE]
     hass_storage[STORAGE_KEY]["data"]["standing"] = {"model_version": "one"}
     timeline = await async_load_timeline(hass)
