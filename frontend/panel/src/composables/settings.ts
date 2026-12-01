@@ -31,6 +31,10 @@ export const useSpookSettings = () => {
   // Counts up for every subscription, so an event or an answer of an old
   // one that arrives late is recognised and ignored.
   let generation = 0;
+  // Counts every event. An answer to a change can reach the page after an
+  // event that is newer than it, like another administrator's change: Home
+  // Assistant sends both in one go, and the event is handled first.
+  let events = 0;
 
   /** Let go of the subscription there is, if any. */
   const drop = () => {
@@ -74,6 +78,7 @@ export const useSpookSettings = () => {
         return;
       }
 
+      events++;
       settings.value = event.settings;
       problem.value = undefined;
     }).catch((error: unknown) => {
@@ -88,9 +93,24 @@ export const useSpookSettings = () => {
     });
   };
 
+  // The connection is back, after Home Assistant restarted or the network
+  // dropped. The connection subscribes again by itself, but a Spook that is
+  // not ready yet refuses, and that refusal reaches nobody. So the page
+  // starts over, and the first event brings every setting again.
+  const reconnected = () => {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+    drop();
+    subscribe();
+  };
+
+  const connection = hass.value.connection;
+  connection.addEventListener("ready", reconnected);
+
   onScopeDispose(() => {
     stopped = true;
     clearTimeout(retryTimer);
+    connection.removeEventListener("ready", reconnected);
     drop();
   });
 
@@ -102,9 +122,13 @@ export const useSpookSettings = () => {
    */
   const update = async (changes: Partial<SpookSettings>): Promise<void> => {
     busy.value = true;
+    const asked = events;
     try {
       const answer = await updateSpookSettings(hass.value, changes);
-      settings.value = answer.settings;
+      // What an event said since the change was asked for wins.
+      if (events === asked) {
+        settings.value = answer.settings;
+      }
     } finally {
       busy.value = false;
     }

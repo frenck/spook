@@ -108,6 +108,65 @@ describe("the low battery level", () => {
     expect(field(wrapper).element.value).toBe("40");
   });
 
+  it("saves what is typed without leaving the field", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // Typed, still in the field: no Enter, no blur.
+    await field(wrapper).setValue("35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+  });
+
+  it("keeps a newer change of another administrator over its own answer", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, changeSettings } = homeAssistant();
+    const answers = callWS.getMockImplementation()!;
+    callWS.mockImplementation(async (message) => {
+      if (message.type !== "spook/settings/update") {
+        return answers(message);
+      }
+      // Home Assistant sends the answer and a newer event in one go, and
+      // the event is handled first.
+      changeSettings({ low_battery_level: 45 });
+      return { settings: { low_battery_level: 35 } };
+    });
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(field(wrapper).element.value).toBe("45");
+  });
+
+  it("starts over after a reconnect", async () => {
+    const { hass, followsSettings, settingsUnloaded } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const ready = vi
+      .mocked(hass.connection.addEventListener)
+      .mock.calls.filter(([type]) => type === "ready")
+      .map(([, callback]) => callback);
+
+    // The subscription is gone, like one Home Assistant could not renew.
+    settingsUnloaded();
+    await flushPromises();
+    expect(followsSettings()).toBe(false);
+
+    for (const callback of ready) {
+      callback();
+    }
+    await flushPromises();
+
+    expect(followsSettings()).toBe(true);
+    expect(field(wrapper).element.value).toBe("20");
+  });
+
   it("follows a level set elsewhere, like in another tab", async () => {
     const { hass, changeSettings } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");

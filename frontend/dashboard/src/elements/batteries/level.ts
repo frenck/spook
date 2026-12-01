@@ -7,8 +7,8 @@
  * `threshold` goes by that instead.
  *
  * Followed with `spook/settings/subscribe`. Asked again when Spook comes
- * back after a reload. Every card and badge on the page shares the one
- * subscription.
+ * back after a reload, and after a reconnect. Every card and badge on the
+ * page shares the one subscription.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { isNotLoaded } from "@spook/shared/websocket/command";
@@ -51,6 +51,10 @@ class SharedLevel {
     private _hass: HomeAssistant,
     private readonly _forget: () => void,
   ) {
+    // The connection subscribes again by itself after a reconnect, but a
+    // Spook that is not ready yet refuses, and that refusal reaches nobody.
+    // So it starts over, like the label does.
+    _hass.connection.addEventListener("ready", this._subscribe);
     this._subscribe();
   }
 
@@ -72,12 +76,11 @@ class SharedLevel {
   }
 
   private readonly _subscribe = (): void => {
+    this._drop();
     const generation = ++this._generation;
     clearTimeout(this._retryTimer);
     this._retryTimer = undefined;
 
-    // The connection subscribes again by itself after a reconnect, and the
-    // first event says where the level is then.
     this._unsubscribe = subscribeSpookSettings(this._hass, (event) => {
       if (generation !== this._generation) {
         return;
@@ -139,6 +142,7 @@ class SharedLevel {
   }
 
   private _stop(): void {
+    this._hass.connection.removeEventListener("ready", this._subscribe);
     clearTimeout(this._retryTimer);
     this._retryTimer = undefined;
     this._lingerTimer = undefined;

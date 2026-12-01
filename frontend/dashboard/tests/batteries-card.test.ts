@@ -336,6 +336,30 @@ describe("Spook's low battery level", () => {
     expect(names(await show(hass))).toEqual(["sensor.door"]);
   });
 
+  it("starts following again after a reconnect", async () => {
+    const { hass, settingsUnloaded, setLowBatteryLevel, followsSettings } =
+      batteriesHass(home);
+    const element = await show(hass);
+
+    // The subscription is gone, like one Home Assistant could not renew.
+    settingsUnloaded();
+    await settle(element);
+    expect(followsSettings()).toBe(false);
+
+    for (const [type, callback] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (type === "ready") {
+        callback();
+      }
+    }
+    await settle(element);
+    expect(followsSettings()).toBe(true);
+
+    setLowBatteryLevel(30);
+    await settle(element);
+    expect(names(element)).toEqual(["sensor.door"]);
+  });
+
   it("follows again once Spook is back from a reload, and keeps the level meanwhile", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { hass, settingsUnloaded, setLowBatteryLevel, followsSettings } =

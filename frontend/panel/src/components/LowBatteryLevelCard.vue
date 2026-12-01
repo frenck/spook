@@ -91,6 +91,25 @@ const changed = (value: number | null | undefined) => {
   saveTimer = setTimeout(() => void save(), SAVE_AFTER);
 };
 
+// The field takes what was typed only on Enter, or once it loses focus.
+// Somebody who types 35 and waits means 35 too: a whole number in range is
+// a change as it is typed. Anything else waits for the field to take it.
+const typed = (event: Event) => {
+  const text = (event.target as HTMLInputElement | null)?.value.trim() ?? "";
+  if (!/^\d{1,3}$/.test(text)) {
+    return;
+  }
+
+  const value = Number(text);
+  if (
+    value >= LOW_BATTERY_LEVEL_MIN &&
+    value <= LOW_BATTERY_LEVEL_MAX &&
+    value !== level.value
+  ) {
+    changed(value);
+  }
+};
+
 // Left before the moment was over: what was typed is still meant.
 onScopeDispose(() => {
   if (saveTimer !== undefined) {
@@ -147,6 +166,7 @@ onScopeDispose(() => {
           class="w-32"
           data-level
           @update:model-value="changed"
+          @input="typed"
         />
         <span class="text-sm text-muted" aria-hidden="true">%</span>
         <UIcon
