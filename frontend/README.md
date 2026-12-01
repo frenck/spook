@@ -2,8 +2,9 @@
 
 Two frontends, one workspace:
 
-- `dashboard/`: the cards, card features and badges for dashboards. Lit,
-  built into one ES module that Home Assistant loads on every page.
+- `dashboard/`: the cards, card features, badges and strategies for
+  dashboards. Lit, built into one ES module that Home Assistant loads on
+  every page.
 - `panel/`: Spook's own panel, for settings and status. Vue with Nuxt UI,
   loaded in an iframe when someone opens it.
 - `shared/`: what both use. The types of `hass`, the websocket commands,
@@ -80,10 +81,29 @@ export default defineCardFeature({
   2 KB gzipped that the first render does not need. That puts it in a chunk
   of its own, which loads when the element needs it, like the ghost in
   `elements/common/`.
+- A chunk like that imports nothing the bundle has. If it does, Rolldown
+  moves what the two share into a third file, and every page loads that one
+  too. `npm run size` says how many files a page loads.
 - Decorators like `@property` work the way Lit documents them for
   TypeScript: `experimentalDecorators` in `dashboard/tsconfig.json`.
 - Registering twice is safe. The bundle can end up on a page twice, like
   from the page and from a dashboard resource for Cast.
+
+### A dashboard or section strategy
+
+One file in `dashboard/src/strategies/`, with a default export made by
+`defineDashboardStrategy` or `defineSectionStrategy` from
+`dashboard/src/registration.ts`. The entry finds it like it finds the
+elements, and lists it in `window.customStrategies`: the new dashboard dialog
+shows the dashboard ones, the add section dialog the section ones.
+
+The element is a class with static methods, which Home Assistant calls
+without ever creating it: `generate(config, hass)` returns the dashboard or
+the section, `shouldRegenerate` says whether a change in the home needs a
+new one. The Spook dashboard (`strategies/spook.ts`) and its sections
+(`strategies/common/section.ts`) put Spook's cards on it as they are, and
+never regenerate: the cards follow the home by themselves. What they hand out
+is in `strategies/spook/layouts.ts`.
 
 ### An icon set
 
@@ -192,8 +212,13 @@ dashboards, settings and automations, and a rename breaks them.
   its tag (`stripCustomPrefix`, `src/data/lovelace_custom_cards.ts:100` in
   the frontend). The well-known cards do the same, like
   `mushroom-light-card` and `mushroom-template-badge`.
-- **A strategy**, should Spook get one, is `ll-strategy-dashboard-spook-...`.
-  That prefix is Home Assistant's, not ours.
+- **Strategies** are named by their type, what a dashboard writes after
+  `custom:`. The Spook dashboard is `spook`, a section is `spook-` and the
+  card it holds without `-card`, like `spook-repairs`. Home Assistant makes
+  the element's tag from that, `ll-strategy-<dashboard|section>-<type>`,
+  like `ll-strategy-section-spook-repairs` (`getStrategyTag`,
+  `src/panels/lovelace/strategies/get-strategy.ts` in the frontend). That
+  prefix is Home Assistant's, not ours.
 - **Websocket commands** follow the rule in
   `custom_components/spook/websocket.py`: `spook/<area>/<verb>` in lower
   snake case, like `spook/repairs/list`, and `spook/<name>` for the few

@@ -4749,6 +4749,13 @@
           "description": "The time of the system is not synchronised."
         }
       }
+    },
+    "spook_dashboard": {
+      "repairs": "Repairs",
+      "failed_integrations": "Failed integrations",
+      "unavailable_devices": "Unavailable devices",
+      "batteries": "Batteries",
+      "held_automations": "Held automations"
     }
   },
   "preview_features": {
