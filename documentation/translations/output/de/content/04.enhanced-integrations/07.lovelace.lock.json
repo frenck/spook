@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5249d99b6f003638",
-      "source": "d6e1802148a1734d",
+      "hash": "a0a20e9f31d59d16",
+      "source": "5141098421dbacac",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "dashboard": "Dashboard",
+        "device": "Gerät",
         "icon": "Symbol"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -70,6 +71,25 @@
         "label": "Label",
         "repair": "Reparatur",
         "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "568cc969bb527938",
+      "source": "79ebdd42c589b273",
+      "glossary": {
+        "Save": "Speichern",
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "integration entry": "Integrationseintrag",
+        "label": "Label",
+        "repair": "Reparatur"
       },
       "model": "manual",
       "date": "2026-12-01"

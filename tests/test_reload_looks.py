@@ -53,6 +53,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "homeassistant.repairs.unused_blueprints",
     "homeassistant.repairs.unused_labels",
     "lovelace.repairs.unknown_area_references",
+    "lovelace.repairs.unknown_device_references",
     "lovelace.repairs.unknown_icons",
     "lovelace.repairs.unknown_service_references",
     "lovelace.repairs.unknown_theme_references",

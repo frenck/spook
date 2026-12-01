@@ -24,6 +24,7 @@ from .const import LOGGER
 from .dashboard_extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
+    extract_devices_from_dashboard_node,
     extract_entities_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     is_view_node,
@@ -51,6 +52,9 @@ from .ectoplasms.automation.repairs import (
     wrong_domain_targets as automation_wrong_domains,
 )
 from .ectoplasms.lovelace.entity_names import async_check_dashboard_draft
+from .ectoplasms.lovelace.repairs.unknown_device_references import (
+    async_unknown_dashboard_device_ids,
+)
 from .ectoplasms.script.repairs import (
     limited_template_functions as script_limited_functions,
     never_true_templates as script_templates,
@@ -338,6 +342,9 @@ async def _async_check_dashboard(
         "not_entity_ids": extract_not_entity_ids_from_dashboard_node(config),
         "areas": async_filter_known_area_ids(
             hass, area_ids=extract_areas_from_dashboard_node(config)
+        ),
+        "devices": async_unknown_dashboard_device_ids(
+            hass, config, extract_devices_from_dashboard_node(config)
         ),
         "services": async_filter_known_services(
             hass, services=extract_actions_from_dashboard_node(config)

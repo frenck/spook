@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8582132e53acbd80",
-      "source": "d6e1802148a1734d",
+      "hash": "64fa6bf7938699c7",
+      "source": "5141098421dbacac",
       "glossary": {
         "action": "acción",
         "area": "área",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "icon": "icono"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -74,6 +75,29 @@
         "label": "etiqueta",
         "repair": "reparación",
         "template": "plantilla",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista",
+        "frontend": "frontend"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "88c26511722df4d0",
+      "source": "79ebdd42c589b273",
+      "glossary": {
+        "Save": "Guardar",
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "label": "etiqueta",
+        "repair": "reparación",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista",

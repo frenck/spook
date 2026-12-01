@@ -1,0 +1,21 @@
+source: https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/special-rows/hui-call-service-row.ts
+note: >-
+  The call-service row of an entities card performs its action with its data
+  only. A target written on one goes nowhere, so the device in it is not one
+  the dashboard uses.
+out_of_scope: >-
+  The frontend never reads a target off a call-service row, so neither does
+  Spook.
+expect:
+  services:
+    find: [light.turn_on]
+  devices:
+    not_find: [8293a4b5c6d7e8f90a1b2c3d4e5f6071]
+---
+type: entities
+entities:
+  - type: call-service
+    name: Hallway on
+    action: light.turn_on
+    target:
+      device_id: 8293a4b5c6d7e8f90a1b2c3d4e5f6071

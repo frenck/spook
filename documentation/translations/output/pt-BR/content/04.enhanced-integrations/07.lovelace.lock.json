@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "0e9eb37fb210c93e",
-      "source": "d6e1802148a1734d",
+      "hash": "465564cc9effd812",
+      "source": "5141098421dbacac",
       "glossary": {
         "action": "ação",
         "area": "área",
         "dashboard": "dashboard",
+        "device": "dispositivo",
         "icon": "ícone"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -70,6 +71,25 @@
         "label": "etiqueta",
         "repair": "reparo",
         "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "dd5e6843b92f67cd",
+      "source": "79ebdd42c589b273",
+      "glossary": {
+        "Save": "Salvar",
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "label": "etiqueta",
+        "repair": "reparo"
       },
       "model": "manual",
       "date": "2026-12-01"
