@@ -46,6 +46,8 @@ class SpookTool(AbstractSpookTool):
         "Home Assistant offers them."
     )
     annotations = READ_ONLY
+    # A condition or a trigger can be about where people are.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Required(

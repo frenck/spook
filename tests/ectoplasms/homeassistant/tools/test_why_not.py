@@ -311,12 +311,19 @@ async def test_who_may_ask(
     hass_read_only_user: MockUser,
     call: CallTool,
 ) -> None:
-    """Test it is for administrators, and names nobody, so needs no user."""
+    """Test it is for a signed-in administrator only.
+
+    A condition or a trigger can be about where people are, so a request
+    without a user, like a voice satellite's, gets nothing.
+    """
     result = await call(_NAME, hass_read_only_user, entity_id=_PORCH)
     assert result.error
     assert "administrators only" in result.data["error"]
 
-    assert not (await call(_NAME, None, entity_id=_PORCH)).error
+    result = await call(_NAME, None, entity_id=_PORCH)
+    assert result.error
+    assert "signed-in administrator" in result.data["error"]
+
     assert not (await call(_NAME, hass_admin_user, entity_id=_PORCH)).error
 
 
@@ -335,3 +342,35 @@ async def test_a_window_that_ends_before_it_starts(
 
     assert result.error
     assert "before its end" in result.data["error"]
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_secret_in_a_trigger_is_not_shown(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a webhook ID or a template in a trigger never comes back.
+
+    Anyone who knows the ID of a webhook can call it.
+    """
+    await async_automations(
+        hass,
+        {
+            "id": "porch_webhook",
+            "alias": "Porch webhook",
+            "triggers": [
+                {"trigger": "webhook", "webhook_id": "very-secret-id"},
+                {
+                    "trigger": "template",
+                    "value_template": "{{ states('sensor.secret') == 'x' }}",
+                },
+            ],
+            "actions": [{"action": "light.turn_on", "target": {"entity_id": _PORCH}}],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert not result.error
+    answer = repr(result.data)
+    assert "very-secret-id" not in answer
+    assert "sensor.secret" not in answer

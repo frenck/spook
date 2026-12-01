@@ -1478,10 +1478,71 @@ def automations_acting_on(
     return acting
 
 
+# What of a trigger, a condition or its result an answer may show. A
+# trigger or condition as written can hold a secret, like the ID of a
+# webhook that anyone who knows it can call, or a template with one in it.
+# So only these, and nothing else.
+_SHOWN: Final = frozenset(
+    {
+        "above",
+        "after",
+        "alias",
+        "at",
+        "attribute",
+        "before",
+        "below",
+        "condition",
+        "conditions",
+        "device_id",
+        "entity_id",
+        "event",
+        "event_type",
+        "for",
+        "from",
+        "id",
+        "match",
+        "not_from",
+        "not_to",
+        "offset",
+        "platform",
+        "result",
+        "state",
+        "to",
+        "trigger",
+        "wanted_state",
+        "weekday",
+        "zone",
+    }
+)
+
+# Parts of a finding that come from a configuration or a trace as written.
+_AS_WRITTEN: Final = ("condition", "triggers", "result")
+
+
+def shown(value: Any) -> Any:
+    """Return a trigger, condition or result with only what may be shown.
+
+    Nested conditions, like the ones of an `and`, the same way. A value
+    that is a template is left out too: it can read anything.
+    """
+    if isinstance(value, list):
+        return [shown(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    return {
+        key: shown(item)
+        for key, item in value.items()
+        if key in _SHOWN and not (isinstance(item, str) and "{{" in item)
+    }
+
+
 def _finding(
     kind: str, detail: str, rests_on: Iterable[str], **extra: Any
 ) -> JsonObjectType:
     """Return one finding, and what it rests on."""
+    for key in _AS_WRITTEN:
+        if key in extra:
+            extra[key] = shown(extra[key])
     return {"finding": kind, **extra, "detail": detail, "rests_on": sources(rests_on)}
 
 
