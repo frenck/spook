@@ -1290,12 +1290,15 @@ def _device_class(entry: er.RegistryEntry, state: State | None) -> str | None:
     """Return the device class of an entity, the way Home Assistant has it.
 
     The one the user set in the registry wins. Then what the entity says
-    now, in its state. What the registry remembers the integration said
-    last is for an entity without a state.
+    now, in its state: a state without one means it has none now. What the
+    registry remembers the integration said last is only for an entity
+    without a state.
     """
-    return (
-        entry.device_class or _state_device_class(state) or entry.original_device_class
-    )
+    if entry.device_class:
+        return entry.device_class
+    if state is None:
+        return entry.original_device_class
+    return _state_device_class(state)
 
 
 def _state_device_class(state: State | None) -> str | None:

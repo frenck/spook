@@ -543,6 +543,51 @@ async def test_device_class_as_core_has_it(
     ) == ["sensor.station"]
 
 
+async def test_a_state_without_a_device_class_has_none(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an entity whose state drops its device class is not found by it.
+
+    What the registry remembers the integration said last is only for an
+    entity without a state.
+    """
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "hue",
+        "probe",
+        suggested_object_id="probe",
+        original_name="Probe",
+        original_device_class="temperature",
+        config_entry=entry,
+    )
+    hass.states.async_set("sensor.probe", "1", {"friendly_name": "Probe"})
+
+    assert not _ids(
+        await _search(hass, hass_admin_user, "probe", device_class="temperature")
+    )
+
+    hass.states.async_remove("sensor.probe")
+    await hass.async_block_till_done()
+    assert _ids(
+        await _search(hass, hass_admin_user, "probe", device_class="temperature")
+    ) == ["sensor.probe"]
+
+
+async def test_a_garage_door_cover_is_a_door(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a garage door cover is found as a door, by its own device class."""
+    hass.states.async_set(
+        "cover.big_one",
+        "closed",
+        {"friendly_name": "Big one", "device_class": "garage"},
+    )
+
+    assert "cover.big_one" in _ids(await _search(hass, hass_admin_user, "deur"))
+
+
 @pytest.mark.usefixtures("home")
 async def test_a_child_device_is_where_its_parent_is(
     hass: HomeAssistant, hass_admin_user: MockUser
