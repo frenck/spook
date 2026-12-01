@@ -1,0 +1,667 @@
+"""Check every entry of Spook's discovery catalog against its upstream.
+
+An entry is reviewed once, at one release of the integration. This finds out
+two things about it, every night:
+
+- **Did upstream change?** The files the review rests on (`manifest.json`,
+  `config_flow.py`, and any other file its evidence cites) are hashed at the
+  latest release and compared with what the entry recorded. A difference is
+  an issue to re-review that integration, with the diff. Never two issues
+  for the same change: an open one is found first, and moved along when
+  upstream moved on again.
+- **Does it still clear the trust bar?** In the Marketplace's own catalog and
+  not removed from it, not archived, a release in the last twelve months, a
+  config flow, not a built-in integration, no service type Home Assistant
+  takes whole, and the review itself still there to read: the reviewed
+  release with the files as hashed, and every line the evidence cites. An
+  entry that drops below the bar fails the run, so it comes out in the next
+  release.
+
+Only the standard library, so it runs without the project's environment.
+Without `--file-issues` it files nothing and prints what it would file.
+
+    GH_TOKEN=$(gh auth token) python3 script/check_discovery_catalog.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+from dataclasses import dataclass, field
+import datetime as dt
+import difflib
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from typing import Any
+import urllib.error
+import urllib.parse
+import urllib.request
+
+ROOT = Path(__file__).parents[1]
+CATALOG = ROOT / "custom_components" / "spook" / "discovery" / "catalog"
+
+API = "https://api.github.com"
+RAW = "https://raw.githubusercontent.com"
+
+# Where the Marketplace gets its catalog from, the same repository Home
+# Assistant's Marketplace reads (`components/marketplace/const.py`).
+MARKETPLACE_CATALOG = "hacs/default"
+MARKETPLACE_REMOVED_LISTS = ("removed", "critical", "blacklist")
+
+# What the integrations of Home Assistant look like on the day of the check:
+# the development branch, so a clash shows up before it ships.
+CORE = "home-assistant/core"
+CORE_BRANCH = "dev"
+
+RELEASED_WITHIN = dt.timedelta(days=365)
+
+# Issues stay readable, and GitHub turns away a body over 65536 characters.
+DIFF_LIMIT = 20_000
+BODY_LIMIT = 60_000
+
+# The two files every review reads, and where an entry keeps their hashes.
+REVIEWED_FILES = {
+    "manifest.json": "manifest_sha256",
+    "config_flow.py": "config_flow_sha256",
+}
+
+# A file and its lines in an evidence text, as reviewers write them:
+# "config_flow.py:474-509, 420-447" or "config_flow.py:180 and 2198-2279".
+_LINES = r"\d+(?:-\d+)?"
+EVIDENCE = re.compile(
+    rf"(?P<file>[\w./-]+\.(?:py|json|yaml)):(?P<lines>{_LINES}(?:(?:,\s*|\s+and\s+){_LINES})*)"
+)
+
+ISSUE_TITLE = "Discovery: re-review {domain}, upstream changed between {old} and {new}"
+ISSUE_LABEL = "discovery"
+MARKER = "<!-- discovery-review: {domain} -->"
+CHANGE_MARKER = "<!-- discovery-change: {domain} {ref} {digest} -->"
+BOT = "github-actions[bot]"
+
+
+class GitHubError(Exception):
+    """GitHub answered, but not with what the check needs."""
+
+
+class GitHub:
+    """The few GitHub calls the check makes, read and write."""
+
+    def __init__(self, token: str | None) -> None:
+        """Keep the token, if there is one."""
+        self._token = token
+
+    def _request(
+        self, url: str, *, method: str = "GET", body: Any = None
+    ) -> bytes | None:
+        """Return what a URL answers, or None when it is not there."""
+        headers = {"User-Agent": "spook-discovery-catalog-check"}
+        if url.startswith(API):
+            headers["Accept"] = "application/vnd.github+json"
+            headers["X-GitHub-Api-Version"] = "2022-11-28"
+            if self._token:
+                headers["Authorization"] = f"Bearer {self._token}"
+
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+
+        request = urllib.request.Request(  # noqa: S310
+            url, data=data, headers=headers, method=method
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+                return response.read()
+        except urllib.error.HTTPError as err:
+            if err.code == 404:  # noqa: PLR2004
+                return None
+            msg = f"{method} {url}: {err.code} {err.reason}"
+            raise GitHubError(msg) from err
+
+    def api(self, path: str) -> Any:
+        """Return the JSON of an API path, or None when it is not there."""
+        answer = self._request(f"{API}/{path}")
+        return None if answer is None else json.loads(answer)
+
+    def raw(self, repository: str, ref: str, path: str) -> bytes | None:
+        """Return a file of a repository at a ref, or None when it is not there."""
+        quoted = urllib.parse.quote(f"{repository}/{ref}/{path}")
+        return self._request(f"{RAW}/{quoted}")
+
+    def filed_issues(self, repository: str) -> list[dict[str, Any]]:
+        """Return the issues the workflow opened earlier, open and closed."""
+        issues: list[dict[str, Any]] = []
+        page = 1
+        while True:
+            batch = self.api(
+                f"repos/{repository}/issues?state=all&creator="
+                f"{urllib.parse.quote(BOT)}&per_page=100&page={page}"
+            )
+            if not batch:
+                return issues
+            issues.extend(issue for issue in batch if "pull_request" not in issue)
+            page += 1
+
+    def create_issue(self, repository: str, title: str, body: str) -> Any:
+        """Open an issue."""
+        answer = self._request(
+            f"{API}/repos/{repository}/issues",
+            method="POST",
+            body={"title": title, "body": body, "labels": [ISSUE_LABEL]},
+        )
+        return json.loads(answer or b"{}")
+
+    def update_issue(self, repository: str, number: int, title: str, body: str) -> None:
+        """Rewrite an open issue, and say so in a comment, so people hear of it."""
+        self._request(
+            f"{API}/repos/{repository}/issues/{number}",
+            method="PATCH",
+            body={"title": title, "body": body},
+        )
+        self._request(
+            f"{API}/repos/{repository}/issues/{number}/comments",
+            method="POST",
+            body={
+                "body": "Upstream moved on again, the description now has the new diff."
+            },
+        )
+
+
+@dataclass(frozen=True)
+class Citation:
+    """A file the evidence points at, and the last line it points at."""
+
+    file: str
+    last_line: int
+
+
+@dataclass
+class Change:
+    """Files the review rests on that are different at the latest release."""
+
+    domain: str
+    repository: str
+    old_ref: str
+    new_ref: str
+    diffs: dict[str, str]
+    hashes: dict[str, str]
+
+    @property
+    def digest(self) -> str:
+        """Return one short hash for this exact change, to recognise it again."""
+        joined = "".join(
+            f"{path}={value}" for path, value in sorted(self.hashes.items())
+        )
+        return hashlib.sha256(joined.encode()).hexdigest()[:16]
+
+
+@dataclass
+class Result:
+    """What the check found for one entry."""
+
+    domain: str
+    problems: list[str] = field(default_factory=list)
+    change: Change | None = None
+
+
+def sha256(content: bytes) -> str:
+    """Return the hash an entry records for a file."""
+    return hashlib.sha256(content).hexdigest()
+
+
+def citations(entry: dict[str, Any]) -> list[Citation]:
+    """Return every file and line the evidence of an entry cites, review and rules."""
+    texts = [entry["reviewed"]["evidence"]]
+    texts.extend(rule["evidence"] for rule in entry["rules"] if "evidence" in rule)
+
+    found: list[Citation] = []
+    for text in texts:
+        for cited in EVIDENCE.finditer(text):
+            numbers = re.findall(r"\d+", cited["lines"])
+            found.append(
+                Citation(cited["file"], max(int(number) for number in numbers))
+            )
+    return found
+
+
+def recorded_hashes(entry: dict[str, Any]) -> dict[str, str]:
+    """Return the hash the review recorded per file, by path in the integration."""
+    reviewed = entry["reviewed"]
+    hashes = {path: reviewed[key] for path, key in REVIEWED_FILES.items()}
+    hashes.update(reviewed.get("other_files_sha256", {}))
+    return hashes
+
+
+def integration_path(github: GitHub, repository: str, ref: str, domain: str) -> str:
+    """Return where the integration lives in its repository, the Marketplace's way."""
+    hacs = github.raw(repository, ref, "hacs.json")
+    if hacs is not None:
+        try:
+            if json.loads(hacs).get("content_in_root"):
+                return ""
+        except ValueError:
+            pass
+    return f"custom_components/{domain}/"
+
+
+def unified_diff(path: str, old: bytes | None, new: bytes | None) -> str:
+    """Return the diff of one file between two releases, cut to a readable size."""
+    old_lines = (old or b"").decode(errors="replace").splitlines(keepends=True)
+    new_lines = (new or b"").decode(errors="replace").splitlines(keepends=True)
+    diff = "".join(difflib.unified_diff(old_lines, new_lines, f"a/{path}", f"b/{path}"))
+    if len(diff) > DIFF_LIMIT:
+        diff = diff[:DIFF_LIMIT] + "\n... cut here, the compare link has the rest\n"
+    return diff
+
+
+@dataclass
+class Upstream:
+    """What the check reads once and uses for every entry."""
+
+    marketplace: set[str]
+    removed: set[str]
+    core_domains: set[str]
+    core_zeroconf: dict[str, list[dict[str, Any]]]
+
+
+def read_upstream(github: GitHub) -> Upstream:
+    """Read the Marketplace's catalog and Home Assistant's own integrations."""
+    marketplace_raw = github.raw(MARKETPLACE_CATALOG, "master", "integration")
+    if marketplace_raw is None:
+        msg = "The Marketplace's catalog is not where it used to be"
+        raise GitHubError(msg)
+    marketplace = {name.lower() for name in json.loads(marketplace_raw)}
+
+    removed: set[str] = set()
+    for listing in MARKETPLACE_REMOVED_LISTS:
+        content = github.raw(MARKETPLACE_CATALOG, "master", listing)
+        for item in json.loads(content or b"[]"):
+            name = item if isinstance(item, str) else item["repository"]
+            removed.add(name.lower())
+
+    tree = github.api(f"repos/{CORE}/git/trees/{CORE_BRANCH}:homeassistant/components")
+    if tree is None or tree.get("truncated"):
+        msg = "Cannot read the integrations of Home Assistant"
+        raise GitHubError(msg)
+    core_domains = {item["path"] for item in tree["tree"] if item["type"] == "tree"}
+
+    generated = github.raw(CORE, CORE_BRANCH, "homeassistant/generated/zeroconf.py")
+    core_zeroconf = generated_value(generated or b"", "ZEROCONF")
+
+    return Upstream(marketplace, removed, core_domains, core_zeroconf)
+
+
+def generated_value(source: bytes, name: str) -> Any:
+    """Return the literal value a generated file of Home Assistant assigns to a name."""
+    for node in ast.parse(source).body:
+        if (
+            isinstance(node, ast.Assign)
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == name
+        ):
+            return ast.literal_eval(node.value)
+
+    msg = f"Home Assistant's generated files no longer have {name}"
+    raise GitHubError(msg)
+
+
+def check_entry(
+    github: GitHub, upstream: Upstream, entry: dict[str, Any], today: dt.date
+) -> Result:
+    """Check one entry against its upstream, and return what is wrong or changed."""
+    result = Result(entry["domain"])
+    repository = entry["repository"]
+
+    about = github.api(f"repos/{repository}")
+    if about is None:
+        result.problems.append(f"{repository} is gone from GitHub")
+        return result
+
+    _check_sources(upstream, entry, result.problems)
+    latest_ref = _check_alive(github, repository, about, today, result.problems)
+    reviewed_files = _check_review(github, entry, result.problems)
+    if latest_ref is not None:
+        result.change = _check_latest(
+            github, entry, latest_ref, reviewed_files, result.problems
+        )
+    return result
+
+
+def _check_sources(
+    upstream: Upstream, entry: dict[str, Any], problems: list[str]
+) -> None:
+    """Check the Marketplace still has the integration, and Home Assistant does not."""
+    domain = entry["domain"]
+    repository = entry["repository"].lower()
+
+    if repository not in upstream.marketplace:
+        problems.append(f"{entry['repository']} is not in the Marketplace's catalog")
+    if repository in upstream.removed:
+        problems.append(f"{entry['repository']} was removed from the Marketplace")
+
+    # Home Assistant itself, on its development branch.
+    if domain in upstream.core_domains:
+        problems.append(f"Home Assistant has a built-in integration named {domain}")
+    for rule in entry["rules"]:
+        if rule["protocol"] != "zeroconf":
+            continue
+        service_type = rule["match"]["type"]
+        taken_by = [
+            matcher["domain"]
+            for matcher in upstream.core_zeroconf.get(service_type, [])
+            if "name" not in matcher and "properties" not in matcher
+        ]
+        if taken_by:
+            problems.append(
+                f"{service_type} is taken whole by {', '.join(sorted(taken_by))}"
+            )
+
+
+def _check_alive(
+    github: GitHub,
+    repository: str,
+    about: dict[str, Any],
+    today: dt.date,
+    problems: list[str],
+) -> str | None:
+    """Check the repository is maintained, and return the tag of its latest release."""
+    if about.get("archived"):
+        problems.append(f"{repository} is archived")
+
+    release = github.api(f"repos/{repository}/releases/latest")
+    if release is None:
+        problems.append(f"{repository} has no release")
+        return None
+
+    latest_ref = release["tag_name"]
+    published = dt.datetime.fromisoformat(release["published_at"]).date()
+    if today - published > RELEASED_WITHIN:
+        problems.append(
+            f"{repository} has not released since {latest_ref} on {published}"
+        )
+    return latest_ref
+
+
+def _check_review(
+    github: GitHub, entry: dict[str, Any], problems: list[str]
+) -> dict[str, bytes | None]:
+    """Check that what the review read is still there, as it was read.
+
+    Return the files at the reviewed release, to compare the latest one with.
+    """
+    repository = entry["repository"]
+    reviewed_ref = entry["reviewed"]["ref"]
+    hashes = recorded_hashes(entry)
+    cited = citations(entry)
+
+    problems.extend(
+        f"the evidence cites {citation.file}, the review has no hash for it"
+        for citation in cited
+        if citation.file not in hashes
+    )
+
+    folder = integration_path(github, repository, reviewed_ref, entry["domain"])
+    reviewed_files: dict[str, bytes | None] = {}
+    for path, recorded in hashes.items():
+        content = github.raw(repository, reviewed_ref, folder + path)
+        reviewed_files[path] = content
+        if content is None:
+            problems.append(f"{path} is not there at the reviewed {reviewed_ref}")
+        elif sha256(content) != recorded:
+            problems.append(
+                f"{path} at {reviewed_ref} is not the file that was reviewed"
+            )
+
+    for citation in cited:
+        content = reviewed_files.get(citation.file)
+        if content is None:
+            continue
+        length = len(content.splitlines())
+        if citation.last_line > length:
+            problems.append(
+                f"the evidence cites {citation.file}:{citation.last_line}, "
+                f"it has {length} lines at {reviewed_ref}"
+            )
+    return reviewed_files
+
+
+def _check_latest(
+    github: GitHub,
+    entry: dict[str, Any],
+    latest_ref: str,
+    reviewed_files: dict[str, bytes | None],
+    problems: list[str],
+) -> Change | None:
+    """Check the latest release, and return what changed since the review."""
+    domain = entry["domain"]
+    repository = entry["repository"]
+    folder = integration_path(github, repository, latest_ref, domain)
+
+    manifest = github.raw(repository, latest_ref, folder + "manifest.json")
+    try:
+        parsed = json.loads(manifest) if manifest is not None else {}
+    except ValueError:
+        parsed = {}
+    if not isinstance(parsed, dict) or not parsed:
+        problems.append(f"{latest_ref} has no readable manifest.json")
+    elif parsed.get("domain") != domain:
+        problems.append(f"{latest_ref} is for the domain {parsed.get('domain')}")
+    elif not parsed.get("config_flow"):
+        problems.append(f"{latest_ref} has no config flow")
+
+    diffs: dict[str, str] = {}
+    latest_hashes: dict[str, str] = {}
+    for path, recorded in recorded_hashes(entry).items():
+        content = github.raw(repository, latest_ref, folder + path)
+        latest_hashes[path] = sha256(content) if content is not None else "gone"
+        if latest_hashes[path] != recorded:
+            diffs[path] = unified_diff(path, reviewed_files.get(path), content)
+
+    if not diffs:
+        return None
+    return Change(
+        domain,
+        repository,
+        entry["reviewed"]["ref"],
+        latest_ref,
+        diffs,
+        latest_hashes,
+    )
+
+
+def issue_title(change: Change) -> str:
+    """Return the title of the issue for a change."""
+    return ISSUE_TITLE.format(
+        domain=change.domain, old=change.old_ref, new=change.new_ref
+    )
+
+
+def issue_body(change: Change, spook: str) -> str:
+    """Return the issue for a change, as it is filed."""
+    compare = (
+        f"https://github.com/{change.repository}/compare/"
+        f"{urllib.parse.quote(change.old_ref)}...{urllib.parse.quote(change.new_ref)}"
+    )
+    entry = (
+        f"https://github.com/{spook}/blob/main/custom_components/spook/discovery/"
+        f"catalog/{change.domain}.json"
+    )
+    changed = "\n".join(f"- `{path}`" for path in change.diffs)
+
+    new_reviewed = {
+        "ref": change.new_ref,
+        **{
+            key: change.hashes[path]
+            for path, key in REVIEWED_FILES.items()
+            if change.hashes.get(path, "gone") != "gone"
+        },
+    }
+    others = {
+        path: value
+        for path, value in change.hashes.items()
+        if path not in REVIEWED_FILES and value != "gone"
+    }
+    if others:
+        new_reviewed["other_files_sha256"] = others
+
+    head = f"""{MARKER.format(domain=change.domain)}
+{CHANGE_MARKER.format(domain=change.domain, ref=change.new_ref, digest=change.digest)}
+[`{change.repository}`](https://github.com/{change.repository}) released {change.new_ref}. Spook's [catalog entry for `{change.domain}`]({entry}) was reviewed at {change.old_ref}, and files that review rests on changed since:
+
+{changed}
+
+The entry keeps working in the meantime. A rule that was exact for the device still is; at worst the integration's own flow now turns the device away, and Spook passes that on.
+
+**To do:** read the change against the rules of the entry ([compare {change.old_ref}...{change.new_ref}]({compare})). Still right? Update `reviewed`: the ref, the hashes below, the date, and the evidence lines if they moved. Not right anymore? Take the rule out first, ask questions after.
+
+```json
+{json.dumps(new_reviewed, indent=2)}
+```
+"""
+
+    sections = [
+        f"\n<details><summary><code>{path}</code></summary>\n\n```diff\n{diff}```\n\n</details>\n"
+        for path, diff in change.diffs.items()
+    ]
+    body = head + "".join(sections)
+    if len(body) > BODY_LIMIT:
+        body = head + "\nThe diff is too long for an issue, the compare link has it.\n"
+    return body
+
+
+def file_issue(
+    github: GitHub,
+    spook: str,
+    change: Change,
+    filed: list[dict[str, Any]],
+    *,
+    dry_run: bool,
+) -> str:
+    """File the issue for a change, unless one has it already.
+
+    A closed issue for the same change counts too: somebody decided on it,
+    and the next night should not ask again.
+    """
+    title = issue_title(change)
+    body = issue_body(change, spook)
+    marker = MARKER.format(domain=change.domain)
+    change_marker = CHANGE_MARKER.format(
+        domain=change.domain, ref=change.new_ref, digest=change.digest
+    )
+
+    decided = next(
+        (issue for issue in filed if change_marker in (issue.get("body") or "")),
+        None,
+    )
+    if decided is not None:
+        return f"{change.domain}: #{decided['number']} has this change already"
+
+    existing = next(
+        (
+            issue
+            for issue in filed
+            if issue.get("state") == "open" and marker in (issue.get("body") or "")
+        ),
+        None,
+    )
+
+    if existing is not None:
+        if not dry_run:
+            github.update_issue(spook, existing["number"], title, body)
+        return f"{change.domain}: moved #{existing['number']} on to {change.new_ref}"
+
+    if dry_run:
+        return f"{change.domain}: would open an issue"
+
+    created = github.create_issue(spook, title, body)
+    return f"{change.domain}: opened #{created.get('number')}"
+
+
+def load_entries(catalog: Path) -> list[dict[str, Any]]:
+    """Return the entries of the catalog, as their files say."""
+    return [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(catalog.glob("*.json"))
+    ]
+
+
+def _file_changes(
+    github: GitHub, changes: list[Change], args: argparse.Namespace
+) -> list[str]:
+    """File an issue per change, and return a report line for each."""
+    filed = github.filed_issues(args.repository) if changes else []
+    lines: list[str] = []
+    for change in changes:
+        line = file_issue(
+            github, args.repository, change, filed, dry_run=not args.file_issues
+        )
+        lines.append(f"- {line}")
+        if args.print_issues:
+            title = issue_title(change)
+            sys.stdout.write(f"# {title}\n\n{issue_body(change, args.repository)}\n")
+    return lines
+
+
+def _report_problems(results: list[Result], report: list[str]) -> bool:
+    """Add every entry to the report, and return whether one is below the bar."""
+    failed = False
+    for result in results:
+        if not result.problems and result.change is None:
+            report.append(f"- {result.domain}: current, and clears the trust bar")
+        for problem in result.problems:
+            failed = True
+            report.append(f"- {result.domain}: **below the trust bar**, {problem}")
+            sys.stdout.write(
+                f"::error title=Discovery catalog: {result.domain}::{problem}\n"
+            )
+    return failed
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Check the catalog, file issues for changes, and fail on the trust bar."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--catalog", type=Path, default=CATALOG)
+    parser.add_argument(
+        "--file-issues",
+        action="store_true",
+        help="open and update issues; without it, print what would be filed",
+    )
+    parser.add_argument(
+        "--print-issues",
+        action="store_true",
+        help="print the body of every issue it would file or update",
+    )
+    parser.add_argument(
+        "--repository",
+        default=os.environ.get("GITHUB_REPOSITORY", "frenck/spook"),
+        help="where the issues go",
+    )
+    args = parser.parse_args(argv)
+
+    github = GitHub(os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
+    upstream = read_upstream(github)
+    today = dt.datetime.now(dt.UTC).date()
+    results = [
+        check_entry(github, upstream, entry, today)
+        for entry in load_entries(args.catalog)
+    ]
+
+    changes = [result.change for result in results if result.change is not None]
+    report = ["## Discovery catalog", ""]
+    report.extend(_file_changes(github, changes, args))
+    failed = _report_problems(results, report)
+    summary = "\n".join(report) + "\n"
+    sys.stdout.write(summary)
+    if summary_file := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(summary_file).open("a", encoding="utf-8") as handle:
+            handle.write(summary)
+
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
