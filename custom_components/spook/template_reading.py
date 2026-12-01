@@ -2103,7 +2103,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Compare):
             self._compare(node, env)
-            return node.iter_child_nodes()
+            return [node.expr, *(operand.expr for operand in _live_operands(node))]
 
         if isinstance(node, (nodes.Getattr, nodes.Getitem)):
             return self._states_object(node, env)
@@ -2335,12 +2335,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """
         if isinstance(node, nodes.Compare):
             left = node.expr
-            for operand in node.ops:
+            for operand in _live_operands(node):
                 if (operator := _ORDERING_OPERATORS.get(operand.op)) is not None:
                     self._state_against_number(left, operator, operand.expr, env)
-                pair = nodes.Compare(left, [operand], environment=node.environment)
-                if _constant_truth(pair) is False:
-                    return
                 left = operand.expr
         elif isinstance(node, nodes.BinExpr) and (
             operator := _ARITHMETIC_OPERATORS.get(type(node))
@@ -3713,8 +3710,28 @@ def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
             part.left
         ) is isinstance(part, nodes.Or):
             stack.append(part.left)
+        elif isinstance(part, nodes.Compare):
+            stack.append(part.expr)
+            stack.extend(operand.expr for operand in _live_operands(part))
         else:
             stack.extend(part.iter_child_nodes())
+
+
+def _live_operands(node: nodes.Compare) -> list[nodes.Operand]:
+    """Return the pairs of a chain Python gets to: `0 > 1 > x` never gets to `x`.
+
+    Up to and with the first pair of constants that does not hold: the
+    chain stops there.
+    """
+    live = []
+    left = node.expr
+    for operand in node.ops:
+        live.append(operand)
+        pair = nodes.Compare(left, [operand], environment=node.environment)
+        if _constant_truth(pair) is False:
+            break
+        left = operand.expr
+    return live
 
 
 def _guarded_name(node: nodes.Node) -> str | None:

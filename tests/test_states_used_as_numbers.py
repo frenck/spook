@@ -277,6 +277,10 @@ async def test_an_automation_stops_at_it_every_run(hass: HomeAssistant) -> None:
             "{{ 2 > 1 > states('sensor.temperature') }}",
             {"1 > states('sensor.temperature')"},
         ),
+        (
+            "{{ 2 > 1 > (states('sensor.temperature') + 1) }}",
+            {"states('sensor.temperature') + 1"},
+        ),
         # Wherever the template gets to.
         (
             "{% if states('sensor.temperature') > 20 %}hot{% endif %}",
@@ -363,6 +367,8 @@ def test_a_state_used_as_a_number_is_found(template: str, found: set[str]) -> No
         "{{ false and states('sensor.temperature') > 20 }}",
         "{{ true or states('sensor.temperature') > 20 }}",
         "{{ 0 > 1 > states('sensor.temperature') }}",
+        "{{ 0 > 1 > (states('sensor.temperature') + 1) }}",
+        "{% macro m(hot=0 > 1 > (states('sensor.temperature') + 1)) %}{{ hot }}{% endmacro %}{{ m() }}",
         "{% macro m(hot=states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m(true) }}",
         "{% macro m(hot=false and states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m() }}",
         "{% for x in [] %}{{ states('sensor.temperature') > 20 }}{% endfor %}",
