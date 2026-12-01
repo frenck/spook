@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 import custom_components
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant import loader
+from homeassistant import config as conf_util, loader
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
     ConfigEntryDisabler,
@@ -383,6 +383,7 @@ async def test_a_yaml_platform_that_failed_is_use(
 
     assert "custom_components.ghost" not in sys.modules
     assert not _reported(issue_registry, "ghost")
+    assert not _reported(issue_registry, "phantom")
 
 
 async def test_a_yaml_domain_is_use(
@@ -395,7 +396,8 @@ async def test_a_yaml_domain_is_use(
     """Test an integration with a YAML section of its own is used.
 
     Under a name with more after it too, the way packages and `sensor 2:`
-    are written. One that is not installed at all is no reason to stop.
+    are written. One that is not installed at all, or no name at all, is no
+    reason to stop.
     """
     install("ghost")
     install("phantom")
@@ -405,6 +407,7 @@ async def test_a_yaml_domain_is_use(
         phantom extra:
           haunted: true
         not_installed_anywhere:
+        "trailing ":
         """
     )
 
@@ -412,6 +415,44 @@ async def test_a_yaml_domain_is_use(
 
     assert not _reported(issue_registry, "ghost")
     assert not _reported(issue_registry, "phantom")
+
+
+async def test_a_broken_integration_in_a_package_is_use(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    configuration: Callable[[str], None],
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an integration set up in a package is used, also when it breaks.
+
+    Home Assistant leaves an integration it cannot load out of the merged
+    configuration, so only the package itself still says it is wanted.
+    An empty package, or a key that is no name, has Home Assistant drop
+    every package or that one, and leaves Spook reading them as written.
+    """
+    install("ghost", init='raise ImportError("Spooked")\n')
+    install("phantom")
+    configuration(
+        """\
+        homeassistant:
+          packages:
+            empty:
+            haunted:
+              ghost:
+            odd:
+              phantom:
+              42: answer
+        """
+    )
+
+    config = await conf_util.async_hass_config_yaml(hass)
+    assert "ghost" not in config
+
+    await _look_past_the_grace(hass, freezer)
+
+    assert "custom_components.ghost" not in sys.modules
+    assert not _reported(issue_registry, "ghost")
 
 
 async def test_a_trigger_is_use(

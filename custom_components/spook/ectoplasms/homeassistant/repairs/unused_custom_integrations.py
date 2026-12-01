@@ -2,24 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 import os
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Any, Final
 
+import voluptuous as vol
+
 from homeassistant import config as conf_util, loader
-from homeassistant.const import EVENT_COMPONENT_LOADED
+from homeassistant.const import CONF_PACKAGES, EVENT_COMPONENT_LOADED
+from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
+from homeassistant.util.yaml import Secrets
 
 from ....const import LOGGER
 from ....happiness.lasts import async_load_lasts
 from ....repairs import AbstractSpookRepair, CouldNotLook
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable
 
     from homeassistant.core import HomeAssistant
     from homeassistant.loader import Integration
@@ -80,12 +85,46 @@ def _named_in_yaml(config: Mapping[str, Any]) -> set[str]:
     As a domain of its own, like `my_integration:`, and as a platform under
     another one, like `sensor: - platform: my_integration`. Read from the
     YAML and not from what loaded: a setup that failed leaves nothing
-    behind, while the integration is not unused, it is broken.
+    behind, while the integration is not unused, it is broken. Packages
+    too, as written: Home Assistant leaves an integration it cannot load
+    out of what it merges, and a package with a mistake in it altogether.
     """
-    domains = {cv.domain_key(key) for key in config}
-    platforms = conf_util.extract_platform_integrations(config, domains)
+    sections = [config]
+    core = config.get(HOMEASSISTANT_DOMAIN)
+    packages = core.get(CONF_PACKAGES) if isinstance(core, Mapping) else None
+    if isinstance(packages, Mapping):
+        sections.extend(
+            package for package in packages.values() if isinstance(package, Mapping)
+        )
 
-    return domains.union(*platforms.values())
+    named: set[str] = set()
+    for section in sections:
+        # A key that is no domain, like one with a space at the end or one
+        # that is not text, has Home Assistant drop it, or the package it
+        # is in. Spook reads the rest all the same.
+        domains: set[str] = set()
+        for key in section:
+            try:
+                domains.add(cv.domain_key(key))
+            except vol.Invalid:
+                continue
+
+        platforms = conf_util.extract_platform_integrations(section, domains)
+        named |= domains.union(*platforms.values())
+
+    return named
+
+
+def _read_yaml_configuration(config_dir: str) -> dict[str, Any]:
+    """Return the YAML configuration as written, secrets filled in.
+
+    This does I/O. Packages are not merged: merging leaves out what Home
+    Assistant cannot load, and logs it again at every look.
+    """
+    return conf_util.load_yaml_config_file(
+        os.path.join(config_dir, conf_util.YAML_CONFIG_FILE),  # noqa: PTH118
+        Secrets(Path(config_dir)),
+    )
 
 
 def _installed_since(seen: datetime, changed: float | None) -> datetime:
@@ -224,7 +263,9 @@ class SpookRepair(AbstractSpookRepair):
         """
         hass = self.hass
         try:
-            config = await conf_util.async_hass_config_yaml(hass)
+            config = await hass.async_add_executor_job(
+                _read_yaml_configuration, hass.config.config_dir
+            )
         except (HomeAssistantError, OSError) as error:
             msg = "the YAML configuration could not be read"
             raise CouldNotLook(msg) from error
