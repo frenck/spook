@@ -1,4 +1,8 @@
-import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAVE_AFTER } from "../src/composables/settings";
 import { RETRY_AFTER } from "../src/composables/rules";
@@ -8,6 +12,11 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+
+// Every page goes after its test, before the page is emptied: what the
+// settings keep outside a page counts the pages that are open. Hooks after
+// a test run last registered first.
+enableAutoUnmount(afterEach);
 
 const field = (wrapper: VueWrapper) =>
   wrapper.find<HTMLInputElement>("[data-batteries] input");
@@ -378,6 +387,50 @@ describe("the low battery level", () => {
       low_battery_level: 20,
     });
     expect(state.settings.low_battery_level).toBe(20);
+  });
+
+  it("keeps what a visit after it heard over the answer of a save before", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, changeSettings } = homeAssistant();
+    const answers = callWS.getMockImplementation()!;
+    // The first save is answered only when the test says so, with 35, and
+    // without an event: Spook took 35, and 45 after it.
+    let answerFirst!: () => void;
+    let first = true;
+    callWS.mockImplementation(async (message) => {
+      if (message.type !== "spook/settings/update" || !first) {
+        return answers(message);
+      }
+      first = false;
+      await new Promise<void>((resolve) => {
+        answerFirst = resolve;
+      });
+      return { settings: { ...state.settings, low_battery_level: 35 } };
+    });
+    const visit = await mountPanel(hass, "/settings");
+
+    // 35 is on its way when the page goes. Opened again, it hears another
+    // administrator set 45, and only then the answer to 35 arrives.
+    await type(visit.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    visit.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    changeSettings({ low_battery_level: 45 });
+    await flushPromises();
+    answerFirst();
+    await flushPromises();
+
+    // 35 typed now is a change from 45, and saved.
+    await type(again.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 35,
+    });
+    expect(updates(callWS)).toHaveLength(2);
   });
 
   it("starts over after a reconnect", async () => {

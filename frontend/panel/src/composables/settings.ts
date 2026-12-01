@@ -27,11 +27,17 @@ export const SAVE_AFTER = 800;
 // it waits for that one.
 let line: Promise<void> = Promise.resolve();
 
-// What Spook holds, as far as any page knows: what it was told last, and
-// what a save of any page set. Outside any page too: a page that went still
-// has saves in line, and they compare with the newest word, also one that
-// came from a save of another visit to the page.
+// What Spook holds, as far as any page knows. Outside any page: a page
+// that went still has saves in line, and they compare with the newest word,
+// also one another visit to the page heard.
+//
+// Every event is that word. The answer to a save is only while no page is
+// open: an open one hears the event of that very save, before its answer,
+// and maybe a newer one after it, which the answer must not undo.
 const known: Partial<SpookSettings> = {};
+
+// How many pages follow Spook's settings right now.
+let open = 0;
 
 /** What Spook holds of one setting, by the newest word any page had. */
 export const lastKnown = <Key extends keyof SpookSettings>(
@@ -46,6 +52,7 @@ export const inLine = (save: () => Promise<void>): Promise<void> => {
 
 export const useSpookSettings = () => {
   const hass = useHass();
+  open++;
   const settings = shallowRef<SpookSettings>();
   const problem = ref<RulesProblem>();
   const busy = ref(false);
@@ -134,6 +141,7 @@ export const useSpookSettings = () => {
   connection.addEventListener("ready", reconnected);
 
   onScopeDispose(() => {
+    open--;
     stopped = true;
     clearTimeout(retryTimer);
     connection.removeEventListener("ready", reconnected);
@@ -154,6 +162,8 @@ export const useSpookSettings = () => {
       // What an event said since the change was asked for wins.
       if (events === asked) {
         settings.value = answer.settings;
+      }
+      if (open === 0) {
         Object.assign(known, answer.settings);
       }
     } finally {
