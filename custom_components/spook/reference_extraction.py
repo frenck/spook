@@ -32,6 +32,7 @@ from homeassistant.const import (
     MATCH_ALL,
 )
 from homeassistant.core import HassJob, callback, valid_entity_id
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util.hass_dict import HassKey
@@ -358,13 +359,41 @@ def numeric_threshold_entities(config: dict[str, Any]) -> set[str]:
     }
 
 
+def state_condition_entities(config: dict[str, Any]) -> set[str]:
+    """Return the input helpers a state condition compares with.
+
+    `state: input_select.mode` compares with that helper's state. Remove it
+    and the condition errors every time, yet it is no `entity_id`, and Home
+    Assistant's own reading does not list it. Only a state condition: a
+    state trigger takes its states as written. Only what Home Assistant's
+    own pattern matches, as written: it does not lower case it first, so
+    anything else is a state like any other.
+
+    This trusts the shape, so a walker only asks it outside `VALUE_KEYS`.
+    """
+    if config.get("condition") != "state":
+        return set()
+
+    wanted = config.get("state")
+    states = wanted if isinstance(wanted, list) else [wanted]
+    return {
+        state
+        for state in states
+        if isinstance(state, str) and cv.INPUT_ENTITY_ID.match(state)
+    }
+
+
 def threshold_entities(config: dict[str, Any]) -> set[str]:
     """Return the entities a trigger or condition compares against.
 
-    Both the classic numeric state one and the new style ones, read the
-    way each of them takes its threshold.
+    The classic numeric state one, the new style ones and the input helper
+    a state condition compares with, read the way each of them takes it.
     """
-    return numeric_state_threshold_entities(config) | numeric_threshold_entities(config)
+    return (
+        numeric_state_threshold_entities(config)
+        | numeric_threshold_entities(config)
+        | state_condition_entities(config)
+    )
 
 
 @dataclass

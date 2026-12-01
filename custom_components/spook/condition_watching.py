@@ -9,7 +9,12 @@ import jinja2
 from jinja2 import meta as jinja_meta
 import voluptuous as vol
 
-from homeassistant.const import CONF_CONDITION, CONF_CONDITIONS, CONF_OPTIONS
+from homeassistant.const import (
+    CONF_CONDITION,
+    CONF_CONDITIONS,
+    CONF_OPTIONS,
+    CONF_STATE,
+)
 from homeassistant.core import callback
 from homeassistant.exceptions import ConditionError
 from homeassistant.helpers import condition, config_validation as cv
@@ -165,15 +170,15 @@ def _leaf_announces_every_turn(config: ConfigType) -> bool:
 
 
 def _threshold_entities(config: Any) -> Iterator[str]:
-    """Yield the entities a `numeric_state` threshold names.
+    """Yield the entities a `numeric_state` threshold or a `state` names.
 
     Home Assistant leaves these out of `async_extract_entities`, so nothing
     would watch them, and a condition can turn purely because a threshold
     moved.
 
-    Any string here is an entity id. Validation coerces a numeric threshold to
-    a float and refuses anything that is neither, which is measured rather
-    than assumed, so there is nothing left to check for.
+    Any string as a threshold is an entity id. Validation coerces a numeric
+    threshold to a float and refuses anything that is neither, which is
+    measured rather than assumed, so there is nothing left to check for.
     """
     for item in config if isinstance(config, list) else [config]:
         if not isinstance(item, dict) or not isinstance(
@@ -190,6 +195,15 @@ def _threshold_entities(config: Any) -> Iterator[str]:
             value = item.get(bound, options.get(bound))
             if isinstance(value, str):
                 yield value
+
+        # The same trouble on a `state` condition: one wanting an input
+        # helper compares with that helper's state, and Home Assistant leaves
+        # it out too. Only what its own pattern matches is looked up.
+        if kind == "state":
+            wanted = item.get(CONF_STATE)
+            for state in wanted if isinstance(wanted, list) else [wanted]:
+                if isinstance(state, str) and cv.INPUT_ENTITY_ID.match(state):
+                    yield state
 
 
 def _announces_every_turn(config: Any) -> bool:
