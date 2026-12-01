@@ -54,6 +54,60 @@ describe("the low battery level", () => {
     expect(field(wrapper).element.value).toBe("35");
   });
 
+  it("sends an edit made while the save before it is on its way", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 is on its way, and somebody types 20, the level it had before.
+    const release = holdSettingsUpdates();
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await type(wrapper, "20");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    expect(field(wrapper).element.value).toBe("20");
+
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+      { type: "spook/settings/update", low_battery_level: 20 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(20);
+    expect(field(wrapper).element.value).toBe("20");
+  });
+
+  it("keeps a newer edit when the save before it is refused", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 is on its way, and somebody types 40 before it is refused.
+    const release = holdSettingsUpdates();
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await type(wrapper, "40");
+    state.refuseSettingsUpdate = { code: "unknown_error", message: "Nope" };
+    release();
+    await flushPromises();
+
+    expect(field(wrapper).element.value).toBe("40");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+      { type: "spook/settings/update", low_battery_level: 40 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(40);
+    expect(field(wrapper).element.value).toBe("40");
+  });
+
   it("follows a level set elsewhere, like in another tab", async () => {
     const { hass, changeSettings } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");

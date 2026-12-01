@@ -20,46 +20,72 @@ const t = useStrings();
 const toast = useToast();
 const { settings, problem, busy, update } = useSpookSettings();
 
-// What the field shows. Follows Spook, unless a change waits to be saved.
+// What the field shows. Follows Spook, unless an edit is not saved yet.
 const level = ref<number>();
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+// Counts every edit of the field, and notes the newest one that is saved,
+// or given up on. In between, the field holds what somebody typed, and
+// nothing that comes back from Home Assistant overwrites it.
+let edits = 0;
+let settled = 0;
+
+// Saves go one after the other: each compares with what Home Assistant
+// holds once the one before it is done, not with what it held before.
+let saving: Promise<void> = Promise.resolve();
 
 watch(
   () => settings.value?.low_battery_level,
   (saved) => {
-    if (saveTimer === undefined) {
+    if (settled === edits) {
       level.value = saved;
     }
   },
   { immediate: true },
 );
 
-const save = async () => {
-  saveTimer = undefined;
-  const wanted = level.value;
-  if (
-    wanted === undefined ||
-    !Number.isInteger(wanted) ||
-    wanted === settings.value?.low_battery_level
-  ) {
-    level.value = settings.value?.low_battery_level;
+const saveEdit = async (edit: number) => {
+  // A newer edit came in meanwhile. It has a save of its own on the way.
+  if (edit !== edits) {
+    settled = Math.max(settled, edit);
     return;
   }
 
-  try {
-    await update({ low_battery_level: wanted });
-  } catch (error) {
-    toast.add({
-      color: "error",
-      icon: "i-mdi-alert-circle-outline",
-      title: t("settings_page.batteries.refused"),
-      description: (error as { message?: string } | undefined)?.message,
-    });
+  const wanted = level.value;
+  if (
+    wanted !== undefined &&
+    Number.isInteger(wanted) &&
+    wanted !== settings.value?.low_battery_level
+  ) {
+    try {
+      await update({ low_battery_level: wanted });
+    } catch (error) {
+      toast.add({
+        color: "error",
+        icon: "i-mdi-alert-circle-outline",
+        title: t("settings_page.batteries.refused"),
+        description: (error as { message?: string } | undefined)?.message,
+      });
+    }
+  }
+
+  settled = Math.max(settled, edit);
+  // Saved, refused, or nothing to save: the field shows what Spook goes by,
+  // unless somebody typed again meanwhile.
+  if (edit === edits) {
     level.value = settings.value?.low_battery_level;
   }
 };
 
+const save = (): Promise<void> => {
+  saveTimer = undefined;
+  const edit = edits;
+  saving = saving.then(() => saveEdit(edit));
+  return saving;
+};
+
 const changed = (value: number | null | undefined) => {
+  edits++;
   level.value = value ?? undefined;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => void save(), SAVE_AFTER);

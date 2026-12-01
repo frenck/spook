@@ -285,6 +285,8 @@ export const homeAssistant = (
   const listeners = new Map<string, () => void>();
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
   let onHappiness: ((event: SpookHappinessEvent) => void) | undefined;
+  // What `spook/settings/update` waits for, when a test holds it.
+  let holdSettingsUpdate: Promise<void> | undefined;
   // Who follows Spook's settings.
   let onSettings: ((event: unknown) => void) | undefined;
   // Who follows which preview feature, by its key.
@@ -315,6 +317,7 @@ export const homeAssistant = (
         return null;
       }
       case "spook/settings/update": {
+        await holdSettingsUpdate;
         if (state.refuseSettingsUpdate) {
           throw state.refuseSettingsUpdate;
         }
@@ -555,6 +558,17 @@ export const homeAssistant = (
     changeSettings: (changes: Partial<{ low_battery_level: number }>) => {
       state.settings = { ...state.settings, ...changes };
       onSettings?.({ settings: { ...state.settings } });
+    },
+    /** Holds every `spook/settings/update` until the returned call lets go. */
+    holdSettingsUpdates: () => {
+      let release!: () => void;
+      holdSettingsUpdate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdSettingsUpdate = undefined;
+        release();
+      };
     },
     /** Spook unloads: the last event of the settings subscription. */
     settingsUnloaded: () => {
