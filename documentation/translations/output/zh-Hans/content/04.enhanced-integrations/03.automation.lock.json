@@ -496,8 +496,30 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "9bf839da260a0a5f",
-      "source": "c126f0329e6f3a21",
+      "hash": "3ca1f66ac30141fe",
+      "source": "52aaa254f2548f47",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "f11c96035583eb9a",
+      "source": "bff3998a2ef70b99",
       "glossary": {
         "action": "动作",
         "automation": "自动化",

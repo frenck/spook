@@ -499,8 +499,30 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "c604bdce6973ac28",
-      "source": "c126f0329e6f3a21",
+      "hash": "6d0054d13482e4d2",
+      "source": "52aaa254f2548f47",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "f1f6f6b93d20c61f",
+      "source": "bff3998a2ef70b99",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",

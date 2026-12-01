@@ -14,6 +14,9 @@ REPAIR_DOCUMENTATION: Final = {
     "alert_unknown_entity_references": "alert#unknown-watched-entity",
     "alert_unknown_notifiers": "alert#unknown-notifiers",
     "automation_never_true_templates": "automation#templates-that-can-never-pass",
+    "automation_state_compared_with_number": (
+        "automation#states-compared-with-numbers"
+    ),
     "automation_state_used_as_number": "automation#states-used-as-numbers",
     "automation_unknown_area_references": "automation#unknown-referenced-areas",
     "automation_unknown_attribute_references": (
@@ -66,6 +69,7 @@ REPAIR_DOCUMENTATION: Final = {
     "proximity_unknown_zone": "proximity#unknown-zone",
     "scene_unknown_entity_references": "scene#unknown-referenced-entities",
     "script_never_true_templates": "script#templates-that-can-never-pass",
+    "script_state_compared_with_number": "script#states-compared-with-numbers",
     "script_state_used_as_number": "script#states-used-as-numbers",
     "script_unknown_area_references": "script#unknown-referenced-areas",
     "script_unknown_attribute_references": "script#unknown-referenced-attributes",

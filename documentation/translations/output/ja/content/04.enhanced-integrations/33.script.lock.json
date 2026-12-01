@@ -327,8 +327,28 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "d113b9b7567a0e02",
-      "source": "ffe08cc9b0e84e2d",
+      "hash": "cccda6e3d0768b6a",
+      "source": "f0edb66c452b91f5",
+      "glossary": {
+        "blueprint": "ブループリント",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "f3ecb63f3940459b",
+      "source": "756c5737d9d8bf0e",
       "glossary": {
         "blueprint": "ブループリント",
         "entity": "エンティティ",

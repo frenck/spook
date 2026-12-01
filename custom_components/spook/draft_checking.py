@@ -30,6 +30,7 @@ from .dashboard_extraction import (
 )
 from .ectoplasms.automation.repairs import (
     never_true_templates as automation_templates,
+    state_compared_with_number as automation_states_compared,
     state_used_as_number as automation_states_as_numbers,
     unknown_area_references as automation_areas,
     unknown_attribute_references as automation_attributes,
@@ -50,6 +51,7 @@ from .ectoplasms.automation.repairs import (
 from .ectoplasms.lovelace.entity_names import async_check_dashboard_draft
 from .ectoplasms.script.repairs import (
     never_true_templates as script_templates,
+    state_compared_with_number as script_states_compared,
     state_used_as_number as script_states_as_numbers,
     unknown_area_references as script_areas,
     unknown_attribute_references as script_attributes,
@@ -111,6 +113,7 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         automation_icons,
         automation_labels,
         automation_services,
+        automation_states_compared,
         automation_states_as_numbers,
         automation_states,
         automation_templates,
@@ -130,6 +133,7 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         script_icons,
         script_labels,
         script_services,
+        script_states_compared,
         script_states_as_numbers,
         script_states,
         script_templates,
