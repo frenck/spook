@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....home_search import Hit, Thing
+    from ....home_search import Hit
 
 # A state can be a whole text. A glance is enough here.
 _STATE_LIMIT = 50
@@ -41,7 +41,6 @@ _NEXT = (
 # Who someone is, and where: only for a signed-in user, the way
 # spook__list_people has it. A satellite has no user, and keeps searching
 # the rest of the home.
-_PEOPLE = frozenset({"person", "device_tracker"})
 _PEOPLE_LEFT_OUT = (
     "People, and the trackers that say where they are, are left out: this "
     "request has no signed-in user."
@@ -65,21 +64,6 @@ def _async_home_search(hass: HomeAssistant) -> HomeSearch:
         home_search.async_start()
         async_on_put_away(hass, home_search.async_stop)
     return home_search
-
-
-def _about_people(thing: Thing) -> bool:
-    """Return whether a thing tells who someone is, or where.
-
-    A person or a tracker, and a device with nothing else, like a phone
-    that only tracks where it is.
-    """
-    if thing.domain is not None:
-        return thing.domain in _PEOPLE
-    return (
-        thing.kind == "device"
-        and bool(thing.device_kinds)
-        and _PEOPLE.issuperset(thing.device_kinds)
-    )
 
 
 def _matches(value: str, *names: str) -> bool:
@@ -258,17 +242,18 @@ class SpookTool(AbstractSpookTool):
                 )
             filters["floor_id"] = floor_id
 
-        index = await _async_home_search(hass).async_index()
-        hits = await hass.async_add_executor_job(
-            partial(index.search, queries, **filters)
+        filters["leave_out_people"] = (
+            llm_context.context is None or llm_context.context.user_id is None
         )
 
-        note: JsonObjectType = {}
-        if llm_context.context is None or llm_context.context.user_id is None:
-            found = len(hits)
-            hits = [hit for hit in hits if not _about_people(hit.thing)]
-            if len(hits) < found:
-                note["note"] = _PEOPLE_LEFT_OUT
+        index = await _async_home_search(hass).async_index()
+        found = await hass.async_add_executor_job(
+            partial(index.search, queries, **filters)
+        )
+        hits = found.hits
+        note: JsonObjectType = (
+            {"note": _PEOPLE_LEFT_OUT} if found.people_left_out else {}
+        )
 
         if not hits:
             return ToolResult(

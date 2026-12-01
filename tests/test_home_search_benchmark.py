@@ -908,7 +908,9 @@ async def test_benchmark(hass: HomeAssistant) -> None:
         right = _expected(home, case.expected)
         found = [
             _key(hit.thing)
-            for hit in index.search(case.queries, **await _resolve(hass, case.filters))
+            for hit in index.search(
+                case.queries, **await _resolve(hass, case.filters)
+            ).hits
         ]
         passed = _passed(found, case, right)
         spook.append((case, passed))
@@ -984,7 +986,7 @@ async def test_large_home_timing(hass: HomeAssistant) -> None:
     assert max(first, *searches.values(), several) < _SEARCH_SECONDS, timings
 
     # Big, and still right.
-    found = index.search(["third floor kitchen light"])
+    found = index.search(["third floor kitchen light"]).hits
     assert found
     assert found[0].thing.domain == "light"
     assert found[0].thing.area == "Third Floor Kitchen"

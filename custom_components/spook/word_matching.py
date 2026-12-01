@@ -161,31 +161,39 @@ def _joined_ends(length: int, start: int) -> range:
     return range(start + 2, min(start + MAX_JOINED_WORDS, length) + 1)
 
 
-def _parts[Why](
+# The words, where to start, and how to weigh and match them: one step of
+# _cover, kept apart to read on its own.
+# pylint: disable-next=too-many-arguments
+def _parts[Why](  # noqa: PLR0913
     phrasing: list[str],
     start: int,
     match: Callable[[str, bool], tuple[float, Why]],
     weight: Callable[[str], float],
     optional: Collection[str],
-) -> Iterator[tuple[int, float, Why | None]]:
+    *,
+    may_miss: bool,
+) -> Iterator[tuple[int, float, Why | None, str | None]]:
     """Yield every way a part of the phrasing from `start` on can match.
 
     A word on its own, and a run of adjacent words joined. A word that says
-    nothing may also match nothing. Each comes as where the part ends, how
-    well it matched, weighed by the words it covers, and why.
+    nothing may also match nothing, and so may any word when `may_miss`.
+    Each comes as where the part ends, how well it matched, weighed by the
+    words it covers, why, and the word when it is one that matched nothing.
     """
     word = phrasing[start]
     quality, why = match(word, False)  # noqa: FBT003
     if quality:
-        yield start + 1, quality * weight(word), why
+        yield start + 1, quality * weight(word), why, None
     elif word in optional:
-        yield start + 1, 0, None
+        yield start + 1, 0, None, None
+    elif may_miss:
+        yield start + 1, 0, None, word
 
     for end in _joined_ends(len(phrasing), start):
         run = phrasing[start:end]
         quality, why = match("".join(run), True)  # noqa: FBT003
         if quality:
-            yield end, quality * sum(map(weight, run)), why
+            yield end, quality * sum(map(weight, run)), why, None
 
 
 def best_cover[Why](
@@ -208,24 +216,68 @@ def best_cover[Why](
     is the average over the words, each weighed by what it says: 1 when each
     is a whole word of the name. So a long phrasing and a short one compare.
     """
+    covered = _cover(
+        phrasing, match, optional, optional_weight=optional_weight, may_miss=False
+    )
+    if covered is None:
+        return None
+    score, whys, _ = covered
+    return score, whys
+
+
+def best_partial_cover[Why](
+    phrasing: list[str],
+    match: Callable[[str, bool], tuple[float, Why]],
+    *,
+    optional: Collection[str],
+    optional_weight: float,
+) -> tuple[float, list[Why], list[str]] | None:
+    """Return how well a phrasing matches with words left over, or None.
+
+    The same as best_cover, words joined with their neighbours and all, but
+    any word may match nothing. Those words come last, as typed. Something
+    has to match, or it is None.
+    """
+    return _cover(
+        phrasing, match, optional, optional_weight=optional_weight, may_miss=True
+    )
+
+
+# One pass over the words, with what it keeps for each position.
+# pylint: disable-next=too-many-locals
+def _cover[Why](
+    phrasing: list[str],
+    match: Callable[[str, bool], tuple[float, Why]],
+    optional: Collection[str],
+    *,
+    optional_weight: float,
+    may_miss: bool,
+) -> tuple[float, list[Why], list[str]] | None:
+    """Return the best way to match the words, why, and what matched nothing."""
 
     def weight(word: str) -> float:
         return optional_weight if word in optional else 1
 
     # The best way to match the words before each position, built up from
     # the front, so it adds up in the order the words were typed.
-    best: list[tuple[float, list[Why]] | None] = [None] * (len(phrasing) + 1)
-    best[0] = (0.0, [])
+    best: list[tuple[float, list[Why], list[str]] | None] = [None] * (len(phrasing) + 1)
+    best[0] = (0.0, [], [])
 
     for start in range(len(phrasing)):
         if (before := best[start]) is None:
             continue
 
-        for end, part, why in _parts(phrasing, start, match, weight, optional):
+        for end, part, why, missed in _parts(
+            phrasing, start, match, weight, optional, may_miss=may_miss
+        ):
             reached = before[0] + part
             if (current := best[end]) is None or reached > current[0]:
-                best[end] = (reached, before[1] if why is None else [*before[1], why])
+                best[end] = (
+                    reached,
+                    before[1] if why is None else [*before[1], why],
+                    before[2] if missed is None else [*before[2], missed],
+                )
 
     if (done := best[-1]) is None or not done[0]:
         return None
-    return done[0] / sum(map(weight, phrasing)), done[1]
+    return done[0] / sum(map(weight, phrasing)), done[1], done[2]

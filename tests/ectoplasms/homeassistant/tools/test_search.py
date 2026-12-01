@@ -474,6 +474,159 @@ async def test_a_new_device_class_is_found(
 
 
 @pytest.mark.usefixtures("home")
+async def test_people_left_out_before_partial_matching(
+    hass: HomeAssistant,
+) -> None:
+    """Test a tracker left out does not take the place of what else matches.
+
+    "Noisy Kettle" matches the tracker in full, and the kettle all but a
+    word. Without a user the tracker is left out before that is decided, so
+    the kettle is found, partly.
+    """
+    hass.states.async_set(
+        "device_tracker.noisy_kettle", "home", {"friendly_name": "Noisy Kettle"}
+    )
+
+    result = await _search(hass, None, "noisy kettle")
+    assert _ids(result) == ["switch.kettle"]
+    assert result.data["results"][0]["partial"] is True
+    assert "signed-in" in result.data["note"]
+
+
+@pytest.mark.usefixtures("home")
+async def test_device_class_as_core_has_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the device class is the user's choice, then what the state says.
+
+    The registry remembers what the integration said last, the state says
+    what it says now. A device class the user set wins over both. The
+    device goes by the same.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    station = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("hue", "station")},
+        name="Weather Station",
+    )
+    entity_registry.async_get_or_create(
+        "sensor",
+        "hue",
+        "station",
+        suggested_object_id="station",
+        original_name="Station",
+        original_device_class="temperature",
+        device_id=station.id,
+        config_entry=entry,
+    )
+    hass.states.async_set(
+        "sensor.station", "60", {"friendly_name": "Station", "device_class": "humidity"}
+    )
+
+    assert _ids(
+        await _search(hass, hass_admin_user, "station", device_class="humidity")
+    ) == ["sensor.station"]
+    assert not _ids(
+        await _search(hass, hass_admin_user, "station", device_class="temperature")
+    )
+    assert station.id in _ids(
+        await _search(hass, hass_admin_user, "station humidity", kind="device")
+    )
+
+    entity_registry.async_update_entity("sensor.station", device_class="moisture")
+    await hass.async_block_till_done()
+    assert _ids(
+        await _search(hass, hass_admin_user, "station", device_class="moisture")
+    ) == ["sensor.station"]
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_child_device_is_where_its_parent_is(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a child device without an area of its own is in its parent's.
+
+    The child, and its entities without an area of their own, the same way
+    Home Assistant itself has it.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    kitchen = ar.async_get(hass).async_get_area_by_name("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    hub = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "hub")}, name="Hub"
+    )
+    device_registry.async_update_device(hub.id, area_id=kitchen.id)
+    child = device_registry.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={("hue", "socket")},
+        name="Hub Socket",
+        parent_device_id=hub.id,
+    )
+    entity_registry.async_get_or_create(
+        "switch",
+        "hue",
+        "hub_socket",
+        suggested_object_id="hub_socket",
+        original_name="Hub Socket",
+        device_id=child.id,
+        config_entry=entry,
+    )
+    hass.states.async_set("switch.hub_socket", "on", {"friendly_name": "Hub Socket"})
+
+    found = _ids(await _search(hass, hass_admin_user, "hub socket", area="Kitchen"))
+    assert {"switch.hub_socket", child.id} <= set(found)
+    assert "switch.hub_socket" in _ids(
+        await _search(hass, hass_admin_user, "kitchen socket")
+    )
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_typo_of_a_plural_name(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a typo read as a word finds that word's plural.
+
+    'battary' is a typo of 'battery', and a label called Batteries is
+    that. Nowhere does it say 'battery', which the quick look before the
+    scoring took for not there.
+    """
+    batteries = lr.async_get(hass).async_create("Batteries")
+
+    result = await _search(hass, hass_admin_user, "battary", kind="label")
+    assert _ids(result) == [batteries.label_id]
+
+
+@pytest.mark.usefixtures("home")
+async def test_words_joined_in_a_partial_match(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test words that only match joined count as matched in a partial match.
+
+    'washing machine' is a washer as one word, also with a word left over:
+    only 'noisy' matches nothing.
+    """
+    kitchen = ar.async_get(hass).async_get_area_by_name("Kitchen")
+    entity_registry = er.async_get(hass)
+    entity_registry.async_get_or_create(
+        "switch", "hue", "washer", suggested_object_id="washer"
+    )
+    entity_registry.async_update_entity("switch.washer", area_id=kitchen.id)
+    hass.states.async_set("switch.washer", "off", {"friendly_name": "Washer"})
+
+    result = await _search(hass, hass_admin_user, "noisy kitchen washing machine")
+    assert _ids(result)[0] == "switch.washer"
+    row = result.data["results"][0]
+    assert row["partial"] is True
+    assert row["why"].endswith("no match for 'noisy'")
+    assert row["why"].count("no match") == 1
+
+
+@pytest.mark.usefixtures("home")
 async def test_limit_and_total(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
     """Test the limit cuts the list, and the total still counts everything."""
     result = await _search(hass, hass_admin_user, "bedroom", limit=1)
@@ -563,7 +716,7 @@ async def test_a_registry_change_is_found(
 
     rebuilt = await home_search.async_index()
     assert rebuilt is not built
-    assert "pantry" in [hit.thing.id for hit in rebuilt.search(["pantry"])]
+    assert "pantry" in [hit.thing.id for hit in rebuilt.search(["pantry"]).hits]
 
 
 @pytest.mark.usefixtures("home")

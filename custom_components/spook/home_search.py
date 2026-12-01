@@ -55,13 +55,14 @@ from .word_matching import (
     PREFIX_MIN_LENGTH,
     WordField,
     best_cover,
+    best_partial_cover,
     forms,
     joined_runs,
     words,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State
 
@@ -82,6 +83,9 @@ KINDS: Final = (
 
 # The entities that are a kind of their own, like Home Assistant's search.
 _OWN_KINDS = frozenset({"automation", "script", "scene"})
+
+# What says who someone is, and where they are.
+_PEOPLE = frozenset({"person", "device_tracker"})
 
 # How well a word matched, by where, with 1 for a whole word of the name. An
 # alias is a name too, just not the first one. Then what the thing is, and
@@ -329,6 +333,31 @@ class Hit:
     partial: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class Found:
+    """What a search found, best first, and how much it left out."""
+
+    hits: list[Hit]
+    #: People and trackers left out that match in full, or partly when the
+    #: hits are partial ones too.
+    people_left_out: int = 0
+
+
+def _about_people(thing: Thing) -> bool:
+    """Return whether a thing tells who someone is, or where.
+
+    A person or a tracker, and a device with nothing else, like a phone
+    that only tracks where it is.
+    """
+    if thing.domain is not None:
+        return thing.domain in _PEOPLE
+    return (
+        thing.kind == DEVICE
+        and bool(thing.device_kinds)
+        and _PEOPLE.issuperset(thing.device_kinds)
+    )
+
+
 @dataclass(slots=True)
 # All a word may mean, in one place.
 # pylint: disable-next=too-many-instance-attributes
@@ -353,6 +382,9 @@ class _Word:
     #: Whether it names a kind of thing: a domain, a device class, or one of
     #: the synonyms for them.
     names_kind: bool = False
+    #: What is in a thing's texts, separators out, whenever the word matches
+    #: it, whatever way. For the quick look before the scoring.
+    needles: tuple[str, ...] = ()
 
 
 def _whole_forms(word: str) -> tuple[str, ...]:
@@ -368,6 +400,15 @@ def _whole_forms(word: str) -> tuple[str, ...]:
         elif word.endswith("n"):
             found.append(word[:-1])
     return tuple(dict.fromkeys(found))
+
+
+def _needle(target: str) -> str:
+    """Return what is in a text that has a word, or a plural of it.
+
+    Every plural starts with its word, `switches` with `switch`, except
+    one: `batteries` has no `battery` in it, only `batter`.
+    """
+    return target.removesuffix("y")
 
 
 def _trigrams(word: str) -> frozenset[str]:
@@ -686,6 +727,22 @@ class HomeIndex:
         word.names_kind = bool(word.synonyms) or any(
             form in self._kinds for form in whole
         )
+
+        # Every way the word matches ends in one of these, matched as a whole
+        # word: the word, a typo's target, a word that means the same, or a
+        # kind. Its start, or the start of a place, are in the word itself.
+        word.needles = tuple(
+            dict.fromkeys(
+                _needle(target)
+                for target in (
+                    *whole,
+                    *word.fixes,
+                    *word.equivalents,
+                    *word.synonyms,
+                    *word.fix_synonyms,
+                )
+            )
+        )
         return word
 
     def compound(self, word: str) -> list[str] | None:
@@ -734,7 +791,8 @@ class HomeIndex:
         floor_id: str | None = None,
         device_class: str | None = None,
         include_disabled: bool = False,
-    ) -> list[Hit]:
+        leave_out_people: bool = False,
+    ) -> Found:
         """Return what matches any of the phrasings, best first.
 
         Every word of a phrasing has to match the thing, in one place or
@@ -742,6 +800,10 @@ class HomeIndex:
         counts. Only when nothing matches every word of any phrasing, what
         matches all but a word or so is found instead. Ties go to the kind,
         in the order of KINDS, then the name.
+
+        People left out are left out before any of that: a person that
+        matches in full does not keep what matches all but a word from
+        being found.
         """
         query = _Query(self, queries)
         candidates = [
@@ -758,22 +820,37 @@ class HomeIndex:
             )
         ]
 
+        people: list[_Indexed] = []
+        if leave_out_people:
+            people = [indexed for indexed in candidates if _about_people(indexed.thing)]
+            candidates = [
+                indexed for indexed in candidates if not _about_people(indexed.thing)
+            ]
+
         # Only when no phrasing matches anything in full: looking at every
         # thing again, word by word, is the slow part of a search, and what
         # it finds would come after every full match anyway.
         hits = [hit for indexed in candidates if (hit := query.hit(indexed))]
-        if not hits:
+        partly = not hits
+        if partly:
             hits = [
                 hit for indexed in candidates if (hit := query.partial_hit(indexed))
             ]
 
-        return sorted(
-            hits,
-            key=lambda hit: (
-                -hit.score,
-                KINDS.index(hit.thing.kind),
-                hit.thing.name.casefold(),
-                hit.thing.id,
+        return Found(
+            hits=sorted(
+                hits,
+                key=lambda hit: (
+                    -hit.score,
+                    KINDS.index(hit.thing.kind),
+                    hit.thing.name.casefold(),
+                    hit.thing.id,
+                ),
+            ),
+            people_left_out=sum(
+                1
+                for indexed in people
+                if query.hit(indexed) or (partly and query.partial_hit(indexed))
             ),
         )
 
@@ -815,7 +892,7 @@ class _Query:
 
         self._words: dict[tuple[str, bool], _Word] = {}
         self._needles: dict[str, tuple[str, ...]] = {
-            text: self._needles_of(text, typo=True)
+            text: self.word(text, typo=True).needles
             for phrasing in self.phrasings
             for text in phrasing.words
         }
@@ -829,25 +906,6 @@ class _Query:
         if (word := self._words.get((text, typo))) is None:
             word = self._words[text, typo] = self._index.word(text, typo=typo)
         return word
-
-    def _needles_of(self, text: str, *, typo: bool) -> tuple[str, ...]:
-        """Return what has to be in a thing's texts for the word to match it.
-
-        Whatever way a word matches, one of these is then in the texts with
-        their separators taken out. The one plural that does not hold its
-        word: a text that says `batteries` has no `battery` in it.
-        """
-        word = self.word(text, typo=typo)
-        needles = [
-            *word.whole,
-            *word.fixes,
-            *word.synonyms,
-            *word.fix_synonyms,
-            *word.equivalents,
-        ]
-        if text.endswith("y"):
-            needles.append(f"{text[:-1]}ies")
-        return tuple(dict.fromkeys(needles))
 
     def _covers_of(self, phrasing: _Phrasing) -> list[tuple[str, ...]]:
         """Return, for each word that says something, what can cover it.
@@ -863,12 +921,9 @@ class _Query:
         """
         covers = [list(self._needles[text]) for text in phrasing.words]
         for start, end in joined_runs(phrasing.words):
+            joined = self.word("".join(phrasing.words[start:end]), typo=False)
             needles = [
-                needle
-                for needle in self._needles_of(
-                    "".join(phrasing.words[start:end]), typo=False
-                )
-                if needle in self._index.haystack
+                needle for needle in joined.needles if needle in self._index.haystack
             ]
             for position in range(start, end):
                 own = self._needles[phrasing.words[position]]
@@ -928,38 +983,60 @@ class _Query:
     ) -> tuple[float, tuple[str, ...]] | None:
         """Return how well a phrasing matches a thing with words left over.
 
-        Word by word. At least two words that say something, at most half of
-        them matching nothing, and one that matched has to say something on
-        its own: a name, a place, a kind. Not a sensor, not a detail.
+        The way a full match does, words joined and all, with words that
+        match nothing. At least two words that say something, at most half
+        of them matching nothing, and one that matched has to say something
+        on its own: a name, a place, a kind. Not a sensor, not a detail.
         """
         needed = [text for text in phrasing.words if text not in _FILLER]
         if len(needed) < 2 or not any(  # noqa: PLR2004
-            indexed.holds(self._needles[text]) for text in needed
+            indexed.holds(cover) for cover in self._covers[tuple(phrasing.words)]
         ):
             return None
 
-        total = 0.0
-        whys: list[str] = []
-        missing: list[str] = []
-        says = False
-        for text in needed:
-            quality, (why, said) = indexed.quality(
-                self.word(text, typo=text in phrasing.typed)
-            )
-            if not quality:
-                missing.append(text)
-                continue
-            total += quality
-            whys.append(why)
-            says = says or said
-
-        if not says or not missing or len(missing) * 2 > len(needed):
+        covered = best_partial_cover(
+            phrasing.words,
+            self._matcher(indexed, phrasing),
+            optional=_FILLER,
+            optional_weight=_FILLER_WEIGHT,
+        )
+        if covered is None:
             return None
 
-        score = total / len(needed) * _MISSING ** len(missing)
-        score *= self._weight(indexed, phrasing)
-        whys.extend(f"no match for '{text}'" for text in missing)
-        return score, tuple(dict.fromkeys(whys))
+        score, whys, missing = covered
+        if (
+            not missing
+            or len(missing) * 2 > len(needed)
+            or not any(said for _, said in whys)
+        ):
+            return None
+
+        score *= _MISSING ** len(missing) * self._weight(indexed, phrasing)
+        return score, tuple(
+            dict.fromkeys(
+                [
+                    *(why for why, _ in whys),
+                    *(f"no match for '{text}'" for text in missing),
+                ]
+            )
+        )
+
+    def _matcher(
+        self, indexed: _Indexed, phrasing: _Phrasing
+    ) -> Callable[[str, bool], tuple[float, tuple[str, bool]]]:
+        """Return how a word, or words joined, match a thing, for a cover.
+
+        Only a word as typed may be a typo. A word with none of its needles
+        in the thing's texts matches nothing, and is not looked at further.
+        """
+
+        def match(text: str, joined: bool) -> tuple[float, tuple[str, bool]]:  # noqa: FBT001
+            word = self.word(text, typo=not joined and text in phrasing.typed)
+            if not indexed.holds(word.needles):
+                return 0, ("", False)
+            return indexed.quality(word)
+
+        return match
 
     def _score(
         self, indexed: _Indexed, phrasing: _Phrasing
@@ -967,9 +1044,7 @@ class _Query:
         """Return how well a phrasing matches a thing, and why, or None."""
         covered = best_cover(
             phrasing.words,
-            lambda text, joined: indexed.quality(
-                self.word(text, typo=not joined and text in phrasing.typed)
-            ),
+            self._matcher(indexed, phrasing),
             optional=_FILLER,
             optional_weight=_FILLER_WEIGHT,
         )
@@ -1121,7 +1196,7 @@ def async_snapshot(hass: HomeAssistant) -> list[Thing]:  # noqa: C901
             continue
         kinds = device_kinds.setdefault(entry.device_id, set())
         kinds.add(entry.domain)
-        if device_class := entry.device_class or entry.original_device_class:
+        if device_class := _device_class(entry, hass.states.get(entry.entity_id)):
             kinds.add(device_class)
 
     # Every device, named or not: its entities are where it is.
@@ -1158,7 +1233,7 @@ def async_snapshot(hass: HomeAssistant) -> list[Thing]:  # noqa: C901
                 details=tuple(details),
                 device_kinds=tuple(sorted(device_kinds.get(device.id, ()))),
                 disabled=device.disabled,
-                **place(device.area_id),
+                **place(dr.async_get_effective_area_id(hass, device)),
             )
         )
 
@@ -1181,15 +1256,18 @@ def async_snapshot(hass: HomeAssistant) -> list[Thing]:  # noqa: C901
                     if alias != name
                 ),
                 domain=entry.domain,
-                device_class=entry.device_class
-                or entry.original_device_class
-                or _state_device_class(state),
+                device_class=_device_class(entry, state),
                 labels=label_names(entry.labels),
                 device=(device.name_by_user or device.name) if device else None,
                 integration=entry.platform,
                 hidden=entry.hidden,
                 disabled=entry.disabled,
-                **place(entry.area_id or (device.area_id if device else None)),
+                **place(
+                    entry.area_id
+                    or (
+                        dr.async_get_effective_area_id(hass, device) if device else None
+                    )
+                ),
             )
         )
 
@@ -1206,6 +1284,18 @@ def async_snapshot(hass: HomeAssistant) -> list[Thing]:  # noqa: C901
         if state.entity_id not in entity_registry.entities
     )
     return things
+
+
+def _device_class(entry: er.RegistryEntry, state: State | None) -> str | None:
+    """Return the device class of an entity, the way Home Assistant has it.
+
+    The one the user set in the registry wins. Then what the entity says
+    now, in its state. What the registry remembers the integration said
+    last is for an entity without a state.
+    """
+    return (
+        entry.device_class or _state_device_class(state) or entry.original_device_class
+    )
 
 
 def _state_device_class(state: State | None) -> str | None:
