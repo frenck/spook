@@ -29,6 +29,7 @@ from homeassistant.config_entries import (
     signal_discovered_config_entry_removed,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers import discovery_flow
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -119,9 +120,15 @@ class SpookDiscovery:
         # Spook runs.
         self.refused: set[str] = set()
 
-        # What a device said last, for its card that is open already: an
-        # address or a port can change before somebody selects Install.
-        self.latest: dict[tuple[str, str], DiscoveredDevice] = {}
+        # The services that are on the network now, with the latest of what
+        # each said: an address or a port can change before somebody selects
+        # Install, and a device can say goodbye on one service while it is
+        # still there on another.
+        self.present: dict[tuple[str, str], DiscoveredDevice] = {}
+
+        # Devices handed to their integration's own flow, by unique ID, with
+        # that flow's ID. Its card is the one to look at while it is open.
+        self.handed_off: dict[str, str] = {}
 
         # Offers still deciding whether to put up a card, by service name.
         # A goodbye, or switching off, while one decides makes it old news.
@@ -193,7 +200,8 @@ class SpookDiscovery:
         for unsubscribe in self._unsubscribe_removed:
             unsubscribe()
         self._unsubscribe_removed.clear()
-        self.latest.clear()
+        self.present.clear()
+        self.handed_off.clear()
         for offer in self._offers.values():
             offer.cancel()
         self._offers.clear()
@@ -226,12 +234,15 @@ class SpookDiscovery:
         if not self.enabled or device.unique_id in self.refused:
             return
 
-        # Devices repeat themselves. One card per device is plenty, with the
-        # latest of what it said for when somebody gets to it.
-        if self.hass.config_entries.flow.async_progress_by_handler(
-            DOMAIN, match_context={"unique_id": device.unique_id}
+        self.present[device.service_key] = device
+
+        # Devices repeat themselves. One card per device is plenty, Spook's or
+        # the integration's own.
+        if self._async_is_handed_off(device) or (
+            self.hass.config_entries.flow.async_progress_by_handler(
+                DOMAIN, match_context={"unique_id": device.unique_id}
+            )
         ):
-            self.latest[device.service_key] = device
             return
 
         name = device.service_info.name
@@ -265,31 +276,62 @@ class SpookDiscovery:
         )
 
     @callback
-    def async_forget(self, device: DiscoveredDevice) -> None:
-        """Forget what a device said last, once its card is gone."""
-        for key in [
-            key
-            for key, latest in self.latest.items()
-            if latest.unique_id == device.unique_id
-        ]:
-            del self.latest[key]
+    def async_latest(self, device: DiscoveredDevice) -> DiscoveredDevice | None:
+        """Return the latest of what a device said, None once it is gone.
+
+        From the service its card came from, or else from one of its other
+        services that is still there.
+        """
+        if (latest := self.present.get(device.service_key)) is not None:
+            return latest
+
+        return next(
+            (
+                other
+                for other in self.present.values()
+                if other.unique_id == device.unique_id
+            ),
+            None,
+        )
+
+    @callback
+    def _async_is_handed_off(self, device: DiscoveredDevice) -> bool:
+        """Return whether the integration's own flow has the device right now."""
+        if (flow_id := self.handed_off.get(device.unique_id)) is None:
+            return False
+
+        try:
+            self.hass.config_entries.flow.async_get(flow_id)
+        except UnknownFlow:
+            del self.handed_off[device.unique_id]
+            return False
+
+        return True
 
     @callback
     def _async_gone(self, name: str) -> None:
         """Take down the card of a device that said goodbye.
 
         Not one somebody is working through: a device often goes quiet
-        exactly because it is being set up.
+        exactly because it is being set up. Not one of a device that is still
+        there on another service either.
         """
         if (offer := self._offers.pop(name, None)) is not None:
             offer.cancel()
 
-        for key in [key for key in self.latest if key[1] == name]:
-            del self.latest[key]
+        gone = [self.present.pop(key) for key in list(self.present) if key[1] == name]
+        still_there = {device.unique_id for device in self.present.values()}
+        gone_ids = {device.unique_id for device in gone} - still_there
 
         self.hass.config_entries.flow.async_dismiss_discovery_flows(
             DiscoveredDevice,
-            lambda device: bool(device.service_info.name == name),
+            lambda device: bool(
+                device.unique_id in gone_ids
+                or (
+                    device.service_info.name == name
+                    and device.unique_id not in still_there
+                )
+            ),
         )
 
     @callback

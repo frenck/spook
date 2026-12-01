@@ -165,9 +165,12 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         # Asked again here: things may have changed since the device was
         # heard, Labs switched off while that was asked among them.
+        # The device can have said goodbye by now too: Home Assistant holds
+        # discovered cards back until it finished starting.
         if (
             await async_reason_to_stay_quiet(self.hass, discovery_info)
             or not discovery.enabled
+            or discovery.async_latest(discovery_info) is None
         ):
             return self.async_abort(reason="not_needed")
 
@@ -178,15 +181,6 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             "name": entry.name,
         }
         return await self.async_step_explain()
-
-    @callback
-    def async_remove(self) -> None:
-        """Forget what the device said while this card was open."""
-        # Only a discovery card has a device, the flow of the user step not.
-        device: DiscoveredDevice | None = getattr(self, "_device", None)
-        discovery = self.hass.data.get(DATA_DISCOVERY)
-        if device is not None and discovery is not None:
-            discovery.async_forget(device)
 
     async def async_step_explain(
         self, user_input: dict[str, Any] | None = None
@@ -336,8 +330,9 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_start_integration(self) -> None:
         """Start the integration's own flow, with what Spook heard last."""
         device = self._device
-        if discovery := self.hass.data.get(DATA_DISCOVERY):
-            device = discovery.latest.pop(device.service_key, device)
+        discovery = self.hass.data.get(DATA_DISCOVERY)
+        if discovery is not None:
+            device = discovery.async_latest(device) or device
 
         try:
             result = await self.hass.config_entries.flow.async_init(
@@ -374,6 +369,8 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         self._outcome = "handed_off"
         self._next_flow_id = result["flow_id"]
+        if discovery is not None:
+            discovery.handed_off[device.unique_id] = result["flow_id"]
 
     async def _async_is_installed(self) -> bool:
         """Return whether the loader knows the integration by now."""

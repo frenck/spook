@@ -23,6 +23,8 @@ from homeassistant.components.marketplace.exceptions import MarketplaceError
 from homeassistant.components.zeroconf.const import (
     DATA_DISCOVERY as ZEROCONF_DISCOVERY,
 )
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState
 from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_ZEROCONF, FlowType
 from homeassistant.data_entry_flow import (
     EVENT_DATA_ENTRY_FLOW_PROGRESS_UPDATE,
@@ -202,7 +204,70 @@ async def test_the_hand_off_gets_what_the_device_said_last(
 
     handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
     assert handed_to["context"]["unique_id"] == "192.168.1.78"
-    assert hass.data[DATA_DISCOVERY].latest == {}
+
+
+async def test_a_card_stays_while_the_device_is_there_on_another_service(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """The radio's own service leaves, its web server stays: so does the card.
+
+    The hand-off then gets what the service that is still there said.
+    """
+    fake_install(meshtastic_repository, drop_integration)
+    await discovery.announce(RADIO)
+    await discovery.announce(RADIO_WEB)
+    discovery.listener.async_service_update(
+        None, RADIO.type, RADIO.name, ServiceStateChange.Removed
+    )
+    await hass.async_block_till_done()
+
+    # Not opened yet, so nothing protects it but the radio still being there.
+    (card,) = discovery.flows()
+    await hass.config_entries.flow.async_configure(card["flow_id"])
+    result = await _through_progress(hass, card["flow_id"])
+
+    handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
+    assert handed_to["context"]["discovery_key"].key == (RADIO_WEB.type, RADIO_WEB.name)
+
+
+async def test_no_second_card_while_the_integration_has_the_device(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """Handed over and not set up yet: the integration's own card is the one."""
+    fake_install(meshtastic_repository, drop_integration)
+    card = await _open_card(hass, discovery)
+    result = await _through_progress(hass, card["flow_id"])
+
+    await discovery.announce(RADIO)
+    assert discovery.flows() == []
+
+    # Once that card is gone, unanswered, the device is Spook's again.
+    hass.config_entries.flow.async_abort(result["next_flow"][1])
+    await discovery.announce(RADIO)
+    assert len(discovery.flows()) == 1
+
+
+async def test_a_goodbye_while_home_assistant_starts_brings_no_card(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Home Assistant holds cards back until it started. A goodbye still counts."""
+    hass.set_state(CoreState.starting)
+    await discovery.announce(RADIO)
+    discovery.listener.async_service_update(
+        None, RADIO.type, RADIO.name, ServiceStateChange.Removed
+    )
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert discovery.flows() == []
 
 
 async def test_ignoring_sticks_and_taking_it_back_shows_the_card_again(
