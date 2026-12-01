@@ -151,6 +151,24 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         return self._reported_step == self._sent_step
 
     @callback
+    def _async_on_course_for_replaced(self, state: State) -> bool:
+        """Return whether a report is on course for a fade this one took over from.
+
+        Until this fade sends a step, the one it took over from can still be
+        heard from: an entity that says where it is late says where the old
+        fade put it after this one read where it was. One replaced in turn
+        before it sent a step of its own passes on what it took over from,
+        so a third fade in a row still hears the first.
+        """
+        replaced = self._replaced
+        while replaced is not None:
+            if replaced._async_on_course(state):  # noqa: SLF001  # pylint: disable=protected-access
+                return True
+            replaced = replaced._replaced  # noqa: SLF001  # pylint: disable=protected-access
+
+        return False
+
+    @callback
     def _gone(self, state: State) -> bool:
         """Return whether an entity no longer says where it is."""
         return state.state in AWAY
@@ -191,7 +209,6 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
             return
 
         self._stopped = True
-        self._replaced = None
 
         if self._unsub_timer is not None:
             self._unsub_timer()
@@ -318,10 +335,7 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         if self._async_on_course(new_state):
             return
 
-        # Until this fade sends a step, the one it took over from can still
-        # be heard from: a player that says where it is late says where the
-        # old fade put it after this one read where it was.
-        if self._replaced is not None and self._replaced._async_on_course(new_state):  # noqa: SLF001  # pylint: disable=protected-access
+        if self._async_on_course_for_replaced(new_state):
             return
 
         LOGGER.debug("Spook stopped fading %s, somebody else moved it", self.entity_id)

@@ -1156,6 +1156,31 @@ async def test_a_late_report_of_the_replaced_step_keeps_the_new_fade(
     assert players.attic.told == pytest.approx([0.47, 0.7, 0.9])
 
 
+async def test_a_late_report_two_fades_back_keeps_the_newest_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a fade replaced before its first step passes on what it replaced.
+
+    The second fade never sends a step before a third takes over. The attic
+    then says where the first fade put it, which is nobody's hand.
+    """
+    players = await _async_set_up(hass)
+
+    await _fade(hass, ATTIC, volume_level=0.2, duration={"seconds": 10})
+    await _async_wait(hass, freezer, 1)
+    await _fade(hass, ATTIC, volume_level=0.9, duration={"seconds": 2})
+    await _fade(hass, ATTIC, volume_level=0.1, duration={"seconds": 2})
+
+    players.attic.report(0.47)
+    await hass.async_block_till_done()
+
+    assert async_get_volume_fades(hass).async_fading() == {ATTIC}, "it was stopped"
+
+    await _async_wait(hass, freezer, 2)
+
+    assert players.attic.told == pytest.approx([0.47, 0.3, 0.1])
+
+
 async def test_the_replaced_fade_counts_only_until_the_first_step(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
