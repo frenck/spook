@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 from textwrap import dedent
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -500,6 +501,81 @@ async def test_a_dependency_of_a_failed_yaml_setup_is_use(
     assert not _reported(issue_registry, "wraith")
 
 
+async def test_an_override_named_by_a_loaded_built_in_is_use(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a built-in that is loaded can need a custom override.
+
+    Alert sets up after `notify`, and here that is a custom one. Alert is
+    loaded without YAML or an entry, and leaves `notify` alone. Spook names
+    neither, so Spook being loaded is no help here.
+    """
+    install("notify")
+    assert await async_setup_component(
+        hass,
+        "alert",
+        {
+            "alert": {
+                "door": {
+                    "name": "Door",
+                    "entity_id": "binary_sensor.door",
+                    "state": "on",
+                    "repeat": 30,
+                }
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert "notify" not in hass.config.components
+    assert "custom_components.notify" not in sys.modules
+
+    await _look_past_the_grace(hass, freezer)
+
+    assert not _reported(issue_registry, "notify")
+
+
+async def test_an_override_named_by_a_built_in_with_an_entry_is_use(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a built-in with a config entry can need a custom override.
+
+    KNX sets up after `panel_custom`. Its entry has not set up.
+    """
+    install("panel_custom")
+    MockConfigEntry(domain="knx").add_to_hass(hass)
+
+    await _look_past_the_grace(hass, freezer)
+
+    assert not _reported(issue_registry, "panel_custom")
+
+
+async def test_an_override_named_by_a_built_in_in_yaml_is_use(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    configuration: Callable[[str], None],
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a built-in in YAML can need a custom override.
+
+    Switch sets up after `switch_as_x`. It is in YAML only, nothing set it
+    up.
+    """
+    install("switch_as_x")
+    configuration("switch:\n")
+
+    await _look_past_the_grace(hass, freezer)
+
+    assert not _reported(issue_registry, "switch_as_x")
+
+
 async def test_an_override_of_a_built_in_is_judged_by_its_domain(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -564,7 +640,7 @@ async def test_files_older_than_the_grace_are_reported_at_first_sight(
     landed = dt_util.utcnow() - timedelta(days=100)
     monkeypatch.setattr(
         unused_custom_integrations,
-        "_oldest_change_time",
+        "_change_time",
         lambda _folder: landed.timestamp(),
     )
 
@@ -619,7 +695,7 @@ async def test_new_files_keep_the_first_sighting(
     freezer.tick(_PAST_THE_GRACE)
     monkeypatch.setattr(
         unused_custom_integrations,
-        "_oldest_change_time",
+        "_change_time",
         lambda _folder: dt_util.utcnow().timestamp(),
     )
     await _look(hass)
@@ -643,7 +719,7 @@ async def test_the_sighting_lasts_over_a_restart(
     """Test the first sighting is written down, not held by the repair alone."""
     install("ghost")
     monkeypatch.setattr(
-        unused_custom_integrations, "_oldest_change_time", lambda _folder: None
+        unused_custom_integrations, "_change_time", lambda _folder: None
     )
     await _look(hass)
 
@@ -656,31 +732,45 @@ async def test_the_sighting_lasts_over_a_restart(
     assert _reported(issue_registry, "ghost")
 
 
-async def test_an_unreadable_folder_leaves_the_sighting_to_decide(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
-    install: Install,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """Test a folder Spook cannot read waits for Spook's own sighting."""
-    if os.geteuid() == 0:
-        pytest.skip("Root reads every folder")
+def test_a_folder_moved_in_counts_from_the_move(tmp_path: Path) -> None:
+    """Test a folder moved in from elsewhere on the disk is as old as the move.
 
-    folder = install("ghost")
-    locked = folder / "locked"
-    locked.mkdir()
-    locked.chmod(0)
-    try:
-        assert unused_custom_integrations._oldest_change_time(folder) is None  # noqa: SLF001  # pylint: disable=protected-access
+    Its files keep the change times they had where they were. The folder
+    itself gets a new one, and so does a link made to an older folder.
+    """
+    elsewhere = tmp_path / "elsewhere" / "ghost"
+    elsewhere.mkdir(parents=True)
+    file = elsewhere / "manifest.json"
+    file.write_text("{}")
+    file_changed = file.stat().st_ctime
+    older = tmp_path / "older" / "phantom"
+    older.mkdir(parents=True)
+    (older / "manifest.json").write_text("{}")
+    older_changed = older.stat().st_ctime
+    time.sleep(0.05)
 
-        await _look(hass)
-        assert not _reported(issue_registry, "ghost")
+    custom = tmp_path / "custom_components"
+    custom.mkdir()
+    moved = custom / "ghost"
+    elsewhere.rename(moved)
+    linked = custom / "phantom"
+    linked.symlink_to(older, target_is_directory=True)
 
-        freezer.tick(_PAST_THE_GRACE)
-        await _look(hass)
-        assert _reported(issue_registry, "ghost")
-    finally:
-        locked.chmod(0o700)
+    # What the link leads to did not change: the link itself is what is new.
+    assert older.stat().st_ctime == older_changed
+    assert (moved / "manifest.json").stat().st_ctime == file_changed
+    change_time = unused_custom_integrations._change_time  # noqa: SLF001  # pylint: disable=protected-access
+    assert (moved_changed := change_time(moved)) is not None
+    assert moved_changed > file_changed
+    assert (linked_changed := change_time(linked)) is not None
+    assert linked_changed > older_changed
+
+
+def test_a_folder_that_cannot_be_read_has_no_change_time(tmp_path: Path) -> None:
+    """Test a folder Spook cannot read leaves the sighting to decide."""
+    change_time = unused_custom_integrations._change_time  # noqa: SLF001  # pylint: disable=protected-access
+
+    assert change_time(tmp_path / "gone") is None
 
 
 async def test_an_uninstalled_integration_is_forgotten(

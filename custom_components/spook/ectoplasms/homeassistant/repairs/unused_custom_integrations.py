@@ -35,39 +35,30 @@ _MARKETPLACE: Final = "marketplace"
 _SPOOK_FOLDER: Final = Path(__file__).parents[3]
 
 
-def _raise(error: OSError) -> None:
-    """Hand an error of `os.walk` back, it drops them silently otherwise."""
-    raise error
+def _change_time(folder: Path) -> float | None:
+    """Return when the folder of an integration landed here, or None.
 
+    The change time of the folder itself, as it is in `custom_components`,
+    and not of what is in it. The change time and not the modification
+    time: unpacking an archive or `cp -a` keeps the modification time of
+    the original, so a fresh install could look weeks old. Not the files in
+    it either: a folder moved in from elsewhere on the same disk keeps the
+    change times its files had there. Only the folder, or the link to it,
+    gets a new one. Nothing sets it back, and whatever changes in the
+    folder later only makes it younger.
 
-def _oldest_change_time(folder: Path) -> float | None:
-    """Return the oldest change time of the files in a folder, or None.
-
-    The change time, not the modification time: unpacking an archive or
-    copying with `cp -a` keeps the modification time of the original, so a
-    fresh install could look weeks old. The change time is when a file
-    landed on this disk, and nobody can set it back. A restore, a move to
-    another disk or an update only ever make an install look younger.
-
-    None for a folder that cannot be read, or that has no files at all.
+    None for a folder Spook cannot read.
     """
-    oldest: float | None = None
     try:
-        for root, _folders, files in os.walk(folder, onerror=_raise):
-            for name in files:
-                changed = os.lstat(os.path.join(root, name)).st_ctime  # noqa: PTH118
-                if oldest is None or changed < oldest:
-                    oldest = changed
+        return os.lstat(folder).st_ctime
     except OSError:
         return None
-
-    return oldest
 
 
 def _read_folders(
     integrations: Iterable[Integration],
 ) -> dict[str, float | None]:
-    """Return the oldest change time of each integration, by domain.
+    """Return the change time of the folder of each integration, by domain.
 
     This does I/O. Spook's own sub integrations are left out.
     """
@@ -78,7 +69,7 @@ def _read_folders(
         if folder.resolve().is_relative_to(spook_folder):
             continue
 
-        change_times[integration.domain] = _oldest_change_time(folder)
+        change_times[integration.domain] = _change_time(folder)
 
     return change_times
 
@@ -100,7 +91,7 @@ def _named_in_yaml(config: Mapping[str, Any]) -> set[str]:
 def _installed_since(seen: datetime, changed: float | None) -> datetime:
     """Return the earliest moment an integration is known to be here.
 
-    Spook's first sighting, and the oldest change time of its files. Neither
+    Spook's first sighting, and the change time of its folder. Neither
     is ever before the real install, so neither is the earlier of them. A
     folder Spook cannot read leaves the sighting alone.
     """
@@ -224,10 +215,10 @@ class SpookRepair(AbstractSpookRepair):
         """Return every integration something uses.
 
         What has a config entry that is not ignored, a disabled one too.
-        What is set up from YAML. What has its code imported: loaded, set up
-        as a platform, or only used for a trigger or condition, which Home
-        Assistant imports without setting the integration up. And whatever
-        one of those names as a dependency or an after dependency. A YAML
+        What is loaded, or set up from YAML. What has its code imported: set
+        up as a platform, or only used for a trigger or condition, which
+        Home Assistant imports without setting the integration up. And
+        whatever one of those names as a dependency or an after dependency. A YAML
         configuration Spook cannot read is no reason to call anything
         unused, so the look stops there.
         """
@@ -238,24 +229,31 @@ class SpookRepair(AbstractSpookRepair):
             msg = "the YAML configuration could not be read"
             raise CouldNotLook(msg) from error
 
+        # Built-in integrations count too: what they name as a dependency
+        # can be a custom integration that takes the place of a built-in
+        # one. Whatever has a config entry, is loaded, or is set up in YAML,
+        # also when that did not work out.
         used = _named_in_yaml(config)
+        used.update(hass.config_entries.async_domains(include_disabled=True))
+        used.update(domain for domain in hass.config.components if "." not in domain)
         used.update(
             domain
             for domain, integration in custom_integrations.items()
             if integration.pkg_path in sys.modules
-            or hass.config_entries.async_entries(domain, include_ignore=False)
         )
 
-        # Through dependencies, until nothing new turns up: a custom
-        # integration that is used can need another one. Only the custom
-        # ones are followed, a built-in one never names a custom one.
+        # Through dependencies, until nothing new turns up. A name the
+        # loader does not know leads nowhere.
         needing = set(used)
         while needing:
-            if (integration := custom_integrations.get(needing.pop())) is None:
-                continue
+            integrations = await loader.async_get_integrations(hass, needing)
+            needing = set()
+            for integration in integrations.values():
+                if not isinstance(integration, loader.Integration):
+                    continue
 
-            needed = {*integration.dependencies, *integration.after_dependencies}
-            needing |= needed - used
-            used |= needed
+                needed = {*integration.dependencies, *integration.after_dependencies}
+                needing |= needed - used
+                used |= needed
 
         return used
