@@ -85,6 +85,20 @@ class Standing:
         }
 
 
+def _is_number(value: object) -> bool:
+    """Return whether a value read back from disk can be a number of the home."""
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and 0 <= value <= HIGHEST_NUMBER
+    )
+
+
+def _is_version(value: object) -> bool:
+    """Return whether a value read back from disk can be a model version."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def _read_standing(stored: object) -> Standing | None:
     """Return the standing read back from disk, or None if it makes no sense.
 
@@ -99,8 +113,8 @@ def _read_standing(stored: object) -> Standing | None:
     states = stored.get("states")
     stored_credits = stored.get("credits")
     if (
-        not isinstance(model_version, int)
-        or not (number is None or isinstance(number, int))
+        not _is_version(model_version)
+        or not (number is None or _is_number(number))
         or not isinstance(states, Mapping)
         or not isinstance(stored_credits, Mapping)
     ):
@@ -210,15 +224,6 @@ def what_moved(
     }
 
 
-def _is_number(value: object) -> bool:
-    """Return whether a value read back from disk can be a number of the home."""
-    return (
-        isinstance(value, int)
-        and not isinstance(value, bool)
-        and 0 <= value <= HIGHEST_NUMBER
-    )
-
-
 def _is_move(stored: object) -> bool:
     """Return whether something read back from disk looks like a move.
 
@@ -247,9 +252,9 @@ def _is_move(stored: object) -> bool:
         and "previous_model_version" in stored
         and (
             stored["previous_model_version"] is None
-            or isinstance(stored["previous_model_version"], int)
+            or _is_version(stored["previous_model_version"])
         )
-        and isinstance(stored.get("model_version"), int)
+        and _is_version(stored.get("model_version"))
         and isinstance(stored.get("checks"), list)
         and all(
             isinstance(move, Mapping) and isinstance(move.get("check"), str)

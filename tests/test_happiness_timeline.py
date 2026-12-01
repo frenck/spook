@@ -304,6 +304,7 @@ async def test_a_file_that_makes_no_sense_starts_over(
                 {**good, "number": "a hundred"},
                 {**good, "number": 150},
                 {**good, "number": True},
+                {**good, "model_version": True},
                 {key: value for key, value in good.items() if key != "previous"},
                 {**good, "checks": [{"no": "check"}]},
             ],
@@ -317,6 +318,13 @@ async def test_a_file_that_makes_no_sense_starts_over(
     hass_storage[STORAGE_KEY]["data"]["standing"]["states"][DISK] = []
     timeline = await async_load_timeline(hass)
     assert timeline.async_moves() == [good]
+
+    # A standing with a number no score can be is no standing either: the
+    # next happiness would make a move from it that no restart keeps.
+    del hass.data[DATA_HAPPINESS_TIMELINE]
+    hass_storage[STORAGE_KEY]["data"]["standing"]["number"] = 150
+    timeline = await async_load_timeline(hass)
+    assert timeline.async_moves() == []
 
     del hass.data[DATA_HAPPINESS_TIMELINE]
     hass_storage[STORAGE_KEY]["data"]["standing"] = {"model_version": "one"}
