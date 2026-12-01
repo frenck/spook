@@ -9,7 +9,7 @@ the way the Marketplace would, so the hand-off meets a real config flow.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import json
 import sys
 from types import SimpleNamespace
@@ -20,6 +20,8 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import loader
 from homeassistant.components.labs import async_update_preview_feature
+from homeassistant.components.dhcp import DHCPData, async_index_integration_matchers
+from homeassistant.components.dhcp.models import DATA_DHCP
 from homeassistant.components.marketplace.enums import MarketplaceSignal
 from homeassistant.components.ssdp import SsdpChange
 from homeassistant.components.zeroconf.const import (
@@ -27,12 +29,14 @@ from homeassistant.components.zeroconf.const import (
 )
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
-from homeassistant.loader import async_get_zeroconf
+from homeassistant.loader import async_get_dhcp, async_get_zeroconf
 
 import custom_components
 from custom_components.spook import discovery as spook_discovery
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.discovery import PREVIEW_FEATURE, async_setup_discovery
+from custom_components.spook.discovery.entries import DhcpRule, load_catalog
+from custom_components.spook.discovery.listeners.dhcp import DhcpListener
 from custom_components.spook.discovery.listeners.apps import AppsListener
 from custom_components.spook.discovery.listeners.ssdp import SsdpListener
 from custom_components.spook.discovery.listeners.zeroconf import ZeroconfListener
@@ -50,13 +54,25 @@ if TYPE_CHECKING:
 
     from homeassistant.components.marketplace.repositories.base import Repository
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
     from homeassistant.helpers.service_info.hassio import HassioServiceInfo
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
+    from custom_components.spook.discovery.entries import CatalogEntry
+
     from tests.ectoplasms.marketplace.conftest import AddRepository
 
 MESHTASTIC_REPOSITORY = "meshtastic/home-assistant"
+
+# Meshtastic has no DHCP rule in the catalog. The tests give it one, on a
+# locally administered block no maker owns, so the DHCP path has a radio to
+# find and an integration to hand it to.
+TEST_DHCP_RULE = DhcpRule(macaddress="02DEAD*", hostname="meshtastic*")
+
+# And VACA one on the same block, told apart by name, for a device that
+# matches both, or moves from one entry to the other.
+TEST_DHCP_RULE_VACA = DhcpRule(macaddress="02DEAD*", hostname="*-vaca")
 
 # A Meshtastic integration that does what the real one does with zeroconf:
 # turn away an `_http` name that is not exactly the radio's, else ask. Over
@@ -105,12 +121,26 @@ class MeshtasticStandInFlow(ConfigFlow, domain="meshtastic"):
     async def async_step_discovery_bluetooth_confirm(self, user_input=None):
         """Ask to connect."""
         return self.async_show_form(step_id="discovery_bluetooth_confirm")
+
+    async def async_step_dhcp(self, discovery_info):
+        """Take a radio that asked for an address."""
+        await self.async_set_unique_id(discovery_info.macaddress)
+        self._abort_if_unique_id_configured()
+        self.context["title_placeholders"] = {"ip": discovery_info.ip}
+        return await self.async_step_discovery_dhcp_confirm()
+
+    async def async_step_discovery_dhcp_confirm(self, user_input=None):
+        """Ask to connect."""
+        return self.async_show_form(step_id="discovery_dhcp_confirm")
 '''
 
 _FAKE_TRANSLATIONS = {
     "config": {
         "abort": {"busy": "The radio is talking to {who}"},
-        "step": {"discovery_zeroconf_confirm": {"title": "Connect via TCP/IP"}},
+        "step": {
+            "discovery_zeroconf_confirm": {"title": "Connect via TCP/IP"},
+            "discovery_dhcp_confirm": {"title": "Connect to the radio"},
+        },
     }
 }
 
@@ -161,6 +191,35 @@ class HearingSsdpListener(SsdpListener):
         self.listening = False
 
 
+class HearingDhcpListener(DhcpListener):
+    """A DHCP listener that hears what the test says a device asked."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Set up, and remember what was heard, as DHCP discovery would."""
+        super().__init__(*args, **kwargs)
+        self.heard: dict[str, DhcpServiceInfo] = {}
+        self.listening = False
+
+    async def async_start(self) -> None:
+        """Listen, without a network: no callback, no timer, only the list."""
+        self._unsubscribe.append(lambda: None)
+        self.listening = True
+
+    async def async_stop(self) -> None:
+        """Stop listening."""
+        self.listening = False
+        await super().async_stop()
+
+    def _snapshot(self) -> list[DhcpServiceInfo]:
+        """Return what was heard, as DHCP discovery keeps it."""
+        return list(self.heard.values())
+
+    def request(self, info: DhcpServiceInfo) -> None:
+        """Hear a device ask for an address."""
+        self.heard[info.macaddress] = info
+        self.async_hear(info)
+
+
 class HearingAppsListener(AppsListener):
     """An apps listener that hears what the test has the Supervisor list."""
 
@@ -189,6 +248,7 @@ class Discovery:
 
     hass: HomeAssistant
     listeners: list[HearingListener] = field(default_factory=list)
+    dhcp_listeners: list[HearingDhcpListener] = field(default_factory=list)
     ssdp_listeners: list[HearingSsdpListener] = field(default_factory=list)
     apps_listeners: list[HearingAppsListener] = field(default_factory=list)
 
@@ -216,6 +276,16 @@ class Discovery:
     def listener(self) -> HearingListener:
         """Return the listener that runs now."""
         return self.listeners[-1]
+
+    @property
+    def dhcp_listener(self) -> HearingDhcpListener:
+        """Return the DHCP listener that runs now."""
+        return self.dhcp_listeners[-1]
+
+    async def request(self, info: DhcpServiceInfo) -> None:
+        """Have a device ask for an address, and wait for discovery to act on it."""
+        self.dhcp_listener.request(info)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
 
     async def announce(self, info: ZeroconfServiceInfo) -> None:
         """Have a device announce itself, and wait for discovery to act on it.
@@ -261,6 +331,11 @@ async def discovery(
     hass.data[ZEROCONF_DISCOVERY] = SimpleNamespace(
         zeroconf_types=await async_get_zeroconf(hass)
     )
+    hass.data[DATA_DHCP] = DHCPData(
+        integration_matchers=async_index_integration_matchers(
+            await async_get_dhcp(hass)
+        )
+    )
 
     under_test = Discovery(hass)
 
@@ -268,6 +343,17 @@ async def discovery(
         listener = HearingListener(*args, **kwargs)
         under_test.listeners.append(listener)
         return listener
+
+    def _dhcp_listener(*args: Any, **kwargs: Any) -> HearingDhcpListener:
+        listener = HearingDhcpListener(*args, **kwargs)
+        under_test.dhcp_listeners.append(listener)
+        return listener
+
+    def _catalog() -> dict[str, CatalogEntry]:
+        catalog = load_catalog()
+        catalog["meshtastic"] = replace(catalog["meshtastic"], dhcp=(TEST_DHCP_RULE,))
+        catalog["vaca"] = replace(catalog["vaca"], dhcp=(TEST_DHCP_RULE_VACA,))
+        return catalog
 
     def _ssdp_listener(*args: Any, **kwargs: Any) -> HearingSsdpListener:
         listener = HearingSsdpListener(*args, **kwargs)
@@ -282,6 +368,8 @@ async def discovery(
         return listener
 
     monkeypatch.setattr(spook_discovery, "SsdpListener", _ssdp_listener)
+    monkeypatch.setattr(spook_discovery, "DhcpListener", _dhcp_listener)
+    monkeypatch.setattr(spook_discovery, "load_catalog", _catalog)
     monkeypatch.setattr(spook_discovery, "AppsListener", _apps_listener)
     unload = await async_setup_discovery(hass)
     await under_test.switch(enabled=True)
@@ -326,6 +414,7 @@ def drop_integration(
                             "connectable": True,
                         }
                     ],
+                    "dhcp": [{"macaddress": "02DEAD*"}],
                     "zeroconf": [
                         "_meshtastic._tcp.local.",
                         {"type": "_http._tcp.local.", "name": "meshtastic*"},

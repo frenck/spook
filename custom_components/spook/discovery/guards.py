@@ -13,20 +13,29 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.config_entries import SOURCE_HASSIO
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.loader import (
     async_get_bluetooth,
     async_get_custom_components,
+    async_get_dhcp,
     async_get_ssdp,
     async_get_zeroconf,
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .matching import bluetooth_claimed_by, ssdp_claimed_by, zeroconf_claimed_by
+from .listeners.dhcp import running_matchers as dhcp_running_matchers
+from .matching import (
+    bluetooth_claimed_by,
+    dhcp_claimed_by,
+    ssdp_claimed_by,
+    zeroconf_claimed_by,
+)
 from .schema import PROTOCOL_APPS, PROTOCOL_BLUETOOTH, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from homeassistant.core import HomeAssistant
 
@@ -163,6 +172,9 @@ async def _async_claimed_by_running(
             running = await async_get_bluetooth(hass)
         return bluetooth_claimed_by(running, info)  # type: ignore[arg-type]
 
+    if isinstance(info, DhcpServiceInfo):
+        return await _async_dhcp_claimed_by_running(hass, info)
+
     return _claimed_by(await _async_running_matchers(hass), device)
 
 
@@ -183,6 +195,12 @@ async def _async_claimed_by_itself(
             if matcher.get("domain") == device.domain
         ]
         return bluetooth_claimed_by(own_bluetooth, info) is not None  # type: ignore[arg-type]
+
+    if isinstance(info, DhcpServiceInfo):
+        own_dhcp = [
+            m for m in await async_get_dhcp(hass) if m["domain"] == device.domain
+        ]
+        return dhcp_claimed_by(own_dhcp, info) is not None
 
     matchers = await async_get_zeroconf(hass)
     return _claimed_by(matchers, device, only=device.domain) is not None
@@ -218,6 +236,55 @@ async def _async_ssdp_claimed_by_running(
             return min(claimed) if claimed else None
 
     return ssdp_claimed_by(await async_get_ssdp(hass), info)
+
+
+async def _async_dhcp_claimed_by_running(
+    hass: HomeAssistant, info: DhcpServiceInfo
+) -> str | None:
+    """Return the integration Home Assistant's DHCP discovery gives it to.
+
+    Asked with the matchers it started with, read through the DHCP
+    listener, the one place that touches DHCP's internals. Without those,
+    the loader's list stands in. Also the integrations that follow the
+    devices they have over DHCP: one that has this one hears of it itself.
+    """
+    matchers = dhcp_running_matchers(hass)
+    if matchers is None:
+        matchers = await async_get_dhcp(hass)
+
+    return dhcp_claimed_by(matchers, info) or _dhcp_registered_to(
+        hass, matchers, info.macaddress
+    )
+
+
+def _dhcp_registered_to(
+    hass: HomeAssistant, matchers: Iterable[Mapping[str, Any]], macaddress: str
+) -> str | None:
+    """Return the integration that follows the device by its MAC address, if any.
+
+    The integrations that ask Home Assistant's DHCP discovery for devices
+    they have already: one of those has this one, and hears of its new
+    address. Not Spook's to suggest.
+    """
+    following = {
+        str(matcher["domain"])
+        for matcher in matchers
+        if matcher.get("registered_devices")
+    }
+    if not following:
+        return None
+
+    # One device per config entry: every integration that has the device
+    # has its own entry for it, the way Home Assistant's DHCP discovery
+    # looks them up too.
+    for device in dr.async_get(hass).async_get_devices(
+        connections={(dr.CONNECTION_NETWORK_MAC, dr.format_mac(macaddress))}
+    ):
+        entry = hass.config_entries.async_get_entry(device.config_entry_id)
+        if entry is not None and entry.domain in following:
+            return entry.domain
+
+    return None
 
 
 async def _async_running_matchers(hass: HomeAssistant) -> Mapping[str, Any]:

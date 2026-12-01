@@ -25,6 +25,7 @@ PROTOCOL_BLUETOOTH: Final = "bluetooth"
 PROTOCOL_ZEROCONF: Final = "zeroconf"
 PROTOCOL_SSDP: Final = "ssdp"
 PROTOCOL_APPS: Final = "apps"
+PROTOCOL_DHCP: Final = "dhcp"
 
 # How sure a rule is, from the research behind the catalog: (a) the matcher
 # alone is exact, (b) one of the checks below makes it exact. The other two
@@ -119,6 +120,33 @@ _ZEROCONF_RULE = probatio.Any(
             probatio.Optional("evidence"): _TEXT,
         }
     ),
+)
+
+# Home Assistant's own matcher for DHCP, the one a manifest has, with one
+# difference: the MAC address is not optional. A host name is whatever the
+# device, or the person who set it up, wants it to be. Only the address block
+# a maker registered says who made the device, so a rule starts from that: at
+# least the whole block, never part of it. Home Assistant writes addresses in
+# capitals without separators, and so does a rule.
+_DHCP_MATCH = probatio.Schema(
+    {
+        probatio.Required("macaddress"): probatio.All(
+            str, probatio.Match(r"^[0-9A-F]{12}$|^[0-9A-F]{6,11}\*$")
+        ),
+        probatio.Optional("hostname"): _LOWER_CASE_PATTERN,
+    }
+)
+
+# Nothing to check on top of a DHCP matcher yet: what a device asks for an
+# address with is its address and its name, and the matcher reads both
+# already. So a DHCP rule is exact on its matcher, or it is not in the catalog.
+_DHCP_RULE = probatio.Schema(
+    {
+        probatio.Required("protocol"): PROTOCOL_DHCP,
+        probatio.Required("match"): _DHCP_MATCH,
+        probatio.Required("class"): CLASS_EXACT,
+        probatio.Optional("evidence"): _TEXT,
+    }
 )
 
 # Home Assistant's own matcher for SSDP, the one a manifest has: a header of
@@ -303,7 +331,7 @@ CATALOG_ENTRY: Final = probatio.Schema(
         probatio.Required("device"): _TEXT,
         probatio.Required("reviewed"): _REVIEWED,
         probatio.Required("rules"): probatio.All(
-            [_ZEROCONF_RULE, _SSDP_RULE, _BLUETOOTH_RULE, _APPS_RULE],
+            [_ZEROCONF_RULE, _SSDP_RULE, _BLUETOOTH_RULE, _DHCP_RULE, _APPS_RULE],
             probatio.Length(min=1),
         ),
         probatio.Optional("left_out"): [_TEXT],

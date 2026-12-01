@@ -22,6 +22,7 @@ from .schema import (
     CATALOG_ENTRY,
     PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
+    PROTOCOL_DHCP,
     PROTOCOL_SSDP,
     PROTOCOL_ZEROCONF,
 )
@@ -84,6 +85,14 @@ class BluetoothRule:
 
 
 @dataclass(frozen=True, slots=True)
+class DhcpRule:
+    """A DHCP matcher, as a manifest has it, with the MAC address always there."""
+
+    macaddress: str
+    hostname: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class AppsRule:
     """A service an app announces with the Supervisor, plus Spook's own checks."""
 
@@ -104,6 +113,7 @@ class CatalogEntry:
     zeroconf: tuple[ZeroconfRule, ...] = ()
     ssdp: tuple[SsdpRule, ...] = ()
     bluetooth: tuple[BluetoothRule, ...] = ()
+    dhcp: tuple[DhcpRule, ...] = ()
     apps: tuple[AppsRule, ...] = ()
 
     @property
@@ -194,6 +204,14 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             _bluetooth_rule(rule)
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_BLUETOOTH
+        ),
+        dhcp=tuple(
+            DhcpRule(
+                macaddress=rule["match"]["macaddress"],
+                hostname=rule["match"].get("hostname"),
+            )
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_DHCP
         ),
         apps=tuple(
             AppsRule(

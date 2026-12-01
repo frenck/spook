@@ -26,12 +26,18 @@ from homeassistant.components.zeroconf.const import (
 )
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
-from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_ZEROCONF, FlowType
+from homeassistant.config_entries import (
+    SOURCE_DHCP,
+    SOURCE_IGNORE,
+    SOURCE_ZEROCONF,
+    FlowType,
+)
 from homeassistant.data_entry_flow import (
     EVENT_DATA_ENTRY_FLOW_PROGRESS_UPDATE,
     FlowResultType,
 )
 from homeassistant.helpers.discovery_flow import DiscoveryKey
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.loader import async_get_zeroconf
 from homeassistant.util import dt as dt_util
 
@@ -62,6 +68,12 @@ MANIFEST = Path(__file__).parents[2] / "custom_components" / "spook" / "manifest
 RADIO = zeroconf_info(fixtures("meshtastic", "matches")[0])
 RADIO_WEB = zeroconf_info(fixtures("meshtastic", "matches")[1])
 RADIO_UNIQUE_ID = "meshtastic:meshtastic.local."
+
+# A radio on the block the tests give Meshtastic a DHCP rule for.
+RADIO_REQUEST = DhcpServiceInfo(
+    ip="192.168.1.30", hostname="meshtastic-radio", macaddress="02deadbeef01"
+)
+RADIO_REQUEST_UNIQUE_ID = "meshtastic:02deadbeef01"
 OTHER_RADIO = replace(
     RADIO,
     name="Other._meshtastic._tcp.local.",
@@ -977,3 +989,210 @@ async def test_a_setup_that_fails_undoes_itself(
     await discovery.switch(enabled=True)
 
     assert len(discovery.listeners) == listeners + 1
+
+
+async def test_a_device_that_asks_for_an_address_gets_a_card(
+    discovery: Discovery,
+) -> None:
+    """Over DHCP, by MAC address, under Spook's own key."""
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(replace(RADIO_REQUEST, macaddress="02deae000001"))
+
+    (flow,) = discovery.flows()
+    assert flow["step_id"] == "explain"
+    assert flow["context"]["unique_id"] == RADIO_REQUEST_UNIQUE_ID
+    assert flow["context"]["discovery_key"] == DiscoveryKey(
+        domain=DOMAIN, key=("dhcp", "02deadbeef01"), version=1
+    )
+
+
+async def test_a_device_that_asks_again_keeps_its_one_card(
+    discovery: Discovery,
+) -> None:
+    """A new address for the same device is the same device."""
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(replace(RADIO_REQUEST, ip="192.168.1.31"))
+
+    assert len(discovery.flows()) == 1
+
+
+async def test_install_and_hand_off_over_dhcp(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """The integration gets the request as Home Assistant's DHCP discovery has it.
+
+    With the address the device asked with last.
+    """
+    fake_install(meshtastic_repository, drop_integration)
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(replace(RADIO_REQUEST, ip="192.168.1.31"))
+    (flow,) = discovery.flows()
+    card = await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+    result = await _through_progress(hass, card["flow_id"])
+
+    assert result["reason"] == "handed_off"
+    handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
+    assert handed_to["handler"] == "meshtastic"
+    assert handed_to["step_id"] == "discovery_dhcp_confirm"
+    assert handed_to["context"]["source"] == SOURCE_DHCP
+    assert handed_to["context"]["unique_id"] == "02deadbeef01"
+    assert handed_to["context"]["discovery_key"] == DiscoveryKey(
+        domain="dhcp", key="02deadbeef01", version=1
+    )
+    assert handed_to["context"]["title_placeholders"] == {"ip": "192.168.1.31"}
+
+
+async def test_ignoring_a_dhcp_card_and_taking_it_back(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Ignore sticks, taking it back looks at the device again."""
+    await discovery.request(RADIO_REQUEST)
+    (flow,) = discovery.flows()
+
+    await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": flow["context"]["discovery_key"],
+        },
+        data={"unique_id": RADIO_REQUEST_UNIQUE_ID, "title": "Meshtastic radio"},
+    )
+    await hass.async_block_till_done()
+    (ignored,) = hass.config_entries.async_entries(DOMAIN, include_ignore=True)[1:]
+
+    await discovery.request(replace(RADIO_REQUEST, ip="192.168.1.31"))
+    assert discovery.flows() == []
+
+    await hass.config_entries.async_remove(ignored.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        RADIO_REQUEST_UNIQUE_ID
+    ]
+
+
+async def test_taking_back_ignore_sees_a_rename_the_listener_missed(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Renamed while ignored, unheard: taken back, no card for what it no longer is.
+
+    Only looking again at what DHCP discovery has now tells: what discovery
+    remembers of the device still has the old name.
+    """
+    await discovery.request(RADIO_REQUEST)
+    (flow,) = discovery.flows()
+    await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": flow["context"]["discovery_key"],
+        },
+        data={"unique_id": RADIO_REQUEST_UNIQUE_ID, "title": "Meshtastic radio"},
+    )
+    await hass.async_block_till_done()
+    (ignored,) = hass.config_entries.async_entries(DOMAIN, include_ignore=True)[1:]
+
+    # What DHCP discovery knows now, without the listener having heard it.
+    renamed = replace(RADIO_REQUEST, hostname="printer")
+    discovery.dhcp_listener.heard[renamed.macaddress] = renamed
+
+    await hass.config_entries.async_remove(ignored.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert discovery.flows() == []
+
+
+async def test_an_installed_integration_ignored_over_dhcp_and_taken_back(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """Ignored on the integration's own card before the restart: taken back, seen again."""
+    fake_install(meshtastic_repository, drop_integration)
+    await discovery.request(RADIO_REQUEST)
+    (flow,) = discovery.flows()
+    card = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    result = await _through_progress(hass, card["flow_id"])
+    handed_to = hass.config_entries.flow.async_get(result["next_flow"][1])
+
+    await hass.config_entries.flow.async_init(
+        "meshtastic",
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": handed_to["context"]["discovery_key"],
+        },
+        data={"unique_id": handed_to["context"]["unique_id"], "title": "Radio"},
+    )
+    await hass.async_block_till_done()
+    (ignored,) = hass.config_entries.async_entries("meshtastic", include_ignore=True)
+    assert discovery.flows() == []
+
+    await hass.config_entries.async_remove(ignored.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        RADIO_REQUEST_UNIQUE_ID
+    ]
+
+
+async def test_switching_off_stops_listening_for_dhcp(discovery: Discovery) -> None:
+    """Off is off for DHCP too, and on again hears what DHCP discovery saw."""
+    await discovery.request(RADIO_REQUEST)
+    first = discovery.dhcp_listener
+
+    await discovery.switch(enabled=False)
+
+    assert discovery.flows() == []
+    assert not first.listening
+
+    await discovery.switch(enabled=True)
+    await discovery.request(RADIO_REQUEST)
+
+    assert discovery.dhcp_listener.listening
+    assert len(discovery.flows()) == 1
+
+
+async def test_a_device_that_no_longer_matches_loses_its_card(
+    discovery: Discovery,
+) -> None:
+    """Asked again under a name the rule does not take: not this device any more."""
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(
+        replace(RADIO_REQUEST, hostname="printer", ip="192.168.1.31")
+    )
+
+    assert discovery.flows() == []
+
+
+async def test_a_device_that_moves_to_another_entry_moves_its_card(
+    discovery: Discovery,
+) -> None:
+    """Same block, a name another entry takes: the first card goes, the other comes."""
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(replace(RADIO_REQUEST, hostname="radio-vaca"))
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        "vaca:02deadbeef01"
+    ]
+
+
+async def test_the_card_of_the_entry_it_still_matches_stays_as_it_is(
+    discovery: Discovery,
+) -> None:
+    """Matched by two entries, then by one: the other card is not put up anew."""
+    await discovery.request(replace(RADIO_REQUEST, hostname="meshtastic-vaca"))
+    cards = {
+        flow["context"]["unique_id"]: flow["flow_id"] for flow in discovery.flows()
+    }
+    assert set(cards) == {"meshtastic:02deadbeef01", "vaca:02deadbeef01"}
+
+    await discovery.request(replace(RADIO_REQUEST, hostname="radio-vaca"))
+
+    assert [
+        (flow["context"]["unique_id"], flow["flow_id"]) for flow in discovery.flows()
+    ] == [("vaca:02deadbeef01", cards["vaca:02deadbeef01"])]

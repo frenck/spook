@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.components.dhcp import DHCPData, async_index_integration_matchers
+from homeassistant.components.dhcp.models import DATA_DHCP
 from homeassistant.components.ssdp.const import (
     DOMAIN as SSDP_DOMAIN,
     SSDP_SCANNER,
@@ -19,11 +21,14 @@ from homeassistant.components.zeroconf.const import (
 )
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 from homeassistant.helpers.discovery_flow import DiscoveryKey
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
 from custom_components.spook.discovery.schema import (
     PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
+    PROTOCOL_DHCP,
     PROTOCOL_SSDP,
     PROTOCOL_ZEROCONF,
 )
@@ -398,6 +403,114 @@ async def test_a_bluetooth_device_an_installed_integration_does_not_ask_for(
         assert await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) == (
             "meshtastic is installed already"
         )
+
+
+def _plug() -> DiscoveredDevice:
+    """Return a made-up plug that asked for an address, as the guards get it."""
+    return DiscoveredDevice(
+        domain="ghost_plug",
+        protocol=PROTOCOL_DHCP,
+        service_info=DhcpServiceInfo(
+            ip="192.168.1.20", hostname="ghost-plug", macaddress="02deadbeef01"
+        ),
+    )
+
+
+def _dhcp_running(hass: HomeAssistant, matchers: list[dict[str, Any]]) -> None:
+    """Start Home Assistant's DHCP discovery's table with these matchers."""
+    hass.data[DATA_DHCP] = DHCPData(
+        integration_matchers=async_index_integration_matchers(matchers)
+    )
+
+
+async def test_a_plug_nobody_has_is_suggested(hass: HomeAssistant) -> None:
+    """Over DHCP the same as over zeroconf."""
+    _dhcp_running(hass, [{"domain": "printer", "hostname": "printer*"}])
+
+    assert await guards.async_reason_to_stay_quiet(hass, _plug()) is None
+
+
+async def test_a_plug_dhcp_discovery_gives_another_integration(
+    hass: HomeAssistant,
+) -> None:
+    """Claimed the way Home Assistant reads a block: by its first six characters."""
+    _dhcp_running(hass, [{"domain": "socket_thing", "macaddress": "02DEAD9*"}])
+
+    assert await guards.async_reason_to_stay_quiet(hass, _plug()) == (
+        "the device is claimed by socket_thing"
+    )
+
+
+async def test_a_changed_dhcp_falls_back_to_the_loader(hass: HomeAssistant) -> None:
+    """Without the table it runs with, the one it would start with now decides."""
+    with patch.object(
+        guards,
+        "async_get_dhcp",
+        AsyncMock(return_value=[{"domain": "socket_thing", "macaddress": "02DEAD*"}]),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _plug()) == (
+            "the device is claimed by socket_thing"
+        )
+
+
+async def test_a_plug_an_integration_has_already_is_left_to_it(
+    hass: HomeAssistant,
+) -> None:
+    """An integration that follows its own devices over DHCP has this one."""
+    _dhcp_running(hass, [{"domain": "socket_thing", "registered_devices": True}])
+    entry = MockConfigEntry(domain="socket_thing")
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        connections={(dr.CONNECTION_NETWORK_MAC, "02:de:ad:be:ef:01")},
+    )
+
+    assert await guards.async_reason_to_stay_quiet(hass, _plug()) == (
+        "the device is claimed by socket_thing"
+    )
+
+
+async def test_a_plug_known_to_an_integration_that_does_not_follow_it(
+    hass: HomeAssistant,
+) -> None:
+    """A router that lists every client does not have the plug covered."""
+    _dhcp_running(hass, [{"domain": "socket_thing", "registered_devices": True}])
+    entry = MockConfigEntry(domain="router_thing")
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        connections={(dr.CONNECTION_NETWORK_MAC, "02:de:ad:be:ef:01")},
+    )
+
+    assert await guards.async_reason_to_stay_quiet(hass, _plug()) is None
+
+
+@pytest.mark.parametrize(
+    ("own_matchers", "reason"),
+    [
+        ([{"domain": "ghost_plug", "macaddress": "02DEAD*"}], None),
+        (
+            [{"domain": "ghost_plug", "hostname": "other*"}],
+            "ghost_plug is installed already",
+        ),
+    ],
+    ids=["it asks for the plug", "it does not ask for the plug"],
+)
+async def test_a_plug_installed_before_dhcp_discovery_knows_it(
+    hass: HomeAssistant, own_matchers: list[dict[str, Any]], reason: str | None
+) -> None:
+    """The card stays Spook's until the restart, for what the integration asks for."""
+    _dhcp_running(hass, [])
+
+    with (
+        patch.object(
+            guards,
+            "async_get_custom_components",
+            AsyncMock(return_value={"ghost_plug": object()}),
+        ),
+        patch.object(guards, "async_get_dhcp", AsyncMock(return_value=own_matchers)),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, _plug()) == reason
 
 
 async def test_an_installed_integration_for_an_app_without_memory_stays_quiet(

@@ -25,6 +25,7 @@ from homeassistant.components.labs import (
 )
 from homeassistant.config_entries import (
     SOURCE_BLUETOOTH,
+    SOURCE_DHCP,
     SOURCE_HASSIO,
     SOURCE_INTEGRATION_DISCOVERY,
     SOURCE_SSDP,
@@ -38,6 +39,7 @@ from homeassistant.helpers import discovery_flow
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -52,10 +54,17 @@ from .guards import (
     async_remember_installed,
 )
 from .listeners.apps import AppsListener
+from .listeners.dhcp import DhcpListener
 from .listeners.ssdp import SsdpListener
 from .listeners.zeroconf import ZeroconfListener
 from .matching import ssdp_matching_rule, ssdp_udn
-from .schema import PROTOCOL_APPS, PROTOCOL_BLUETOOTH, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
+from .schema import (
+    PROTOCOL_APPS,
+    PROTOCOL_BLUETOOTH,
+    PROTOCOL_DHCP,
+    PROTOCOL_SSDP,
+    PROTOCOL_ZEROCONF,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -90,6 +99,7 @@ class DiscoveredDevice:
         ZeroconfServiceInfo
         | SsdpServiceInfo
         | BluetoothServiceInfoBleak
+        | DhcpServiceInfo
         | HassioServiceInfo
     )
 
@@ -105,11 +115,15 @@ class DiscoveredDevice:
         one service. A Meshtastic radio its own and its web server, so by
         host name. An SSDP device a service per type it answers to, so by
         its UDN. A Bluetooth device by its address, like Home Assistant does.
+        A DHCP request is always about one thing, so by MAC address.
         An app by its slug: one card per app, whatever its message says.
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return f"{self.domain}:{_udn(info).lower()}"
+
+        if isinstance(info, DhcpServiceInfo):
+            return f"{self.domain}:{info.macaddress}"
 
         if isinstance(info, HassioServiceInfo):
             return f"{self.domain}:{info.slug}"
@@ -123,12 +137,16 @@ class DiscoveredDevice:
     def service_id(self) -> str:
         """Return the name of the service it announced, the one a goodbye names.
 
-        For Bluetooth, the address: the one that stops being heard. For an
-        app, the ID of its message: the one the Supervisor stops listing.
+        For Bluetooth, the address: the one that stops being heard. Over
+        DHCP a device has just the one, its MAC address. For an app, the ID
+        of its message: the one the Supervisor stops listing.
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return info.ssdp_usn
+
+        if isinstance(info, DhcpServiceInfo):
+            return info.macaddress
 
         if isinstance(info, HassioServiceInfo):
             return info.uuid
@@ -152,6 +170,11 @@ class DiscoveredDevice:
                 domain=DOMAIN, key=(self.protocol, _udn(info)), version=1
             )
 
+        if isinstance(info, DhcpServiceInfo):
+            return DiscoveryKey(
+                domain=DOMAIN, key=(self.protocol, info.macaddress), version=1
+            )
+
         if isinstance(info, HassioServiceInfo):
             return DiscoveryKey(
                 domain=DOMAIN, key=(self.protocol, info.slug), version=1
@@ -169,6 +192,9 @@ class DiscoveredDevice:
         """Return the source of the integration's own flow."""
         if isinstance(self.service_info, SsdpServiceInfo):
             return SOURCE_SSDP
+
+        if isinstance(self.service_info, DhcpServiceInfo):
+            return SOURCE_DHCP
 
         if isinstance(self.service_info, HassioServiceInfo):
             return SOURCE_HASSIO
@@ -188,6 +214,9 @@ class DiscoveredDevice:
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return DiscoveryKey(domain=SOURCE_SSDP, key=_udn(info), version=1)
+
+        if isinstance(info, DhcpServiceInfo):
+            return DiscoveryKey(domain=SOURCE_DHCP, key=info.macaddress, version=1)
 
         if isinstance(info, HassioServiceInfo):
             return DiscoveryKey(domain=SOURCE_HASSIO, key=info.uuid, version=1)
@@ -242,15 +271,16 @@ class SpookDiscovery:
         # also after Labs switched discovery off and on: that card stays.
         self.handed_off: dict[str, str] = {}
 
-        # Offers still deciding whether to put up a card, by service name or
-        # Bluetooth address.
-        # A goodbye, or switching off, while one decides makes it old news.
-        self._offers: dict[str, asyncio.Task[None]] = {}
+        # Offers still deciding whether to put up a card, by integration and
+        # service: a service name, a Bluetooth or a MAC address. A goodbye,
+        # or switching off, while one decides makes it old news.
+        self._offers: dict[tuple[str, str], asyncio.Task[None]] = {}
 
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
         self._listeners: list[Listener] = []
         self._bluetooth: BluetoothListener | None = None
+        self._dhcp: DhcpListener | None = None
 
         # Waiting for Home Assistant to set up Bluetooth, when it had none
         # yet as discovery started.
@@ -296,6 +326,7 @@ class SpookDiscovery:
                 SOURCE_ZEROCONF,
                 SOURCE_SSDP,
                 SOURCE_BLUETOOTH,
+                SOURCE_DHCP,
                 SOURCE_HASSIO,
             )
         ]
@@ -315,6 +346,12 @@ class SpookDiscovery:
             self._async_found_zeroconf,
             self._async_gone,
         )
+        self._dhcp = DhcpListener(
+            self.hass,
+            self.catalog.values(),
+            self._async_found_dhcp,
+            self._async_gone,
+        )
         self._listeners = [
             self._zeroconf,
             SsdpListener(
@@ -323,6 +360,7 @@ class SpookDiscovery:
                 self._async_found_ssdp,
                 self._async_gone,
             ),
+            self._dhcp,
             AppsListener(
                 self.hass,
                 self.catalog.values(),
@@ -429,6 +467,7 @@ class SpookDiscovery:
             await listener.async_stop()
         self._listeners.clear()
         self._zeroconf = None
+        self._dhcp = None
 
         if self._unsubscribe_bluetooth_loaded is not None:
             self._unsubscribe_bluetooth_loaded()
@@ -490,6 +529,15 @@ class SpookDiscovery:
         )
         if self.enabled and device.service_key in self.present:
             self.present[device.service_key] = device
+
+    @callback
+    def _async_found_dhcp(self, entry: CatalogEntry, info: DhcpServiceInfo) -> None:
+        """Consider a DHCP request that matches an entry."""
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain, protocol=PROTOCOL_DHCP, service_info=info
+            )
+        )
 
     @callback
     def _async_flow_changed(self, change: str, flow_id: str) -> None:
@@ -564,15 +612,15 @@ class SpookDiscovery:
         ):
             return
 
-        name = device.service_id
-        if name in self._offers:
+        key = device.service_key
+        if key in self._offers:
             return
 
         offer = self.hass.async_create_background_task(
             self._async_offer(device), name=f"spook discovery {device.unique_id}"
         )
-        self._offers[name] = offer
-        offer.add_done_callback(lambda _: self._async_offer_done(name, offer))
+        self._offers[key] = offer
+        offer.add_done_callback(lambda _: self._async_offer_done(key, offer))
 
     @callback
     def _async_take_down(self, unique_id: str) -> None:
@@ -585,10 +633,12 @@ class SpookDiscovery:
                 flows.async_abort(flow["flow_id"])
 
     @callback
-    def _async_offer_done(self, name: str, offer: asyncio.Task[None]) -> None:
+    def _async_offer_done(
+        self, key: tuple[str, str], offer: asyncio.Task[None]
+    ) -> None:
         """Forget an offer once it decided, unless a newer one took its place."""
-        if self._offers.get(name) is offer:
-            del self._offers[name]
+        if self._offers.get(key) is offer:
+            del self._offers[key]
 
     async def _async_offer(self, device: DiscoveredDevice) -> None:
         """Put up a discovered card for the device, unless it is covered."""
@@ -638,17 +688,23 @@ class SpookDiscovery:
         return True
 
     @callback
-    def _async_gone(self, name: str) -> None:
+    def _async_gone(self, name: str, domain: str | None = None) -> None:
         """Take down the card of a device that said goodbye.
 
-        Not one somebody is working through: a device often goes quiet
-        exactly because it is being set up. Not one of a device that is still
-        there on another service either.
+        With `domain`, only for that integration: a device over DHCP that
+        asks under a name only another entry takes is still there, for that
+        other one. Not a card somebody is working through: a device often
+        goes quiet exactly because it is being set up. Not one of a device
+        that is still there on another service either.
         """
-        if (offer := self._offers.pop(name, None)) is not None:
-            offer.cancel()
 
-        gone = [self.present.pop(key) for key in list(self.present) if key[1] == name]
+        def _is_gone(key: tuple[str, str]) -> bool:
+            return key[1] == name and domain in (None, key[0])
+
+        for key in [key for key in self._offers if _is_gone(key)]:
+            self._offers.pop(key).cancel()
+
+        gone = [self.present.pop(key) for key in list(self.present) if _is_gone(key)]
         still_there = {device.unique_id for device in self.present.values()}
         gone_ids = {device.unique_id for device in gone} - still_there
 
@@ -656,7 +712,9 @@ class SpookDiscovery:
             DiscoveredDevice,
             lambda device: bool(
                 device.unique_id in gone_ids
-                or (device.service_id == name and device.unique_id not in still_there)
+                or (
+                    _is_gone(device.service_key) and device.unique_id not in still_there
+                )
             ),
         )
 
@@ -677,6 +735,10 @@ class SpookDiscovery:
         if self._bluetooth is not None:
             for address in self._bluetooth_addresses(entry):
                 self._bluetooth.async_look_again(address)
+
+        if self._dhcp is not None:
+            for macaddress in self._dhcp_addresses(entry):
+                self._dhcp.async_look_again(macaddress)
 
         # Ignore names the services that announced while it was ignored, not
         # the ones that were there already. One of those can be the one left.
@@ -730,6 +792,27 @@ class SpookDiscovery:
             match discovery_key:
                 case DiscoveryKey(version=1, key=str() as address):
                     addresses.append(address)
+
+        return addresses
+
+    def _dhcp_addresses(self, entry: ConfigEntry) -> list[str]:
+        """Return the MAC addresses an ignored entry remembers."""
+        addresses: list[str] = []
+
+        for discovery_key in entry.discovery_keys.get(DOMAIN, ()):
+            match discovery_key:
+                case DiscoveryKey(version=1, key=(protocol, str() as macaddress)) if (
+                    protocol == PROTOCOL_DHCP
+                ):
+                    addresses.append(macaddress)
+
+        if entry.domain not in self.catalog:
+            return addresses
+
+        for discovery_key in entry.discovery_keys.get(SOURCE_DHCP, ()):
+            match discovery_key:
+                case DiscoveryKey(version=1, key=str() as macaddress):
+                    addresses.append(macaddress)
 
         return addresses
 

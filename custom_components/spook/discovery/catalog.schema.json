@@ -480,6 +480,44 @@
             ]
           },
           {
+            "type": "object",
+            "properties": {
+              "protocol": {
+                "const": "dhcp"
+              },
+              "match": {
+                "type": "object",
+                "properties": {
+                  "macaddress": {
+                    "type": "string",
+                    "pattern": "^[0-9A-F]{12}$|^[0-9A-F]{6,11}\\*$"
+                  },
+                  "hostname": {
+                    "type": "string",
+                    "pattern": "^[^A-Z]+$"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "macaddress"
+                ]
+              },
+              "class": {
+                "const": "a"
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "protocol",
+              "match",
+              "class"
+            ]
+          },
+          {
             "anyOf": [
               {
                 "type": "object",

@@ -21,6 +21,33 @@ wheels = [
 ]
 
 [[package]]
+name = "aiodhcpwatcher"
+version = "1.2.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "scapy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/47/ae/bb51e9ff147dae5102d4b949a2bfd4617b27bed8604bf7a6a5885d08371c/aiodhcpwatcher-1.2.7.tar.gz", hash = "sha256:a9e83daea34e576a72c4cf52ccac6ba98c1389cb08de1d5c086698f4fda8e6ca", size = 11491, upload-time = "2026-05-25T13:37:06.972Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6c/99/33687bbbe8af8cf50ce6491505f94f501267b474793654a5666b6f9fcf83/aiodhcpwatcher-1.2.7-py3-none-any.whl", hash = "sha256:a6c96ff3ea8e23c416c8c75930dcf90dfdf9c12d074e785ad2805b648eab8580", size = 11266, upload-time = "2026-05-25T13:37:05.516Z" },
+]
+
+[[package]]
+name = "aiodiscover"
+version = "3.3.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiodns" },
+    { name = "cached-ipaddress" },
+    { name = "ifaddr" },
+    { name = "pyroute2" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/39/2d/a4b0cf7878373b0d8a0d3882afd0c1ee7cd93db3378ca2c8ce5567eabb59/aiodiscover-3.3.2.tar.gz", hash = "sha256:0919faf317035670f1458b1ff02302b253aa6c7ba33bf6638e61c23f759ed8de", size = 33650, upload-time = "2026-06-13T21:23:41.014Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/10/e1/a1a3cb42b9d996644e53c2e866cacff097c563075481e4f8bfedb3c15f95/aiodiscover-3.3.2-py3-none-any.whl", hash = "sha256:85ba630bd809b0b46caaade5de535eb600944e8b2ba8d2b2bd73b6bac0e34554", size = 34642, upload-time = "2026-06-13T21:23:39.765Z" },
+]
+
+[[package]]
 name = "aiodns"
 version = "4.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -616,6 +643,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/b2/b1/0ae262ecf936f5d2472ff7387087ca674e3b88d8c76b3e0e55fbc0c6e956/btsocket-0.3.0.tar.gz", hash = "sha256:7ea495de0ff883f0d9f8eea59c72ca7fed492994df668fe476b84d814a147a0d", size = 19563, upload-time = "2024-06-10T07:05:27.426Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/67/2b/9bf3481131a24cb29350d69469448349362f6102bed9ae4a0a5bb228d731/btsocket-0.3.0-py2.py3-none-any.whl", hash = "sha256:949821c1b580a88e73804ad610f5173d6ae258e7b4e389da4f94d614344f1a9c", size = 14807, upload-time = "2024-06-10T07:05:26.381Z" },
+]
+
+[[package]]
+name = "cached-ipaddress"
+version = "1.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "propcache" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/09/5f/a5f4c350307c00fa23322acd24ad8f6a46929a7cfd321e2cc3870f689524/cached_ipaddress-1.1.2.tar.gz", hash = "sha256:232f62f768a2531e3d64e661eb2e484b52954ceb8d2b04ad0d2317f52ce25108", size = 6517, upload-time = "2026-05-27T23:44:44.257Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/94/d8/608aee31ec66ddbf7b5c8b10ff6ccf78bad1b9287fff59d93c15c0d08b6f/cached_ipaddress-1.1.2-cp314-cp314-manylinux_2_41_x86_64.whl", hash = "sha256:5319b02ca66356ff9e7050e346e16f8de2279ef20b6fe512a7086cb85b17d338", size = 44501, upload-time = "2026-05-27T23:44:43.003Z" },
 ]
 
 [[package]]
@@ -2300,6 +2339,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/08/64/a99f27d3b4347486c7bfc0aa516016c46dc4c0f380ffccbd742a61af1eda/PyRIC-0.1.6.3.tar.gz", hash = "sha256:b539b01cafebd2406c00097f94525ea0f8ecd1dd92f7731f43eac0ef16c2ccc9", size = 870401, upload-time = "2016-12-04T07:54:48.374Z" }
 
 [[package]]
+name = "pyroute2"
+version = "0.9.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "win-inet-pton", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1b/2a/d295013eb67b5bb3a0ebff7c6ae3f635a8f55929b3f5367889ddadd7f4dd/pyroute2-0.9.7.tar.gz", hash = "sha256:a678b098478c46ec51d6bf9a03c3cd2ac0172dffa590e9e8c1eeab633d0c17c6", size = 493409, upload-time = "2026-10-23T15:27:48.964Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6c/4e/d9ce0ff4b50da558a075a647ccb39074b7943cff26e8450a35a32c6e2948/pyroute2-0.9.7-py3-none-any.whl", hash = "sha256:01a2a3afe565a6acb0a0d5d8ac86c9682b6564407e3d9589070191ae94b737e8", size = 491864, upload-time = "2026-10-23T15:27:43.335Z" },
+]
+
+[[package]]
 name = "pyserial"
 version = "3.5"
 source = { registry = "https://pypi.org/simple" }
@@ -2668,6 +2719,15 @@ wheels = [
 ]
 
 [[package]]
+name = "scapy"
+version = "2.8.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/06/f7e09b3240196326fb343d6bd931cafedd26ae1dfdbd7cd0183cae3029d3/scapy-2.8.0.tar.gz", hash = "sha256:0eacd1f940d115611c1b8a4696f315b4b80caf2951e546893a3d0cd7f6bfd6fd", size = 2578223, upload-time = "2026-10-02T16:25:18.874Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b9/1e/f07107ed79e69a659f1ab65ee7894d71fc1cf15108cf475782d3979a480d/scapy-2.8.0-py3-none-any.whl", hash = "sha256:abf855145ee829a42b2eb28983cd6a0a52b12a31d3f861cb7be36791195ed9aa", size = 2762122, upload-time = "2026-10-02T16:25:17.26Z" },
+]
+
+[[package]]
 name = "securetar"
 version = "2026.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2742,10 +2802,13 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "aiodhcpwatcher" },
+    { name = "aiodiscover" },
     { name = "aiohasupervisor" },
     { name = "aiosqlite" },
     { name = "aiousbwatcher" },
     { name = "async-upnp-client" },
+    { name = "cached-ipaddress" },
     { name = "numpy" },
     { name = "pre-commit-hooks" },
     { name = "prek" },
@@ -2762,10 +2825,13 @@ requires-dist = [{ name = "homeassistant", specifier = ">=2026.11.0" }]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "aiodhcpwatcher", specifier = "==1.2.7" },
+    { name = "aiodiscover", specifier = "==3.3.2" },
     { name = "aiohasupervisor", specifier = "==0.8.1" },
     { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "aiousbwatcher", specifier = "==1.1.2" },
     { name = "async-upnp-client", specifier = "==0.49.0" },
+    { name = "cached-ipaddress", specifier = "==1.1.2" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
     { name = "prek", specifier = "==0.5.12" },
@@ -2992,6 +3058,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/80/e8/050ffe3b71ff44d3885eee2bed763ca937e2a30bc950d866f22ba657776b/webrtc_models-0.3.0.tar.gz", hash = "sha256:559c743e5cc3bcc8133be1b6fb5e8492a9ddb17151129c21cbb2e3f2a1166526", size = 9411, upload-time = "2024-11-18T17:43:45.682Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f2/e7/62f29980c9e8d75af93b642a0c37aa8e201fd5268ba3a7179c172549bac3/webrtc_models-0.3.0-py3-none-any.whl", hash = "sha256:8fddded3ffd7ca837de878033501927580799a2c1b7829f7ae8a0f43b49004ea", size = 7476, upload-time = "2024-11-18T17:43:44.165Z" },
+]
+
+[[package]]
+name = "win-inet-pton"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/da/0b1487b5835497dea00b00d87c2aca168bb9ca2e2096981690239e23760a/win_inet_pton-1.1.0.tar.gz", hash = "sha256:dd03d942c0d3e2b1cf8bab511844546dfa5f74cb61b241699fa379ad707dea4f", size = 2949, upload-time = "2019-02-19T17:46:23.925Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/be/31/ff772a44aa56319df8afbb0b34f1a856f66f05b9d5f1fed917849e47fdae/win_inet_pton-1.1.0-py2.py3-none-any.whl", hash = "sha256:eaf0193cbe7152ac313598a0da7313fb479f769343c0c16c5308f64887dc885b", size = 4848, upload-time = "2019-02-19T17:46:22.182Z" },
 ]
 
 [[package]]

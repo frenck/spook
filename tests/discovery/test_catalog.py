@@ -13,18 +13,23 @@ import pytest
 
 import homeassistant.components
 from homeassistant.generated.bluetooth import BLUETOOTH
+from homeassistant.generated.dhcp import DHCP
 from homeassistant.generated.ssdp import SSDP
 from homeassistant.generated.zeroconf import ZEROCONF
 
 from custom_components.spook.discovery.entries import (
     CATALOG_PATH,
     CatalogEntry,
+    DhcpRule,
     load_catalog,
 )
 from custom_components.spook.discovery.matching import (
     bluetooth_claimed_by,
     bluetooth_entry_matches,
     bluetooth_rule_matches,
+    dhcp_claimed_by,
+    dhcp_entry_matches,
+    dhcp_rule_matches,
     ssdp_claimed_by,
     ssdp_entry_matches,
     ssdp_rule_matches,
@@ -40,6 +45,7 @@ from .helpers import (
     FIXTURES,
     app_message,
     bluetooth_info,
+    dhcp_info,
     fixtures,
     ssdp_info,
     zeroconf_info,
@@ -275,6 +281,55 @@ def test_no_bluetooth_rule_is_one_of_a_built_in_integration(file: Path) -> None:
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_dhcp_rule_matches_a_fixture(file: Path) -> None:
+    """Every DHCP rule has a device it is for, as that device asks for an address."""
+    entry = _entry(file.stem)
+    infos = [
+        dhcp_info(fixture) for fixture in fixtures(entry.domain, "matches", "dhcp")
+    ]
+
+    for rule in entry.dhcp:
+        assert any(dhcp_rule_matches(rule, info) for info in infos), (
+            f"{file.name}: no fixture matches the DHCP rule for {rule.macaddress}"
+        )
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_dhcp_look_alike_matches(file: Path) -> None:
+    """A device on the same block that is something else is never suggested."""
+    entry = _entry(file.stem)
+    look_alikes = fixtures(entry.domain, "look_alikes", "dhcp")
+
+    assert look_alikes or not entry.dhcp, f"{file.name} has no DHCP look-alike"
+    for fixture in look_alikes:
+        assert not dhcp_entry_matches(entry, dhcp_info(fixture)), fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_built_in_integration_claims_a_dhcp_match(file: Path) -> None:
+    """Spook never suggests a DHCP device Home Assistant has an integration for."""
+    for fixture in fixtures(file.stem, "matches", "dhcp"):
+        assert dhcp_claimed_by(DHCP, dhcp_info(fixture)) is None, fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_rule_takes_a_block_a_built_in_integration_takes_whole(file: Path) -> None:
+    """A MAC block Home Assistant matches without a host name is not Spook's.
+
+    By its first six characters, the way Home Assistant's DHCP discovery
+    looks at a block.
+    """
+    for rule in _entry(file.stem).dhcp:
+        unconditional = [
+            matcher["domain"]
+            for matcher in DHCP
+            if "hostname" not in matcher
+            and str(matcher.get("macaddress", ""))[:6] == rule.macaddress[:6]
+        ]
+        assert not unconditional, f"{rule.macaddress} is taken by {unconditional}"
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
 def test_every_apps_rule_matches_a_fixture(file: Path) -> None:
     """Every apps rule has an app it is for, as the Supervisor lists its message."""
     entry = _entry(file.stem)
@@ -502,6 +557,78 @@ def test_the_schema_turns_away_a_bluetooth_rule(change: Any) -> None:
 
     with pytest.raises(probatio.Invalid):
         CATALOG_ENTRY(entry)
+
+
+def _dhcp_rule(**changes: Any) -> dict[str, Any]:
+    """Return a DHCP rule the schema takes, with what a test changes in it."""
+    rule: dict[str, Any] = {
+        "protocol": "dhcp",
+        "match": {"macaddress": "02DEAD*", "hostname": "ghost-*"},
+        "class": "a",
+        "evidence": "config_flow.py:1, the flow takes every device it is handed",
+    }
+    rule.update(changes)
+    return rule
+
+
+def test_the_schema_takes_a_dhcp_rule() -> None:
+    """A MAC block, a host name pattern on top, exact on its matcher."""
+    entry = _valid()
+    entry["rules"].append(_dhcp_rule())
+    entry["rules"].append(_dhcp_rule(match={"macaddress": "02DEADBEEF01"}))
+
+    assert CATALOG_ENTRY(entry)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        _dhcp_rule(match={"hostname": "ghost-*"}),
+        _dhcp_rule(match={"macaddress": "02DEA*"}),
+        _dhcp_rule(match={"macaddress": "*"}),
+        _dhcp_rule(match={"macaddress": "02dead*"}),
+        _dhcp_rule(match={"macaddress": "02:DE:AD*"}),
+        _dhcp_rule(match={"macaddress": "02DEAD*", "hostname": "Ghost-*"}),
+        _dhcp_rule(match={"macaddress": "02DEAD*", "registered_devices": True}),
+        _dhcp_rule(**{"class": "b"}),
+        _dhcp_rule(require=[{"check": "name_equals", "value": "ghost"}]),
+    ],
+    ids=[
+        "a host name alone",
+        "less than a whole block",
+        "any address",
+        "an address in lower case",
+        "an address with separators",
+        "a host name pattern that can never match",
+        "devices an integration has already",
+        "a check that does not exist for DHCP",
+        "a zeroconf check",
+    ],
+)
+def test_the_schema_turns_away_a_dhcp_rule(rule: dict[str, Any]) -> None:
+    """A DHCP rule starts from a whole MAC block, and is exact on its matcher."""
+    entry = _valid()
+    entry["rules"].append(rule)
+
+    with pytest.raises(probatio.Invalid) as err:
+        CATALOG_ENTRY(entry)
+
+    assert "rules" in str(err.value)
+
+
+def test_a_dhcp_rule_loads_into_what_discovery_works_with(tmp_path: Path) -> None:
+    """The DHCP rules of an entry, next to its zeroconf rules."""
+    entry = _valid()
+    entry["rules"].append(_dhcp_rule())
+    (tmp_path / "meshtastic.json").write_text(json.dumps(entry), encoding="utf-8")
+
+    loaded = load_catalog(tmp_path)["meshtastic"]
+
+    assert loaded.dhcp == (DhcpRule(macaddress="02DEAD*", hostname="ghost-*"),)
+    assert [rule.type for rule in loaded.zeroconf] == [
+        "_meshtastic._tcp.local.",
+        "_http._tcp.local.",
+    ]
 
 
 def test_a_broken_entry_is_left_out_and_the_others_keep_working(

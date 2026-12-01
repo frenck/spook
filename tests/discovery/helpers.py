@@ -17,6 +17,7 @@ from pytest_homeassistant.components.bluetooth import (
 )
 
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -35,6 +36,19 @@ def zeroconf_info(fixture: dict[str, Any]) -> ZeroconfServiceInfo:
         type=fixture["type"],
         name=fixture["name"],
         properties=fixture["properties"],
+    )
+
+
+def dhcp_info(fixture: dict[str, Any]) -> DhcpServiceInfo:
+    """Return a fixture as the service info Home Assistant's DHCP discovery builds.
+
+    The MAC address in lower case without separators, the host name in lower
+    case, the way Home Assistant hands them out.
+    """
+    return DhcpServiceInfo(
+        ip=fixture["ip"],
+        hostname=fixture["hostname"].lower(),
+        macaddress=fixture["macaddress"].lower().replace(":", ""),
     )
 
 
