@@ -4390,6 +4390,14 @@
         "pattern": "Not in the format this entity takes."
       }
     },
+    "time_set_feature": {
+      "time": "Time",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "seconds": "Seconds",
+      "period": "AM or PM",
+      "set": "Set time"
+    },
     "held_automations_card": {
       "wake": "Wake",
       "turn_off": "Turn off",
