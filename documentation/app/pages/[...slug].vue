@@ -35,6 +35,22 @@ if (!page.value) {
   });
 }
 
+// A link to a heading that moved to a page of its own lands on that page.
+// The anchor of a link never reaches the server, so the browser does this.
+if (import.meta.client) {
+  const route = useRoute();
+  watch(
+    () => route.hash,
+    (hash) => {
+      const to = page.value?.moved?.[hash.slice(1)];
+      if (to) {
+        navigateTo(localTo(to), { replace: true });
+      }
+    },
+    { immediate: true },
+  );
+}
+
 const title = page.value.seo?.title || page.value.title;
 const description = page.value.seo?.description || page.value.description;
 

@@ -148,6 +148,7 @@ export default defineAppConfig({
         "core-extensions",
         "helpers",
         "dashboards",
+        "themes",
         "features",
         "reference",
         "enhanced-integrations",

@@ -1,0 +1,27 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/13.ayu-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/13.ayu-theme.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b20b0f7ed6258831",
+      "source": "2b5d69c50d9d0eae",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "9f2da5069bf1db3d",
+      "source": "410f6393d50ae8ab",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "template": "テンプレート",
+        "string": "文字列"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

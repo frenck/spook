@@ -143,6 +143,8 @@
     "assistants": "助手",
     "assistantsCount": "面向管理员",
     "assistantsText": "让 AI 助手问 Spook：你家里哪里出了问题，某样东西在哪里被用到，以及一个自动化草稿是否站得住脚。",
+    "themes": "主题",
+    "themesText": "三十多个 Home Assistant 主题，浅色和深色都有：为你的眼睛，为你的屏幕，来自代码编辑器的经典配色，还有几个纯粹图个好玩。",
     "open": "打开",
     "lookItUp": "查一查",
     "actions": "动作",

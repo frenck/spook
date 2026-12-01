@@ -143,6 +143,8 @@
     "assistants": "Asistentes",
     "assistantsCount": "Para administradores",
     "assistantsText": "Deja que un asistente de IA le pregunte a Spook qué falla en tu casa, dónde se usa algo, y si un borrador de automatización se sostiene.",
+    "themes": "Temas",
+    "themesText": "Más de treinta temas para Home Assistant, en claro y en oscuro: para tus ojos, para tu pantalla, clásicos de tu editor de código y algunos solo por diversión.",
     "open": "Abrir",
     "lookItUp": "Buscar",
     "actions": "Acciones",

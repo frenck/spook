@@ -17,6 +17,9 @@ const docsSchema = z.object({
   // page: what one entry on it is called, or the glossary. Every entry
   // stays a `##` heading in the Markdown.
   reference: z.enum(["action", "trigger", "condition", "glossary"]).optional(),
+  // Headings that moved to a page of their own: the anchor they had here,
+  // and where they live now. Links to the old anchor land there.
+  moved: z.record(z.string(), z.string()).optional(),
 });
 
 const translatedDocs = Object.fromEntries(
