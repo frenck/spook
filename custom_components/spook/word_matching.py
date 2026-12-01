@@ -144,6 +144,23 @@ def has_words(queries: Sequence[str]) -> bool:
     return any(words(query) for query in queries)
 
 
+def joined_runs(phrasing: Sequence[str]) -> Iterator[tuple[int, int]]:
+    """Yield the runs of adjacent words best_cover tries as one: start, end.
+
+    So a quick look before it can let through what it would match joined.
+    """
+    for start in range(len(phrasing)):
+        for end in _joined_ends(len(phrasing), start):
+            yield start, end
+
+
+def _joined_ends(length: int, start: int) -> range:
+    """Return where a run of words joined, from `start` on, may end."""
+    if length > _MAX_SEGMENTED_WORDS:
+        return range(0)
+    return range(start + 2, min(start + MAX_JOINED_WORDS, length) + 1)
+
+
 def _parts[Why](
     phrasing: list[str],
     start: int,
@@ -164,10 +181,7 @@ def _parts[Why](
     elif word in optional:
         yield start + 1, 0, None
 
-    if len(phrasing) > _MAX_SEGMENTED_WORDS:
-        return
-
-    for end in range(start + 2, min(start + MAX_JOINED_WORDS, len(phrasing)) + 1):
+    for end in _joined_ends(len(phrasing), start):
         run = phrasing[start:end]
         quality, why = match("".join(run), True)  # noqa: FBT003
         if quality:

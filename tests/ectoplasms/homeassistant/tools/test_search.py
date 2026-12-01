@@ -21,12 +21,13 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook import llm as spook_llm, llm_tools
-from custom_components.spook.home_search import DATA_HOME_SEARCH
+from custom_components.spook.home_search import DATA_HOME_SEARCH, HomeIndex
 import pytest
 
 from .conftest import llm_context
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -52,6 +53,15 @@ async def _search(
         ),
         llm_context(user),
     )
+
+
+async def _pass(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, amount: timedelta
+) -> None:
+    """Let a stretch of time go by, and what was waiting for it run."""
+    freezer.tick(amount)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
 
 
 def _ids(result: ToolResult) -> list[str]:
@@ -327,6 +337,143 @@ async def test_a_word_the_home_does_not_know(
 
 
 @pytest.mark.usefixtures("home")
+async def test_people_only_for_someone_signed_in(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a request without a user finds no people, nor where they are.
+
+    Like spook__list_people refuses it. A satellite still searches the
+    rest of the home, and is told something was left out. The phone is a
+    device with only a tracker, so it is left out too.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    entry = MockConfigEntry(domain="mobile_app")
+    entry.add_to_hass(hass)
+    phone = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("mobile_app", "phone")},
+        name="Paulus Phone",
+    )
+    entity_registry.async_get_or_create(
+        "device_tracker",
+        "mobile_app",
+        "phone",
+        suggested_object_id="paulus_phone",
+        original_name="Paulus Phone",
+        device_id=phone.id,
+        config_entry=entry,
+    )
+    hass.states.async_set(
+        "device_tracker.paulus_phone", "Work", {"friendly_name": "Paulus Phone"}
+    )
+    hass.states.async_set("person.paulus", "Work", {"friendly_name": "Paulus"})
+    hass.states.async_set("light.paulus_desk", "on", {"friendly_name": "Paulus Desk"})
+
+    admin = await _search(hass, hass_admin_user, "paulus")
+    assert set(_ids(admin)) == {
+        "person.paulus",
+        "device_tracker.paulus_phone",
+        phone.id,
+        "light.paulus_desk",
+    }
+    assert "note" not in admin.data
+
+    anonymous = await _search(hass, None, "paulus")
+    assert _ids(anonymous) == ["light.paulus_desk"]
+    assert anonymous.data["total"] == 1
+    assert "signed-in" in anonymous.data["note"]
+    assert "Work" not in str(anonymous.data)
+
+    # Nothing about people in what was asked: nothing left out, nothing said.
+    assert "note" not in (await _search(hass, None, "kettle")).data
+
+
+@pytest.mark.usefixtures("home")
+async def test_words_joined_get_past_the_quick_look(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test words that only match joined are not turned away before scoring.
+
+    'washing machine' is a washer only as one word, and neither 'washing'
+    nor 'machine' is anywhere in the switch called Washer.
+    """
+    kitchen = ar.async_get(hass).async_get_area_by_name("Kitchen")
+    entity_registry = er.async_get(hass)
+    entity_registry.async_get_or_create(
+        "switch", "hue", "washer", suggested_object_id="washer"
+    )
+    entity_registry.async_update_entity("switch.washer", area_id=kitchen.id)
+    hass.states.async_set("switch.washer", "off", {"friendly_name": "Washer"})
+
+    assert _ids(await _search(hass, hass_admin_user, "kitchen washing machine")) == [
+        "switch.washer"
+    ]
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_device_without_a_name_still_places_its_entities(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an entity is where its unnamed device is.
+
+    A device without a name is no result of its own, but its entities are
+    still in its area, and on that area's floor.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    nameless = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "nameless")}
+    )
+    bedroom = ar.async_get(hass).async_get_area_by_name("Bedroom")
+    # The registry names a device after its config entry, unless told not to.
+    device_registry.async_update_device(nameless.id, area_id=bedroom.id, name=None)
+    entity_registry.async_get_or_create(
+        "fan",
+        "hue",
+        "dehumidifier",
+        suggested_object_id="dehumidifier",
+        original_name="Dehumidifier",
+        device_id=nameless.id,
+        config_entry=entry,
+    )
+    hass.states.async_set("fan.dehumidifier", "off", {"friendly_name": "Dehumidifier"})
+
+    assert _ids(
+        await _search(hass, hass_admin_user, "dehumidifier", area="Bedroom")
+    ) == ["fan.dehumidifier"]
+    result = await _search(hass, hass_admin_user, "upstairs bedroom dehumidifier")
+    assert _ids(result) == ["fan.dehumidifier"]
+    assert nameless.id not in _ids(await _search(hass, hass_admin_user, "bedroom"))
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_new_device_class_is_found(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a state that starts saying its device class is found by it.
+
+    Only the state says it: the entity has no entry in the registry.
+    """
+    hass.states.async_set("sensor.cellar", "12", {"friendly_name": "Cellar"})
+    assert not _ids(
+        await _search(hass, hass_admin_user, "cellar", device_class="temperature")
+    )
+
+    hass.states.async_set(
+        "sensor.cellar",
+        "12",
+        {"friendly_name": "Cellar", "device_class": "temperature"},
+    )
+    await hass.async_block_till_done()
+    assert _ids(
+        await _search(hass, hass_admin_user, "cellar", device_class="temperature")
+    ) == ["sensor.cellar"]
+
+
+@pytest.mark.usefixtures("home")
 async def test_limit_and_total(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
     """Test the limit cuts the list, and the total still counts everything."""
     result = await _search(hass, hass_admin_user, "bedroom", limit=1)
@@ -417,6 +564,34 @@ async def test_a_registry_change_is_found(
     rebuilt = await home_search.async_index()
     assert rebuilt is not built
     assert "pantry" in [hit.thing.id for hit in rebuilt.search(["pantry"])]
+
+
+@pytest.mark.usefixtures("home")
+async def test_built_again_once_the_changes_stop(
+    hass: HomeAssistant, hass_admin_user: MockUser, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test each change starts the wait over.
+
+    Changes at 0 and 9 seconds build again 10 seconds after the last one,
+    not 10 seconds after the first.
+    """
+    await _search(hass, hass_admin_user, "kitchen")
+    area_registry = ar.async_get(hass)
+
+    with patch(
+        "custom_components.spook.home_search.HomeIndex", wraps=HomeIndex
+    ) as builds:
+        area_registry.async_create("Pantry")
+        await hass.async_block_till_done()
+        await _pass(hass, freezer, timedelta(seconds=9))
+
+        area_registry.async_create("Cellar")
+        await hass.async_block_till_done()
+        await _pass(hass, freezer, timedelta(seconds=9))
+        assert not builds.called
+
+        await _pass(hass, freezer, timedelta(seconds=2))
+        assert builds.call_count == 1
 
 
 async def test_an_automation_reload_is_found(

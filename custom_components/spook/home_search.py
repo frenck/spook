@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 import unicodedata
 
@@ -37,10 +37,9 @@ from homeassistant.helpers import (
     floor_registry as fr,
     label_registry as lr,
 )
-from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.event import async_call_later
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
 from .core_compat import async_get_child_devices, async_get_device_entries
 from .home_search_synonyms import (
     AREA,
@@ -57,6 +56,7 @@ from .word_matching import (
     WordField,
     best_cover,
     forms,
+    joined_runs,
     words,
 )
 
@@ -588,6 +588,10 @@ class HomeIndex:
         """
         self._indexed = [_Indexed(thing) for thing in things]
 
+        # The texts of everything at once, to see whether something is in
+        # the home at all before looking thing by thing.
+        self.haystack = "\n".join(indexed.haystack for indexed in self._indexed)
+
         # The words that name a kind of thing: every domain and device class
         # in the home, and what the synonyms stand for.
         self._kinds = frozenset(
@@ -811,9 +815,13 @@ class _Query:
 
         self._words: dict[tuple[str, bool], _Word] = {}
         self._needles: dict[str, tuple[str, ...]] = {
-            text: self._needles_of(text)
+            text: self._needles_of(text, typo=True)
             for phrasing in self.phrasings
             for text in phrasing.words
+        }
+        self._covers = {
+            tuple(phrasing.words): self._covers_of(phrasing)
+            for phrasing in self.phrasings
         }
 
     def word(self, text: str, *, typo: bool) -> _Word:
@@ -822,14 +830,14 @@ class _Query:
             word = self._words[text, typo] = self._index.word(text, typo=typo)
         return word
 
-    def _needles_of(self, text: str) -> tuple[str, ...]:
+    def _needles_of(self, text: str, *, typo: bool) -> tuple[str, ...]:
         """Return what has to be in a thing's texts for the word to match it.
 
         Whatever way a word matches, one of these is then in the texts with
         their separators taken out. The one plural that does not hold its
         word: a text that says `batteries` has no `battery` in it.
         """
-        word = self.word(text, typo=True)
+        word = self.word(text, typo=typo)
         needles = [
             *word.whole,
             *word.fixes,
@@ -841,16 +849,54 @@ class _Query:
             needles.append(f"{text[:-1]}ies")
         return tuple(dict.fromkeys(needles))
 
+    def _covers_of(self, phrasing: _Phrasing) -> list[tuple[str, ...]]:
+        """Return, for each word that says something, what can cover it.
+
+        Its own needles, and those of every run of words around it the
+        scoring tries as one: `washing machine` is a washer only as
+        `washingmachine`. A run is never read as a typo, so neither are its
+        needles. A run that is nowhere in the home is left out here, once,
+        instead of looked for in every thing, and so is one that holds the
+        word itself: `kitchenlight` is never in a text without `kitchen`. A
+        phrasing of only words that say little gets one cover, of them all:
+        one of them has to match.
+        """
+        covers = [list(self._needles[text]) for text in phrasing.words]
+        for start, end in joined_runs(phrasing.words):
+            needles = [
+                needle
+                for needle in self._needles_of(
+                    "".join(phrasing.words[start:end]), typo=False
+                )
+                if needle in self._index.haystack
+            ]
+            for position in range(start, end):
+                own = self._needles[phrasing.words[position]]
+                covers[position].extend(
+                    needle
+                    for needle in needles
+                    if not any(word in needle for word in own)
+                )
+
+        needed = [
+            tuple(dict.fromkeys(cover))
+            for text, cover in zip(phrasing.words, covers, strict=True)
+            if text not in _FILLER
+        ]
+        if needed:
+            return needed
+        return [tuple(dict.fromkeys(needle for cover in covers for needle in cover))]
+
     def _can_match(self, indexed: _Indexed, phrasing: _Phrasing) -> bool:
         """Return whether a thing can match a phrasing at all.
 
-        Every word that says something has to be in its texts somewhere. A
-        phrasing of only words that say little needs one of them.
+        A quick look before the scoring: every word that says something has
+        to be in its texts somewhere, on its own or joined with the words
+        next to it. What each word needs is worked out once, in _covers_of.
         """
-        needed = [text for text in phrasing.words if text not in _FILLER]
-        if not needed:
-            return any(indexed.holds(self._needles[text]) for text in phrasing.words)
-        return all(indexed.holds(self._needles[text]) for text in needed)
+        return all(
+            indexed.holds(cover) for cover in self._covers[tuple(phrasing.words)]
+        )
 
     def hit(self, indexed: _Indexed) -> Hit | None:
         """Return how well the best phrasing matches a thing, or None."""
@@ -1078,15 +1124,18 @@ def async_snapshot(hass: HomeAssistant) -> list[Thing]:  # noqa: C901
         if device_class := entry.device_class or entry.original_device_class:
             kinds.add(device_class)
 
-    devices: dict[str, Any] = {}
-    for device in (
-        *async_get_device_entries(device_registry),
-        *async_get_child_devices(device_registry),
-    ):
-        name = device.name_by_user or device.name
-        if not name:
+    # Every device, named or not: its entities are where it is.
+    devices: dict[str, Any] = {
+        device.id: device
+        for device in (
+            *async_get_device_entries(device_registry),
+            *async_get_child_devices(device_registry),
+        )
+    }
+    for device in devices.values():
+        # A device without a name is nothing to find on its own.
+        if not (name := device.name_by_user or device.name):
             continue
-        devices[device.id] = device
 
         details = [
             (what, text)
@@ -1171,14 +1220,17 @@ def _state_device_class(state: State | None) -> str | None:
 def _changes_what_is_found(event_data: Mapping[str, Any]) -> bool:
     """Return whether a state change changes what the search finds.
 
-    An entity appearing or going, like on a reload, or one renamed. Not the
-    thousands of state changes a day that leave both alone.
+    An entity appearing or going, like on a reload, one renamed, or one
+    that says another device class. Not the thousands of state changes a
+    day that leave all of that alone.
     """
     old_state: State | None = event_data["old_state"]
     new_state: State | None = event_data["new_state"]
     if old_state is None or new_state is None:
         return True
-    return old_state.name != new_state.name
+    return old_state.name != new_state.name or _state_device_class(
+        old_state
+    ) != _state_device_class(new_state)
 
 
 class HomeSearch:
@@ -1191,13 +1243,7 @@ class HomeSearch:
         self._stale = True
         self._lock = asyncio.Lock()
         self._unsubscribe: list[CALLBACK_TYPE] = []
-        self._debouncer: Debouncer[Any] = Debouncer(
-            hass,
-            LOGGER,
-            cooldown=_COOLDOWN.total_seconds(),
-            immediate=False,
-            function=self._async_rebuild,
-        )
+        self._cancel_rebuild: CALLBACK_TYPE | None = None
 
     @callback
     def async_start(self) -> None:
@@ -1229,7 +1275,9 @@ class HomeSearch:
         for unsubscribe in self._unsubscribe:
             unsubscribe()
         self._unsubscribe = []
-        self._debouncer.async_shutdown()
+        if self._cancel_rebuild is not None:
+            self._cancel_rebuild()
+            self._cancel_rebuild = None
         self._index = None
         if self.hass.data.get(DATA_HOME_SEARCH) is self:
             del self.hass.data[DATA_HOME_SEARCH]
@@ -1257,15 +1305,26 @@ class HomeSearch:
         self._index = await self.hass.async_add_executor_job(HomeIndex, things)
         return self._index
 
-    async def _async_rebuild(self) -> None:
+    async def _async_rebuild(self, _: datetime) -> None:
         """Build the index again in the background, if it is still needed."""
+        self._cancel_rebuild = None
         async with self._lock:
             if self._stale and self._index is not None:
                 await self._async_build()
 
     @callback
     def _async_changed(self, *_: Any) -> None:
-        """Mark the index out of date, and build it again in a while."""
+        """Mark the index out of date, and build it again in a while.
+
+        Each change starts the wait over: a reload changes a lot at once,
+        and the index is built once, after the last of it.
+        """
         self._stale = True
-        if self._index is not None:
-            self._debouncer.async_schedule_call()
+        if self._index is None:
+            return
+
+        if self._cancel_rebuild is not None:
+            self._cancel_rebuild()
+        self._cancel_rebuild = async_call_later(
+            self.hass, _COOLDOWN, self._async_rebuild
+        )

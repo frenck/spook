@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....home_search import Hit
+    from ....home_search import Hit, Thing
 
 # A state can be a whole text. A glance is enough here.
 _STATE_LIMIT = 50
@@ -38,6 +38,15 @@ _NEXT = (
     "Use spook__find_usages with an ID from here to see where it is used, "
     "in automations, scripts, scenes and dashboards."
 )
+# Who someone is, and where: only for a signed-in user, the way
+# spook__list_people has it. A satellite has no user, and keeps searching
+# the rest of the home.
+_PEOPLE = frozenset({"person", "device_tracker"})
+_PEOPLE_LEFT_OUT = (
+    "People, and the trackers that say where they are, are left out: this "
+    "request has no signed-in user."
+)
+
 _PARTIAL = (
     "Nothing matched every word. These match all but a word or so, the why "
     "says which. Try that word another way, or leave it out."
@@ -56,6 +65,21 @@ def _async_home_search(hass: HomeAssistant) -> HomeSearch:
         home_search.async_start()
         async_on_put_away(hass, home_search.async_stop)
     return home_search
+
+
+def _about_people(thing: Thing) -> bool:
+    """Return whether a thing tells who someone is, or where.
+
+    A person or a tracker, and a device with nothing else, like a phone
+    that only tracks where it is.
+    """
+    if thing.domain is not None:
+        return thing.domain in _PEOPLE
+    return (
+        thing.kind == "device"
+        and bool(thing.device_kinds)
+        and _PEOPLE.issuperset(thing.device_kinds)
+    )
 
 
 def _matches(value: str, *names: str) -> bool:
@@ -239,6 +263,13 @@ class SpookTool(AbstractSpookTool):
             partial(index.search, queries, **filters)
         )
 
+        note: JsonObjectType = {}
+        if llm_context.context is None or llm_context.context.user_id is None:
+            found = len(hits)
+            hits = [hit for hit in hits if not _about_people(hit.thing)]
+            if len(hits) < found:
+                note["note"] = _PEOPLE_LEFT_OUT
+
         if not hits:
             return ToolResult(
                 data={
@@ -248,6 +279,7 @@ class SpookTool(AbstractSpookTool):
                         "Nothing matched. Try other words, the English term, "
                         "fewer words, or fewer filters."
                     ),
+                    **note,
                 }
             )
 
@@ -256,5 +288,6 @@ class SpookTool(AbstractSpookTool):
                 "total": len(hits),
                 "results": [_async_row(hass, hit) for hit in hits[: args["limit"]]],
                 "hint": _PARTIAL if hits[0].partial else _NEXT,
+                **note,
             }
         )
