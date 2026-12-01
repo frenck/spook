@@ -48,6 +48,11 @@ const tabs = computed(() => [
     icon: "i-mdi-label-off-outline",
     value: "/exclusions",
   },
+  {
+    label: t("shell.tabs.settings"),
+    icon: "i-mdi-cog-outline",
+    value: "/settings",
+  },
 ]);
 
 const tab = computed({

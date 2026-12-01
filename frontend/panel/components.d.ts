@@ -22,6 +22,7 @@ declare module 'vue' {
     KeepOutDialog: typeof import('./src/components/KeepOutDialog.vue')['default']
     OnlyRuleBar: typeof import('./src/components/OnlyRuleBar.vue')['default']
     PanelCard: typeof import('./src/components/PanelCard.vue')['default']
+    PreviewFeatureRow: typeof import('./src/components/PreviewFeatureRow.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RuleRow: typeof import('./src/components/RuleRow.vue')['default']

@@ -24,9 +24,19 @@ export const useEntityStrings = (): Translate => {
 };
 
 /**
- * Loads the panel's strings, the titles of Spook's issues, and the names of
- * its entities, and again whenever the language changes. True once they are
- * in.
+ * A string of one of Spook's preview features in Labs, by its key under
+ * `preview_features`, like `panel.name`. Labs shows the same words.
+ */
+export const usePreviewFeatureStrings = (): Translate => {
+  const hass = useHass();
+  return (key, values) =>
+    hass.value.localize(`component.spook.preview_features.${key}`, values);
+};
+
+/**
+ * Loads the panel's strings, the titles of Spook's issues, the names of its
+ * entities and of its preview features, and again whenever the language
+ * changes. True once they are in.
  *
  * The names of the lenses and the moods are those of the happiness sensors:
  * one set of words for the panel, a dashboard and the entities.
@@ -42,6 +52,7 @@ export const useTranslationsLoaded = (): Ref<boolean> => {
         loadTranslations(hass.value),
         loadIssueTranslations(hass.value),
         hass.value.loadBackendTranslation("entity", "spook"),
+        hass.value.loadBackendTranslation("preview_features", "spook"),
       ]);
       loaded.value = true;
     },

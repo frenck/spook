@@ -32,6 +32,7 @@ import { routes } from "vue-router/auto-routes";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import App from "../src/App.vue";
 import { HASS } from "../src/hass";
+import type { PreviewFeature } from "../src/labs";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -45,6 +46,20 @@ export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   learn_more_url: "https://spook.boo/automation#unknown-entity-references",
   translation_key: "automation_unknown_entity_references",
   translation_placeholders: { automation: "Lights" },
+  ...overrides,
+});
+
+/** One of Spook's preview features in Labs, off unless told otherwise. */
+export const previewFeature = (
+  overrides: Partial<PreviewFeature> = {},
+): PreviewFeature => ({
+  preview_feature: "dashboard_elements",
+  domain: "spook",
+  enabled: false,
+  is_built_in: false,
+  feedback_url: "https://github.com/frenck/spook/discussions",
+  learn_more_url: "https://spook.boo/dashboards",
+  report_issue_url: "https://github.com/frenck/spook/issues",
   ...overrides,
 });
 
@@ -246,11 +261,20 @@ export const homeAssistant = (
     owners: {} as Record<string, SpookIssueOwner>,
     /** Set to make `spook/issues/owners` fail with this error. */
     refuseOwners: undefined as { code: string; message: string } | undefined,
+    /** What Labs knows, of every integration. */
+    labs: [] as PreviewFeature[],
+    /** Set to make `labs/list` fail with this error. */
+    refuseLabs: undefined as { code: string; message: string } | undefined,
+    /** Set to make `labs/update` fail with this error. */
+    refuseLabsUpdate: undefined as
+      { code: string; message: string } | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
   let onHappiness: ((event: SpookHappinessEvent) => void) | undefined;
+  // Who follows which preview feature, by its key.
+  const onLabs = new Map<string, (event: PreviewFeature) => void>();
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
@@ -272,6 +296,26 @@ export const homeAssistant = (
           found.ignored = message.ignore as boolean;
           found.dismissed_version = found.ignored ? "2026.12.0" : null;
         }
+        return null;
+      }
+      case "labs/list":
+        if (state.refuseLabs) {
+          throw state.refuseLabs;
+        }
+        return { features: structuredClone(state.labs) };
+      case "labs/update": {
+        if (state.refuseLabsUpdate) {
+          throw state.refuseLabsUpdate;
+        }
+        const found = state.labs.find(
+          (item) =>
+            item.domain === message.domain &&
+            item.preview_feature === message.preview_feature,
+        );
+        if (!found) {
+          throw { code: "not_found", message: "Preview feature not found" };
+        }
+        found.enabled = message.enabled as boolean;
         return null;
       }
       case "spook/info":
@@ -397,6 +441,20 @@ export const homeAssistant = (
               }
             };
           }
+          if (message.type === "labs/subscribe") {
+            const key = (message as { preview_feature?: string })
+              .preview_feature!;
+            onLabs.set(key, callback as (event: PreviewFeature) => void);
+            const found = state.labs.find(
+              (item) => item.preview_feature === key,
+            );
+            callback(structuredClone(found));
+            return async () => {
+              if (onLabs.get(key) === callback) {
+                onLabs.delete(key);
+              }
+            };
+          }
           if (message.type !== "spook/rules/subscribe") {
             return async () => {};
           }
@@ -435,6 +493,19 @@ export const homeAssistant = (
     fireRules: (event: SpookRulesEvent) => onRules?.(event),
     /** Sends an event of `spook/happiness/subscribe`. */
     fireHappiness: (event: SpookHappinessEvent) => onHappiness?.(event),
+    /**
+     * Switches a preview feature the way Labs does from elsewhere, and
+     * tells whoever follows it.
+     */
+    switchInLabs: (key: string, enabled: boolean) => {
+      const found = state.labs.find((item) => item.preview_feature === key);
+      if (found) {
+        found.enabled = enabled;
+        onLabs.get(key)?.(structuredClone(found));
+      }
+    },
+    /** The preview features the panel follows right now. */
+    followedFeatures: () => [...onLabs.keys()].sort(),
     /** Whether the panel follows the happiness right now. */
     followsHappiness: () => onHappiness !== undefined,
     /** Holds every list of dashboards until the returned call lets go. */
