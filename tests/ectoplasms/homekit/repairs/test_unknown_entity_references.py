@@ -486,3 +486,33 @@ async def test_the_same_gone_sensor_on_another_accessory_is_a_new_finding(
     assert front_only
     assert both
     assert front_only.issue_id != both.issue_id
+
+
+async def test_the_links_of_a_disabled_entity_are_left_alone(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a stale link on a disabled entity is ignored.
+
+    A disabled entity has no state, and HomeKit makes its accessories from
+    states, so there is nothing to lose.
+    """
+    disabled = entity_registry.async_get_or_create(
+        "lock",
+        "test",
+        "shed",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    entry = _bridge(
+        hass,
+        entity_config={
+            disabled.entity_id: {"linked_battery_sensor": "sensor.renamed_away"}
+        },
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert not async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )

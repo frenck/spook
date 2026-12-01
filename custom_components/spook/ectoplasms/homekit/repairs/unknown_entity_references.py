@@ -46,9 +46,11 @@ class SpookRepair(AbstractSpookRepair):
     inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "homekit"
     inspect_on_entity_added_or_removed = True
-    # HomeKit makes no accessory of a hidden entity, or one with a category,
-    # so changing either changes which links count.
-    inspect_entity_registry_fields = frozenset({"entity_category", "hidden_by"})
+    # HomeKit makes no accessory of a disabled or hidden entity, or one with
+    # a category, so changing any of those changes which links count.
+    inspect_entity_registry_fields = frozenset(
+        {"disabled_by", "entity_category", "hidden_by"}
+    )
 
     automatically_clean_up_issues = True
     # By the ID of the config entry every issue is filed under.
@@ -194,12 +196,17 @@ class SpookRepair(AbstractSpookRepair):
 
         The way HomeKit picks them: what its filter lets through, minus the
         hidden entities and the ones with a category, unless the filter
-        names them one by one.
+        names them one by one. A disabled entity has no state, and HomeKit
+        only goes over states. One that is only waiting for its integration
+        to load still counts: it is back in a moment, with its old links.
         """
         if not bridged(entity_id):
             return False
 
         entry = er.async_get(self.hass).async_get(entity_id)
+        if entry is not None and entry.disabled_by is not None:
+            return False
+
         return (
             entry is None
             or (entry.entity_category is None and entry.hidden_by is None)
