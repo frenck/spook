@@ -49,6 +49,11 @@ class Light(LightEntity):
         self._attr_available = False
         self.async_write_ha_state()
 
+    def make_available(self) -> None:
+        """Come back on the network."""
+        self._attr_available = True
+        self.async_write_ha_state()
+
 
 async def async_lights(hass: HomeAssistant, *names: str) -> dict[str, Light]:
     """Set up lights, by name, through the light integration."""

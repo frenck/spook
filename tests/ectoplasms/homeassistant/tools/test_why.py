@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import re
 from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import async_fire_time_changed
@@ -95,10 +96,14 @@ async def test_a_person_in_the_ui(
     assert end["kind"] == "person"
     assert end["user"]["user_id"] == hass_admin_user.id
     assert end["person"] == {"entity_id": "person.frenck", "name": "Frenck"}
+    # No automation is in this chain, so no trace is what it rests on.
+    assert "trace" not in end["rests_on"]
     assert end["explanation"] == (
         f"Asked for by Frenck, signed in as {hass_admin_user.name}."
     )
-    assert result.data["summary"].startswith("Hallway went from off to on today at ")
+    assert re.match(
+        r"Hallway went from off to on (today|yesterday) at ", result.data["summary"]
+    )
 
 
 @pytest.mark.usefixtures("recorder_mock", "hallway")
@@ -166,9 +171,12 @@ async def test_an_automation_on_a_motion_sensor(
     assert end["kind"] == "device"
     assert end["entity_id"] == _MOTION
     assert "cannot tell these apart" in end["explanation"]
-    assert result.data["summary"].startswith("Hallway went from off to on today at ")
-    assert (
-        "after Hallway motion went from off to on today at " in (result.data["summary"])
+    # Today, or yesterday when the test runs over midnight.
+    assert re.match(
+        r"Hallway went from off to on (today|yesterday) at \d\d:\d\d, because of "
+        r"automation Hallway motion, after Hallway motion went from off to on "
+        r"(today|yesterday) at ",
+        result.data["summary"],
     )
 
 
@@ -387,3 +395,109 @@ async def test_who_may_ask(
 
     result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
     assert not result.error
+
+
+@pytest.mark.usefixtures("recorder_mock", "hallway")
+async def test_the_call_that_made_the_change_is_named(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a run that turned the light on and then off names the off call."""
+    await async_automations(
+        hass,
+        {
+            "id": "blink",
+            "alias": "Blink",
+            "triggers": [{"trigger": "state", "entity_id": _MOTION, "to": "on"}],
+            "actions": [
+                {"action": "light.turn_on", "target": {"entity_id": _HALLWAY}},
+                {"action": "light.turn_off", "target": {"entity_id": _HALLWAY}},
+            ],
+        },
+    )
+    hass.states.async_set(_MOTION, "on")
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    light, automation, _motion = result.data["chain"]
+    assert light["to"] == "off"
+    assert automation["called"] == "light.turn_off"
+    assert automation["at_step"] == "action/1"
+
+
+@pytest.mark.usefixtures("recorder_mock", "hallway")
+async def test_a_script_in_the_same_run_that_did_not_act_is_left_out(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test sharing a context does not make another script a cause."""
+    await async_lights(hass, "Bedroom")
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                name: {
+                    "sequence": [
+                        {
+                            "action": "light.turn_on",
+                            "target": {
+                                "entity_id": f"light.{name.split('_', maxsplit=1)[0]}"
+                            },
+                        }
+                    ]
+                }
+                for name in ("bedroom_on", "hallway_on")
+            }
+        },
+    )
+    await async_automations(
+        hass,
+        {
+            "id": "evening",
+            "alias": "Evening",
+            "triggers": [{"trigger": "state", "entity_id": _MOTION, "to": "on"}],
+            "actions": [
+                {"action": "script.bedroom_on"},
+                {"action": "script.hallway_on"},
+            ],
+        },
+    )
+    hass.states.async_set(_MOTION, "on")
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    assert [link.get("entity_id") for link in result.data["chain"]] == [
+        _HALLWAY,
+        "script.hallway_on",
+        "automation.evening",
+        _MOTION,
+    ]
+
+
+@pytest.mark.usefixtures("hallway")
+async def test_a_later_attribute_change_is_not_dated_back(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test without the recorder, a later attribute write is told as itself.
+
+    Its context is of whoever changed the attribute, not of whoever turned
+    the light on, so it must not be passed off as the state change.
+    """
+    hass.states.async_set(_HALLWAY, "on")
+    hass.states.async_set(
+        _HALLWAY,
+        "on",
+        {"brightness": 128},
+        context=Context(user_id=hass_admin_user.id),
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    [change] = result.data["chain"]
+    assert change["step"] == "attribute_change"
+    assert change["when"] == dt_util.as_local(
+        hass.states.get(_HALLWAY).last_updated
+    ).isoformat(timespec="seconds")
+    assert "attribute" in result.data["notes"][-1]

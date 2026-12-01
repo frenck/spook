@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.components.recorder.common import (
@@ -11,9 +13,12 @@ from pytest_homeassistant.components.recorder.common import (
     async_trigger_db_commit,
 )
 
+from homeassistant.components.trace.const import DATA_TRACE
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook import why_tools
+from custom_components.spook.why_tools import describe_trigger
 import pytest
 from tests.ectoplasms.homeassistant.tools.why_house import (
     Light,
@@ -112,7 +117,9 @@ async def test_the_automation_was_off(
     assert findings["was_off"]["state"] == "off"
     assert findings["was_off"]["rests_on"] == ["recorder_state"]
     assert "never_triggered" in findings
-    assert result.data["summary"].startswith("Porch motion was off from today at ")
+    assert re.match(
+        r"Porch motion was off from (today|yesterday) at ", result.data["summary"]
+    )
 
 
 @pytest.mark.usefixtures("recorder_mock", "porch")
@@ -374,3 +381,335 @@ async def test_a_secret_in_a_trigger_is_not_shown(
     answer = repr(result.data)
     assert "very-secret-id" not in answer
     assert "sensor.secret" not in answer
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_condition_that_reads_the_light_does_not_act_on_it(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an automation that only checks the light is not one that acts on it."""
+    await async_lights(hass, "Hallway")
+    await async_automations(
+        hass,
+        {
+            "id": "hallway_follows",
+            "alias": "Hallway follows",
+            "triggers": [{"trigger": "state", "entity_id": _MOTION}],
+            "actions": [
+                {
+                    "choose": [
+                        {
+                            "conditions": [
+                                {
+                                    "condition": "state",
+                                    "entity_id": _PORCH,
+                                    "state": "on",
+                                }
+                            ],
+                            "sequence": [
+                                {
+                                    "action": "light.turn_on",
+                                    "target": {"entity_id": "light.hallway"},
+                                }
+                            ],
+                        }
+                    ]
+                }
+            ],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert result.data["automations"] == []
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_through_a_script_that_calls_a_script(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a script that reaches the light through another script counts."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "welcome": {"sequence": [{"action": "script.porch_on"}]},
+                "porch_on": {
+                    "sequence": [
+                        {"action": "light.turn_on", "target": {"entity_id": _PORCH}}
+                    ]
+                },
+            }
+        },
+    )
+    await async_automations(
+        hass, _porch_automation(actions=[{"action": "script.welcome"}])
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    [row] = result.data["automations"]
+    assert row["acts_through"] == "script.welcome"
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_templated_action_elsewhere_is_left_alone(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an action named by a template, in another automation, breaks nothing."""
+    await async_automations(
+        hass,
+        _porch_automation(),
+        {
+            "id": "templated",
+            "alias": "Templated",
+            "triggers": [{"trigger": "state", "entity_id": _MOTION}],
+            "actions": [{"action": "{{ 'script.' ~ 'somewhere' }}"}],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert not result.error
+    assert [row["entity_id"] for row in result.data["automations"]] == [
+        "automation.porch_motion"
+    ]
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_an_area_target_that_excludes_the_light(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an action on the porch area that leaves the light out does not act on it."""
+    area = ar.async_get(hass).async_create("Porch")
+    er.async_get(hass).async_update_entity(_PORCH, area_id=area.id)
+    await async_automations(
+        hass,
+        _porch_automation(
+            actions=[
+                {
+                    "action": "light.turn_on",
+                    "target": {"area_id": area.id, "exclude": {"entity_id": _PORCH}},
+                }
+            ]
+        ),
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert result.data["automations"] == []
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_history_past_the_rows_read_is_unknown(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    porch: Light,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a light back before the run is not called unavailable at it.
+
+    Only so many states are read. What comes after the last one read is
+    not known, and the last one is not stretched over it.
+    """
+    monkeypatch.setattr(why_tools, "_STATES_PER_WINDOW", 2)
+    await async_automations(hass, _porch_automation())
+    porch.make_unavailable()
+    await hass.async_block_till_done()
+    porch.make_available()
+    await _motion(hass, "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    findings = _findings(result)
+    assert "target_unavailable" not in findings
+    assert "acted" in findings
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_runs_past_the_runs_read_are_not_taken_as_none(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test an automation whose runs were not read is not said to never trigger."""
+    monkeypatch.setattr(why_tools, "_RUNS_PER_WINDOW", 1)
+    await async_automations(
+        hass,
+        _porch_automation(),
+        _porch_automation(id="porch_too", alias="Porch too"),
+    )
+    await _motion(hass, "on")
+    hass.data[DATA_TRACE].clear()
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    rows = {row["entity_id"]: row for row in result.data["automations"]}
+    assert rows["automation.porch_too"]["runs_incomplete"] is True
+    findings = _findings(result, "automation.porch_too")
+    assert "never_triggered" not in findings
+    assert "no_runs_seen" in findings
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_without_traces_a_trigger_is_not_ruled_out(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test no action starts and no trace do not prove it never triggered.
+
+    An automation without an id keeps no traces, and one whose condition
+    said no starts no actions: nothing is on record of that run.
+    """
+    assert await async_setup_component(
+        hass,
+        "input_boolean",
+        {"input_boolean": {"dark": {"name": "Dark", "initial": False}}},
+    )
+    automation = _porch_automation(
+        conditions=[
+            {"condition": "state", "entity_id": "input_boolean.dark", "state": "on"}
+        ]
+    )
+    del automation["id"]
+    await async_automations(hass, automation)
+    await _motion(hass, "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    [row] = result.data["automations"]
+    kinds = [finding["finding"] for finding in row["findings"]]
+    assert "never_triggered" not in kinds
+    assert "no_action_starts" in kinds
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_an_automation_that_keeps_no_traces(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an automation set to keep no traces says so, and does not fail."""
+    await async_automations(hass, _porch_automation(trace={"stored_traces": 0}))
+    await _motion(hass, "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert not result.error
+    assert "no_traces" in _findings(result)
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_window_the_recorder_no_longer_keeps(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a window wholly before what the recorder keeps is refused."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_id=_PORCH,
+        start_time="2020-01-01T08:00:00",
+        end_time="2020-01-02T08:00:00",
+    )
+
+    assert result.error
+    assert "keeps" in result.data["error"]
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_template_in_a_trigger_is_not_told_in_words(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a template with a secret in a time trigger stays out of every text."""
+    await async_automations(
+        hass,
+        _porch_automation(
+            triggers=[{"trigger": "time", "at": "{{ '23:59:59' }}{# hunter2 #}"}]
+        ),
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    finding = _findings(result)["never_triggered"]
+    assert finding["waits_for"] == ["the time to be a template"]
+    assert "hunter2" not in json.dumps(result.data)
+    # A time as written is still told as it is.
+    assert describe_trigger(hass, {"trigger": "time", "at": "22:00:00"}) == (
+        "the time to be 22:00:00"
+    )
+
+    # Off again, so the time it waits for is not left behind.
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_template_in_a_condition_or_a_duration_is_not_told(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test templates in a condition's state and a trigger's for stay out of all text.
+
+    Also nested in the parts of a duration.
+    """
+    assert await async_setup_component(
+        hass,
+        "input_boolean",
+        {"input_boolean": {"dark": {"name": "Dark", "initial": False}}},
+    )
+    await async_automations(
+        hass,
+        _porch_automation(
+            conditions=[
+                {
+                    "condition": "state",
+                    "entity_id": "input_boolean.dark",
+                    "state": "{# secret-token #}on",
+                }
+            ]
+        ),
+        _porch_automation(
+            id="porch_later",
+            alias="Porch later",
+            triggers=[
+                {
+                    "trigger": "state",
+                    "entity_id": "input_boolean.dark",
+                    "to": "on",
+                    "for": {"minutes": "{{ 1 }}{# secret-token #}", "seconds": 5},
+                }
+            ],
+        ),
+    )
+    await _motion(hass, "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert "secret-token" not in json.dumps(result.data)
+    assert _findings(result, "automation.porch_later")["never_triggered"][
+        "waits_for"
+    ] == ["Dark to turn on for a template minutes and 5 seconds"]
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_an_action_of_another_domain_does_not_act_on_the_light(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test switch.turn_on on the porch area does not count for the light in it.
+
+    An action of an entity domain only reaches the entities of that domain,
+    the way Home Assistant resolves its target.
+    """
+    assert await async_setup_component(hass, "switch", {})
+    area = ar.async_get(hass).async_create("Porch")
+    er.async_get(hass).async_update_entity(_PORCH, area_id=area.id)
+    await async_automations(
+        hass,
+        _porch_automation(
+            actions=[{"action": "switch.turn_on", "target": {"area_id": area.id}}]
+        ),
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert result.data["automations"] == []
