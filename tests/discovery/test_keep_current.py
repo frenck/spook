@@ -302,6 +302,12 @@ def test_an_integration_in_the_root_of_its_repository() -> None:
             "_meshtastic._tcp.local. is taken whole by radio",
         ),
         (
+            lambda world: world.upstream.core_zeroconf.update(
+                {"_Meshtastic._tcp.local.": [{"domain": "radio", "properties": {}}]}
+            ),
+            "_meshtastic._tcp.local. is taken whole by radio",
+        ),
+        (
             lambda world: world.entry["reviewed"].update(config_flow_sha256="0" * 64),
             "config_flow.py at v0.8.0 is not the file that was reviewed",
         ),
@@ -341,6 +347,7 @@ def test_an_integration_in_the_root_of_its_repository() -> None:
         "no release in a year",
         "built in now",
         "service type taken by Home Assistant",
+        "taken in other capitals, with empty properties",
         "reviewed file is another file",
         "reviewed release is gone",
         "evidence past the end of the file",

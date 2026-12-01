@@ -363,11 +363,15 @@ def _check_sources(
     for rule in entry["rules"]:
         if rule["protocol"] != "zeroconf":
             continue
+        # Service types are not case sensitive, and Home Assistant writes some
+        # with capitals. An empty name or properties is no condition either.
         service_type = rule["match"]["type"]
         taken_by = [
             matcher["domain"]
-            for matcher in upstream.core_zeroconf.get(service_type, [])
-            if "name" not in matcher and "properties" not in matcher
+            for core_type, matchers in upstream.core_zeroconf.items()
+            if core_type.lower() == service_type.lower()
+            for matcher in matchers
+            if not matcher.get("name") and not matcher.get("properties")
         ]
         if taken_by:
             problems.append(
