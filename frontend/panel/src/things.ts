@@ -14,7 +14,10 @@ import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe
 
 /**
  * The area a thing is in: its own for an area, the entity's or else its
- * device's for an entity. Anything else, like a dashboard, is in none.
+ * device's for an entity. A device that is part of another, without an
+ * area of its own, sits where that one sits, the way Home Assistant counts
+ * it (`devicesInEffectiveArea` in its frontend). Anything else, like a
+ * dashboard, is in none.
  */
 export const areaOfThing = (
   thing: HappinessThing,
@@ -34,7 +37,10 @@ export const areaOfThing = (
       const device = entry.device_id
         ? hass.devices[entry.device_id]
         : undefined;
-      return device?.area_id ?? undefined;
+      const parent = device?.parent_device_id
+        ? hass.devices[device.parent_device_id]
+        : undefined;
+      return device?.area_id || parent?.area_id || undefined;
     }
     default:
       return undefined;

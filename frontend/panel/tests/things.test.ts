@@ -70,8 +70,15 @@ const HOUSE = fakeHass({
       device_id: "fridge",
     },
     "automation.nowhere": { entity_id: "automation.nowhere" },
+    "sensor.fridge_door": {
+      entity_id: "sensor.fridge_door",
+      device_id: "fridge_door",
+    },
   },
-  devices: { fridge: { id: "fridge", area_id: "kitchen" } },
+  devices: {
+    fridge: { id: "fridge", area_id: "kitchen" },
+    fridge_door: { id: "fridge_door", parent_device_id: "fridge" },
+  },
   areas: {
     hall: { area_id: "hall", name: "Hall" },
     kitchen: { area_id: "kitchen", name: "Kitchen" },
@@ -82,6 +89,8 @@ describe("areaOfThing", () => {
   it("takes the entity's area, else its device's", () => {
     expect(areaOfThing(thing("automation.hall"), HOUSE)).toBe("hall");
     expect(areaOfThing(thing("automation.kitchen"), HOUSE)).toBe("kitchen");
+    // Part of the fridge, without an area of its own: where the fridge is.
+    expect(areaOfThing(thing("sensor.fridge_door"), HOUSE)).toBe("kitchen");
     expect(areaOfThing(thing("automation.nowhere"), HOUSE)).toBeUndefined();
     expect(areaOfThing(thing("automation.unknown"), HOUSE)).toBeUndefined();
   });
