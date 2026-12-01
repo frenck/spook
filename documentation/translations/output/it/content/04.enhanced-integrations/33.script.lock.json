@@ -306,10 +306,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "c5fb91fb1c7c99f1",
-      "source": "343b74ec13dcaeac",
+      "hash": "ad06d37a9131bd5e",
+      "source": "bb2e0a5065253b60",
       "glossary": {
         "blueprint": "progetto",
+        "condition": "condizione",
         "custom integration": "integrazione personalizzata",
         "integration": "integrazione",
         "label": "etichetta",
@@ -318,15 +319,16 @@
         "template": "modello",
         "trigger": "attivazione",
         "how to fix it": "come risolverlo",
-        "how spook checks this": "come lo controlla Spook"
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "3aaf4a32aa86a9f8",
-      "source": "976d77b229f5a521",
+      "hash": "f90da702e9d03761",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "progetto",
         "condition": "condizione",
@@ -344,10 +346,11 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "149315c2a56dbae9",
-      "source": "f0edb66c452b91f5",
+      "hash": "867f5505c58fd5b0",
+      "source": "357ed854a5ef6ebe",
       "glossary": {
         "blueprint": "progetto",
+        "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
         "repair": "riparazione",
@@ -365,10 +368,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "718cf03fb8ce7d86",
-      "source": "75c677a181bccbcc",
+      "hash": "4ae3c7d98952ebea",
+      "source": "61fd396ba1960210",
       "glossary": {
         "blueprint": "progetto",
+        "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
         "repair": "riparazione",

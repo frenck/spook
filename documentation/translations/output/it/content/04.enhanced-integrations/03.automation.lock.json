@@ -478,8 +478,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "e48edb84445f878c",
-      "source": "da4dafcea0390a5c",
+      "hash": "434c78be5cf0f92b",
+      "source": "f1300c0b50b6d57d",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -492,15 +492,16 @@
         "template": "modello",
         "trigger": "attivazione",
         "how to fix it": "come risolverlo",
-        "how spook checks this": "come lo controlla Spook"
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "f3f8f68276cc047c",
-      "source": "cbe1b510920f7fb2",
+      "hash": "f87eb33875f5ee1a",
+      "source": "ca56bcf2a0a8e090",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -509,6 +510,7 @@
         "label": "etichetta",
         "logs": "registri",
         "repair": "riparazione",
+        "state": "stato",
         "template": "modello",
         "trigger": "attivazione",
         "how to fix it": "come risolverlo",
@@ -520,8 +522,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "a9d0994691adaae0",
-      "source": "52aaa254f2548f47",
+      "hash": "010d3ed9d5aab511",
+      "source": "72e6c706ab3dcf02",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -543,8 +545,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "c691cbb65163717f",
-      "source": "53176fd6e3abc9f1",
+      "hash": "259779133ff2fd39",
+      "source": "457b86067155f8b5",
       "glossary": {
         "action": "azione",
         "automation": "automazione",

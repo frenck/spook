@@ -308,10 +308,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "bdf3ddc09066806c",
-      "source": "343b74ec13dcaeac",
+      "hash": "2d0b96e2fc3566f2",
+      "source": "bb2e0a5065253b60",
       "glossary": {
         "blueprint": "ブループリント",
+        "condition": "条件",
         "custom integration": "カスタム統合",
         "integration": "統合",
         "label": "ラベル",
@@ -320,15 +321,16 @@
         "template": "テンプレート",
         "trigger": "トリガー",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法"
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "9bb0f0c99dcf5769",
-      "source": "976d77b229f5a521",
+      "hash": "9a2d8feeacfcae05",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "ブループリント",
         "condition": "条件",
@@ -346,10 +348,11 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "cccda6e3d0768b6a",
-      "source": "f0edb66c452b91f5",
+      "hash": "ed7965323c80870a",
+      "source": "357ed854a5ef6ebe",
       "glossary": {
         "blueprint": "ブループリント",
+        "condition": "条件",
         "entity": "エンティティ",
         "label": "ラベル",
         "repair": "修復",
@@ -366,10 +369,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "d58c7b78d4524e6d",
-      "source": "75c677a181bccbcc",
+      "hash": "9d27e1c6dc027623",
+      "source": "61fd396ba1960210",
       "glossary": {
         "blueprint": "ブループリント",
+        "condition": "条件",
         "entity": "エンティティ",
         "label": "ラベル",
         "repair": "修復",

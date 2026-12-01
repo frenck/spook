@@ -300,6 +300,10 @@ GONE_THROUGH = [
     ),
     "{{ " + LAZY + " | unique | select('eq', 'x') | batch(1) | slice(1) | list }}",
     "{{ " + LAZY + " | reject('eq', 'x') | rejectattr('a') | selectattr('a') | list }}",
+    *(
+        "{{ " + consuming + "(" + LAZY + ") }}"
+        for consuming in sorted(template_reading._CONSUMING_FUNCTIONS)  # noqa: SLF001 # pylint: disable=protected-access
+    ),
     "{% for x in " + LAZY + " %}{% endfor %}",
     "{{ 'x' in " + LAZY + " }}",
     "{{ 'x' not in " + LAZY + " }}",
@@ -310,6 +314,8 @@ HELD_BACK = [
     "{{ " + LAZY + " | string }}",
     "{{ " + LAZY + " | unique | select('eq', 'x') }}",
     "{% macro m(u) %}x{% endmacro %}{{ m(" + LAZY + ") }}",
+    # A function that hands back something lazy itself.
+    "{{ zip(" + LAZY + ") is defined }}",
 ]
 
 
@@ -346,6 +352,31 @@ async def test_some_filters_refuse_a_generator_before_going_through(
 def test_what_is_gone_through_is_read(template: str) -> None:
     """Test the reader notes what a lazy filter runs where it is gone through."""
     assert "states" in read_template(template).filtered
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # More than one argument: `max` and `min` compare them instead.
+        "{{ max(" + LAZY + ", 1) }}",
+        "{{ min(" + LAZY + ", x) }}",
+        # Not Home Assistant's function here.
+        "{% set max = x %}{{ max(" + LAZY + ") }}",
+        "{% macro m(max) %}{{ max(" + LAZY + ") }}{% endmacro %}{{ m(x) }}",
+    ],
+)
+def test_a_function_that_does_not_go_through_it_is_left_alone(template: str) -> None:
+    """Test a call with more arguments, or of a name the template gives, counts nothing."""
+    assert "states" not in read_template(template).filtered
+
+
+async def test_a_function_with_more_arguments_does_not_go_through_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test `max` with two arguments compares them, and never runs `states`."""
+    with pytest.raises(TemplateError) as raised:
+        Template("{{ max(" + LAZY + ", 1) }}", hass).async_render(limited=True)
+    assert "not supported in limited" not in str(raised.value)
 
 
 @pytest.mark.parametrize("template", HELD_BACK)

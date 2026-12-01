@@ -1017,6 +1017,24 @@ _CONSUMING_FILTERS = frozenset(
         "urlencode",
     }
 )
+# Functions that go through what they are handed as their only argument,
+# the same way. Each held to a limited render of Home Assistant by a test.
+# With more than one, `max` and `min` compare their arguments instead.
+_CONSUMING_FUNCTIONS = frozenset(
+    {
+        "average",
+        "dict",
+        "flatten",
+        "max",
+        "median",
+        "min",
+        "namespace",
+        "set",
+        "shuffle",
+        "statistical_mode",
+        "tuple",
+    }
+)
 
 # Where on a state, or on anything else, an entity ID is kept.
 _ENTITY_ID = "entity_id"
@@ -2480,11 +2498,30 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             for operand in self._reached_operands(node, env):
                 if operand.op in _MEMBERSHIP_OPERATORS:
                     self._gone_through(operand.expr)
+        elif isinstance(node, nodes.Call) and self._consumes_its_argument(node, env):
+            self._gone_through(node.args[0])
+
+    def _consumes_its_argument(self, node: nodes.Call, env: _Env | None) -> bool:
+        """Return whether a call is Home Assistant's, going through its only argument.
+
+        `max(x | map('states'))`. Not where the template or the configuration
+        gives the name a value.
+        """
+        return (
+            isinstance(node.node, nodes.Name)
+            and node.node.name in _CONSUMING_FUNCTIONS
+            and len(node.args) == 1
+            and not node.kwargs
+            and not _spread(node)
+            and node.node.name not in self._local
+            and not self._may_be_own(node.node.name, env)
+        )
 
     def _gone_through(self, node: nodes.Node) -> None:
         """Note what the lazy filters a value is made with run, now it is gone through.
 
-        By a filter that goes through it, a loop over it, or `in` it. Each
+        By a filter or a function that goes through it, a loop over it, or
+        `in` it. Each
         lazy filter in a row hands the question on to the one in front.
         Anywhere else, like written out as it is or `set` to a name, what
         they hold back never runs here.

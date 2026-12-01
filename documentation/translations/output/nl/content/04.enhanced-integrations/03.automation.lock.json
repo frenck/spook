@@ -389,8 +389,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "78ce91c5ff494a22",
-      "source": "da4dafcea0390a5c",
+      "hash": "ee3116dedda9a5ab",
+      "source": "f1300c0b50b6d57d",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -408,8 +408,8 @@
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "9591bb2285cb2a44",
-      "source": "cbe1b510920f7fb2",
+      "hash": "5131d21debf30171",
+      "source": "ca56bcf2a0a8e090",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -418,6 +418,7 @@
         "label": "label",
         "logs": "logboeken",
         "repair": "reparatie",
+        "state": "status",
         "template": "template",
         "trigger": "trigger"
       },
@@ -426,8 +427,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "a6391d464f2a51d6",
-      "source": "52aaa254f2548f47",
+      "hash": "f7bf61e2569cf271",
+      "source": "72e6c706ab3dcf02",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -445,8 +446,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "99990fc9c6da8bff",
-      "source": "53176fd6e3abc9f1",
+      "hash": "a42c4f5b97138791",
+      "source": "457b86067155f8b5",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",

@@ -275,10 +275,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "368099f40c14caed",
-      "source": "343b74ec13dcaeac",
+      "hash": "b8f5e9b649e15ddc",
+      "source": "bb2e0a5065253b60",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "voorwaarde",
         "custom integration": "aangepaste integratie",
         "integration": "integratie",
         "label": "label",
@@ -292,8 +293,8 @@
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "3abe8f13e271eee0",
-      "source": "976d77b229f5a521",
+      "hash": "a43556d25b8d4fdf",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "blueprint",
         "condition": "voorwaarde",
@@ -308,10 +309,11 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "d8e68a64a521e74b",
-      "source": "f0edb66c452b91f5",
+      "hash": "56b3ef5cad5851e8",
+      "source": "357ed854a5ef6ebe",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "voorwaarde",
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",
@@ -325,10 +327,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "16a09d55e8406f48",
-      "source": "75c677a181bccbcc",
+      "hash": "ec2ac0f9bec6d8d2",
+      "source": "61fd396ba1960210",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "voorwaarde",
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",

@@ -388,8 +388,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "40741a4cf3a7b684",
-      "source": "da4dafcea0390a5c",
+      "hash": "a8c22b09776a7c80",
+      "source": "f1300c0b50b6d57d",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -407,8 +407,8 @@
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "f4a0faa5da0077ae",
-      "source": "cbe1b510920f7fb2",
+      "hash": "81b01ebb8cd77bbb",
+      "source": "ca56bcf2a0a8e090",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -417,6 +417,7 @@
         "label": "Label",
         "logs": "Protokolle",
         "repair": "Reparatur",
+        "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },
@@ -425,8 +426,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "5221639785e4918f",
-      "source": "52aaa254f2548f47",
+      "hash": "aa5593e80c3660f1",
+      "source": "72e6c706ab3dcf02",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -444,8 +445,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "afa2d71651077e3c",
-      "source": "53176fd6e3abc9f1",
+      "hash": "2eb8289d3acb270f",
+      "source": "457b86067155f8b5",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",

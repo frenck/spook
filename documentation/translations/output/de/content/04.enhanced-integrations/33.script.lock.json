@@ -274,10 +274,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "e91e8e5d80b2b3f9",
-      "source": "343b74ec13dcaeac",
+      "hash": "b6adb46590409109",
+      "source": "bb2e0a5065253b60",
       "glossary": {
         "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "custom integration": "benutzerdefinierte Integration",
         "integration": "Integration",
         "label": "Label",
@@ -291,8 +292,8 @@
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "e1578a2619d92255",
-      "source": "976d77b229f5a521",
+      "hash": "7620762d23fa13dc",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "Blueprint",
         "condition": "Bedingung",
@@ -307,10 +308,11 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "26b5e56088e739a4",
-      "source": "f0edb66c452b91f5",
+      "hash": "1a82a7310eb31a18",
+      "source": "357ed854a5ef6ebe",
       "glossary": {
         "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
         "repair": "Reparatur",
@@ -324,10 +326,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "493875f70ad4d998",
-      "source": "75c677a181bccbcc",
+      "hash": "33686727731ca88f",
+      "source": "61fd396ba1960210",
       "glossary": {
         "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
         "repair": "Reparatur",

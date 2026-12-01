@@ -306,10 +306,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "714a4d26f01542d1",
-      "source": "343b74ec13dcaeac",
+      "hash": "769931b789375d64",
+      "source": "bb2e0a5065253b60",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "condition",
         "custom integration": "intégration personnalisée",
         "integration": "intégration",
         "label": "étiquette",
@@ -318,15 +319,16 @@
         "template": "modèle",
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "2aae7dffd55186b9",
-      "source": "976d77b229f5a521",
+      "hash": "ce1c4c1d44d7e097",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "blueprint",
         "condition": "condition",
@@ -344,10 +346,11 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "6c8081aa22513735",
-      "source": "f0edb66c452b91f5",
+      "hash": "d9ec901533e2976a",
+      "source": "357ed854a5ef6ebe",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "condition",
         "entity": "entité",
         "label": "étiquette",
         "repair": "correction",
@@ -365,10 +368,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "3c3c5258158cf02c",
-      "source": "75c677a181bccbcc",
+      "hash": "383cb8f5bfaa6947",
+      "source": "61fd396ba1960210",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "condition",
         "entity": "entité",
         "label": "étiquette",
         "repair": "correction",

@@ -478,8 +478,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "3c57d83e1f493b01",
-      "source": "da4dafcea0390a5c",
+      "hash": "9957dcc843cf0ba6",
+      "source": "f1300c0b50b6d57d",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -492,15 +492,16 @@
         "template": "plantilla",
         "trigger": "disparador",
         "how to fix it": "cómo arreglarlo",
-        "how spook checks this": "cómo lo comprueba Spook"
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "e6d2eea6c9147f5a",
-      "source": "cbe1b510920f7fb2",
+      "hash": "d4e3ffa329b9d6f2",
+      "source": "ca56bcf2a0a8e090",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -509,6 +510,7 @@
         "label": "etiqueta",
         "logs": "registros",
         "repair": "reparación",
+        "state": "estado",
         "template": "plantilla",
         "trigger": "disparador",
         "how to fix it": "cómo arreglarlo",
@@ -520,8 +522,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "753b90be65b0ae5f",
-      "source": "52aaa254f2548f47",
+      "hash": "92a18cd4fa2183ba",
+      "source": "72e6c706ab3dcf02",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -543,8 +545,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "36d006517aa3a0b5",
-      "source": "53176fd6e3abc9f1",
+      "hash": "c5951c40c7bb7715",
+      "source": "457b86067155f8b5",
       "glossary": {
         "action": "acción",
         "automation": "automatización",

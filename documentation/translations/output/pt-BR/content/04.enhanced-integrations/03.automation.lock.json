@@ -396,8 +396,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "19ba5b3b41ddfb01",
-      "source": "da4dafcea0390a5c",
+      "hash": "7d8d47fd6460644f",
+      "source": "f1300c0b50b6d57d",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -415,8 +415,8 @@
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "337edd36a7169d8d",
-      "source": "cbe1b510920f7fb2",
+      "hash": "e0e61d1f6f1a840c",
+      "source": "ca56bcf2a0a8e090",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -425,6 +425,7 @@
         "label": "etiqueta",
         "logs": "logs",
         "repair": "reparo",
+        "state": "estado",
         "template": "template",
         "trigger": "gatilho"
       },
@@ -433,8 +434,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "26dccea3dc8800bd",
-      "source": "52aaa254f2548f47",
+      "hash": "99ba427cdb45c6b0",
+      "source": "72e6c706ab3dcf02",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -452,8 +453,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "6f41224e4cd59d9a",
-      "source": "53176fd6e3abc9f1",
+      "hash": "aeebada66d2babf6",
+      "source": "457b86067155f8b5",
       "glossary": {
         "action": "ação",
         "automation": "automação",
