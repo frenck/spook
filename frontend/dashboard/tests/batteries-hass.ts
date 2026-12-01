@@ -1,7 +1,7 @@
 /**
  * A Home Assistant with batteries in it, for the batteries card and badge:
  * devices, areas and labels in the registries, and Spook telling which
- * label is its own.
+ * label is its own and where a battery is low.
  */
 import { vi } from "vitest";
 import type {
@@ -54,6 +54,8 @@ export interface Home {
   areas?: HassAreaRegistryEntry[];
   /** What `spook/exclusions/label` does: answer, or fail with this. */
   label?: string | null | { fail: unknown };
+  /** What `spook/settings/subscribe` sends first, or fails with. */
+  lowBatteryLevel?: number | { fail: unknown };
 }
 
 export const batteriesHass = ({
@@ -62,8 +64,10 @@ export const batteriesHass = ({
   devices = [],
   areas = [],
   label = LABEL,
+  lowBatteryLevel = 20,
 }: Home = {}) => {
   let labelEvent: ((event: unknown) => void) | undefined;
+  let settingsEvent: ((event: unknown) => void) | undefined;
 
   const hass: HomeAssistant = fakeHass({
     user: { id: "abc", name: "Someone", is_admin: false },
@@ -81,6 +85,26 @@ export const batteriesHass = ({
           labelEvent = undefined;
         };
       }) as HomeAssistant["connection"]["subscribeEvents"],
+      subscribeMessage: vi.fn(
+        async (
+          callback: (event: unknown) => void,
+          message: { type: string },
+        ) => {
+          if (message.type !== "spook/settings/subscribe") {
+            throw new Error(`unexpected ${message.type}`);
+          }
+          if (typeof lowBatteryLevel === "object") {
+            throw lowBatteryLevel.fail;
+          }
+          settingsEvent = callback;
+          callback({ settings: { low_battery_level: lowBatteryLevel } });
+          return async () => {
+            if (settingsEvent === callback) {
+              settingsEvent = undefined;
+            }
+          };
+        },
+      ) as unknown as HomeAssistant["connection"]["subscribeMessage"],
     },
     callWS: vi.fn(async (message: { type: string }) => {
       if (message.type !== "spook/exclusions/label") {
@@ -101,6 +125,19 @@ export const batteriesHass = ({
     hass,
     /** A label came or went. */
     labelChanged: () => labelEvent?.({ data: { action: "create" } }),
+    /** Somebody set another low battery level in Spook's panel. */
+    setLowBatteryLevel: (next: number) => {
+      lowBatteryLevel = next;
+      settingsEvent?.({ settings: { low_battery_level: next } });
+    },
+    /** Spook unloads: the last event of the settings subscription. */
+    settingsUnloaded: () => {
+      const callback = settingsEvent;
+      settingsEvent = undefined;
+      callback?.({ not_loaded: true });
+    },
+    /** Whether anything follows Spook's settings right now. */
+    followsSettings: () => settingsEvent !== undefined,
     /** Spook answers this from now on. */
     answer: (next: string | null | { fail: unknown }) => {
       label = next;

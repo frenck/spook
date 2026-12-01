@@ -1,0 +1,119 @@
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SAVE_AFTER } from "../src/composables/settings";
+import { RETRY_AFTER } from "../src/composables/rules";
+import { homeAssistant, mountPanel } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+
+const field = (wrapper: VueWrapper) =>
+  wrapper.find<HTMLInputElement>("[data-batteries] input");
+
+/** Types a level into the field, the way somebody does, and leaves it. */
+const type = async (wrapper: VueWrapper, value: string) => {
+  const input = field(wrapper);
+  await input.setValue(value);
+  await input.trigger("blur");
+  await flushPromises();
+};
+
+const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
+  callWS.mock.calls
+    .map(([message]) => message)
+    .filter((message) => message.type === "spook/settings/update");
+
+describe("the low battery level", () => {
+  it("shows the level Spook goes by", async () => {
+    const { hass, state } = homeAssistant();
+    state.settings = { low_battery_level: 25 };
+
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(field(wrapper).element.value).toBe("25");
+  });
+
+  it("saves a moment after the last change, once", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "3");
+    await type(wrapper, "35");
+    expect(updates(callWS)).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(35);
+    expect(field(wrapper).element.value).toBe("35");
+  });
+
+  it("follows a level set elsewhere, like in another tab", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeSettings({ low_battery_level: 40 });
+    await flushPromises();
+
+    expect(field(wrapper).element.value).toBe("40");
+  });
+
+  it("says when Home Assistant refuses, and shows the level it goes by", async () => {
+    vi.useFakeTimers();
+    const { hass, state } = homeAssistant();
+    state.refuseSettingsUpdate = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.batteries.refused>",
+    );
+    expect(field(wrapper).element.value).toBe("20");
+  });
+
+  it("waits for a Spook that went, and follows again once it is back", async () => {
+    vi.useFakeTimers();
+    const { hass, settingsUnloaded, followsSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    settingsUnloaded();
+    await flushPromises();
+    expect(wrapper.find("[data-batteries] [data-problem]").text()).toContain(
+      "settings_page.batteries.problems.not_loaded",
+    );
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(followsSettings()).toBe(true);
+    expect(wrapper.find("[data-batteries] [data-problem]").exists()).toBe(
+      false,
+    );
+    expect(field(wrapper).element.value).toBe("20");
+  });
+
+  it("saves what was typed when the page goes, then stops following", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, followsSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "35");
+    wrapper.unmount();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER * 2);
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+    expect(followsSettings()).toBe(false);
+  });
+});

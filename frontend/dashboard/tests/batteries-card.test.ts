@@ -281,6 +281,89 @@ describe("Spook's label", () => {
   });
 });
 
+describe("Spook's low battery level", () => {
+  const home = { states: [level("sensor.door", "25")] };
+
+  it("goes by the level set in Spook's panel, without a threshold of its own", async () => {
+    const { hass } = batteriesHass({ ...home, lowBatteryLevel: 30 });
+
+    expect(names(await show(hass))).toEqual(["sensor.door"]);
+  });
+
+  it("goes by its own threshold over Spook's level", async () => {
+    const { hass } = batteriesHass({ ...home, lowBatteryLevel: 30 });
+
+    expect(names(await show(hass, { threshold: 20 }))).toEqual([]);
+  });
+
+  it("follows the level live, set in the panel while the card shows", async () => {
+    const { hass, setLowBatteryLevel } = batteriesHass(home);
+    const element = await show(hass);
+    expect(names(element)).toEqual([]);
+
+    setLowBatteryLevel(30);
+    await settle(element);
+
+    expect(names(element)).toEqual(["sensor.door"]);
+  });
+
+  it("shows nothing before Spook said its level, so no row flashes up", async () => {
+    const { hass } = batteriesHass(home);
+    hass.connection.subscribeMessage = vi.fn(
+      () => new Promise(() => {}),
+    ) as HomeAssistant["connection"]["subscribeMessage"];
+    const element = await show(hass);
+
+    expect(element.hidden).toBe(true);
+  });
+
+  it("does not wait for the level with a threshold of its own", async () => {
+    const { hass } = batteriesHass(home);
+    hass.connection.subscribeMessage = vi.fn(
+      () => new Promise(() => {}),
+    ) as HomeAssistant["connection"]["subscribeMessage"];
+
+    expect(names(await show(hass, { threshold: 30 }))).toEqual(["sensor.door"]);
+  });
+
+  it("goes by 20 when Spook cannot tell at all", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hass } = batteriesHass({
+      states: [level("sensor.door", "20"), level("sensor.shed", "25")],
+      lowBatteryLevel: { fail: { code: "unauthorized", message: "" } },
+    });
+
+    expect(names(await show(hass))).toEqual(["sensor.door"]);
+  });
+
+  it("follows again once Spook is back from a reload, and keeps the level meanwhile", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { hass, settingsUnloaded, setLowBatteryLevel, followsSettings } =
+      batteriesHass({ ...home, lowBatteryLevel: 30 });
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    settingsUnloaded();
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(followsSettings()).toBe(false);
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    expect(followsSettings()).toBe(true);
+    setLowBatteryLevel(20);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+
+    expect(names(element)).toEqual([]);
+  });
+});
+
 describe("with every battery fine", () => {
   const fine = () => batteriesHass({ states: [level("sensor.door", "80")] });
 

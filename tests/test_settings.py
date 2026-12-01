@@ -13,8 +13,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from custom_components.spook.settings import (
     DATA_SETTINGS,
+    DEFAULT_LOW_BATTERY_LEVEL,
     SIGNAL_EXCLUSIONS_CHANGED,
     SIGNAL_RULES_CHANGED,
+    SIGNAL_SETTINGS_CHANGED,
     STORAGE_KEY,
     async_get_settings,
     async_remove_settings,
@@ -709,3 +711,83 @@ async def test_kinds_spook_does_not_know_are_kept(
         "area": ["attic"],
         **later,
     }
+
+
+async def test_a_battery_is_low_at_the_default(hass: HomeAssistant) -> None:
+    """Test the low battery level is the default until somebody sets another.
+
+    That it is Home Assistant's own 20 is pinned by the happiness tests.
+    """
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+
+
+async def test_the_low_battery_level_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test another level goes on disk, is read back, and the default leaves."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    level = DEFAULT_LOW_BATTERY_LEVEL + 10
+    settings.async_set_low_battery_level(level)
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {},
+        "low_battery_level": level,
+    }
+
+    hass.data.pop(DATA_SETTINGS)
+    await async_setup_settings(hass)
+    assert async_get_settings(hass).low_battery_level == level
+
+    # Back at the default, nothing is written down: a later Spook that moves
+    # the default moves it for this home too.
+    async_get_settings(hass).async_set_low_battery_level(DEFAULT_LOW_BATTERY_LEVEL)
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_the_low_battery_level_is_one_signal_per_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test a new level tells who follows, and the same level again does not."""
+    heard: list[None] = []
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
+    settings = async_get_settings(hass)
+
+    settings.async_set_low_battery_level(25)
+    settings.async_set_low_battery_level(25)
+
+    assert heard == [None]
+
+
+@pytest.mark.parametrize("level", [0, 100, -5, 20.5, "30", True, None, [30]])
+async def test_a_low_battery_level_that_makes_no_sense_is_the_default(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    level: Any,
+) -> None:
+    """Test a level Spook cannot use reads as the default, and costs no rule."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {"empty_areas": {"enabled": False}},
+            "low_battery_level": level,
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+    assert not settings.is_enabled("empty_areas")

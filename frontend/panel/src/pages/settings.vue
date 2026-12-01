@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Settings: Spook's preview features, each with its switch. The same
- * switches as in Home Assistant's Labs, live both ways: switched there,
- * it shows up here by itself.
+ * Settings: Spook's own settings, and its preview features, each with its
+ * switch. The switches are the same as in Home Assistant's Labs, live both
+ * ways: switched there, it shows up here by itself.
  */
 import { computed, ref } from "vue";
+import LowBatteryLevelCard from "../components/LowBatteryLevelCard.vue";
 import PanelCard from "../components/PanelCard.vue";
 import PreviewFeatureRow from "../components/PreviewFeatureRow.vue";
 import { useSpookLabs } from "../composables/labs";
@@ -130,9 +131,11 @@ const confirmTitle = computed(() => {
       data-problem
     />
 
-    <template v-if="loaded">
-      <p class="text-sm text-muted">{{ t("settings_page.intro") }}</p>
+    <p class="text-sm text-muted">{{ t("settings_page.intro") }}</p>
 
+    <LowBatteryLevelCard />
+
+    <template v-if="loaded">
       <PanelCard
         :title="t('settings_page.previews.title')"
         icon="i-mdi-flask-outline"

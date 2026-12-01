@@ -21,7 +21,7 @@ from homeassistant.util.signal_type import SignalType
 
 from ..const import DOMAIN, LOGGER
 from ..repairs import RepairSetupState
-from ..settings import SIGNAL_RULES_CHANGED
+from ..settings import SIGNAL_RULES_CHANGED, SIGNAL_SETTINGS_CHANGED
 from .lasts import async_load_lasts
 from .model import measure_happiness
 from .sources.backups import async_read_backups
@@ -171,6 +171,10 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             ),
             async_dispatcher_connect(
                 self.hass, SIGNAL_RULES_CHANGED, self._async_something_changed
+            ),
+            # Like the level a battery counts as low at.
+            async_dispatcher_connect(
+                self.hass, SIGNAL_SETTINGS_CHANGED, self._async_something_changed
             ),
             # Home Assistant sends it for every state an entry goes through
             # (`config_entries.py:1251-1281`), and for one added or removed

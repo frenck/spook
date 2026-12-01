@@ -1,0 +1,42 @@
+/**
+ * `spook/settings/subscribe`: follows Spook's own settings. Open to
+ * everybody: a card on a dashboard reads them for whoever looks at it.
+ *
+ * Every event holds every setting. When Spook unloads, a last event says
+ * so, and the subscription ends: subscribe again once it is back.
+ */
+import type { HomeAssistant } from "../hass";
+
+/** Spook's own settings. */
+export interface SpookSettings {
+  /** A battery at or below this percentage is low. 20 unless set. */
+  low_battery_level: number;
+}
+
+/** An event with every setting. */
+export interface SpookSettingsEvent {
+  settings: SpookSettings;
+}
+
+/** The last event, when Spook unloads. */
+export interface SpookSettingsNotLoaded {
+  not_loaded: true;
+}
+
+/** Whether this is the event that says Spook unloaded. */
+export const isSettingsNotLoaded = (
+  event: SpookSettingsEvent | SpookSettingsNotLoaded,
+): event is SpookSettingsNotLoaded => "not_loaded" in event;
+
+/**
+ * Calls back on every event, and resolves with what stops it once Home
+ * Assistant answered.
+ */
+export const subscribeSpookSettings = (
+  hass: HomeAssistant,
+  callback: (event: SpookSettingsEvent | SpookSettingsNotLoaded) => void,
+): Promise<() => Promise<void>> =>
+  hass.connection.subscribeMessage<SpookSettingsEvent | SpookSettingsNotLoaded>(
+    callback,
+    { type: "spook/settings/subscribe" },
+  );

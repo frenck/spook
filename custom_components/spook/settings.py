@@ -79,9 +79,24 @@ SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
     f"{DOMAIN}_exclusions_changed"
 )
 
+#: Sent after one of Spook's own settings changed, like the level a
+#: battery counts as low at. Not sent for a change that changed nothing.
+SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
+
+#: A battery at or below this percentage is low, unless somebody set another.
+#: The one number in Core (`components/homekit/const.py:81`), and the one
+#: the frontend's maintenance view uses (`maintenance-view-strategy.ts:41`).
+DEFAULT_LOW_BATTERY_LEVEL: Final = 20
+
+#: The lowest and highest level a battery can be set to count as low at. At
+#: 0 nothing would ever be low, at 100 everything always is.
+LOW_BATTERY_LEVEL_MIN: Final = 1
+LOW_BATTERY_LEVEL_MAX: Final = 99
+
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
 _EXCLUSIONS = "exclusions"
+_LOW_BATTERY_LEVEL = "low_battery_level"
 
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
@@ -140,6 +155,27 @@ def _read_exclusion_label_id(stored: object) -> str | None:
     return label_id or None
 
 
+def _read_low_battery_level(stored: object) -> int:
+    """Return the level a battery counts as low at, read back from disk.
+
+    The default without one, or with one Spook cannot use: a level is a
+    whole percentage, and one outside what can be set is no level.
+    """
+    level = stored.get(_LOW_BATTERY_LEVEL) if isinstance(stored, Mapping) else None
+    if level is None:
+        return DEFAULT_LOW_BATTERY_LEVEL
+
+    if (
+        not isinstance(level, int)
+        or isinstance(level, bool)
+        or not LOW_BATTERY_LEVEL_MIN <= level <= LOW_BATTERY_LEVEL_MAX
+    ):
+        LOGGER.debug("Spook could not read its low battery level, using the default")
+        return DEFAULT_LOW_BATTERY_LEVEL
+
+    return level
+
+
 def _read_exclusions(
     stored: object,
 ) -> tuple[dict[ExclusionKind, set[str]], dict[str, Any]]:
@@ -188,7 +224,7 @@ def _read_exclusions(
     return read, unknown
 
 
-class Settings:
+class Settings:  # pylint: disable=too-many-instance-attributes
     """What somebody set for Spook: its rules, its exclusions, and its label.
 
     A rule is one repair, named the way the repair names itself. Every rule
@@ -214,6 +250,7 @@ class Settings:
         self._rules = _read_rules(stored)
         self._exclusion_label_id = _read_exclusion_label_id(stored)
         self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
+        self._low_battery_level = _read_low_battery_level(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -301,6 +338,24 @@ class Settings:
         self._async_schedule_save()
         async_dispatcher_send(self._hass, SIGNAL_EXCLUSIONS_CHANGED, kind)
 
+    @property
+    def low_battery_level(self) -> int:
+        """Return the percentage a battery counts as low at, or below."""
+        return self._low_battery_level
+
+    @callback
+    def async_set_low_battery_level(self, level: int) -> None:
+        """Set the percentage a battery counts as low at, and tell who follows it.
+
+        The same level again is no change, and nobody is told.
+        """
+        if level == self._low_battery_level:
+            return
+
+        self._low_battery_level = level
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
+
     @callback
     def is_enabled(self, rule_id: str) -> bool:
         """Return whether this rule is on."""
@@ -374,6 +429,11 @@ class Settings:
         exclusions.update(self._unknown_exclusions)
         if exclusions:
             data[_EXCLUSIONS] = exclusions
+
+        # Only once somebody set another: a default written down would stay
+        # put when a later Spook moves the default.
+        if self._low_battery_level != DEFAULT_LOW_BATTERY_LEVEL:
+            data[_LOW_BATTERY_LEVEL] = self._low_battery_level
 
         return data
 

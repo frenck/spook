@@ -268,6 +268,13 @@ export const homeAssistant = (
     /** Set to make `labs/update` fail with this error. */
     refuseLabsUpdate: undefined as
       { code: string; message: string } | undefined,
+    /** Spook's own settings, as `spook/settings/subscribe` sends them. */
+    settings: { low_battery_level: 20 },
+    /** Set to make `spook/settings/subscribe` fail with this error. */
+    refuseSettings: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/settings/update` fail with this error. */
+    refuseSettingsUpdate: undefined as
+      { code: string; message: string } | undefined,
     /** What `frontend/get_translations` answers, by full key. */
     translations: {} as Record<string, string>,
     /** Set to make `frontend/get_translations` fail with this error. */
@@ -278,6 +285,8 @@ export const homeAssistant = (
   const listeners = new Map<string, () => void>();
   let onRules: ((event: SpookRulesEvent) => void) | undefined;
   let onHappiness: ((event: SpookHappinessEvent) => void) | undefined;
+  // Who follows Spook's settings.
+  let onSettings: ((event: unknown) => void) | undefined;
   // Who follows which preview feature, by its key.
   const onLabs = new Map<string, (event: PreviewFeature) => void>();
   // What the next `spook/rules/update` waits for, when a test holds it.
@@ -304,6 +313,19 @@ export const homeAssistant = (
           found.dismissed_version = found.ignored ? "2026.12.0" : null;
         }
         return null;
+      }
+      case "spook/settings/update": {
+        if (state.refuseSettingsUpdate) {
+          throw state.refuseSettingsUpdate;
+        }
+        if (typeof message.low_battery_level === "number") {
+          state.settings = {
+            ...state.settings,
+            low_battery_level: message.low_battery_level,
+          };
+        }
+        onSettings?.({ settings: { ...state.settings } });
+        return { settings: { ...state.settings } };
       }
       case "frontend/get_translations":
         await holdTranslations;
@@ -454,6 +476,18 @@ export const homeAssistant = (
               }
             };
           }
+          if (message.type === "spook/settings/subscribe") {
+            if (state.refuseSettings) {
+              throw state.refuseSettings;
+            }
+            onSettings = callback;
+            callback({ settings: { ...state.settings } });
+            return async () => {
+              if (onSettings === callback) {
+                onSettings = undefined;
+              }
+            };
+          }
           if (message.type === "labs/subscribe") {
             const key = (message as { preview_feature?: string })
               .preview_feature!;
@@ -517,6 +551,19 @@ export const homeAssistant = (
         onLabs.get(key)?.(structuredClone(found));
       }
     },
+    /** Somebody changed a setting elsewhere, like in another tab. */
+    changeSettings: (changes: Partial<{ low_battery_level: number }>) => {
+      state.settings = { ...state.settings, ...changes };
+      onSettings?.({ settings: { ...state.settings } });
+    },
+    /** Spook unloads: the last event of the settings subscription. */
+    settingsUnloaded: () => {
+      const callback = onSettings;
+      onSettings = undefined;
+      callback?.({ not_loaded: true });
+    },
+    /** Whether the panel follows Spook's settings right now. */
+    followsSettings: () => onSettings !== undefined,
     /** The preview features the panel follows right now. */
     followedFeatures: () => [...onLabs.keys()].sort(),
     /** Whether the panel follows the happiness right now. */

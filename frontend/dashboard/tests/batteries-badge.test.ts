@@ -123,4 +123,17 @@ describe("the count", () => {
 
     expect(element.hidden).toBe(false);
   });
+  it("goes by the level set in Spook's panel, and follows it", async () => {
+    const { hass, setLowBatteryLevel } = batteriesHass({
+      states: [level("sensor.door", "25")],
+      lowBatteryLevel: 30,
+    });
+    const element = await show(hass);
+    expect(element.hidden).toBe(false);
+
+    setLowBatteryLevel(20);
+    await settle(element);
+
+    expect(element.hidden).toBe(true);
+  });
 });
