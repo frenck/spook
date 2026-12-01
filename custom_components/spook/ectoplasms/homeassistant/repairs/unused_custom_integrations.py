@@ -41,7 +41,7 @@ _SPOOK_FOLDER: Final = Path(__file__).parents[3]
 
 
 def _change_time(folder: Path) -> float | None:
-    """Return when the folder of an integration landed here, or None.
+    """Return when the folder of an integration last changed, or None.
 
     The change time of the folder itself, as it is in `custom_components`,
     and not of what is in it. The change time and not the modification
@@ -49,8 +49,9 @@ def _change_time(folder: Path) -> float | None:
     the original, so a fresh install could look weeks old. Not the files in
     it either: a folder moved in from elsewhere on the same disk keeps the
     change times its files had there. Only the folder, or the link to it,
-    gets a new one. Nothing sets it back, and whatever changes in the
-    folder later only makes it younger.
+    gets a new one. Nothing sets it back, and whatever changes the folder
+    later, like a new `__pycache__` in it or other permissions, only makes
+    it younger.
 
     None for a folder Spook cannot read.
     """
