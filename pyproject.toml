@@ -156,7 +156,7 @@ dev = [
   "pre-commit-hooks==6.0.0",
   "pylint==4.1.5",
   "pytest-homeassistant==2026.11.3",
-  "prek==0.5.12",
+  "prek==0.6.0",
   "pytest-cov==7.1.0",
   "ruff==0.17.6",
   "serialx==1.15.1",  # Required by usb, which the Bluetooth tests import
