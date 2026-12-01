@@ -413,6 +413,19 @@ async def test_what_is_refused_raises_and_nothing_else_is_refused(
 # What of an automation or a script is read.
 
 
+def test_a_draft_with_a_platform_that_is_no_text_is_read() -> None:
+    """Test a draft is not validated yet, so its platform may be anything."""
+    config = {
+        "triggers": [
+            {"trigger": [], "event_type": "e", "enabled": "y"},
+            {"platform": {"a": 1}, "at": "t"},
+        ],
+        "actions": [],
+    }
+
+    assert rendered_limited(config).when_set_up == [{"enabled": "y"}]
+
+
 def test_what_is_rendered_limited() -> None:
     """Test only what Home Assistant renders limited is read, each part apart."""
     config = {

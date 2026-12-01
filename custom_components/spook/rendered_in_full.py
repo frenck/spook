@@ -163,6 +163,9 @@ def _limited_of_triggers(triggers: Any) -> list[Any]:
         platform = next(
             (trigger[key] for key in _PLATFORM_KEYS if key in trigger), None
         )
+        # A draft is not validated yet: its platform may be anything.
+        if not isinstance(platform, str):
+            platform = None
         fields = (_ENABLED, *_LIMITED_OF_A_TRIGGER.get(platform, ()))
         if read := {key: trigger[key] for key in fields if key in trigger}:
             kept.append(read)
