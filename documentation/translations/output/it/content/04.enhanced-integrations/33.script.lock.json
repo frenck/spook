@@ -324,6 +324,27 @@
       "date": "2026-12-01"
     },
     {
+      "id": "states-used-as-numbers",
+      "hash": "80a5668393e6ed7b",
+      "source": "9565a72d77c762ef",
+      "glossary": {
+        "blueprint": "progetto",
+        "entity": "entità",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "script": "script",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "63c4ae078e65d80f",
       "source": "67b31552830f566c",

@@ -498,6 +498,29 @@
       "date": "2026-12-01"
     },
     {
+      "id": "states-used-as-numbers",
+      "hash": "673e9bb924473e33",
+      "source": "76de01563e7e3ff4",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "condition": "condición",
+        "entity": "entidad",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "01af0a7b5d7cb483",
       "source": "4cbad7ba1c95a312",

@@ -323,6 +323,26 @@
       "date": "2026-12-01"
     },
     {
+      "id": "states-used-as-numbers",
+      "hash": "703dddfe0d86938d",
+      "source": "9565a72d77c762ef",
+      "glossary": {
+        "blueprint": "蓝图",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "6a5f1bded15afe62",
       "source": "67b31552830f566c",
