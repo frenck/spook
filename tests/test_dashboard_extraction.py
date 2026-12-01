@@ -10,6 +10,8 @@ from custom_components.spook.dashboard_extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_entities_from_dashboard_node,
+    extract_floors_from_dashboard_node,
+    extract_labels_from_dashboard_node,
     extract_markdown_areas_from_dashboard_node,
     extract_markdown_entities_from_dashboard_node,
     extract_markdown_not_entity_ids_from_dashboard_node,
@@ -679,3 +681,64 @@ def test_card_placeholders_in_markdown_are_nothing_to_look_up() -> None:
     assert extract_markdown_entities_from_dashboard_node(card) == set()
     assert extract_markdown_not_entity_ids_from_dashboard_node(card) == set()
     assert extract_markdown_areas_from_dashboard_node(card) == set()
+
+
+def test_floors_and_labels_anywhere_in_a_dashboard() -> None:
+    """Test a floor or label any target names is found, wherever it nests.
+
+    A tap action, the entities section strategy and a location condition all
+    take a target. The areas strategy orders its floors by ID.
+    """
+    config = {
+        "strategy": {"type": "areas", "floors_display": {"order": ["ground"]}},
+        "views": [
+            {
+                "type": "sections",
+                "sections": [
+                    {
+                        "strategy": {
+                            "type": "entities",
+                            "target": {"floor_id": "upstairs", "label_id": "cosy"},
+                        }
+                    }
+                ],
+                "cards": [
+                    {
+                        "type": "button",
+                        "tap_action": {
+                            "action": "perform-action",
+                            "perform_action": "light.turn_on",
+                            "target": {"floor_id": ["attic"], "label_id": "party"},
+                        },
+                        "visibility": [
+                            {
+                                "condition": "location",
+                                "target": {"label_id": "away", "floor_id": "cellar"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    assert extract_floors_from_dashboard_node(config) == {
+        "ground",
+        "upstairs",
+        "attic",
+        "cellar",
+    }
+    assert extract_labels_from_dashboard_node(config) == {"cosy", "party", "away"}
+
+
+def test_floors_and_labels_filled_in_later_are_left_alone() -> None:
+    """Test a template or a card's own placeholder is not taken for an ID."""
+    config = {
+        "target": {
+            "floor_id": "{{ floor }}",
+            "label_id": ["[[label_id]]", "KG/*"],
+        }
+    }
+
+    assert extract_floors_from_dashboard_node(config) == set()
+    assert extract_labels_from_dashboard_node(config) == set()

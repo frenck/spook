@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from homeassistant.components import automation
+from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 from homeassistant.helpers import (
     area_registry as ar,
@@ -17,10 +18,10 @@ from homeassistant.util import dt as dt_util
 
 from ....const import LOGGER
 from ....exclusions import async_label_id
-from ....reference_extraction import async_collect_mentioned_strings
-from ....registry_usage import async_label_in_use
+from ....registry_usage import async_unused_labels
 from ....repairs import AbstractSpookRepair
 from ....settings import SIGNAL_EXCLUSION_LABEL_CHANGED
+from ...template.configuration import EVENT_TEMPLATE_RELOADED
 
 # Give a freshly created label time to be applied before nagging about it.
 _MINIMUM_AGE = timedelta(days=1)
@@ -29,9 +30,10 @@ _MINIMUM_AGE = timedelta(days=1)
 class SpookRepair(AbstractSpookRepair):
     """Spook repair finds labels that are not applied to anything.
 
-    A label that is on no entity, device, or area, and is not targeted by
-    any automation or script, is not doing anything. Surfaced as tidiness,
-    with a fix flow to remove it.
+    A label that is on no entity, device, or area, and that nothing names,
+    is not doing anything. Surfaced as tidiness, with a fix flow to remove
+    it. Named counts in the same places as for an empty area, by its ID, or
+    in a template by its name.
     """
 
     domain = "homeassistant"
@@ -39,8 +41,11 @@ class SpookRepair(AbstractSpookRepair):
     # An automation or script that starts or stops naming a label says so
     # once its reload is done: automations with their reload event, scripts
     # by going and coming back. Edited, it is no registry change at all.
+    # Neither is a template entity from YAML reloaded, or a dashboard saved.
     inspect_events = {
         automation.EVENT_AUTOMATION_RELOADED,
+        EVENT_TEMPLATE_RELOADED,
+        EVENT_LOVELACE_UPDATED,
         lr.EVENT_LABEL_REGISTRY_UPDATED,
         ar.EVENT_AREA_REGISTRY_UPDATED,
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
@@ -48,6 +53,8 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_entity_registry_fields = frozenset({"labels"})
     inspect_on_entity_added_or_removed = "script"
+    # A template helper changed in the UI.
+    inspect_config_entry_changed = "template"
     # Once a day: one younger than `_MINIMUM_AGE` is left alone, and nothing
     # that happens to the label says when it is old enough to look at.
     inspect_interval = timedelta(days=1)
@@ -78,8 +85,6 @@ class SpookRepair(AbstractSpookRepair):
         """Trigger an inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
-        mentioned = async_collect_mentioned_strings(self.hass)
-
         label_registry = lr.async_get(self.hass)
 
         # Spook's own label is on nothing in most houses, and that is fine:
@@ -87,17 +92,17 @@ class SpookRepair(AbstractSpookRepair):
         spook_label_id = async_label_id(self.hass)
 
         cutoff = dt_util.utcnow() - _MINIMUM_AGE
+        aged: list[lr.LabelEntry] = []
         for label in label_registry.async_list_labels():
             self.possible_issue_ids.add(label.label_id)
 
             if label.label_id == spook_label_id:
                 continue
-            if label.created_at > cutoff:
-                # Just created; leave time to apply it to something.
-                continue
-            if async_label_in_use(self.hass, label.label_id, mentioned):
-                continue
+            # Just created; leave time to apply it to something.
+            if label.created_at <= cutoff:
+                aged.append(label)
 
+        for label in await async_unused_labels(self.hass, aged, shared=True):
             self.async_create_issue(
                 issue_id=label.label_id,
                 is_fixable=True,

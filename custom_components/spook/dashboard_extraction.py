@@ -727,6 +727,65 @@ def views_and_strategy(config: Any) -> list[Any]:
     return parts
 
 
+# Like `area_id`, a target: of a tap action, of the entities section strategy,
+# of a location condition. Only ever the ID, never anything a card captions.
+_FLOOR_ID_KEY = "floor_id"
+_LABEL_ID_KEY = "label_id"
+
+
+def _walk_floors(node: Any, floors: set[str]) -> None:
+    """Recursively collect floor references from a configuration node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_floors(item, floors)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_plain(node.get(_FLOOR_ID_KEY), floors)
+
+    # The areas dashboard strategy orders the floors it shows by their ID.
+    if isinstance(floors_display := node.get("floors_display"), dict):
+        for sub_key in ("hidden", "order"):
+            _collect_plain(floors_display.get(sub_key), floors)
+
+    for child in _worth_descending_into(node):
+        _walk_floors(child, floors)
+
+
+@per_dashboard_node
+def extract_floors_from_dashboard_node(node: Any) -> set[str]:
+    """Return the floor references found anywhere in a dashboard node."""
+    floors: set[str] = set()
+    _walk_floors(node, floors)
+    return floors
+
+
+def _walk_labels(node: Any, labels: set[str]) -> None:
+    """Recursively collect label references from a configuration node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_labels(item, labels)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_plain(node.get(_LABEL_ID_KEY), labels)
+
+    for child in _worth_descending_into(node):
+        _walk_labels(child, labels)
+
+
+@per_dashboard_node
+def extract_labels_from_dashboard_node(node: Any) -> set[str]:
+    """Return the label references found anywhere in a dashboard node."""
+    labels: set[str] = set()
+    _walk_labels(node, labels)
+    return labels
+
+
 # The two kinds of action that call one. `call-service` is the old name for
 # `perform-action`, and the frontend runs both the same way: the action named
 # under `perform_action`, or failing that under `service`. Read exactly like

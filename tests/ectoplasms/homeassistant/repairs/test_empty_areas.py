@@ -15,7 +15,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import reference_extraction, registry_usage
+from custom_components.spook import reference_extraction, registry_usage, usage_finding
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs.empty_areas import (
     SpookRepair,
@@ -27,6 +27,22 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels impo
     SpookRepair as UnusedLabelsRepair,
 )
 from custom_components.spook.repairs import EmptyAreaFixFlow, async_create_fix_flow
+import pytest
+from tests.ectoplasms.homeassistant.repairs.tidiness_helpers import (
+    add_template_helper,
+    areas_strategy,
+    async_set_up_yaml_template,
+    entities_section,
+    on_a_view,
+    rendered,
+    set_dashboard,
+    shown_where,
+    tapped_to,
+    template_helper_sensor,
+    template_helper_switch,
+    yaml_template_sensor,
+    yaml_template_switch,
+)
 from tests.repair_helpers import wire_fix_flow
 
 if TYPE_CHECKING:
@@ -40,7 +56,6 @@ if TYPE_CHECKING:
         issue_registry as ir,
         label_registry as lr,
     )
-    import pytest
 
 # Comfortably past the creation grace period.
 _AGED = timedelta(days=2)
@@ -791,3 +806,286 @@ async def test_the_shared_strings_are_let_go_after_a_while(
     await hass.async_block_till_done()
 
     assert _strings_of_the_house(hass) is None
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        pytest.param(
+            template_helper_sensor("{{ area_entities('attic') | count }}"),
+            id="template",
+        ),
+        pytest.param(template_helper_switch({"area_id": "attic"}), id="action"),
+    ],
+)
+async def test_an_area_a_template_helper_uses_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    options: dict[str, Any],
+) -> None:
+    """Test an area a template helper made in the UI uses is left alone.
+
+    Its templates and its actions are in its options, not in an automation.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    add_template_helper(hass, options)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+@pytest.mark.parametrize(
+    "section",
+    [
+        pytest.param(
+            yaml_template_sensor("{{ area_entities('attic') | count }}"),
+            id="template",
+        ),
+        pytest.param(yaml_template_switch({"area_id": "attic"}), id="action"),
+    ],
+)
+async def test_an_area_a_yaml_template_entity_uses_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    section: dict[str, Any],
+) -> None:
+    """Test an area a template entity from the `template:` section uses is left alone."""
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    await async_set_up_yaml_template(hass, section)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+@pytest.mark.parametrize(
+    "dashboard",
+    [
+        pytest.param(on_a_view({"type": "area", "area": "attic"}), id="area card"),
+        pytest.param(on_a_view(tapped_to({"area_id": "attic"})), id="tap action"),
+        pytest.param(entities_section({"area_id": "attic"}), id="entities section"),
+        pytest.param(on_a_view(shown_where({"area_id": "attic"})), id="location"),
+        pytest.param(
+            areas_strategy(areas_display={"hidden": ["attic"]}), id="areas strategy"
+        ),
+    ],
+)
+async def test_an_area_a_dashboard_uses_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    dashboard: dict[str, Any],
+) -> None:
+    """Test an area a dashboard shows, targets or lists is left alone.
+
+    Removing it leaves a card with nothing to show, or a button acting on
+    nothing.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        ("automation", "Attic"),
+        ("automation", "the loft"),
+        ("script", "Attic"),
+        ("script", "the loft"),
+    ],
+    ids="-".join,
+)
+async def test_an_area_a_template_names_by_name_or_alias_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    written: tuple[str, str],
+) -> None:
+    """Test an area a template looks up by its name or an alias is left alone.
+
+    Home Assistant takes a name or an alias in any case where it takes the ID.
+    """
+    domain, named_as = written
+    area = area_registry.async_create("Attic", aliases={"The Loft"})
+    freezer.tick(_AGED)
+    template = f"{{{{ area_id('{named_as}') }}}}"
+    steps = [{"action": "notify.notify", "data": {"message": template}}]
+    config = (
+        {"automation": {"triggers": [], "actions": steps}}
+        if domain == "automation"
+        else {"script": {"report": {"sequence": steps}}}
+    )
+    assert await async_setup_component(hass, domain, config)
+    await hass.async_block_till_done()
+
+    # The premise: Home Assistant finds the area by what the template says.
+    assert rendered(hass, template) == area.id
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_an_area_a_template_helper_names_by_name_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a template helper naming the area by its name counts as well."""
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    add_template_helper(hass, template_helper_sensor("{{ area_entities('ATTIC') }}"))
+
+    # The premise: case makes no difference to Home Assistant.
+    assert rendered(hass, "{{ area_id('ATTIC') }}") == area.id
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_an_area_a_dashboard_started_using_is_kept_by_the_button(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the button reads the dashboards again before it deletes."""
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(hass, on_a_view({"type": "area", "area": area.id}))
+
+    result = await _flow_for(hass, area.id, "Attic").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert area_registry.async_get_area(area.id) is not None
+
+
+def _watching_the_wide_read() -> Any:
+    """Return a patch counting the reads of everything that names an area."""
+    # pylint: disable-next=protected-access
+    read = usage_finding._async_read_registry_names  # noqa: SLF001
+    return patch.object(usage_finding, "_async_read_registry_names", wraps=read)
+
+
+async def test_one_wide_read_for_all_three_repairs(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    floor_registry: fr.FloorRegistry,
+    label_registry: lr.LabelRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the empty areas, floors and unused labels share what is named.
+
+    All three look after the same reload. Reading every automation, helper,
+    template entity and dashboard three times over gives the same answer.
+    """
+    area_registry.async_create("Forgotten")
+    floor_registry.async_create("Attic")
+    label_registry.async_create("Old")
+    freezer.tick(_AGED)
+    set_dashboard(hass, on_a_view(tapped_to({"area_id": "elsewhere"})))
+
+    with _watching_the_wide_read() as read:
+        await SpookRepair(hass).async_inspect()
+        await EmptyFloorsRepair(hass).async_inspect()
+        await UnusedLabelsRepair(hass).async_inspect()
+
+    read.assert_called_once()
+
+
+async def test_a_changed_dashboard_is_read_again(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test what is shared is only handed out while it still holds."""
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(hass, on_a_view(tapped_to({"area_id": "elsewhere"})))
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    # The premise: nothing names the attic yet.
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+    set_dashboard(hass, on_a_view({"type": "area", "area": area.id}))
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_the_button_never_uses_what_the_repairs_share(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the fix reads everything anew, right before it deletes."""
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(hass, on_a_view(tapped_to({"area_id": "elsewhere"})))
+    await SpookRepair(hass).async_inspect()
+
+    with _watching_the_wide_read() as read:
+        result = await _flow_for(hass, area.id, "Attic").async_step_remove()
+
+    read.assert_called_once()
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
+
+async def test_an_unchanged_yaml_template_entity_is_not_read_again(
+    hass: HomeAssistant,
+) -> None:
+    """Test only a template entity a reload changed is read again.
+
+    Its configuration is put together anew every round, so the readers cannot
+    remember it. What it names is remembered instead, while Home Assistant
+    keeps the entity set up from the same configuration.
+    """
+    await async_set_up_yaml_template(
+        hass, yaml_template_sensor("{{ area_entities('attic') | count }}")
+    )
+    names = usage_finding.registry_names_in_configuration
+
+    with patch.object(
+        usage_finding, "registry_names_in_configuration", wraps=names
+    ) as read:
+        first = await usage_finding.async_registry_names_everywhere(hass, "area")
+        second = await usage_finding.async_registry_names_everywhere(hass, "area")
+
+    # The premise: the template entity names the attic.
+    assert "attic" in first.as_written
+    assert second == first
+    read.assert_called_once()
+
+    with patch(
+        "homeassistant.config.load_yaml_config_file",
+        autospec=True,
+        return_value={
+            "template": [yaml_template_sensor("{{ area_entities('loft') | count }}")]
+        },
+    ):
+        await hass.services.async_call("template", "reload", blocking=True)
+    await hass.async_block_till_done()
+
+    reloaded = await usage_finding.async_registry_names_everywhere(hass, "area")
+
+    assert reloaded.as_written == {"loft"}

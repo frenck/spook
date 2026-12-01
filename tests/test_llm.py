@@ -18,6 +18,7 @@ from homeassistant.components.light import LightEntity
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.core import Context, ServiceCall
 from homeassistant.helpers import (
+    area_registry as ar,
     entity_registry as er,
     issue_registry as ir,
     label_registry as lr,
@@ -1036,6 +1037,65 @@ async def test_find_usages_skips_what_is_never_rendered(
     assert {usage["id"] for usage in used_in.data["usages"]} == {
         "automation.morning",
         "script.announce",
+    }
+
+
+async def test_find_usages_of_an_area_floor_or_label_everywhere(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an area is found by its name or alias too, beyond automations.
+
+    In a template helper, a template entity from YAML, and a dashboard run by
+    the areas strategy: the same places the tidiness repairs read before
+    they offer to remove one.
+    """
+    ar.async_get(hass).async_create("Attic", aliases={"The Loft"})
+    MockConfigEntry(
+        domain="template",
+        title="Attic lights",
+        options={"state": "{{ area_entities('ATTIC') | count }}"},
+    ).add_to_hass(hass)
+    assert await async_setup_component(
+        hass,
+        "template",
+        {
+            "template": [
+                {"sensor": {"name": "Loft", "state": "{{ area_id('the loft') }}"}}
+            ]
+        },
+    )
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "elsewhere": {
+                    "sequence": [
+                        {"action": "light.turn_on", "target": {"area_id": "hall"}}
+                    ]
+                }
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "lovelace": _Dashboard(
+                "lovelace",
+                {"strategy": {"type": "areas", "areas_display": {"hidden": ["attic"]}}},
+            )
+        }
+    )
+
+    result = await _call(hass, "spook__find_usages", hass_admin_user, reference="attic")
+
+    assert {
+        (usage["kind"], usage["name"], usage["matched_as"])
+        for usage in result.data["usages"]
+    } == {
+        ("template", "Attic lights", "area"),
+        ("template", "Loft", "area"),
+        ("dashboard", "Home", "area"),
     }
 
 
