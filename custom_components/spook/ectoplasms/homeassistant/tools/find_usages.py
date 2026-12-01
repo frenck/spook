@@ -44,6 +44,7 @@ class SpookTool(AbstractSpookTool):
         "breaks the day somebody switches it back on. Answers 'what breaks "
         "if I remove this' and 'where is this used'."
     )
+    prompt_hint = "Use spook__find_usages to answer where something is used."
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {

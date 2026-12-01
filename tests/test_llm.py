@@ -297,6 +297,34 @@ def test_tools_come_in_the_same_order_every_time(hass: HomeAssistant) -> None:
     assert names == sorted(names)
 
 
+def test_the_prompt_names_only_the_tools_handed_out(hass: HomeAssistant) -> None:
+    """Test the prompt does not point a model at a tool it does not have."""
+    offered = spook_llm.async_get_tools(
+        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
+    )
+    assert offered is not None
+    assert offered.prompt is not None
+    assert offered.prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" in offered.prompt
+    assert "spook__list_features" in offered.prompt
+
+    # One that failed to import, or whose integration is not loaded.
+    hass.data[llm_tools.DATA_TOOLS] = [
+        tool
+        for tool in hass.data[llm_tools.DATA_TOOLS]
+        if tool.name != "spook__find_usages"
+    ]
+
+    offered = spook_llm.async_get_tools(
+        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
+    )
+    assert offered is not None
+    assert offered.prompt is not None
+    assert offered.prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" not in offered.prompt
+    assert "spook__list_features" in offered.prompt
+
+
 async def test_tools_put_away_are_no_longer_offered(hass: HomeAssistant) -> None:
     """Test the tools of a Spook that unloaded are gone."""
     put_away = await llm_tools.async_setup_spook_tools(hass)

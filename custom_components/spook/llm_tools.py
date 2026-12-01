@@ -25,19 +25,20 @@ from homeassistant.util.hass_dict import HassKey
 from .const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE
     from homeassistant.helpers.llm import LLMContext, ToolInput
 
 # Sent along with every single request, so it stays short. The rest is in the
 # tool descriptions, which the model only reads when it is looking for a tool.
-PROMPT = (
+# What a tool wants said about itself comes after this, from the tools that
+# are handed out. A prompt that names a tool a model does not have sends it
+# looking for nothing.
+_PROMPT_INTRODUCTION = (
     "Spook is a Home Assistant integration that finds ghosts: things in this "
     "house that point at something that is not there anymore, or are left "
-    "over and unused. Each ghost is a Spook repair issue. Use "
-    "spook__find_usages to answer where something is used, and "
-    "spook__list_features for the triggers, conditions and actions Spook adds."
+    "over and unused. Each ghost is a Spook repair issue."
 )
 
 # The tools Spook found when it set up. Core asks for them from a callback,
@@ -120,6 +121,11 @@ class AbstractSpookTool(Tool, ABC):
     #: satellite in the hallway does not tell anyone who walks by.
     about_people: bool = False
 
+    #: One sentence for the prompt, saying when to use this tool. Only where
+    #: the description is not enough to have a model reach for it: the
+    #: prompt goes along with every request.
+    prompt_hint: str | None = None
+
     @override
     async def async_call(
         self, hass: HomeAssistant, tool_input: ToolInput, llm_context: LLMContext
@@ -167,13 +173,13 @@ class AbstractSpookTool(Tool, ABC):
             if self.annotations.read_only:
                 return None
             return error(
-                "Spook only changes repairs for a signed-in administrator, "
+                "Spook only makes changes for a signed-in administrator, "
                 "and this request has no user."
             )
 
         user = await hass.auth.async_get_user(user_id)
         if user is None or not user.is_admin:
-            return error("Spook's repairs are for administrators only.")
+            return error("Spook's tools are for administrators only.")
 
         return None
 
@@ -240,6 +246,12 @@ async def async_setup_spook_tools(hass: HomeAssistant) -> CALLBACK_TYPE:
     return _async_put_away
 
 
+def build_prompt(tools: Iterable[AbstractSpookTool]) -> str:
+    """Return the prompt for the tools handed out, naming only those."""
+    hints = [tool.prompt_hint for tool in tools if tool.prompt_hint]
+    return " ".join([_PROMPT_INTRODUCTION, *hints])
+
+
 @callback
 def async_on_put_away(hass: HomeAssistant, put_away: CALLBACK_TYPE) -> None:
     """Have something a tool started stopped again, when the tools go."""
@@ -261,4 +273,4 @@ def async_get_spook_tools(hass: HomeAssistant) -> LLMTools | None:
     if not tools:
         return None
 
-    return LLMTools(tools=tools, prompt=PROMPT)
+    return LLMTools(tools=tools, prompt=build_prompt(tools))

@@ -172,6 +172,21 @@ def test_tool_modules_expose_spook_tool(module_file: Path) -> None:
     ), f"{tool.name} does not say whether it is read only"
 
 
+@pytest.mark.parametrize("module_file", TOOL_MODULES, ids=_module_name)
+def test_a_prompt_hint_is_about_its_own_tool(module_file: Path) -> None:
+    """A hint goes into the prompt with its tool, so it names that one only."""
+    tool = _import_module(module_file).SpookTool
+    if tool.prompt_hint is None:
+        return
+
+    named = {
+        other
+        for other_file in TOOL_MODULES
+        if (other := _import_module(other_file).SpookTool.name) in tool.prompt_hint
+    }
+    assert named == {tool.name}
+
+
 def test_tool_names_are_unique() -> None:
     """No two tools share a name, as a model picks them by it."""
     names = [_import_module(module_file).SpookTool.name for module_file in TOOL_MODULES]

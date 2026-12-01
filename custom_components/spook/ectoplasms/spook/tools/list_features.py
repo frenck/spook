@@ -57,6 +57,9 @@ class SpookTool(AbstractSpookTool):
         "and conditions are used as 'spook.<name>', actions by their full "
         "name. Each comes with its name and a one-line description."
     )
+    prompt_hint = (
+        "Use spook__list_features for the triggers, conditions and actions Spook adds."
+    )
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {
