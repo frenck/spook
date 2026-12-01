@@ -5,42 +5,7 @@
  * way (`src/common/datetime/` in the frontend).
  */
 import type { HomeAssistant } from "@spook/shared/hass";
-
-type Locale = HomeAssistant["locale"];
-
-// The time zone of the browser. Home Assistant falls back to its own when a
-// browser cannot say, and so does this.
-const browserTimeZone = (): string | undefined => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const timeZoneOf = (hass: HomeAssistant): string =>
-  (hass.locale.time_zone === "local" && browserTimeZone()) ||
-  hass.config.time_zone;
-
-/**
- * Whether times are written with AM and PM. A language or the system decides
- * unless the person picked 12 or 24 hours. Asked the way Home Assistant asks
- * it (`use_am_pm.ts`): how does 22:00 come out?
- */
-const usesAmPm = (locale: Locale): boolean => {
-  if (locale.time_format === "12") {
-    return true;
-  }
-  if (locale.time_format === "24") {
-    return false;
-  }
-
-  const language =
-    locale.time_format === "language" ? locale.language : undefined;
-  return new Date("January 1, 2023 22:00:00")
-    .toLocaleString(language)
-    .includes("10");
-};
+import { timeZoneOf, usesAmPm } from "@spook/shared/time";
 
 // Asked again on every update of the house, so the formats are kept.
 const formats = new Map<string, Intl.DateTimeFormat>();

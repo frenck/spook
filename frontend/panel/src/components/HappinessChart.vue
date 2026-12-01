@@ -13,6 +13,8 @@ const props = defineProps<{
   moves: HappinessMove[];
   now: Date;
   language: string;
+  /** The person's time zone and 12 or 24 hours, from `timeOptionsOf`. */
+  timeOptions: Intl.DateTimeFormatOptions;
   /** What a screen reader hears for the whole chart. */
   label: string;
 }>();
@@ -87,19 +89,24 @@ const dots = computed(() => {
 });
 
 // A chart of one day says the times: twice the same date says nothing.
+// The day is the one in the person's time zone, like the times.
 const sameDay = computed(() => {
   const first = points.value[0];
-  return (
-    first !== undefined &&
-    new Date(first.at).toDateString() === props.now.toDateString()
-  );
+  if (first === undefined) {
+    return false;
+  }
+  const day = new Intl.DateTimeFormat(props.language, {
+    dateStyle: "short",
+    timeZone: props.timeOptions.timeZone,
+  });
+  return day.format(first.at) === day.format(props.now);
 });
 const dateFormat = computed(
   () =>
-    new Intl.DateTimeFormat(
-      props.language,
-      sameDay.value ? { timeStyle: "short" } : { dateStyle: "medium" },
-    ),
+    new Intl.DateTimeFormat(props.language, {
+      ...props.timeOptions,
+      ...(sameDay.value ? { timeStyle: "short" } : { dateStyle: "medium" }),
+    }),
 );
 const firstDate = computed(() => {
   const first = points.value[0];

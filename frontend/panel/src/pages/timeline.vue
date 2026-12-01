@@ -5,7 +5,7 @@
  * look at, or the way the number is worked out that changed.
  */
 import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
-import { timeAgo } from "@spook/shared/time";
+import { timeAgo, timeOptionsOf } from "@spook/shared/time";
 import { computed, ref } from "vue";
 import HappinessChart from "../components/HappinessChart.vue";
 import PanelCard from "../components/PanelCard.vue";
@@ -43,6 +43,7 @@ const dateFormat = computed(
     new Intl.DateTimeFormat(hass.value.language, {
       dateStyle: "medium",
       timeStyle: "short",
+      ...timeOptionsOf(hass.value),
     }),
 );
 
@@ -130,6 +131,7 @@ const deltaLook = (move: HappinessMove) => {
           :moves="moves"
           :now="now"
           :language="hass.language"
+          :time-options="timeOptionsOf(hass)"
           :label="t('happiness.timeline.chart')"
         />
       </div>

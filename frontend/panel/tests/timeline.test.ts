@@ -286,6 +286,19 @@ describe("the timeline page", () => {
     expect(wrapper.findAll("[data-move]")).toHaveLength(1);
   });
 
+  it("writes when in the person's time zone and hours", async () => {
+    const { hass, state } = homeAssistant();
+    hass.locale = { language: "en", time_format: "12", time_zone: "server" };
+    hass.config = { time_zone: "Asia/Tokyo" };
+    state.happiness = happiness({});
+    // Noon in UTC is 9 in the evening in Tokyo.
+    state.moves = [STARTED, move()];
+
+    const { wrapper } = await mountPanel(hass, "/timeline");
+
+    expect(wrapper.find("[data-move] time").text()).toContain("9:00 PM");
+  });
+
   it("says when there is nothing yet", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = happiness({});

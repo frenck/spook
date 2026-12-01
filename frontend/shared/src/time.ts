@@ -1,3 +1,58 @@
+/**
+ * Times, written the way the person looking wants them: how long ago, and
+ * their 12 or 24 hours and their time zone. The same choices Home
+ * Assistant's own times follow, read the same way (`src/common/datetime/`
+ * in the frontend).
+ */
+import type { HomeAssistant } from "./hass";
+
+type Locale = HomeAssistant["locale"];
+
+// The time zone of the browser. Home Assistant falls back to its own when a
+// browser cannot say, and so does this.
+const browserTimeZone = (): string | undefined => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const timeZoneOf = (hass: HomeAssistant): string =>
+  (hass.locale.time_zone === "local" && browserTimeZone()) ||
+  hass.config.time_zone;
+
+/**
+ * Whether times are written with AM and PM. A language or the system decides
+ * unless the person picked 12 or 24 hours. Asked the way Home Assistant asks
+ * it (`use_am_pm.ts`): how does 22:00 come out?
+ */
+export const usesAmPm = (locale: Locale): boolean => {
+  if (locale.time_format === "12") {
+    return true;
+  }
+  if (locale.time_format === "24") {
+    return false;
+  }
+
+  const language =
+    locale.time_format === "language" ? locale.language : undefined;
+  return new Date("January 1, 2023 22:00:00")
+    .toLocaleString(language)
+    .includes("10");
+};
+
+/**
+ * The options that write a time the person's way: their time zone, and
+ * their 12 or 24 hours. Spread into the options of `Intl.DateTimeFormat`.
+ */
+export const timeOptionsOf = (
+  hass: HomeAssistant,
+): Pick<Intl.DateTimeFormatOptions, "timeZone" | "hourCycle"> => ({
+  timeZone: timeZoneOf(hass),
+  hourCycle: usesAmPm(hass.locale) ? "h12" : "h23",
+});
+
 /** How long ago something happened, in words, like "3 days ago". */
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

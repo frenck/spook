@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { timeAgo } from "../src/time";
+import { timeAgo, timeOptionsOf } from "../src/time";
+import { fakeHass } from "./fake-hass";
 
 describe("timeAgo", () => {
   const now = new Date("2026-11-28T12:00:00Z");
@@ -21,5 +22,23 @@ describe("timeAgo", () => {
 
   it("never says an issue is from the future", () => {
     expect(timeAgo("2026-11-28T12:05:00Z", "en", now)).toBe("now");
+  });
+});
+
+describe("timeOptionsOf", () => {
+  it("follows the server's time zone and the hours picked", () => {
+    const hass = fakeHass({
+      locale: { language: "en", time_format: "12", time_zone: "server" },
+      config: { time_zone: "Asia/Tokyo" },
+    });
+
+    expect(timeOptionsOf(hass)).toEqual({
+      timeZone: "Asia/Tokyo",
+      hourCycle: "h12",
+    });
+  });
+
+  it("writes 24 hours when that was picked", () => {
+    expect(timeOptionsOf(fakeHass()).hourCycle).toBe("h23");
   });
 });
