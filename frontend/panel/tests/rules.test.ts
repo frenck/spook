@@ -430,6 +430,24 @@ describe("one rule only", () => {
     expect(wrapper.find("[data-only-rule]").exists()).toBe(true);
   });
 
+  it("leaves the group's switches to the full list", async () => {
+    const { hass } = homeAssistant([], RULES);
+
+    // The other automation rule shares its group, and does not show.
+    const { wrapper } = await mountPanel(
+      hass,
+      "/rules?rule=automation_unknown_area_references",
+    );
+
+    expect(wrapper.findAll("[data-rule]")).toHaveLength(1);
+    expect(wrapper.find("[data-switch-group]").exists()).toBe(false);
+    expect(wrapper.find("[data-inspect-group]").exists()).toBe(false);
+    expect(wrapper.find("[data-count]").exists()).toBe(false);
+    expect(
+      switchOf(wrapper, "automation_unknown_area_references").exists(),
+    ).toBe(true);
+  });
+
   it("leads back to every rule", async () => {
     const { hass } = homeAssistant([], RULES);
     const { wrapper, router } = await mountPanel(

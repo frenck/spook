@@ -226,7 +226,9 @@ const change = async (switches: Record<string, boolean>) => {
         :icon="iconOf(group.domain)"
         :data-group="group.domain"
       >
-        <template #aside>
+        <!-- One rule only: the group's count and switches would be about
+             rules that do not show. The row has its own. -->
+        <template v-if="!onlyRule" #aside>
           <div class="flex items-center gap-2.5">
             <span
               class="font-mono text-[11px] whitespace-nowrap text-dimmed"
