@@ -21,6 +21,7 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util.hass_dict import HassKey
 
+from custom_components.spook import rendered_in_full
 from custom_components.spook.template_reading import (
     called_names_in_configuration,
     called_names_in_template,
@@ -105,6 +106,13 @@ async def test_home_assistant_does_not_raise_where_the_call_is_not_reached(
         {"condition": "template", "value_template": "{{ state(hall) == 'on' }}"},
         {"delay": "{{ state(hall) }}"},
         {"repeat": {"for_each": "{{ state(hall) }}", "sequence": []}},
+        # Rendered with the run, from Home Assistant 2026.11.
+        {"event": "spook_skipped", "enabled": "{{ state(hall) == 'on' }}"},
+        {
+            "condition": "template",
+            "value_template": "{{ true }}",
+            "enabled": "{{ state(hall) == 'on' }}",
+        },
     ],
 )
 async def test_an_automation_stops_at_the_call_every_run(
@@ -134,6 +142,42 @@ async def test_an_automation_stops_at_the_call_every_run(
         await hass.async_block_till_done()
 
     assert not after
+
+
+@pytest.mark.parametrize("enabled", [TYPO, "{{ false }}"])
+async def test_a_parallel_branch_never_renders_its_enabled(
+    hass: HomeAssistant, enabled: str
+) -> None:
+    """Test a branch of a `parallel` with a `sequence` of its own ignores its `enabled`.
+
+    The branch becomes a script of its own, handed the template as it is:
+    never rendered, so it always runs.
+    """
+    after = async_capture_events(hass, "spook_after")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "haunted",
+                "triggers": [{"trigger": "event", "event_type": "haunt"}],
+                "actions": [
+                    {
+                        "parallel": [
+                            {"sequence": [{"event": "spook_after"}], "enabled": enabled}
+                        ]
+                    }
+                ],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    for _ in range(FIRED):
+        hass.bus.async_fire("haunt")
+        await hass.async_block_till_done()
+
+    assert len(after) == FIRED
 
 
 async def test_a_trigger_with_the_call_in_its_variables_never_runs(
@@ -531,6 +575,11 @@ def _event(value: Any) -> dict[str, Any]:
     return {"event": "x", "event_data": {"value": value}}
 
 
+def _condition(enabled: str) -> dict[str, Any]:
+    """Return a condition that holds, switched by a templated `enabled`."""
+    return {"condition": "template", "value_template": "{{ true }}", "enabled": enabled}
+
+
 @pytest.mark.parametrize(
     "config",
     [
@@ -596,6 +645,10 @@ def _event(value: Any) -> dict[str, Any]:
         },
         {"actions": [{"repeat": {"for_each": TYPO, "sequence": []}}]},
         {"sequence": [{"choose": [{"conditions": TYPO, "sequence": []}]}]},
+        # The `enabled` of a step, a condition step too, rendered with the run.
+        {"actions": [{"event": "x", "enabled": TYPO}]},
+        {"actions": [_condition(TYPO)]},
+        {"actions": [{"parallel": [{"event": "x", "enabled": TYPO}]}]},
     ],
 )
 async def test_templates_that_render_in_full_are_read(
@@ -642,10 +695,34 @@ async def test_templates_that_render_in_full_are_read(
         {"fields": {"state": {}}, "sequence": [_event(TYPO)]},
         {"actions": [_event("{{ trigger() }} {{ this() }} {{ repeat() }}")]},
         {"actions": [_event("{{ wait() }} {{ context() }}")]},
+        # The `enabled` of a condition in the actions, rendered limited.
+        {"actions": [{"if": [_condition(TYPO)], "then": []}]},
+        {"actions": [{"condition": "and", "conditions": [_condition(TYPO)]}]},
+        {"actions": [{"repeat": {"while": [_condition(TYPO)], "sequence": []}}]},
+        {"actions": [{"choose": [{"conditions": [_condition(TYPO)], "sequence": []}]}]},
+        # The `enabled` of a branch of a `parallel`, never rendered.
+        {"actions": [{"parallel": [{"sequence": [], "enabled": TYPO}]}]},
     ],
 )
 async def test_templates_left_out(hass: HomeAssistant, config: dict[str, Any]) -> None:
     """Test what is never rendered, or not in full, or given a value, is left out."""
+    assert unknown_template_functions(hass, config) == set()
+
+
+async def test_before_2026_11_the_enabled_of_a_step_is_left_out(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a step's `enabled` is not read before Home Assistant 2026.11.
+
+    Those render it in a limited environment, without the run variables.
+    """
+    config = {"actions": [{"event": "x", "enabled": TYPO}, _condition(TYPO)]}
+    assert unknown_template_functions(hass, config) == {"state"}
+
+    monkeypatch.setattr(rendered_in_full, "MINOR_VERSION", 10)
+    # A new configuration: what was read from the first one is remembered.
+    config = {"actions": [{"event": "x", "enabled": TYPO}, _condition(TYPO)]}
     assert unknown_template_functions(hass, config) == set()
 
 

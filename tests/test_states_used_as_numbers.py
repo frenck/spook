@@ -22,7 +22,7 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import template_reading
+from custom_components.spook import rendered_in_full, template_reading
 from custom_components.spook.states_used_as_numbers import states_used_as_numbers
 from custom_components.spook.template_reading import (
     StateAsNumber,
@@ -548,6 +548,11 @@ def _event(value: Any) -> dict[str, Any]:
     return {"event": "x", "event_data": {"value": value}}
 
 
+def _condition(enabled: str) -> dict[str, Any]:
+    """Return a condition that holds, switched by a templated `enabled`."""
+    return {"condition": "template", "value_template": "{{ true }}", "enabled": enabled}
+
+
 @pytest.mark.parametrize(
     "config",
     [
@@ -583,6 +588,10 @@ def _event(value: Any) -> dict[str, Any]:
         },
         {"actions": [{"repeat": {"until": [USED], "sequence": []}}]},
         {"sequence": [{"choose": [{"conditions": USED, "sequence": []}]}]},
+        # The `enabled` of a step, a condition step too, rendered with the run.
+        {"actions": [{"event": "x", "enabled": USED}]},
+        {"actions": [_condition(USED)]},
+        {"actions": [{"parallel": [{"event": "x", "enabled": USED}]}]},
     ],
 )
 def test_templates_that_render_in_full_are_read(config: dict[str, Any]) -> None:
@@ -615,8 +624,33 @@ def test_templates_that_render_in_full_are_read(config: dict[str, Any]) -> None:
         {"fields": {"states": {}}, "sequence": [_event(USED)]},
         # Fixed.
         {"actions": [_event(FIXED)]},
+        # The `enabled` of a trigger or of a condition, rendered limited.
+        {"triggers": [{"trigger": "event", "event_type": "a", "enabled": USED}]},
+        {"conditions": [_condition(USED)]},
+        {"actions": [{"if": [_condition(USED)], "then": []}]},
+        {"actions": [{"condition": "and", "conditions": [_condition(USED)]}]},
+        {"actions": [{"repeat": {"while": [_condition(USED)], "sequence": []}}]},
+        {"actions": [{"choose": [{"conditions": [_condition(USED)], "sequence": []}]}]},
+        # The `enabled` of a branch of a `parallel`, never rendered.
+        {"actions": [{"parallel": [{"sequence": [], "enabled": USED}]}]},
     ],
 )
 def test_templates_left_out(config: dict[str, Any]) -> None:
     """Test what is never rendered, or not in full, or given a value, is left out."""
+    assert states_used_as_numbers(config) == set()
+
+
+def test_before_2026_11_the_enabled_of_a_step_is_left_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a step's `enabled` is not read before Home Assistant 2026.11.
+
+    Those render it in a limited environment, without the run variables.
+    """
+    config = {"actions": [{"event": "x", "enabled": USED}, _condition(USED)]}
+    assert states_used_as_numbers(config) == {"states('sensor.temperature') > 20"}
+
+    monkeypatch.setattr(rendered_in_full, "MINOR_VERSION", 10)
+    # A new configuration: what was read from the first one is remembered.
+    config = {"actions": [{"event": "x", "enabled": USED}, _condition(USED)]}
     assert states_used_as_numbers(config) == set()

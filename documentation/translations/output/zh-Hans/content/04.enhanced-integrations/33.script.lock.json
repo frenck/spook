@@ -305,8 +305,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "41cf604904d983e3",
-      "source": "3d2436f621bb1ff6",
+      "hash": "23db6a28f6fd585e",
+      "source": "d038f26633c11257",
       "glossary": {
         "blueprint": "蓝图",
         "condition": "条件",
@@ -345,8 +345,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "1c55c42555411fbf",
-      "source": "96b045aa175d87b3",
+      "hash": "63a0cc6b61fee6e8",
+      "source": "871e6a6cb73308ce",
       "glossary": {
         "blueprint": "蓝图",
         "condition": "条件",
@@ -366,8 +366,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "607c801da6972419",
-      "source": "3f23f1283b6fab97",
+      "hash": "7e6b613198ae4948",
+      "source": "122198eb8bf8586f",
       "glossary": {
         "blueprint": "蓝图",
         "condition": "条件",
