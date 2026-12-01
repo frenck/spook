@@ -63,7 +63,7 @@ SpookRepair = unused_custom_integrations.SpookRepair
 
 _REPAIR = "unused_custom_integrations"
 
-_PAST_THE_GRACE = timedelta(days=15)
+_PAST_THE_GRACE = timedelta(days=8)
 
 _SET_UP = '''\
 """A custom integration that sets up."""
@@ -194,14 +194,14 @@ async def test_unused_integration_is_reported_after_the_grace(
     install: Install,
     issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Test an integration nothing uses is reported, after two weeks."""
+    """Test an integration nothing uses is reported, after a week."""
     install("ghost")
     installed_on = dt_util.as_local(dt_util.utcnow()).date().isoformat()
 
     await _look(hass)
     assert not _reported(issue_registry, "ghost")
 
-    freezer.tick(timedelta(days=13))
+    freezer.tick(timedelta(days=6))
     await _look(hass)
     assert not _reported(issue_registry, "ghost")
 

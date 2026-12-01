@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "248e99935e0f3857",
-      "source": "05af5e6ed86777e0",
+      "hash": "c6da989713af04ef",
+      "source": "862b995c3748eda3",
       "glossary": {
         "area": "pièce",
         "blueprint": "blueprint",
@@ -270,8 +270,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "258ab8b9ab0c7c05",
-      "source": "b6dc8f6b791813eb",
+      "hash": "f65aa6bcf9895462",
+      "source": "f5b3a6e341dc00a6",
       "glossary": {
         "Ignore": "Ignorer",
         "automation": "automatisation",

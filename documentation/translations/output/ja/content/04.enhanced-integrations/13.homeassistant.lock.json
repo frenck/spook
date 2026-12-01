@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "35adfc783e2c48fa",
-      "source": "05af5e6ed86777e0",
+      "hash": "86c30d245ef3bc31",
+      "source": "862b995c3748eda3",
       "glossary": {
         "area": "エリア",
         "blueprint": "ブループリント",
@@ -268,8 +268,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "e452b696298c5b8f",
-      "source": "b6dc8f6b791813eb",
+      "hash": "f5fa4f6c9b6bd7e4",
+      "source": "f5b3a6e341dc00a6",
       "glossary": {
         "Ignore": "無視",
         "automation": "オートメーション",

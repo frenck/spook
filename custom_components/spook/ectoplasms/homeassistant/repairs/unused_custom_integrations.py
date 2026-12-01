@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
 
 # Time to put a fresh install to use before Spook says it is not.
-_GRACE: Final = timedelta(days=14)
+_GRACE: Final = timedelta(days=7)
 
 _MARKETPLACE: Final = "marketplace"
 
@@ -175,7 +175,7 @@ class SpookRepair(AbstractSpookRepair):
 
     Installed to try, set aside, and forgotten. The code stays, and so does
     its place in every backup. Never right after an install: a custom
-    integration gets two weeks to be put to use.
+    integration gets a week to be put to use.
     """
 
     domain = "homeassistant"
