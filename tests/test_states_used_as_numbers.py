@@ -158,6 +158,7 @@ async def test_home_assistant_hands_the_operators_to_python(
         # In a part that never runs.
         ("{{ false and states('sensor.temperature') > 20 }}", False),
         ("{{ 1 if true else states('sensor.temperature') > 20 }}", 1),
+        ("{{ 0 > 1 > states('sensor.temperature') }}", False),
         ("{% if false %}{{ states('sensor.temperature') > 20 }}{% endif %}1", 1),
         (
             "{% macro m() %}{{ states('sensor.temperature') > 20 }}{% endmacro %}1",
@@ -272,6 +273,10 @@ async def test_an_automation_stops_at_it_every_run(hass: HomeAssistant) -> None:
             "{{ 0 < states('sensor.temperature') < 30 }}",
             {"0 < states('sensor.temperature')", "states('sensor.temperature') < 30"},
         ),
+        (
+            "{{ 2 > 1 > states('sensor.temperature') }}",
+            {"1 > states('sensor.temperature')"},
+        ),
         # Wherever the template gets to.
         (
             "{% if states('sensor.temperature') > 20 %}hot{% endif %}",
@@ -298,6 +303,11 @@ async def test_an_automation_stops_at_it_every_run(hass: HomeAssistant) -> None:
                 "{% macro m() %}{{ states('sensor.temperature') > 20 }}{% endmacro %}"
                 "{% set f = m | as_function %}{{ f() }}"
             ),
+            {"states('sensor.temperature') > 20"},
+        ),
+        # The default of a parameter a call leaves out.
+        (
+            "{% macro m(hot=states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m() }}",
             {"states('sensor.temperature') > 20"},
         ),
         # Only where it raises: guarded by asking first, it still gets there.
@@ -352,6 +362,9 @@ def test_a_state_used_as_a_number_is_found(template: str, found: set[str]) -> No
         "{{ 1 if true else states('sensor.temperature') > 20 }}",
         "{{ false and states('sensor.temperature') > 20 }}",
         "{{ true or states('sensor.temperature') > 20 }}",
+        "{{ 0 > 1 > states('sensor.temperature') }}",
+        "{% macro m(hot=states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m(true) }}",
+        "{% macro m(hot=false and states('sensor.temperature') > 20) %}{{ hot }}{% endmacro %}{{ m() }}",
         "{% for x in [] %}{{ states('sensor.temperature') > 20 }}{% endfor %}",
         "{% macro m() %}{{ states('sensor.temperature') > 20 }}{% endmacro %}",
         (

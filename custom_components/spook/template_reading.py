@@ -2057,16 +2057,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _defaults(
         self, node: nodes.Macro, defaults: dict[str, nodes.Node], env: _Env | None
     ) -> None:
-        """Note what the defaults of a macro's parameters call.
+        """Note what the defaults of a macro's parameters call, and use as a number.
 
-        Only for what they call: a default runs when a call leaves its
-        parameter out, so each is a context of its own, see `_runs_macro`.
+        Only for that: a default runs when a call leaves its parameter out,
+        so each is a context of its own, see `_runs_macro`.
         """
         for parameter, default in defaults.items():
             context, self._context = self._context, ("default", node.name, parameter)
             try:
-                for call in _live_calls(default):
-                    self._note_call(call, env)
+                for part in _live_parts(default):
+                    self._numbers_at(part, env)
+                    if isinstance(part, nodes.Call):
+                        self._note_call(part, env)
             finally:
                 self._context = context
 
@@ -2328,13 +2330,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         Only the state as it is, straight against a number written out.
         Anything in between may make it a number, or something else that
         does not raise: `| float`, `(states(x) or 0)`, a name that holds it.
-        Each pair of a chain is its own: `0 < states(x) < 10` is two.
+        Each pair of a chain is its own: `0 < states(x) < 10` is two. Up to
+        a pair of constants that does not hold: Python stops the chain there.
         """
         if isinstance(node, nodes.Compare):
             left = node.expr
             for operand in node.ops:
                 if (operator := _ORDERING_OPERATORS.get(operand.op)) is not None:
                     self._state_against_number(left, operator, operand.expr, env)
+                pair = nodes.Compare(left, [operand], environment=node.environment)
+                if _constant_truth(pair) is False:
+                    return
                 left = operand.expr
         elif isinstance(node, nodes.BinExpr) and (
             operator := _ARITHMETIC_OPERATORS.get(type(node))
@@ -3686,8 +3692,8 @@ def _as_function_of(node: nodes.Node | None) -> str | None:
     return None
 
 
-def _live_calls(node: nodes.Node) -> Iterator[nodes.Call]:
-    """Return the calls in an expression, but in a part that never runs.
+def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
+    """Return the parts of an expression, but those in a part that never runs.
 
     Like `_Reader._look_at` leaves those out: the branch a constant test
     never takes, and the right side `false and` or `true or` never gets to.
@@ -3695,8 +3701,7 @@ def _live_calls(node: nodes.Node) -> Iterator[nodes.Call]:
     stack = [node]
     while stack:
         part = stack.pop()
-        if isinstance(part, nodes.Call):
-            yield part
+        yield part
 
         if (
             isinstance(part, nodes.CondExpr)

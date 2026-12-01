@@ -1,6 +1,6 @@
 """Tests for the automation states used as numbers repair."""
 
-# pylint: disable=wrong-import-order
+# pylint: disable=wrong-import-order,duplicate-code  # Mirrors test_unknown_template_functions by design.
 from __future__ import annotations
 
 from datetime import timedelta
