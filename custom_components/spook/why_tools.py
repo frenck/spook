@@ -1,0 +1,2253 @@
+"""Spook - Your homie. Why something happened, and why it did not.
+
+Home Assistant writes a context with every change: an ID, the ID of the
+context it came from, and the user who asked, if anybody did. The logbook
+reads one step of that to say "triggered by" or "changed by". These read
+it all the way back, and say where each step came from: the state now, the
+recorder, or a trace of an automation or script.
+
+What is not on record is not made up. A step the records do not reach says
+so, and the chain stops there.
+
+Kept here rather than in one of the tools, so neither imports the other.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import json
+import re
+from typing import TYPE_CHECKING, Any, Final
+
+import probatio
+from sqlalchemy import or_, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import aliased
+
+from homeassistant.components.automation import (
+    DOMAIN as AUTOMATION_DOMAIN,
+    EVENT_AUTOMATION_TRIGGERED,
+)
+from homeassistant.components.recorder.db_schema import (
+    EventData,
+    Events,
+    EventTypes,
+    States,
+    StatesMeta,
+)
+from homeassistant.components.recorder.models import (
+    bytes_to_ulid_or_none,
+    bytes_to_uuid_hex_or_none,
+    ulid_to_bytes_or_none,
+)
+from homeassistant.components.script import (
+    DOMAIN as SCRIPT_DOMAIN,
+    EVENT_SCRIPT_STARTED,
+)
+from homeassistant.components.trace.const import DATA_TRACE, DEFAULT_STORED_TRACES
+from homeassistant.components.trace.util import async_restore_traces
+from homeassistant.const import (
+    ATTR_AREA_ID,
+    ATTR_DEVICE_ID,
+    ATTR_ENTITY_ID,
+    ATTR_FLOOR_ID,
+    ATTR_LABEL_ID,
+    EVENT_CALL_SERVICE,
+    EVENT_HOMEASSISTANT_START,
+    EVENT_HOMEASSISTANT_STARTED,
+    STATE_OFF,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
+from homeassistant.core import valid_entity_id
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.json import ExtendedJSONEncoder
+from homeassistant.helpers.recorder import get_instance, session_scope
+from homeassistant.helpers.target import (
+    TargetSelection,
+    async_extract_referenced_entity_ids,
+)
+from homeassistant.util import dt as dt_util
+from homeassistant.util.json import json_loads_object
+
+from .attribute_checking import recorder_metadata_ids
+from .const import LOGGER
+from .entity_filtering import async_find_services_in_sequence
+from .people_tools import person_of_user
+from .recorder_questions import (
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
+from .reference_extraction import core_references
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from sqlalchemy.orm import Session
+
+    from homeassistant.components.trace.models import BaseTrace
+    from homeassistant.core import HomeAssistant, State
+    from homeassistant.util.json import JsonObjectType
+
+# How many steps back `why` follows a chain. Five covers a script called by
+# an automation that reacted to a button somebody pressed, and then some.
+MAX_DEPTH: Final = 5
+
+# Where a finding comes from, so a model can say how sure it is.
+FROM_LIVE_STATE: Final = "live_state"
+FROM_RECORDER_STATE: Final = "recorder_state"
+FROM_RECORDER_EVENT: Final = "recorder_event"
+FROM_TRACE: Final = "trace"
+FROM_CONFIGURATION: Final = "configuration"
+
+DEFAULT_WINDOW: Final = timedelta(days=1)
+
+# How much is read of one context. A scene can change a lot of entities at
+# once, all in one context, and none of that many is needed to tell why.
+_ROWS_PER_CONTEXT: Final = 100
+
+# How many states of one entity `why_not` reads in a window. A sensor can
+# change every few seconds; a summary of the first this many does the job.
+_STATES_PER_WINDOW: Final = 2000
+
+# How many runs of the automations `why_not` reads in a window.
+_RUNS_PER_WINDOW: Final = 5000
+
+# How long after Home Assistant started a first state still counts as one
+# that came with the start. Integrations take a while to set up.
+_STARTED_WITHIN: Final = timedelta(minutes=10)
+
+# How much later than a change a run may start and still be its cause. The
+# trace starts before the action runs, but the clocks of the recorder and of
+# a trace are read at slightly different moments.
+_RUN_SLACK: Final = timedelta(seconds=1)
+
+_UNAVAILABLE: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
+_TARGET_KEYS: Final = (
+    ATTR_ENTITY_ID,
+    ATTR_DEVICE_ID,
+    ATTR_AREA_ID,
+    ATTR_FLOOR_ID,
+    ATTR_LABEL_ID,
+)
+_TOP_LEVEL_CONDITION: Final = re.compile(r"condition/(\d+)")
+
+# The events of Home Assistant itself that a context can start with.
+_STARTING: Final = frozenset({EVENT_HOMEASSISTANT_START, EVENT_HOMEASSISTANT_STARTED})
+
+# Runs are told apart from the events that started them.
+_RUN_EVENTS: Final = {
+    EVENT_AUTOMATION_TRIGGERED: AUTOMATION_DOMAIN,
+    EVENT_SCRIPT_STARTED: SCRIPT_DOMAIN,
+}
+
+DEVICE_ITSELF: Final = (
+    "The change came in with a context of its own and no user: the device "
+    "itself, or somebody at the device. Home Assistant cannot tell these apart."
+)
+
+
+class WhyError(Exception):
+    """Raised when there is nothing to explain. The message is for a model."""
+
+
+def entity_id_argument(value: str) -> str:
+    """Return the entity ID a model asked about, without stray spaces or capitals.
+
+    Done here and not with probatio's Strip and Lower: once Home Assistant
+    converts the schema for a model, those turn a plain string into an
+    `allOf` with formats no JSON Schema knows.
+    """
+    entity_id = value.strip().lower()
+    if not valid_entity_id(entity_id):
+        msg = f"Not an entity ID: {value}"
+        raise probatio.Invalid(msg)
+    return entity_id
+
+
+def time_argument(value: str) -> datetime:
+    """Return a moment a model gave, in local time when it gives no offset."""
+    try:
+        moment = dt_util.parse_datetime(value.strip(), raise_on_error=True)
+    except ValueError:
+        msg = f"Not an ISO 8601 datetime: {value}"
+        raise probatio.Invalid(msg) from None
+
+    # Home Assistant reads a moment without an offset as its own time.
+    return dt_util.as_utc(moment)
+
+
+def as_time(moment: datetime) -> str:
+    """Return a moment as a local ISO 8601 time, the way the history tool does."""
+    return dt_util.as_local(moment).isoformat(timespec="seconds")
+
+
+def spoken_time(moment: datetime | str | None) -> str:
+    """Return a moment the way people say it, in the time zone of the house.
+
+    Today and yesterday by name, anything older by its date. For the
+    summaries: the fields keep the ISO time, which a model can count with.
+    """
+    if isinstance(moment, str):
+        moment = dt_util.parse_datetime(moment)
+    if moment is None:
+        return "at an unknown moment"
+
+    local = dt_util.as_local(moment)
+    clock = local.strftime("%H:%M")
+    days_ago = (dt_util.now().date() - local.date()).days
+    if days_ago == 0:
+        return f"today at {clock}"
+    if days_ago == 1:
+        return f"yesterday at {clock}"
+    return f"on {local.date().isoformat()} at {clock}"
+
+
+def _moment(value: Any) -> datetime | None:
+    """Return a moment from a trace, which holds it as a datetime or a string."""
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        return dt_util.parse_datetime(value)
+    return None
+
+
+def _plain(value: Any) -> Any:
+    """Return a trace as JSON would hold it, the way trace__get_trace does.
+
+    A trace in memory holds states and datetimes as objects, a restored one
+    as what JSON made of them. Read one way, both are the same.
+    """
+    return json.loads(
+        json.dumps(value, cls=ExtendedJSONEncoder), parse_constant=lambda _: None
+    )
+
+
+def _name(hass: HomeAssistant, entity_id: str) -> str:
+    """Return what an entity is called, its ID when it has no name anymore."""
+    if (state := hass.states.get(entity_id)) is not None:
+        return state.name
+    if (entry := er.async_get(hass).async_get(entity_id)) is not None and (
+        name := entry.name or entry.original_name
+    ):
+        return name
+    return entity_id
+
+
+def sources(*found: Iterable[str]) -> list[str]:
+    """Return where something was read, in a fixed order."""
+    order = (
+        FROM_LIVE_STATE,
+        FROM_RECORDER_STATE,
+        FROM_RECORDER_EVENT,
+        FROM_TRACE,
+        FROM_CONFIGURATION,
+    )
+    seen = set().union(*found)
+    return [source for source in order if source in seen]
+
+
+@dataclass(slots=True)
+class _Context:
+    """A context, as far as it is known, and where that came from."""
+
+    id: str
+    parent_id: str | None = None
+    user_id: str | None = None
+    found_in: set[str] = field(default_factory=set)
+
+    def learn(self, parent_id: str | None, user_id: str | None, source: str) -> None:
+        """Take in what another record of this context says about it."""
+        self.parent_id = self.parent_id or parent_id
+        self.user_id = self.user_id or user_id
+        self.found_in.add(source)
+
+
+@dataclass(slots=True)
+class _Change:
+    """A state change of one entity."""
+
+    entity_id: str
+    to: str | None
+    when: datetime
+    context: _Context
+    old: str | None = None
+    old_known: bool = False
+    found_in: set[str] = field(default_factory=set)
+
+
+@dataclass(slots=True)
+class _Event:
+    """An event the recorder kept, or a trace held."""
+
+    event_type: str
+    when: datetime
+    data: dict[str, Any]
+    context: _Context
+    found_in: set[str] = field(default_factory=set)
+
+
+# A run is told by many records, each adding to it.
+@dataclass(slots=True)
+class _Run:  # pylint: disable=too-many-instance-attributes
+    """One run of an automation or script."""
+
+    domain: str
+    entity_id: str | None
+    name: str | None
+    when: datetime
+    run_id: str | None = None
+    trigger: dict[str, Any] | None = None
+    trigger_description: str | None = None
+    steps: list[dict[str, Any]] = field(default_factory=list)
+    found_in: set[str] = field(default_factory=set)
+
+
+@dataclass(slots=True)
+class _Recorded:
+    """What the recorder holds of one context."""
+
+    changes: list[_Change] = field(default_factory=list)
+    events: list[_Event] = field(default_factory=list)
+
+
+def _context_from_row(
+    id_bin: bytes | None, parent_bin: bytes | None, user_bin: bytes | None
+) -> tuple[str | None, str | None, str | None]:
+    """Return a context the recorder kept as bytes, as Home Assistant has it."""
+    return (
+        bytes_to_ulid_or_none(id_bin),
+        bytes_to_ulid_or_none(parent_bin),
+        bytes_to_uuid_hex_or_none(user_bin),
+    )
+
+
+def _change_from_row(
+    entity_id: str,
+    state: str | None,
+    old_state: str | None,
+    old_state_id: int | None,
+    updated_ts: float | None,
+    *context_bins: bytes | None,
+) -> _Change | None:
+    """Return a state change from a row of the recorder."""
+    context_id, parent_id, user_id = _context_from_row(*context_bins)
+    if context_id is None or updated_ts is None:
+        return None
+    return _Change(
+        entity_id=entity_id,
+        to=state,
+        when=dt_util.utc_from_timestamp(updated_ts),
+        context=_Context(context_id, parent_id, user_id, {FROM_RECORDER_STATE}),
+        old=old_state,
+        old_known=old_state_id is not None,
+        found_in={FROM_RECORDER_STATE},
+    )
+
+
+def _event_from_row(
+    event_type: str,
+    fired_ts: float | None,
+    shared_data: str | None,
+    *context_bins: bytes | None,
+) -> _Event | None:
+    """Return an event from a row of the recorder."""
+    context_id, parent_id, user_id = _context_from_row(*context_bins)
+    if context_id is None or fired_ts is None:
+        return None
+    try:
+        data = json_loads_object(shared_data) if shared_data else {}
+    except ValueError:
+        data = {}
+    return _Event(
+        event_type=event_type,
+        when=dt_util.utc_from_timestamp(fired_ts),
+        data=dict(data),
+        context=_Context(context_id, parent_id, user_id, {FROM_RECORDER_EVENT}),
+        found_in={FROM_RECORDER_EVENT},
+    )
+
+
+def _read_contexts(hass: HomeAssistant, context_ids: list[str]) -> dict[str, _Recorded]:
+    """Return the states and events the recorder kept of these contexts.
+
+    Runs in the recorder's threads. Read by the index the recorder keeps on
+    context, the same lookup the logbook makes for "triggered by".
+    """
+    found = {context_id: _Recorded() for context_id in context_ids}
+    wanted = [
+        binary
+        for context_id in context_ids
+        if (binary := ulid_to_bytes_or_none(context_id)) is not None
+    ]
+    if not wanted:
+        return found
+
+    old = aliased(States)
+    with session_scope(hass=hass, read_only=True) as session:
+        state_rows = session.execute(
+            select(
+                StatesMeta.entity_id,
+                States.state,
+                old.state,
+                States.old_state_id,
+                States.last_updated_ts,
+                States.context_id_bin,
+                States.context_parent_id_bin,
+                States.context_user_id_bin,
+            )
+            .join(StatesMeta, States.metadata_id == StatesMeta.metadata_id)
+            .outerjoin(old, States.old_state_id == old.state_id)
+            .where(States.context_id_bin.in_(wanted))
+            .order_by(States.last_updated_ts)
+            .limit(_ROWS_PER_CONTEXT)
+        ).all()
+        event_rows = session.execute(
+            select(
+                EventTypes.event_type,
+                Events.time_fired_ts,
+                EventData.shared_data,
+                Events.context_id_bin,
+                Events.context_parent_id_bin,
+                Events.context_user_id_bin,
+            )
+            .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+            .outerjoin(EventData, Events.data_id == EventData.data_id)
+            .where(Events.context_id_bin.in_(wanted))
+            .order_by(Events.time_fired_ts)
+            .limit(_ROWS_PER_CONTEXT)
+        ).all()
+
+    for row in state_rows:
+        if (change := _change_from_row(*row)) is not None and (
+            change.context.id in found
+        ):
+            found[change.context.id].changes.append(change)
+
+    for row in event_rows:
+        if (event := _event_from_row(*row)) is not None and event.context.id in found:
+            found[event.context.id].events.append(event)
+
+    return found
+
+
+def _read_change(
+    hass: HomeAssistant, entity_id: str, at_or_before: float
+) -> _Change | None:
+    """Return the newest state change of an entity at or before a moment.
+
+    Runs in the recorder's threads. A row that only changed attributes
+    keeps its last changed apart; the one that changed the state does not.
+    """
+    instance = get_instance(hass)
+    old = aliased(States)
+    with session_scope(hass=hass, read_only=True) as session:
+        metadata_ids = recorder_metadata_ids(
+            session, [entity_id], instance.max_bind_vars
+        )
+        if not metadata_ids:
+            return None
+
+        row = session.execute(
+            select(
+                States.state,
+                old.state,
+                States.old_state_id,
+                States.last_updated_ts,
+                States.context_id_bin,
+                States.context_parent_id_bin,
+                States.context_user_id_bin,
+            )
+            .outerjoin(old, States.old_state_id == old.state_id)
+            .where(
+                States.metadata_id == next(iter(metadata_ids)),
+                States.last_updated_ts <= at_or_before,
+                or_(
+                    States.last_changed_ts.is_(None),
+                    States.last_changed_ts == States.last_updated_ts,
+                ),
+            )
+            .order_by(States.last_updated_ts.desc())
+            .limit(1)
+        ).first()
+
+    return None if row is None else _change_from_row(entity_id, *row)
+
+
+def _read_start_before(hass: HomeAssistant, moment: float) -> float | None:
+    """Return when Home Assistant started, if it did shortly before a moment.
+
+    Runs in the recorder's threads.
+    """
+    with session_scope(hass=hass, read_only=True) as session:
+        return session.execute(
+            select(Events.time_fired_ts)
+            .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+            .where(
+                EventTypes.event_type == EVENT_HOMEASSISTANT_START,
+                Events.time_fired_ts <= moment,
+                Events.time_fired_ts >= moment - _STARTED_WITHIN.total_seconds(),
+            )
+            .order_by(Events.time_fired_ts.desc())
+            .limit(1)
+        ).scalar()
+
+
+async def _async_traces(hass: HomeAssistant) -> dict[str, list[BaseTrace]]:
+    """Return the stored traces, of runs and of triggers that did not fire.
+
+    By the key the trace integration keeps them under: the domain and the
+    unique ID of the automation or script. Restored from disk first, as the
+    trace tools of Home Assistant do: until somebody asks, the traces of
+    before the last restart are not loaded.
+    """
+    if DATA_TRACE not in hass.data:
+        return {}
+
+    await async_restore_traces(hass)
+    return {
+        key: list(buckets.all_traces())
+        for key, buckets in list(hass.data[DATA_TRACE].items())
+    }
+
+
+def _trace_entity_id(hass: HomeAssistant, key: str) -> str | None:
+    """Return the automation or script a trace is of."""
+    domain, _, item_id = key.partition(".")
+    return er.async_get(hass).async_get_entity_id(domain, domain, item_id)
+
+
+def _steps(extended: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the steps of a trace in the order they ran."""
+    steps = [
+        step for elements in (extended.get("trace") or {}).values() for step in elements
+    ]
+    steps.sort(key=lambda step: str(step.get("timestamp")))
+    return steps
+
+
+def _trigger_of(steps: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Return the trigger variables a run started with, if any."""
+    for step in steps:
+        if str(step.get("path", "")).startswith("trigger"):
+            trigger = (step.get("changed_variables") or {}).get("trigger")
+            return trigger if isinstance(trigger, dict) else None
+    return None
+
+
+def _run_from_trace(hass: HomeAssistant, key: str, trace: BaseTrace) -> _Run:
+    """Return a run, as its trace tells it."""
+    extended = _plain(trace.as_extended_dict())
+    steps = _steps(extended)
+    trigger = _trigger_of(steps)
+    entity_id = _trace_entity_id(hass, key)
+    domain = key.partition(".")[0]
+    return _Run(
+        domain=domain,
+        entity_id=entity_id,
+        name=None if entity_id is None else _name(hass, entity_id),
+        when=_moment(extended["timestamp"]["start"]) or dt_util.utcnow(),
+        run_id=trace.run_id,
+        trigger=trigger,
+        trigger_description=extended.get("trigger")
+        or (trigger or {}).get("description"),
+        steps=steps,
+        found_in={FROM_TRACE},
+    )
+
+
+def entities_targeted(hass: HomeAssistant, target: dict[str, Any]) -> set[str]:
+    """Return the entities a target reaches, the way an action call reads it.
+
+    Through Home Assistant's own helper: an area reaches the entities in it
+    and on its devices, and so on, as the registries are now.
+    """
+    selection = TargetSelection(
+        {key: target[key] for key in _TARGET_KEYS if key in target}
+    )
+    if not selection.has_any_target:
+        return set()
+    try:
+        selected = async_extract_referenced_entity_ids(hass, selection)
+    except TypeError, ValueError:
+        return set()
+    return selected.referenced | selected.indirectly_referenced
+
+
+def _step_action(step: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+    """Return the action a step called and its target, None if it called none."""
+    params = (step.get("result") or {}).get("params")
+    if not isinstance(params, dict):
+        return None
+    target: dict[str, Any] = {}
+    for part in (params.get("service_data"), params.get("target")):
+        if isinstance(part, dict):
+            target.update(part)
+    return f"{params.get('domain')}.{params.get('service')}", target
+
+
+def acting_steps(
+    hass: HomeAssistant,
+    steps: list[dict[str, Any]],
+    entity_id: str,
+    traces: dict[str, list[BaseTrace]],
+    depth: int = 0,
+) -> list[tuple[str, str, datetime | None]]:
+    """Return the steps that called an action on the entity: path, action, when.
+
+    A step that started a script is followed into that script's own trace,
+    as long as it is still stored.
+    """
+    acted: list[tuple[str, str, datetime | None]] = []
+    for step in steps:
+        path = str(step.get("path", ""))
+        if (called := _step_action(step)) is not None and entity_id in (
+            entities_targeted(hass, called[1])
+        ):
+            acted.append((path, called[0], _moment(step.get("timestamp"))))
+
+        child = step.get("child_id")
+        if not isinstance(child, dict) or depth >= MAX_DEPTH:
+            continue
+        key = f"{child.get('domain')}.{child.get('item_id')}"
+        for trace in traces.get(key, []):
+            if trace.run_id == child.get("run_id"):
+                child_steps = _steps(_plain(trace.as_extended_dict()))
+                acted.extend(
+                    (f"{path} > {key}: {child_path}", action, when)
+                    for child_path, action, when in acting_steps(
+                        hass, child_steps, entity_id, traces, depth + 1
+                    )
+                )
+    return acted
+
+
+def _change_from_state(state: State, found_in: str) -> _Change:
+    """Return the last change of a state Home Assistant holds now."""
+    context = state.context
+    return _Change(
+        entity_id=state.entity_id,
+        to=state.state,
+        when=state.last_changed,
+        context=_Context(context.id, context.parent_id, context.user_id, {found_in}),
+        found_in={found_in},
+    )
+
+
+def _change_from_trigger(trigger: dict[str, Any]) -> _Change | None:
+    """Return the state change a state trigger fired on, as its trace keeps it."""
+    to_state = trigger.get("to_state")
+    if (
+        not isinstance(to_state, dict)
+        or not isinstance(context := to_state.get("context"), dict)
+        or not context.get("id")
+    ):
+        return None
+    from_state = trigger.get("from_state")
+    when = _moment(to_state.get("last_updated")) or _moment(
+        to_state.get("last_changed")
+    )
+    if (entity_id := to_state.get(ATTR_ENTITY_ID)) is None or when is None:
+        return None
+    return _Change(
+        entity_id=entity_id,
+        to=to_state.get("state"),
+        when=when,
+        context=_Context(
+            context.get("id"),
+            context.get("parent_id"),
+            context.get("user_id"),
+            {FROM_TRACE},
+        ),
+        old=from_state.get("state") if isinstance(from_state, dict) else None,
+        old_known=True,
+        found_in={FROM_TRACE},
+    )
+
+
+def _event_from_trigger(trigger: dict[str, Any]) -> _Event | None:
+    """Return the event an event trigger fired on, as its trace keeps it."""
+    event = trigger.get("event")
+    if (
+        not isinstance(event, dict)
+        or not isinstance(context := event.get("context"), dict)
+        or not context.get("id")
+    ):
+        return None
+    return _Event(
+        event_type=str(event.get("event_type")),
+        when=_moment(event.get("time_fired")) or dt_util.utcnow(),
+        data=event.get("data") if isinstance(event.get("data"), dict) else {},
+        context=_Context(
+            context.get("id"),
+            context.get("parent_id"),
+            context.get("user_id"),
+            {FROM_TRACE},
+        ),
+        found_in={FROM_TRACE},
+    )
+
+
+@dataclass(slots=True)
+class _Facts:
+    """All that is known of one context."""
+
+    context: _Context
+    changes: list[_Change] = field(default_factory=list)
+    events: list[_Event] = field(default_factory=list)
+    runs: list[_Run] = field(default_factory=list)
+
+    @property
+    def anything(self) -> bool:
+        """Return whether any record of this context was found."""
+        return bool(self.changes or self.events or self.runs)
+
+    def causes(self) -> list[_Change]:
+        """Return the changes that can be a cause, oldest first.
+
+        Not the automations and scripts that ran: they write their own state
+        in the context they run in. Not a write that only changed attributes
+        either.
+        """
+        running = {run.entity_id for run in self.runs}
+        return sorted(
+            (
+                change
+                for change in self.changes
+                if change.entity_id not in running
+                and not (change.old_known and change.old == change.to)
+            ),
+            key=lambda change: change.when,
+        )
+
+
+class _Investigation:
+    """What `why` and `why_not` share: asking the recorder, and the traces."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Start, with or without a recorder to ask."""
+        self.hass = hass
+        self.notes: list[str] = []
+        self.recorder = recorder_can_answer(hass)
+        self.traces: dict[str, list[BaseTrace]] = {}
+        if not self.recorder:
+            self.notes.append(
+                "The recorder is not loaded, or busy: only the state now and "
+                "the stored traces were read."
+            )
+
+    async def async_start(self) -> None:
+        """Read the traces."""
+        self.traces = await _async_traces(self.hass)
+
+    async def async_ask[AnswerT](
+        self, job: Callable[..., AnswerT], *args: Any
+    ) -> AnswerT | None:
+        """Ask the recorder, None when there is none or it did not answer."""
+        if not self.recorder:
+            return None
+        try:
+            return await async_ask_in_time(self.hass, job, self.hass, *args)
+        # A database error is logged by the recorder already.
+        except SQLAlchemyError, RecorderDidNotAnswer:
+            LOGGER.debug("Spook could not ask the recorder why", exc_info=True)
+            self.recorder = False
+            self.notes.append(
+                "The recorder did not answer: from there on, only the state "
+                "now and the stored traces were read."
+            )
+            return None
+
+    @property
+    def keep_days(self) -> int | None:
+        """Return how many days the recorder keeps, None without one."""
+        if not recorder_can_answer(self.hass):
+            return None
+        return get_instance(self.hass).keep_days
+
+
+class _Why(_Investigation):
+    """Follows a change back to where it came from."""
+
+    async def async_first_change(
+        self, entity_id: str, when: datetime | None
+    ) -> _Change:
+        """Return the change to explain: the last one, or the one at a moment."""
+        state = self.hass.states.get(entity_id)
+
+        if when is None and state is not None:
+            if state.last_updated == state.last_changed:
+                return _change_from_state(state, FROM_LIVE_STATE)
+
+            # Attributes changed since the state did, and the context of the
+            # state now is of that later write.
+            if (
+                change := await self.async_ask(
+                    _read_change, entity_id, state.last_changed_timestamp + 0.001
+                )
+            ) is not None:
+                return change
+            self.notes.append(
+                "An attribute changed after the state did. Without the "
+                "recorder, what is read here is the cause of that later "
+                "attribute change."
+            )
+            return _change_from_state(state, FROM_LIVE_STATE)
+
+        moment = when or dt_util.utcnow()
+        if (
+            state is not None
+            and when is not None
+            and state.last_changed <= when
+            and state.last_updated == state.last_changed
+        ):
+            return _change_from_state(state, FROM_LIVE_STATE)
+
+        if (
+            change := await self.async_ask(_read_change, entity_id, moment.timestamp())
+        ) is not None:
+            return change
+
+        if state is None and not self.recorder:
+            msg = (
+                f"{entity_id} has no state now, and without the recorder "
+                "there is no earlier one to read."
+            )
+            raise WhyError(msg)
+        if not self.recorder:
+            msg = (
+                f"Without the recorder, only the last change of {entity_id} "
+                "can be explained, and that is after the moment asked about."
+            )
+            raise WhyError(msg)
+        msg = (
+            f"The recorder has no state change of {entity_id} at or before "
+            f"{as_time(moment)}. It keeps {self.keep_days} days, and what it "
+            "does not keep cannot be explained."
+        )
+        raise WhyError(msg)
+
+    async def async_facts(self, context: _Context, hint: Any = None) -> _Facts:
+        """Gather what the recorder, the states and the traces hold of a context."""
+        facts = _Facts(context)
+        recorded = (await self.async_ask(_read_contexts, [context.id]) or {}).get(
+            context.id, _Recorded()
+        )
+
+        for change in recorded.changes:
+            context.learn(
+                change.context.parent_id, change.context.user_id, FROM_RECORDER_STATE
+            )
+            facts.changes.append(change)
+        for event in recorded.events:
+            context.learn(
+                event.context.parent_id, event.context.user_id, FROM_RECORDER_EVENT
+            )
+            facts.events.append(event)
+
+        # A change too fresh for the recorder to have written yet, or one
+        # without a recorder, is still in the states.
+        for state in self.hass.states.async_all():
+            if state.context.id != context.id:
+                continue
+            context.learn(
+                state.context.parent_id, state.context.user_id, FROM_LIVE_STATE
+            )
+            self._merge_change(facts, _change_from_state(state, FROM_LIVE_STATE))
+
+        # What the trigger of the automation after it said about it.
+        if isinstance(hint, _Change) and hint.context.id == context.id:
+            context.learn(hint.context.parent_id, hint.context.user_id, FROM_TRACE)
+            self._merge_change(facts, hint)
+        if isinstance(hint, _Event) and hint.context.id == context.id:
+            context.learn(hint.context.parent_id, hint.context.user_id, FROM_TRACE)
+            if not any(event.event_type == hint.event_type for event in facts.events):
+                facts.events.insert(0, hint)
+
+        facts.runs = self._runs(context, facts.events)
+        return facts
+
+    @staticmethod
+    def _merge_change(facts: _Facts, change: _Change) -> None:
+        """Add a change, or what this record adds to one already known."""
+        for known in facts.changes:
+            if known.entity_id == change.entity_id and known.to == change.to:
+                known.found_in |= change.found_in
+                if not known.old_known and change.old_known:
+                    known.old, known.old_known = change.old, True
+                return
+        facts.changes.append(change)
+
+    def _runs(self, context: _Context, events: list[_Event]) -> list[_Run]:
+        """Return the automation and script runs in a context, oldest first.
+
+        From the stored traces, and from the events that announced them. One
+        run in both is one run, matched by its run ID.
+        """
+        runs: list[_Run] = []
+        for key, traces in self.traces.items():
+            for trace in traces:
+                if trace.context.id != context.id or trace.not_triggered:
+                    continue
+                context.learn(
+                    trace.context.parent_id, trace.context.user_id, FROM_TRACE
+                )
+                runs.append(_run_from_trace(self.hass, key, trace))
+
+        for event in events:
+            if (domain := _RUN_EVENTS.get(event.event_type)) is None:
+                continue
+            run_id = event.data.get("run_id")
+            entity_id = event.data.get(ATTR_ENTITY_ID)
+            if matched := next(
+                (
+                    run
+                    for run in runs
+                    if (run_id is not None and run.run_id == run_id)
+                    or (run_id is None and run.entity_id == entity_id)
+                ),
+                None,
+            ):
+                matched.found_in.add(FROM_RECORDER_EVENT)
+                continue
+            runs.append(
+                _Run(
+                    domain=domain,
+                    entity_id=entity_id,
+                    name=event.data.get("name"),
+                    when=event.when,
+                    run_id=run_id,
+                    trigger_description=event.data.get("source"),
+                    found_in={FROM_RECORDER_EVENT},
+                )
+            )
+
+        runs.sort(key=lambda run: run.when)
+        return runs
+
+    async def async_follow(
+        self, change: _Change
+    ) -> tuple[list[JsonObjectType], JsonObjectType]:
+        """Follow a change back. Returns the chain and where it ended."""
+        chain: list[JsonObjectType] = []
+        current = change
+        context = change.context
+        hint: Any = change
+        seen: set[str] = set()
+
+        for depth in range(MAX_DEPTH + 1):
+            if context.id in seen:
+                return chain, {
+                    "kind": "loop",
+                    "explanation": (
+                        "The chain points back at a step it already passed, "
+                        "so it stops here."
+                    ),
+                }
+            seen.add(context.id)
+
+            facts = await self.async_facts(context, hint)
+            if depth and not facts.anything:
+                return chain, self._gone(context.id)
+
+            # The change itself, or what in this context set the next off.
+            if depth == 0:
+                current = self._enriched(facts, change)
+                chain.append(self._change_link(current))
+            elif (cause := self._cause(facts, hint)) is not None:
+                chain.append(self._cause_link(cause))
+                if isinstance(cause, _Change):
+                    current = cause
+
+            runs = [run for run in facts.runs if run.when <= current.when + _RUN_SLACK]
+            chain.extend(self._run_link(run, current) for run in reversed(runs))
+
+            end, hint, parent_id = await self._end_or_parent(
+                facts, current, runs[0] if runs else None, chain
+            )
+            if end is not None:
+                return chain, end
+            context = _Context(parent_id)
+
+        return chain, {
+            "kind": "depth_limit",
+            "explanation": (
+                f"The chain goes on, but Spook stops after {MAX_DEPTH} steps back."
+            ),
+        }
+
+    async def _end_or_parent(
+        self,
+        facts: _Facts,
+        current: _Change,
+        starter: _Run | None,
+        chain: list[JsonObjectType],
+    ) -> tuple[JsonObjectType | None, Any, str]:
+        """Return where the chain ends, or what to look for in the context before.
+
+        An automation starts a context of its own, with the context of what
+        triggered it as its parent. A script runs in the context it was
+        started in, so the oldest run in a context is the one that matters.
+        """
+        context = facts.context
+        hint: Any = None
+
+        if starter is not None and starter.domain == AUTOMATION_DOMAIN:
+            if context.parent_id is None:
+                return self._trigger_end(starter), None, ""
+            if starter.trigger is not None:
+                hint = _change_from_trigger(starter.trigger) or _event_from_trigger(
+                    starter.trigger
+                )
+        elif context.user_id is not None:
+            return await self._person_end(context, context.user_id), None, ""
+        elif context.parent_id is None:
+            return await self._fresh_end(facts, current, starter, chain), None, ""
+
+        return None, hint, str(context.parent_id)
+
+    def _cause_link(self, cause: _Change | _Event) -> JsonObjectType:
+        """Return a cause as a link in the chain."""
+        if isinstance(cause, _Change):
+            return self._change_link(cause)
+        return self._event_link(cause)
+
+    @staticmethod
+    def _enriched(facts: _Facts, change: _Change) -> _Change:
+        """Return the change, with what the records of its context add."""
+        for known in facts.changes:
+            if known.entity_id == change.entity_id and known.to == change.to:
+                return known
+        return change
+
+    @staticmethod
+    def _cause(facts: _Facts, hint: Any) -> _Change | _Event | None:
+        """Return what in a context set off the step after it.
+
+        The entity or event a trigger names comes first. Otherwise an action
+        somebody called, then the first change.
+        """
+        if isinstance(hint, _Change):
+            for change in facts.changes:
+                if change.entity_id == hint.entity_id:
+                    return change
+        if isinstance(hint, _Event):
+            for event in facts.events:
+                if event.event_type == hint.event_type:
+                    return event
+        for event in facts.events:
+            if event.event_type not in _RUN_EVENTS:
+                return event
+        return next(iter(facts.causes()), None)
+
+    def _gone(self, context_id: str) -> JsonObjectType:
+        """Return the end of a chain whose next step is not on record anymore."""
+        if self.recorder:
+            explanation = (
+                "What came before is not on record anymore. The recorder keeps "
+                f"{self.keep_days} days, and traces keep only the last runs of "
+                "each automation and script."
+            )
+        else:
+            explanation = (
+                "What came before is not on record: without the recorder, only "
+                "the state now and the stored traces were read, and these do "
+                "not reach it."
+            )
+        return {
+            "kind": "records_gone",
+            "context_id": context_id,
+            "explanation": explanation,
+        }
+
+    def _change_link(self, change: _Change) -> JsonObjectType:
+        """Return a state change as a link in the chain."""
+        link: JsonObjectType = {
+            "step": "state_change",
+            "when": as_time(change.when),
+            ATTR_ENTITY_ID: change.entity_id,
+            "name": _name(self.hass, change.entity_id),
+        }
+        if change.old_known:
+            link["from"] = change.old
+        link["to"] = change.to
+        link["rests_on"] = sources(change.found_in)
+        return link
+
+    @staticmethod
+    def _event_link(event: _Event) -> JsonObjectType:
+        """Return an event as a link in the chain."""
+        if event.event_type == EVENT_CALL_SERVICE:
+            return {
+                "step": "action_call",
+                "when": as_time(event.when),
+                "action": f"{event.data.get('domain')}.{event.data.get('service')}",
+                "rests_on": sources(event.found_in),
+            }
+        return {
+            "step": "event",
+            "when": as_time(event.when),
+            "event_type": event.event_type,
+            "rests_on": sources(event.found_in),
+        }
+
+    def _run_link(self, run: _Run, change: _Change) -> JsonObjectType:
+        """Return a run of an automation or script as a link in the chain."""
+        link: JsonObjectType = {
+            "step": run.domain,
+            "when": as_time(run.when),
+            ATTR_ENTITY_ID: run.entity_id,
+            "name": run.name,
+        }
+        if run.domain == AUTOMATION_DOMAIN and run.trigger_description:
+            link["trigger"] = run.trigger_description
+        for path, action, _when in acting_steps(
+            self.hass, run.steps, change.entity_id, self.traces
+        ):
+            link["called"] = action
+            link["at_step"] = path
+            break
+        if FROM_TRACE in run.found_in and run.run_id:
+            # The form trace__get_trace of Home Assistant takes. A full run
+            # ID is the longest suffix there is, so it always finds it.
+            link["trace_id"] = f"{run.domain}:{run.run_id}"
+        link["rests_on"] = sources(run.found_in)
+        return link
+
+    @staticmethod
+    def _trigger_end(run: _Run) -> JsonObjectType:
+        """Return the end of a chain at an automation that started on its own."""
+        trigger = run.trigger or {}
+        end: JsonObjectType = {
+            "kind": "trigger",
+            ATTR_ENTITY_ID: run.entity_id,
+            "name": run.name,
+            "trigger": run.trigger_description,
+        }
+        if platform := trigger.get("platform"):
+            end["platform"] = platform
+        end["explanation"] = (
+            f"The automation started on a trigger of its own, not on anything "
+            f"recorded before it: {run.trigger_description or 'its trigger'}."
+        )
+        end["rests_on"] = sources(run.found_in)
+        return end
+
+    async def _person_end(self, context: _Context, user_id: str) -> JsonObjectType:
+        """Return the end of a chain at the user who asked."""
+        user = await self.hass.auth.async_get_user(user_id)
+        person = person_of_user(self.hass, user_id)
+        end: JsonObjectType = {
+            "kind": "person",
+            "user": {
+                "user_id": user_id,
+                "name": None if user is None else user.name,
+                "system_generated": None if user is None else user.system_generated,
+            },
+            "person": (
+                None
+                if person is None
+                else {ATTR_ENTITY_ID: person.entity_id, "name": person.name}
+            ),
+        }
+        if user is None:
+            explanation = "A user asked for it, one that does not exist anymore."
+        elif user.system_generated:
+            explanation = (
+                f"Asked for by {user.name}, a user Home Assistant made for "
+                "itself, not a person."
+            )
+        elif person is None:
+            explanation = (
+                f"Asked for by the user {user.name}, who is not linked to a person."
+            )
+        elif person.name == user.name:
+            explanation = f"Asked for by {person.name}."
+        else:
+            explanation = f"Asked for by {person.name}, signed in as {user.name}."
+        end["explanation"] = explanation
+        end["rests_on"] = sources(context.found_in)
+        return end
+
+    async def _fresh_end(
+        self,
+        facts: _Facts,
+        change: _Change,
+        starter: _Run | None,
+        chain: list[JsonObjectType],
+    ) -> JsonObjectType:
+        """Return the end of a chain at a context that came from nowhere.
+
+        No user and no parent. That is Home Assistant starting, an action
+        something not signed in called, or what the device reported itself.
+        """
+        if event := next(
+            (event for event in facts.events if event.event_type in _STARTING), None
+        ):
+            return self._started_end(event.when, event.found_in)
+
+        if starter is not None or any(
+            event.event_type == EVENT_CALL_SERVICE for event in facts.events
+        ):
+            return {
+                "kind": "integration",
+                "explanation": (
+                    "An action was called without a user and without anything "
+                    "on record before it: an integration, or something else "
+                    "that is not signed in. Home Assistant does not record what."
+                ),
+                "rests_on": sources(facts.context.found_in),
+            }
+
+        # Something like a template entity writes in the context of what it
+        # follows. Then the first change in the context is the device's.
+        first = next(iter(facts.causes()), change)
+        if first.entity_id != change.entity_id and first.when <= change.when:
+            chain.append({**self._change_link(first), "step": "same_moment"})
+            change = first
+
+        if not change.old_known and (
+            started := await self.async_ask(_read_start_before, change.when.timestamp())
+        ):
+            return self._started_end(
+                dt_util.utc_from_timestamp(started), {FROM_RECORDER_EVENT}
+            )
+
+        return {
+            "kind": "device",
+            ATTR_ENTITY_ID: change.entity_id,
+            "explanation": DEVICE_ITSELF,
+            "rests_on": sources(facts.context.found_in),
+        }
+
+    @staticmethod
+    def _started_end(when: datetime, found_in: set[str]) -> JsonObjectType:
+        """Return the end of a chain at Home Assistant starting."""
+        return {
+            "kind": "home_assistant_started",
+            "when": as_time(when),
+            "explanation": "It came with Home Assistant starting.",
+            "rests_on": sources(found_in),
+        }
+
+
+def _summary(chain: list[JsonObjectType], end: JsonObjectType) -> str:
+    """Return the chain as one plain line."""
+    parts: list[str] = []
+    for link in chain:
+        step = link["step"]
+        if step in ("state_change", "same_moment"):
+            changed = (
+                f"{link['name']} went from {link['from']} to {link['to']}"
+                if "from" in link
+                else f"{link['name']} became {link['to']}"
+            )
+            parts.append(f"{changed} {spoken_time(link['when'])}")
+        elif step in (AUTOMATION_DOMAIN, SCRIPT_DOMAIN):
+            parts.append(f"{step} {link['name'] or link[ATTR_ENTITY_ID]}")
+        elif step == "action_call":
+            parts.append(f"a call of {link['action']}")
+        else:
+            parts.append(f"the event {link['event_type']}")
+
+    first, *rest = parts
+    line = f"{first}." if not rest else f"{first}, because of {', after '.join(rest)}."
+    return f"{line} {end['explanation']}"
+
+
+async def async_why(
+    hass: HomeAssistant, entity_id: str, when: datetime | None
+) -> JsonObjectType:
+    """Explain a state change of an entity: what caused it, back to its root."""
+    why = _Why(hass)
+    await why.async_start()
+    change = await why.async_first_change(entity_id, when)
+    chain, end = await why.async_follow(change)
+    answer: JsonObjectType = {
+        ATTR_ENTITY_ID: entity_id,
+        "summary": _summary(chain, end),
+        "chain": chain,
+        "end": end,
+    }
+    if why.notes:
+        answer["notes"] = why.notes
+    return answer
+
+
+# Why not.
+
+
+@dataclass(slots=True)
+class _History:
+    """What an entity did in a window, as the recorder kept it."""
+
+    before: str | None
+    changes: list[tuple[datetime, str | None]]
+    complete: bool
+
+    def state_at(self, moment: datetime) -> str | None:
+        """Return the state at a moment in the window."""
+        state = self.before
+        for when, changed in self.changes:
+            if when > moment:
+                break
+            state = changed
+        return state
+
+    def periods(
+        self, start: datetime, end: datetime
+    ) -> list[tuple[str | None, datetime, datetime]]:
+        """Return the stretches of one state each, from start to end."""
+        stretches: list[tuple[str | None, datetime, datetime]] = []
+        state, since = self.before, start
+        for when, changed in self.changes:
+            if changed == state:
+                continue
+            if when > since:
+                stretches.append((state, since, when))
+            state, since = changed, max(when, start)
+        stretches.append((state, since, end))
+        return stretches
+
+    def distinct_changes(self) -> list[tuple[datetime, str | None]]:
+        """Return the changes, without the writes that kept the same state."""
+        distinct: list[tuple[datetime, str | None]] = []
+        state = self.before
+        for when, changed in self.changes:
+            if changed != state:
+                distinct.append((when, changed))
+                state = changed
+        return distinct
+
+
+def _history(session: Session, metadata_id: int, start: float, end: float) -> _History:
+    """Return what one entity did in a window, and its state before it."""
+    before = session.execute(
+        select(States.state)
+        .where(States.metadata_id == metadata_id, States.last_updated_ts < start)
+        .order_by(States.last_updated_ts.desc())
+        .limit(1)
+    ).scalar()
+    rows = session.execute(
+        select(States.last_updated_ts, States.state)
+        .where(
+            States.metadata_id == metadata_id,
+            States.last_updated_ts >= start,
+            States.last_updated_ts <= end,
+        )
+        .order_by(States.last_updated_ts)
+        .limit(_STATES_PER_WINDOW + 1)
+    ).all()
+    return _History(
+        before=before,
+        changes=[
+            (dt_util.utc_from_timestamp(updated), state)
+            for updated, state in rows[:_STATES_PER_WINDOW]
+        ],
+        complete=len(rows) <= _STATES_PER_WINDOW,
+    )
+
+
+def _runs_in_window(
+    session: Session, automation_ids: list[str], start: float, end: float
+) -> dict[str, list[datetime]]:
+    """Return when each automation started its actions in a window."""
+    runs: dict[str, list[datetime]] = {entity_id: [] for entity_id in automation_ids}
+    if not automation_ids:
+        return runs
+
+    # Narrowed in the query by the text of the event data, then checked for
+    # real: an underscore in an entity ID matches any character there.
+    rows = session.execute(
+        select(Events.time_fired_ts, EventData.shared_data)
+        .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+        .join(EventData, Events.data_id == EventData.data_id)
+        .where(
+            EventTypes.event_type == EVENT_AUTOMATION_TRIGGERED,
+            Events.time_fired_ts >= start,
+            Events.time_fired_ts <= end,
+            or_(
+                *(
+                    EventData.shared_data.like(f'%"entity_id":{json.dumps(entity_id)}%')
+                    for entity_id in automation_ids
+                )
+            ),
+        )
+        .order_by(Events.time_fired_ts)
+        .limit(_RUNS_PER_WINDOW)
+    ).all()
+
+    for fired, shared_data in rows:
+        try:
+            data = json_loads_object(shared_data or "{}")
+        except ValueError:
+            continue
+        if (entity_id := data.get(ATTR_ENTITY_ID)) in runs:
+            runs[entity_id].append(dt_util.utc_from_timestamp(fired))
+    return runs
+
+
+def _read_window(
+    hass: HomeAssistant,
+    entity_ids: list[str],
+    automation_ids: list[str],
+    start: float,
+    end: float,
+) -> tuple[dict[str, _History], dict[str, list[datetime]]]:
+    """Return what entities did in a window, and when automations ran.
+
+    Runs in the recorder's threads, as one job in one session. A run is the
+    event an automation fires once its conditions passed and its actions
+    start: a run its conditions turned down is not one.
+    """
+    with session_scope(hass=hass, read_only=True) as session:
+        metadata_ids = recorder_metadata_ids(
+            session, entity_ids, get_instance(hass).max_bind_vars
+        )
+        histories = {
+            entity_id: _history(session, metadata_id, start, end)
+            for metadata_id, entity_id in metadata_ids.items()
+        }
+        return histories, _runs_in_window(session, automation_ids, start, end)
+
+
+def _list(value: Any) -> list[Any]:
+    """Return a value from a configuration as a list."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def automations_acting_on(
+    hass: HomeAssistant, entity_id: str
+) -> list[tuple[Any, str | None]]:
+    """Return the automations whose actions reach the entity, and through what.
+
+    Read from what Home Assistant says their actions reference: entities,
+    devices, areas, floors and labels, resolved the way an action call
+    resolves them. A script that acts on it counts for every automation that
+    calls it. Templates in a target are not read: what they render to is
+    only known once they run.
+    """
+    instances = hass.data.get(DATA_INSTANCES, {})
+
+    def _reaches(script: Any) -> bool:
+        target = {
+            ATTR_ENTITY_ID: sorted(core_references(script, "entities")),
+            ATTR_DEVICE_ID: sorted(core_references(script, "devices")),
+            ATTR_AREA_ID: sorted(core_references(script, "areas")),
+            ATTR_FLOOR_ID: sorted(core_references(script, "floors")),
+            ATTR_LABEL_ID: sorted(core_references(script, "labels")),
+        }
+        return entity_id in entities_targeted(
+            hass, {key: value for key, value in target.items() if value}
+        )
+
+    acting_scripts: set[str] = set()
+    if (scripts := instances.get(SCRIPT_DOMAIN)) is not None:
+        acting_scripts = {
+            script.entity_id
+            for script in list(scripts.entities)
+            if (loaded := getattr(script, "script", None)) is not None
+            and _reaches(loaded)
+        }
+
+    acting: list[tuple[Any, str | None]] = []
+    if (automations := instances.get(AUTOMATION_DOMAIN)) is None:
+        return acting
+
+    for automation in list(automations.entities):
+        if (action_script := getattr(automation, "action_script", None)) is None:
+            continue
+        if _reaches(action_script):
+            acting.append((automation, None))
+            continue
+
+        called = core_references(action_script, "entities") | {
+            f"{SCRIPT_DOMAIN}.{action.partition('.')[2]}"
+            for action in async_find_services_in_sequence(action_script.sequence)
+            if action.startswith(f"{SCRIPT_DOMAIN}.")
+        }
+        if via := sorted(called & acting_scripts):
+            acting.append((automation, via[0]))
+
+    acting.sort(key=lambda found: (found[0].name or found[0].entity_id).casefold())
+    return acting
+
+
+def _finding(
+    kind: str, detail: str, rests_on: Iterable[str], **extra: Any
+) -> JsonObjectType:
+    """Return one finding, and what it rests on."""
+    return {"finding": kind, **extra, "detail": detail, "rests_on": sources(rests_on)}
+
+
+def _number(value: Any) -> float | None:
+    """Return a state or a configured limit as a number, None if it is none."""
+    if isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except TypeError, ValueError:
+        return None
+
+
+class _WhyNot(_Investigation):
+    """Looks at the automations that could have acted on an entity."""
+
+    def __init__(
+        self, hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
+    ) -> None:
+        """Start, for an entity and a window."""
+        super().__init__(hass)
+        self.entity_id = entity_id
+        self.start = start
+        self.end = end
+        self.histories: dict[str, _History] = {}
+        self.runs: dict[str, list[datetime]] | None = None
+
+    async def async_read(self, automations: list[tuple[Any, str | None]]) -> None:
+        """Read the histories and the runs in the window, all in one go."""
+        await self.async_start()
+
+        watched: set[str] = set()
+        for automation, _via in automations:
+            for trigger in _triggers(automation):
+                if _platform(trigger) in ("state", "numeric_state"):
+                    watched.update(
+                        entity
+                        for entity in _list(trigger.get(ATTR_ENTITY_ID))
+                        if isinstance(entity, str) and valid_entity_id(entity)
+                    )
+
+        automation_ids = [automation.entity_id for automation, _via in automations]
+        answer = await self.async_ask(
+            _read_window,
+            sorted({self.entity_id, *automation_ids, *watched}),
+            automation_ids,
+            self.start.timestamp(),
+            self.end.timestamp(),
+        )
+        if answer is not None:
+            self.histories, self.runs = answer
+
+    def analyze(self, automation: Any, via: str | None) -> JsonObjectType:
+        """Return what the records say about one automation in the window."""
+        findings: list[JsonObjectType] = []
+        findings.extend(self._on_or_off(automation))
+
+        key = f"{AUTOMATION_DOMAIN}.{automation.unique_id}"
+        traces = sorted(
+            (
+                (_plain(trace.as_extended_dict()), trace.not_triggered)
+                for trace in self.traces.get(key, [])
+            ),
+            key=lambda found: str(found[0]["timestamp"]["start"]),
+            reverse=True,
+        )
+        in_window = [
+            (extended, not_triggered)
+            for extended, not_triggered in traces
+            if (started := _moment(extended["timestamp"]["start"])) is not None
+            and self.start <= started <= self.end
+        ]
+        findings.extend(
+            self._from_trace(extended, not_triggered=not_triggered)
+            for extended, not_triggered in in_window
+        )
+
+        runs = None if self.runs is None else self.runs.get(automation.entity_id, [])
+        ran_in_window = [
+            extended for extended, not_triggered in in_window if not not_triggered
+        ]
+
+        if automation.unique_id is None:
+            findings.append(
+                _finding(
+                    "no_traces",
+                    "It has no id, so Home Assistant keeps no traces of it.",
+                    {FROM_CONFIGURATION},
+                )
+            )
+        else:
+            findings.extend(self._reach_back(automation, traces, runs))
+
+        if not ran_in_window and not runs:
+            findings.extend(self._never_triggered(automation, runs))
+
+        row: JsonObjectType = {
+            ATTR_ENTITY_ID: automation.entity_id,
+            "name": automation.name or automation.entity_id,
+        }
+        if via is not None:
+            row["acts_through"] = via
+        row["runs_in_window"] = None if runs is None else len(runs)
+        row["findings"] = findings
+        return row
+
+    def _on_or_off(self, automation: Any) -> list[JsonObjectType]:
+        """Return when the automation was off in the window."""
+        history = self.histories.get(automation.entity_id)
+        if history is None:
+            state = self.hass.states.get(automation.entity_id)
+            if state is not None and state.state != "on":
+                return [
+                    _finding(
+                        "is_off_now",
+                        f"It is {state.state} now, and without its history "
+                        "whether it was in the window is not known.",
+                        {FROM_LIVE_STATE},
+                    )
+                ]
+            return []
+
+        stretches = [
+            (state, since, until)
+            for state, since, until in history.periods(self.start, self.end)
+            # Before its first record, nobody knows.
+            if state not in ("on", None)
+        ]
+        if not stretches:
+            return []
+        return [
+            _finding(
+                "was_off" if state == STATE_OFF else "was_not_on",
+                f"It was {state} from {spoken_time(since)} to "
+                f"{spoken_time(until)}, and an automation that is not on does "
+                "not trigger.",
+                {FROM_RECORDER_STATE},
+                state=state,
+                start=as_time(since),
+                end=as_time(until),
+            )
+            for state, since, until in stretches
+        ]
+
+    def _from_trace(
+        self, extended: dict[str, Any], *, not_triggered: bool
+    ) -> JsonObjectType:
+        """Return what one stored run says."""
+        when = as_time(_moment(extended["timestamp"]["start"]) or self.start)
+        steps = _steps(extended)
+        execution = extended.get("script_execution")
+        trace_id = f"{AUTOMATION_DOMAIN}:{extended.get('run_id')}"
+
+        if not_triggered:
+            reason = next(
+                (
+                    step.get("result")
+                    for step in steps
+                    if str(step.get("path", "")).startswith("trigger")
+                ),
+                None,
+            )
+            return _finding(
+                "trigger_did_not_fire",
+                "It had a trigger look at a change, and that trigger did not fire.",
+                {FROM_TRACE},
+                when=when,
+                reason=reason,
+                trace_id=trace_id,
+            )
+
+        if execution == "failed_conditions":
+            return _condition_said_no(self.hass, extended, steps, when, trace_id)
+
+        if execution == "failed_single":
+            return _finding(
+                "still_running",
+                "It triggered while an earlier run was still going, and its "
+                "mode is single, so this run did not start.",
+                {FROM_TRACE},
+                when=when,
+                trace_id=trace_id,
+            )
+        if execution == "failed_max_runs":
+            return _finding(
+                "too_many_runs",
+                "It triggered while as many runs were going as its mode "
+                "allows, so this run did not start.",
+                {FROM_TRACE},
+                when=when,
+                trace_id=trace_id,
+            )
+
+        if (error := extended.get("error")) or execution == "error":
+            failed_at = next(
+                (step.get("path") for step in steps if step.get("error")), None
+            )
+            return _finding(
+                "error",
+                f"It stopped with an error: {error}.",
+                {FROM_TRACE},
+                when=when,
+                at_step=failed_at,
+                trace_id=trace_id,
+            )
+
+        return self._ran(steps, when, trace_id, execution)
+
+    def _ran(
+        self,
+        steps: list[dict[str, Any]],
+        when: str,
+        trace_id: str,
+        execution: str | None,
+    ) -> JsonObjectType:
+        """Return what a run that went ahead did to the entity."""
+        acted = acting_steps(self.hass, steps, self.entity_id, self.traces)
+        if acted:
+            path, action, moment = acted[0]
+            target = self.histories.get(self.entity_id)
+            state = (
+                None if target is None or moment is None else target.state_at(moment)
+            )
+            if state in _UNAVAILABLE:
+                return _finding(
+                    "target_unavailable",
+                    f"It ran and called {action} at {path}, but "
+                    f"{_name(self.hass, self.entity_id)} was {state} then.",
+                    {FROM_TRACE, FROM_RECORDER_STATE},
+                    when=when,
+                    action=action,
+                    at_step=path,
+                    trace_id=trace_id,
+                )
+            detail = f"It ran and called {action} at {path}"
+            detail += (
+                f", and {_name(self.hass, self.entity_id)} was {state} right before."
+                if state is not None
+                else "."
+            )
+            return _finding(
+                "acted",
+                detail,
+                {FROM_TRACE} | ({FROM_RECORDER_STATE} if state is not None else set()),
+                when=when,
+                action=action,
+                at_step=path,
+                trace_id=trace_id,
+            )
+
+        choices = [
+            {"at_step": step.get("path"), "choice": step["result"]["choice"]}
+            for step in steps
+            if isinstance(step.get("result"), dict) and "choice" in step["result"]
+        ]
+        detail = f"It ran, but called nothing on {_name(self.hass, self.entity_id)}"
+        detail += ": it took another branch." if choices else "."
+        if execution not in (None, "finished"):
+            detail += f" The run ended as {execution}."
+        return _finding(
+            "other_branch" if choices else "did_not_act",
+            detail,
+            {FROM_TRACE},
+            when=when,
+            branches=choices,
+            last_step=steps[-1].get("path") if steps else None,
+            trace_id=trace_id,
+        )
+
+    def _reach_back(
+        self,
+        automation: Any,
+        traces: list[tuple[dict[str, Any], bool]],
+        runs: list[datetime] | None,
+    ) -> list[JsonObjectType]:
+        """Return a finding when the stored traces do not cover the window."""
+        stored = (
+            (getattr(automation, "raw_config", None) or {})
+            .get("trace", {})
+            .get("stored_traces", DEFAULT_STORED_TRACES)
+        )
+        kept = [
+            started
+            for extended, not_triggered in traces
+            if not not_triggered
+            and (started := _moment(extended["timestamp"]["start"])) is not None
+        ]
+        if len(kept) < stored or min(kept) <= self.start:
+            return []
+
+        oldest = min(kept)
+        detail = (
+            f"It keeps a trace of its last {stored} runs only, and the oldest "
+            f"is from {spoken_time(oldest)}: what happened before that in the "
+            "window is not in a trace."
+        )
+        extra: dict[str, Any] = {"oldest_trace": as_time(oldest)}
+        found_in = {FROM_TRACE}
+        if runs is not None:
+            untraced = sum(1 for run in runs if run < oldest)
+            detail += f" {untraced} runs started their actions in that time."
+            extra["runs_without_trace"] = untraced
+            found_in.add(FROM_RECORDER_EVENT)
+        return [_finding("traces_do_not_reach_back", detail, found_in, **extra)]
+
+    def _never_triggered(
+        self, automation: Any, runs: list[datetime] | None
+    ) -> list[JsonObjectType]:
+        """Return what the automation waits for, and what that did."""
+        triggers = _triggers(automation)
+        if runs is None:
+            state = self.hass.states.get(automation.entity_id)
+            last = None if state is None else state.attributes.get("last_triggered")
+            detail = (
+                "It has no stored trace in the window, and without the recorder "
+                "whether it ran is not known."
+            )
+            if isinstance(last, datetime):
+                detail += f" It last ran {spoken_time(last)}."
+            return [
+                _finding(
+                    "no_runs_seen",
+                    detail,
+                    {FROM_TRACE, FROM_LIVE_STATE, FROM_CONFIGURATION},
+                    waits_for=[
+                        describe_trigger(self.hass, trigger) for trigger in triggers
+                    ],
+                    triggers=triggers,
+                )
+            ]
+
+        watched = [
+            summary for trigger in triggers for summary in self._watched(trigger)
+        ]
+        waits_for = [describe_trigger(self.hass, trigger) for trigger in triggers]
+        detail = "It did not trigger in the window"
+        if waits_for:
+            detail += f": it waits for {' or '.join(waits_for)}"
+        if missed := [
+            summary["deduction"] for summary in watched if "deduction" in summary
+        ]:
+            detail += f", and {' and '.join(missed)}"
+        return [
+            _finding(
+                "never_triggered",
+                f"{detail}.",
+                {FROM_RECORDER_EVENT, FROM_TRACE, FROM_CONFIGURATION}
+                | ({FROM_RECORDER_STATE} if watched else set()),
+                waits_for=waits_for,
+                triggers=triggers,
+                watched=watched,
+            )
+        ]
+
+    def _watched(self, trigger: dict[str, Any]) -> list[JsonObjectType]:
+        """Return what the entities a state trigger watches did in the window."""
+        platform = _platform(trigger)
+        if platform not in ("state", "numeric_state"):
+            return []
+
+        summaries: list[JsonObjectType] = []
+        for entity_id in _list(trigger.get(ATTR_ENTITY_ID)):
+            if (history := self.histories.get(entity_id)) is None:
+                continue
+            changes = history.distinct_changes()
+            states = [state for _when, state in changes]
+            summary: JsonObjectType = {
+                ATTR_ENTITY_ID: entity_id,
+                "at_start": history.before,
+                "changes": len(changes),
+                "last_changes": [
+                    {"when": as_time(when), "to": state} for when, state in changes[-5:]
+                ],
+            }
+            if not history.complete:
+                summary["incomplete"] = True
+
+            summary.update(
+                _reached(trigger, _name(self.hass, entity_id), history.before, states)
+            )
+            summaries.append(summary)
+        return summaries
+
+    def target_unavailable(self) -> list[JsonObjectType]:
+        """Return when the entity itself could not be reached in the window."""
+        if (history := self.histories.get(self.entity_id)) is None:
+            return []
+        return [
+            {"state": state, "start": as_time(since), "end": as_time(until)}
+            for state, since, until in history.periods(self.start, self.end)
+            if state in _UNAVAILABLE
+        ]
+
+
+def _reached(
+    trigger: dict[str, Any],
+    name: str,
+    before: str | None,
+    states: list[str | None],
+) -> JsonObjectType:
+    """Return whether a watched entity got where a state trigger waits for it.
+
+    Only for what can be read without running anything: the states a state
+    trigger waits for, and the numbers a numeric state trigger compares to.
+    A template or another entity as a limit is left alone.
+    """
+    if _platform(trigger) == "state":
+        wanted = [str(to) for to in _list(trigger.get("to"))]
+        if wanted and not any(state in wanted for state in states):
+            return {"deduction": f"{name} never became {' or '.join(wanted)}"}
+        return {}
+
+    numbers = [
+        number for state in [before, *states] if (number := _number(state)) is not None
+    ]
+    if not numbers:
+        return {}
+
+    reached: JsonObjectType = {"lowest": min(numbers), "highest": max(numbers)}
+    above, below = _number(trigger.get("above")), _number(trigger.get("below"))
+    if above is not None and max(numbers) <= above:
+        reached["deduction"] = f"{name} never went above {trigger['above']}"
+    elif below is not None and min(numbers) >= below:
+        reached["deduction"] = f"{name} never went below {trigger['below']}"
+    return reached
+
+
+def _names(hass: HomeAssistant, entity_ids: Any) -> list[str]:
+    """Return the names of the entities a configuration names."""
+    return [_name(hass, entity_id) for entity_id in _list(entity_ids)]
+
+
+def _either(values: Any) -> str:
+    """Return one value, or several as alternatives."""
+    return " or ".join(str(value) for value in _list(values))
+
+
+def _between(config: dict[str, Any], above: str, below: str) -> str:
+    """Return the limits of a numeric state, or the times of a time condition."""
+    limits = [
+        f"{word} {config[key]}"
+        for key, word in ((above, "above"), (below, "below"))
+        if config.get(key) is not None
+    ]
+    return " and ".join(limits)
+
+
+def _clock(value: Any) -> str:
+    """Return a time from a trace, which keeps it as text or as an object."""
+    if isinstance(value, dict):
+        value = value.get("isoformat", value)
+    return str(value)[:5]
+
+
+def _when(config: dict[str, Any]) -> str:
+    """Return the after, before and weekdays of a time or sun condition."""
+    when = [f"{key} {config[key]}" for key in ("after", "before") if key in config]
+    if "weekday" in config:
+        when.append(f"on {_either(config['weekday'])}")
+    return f" ({', '.join(when)})" if when else ""
+
+
+def _state_condition(hass: HomeAssistant, condition: dict[str, Any]) -> str:
+    """Return a state condition in words."""
+    entities = " and ".join(_names(hass, condition.get(ATTR_ENTITY_ID)))
+    if attribute := condition.get("attribute"):
+        entities = f"the {attribute} of {entities}"
+    return f"the condition that {entities} is {_either(condition.get('state'))}"
+
+
+def _numeric_state_condition(hass: HomeAssistant, condition: dict[str, Any]) -> str:
+    """Return a numeric state condition in words."""
+    entities = " and ".join(_names(hass, condition.get(ATTR_ENTITY_ID)))
+    return f"the condition that {entities} is {_between(condition, 'above', 'below')}"
+
+
+_CONDITION_WORDS: Final[dict[str, Callable[[HomeAssistant, dict[str, Any]], str]]] = {
+    "state": _state_condition,
+    "numeric_state": _numeric_state_condition,
+    "time": lambda _hass, condition: f"the time condition{_when(condition)}",
+    "sun": lambda _hass, condition: f"the sun condition{_when(condition)}",
+    "template": lambda _hass, _condition: "a template",
+    "and": lambda _hass, _condition: "the and of its conditions",
+    "or": lambda _hass, _condition: "the or of its conditions",
+    "not": lambda _hass, _condition: "the not of its conditions",
+}
+
+
+def describe_condition(hass: HomeAssistant, condition: Any) -> str:
+    """Return a condition in a few words, the way somebody would say it."""
+    if isinstance(condition, str):
+        return "a template"
+    if not isinstance(condition, dict):
+        return "a condition"
+
+    kind = condition.get("condition")
+    if (words := _CONDITION_WORDS.get(str(kind))) is None:
+        return f"the {kind} condition"
+    return words(hass, condition)
+
+
+def _observed(
+    hass: HomeAssistant, condition: Any, steps: list[dict[str, Any]], index: int
+) -> str | None:
+    """Return what a condition saw when it said no, if its trace kept that."""
+    if not isinstance(condition, dict):
+        return None
+
+    entity_ids = _list(condition.get(ATTR_ENTITY_ID))
+    for step in steps:
+        path = str(step.get("path", ""))
+        result = step.get("result") or {}
+        if (
+            not path.startswith(f"condition/{index}")
+            or result.get("result") is not False
+        ):
+            continue
+        if (
+            "state" in result
+            and (matched := re.search(r"/entity_id/(\d+)$", path)) is not None
+        ):
+            position = int(matched.group(1))
+            if position < len(entity_ids):
+                return f"{_name(hass, entity_ids[position])} was {result['state']}"
+        if "now_time" in result:
+            return f"it was {_clock(result['now_time'])}"
+    return None
+
+
+def _condition_said_no(
+    hass: HomeAssistant,
+    extended: dict[str, Any],
+    steps: list[dict[str, Any]],
+    when: str,
+    trace_id: str,
+) -> JsonObjectType:
+    """Return which condition turned a run down, in words, as its trace says."""
+    config = extended.get("config") or {}
+    conditions = _list(config.get("conditions", config.get("condition")))
+    for step in steps:
+        if (
+            matched := _TOP_LEVEL_CONDITION.fullmatch(str(step.get("path", "")))
+        ) is None or (step.get("result") or {}).get("result") is not False:
+            continue
+
+        index = int(matched.group(1))
+        condition = conditions[index] if index < len(conditions) else None
+        detail = f"It ran, but {describe_condition(hass, condition)} said no"
+        if (observed := _observed(hass, condition, steps, index)) is not None:
+            detail += f": {observed}"
+        return _finding(
+            "condition_said_no",
+            f"{detail}.",
+            {FROM_TRACE},
+            when=when,
+            condition=condition,
+            at_step=step["path"],
+            result=step.get("result"),
+            trace_id=trace_id,
+        )
+
+    return _finding(
+        "condition_said_no",
+        "It ran, but its conditions said no.",
+        {FROM_TRACE},
+        when=when,
+        trace_id=trace_id,
+    )
+
+
+def _state_words(state: Any) -> str:
+    """Return what reaching a state is called."""
+    if state in ("on", "off"):
+        return f"turn {state}"
+    return f"become {state}"
+
+
+def _state_trigger(hass: HomeAssistant, trigger: dict[str, Any]) -> str:
+    """Return what a state trigger waits for."""
+    entities = " or ".join(_names(hass, trigger.get(ATTR_ENTITY_ID)))
+    to, came_from = trigger.get("to"), trigger.get("from")
+    if to is not None and came_from is not None:
+        words = f"{entities} to go from {_either(came_from)} to {_either(to)}"
+    elif to is not None:
+        words = (
+            f"{entities} to {' or '.join(_state_words(state) for state in _list(to))}"
+        )
+    elif came_from is not None:
+        words = f"{entities} to change from {_either(came_from)}"
+    else:
+        words = f"{entities} to change"
+
+    if (duration := trigger.get("for")) is not None:
+        words += f" for {duration}"
+    return words
+
+
+def _numeric_state_trigger(hass: HomeAssistant, trigger: dict[str, Any]) -> str:
+    """Return what a numeric state trigger waits for."""
+    entities = " or ".join(_names(hass, trigger.get(ATTR_ENTITY_ID)))
+    return f"{entities} to go {_between(trigger, 'above', 'below')}"
+
+
+def _time_trigger(hass: HomeAssistant, trigger: dict[str, Any]) -> str:
+    """Return what a time trigger waits for: a time, or the time an entity holds."""
+    times = [
+        _name(hass, at) if isinstance(at, str) and valid_entity_id(at) else str(at)
+        for at in _list(trigger.get("at"))
+    ]
+    return f"the time to be {' or '.join(times)}"
+
+
+def _sun_trigger(_hass: HomeAssistant, trigger: dict[str, Any]) -> str:
+    """Return what a sun trigger waits for."""
+    offset = f" (offset {trigger['offset']})" if trigger.get("offset") else ""
+    return f"{trigger.get('event', 'the sun')}{offset}"
+
+
+def _home_assistant_trigger(_hass: HomeAssistant, trigger: dict[str, Any]) -> str:
+    """Return what a trigger on Home Assistant itself waits for."""
+    if trigger.get("event") == "shutdown":
+        return "Home Assistant to shut down"
+    return "Home Assistant to start"
+
+
+_TRIGGER_WORDS: Final[dict[str, Callable[[HomeAssistant, dict[str, Any]], str]]] = {
+    "state": _state_trigger,
+    "numeric_state": _numeric_state_trigger,
+    "time": _time_trigger,
+    "sun": _sun_trigger,
+    "homeassistant": _home_assistant_trigger,
+    "event": lambda _hass, trigger: f"the event {_either(trigger.get('event_type'))}",
+    "template": lambda _hass, _trigger: "a template to turn true",
+    "time_pattern": lambda _hass, _trigger: "a time pattern",
+}
+
+
+def describe_trigger(hass: HomeAssistant, trigger: dict[str, Any]) -> str:
+    """Return what a trigger waits for, in a few words."""
+    platform = _platform(trigger)
+    if (words := _TRIGGER_WORDS.get(str(platform))) is None:
+        return f"a {platform} trigger"
+    return words(hass, trigger)
+
+
+def _triggers(automation: Any) -> list[dict[str, Any]]:
+    """Return the triggers of an automation, as written."""
+    config = getattr(automation, "raw_config", None) or {}
+    return [
+        trigger
+        for trigger in _list(config.get("triggers", config.get("trigger")))
+        if isinstance(trigger, dict)
+    ]
+
+
+def _platform(trigger: dict[str, Any]) -> str | None:
+    """Return what kind of trigger a trigger is."""
+    return trigger.get("trigger", trigger.get("platform"))
+
+
+# Which finding tells most about why it did not act, the first found first.
+# What the automation did when it ran comes before what it was waiting for.
+_TELLING: Final = (
+    "condition_said_no",
+    "still_running",
+    "too_many_runs",
+    "error",
+    "target_unavailable",
+    "other_branch",
+    "did_not_act",
+    "was_off",
+    "was_not_on",
+    "never_triggered",
+    "no_runs_seen",
+    "acted",
+    "trigger_did_not_fire",
+    "traces_do_not_reach_back",
+    "is_off_now",
+    "no_traces",
+)
+
+_FIRST_SENTENCE: Final = re.compile(r"(?<=\.)\s")
+
+
+def _lead(row: JsonObjectType) -> JsonObjectType | None:
+    """Return the finding that tells most about one automation."""
+    return min(
+        row["findings"],
+        key=lambda finding: _TELLING.index(finding["finding"]),
+        default=None,
+    )
+
+
+def _summary_of_rows(rows: list[JsonObjectType]) -> str:
+    """Return one sentence per automation, the most telling automation first."""
+    ranked = sorted(
+        rows,
+        key=lambda row: (
+            len(_TELLING)
+            if (lead := _lead(row)) is None
+            else _TELLING.index(lead["finding"])
+        ),
+    )
+    return " ".join(_row_summary(row) for row in ranked)
+
+
+def _row_summary(row: JsonObjectType) -> str:
+    """Return one sentence about one automation, from its most telling finding.
+
+    Every detail is written about "it", so the name of the automation takes
+    its place.
+    """
+    if (told := _lead(row)) is None:
+        return f"{row['name']} has nothing on record in the window."
+
+    sentence = _FIRST_SENTENCE.split(told["detail"], maxsplit=1)[0]
+    return f"{row['name']}{sentence.removeprefix('It')}"
+
+
+async def async_why_not(
+    hass: HomeAssistant, entity_id: str, start: datetime | None, end: datetime | None
+) -> JsonObjectType:
+    """Deduce why the automations that act on an entity did not, in a window."""
+    end = end or dt_util.utcnow()
+    start = start or end - DEFAULT_WINDOW
+    if start >= end:
+        msg = "The start of the window has to be before its end."
+        raise WhyError(msg)
+
+    why_not = _WhyNot(hass, entity_id, start, end)
+    if (keep_days := why_not.keep_days) is not None and start < (
+        kept_from := dt_util.utcnow() - timedelta(days=keep_days)
+    ):
+        why_not.start = start = kept_from
+        why_not.notes.append(
+            f"The recorder keeps {keep_days} days, so the window starts at "
+            f"{as_time(start)}."
+        )
+
+    name = _name(hass, entity_id)
+    answer: JsonObjectType = {
+        ATTR_ENTITY_ID: entity_id,
+        "name": name,
+        "window": {"start": as_time(start), "end": as_time(end)},
+    }
+
+    automations = automations_acting_on(hass, entity_id)
+    if not automations:
+        answer["automations"] = []
+        answer["summary"] = (
+            f"No automation acts on {name}: none has it as a target, directly, "
+            "through its device, area, floor or label, or through a script it "
+            "calls. A target written as a template is not read."
+        )
+        return answer
+
+    await why_not.async_read(automations)
+    rows = [why_not.analyze(automation, via) for automation, via in automations]
+
+    answer["deduction"] = (
+        "This is a deduction from the records. Each finding says what it rests on."
+    )
+    if unavailable := why_not.target_unavailable():
+        answer["entity_unavailable"] = unavailable
+    answer["automations"] = rows
+    answer["summary"] = _summary_of_rows(rows)
+    if why_not.notes:
+        answer["notes"] = why_not.notes
+    return answer
