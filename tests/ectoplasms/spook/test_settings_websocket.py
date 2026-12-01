@@ -12,18 +12,13 @@ import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.setup import async_setup_component
 
-from custom_components import spook
-from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe import (
     async_describe_settings,
 )
-from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.settings import (
     DEFAULT_LOW_BATTERY_LEVEL,
     LOW_BATTERY_LEVEL_MAX,
@@ -31,10 +26,11 @@ from custom_components.spook.settings import (
     async_get_settings,
 )
 
+from tests.bare_spook_helpers import bare_spook
+
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 SUBSCRIBE = "spook/settings/subscribe"
@@ -42,41 +38,6 @@ UPDATE = "spook/settings/update"
 
 # A level somebody set, other than the default.
 SET_LEVEL = 30
-
-
-class _NoRepairs:
-    """Repair manager that sets up no repairs."""
-
-    setup_state = RepairSetupState.SET_UP
-    repairs: frozenset[Any] = frozenset()
-    rules: dict[str, Any] = {}
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the repair manager."""
-        self.hass = hass
-
-    async def async_setup(self, *, spread_first_inspections: bool = False) -> None:
-        """Set up no repairs."""
-
-    async def async_on_unload(self) -> None:
-        """Unload no repairs."""
-
-    def async_note_the_unload(self) -> None:
-        """Note an unload, with no rules to stop switching."""
-
-
-class _NoServices:
-    """Service manager that sets up no actions."""
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the service manager."""
-        self.hass = hass
-
-    async def async_setup(self) -> None:
-        """Set up no services."""
-
-    def async_on_unload(self) -> None:
-        """Unload no services."""
 
 
 @pytest.fixture(name="set_up_spook")
@@ -87,31 +48,7 @@ def fixture_set_up_spook(
 ) -> Any:
     """Return what sets Spook up, without its repairs, actions and platforms."""
     _ = skip_dependency_setup
-
-    async def _async_forward_no_platforms(
-        _hass: HomeAssistant, _entry: ConfigEntry
-    ) -> None:
-        """Forward no ectoplasm setup."""
-
-    monkeypatch.setattr(spook, "PLATFORMS", [])
-    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
-    monkeypatch.setattr(spook, "SpookRepairManager", _NoRepairs)
-
-    async def _async_set_up() -> MockConfigEntry:
-        # With dependencies skipped, the websocket API would find no web
-        # server.
-        assert await async_setup_component(hass, "http", {})
-        await hass.async_block_till_done()
-
-        entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
-        return entry
-
-    return _async_set_up
+    return bare_spook(hass, monkeypatch)
 
 
 async def _subscribe(client: MockHAClientWebSocket) -> int:
