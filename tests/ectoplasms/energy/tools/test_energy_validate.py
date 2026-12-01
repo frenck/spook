@@ -6,6 +6,10 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
+from homeassistant.components.energy.validate import (
+    EnergyPreferencesValidation,
+    ValidationIssues,
+)
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.energy.tools import energy_validate
@@ -195,3 +199,49 @@ async def test_a_value_that_is_not_a_number_goes_away_by_itself(
         for issue in item["issues"]
     }
     assert issues["entity_state_non_numeric"] is True
+
+
+async def test_a_check_waited_for_is_about_the_settings_it_checked(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a check that started before the settings changed is told as that.
+
+    A call can wait for a check an earlier call gave up on. Its answer is
+    about the settings that check read, not the ones there are now.
+    """
+    held = asyncio.Event()
+
+    async def _async_validate(_hass: HomeAssistant) -> EnergyPreferencesValidation:
+        read = dict(energy.data or {})
+        await held.wait()
+        return EnergyPreferencesValidation(
+            energy_sources=[ValidationIssues() for _ in read["energy_sources"]],
+            device_consumption=[ValidationIssues() for _ in read["device_consumption"]],
+            device_consumption_water=[],
+        )
+
+    monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
+    monkeypatch.setattr(energy_validate, "RECORDER_ANSWERS_WITHIN", 0.01)
+    result = await call(_NAME, hass_admin_user)
+    assert result.error
+
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+    monkeypatch.setattr(energy_validate, "RECORDER_ANSWERS_WITHIN", 5)
+    hass.loop.call_soon(held.set)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error, result.data
+    # The grid and the fridge: what was there when the check started.
+    assert result.data["checked"] == 2  # noqa: PLR2004

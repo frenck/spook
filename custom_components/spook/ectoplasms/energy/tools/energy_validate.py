@@ -92,9 +92,22 @@ def _item(
 # The check running now, shared by every call. One that was given up on
 # keeps the recorder busy until it is done. A next call waits for that one
 # rather than asking again, so calls against a slow recorder do not pile up.
-_CHECKING: HassKey[asyncio.Task[EnergyPreferencesValidation]] = HassKey(
-    "spook_energy_validate_running"
-)
+_CHECKING: HassKey[
+    asyncio.Task[tuple[Mapping[str, Any], EnergyPreferencesValidation]]
+] = HassKey("spook_energy_validate_running")
+
+
+async def _async_check(
+    hass: HomeAssistant,
+) -> tuple[Mapping[str, Any], EnergyPreferencesValidation]:
+    """Return the settings, and the energy dashboard's check of them.
+
+    Read at the moment the check starts, which reads them before it waits
+    for anything. So a call that waits for a check started earlier gets the
+    settings that check is about, also when they changed since.
+    """
+    preferences = (await async_get_manager(hass)).data or {}
+    return preferences, await async_validate(hass)
 
 
 def _done(hass: HomeAssistant, checking: asyncio.Task[Any]) -> None:
@@ -107,7 +120,7 @@ def _done(hass: HomeAssistant, checking: asyncio.Task[Any]) -> None:
 
 async def _async_validate_in_time(
     hass: HomeAssistant,
-) -> EnergyPreferencesValidation | None:
+) -> tuple[Mapping[str, Any], EnergyPreferencesValidation] | None:
     """Return the energy dashboard's check, None when the recorder is too slow.
 
     The check asks the recorder, which can be slow to answer. It is waited
@@ -116,7 +129,7 @@ async def _async_validate_in_time(
     """
     if (checking := hass.data.get(_CHECKING)) is None:
         checking = hass.async_create_task(
-            async_validate(hass), name="spook_energy_validate"
+            _async_check(hass), name="spook_energy_validate"
         )
         hass.data[_CHECKING] = checking
         checking.add_done_callback(partial(_done, hass))
@@ -177,12 +190,12 @@ class SpookTool(AbstractSpookTool):
                 "dashboard cannot be checked until it is done. Try again later."
             )
 
-        preferences = (await async_get_manager(hass)).data or {}
-        if (validation := await _async_validate_in_time(hass)) is None:
+        if (answer := await _async_validate_in_time(hass)) is None:
             return error(
                 "The recorder did not answer in time, so the energy dashboard "
                 "could not be checked now. Try again in a while."
             )
+        preferences, validation = answer
         strings = await async_get_translations(
             hass, conversation_language(hass, llm_context), "issues", {ENERGY_DOMAIN}
         )
