@@ -252,6 +252,19 @@ async def test_a_source_given_by_its_registry_id_is_followed(
     assert hass.states.get(_COPY).state == STATE_OFF
 
 
+async def test_a_registry_id_that_is_gone_is_unavailable(
+    hass: HomeAssistant,
+) -> None:
+    """Test a source stored as a registry ID nobody knows sets up, unavailable.
+
+    It has no domain to read: splitting one off raised, and the copy failed to
+    set up instead of saying it has nothing to show.
+    """
+    await _set_up(hass, "0123456789abcdef0123456789abcdef")
+
+    assert hass.states.get(_COPY).state == STATE_UNAVAILABLE
+
+
 async def test_a_removed_source_takes_the_copy_with_it(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,

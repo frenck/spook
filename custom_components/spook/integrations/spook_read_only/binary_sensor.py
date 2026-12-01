@@ -17,14 +17,20 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
 )
-from homeassistant.core import Event, State, callback, split_entity_id
+from homeassistant.core import (
+    Event,
+    State,
+    callback,
+    split_entity_id,
+    valid_entity_id,
+)
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_track_state_change_event,
 )
 
-from .const import ATTR_SOURCE_STATE, SECURED_STATES
+from .const import ATTR_SOURCE_STATE, ON_OFF_DOMAINS, SECURED_STATES
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -70,7 +76,12 @@ class ReadOnlyCopy(BinarySensorEntity):  # pylint: disable=too-many-instance-att
         source = config_entry.options[CONF_ENTITY_ID]
         registry = er.async_get(hass)
         self._source = er.async_resolve_entity_id(registry, source) or source
-        self._source_domain = split_entity_id(self._source)[0]
+
+        # A registry ID that no longer resolves has no domain to split off.
+        # The copy still sets up, and stays unavailable without a source.
+        self._source_domain = (
+            split_entity_id(self._source)[0] if valid_entity_id(self._source) else None
+        )
 
         self._attr_name = config_entry.title
         self._attr_unique_id = config_entry.entry_id
@@ -79,7 +90,7 @@ class ReadOnlyCopy(BinarySensorEntity):  # pylint: disable=too-many-instance-att
 
         # Lights, switches and fans have no device class to borrow an icon
         # from, so they bring their own, one per kind of source.
-        if self._source_domain not in SECURED_STATES:
+        if self._source_domain in ON_OFF_DOMAINS:
             self._attr_translation_key = self._source_domain
 
         if (
