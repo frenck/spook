@@ -48,24 +48,24 @@
     },
     {
       "id": "spook-theme",
-      "hash": "6a68329287e519a6",
-      "source": "4ef21de99eeb851e",
+      "hash": "4f2c6c0480008718",
+      "source": "9df3c444556a0a97",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "for-your-eyes-and-your-screen",
-      "hash": "5c842288dfdc2c2a",
-      "source": "aa76f07a4a2485c5",
+      "hash": "09e4650851550191",
+      "source": "cc2e8cea7de99e2b",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "classics",
-      "hash": "979e61e1e956ccd7",
-      "source": "b93ac143d1900057",
+      "hash": "e24032b36ae3ad72",
+      "source": "e998bc9967550209",
       "glossary": {
         "person": "人"
       },
@@ -74,16 +74,16 @@
     },
     {
       "id": "neon",
-      "hash": "c70d0dee0088816a",
-      "source": "1984dad0e29b7bc1",
+      "hash": "2b9a418f45b6775c",
+      "source": "3734dc1b6649724e",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "retro",
-      "hash": "38b3eb756dc24c18",
-      "source": "28a327e476cd6d3a",
+      "hash": "cc89aa90671036af",
+      "source": "22f893a094d41df6",
       "glossary": {
         "blueprint": "ブループリント"
       },
@@ -92,16 +92,16 @@
     },
     {
       "id": "calm",
-      "hash": "b0a015664c93dcc7",
-      "source": "a8baf907597c0061",
+      "hash": "4010cea9aa2dcc7d",
+      "source": "db6faed64a96017f",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "seasons",
-      "hash": "61bea6f186e6eb29",
-      "source": "bdbc02a510282468",
+      "hash": "5eff0db0c19cde8b",
+      "source": "a438a8090e408c76",
       "glossary": {
         "automation": "オートメーション"
       },
