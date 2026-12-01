@@ -349,8 +349,13 @@ class SpookDiscovery:
 
         # Ignore names the services that announced while it was ignored, not
         # the ones that were there already. One of those can be the one left.
+        # An integration's own entry has an ID of its own choosing, so for
+        # that one every device of the integration gets another look. The
+        # guards keep it to the devices nobody has decided about yet.
         for device in list(self.present.values()):
-            if device.unique_id == entry.unique_id:
+            if device.unique_id == entry.unique_id or (
+                entry.domain != DOMAIN and device.domain == entry.domain
+            ):
                 self._async_found(device)
 
     def _zeroconf_services(self, entry: ConfigEntry) -> list[tuple[str, str]]:

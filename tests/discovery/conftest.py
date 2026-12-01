@@ -227,7 +227,10 @@ def drop_integration(
                     "iot_class": "local_push",
                     "requirements": [],
                     "version": "0.8.0",
-                    "zeroconf": ["_meshtastic._tcp.local."],
+                    "zeroconf": [
+                        "_meshtastic._tcp.local.",
+                        {"type": "_http._tcp.local.", "name": "meshtastic*"},
+                    ],
                 }
             )
         )
