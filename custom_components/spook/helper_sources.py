@@ -147,7 +147,7 @@ def async_unknown_yaml_helper_sources(
     YAML only holds entity IDs, so these are named as they are written.
     """
     return _async_unknown(
-        hass, sources, as_written=False, known_entity_ids=known_entity_ids
+        hass, sources, as_written=True, known_entity_ids=known_entity_ids
     )
 
 

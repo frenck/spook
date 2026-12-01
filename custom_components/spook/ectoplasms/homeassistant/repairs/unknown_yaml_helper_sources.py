@@ -100,6 +100,7 @@ class SpookRepair(AbstractSpookRepair):
         ]
         if not helpers:
             self.async_found_nothing_to_look_at()
+            return
 
         # Added to, never replaced: a helper being reloaded is missing from
         # its platform until it is back, and a look in between would forget
