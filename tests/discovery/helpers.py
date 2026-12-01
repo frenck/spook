@@ -17,6 +17,7 @@ from pytest_homeassistant.components.bluetooth import (
 )
 
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
@@ -83,6 +84,19 @@ def bluetooth_advertisement(fixture: dict[str, Any]) -> Any:
         },
         service_uuids=fixture.get("service_uuids", []),
         rssi=-60,
+    )
+
+
+def app_message(fixture: dict[str, Any]) -> tuple[str, HassioServiceInfo]:
+    """Return a fixture as the service an app named, and what Home Assistant builds.
+
+    The config gets the app's name, the way Home Assistant adds it.
+    """
+    return fixture["service"], HassioServiceInfo(
+        config={**fixture["config"], "addon": fixture["name"]},
+        name=fixture["name"],
+        slug=fixture["slug"],
+        uuid=fixture["uuid"],
     )
 
 

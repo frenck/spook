@@ -1,0 +1,40 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "vatra",
+  "repository": "RazvanR1/Vatra",
+  "name": "Vatra",
+  "device": "Vatra app",
+  "reviewed": {
+    "ref": "v2.11.3",
+    "manifest_sha256": "8c2fc85b1d91857dd7c451e6eb7be6c422c1575949b6f972b0154ac53c568a94",
+    "config_flow_sha256": "e27981c37e2d8e35cc8f8b685ae95e25417da2a02979553a0ca8d5db46ba94d2",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "config_flow.py:33-39 takes every vatra message and reads host and token by index. The app, slug ha_home_brain (lines 3 and 16 to 17 of its ha_home_brain/config.yaml), announces once connected, installed integration or not: lines 34 to 36 of ha_home_brain/app/assist.py, called from line 485 of app/main.py"
+  },
+  "rules": [
+    {
+      "protocol": "apps",
+      "match": {
+        "service": "vatra"
+      },
+      "require": [
+        {
+          "check": "app_slug",
+          "value": "ha_home_brain"
+        },
+        {
+          "check": "config_present",
+          "key": "host"
+        },
+        {
+          "check": "config_present",
+          "key": "token"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:33-39 needs host and token; the slug check is stricter on purpose: only the Vatra app itself"
+    }
+  ]
+}

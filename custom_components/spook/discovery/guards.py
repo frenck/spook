@@ -9,7 +9,7 @@ Assistant's discovery knows about it.
 from __future__ import annotations
 
 from contextlib import suppress
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.loader import (
@@ -18,9 +18,10 @@ from homeassistant.loader import (
     async_get_ssdp,
     async_get_zeroconf,
 )
+from homeassistant.util.hass_dict import HassKey
 
 from .matching import bluetooth_claimed_by, ssdp_claimed_by, zeroconf_claimed_by
-from .schema import PROTOCOL_BLUETOOTH, PROTOCOL_ZEROCONF
+from .schema import PROTOCOL_APPS, PROTOCOL_BLUETOOTH, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -32,6 +33,18 @@ if TYPE_CHECKING:
 # What a moved or renamed internal of zeroconf, SSDP or Bluetooth raises when
 # touched.
 _MOVED = (ImportError, AttributeError, KeyError, TypeError)
+
+# The custom integrations there were when Spook started, which is while Home
+# Assistant starts. Its discovery of apps reads their messages right after,
+# for the integrations it has then.
+_INSTALLED_AT_START: Final[HassKey[frozenset[str]]] = HassKey(
+    "spook_discovery_installed_at_start"
+)
+
+
+async def async_remember_installed(hass: HomeAssistant) -> None:
+    """Remember which custom integrations are installed, as Spook starts."""
+    hass.data[_INSTALLED_AT_START] = frozenset(await async_get_custom_components(hass))
 
 
 async def async_reason_to_stay_quiet(
@@ -58,18 +71,44 @@ async def async_reason_to_stay_quiet(
     # Until then the card stays Spook's, for the devices the integration
     # asks for itself. Only those: Spook never discovers more for an
     # integration than it does on its own.
-    if domain in await async_get_custom_components(
-        hass
-    ) and not await _async_claimed_by_itself(hass, device):
-        return f"{domain} is installed already"
+    if domain in await async_get_custom_components(hass):
+        if device.protocol == PROTOCOL_APPS:
+            if await _async_installed_at_start(hass, domain):
+                return f"{domain} is installed already"
+        elif not await _async_claimed_by_itself(hass, device):
+            return f"{domain} is installed already"
 
     return None
+
+
+async def _async_installed_at_start(hass: HomeAssistant, domain: str) -> bool:
+    """Return whether Home Assistant's discovery of apps knows the integration.
+
+    It reads the messages of apps once, when it starts, for the
+    integrations installed then, and after that only hears of new ones. An
+    integration installed since gets the message of an app that was there
+    already only after the next restart, so until then the card stays
+    Spook's. An app asks for its integration by name, so there is nothing
+    else to compare.
+
+    Not remembered, as when Spook was reloaded: installed counts as known.
+    Quiet is the safe side.
+    """
+    if (installed := hass.data.get(_INSTALLED_AT_START)) is None:
+        return True
+
+    return domain in installed
 
 
 async def _async_claimed_by_running(
     hass: HomeAssistant, device: DiscoveredDevice
 ) -> str | None:
     """Return the integration Home Assistant's running discovery gives it to."""
+    # Home Assistant gives an app's message to the integration it names,
+    # and to no other.
+    if device.protocol == PROTOCOL_APPS:
+        return None
+
     info = device.service_info
     if isinstance(info, SsdpServiceInfo):
         return await _async_ssdp_claimed_by_running(hass, info)

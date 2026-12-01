@@ -21,12 +21,13 @@ from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
 from custom_components.spook.discovery.schema import (
+    PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
     PROTOCOL_SSDP,
     PROTOCOL_ZEROCONF,
 )
 
-from .helpers import bluetooth_info, fixtures, ssdp_info, zeroconf_info
+from .helpers import app_message, bluetooth_info, fixtures, ssdp_info, zeroconf_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -395,4 +396,27 @@ async def test_a_bluetooth_device_an_installed_integration_does_not_ask_for(
     ):
         assert await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) == (
             "meshtastic is installed already"
+        )
+
+
+async def test_an_installed_integration_for_an_app_without_memory_stays_quiet(
+    hass: HomeAssistant,
+) -> None:
+    """Spook reloaded: which were there when Home Assistant started is unknown.
+
+    Quiet is the safe side: Home Assistant may well have read the message.
+    """
+    device = DiscoveredDevice(
+        domain="ranzenpost",
+        protocol=PROTOCOL_APPS,
+        service_info=app_message(fixtures("ranzenpost", "matches", "apps")[0])[1],
+    )
+
+    with patch.object(
+        guards,
+        "async_get_custom_components",
+        AsyncMock(return_value={"ranzenpost": object()}),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, device) == (
+            "ranzenpost is installed already"
         )

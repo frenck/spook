@@ -25,6 +25,7 @@ from homeassistant.components.labs import (
 )
 from homeassistant.config_entries import (
     SOURCE_BLUETOOTH,
+    SOURCE_HASSIO,
     SOURCE_INTEGRATION_DISCOVERY,
     SOURCE_SSDP,
     SOURCE_ZEROCONF,
@@ -37,17 +38,19 @@ from homeassistant.helpers import discovery_flow
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
 from .entries import CatalogEntry, load_catalog
-from .guards import async_reason_to_stay_quiet
+from .guards import async_reason_to_stay_quiet, async_remember_installed
+from .listeners.apps import AppsListener
 from .listeners.ssdp import SsdpListener
 from .listeners.zeroconf import ZeroconfListener
 from .matching import ssdp_matching_rule, ssdp_udn
-from .schema import PROTOCOL_BLUETOOTH, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
+from .schema import PROTOCOL_APPS, PROTOCOL_BLUETOOTH, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -78,7 +81,12 @@ class DiscoveredDevice:
 
     domain: str
     protocol: str
-    service_info: ZeroconfServiceInfo | SsdpServiceInfo | BluetoothServiceInfoBleak
+    service_info: (
+        ZeroconfServiceInfo
+        | SsdpServiceInfo
+        | BluetoothServiceInfoBleak
+        | HassioServiceInfo
+    )
 
     #: What the device is, when the rule that found it says more than the
     #: entry does. Else the entry's own word for it.
@@ -92,10 +100,15 @@ class DiscoveredDevice:
         one service. A Meshtastic radio its own and its web server, so by
         host name. An SSDP device a service per type it answers to, so by
         its UDN. A Bluetooth device by its address, like Home Assistant does.
+        An app by its slug: the message it leaves gets a new ID whenever it
+        says something new, the app stays the same app.
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return f"{self.domain}:{_udn(info).lower()}"
+
+        if isinstance(info, HassioServiceInfo):
+            return f"{self.domain}:{info.slug}"
 
         if isinstance(info, ZeroconfServiceInfo):
             return f"{self.domain}:{(info.hostname or info.name).lower()}"
@@ -106,11 +119,15 @@ class DiscoveredDevice:
     def service_id(self) -> str:
         """Return the name of the service it announced, the one a goodbye names.
 
-        For Bluetooth, the address: the one that stops being heard.
+        For Bluetooth, the address: the one that stops being heard. For an
+        app, the ID of its message: the one the Supervisor stops listing.
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return info.ssdp_usn
+
+        if isinstance(info, HassioServiceInfo):
+            return info.uuid
 
         if isinstance(info, ZeroconfServiceInfo):
             return info.name
@@ -131,6 +148,11 @@ class DiscoveredDevice:
                 domain=DOMAIN, key=(self.protocol, _udn(info)), version=1
             )
 
+        if isinstance(info, HassioServiceInfo):
+            return DiscoveryKey(
+                domain=DOMAIN, key=(self.protocol, info.slug), version=1
+            )
+
         if isinstance(info, ZeroconfServiceInfo):
             return DiscoveryKey(
                 domain=DOMAIN, key=(self.protocol, info.type, info.name), version=1
@@ -143,6 +165,9 @@ class DiscoveredDevice:
         """Return the source of the integration's own flow."""
         if isinstance(self.service_info, SsdpServiceInfo):
             return SOURCE_SSDP
+
+        if isinstance(self.service_info, HassioServiceInfo):
+            return SOURCE_HASSIO
 
         if isinstance(self.service_info, ZeroconfServiceInfo):
             return SOURCE_ZEROCONF
@@ -159,6 +184,9 @@ class DiscoveredDevice:
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return DiscoveryKey(domain=SOURCE_SSDP, key=_udn(info), version=1)
+
+        if isinstance(info, HassioServiceInfo):
+            return DiscoveryKey(domain=SOURCE_HASSIO, key=info.uuid, version=1)
 
         if isinstance(info, ZeroconfServiceInfo):
             return DiscoveryKey(
@@ -259,7 +287,13 @@ class SpookDiscovery:
                 signal_discovered_config_entry_removed(domain),
                 self._async_ignore_taken_back,
             )
-            for domain in (DOMAIN, SOURCE_ZEROCONF, SOURCE_SSDP, SOURCE_BLUETOOTH)
+            for domain in (
+                DOMAIN,
+                SOURCE_ZEROCONF,
+                SOURCE_SSDP,
+                SOURCE_BLUETOOTH,
+                SOURCE_HASSIO,
+            )
         ]
 
         # A device handed to its integration's own flow gets another look
@@ -283,6 +317,12 @@ class SpookDiscovery:
                 self.hass,
                 self.catalog.values(),
                 self._async_found_ssdp,
+                self._async_gone,
+            ),
+            AppsListener(
+                self.hass,
+                self.catalog.values(),
+                self._async_found_app,
                 self._async_gone,
             ),
         ]
@@ -487,6 +527,15 @@ class SpookDiscovery:
         )
 
     @callback
+    def _async_found_app(self, entry: CatalogEntry, info: HassioServiceInfo) -> None:
+        """Consider an app's message that matches an entry."""
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain, protocol=PROTOCOL_APPS, service_info=info
+            )
+        )
+
+    @callback
     def _async_found(self, device: DiscoveredDevice) -> None:
         """Consider a device the listeners matched to the catalog."""
         if not self.enabled or device.unique_id in self.refused:
@@ -596,7 +645,8 @@ class SpookDiscovery:
         Ignored on Spook's own card, or on the integration's own flow Spook
         handed the device to. A device on SSDP needs no asking again: the
         one that is there is in `present`, and Home Assistant hears it again
-        by itself every ten minutes.
+        by itself every ten minutes. Nor an app: its message is in `present`
+        for as long as the Supervisor lists it.
         """
         if self._zeroconf is not None:
             for service_type, name in self._zeroconf_services(entry):
@@ -670,6 +720,7 @@ async def async_setup_discovery(
     Returns what stops it all again, for when Spook unloads.
     """
     discovery = hass.data[DATA_DISCOVERY] = SpookDiscovery(hass)
+    await async_remember_installed(hass)
 
     async def _async_switched(event_data: EventLabsUpdatedData) -> None:
         """Follow the switch in Labs."""

@@ -24,6 +24,7 @@ SCHEMA_VERSION: Final = 1
 PROTOCOL_BLUETOOTH: Final = "bluetooth"
 PROTOCOL_ZEROCONF: Final = "zeroconf"
 PROTOCOL_SSDP: Final = "ssdp"
+PROTOCOL_APPS: Final = "apps"
 
 # How sure a rule is, from the research behind the catalog: (a) the matcher
 # alone is exact, (b) one of the checks below makes it exact. The other two
@@ -37,6 +38,12 @@ CLASS_CHECKED: Final = "b"
 CHECK_NAME_EQUALS: Final = "name_equals"
 CHECK_PROPERTY_EQUALS: Final = "property_equals"
 CHECK_PROPERTY_PRESENT: Final = "property_present"
+
+# The checks an apps rule can add. They read the message an app left with
+# the Supervisor, never ask the app anything. The values of its config are
+# often secrets, a token for one: a check only looks whether a key has one.
+CHECK_APP_SLUG: Final = "app_slug"
+CHECK_CONFIG_PRESENT: Final = "config_present"
 
 _TEXT = probatio.All(str, probatio.Length(min=1))
 
@@ -204,6 +211,54 @@ _BLUETOOTH_RULE = probatio.Schema(
     }
 )
 
+_APPS_CHECK = probatio.Any(
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_APP_SLUG,
+            probatio.Required("value"): probatio.All(
+                str, probatio.Match(r"^[a-z0-9_]+$")
+            ),
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_CONFIG_PRESENT,
+            probatio.Required("key"): _TEXT,
+        }
+    ),
+)
+
+# What an app names when it tells the Supervisor about itself: the service,
+# which is the domain of the integration it wants. The schema cannot say it
+# equals the entry's own domain; loading the entry does.
+_APPS_MATCH = probatio.Schema(
+    {probatio.Required("service"): probatio.All(str, probatio.Match(r"^[a-z0-9_]+$"))}
+)
+
+# The app names the integration itself, so the service alone is exact. A
+# rule that needs more, like the app it must come from, has its checks.
+_APPS_RULE = probatio.Any(
+    probatio.Schema(
+        {
+            probatio.Required("protocol"): PROTOCOL_APPS,
+            probatio.Required("match"): _APPS_MATCH,
+            probatio.Required("class"): CLASS_EXACT,
+            probatio.Optional("evidence"): _TEXT,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("protocol"): PROTOCOL_APPS,
+            probatio.Required("match"): _APPS_MATCH,
+            probatio.Required("require"): probatio.All(
+                [_APPS_CHECK], probatio.Length(min=1)
+            ),
+            probatio.Required("class"): CLASS_CHECKED,
+            probatio.Optional("evidence"): _TEXT,
+        }
+    ),
+)
+
 # What was read upstream to decide the entry is right, so the nightly check
 # can tell when it changed.
 _REVIEWED = probatio.Schema(
@@ -248,7 +303,8 @@ CATALOG_ENTRY: Final = probatio.Schema(
         probatio.Required("device"): _TEXT,
         probatio.Required("reviewed"): _REVIEWED,
         probatio.Required("rules"): probatio.All(
-            [_ZEROCONF_RULE, _SSDP_RULE, _BLUETOOTH_RULE], probatio.Length(min=1)
+            [_ZEROCONF_RULE, _SSDP_RULE, _BLUETOOTH_RULE, _APPS_RULE],
+            probatio.Length(min=1),
         ),
         probatio.Optional("left_out"): [_TEXT],
     }

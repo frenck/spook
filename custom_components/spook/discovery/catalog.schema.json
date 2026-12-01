@@ -478,6 +478,121 @@
               "match",
               "class"
             ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "protocol": {
+                    "const": "apps"
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]+$"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "service"
+                    ]
+                  },
+                  "class": {
+                    "const": "a"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "protocol",
+                  "match",
+                  "class"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "protocol": {
+                    "const": "apps"
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]+$"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "service"
+                    ]
+                  },
+                  "require": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "app_slug"
+                            },
+                            "value": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9_]+$"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "value"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "config_present"
+                            },
+                            "key": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "key"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  "class": {
+                    "const": "b"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "protocol",
+                  "match",
+                  "require",
+                  "class"
+                ]
+              }
+            ]
           }
         ]
       },
