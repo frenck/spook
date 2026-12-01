@@ -85,8 +85,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "fb791f775cb2894e",
-      "source": "dc2f6170ad643381",
+      "hash": "4fbb5e6b4db838ee",
+      "source": "417aae141ee58991",
       "glossary": {
         "Save": "Guardar",
         "action": "acción",
@@ -100,6 +100,7 @@
         "repair": "reparación",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista",
         "frontend": "frontend"
       },
       "model": "manual",

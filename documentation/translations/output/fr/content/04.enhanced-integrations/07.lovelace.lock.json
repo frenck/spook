@@ -84,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "978557d7d6012383",
-      "source": "dc2f6170ad643381",
+      "hash": "2c87b2025585da54",
+      "source": "417aae141ee58991",
       "glossary": {
         "Save": "Enregistrer",
         "action": "action",
@@ -98,7 +98,8 @@
         "label": "étiquette",
         "repair": "correction",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-12-01"

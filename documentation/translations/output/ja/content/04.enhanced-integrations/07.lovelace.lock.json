@@ -84,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "b7bd460318db1f08",
-      "source": "dc2f6170ad643381",
+      "hash": "edcf31cebc69dee7",
+      "source": "417aae141ee58991",
       "glossary": {
         "Save": "保存",
         "action": "アクション",
@@ -98,7 +98,8 @@
         "label": "ラベル",
         "repair": "修復",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法"
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-01"
