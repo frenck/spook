@@ -451,3 +451,68 @@ describe("keeping what an issue is about out", () => {
     expect(document.body.textContent).toContain("repairs.failed");
   });
 });
+
+describe("the issues of one rule", () => {
+  const ISSUES = [
+    issue({ issue_id: "a_warning_one", translation_key: "a_warning" }),
+    issue({
+      issue_id: "another_warning_two",
+      translation_key: "another_warning",
+    }),
+    issue({
+      issue_id: "a_warning_three",
+      translation_key: "a_warning",
+      ignored: true,
+      dismissed_version: "2026.12.0",
+    }),
+    issue({
+      issue_id: "another_warning_four",
+      translation_key: "another_warning",
+      ignored: true,
+      dismissed_version: "2026.12.0",
+    }),
+  ];
+
+  it("shows only what that rule found, open and ignored", async () => {
+    const { hass } = homeAssistant(ISSUES);
+
+    const { wrapper } = await mountPanel(hass, "/repairs?rule=a_warning");
+
+    expect(titles(wrapper, "")).toEqual([
+      '<component.spook.issues.a_warning.title {"automation":"Lights"}>',
+      '<component.spook.issues.a_warning.title {"automation":"Lights"}>',
+    ]);
+    expect(wrapper.find("[data-only-rule]").text()).toContain(
+      '<component.spook.config_panel.rule_filter.only {"name":"<component.spook.config_panel.rules.a_warning.name>"}>',
+    );
+  });
+
+  it("knows a finding by its rule, also when it is worded differently", async () => {
+    const { hass } = homeAssistant([
+      ...ISSUES,
+      issue({ issue_id: "a_warning_yaml", translation_key: "a_warning_yaml" }),
+    ]);
+
+    const { wrapper } = await mountPanel(hass, "/repairs?rule=a_warning");
+
+    expect(titles(wrapper, "")).toContain(
+      '<component.spook.issues.a_warning_yaml.title {"automation":"Lights"}>',
+    );
+    expect(titles(wrapper, "")).toHaveLength(3);
+  });
+
+  it("leads back to every repair", async () => {
+    const { hass } = homeAssistant(ISSUES);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/repairs?rule=a_warning",
+    );
+
+    await wrapper.find("[data-only-rule-clear]").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/repairs");
+    expect(wrapper.find("[data-only-rule]").exists()).toBe(false);
+    expect(titles(wrapper, "")).toHaveLength(4);
+  });
+});

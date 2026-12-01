@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
  * Overview: how things are, at a glance. Spook's happiness with the home,
- * the lenses it is made of, what Spook found by severity, when it last
- * looked, and which Spook is running.
+ * what would cheer him up most, the lenses it is made of, what he noticed,
+ * what Spook found by severity, when it last looked, and which Spook is
+ * running.
  */
 import { SEVERITIES } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
 import { computed } from "vue";
+import HappinessCheer from "../components/HappinessCheer.vue";
 import HappinessLenses from "../components/HappinessLenses.vue";
+import HappinessNoticed from "../components/HappinessNoticed.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookHappiness } from "../composables/happiness";
@@ -355,10 +358,13 @@ const cells = computed(() => [
       </div>
     </section>
 
-    <HappinessLenses
-      v-if="loaded && !problem && happiness"
-      :happiness="happiness"
-    />
+    <template v-if="loaded && !problem && happiness">
+      <!-- Only with a number: in a home where nothing counts, nothing
+           could cheer him up either. -->
+      <HappinessCheer v-if="happiness.number !== null" :happiness="happiness" />
+      <HappinessLenses :happiness="happiness" />
+      <HappinessNoticed :happiness="happiness" />
+    </template>
 
     <PanelCard
       v-if="loaded && !problem"

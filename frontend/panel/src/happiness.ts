@@ -162,3 +162,105 @@ export const keptPercent = (check: HappinessCheck): number | undefined => {
   }
   return Math.round(check.credit * 100);
 };
+
+/**
+ * Every failing check that counts, across the lenses: what would cheer
+ * Spook up most comes first. The same order as in a lens.
+ */
+export const cheerUp = (happiness: SpookHappiness): KeyedCheck[] =>
+  Object.entries(happiness.checks)
+    .filter(([, check]) => !check.noticed && check.state === "failed")
+    .map(([key, check]) => ({ key, check }))
+    // A sort keeps the order of equals, so ties stay in catalogue order.
+    .sort(
+      (one, other) =>
+        (other.check.gain ?? 0) - (one.check.gain ?? 0) ||
+        other.check.weight - one.check.weight,
+    );
+
+/** The noticed checks that found something: listed, never counted. */
+export const noticedChecks = (happiness: SpookHappiness): KeyedCheck[] =>
+  happiness.noticed
+    .filter((key) => happiness.checks[key])
+    .map((key) => ({ key, check: happiness.checks[key]! }));
+
+/** A page of Home Assistant itself where a check gets solved. */
+export type HomeAssistantPage =
+  "repairs" | "backups" | "updates" | "integrations" | "devices" | "settings";
+
+/** Where each page is. Every one of them is in Settings. */
+export const HOME_ASSISTANT_PAGES: Record<HomeAssistantPage, string> = {
+  repairs: "/config/repairs?historyBack=1",
+  backups: "/config/backup/overview",
+  updates: "/config/updates",
+  integrations: "/config/integrations/dashboard",
+  devices: "/config/devices/dashboard",
+  settings: "/config/dashboard",
+};
+
+/**
+ * Where the checks that are not Spook's own rules get solved. Most of them
+ * read an issue Home Assistant, the Supervisor or an integration raised, so
+ * that is where they go: its repair says what to do. The others go to the
+ * page that shows the thing itself.
+ */
+const SOLVED_ON: Record<string, HomeAssistantPage> = {
+  automations_not_loading: "repairs",
+  scripts_not_loading: "repairs",
+  integration_setup_failed: "integrations",
+  integration_needs_reauth: "integrations",
+  integration_missing: "repairs",
+  repairs_from_integrations: "repairs",
+  mesh_devices_offline: "devices",
+  integration_retrying: "integrations",
+  integration_failed_unload: "integrations",
+  low_batteries: "devices",
+  home_assistant_age: "updates",
+  unsupported_versions: "repairs",
+  firmware_rejected: "repairs",
+  // Home Assistant's own flag, not a repair: restarting is in Settings.
+  restart_waiting: "settings",
+  reboot_waiting: "repairs",
+  automatic_backup_on: "backups",
+  automatic_backup_works: "backups",
+  backup_reached_every_location: "backups",
+  backup_leaves_machine: "backups",
+  leaked_password: "repairs",
+  docker_exposed: "repairs",
+  apps_unprotected: "repairs",
+  thread_default_passphrase: "repairs",
+  outdated_encryption: "repairs",
+  supervisor_unhealthy: "repairs",
+  low_disk_space: "repairs",
+  storage_corruption: "repairs",
+  disk_wearing_out: "repairs",
+  database: "repairs",
+  under_voltage: "repairs",
+  app_failed_to_start: "repairs",
+  deprecated_installation: "repairs",
+  time_not_synchronised: "repairs",
+};
+
+/** The way from a check to the thing behind it. */
+export type WayToTheThing =
+  | { kind: "rule"; rule: string }
+  | { kind: "home_assistant"; page: HomeAssistantPage; path: string };
+
+/**
+ * Where to go to solve a check: Spook's own rule, with its issues on the
+ * Repairs page, or the page of Home Assistant that does it. None for a
+ * check a newer Spook added that this panel does not know a page for.
+ */
+export const wayTo = (
+  key: string,
+  check: HappinessCheck,
+): WayToTheThing | undefined => {
+  if (check.spook_rule) {
+    return { kind: "rule", rule: key };
+  }
+
+  const page = SOLVED_ON[key];
+  return page
+    ? { kind: "home_assistant", page, path: HOME_ASSISTANT_PAGES[page] }
+    : undefined;
+};

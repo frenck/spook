@@ -456,7 +456,11 @@ describe("the lenses on the overview", () => {
 
     // Another lens takes its place, the same one again closes it.
     await wrapper.find('[data-lens="up_to_date"]').trigger("click");
-    expect(wrapper.find('[data-check="home_assistant_age"]').text()).toContain(
+    expect(
+      wrapper
+        .find('[data-lens-detail] [data-check="home_assistant_age"]')
+        .text(),
+    ).toContain(
       '<component.spook.config_panel.happiness.lenses.kept {"percent":70}>',
     );
     await wrapper.find('[data-lens="up_to_date"]').trigger("click");
@@ -505,5 +509,149 @@ describe("the lenses on the overview", () => {
         .findAll("[data-part]")
         .map((part) => part.attributes("data-part")),
     ).toEqual(["automations", "dashboards", "helpers"]);
+  });
+});
+
+describe("what would cheer Spook up most", () => {
+  /** A home with four things failing, and one noticed. */
+  const HAUNTED = happiness(
+    {
+      integration_retrying: check({ state: "failed", weight: 1, gain: 1 }),
+      automatic_backup_works: check({
+        lens: "recoverable",
+        weight: 5,
+        state: "failed",
+        credit: 0,
+        gain: 12,
+      }),
+      automation_unknown_entity_references: check({
+        lens: "configuration",
+        part: "automations",
+        spook_rule: true,
+        state: "failed",
+        credit: 0,
+        gain: 2,
+      }),
+      restart_waiting: check({
+        lens: "up_to_date",
+        weight: 1,
+        state: "failed",
+        gain: 0,
+      }),
+      unused_blueprints: check({
+        lens: "configuration",
+        part: "automations",
+        spook_rule: true,
+        noticed: true,
+        weight: 0,
+        state: "failed",
+      }),
+    },
+    { number: 80, total: 80, mood: "okay" },
+  );
+
+  const mounted = async (home = HAUNTED) => {
+    const { hass, state } = homeAssistant();
+    state.happiness = home;
+    return (await mountPanel(hass)).wrapper;
+  };
+
+  const shown = (wrapper: VueWrapper) =>
+    wrapper
+      .findAll("[data-cheer] [data-check]")
+      .map((row) => row.attributes("data-check"));
+
+  it("lists the first three, biggest gain first, with what they add", async () => {
+    const wrapper = await mounted();
+
+    expect(shown(wrapper)).toEqual([
+      "automatic_backup_works",
+      "automation_unknown_entity_references",
+      "integration_retrying",
+    ]);
+    const first = wrapper.find(
+      '[data-cheer] [data-check="automatic_backup_works"]',
+    );
+    expect(first.find("[data-gain]").text()).toBe(
+      '<component.spook.config_panel.happiness.cheer.gain {"gain":12}>',
+    );
+    expect(first.find("[data-check-lens]").text()).toBe(
+      "<component.spook.entity.sensor.happiness_recoverable.name>",
+    );
+  });
+
+  it("shows the rest when asked, without a gain where there is none", async () => {
+    const wrapper = await mounted();
+
+    await wrapper.find("[data-cheer-all]").trigger("click");
+
+    expect(shown(wrapper)).toHaveLength(4);
+    expect(
+      wrapper
+        .find('[data-cheer] [data-check="restart_waiting"] [data-gain]')
+        .exists(),
+    ).toBe(false);
+  });
+
+  it("leads from Spook's rule to its issues and to the rule", async () => {
+    const wrapper = await mounted();
+    const row = wrapper.find(
+      '[data-cheer] [data-check="automation_unknown_entity_references"]',
+    );
+
+    expect(row.find("[data-way-issues]").attributes("href")).toBe(
+      "/repairs?rule=automation_unknown_entity_references",
+    );
+    expect(row.find("[data-way-rule]").attributes("href")).toBe(
+      "/rules?rule=automation_unknown_entity_references",
+    );
+  });
+
+  it("leads from another check to where Home Assistant solves it", async () => {
+    const wrapper = await mounted();
+
+    const way = wrapper.find(
+      '[data-cheer] [data-check="automatic_backup_works"] [data-way-page]',
+    );
+    expect(way.attributes("data-way-page")).toBe("backups");
+    expect(way.attributes("href")).toBe("/config/backup/overview");
+  });
+
+  it("says nothing is haunting him when nothing fails", async () => {
+    const wrapper = await mounted(happiness({ integration_missing: check() }));
+
+    expect(wrapper.find("[data-cheer-empty]").text()).toBe(
+      "<component.spook.config_panel.happiness.cheer.empty>",
+    );
+  });
+
+  it("is not there in a home where nothing counts", async () => {
+    const wrapper = await mounted(
+      happiness({}, { number: null, total: null, mood: null }),
+    );
+
+    expect(wrapper.find("[data-cheer]").exists()).toBe(false);
+  });
+
+  it("lists the things he noticed apart, never with a gain", async () => {
+    const wrapper = await mounted();
+
+    const noticed = wrapper.find("[data-noticed]");
+    expect(
+      noticed
+        .findAll("[data-check]")
+        .map((row) => row.attributes("data-check")),
+    ).toEqual(["unused_blueprints"]);
+    expect(noticed.find("[data-gain]").exists()).toBe(false);
+    // Worth a look, not broken: no warning on it.
+    expect(noticed.find(".text-warning").exists()).toBe(false);
+    expect(noticed.find("[data-way-issues]").exists()).toBe(true);
+    expect(shown(wrapper)).not.toContain("unused_blueprints");
+  });
+
+  it("has no noticed card when there is nothing to notice", async () => {
+    const wrapper = await mounted(happiness({ integration_missing: check() }));
+
+    expect(wrapper.find("[data-noticed]").exists()).toBe(false);
   });
 });

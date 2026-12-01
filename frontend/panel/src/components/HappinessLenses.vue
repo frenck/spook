@@ -234,6 +234,7 @@ const detail = computed(() => {
             :key="item.key"
             :check-key="item.key"
             :check="item.check"
+            :show-way="group.key === 'failing'"
           />
         </ul>
       </template>

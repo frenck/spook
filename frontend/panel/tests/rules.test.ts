@@ -413,3 +413,52 @@ describe("the rules on Overview", () => {
     expect(line.attributes("href")).toBe("/rules");
   });
 });
+
+describe("one rule only", () => {
+  it("shows the rule it was asked for, and nothing else", async () => {
+    const { hass } = homeAssistant([], RULES);
+
+    const { wrapper } = await mountPanel(
+      hass,
+      "/rules?rule=script_unknown_entity_references",
+    );
+
+    expect(
+      wrapper.findAll("[data-rule]").map((row) => row.attributes("data-rule")),
+    ).toEqual(["script_unknown_entity_references"]);
+    expect(wrapper.find("[data-search]").exists()).toBe(false);
+    expect(wrapper.find("[data-only-rule]").exists()).toBe(true);
+  });
+
+  it("leaves the group's switches to the full list", async () => {
+    const { hass } = homeAssistant([], RULES);
+
+    // The other automation rule shares its group, and does not show.
+    const { wrapper } = await mountPanel(
+      hass,
+      "/rules?rule=automation_unknown_area_references",
+    );
+
+    expect(wrapper.findAll("[data-rule]")).toHaveLength(1);
+    expect(wrapper.find("[data-switch-group]").exists()).toBe(false);
+    expect(wrapper.find("[data-inspect-group]").exists()).toBe(false);
+    expect(wrapper.find("[data-count]").exists()).toBe(false);
+    expect(
+      switchOf(wrapper, "automation_unknown_area_references").exists(),
+    ).toBe(true);
+  });
+
+  it("leads back to every rule", async () => {
+    const { hass } = homeAssistant([], RULES);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/rules?rule=script_unknown_entity_references",
+    );
+
+    await wrapper.find("[data-only-rule-clear]").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/rules");
+    expect(wrapper.findAll("[data-rule]")).toHaveLength(3);
+  });
+});
