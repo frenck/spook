@@ -45,6 +45,10 @@ from custom_components.spook.happiness.lasts import (
     async_load_lasts,
 )
 from custom_components.spook.repairs import CouldNotLook
+from tests.repair_helpers import (
+    async_reload_slower_than_the_repair_waits,
+    async_wait_out_the_repair,
+)
 
 import pytest
 
@@ -514,6 +518,68 @@ async def test_a_trigger_is_use(
     assert "ghost" not in hass.config.all_components
 
     await _look_past_the_grace(hass, freezer)
+
+    assert not _reported(issue_registry, "ghost")
+
+
+def _automation_on(trigger: str) -> dict[str, Any]:
+    """Return a configuration holding one automation on this trigger."""
+    return {
+        "automation": [
+            {
+                "id": "haunt",
+                "triggers": [{"trigger": trigger, "event_type": "spook"}],
+                "actions": [],
+            }
+        ]
+    }
+
+
+def _script_waiting_for(trigger: str) -> dict[str, Any]:
+    """Return a configuration holding one script waiting for this trigger."""
+    return {
+        "script": {
+            "haunt": {
+                "sequence": [
+                    {"wait_for_trigger": [{"trigger": trigger, "event_type": "spook"}]}
+                ]
+            }
+        }
+    }
+
+
+@pytest.mark.parametrize("configured", [_automation_on, _script_waiting_for])
+async def test_a_reload_that_starts_using_a_trigger_takes_the_issue_away(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+    configured: Callable[[str], dict[str, Any]],
+) -> None:
+    """Test an automation or script reloaded onto a trigger of it is use at once.
+
+    A reload imports the trigger and sets nothing up, so no integration
+    loading says so. Without a look of its own, the issue stayed up until
+    the daily look.
+    """
+    install("ghost", files={"trigger.py": _TRIGGER_PLATFORM})
+    long_ago = (dt_util.utcnow() - _PAST_THE_GRACE).timestamp()
+    (domain,) = configured("event")
+    assert await async_setup_component(hass, domain, configured("event"))
+    await hass.async_block_till_done()
+
+    with patch.object(
+        unused_custom_integrations, "_change_time", return_value=long_ago
+    ):
+        repair = SpookRepair(hass)
+        await repair.async_activate()
+        await async_wait_out_the_repair(hass, freezer)
+        assert _reported(issue_registry, "ghost")
+
+        await async_reload_slower_than_the_repair_waits(
+            hass, freezer, configured("ghost")
+        )
+        await repair.async_deactivate()
 
     assert not _reported(issue_registry, "ghost")
 

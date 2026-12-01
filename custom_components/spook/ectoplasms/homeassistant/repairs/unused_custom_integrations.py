@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 import voluptuous as vol
 
 from homeassistant import config as conf_util, loader
+from homeassistant.components import automation
 from homeassistant.const import CONF_PACKAGES, EVENT_COMPONENT_LOADED
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import HomeAssistantError
@@ -180,8 +181,12 @@ class SpookRepair(AbstractSpookRepair):
     domain = "homeassistant"
     repair = "unused_custom_integrations"
     # An integration set up, or one whose last entry goes, changes what is
-    # used. A YAML change needs a restart, which brings a look of its own.
-    inspect_events = {EVENT_COMPONENT_LOADED}
+    # used. So does an automation or script that starts or stops using a
+    # trigger or condition of one, once its reload is done: automations say
+    # so with their reload event, scripts by going and coming back. Any
+    # other YAML change needs a restart, which brings a look of its own.
+    inspect_events = {EVENT_COMPONENT_LOADED, automation.EVENT_AUTOMATION_RELOADED}
+    inspect_on_entity_added_or_removed = "script"
     inspect_config_entry_changed = True
     # Once a day: nothing that happens to an install says when its grace
     # period is over.
