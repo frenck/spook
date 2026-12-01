@@ -279,6 +279,28 @@ async def test_a_device_moving_to_another_entry_is_gone_for_the_first(
     await listener.async_stop()
 
 
+async def test_looking_again_finds_a_new_name_the_callback_missed(
+    hass: HomeAssistant, watcher: dhcp.DHCPWatcher
+) -> None:
+    """Taken back from Ignore, a device renamed meanwhile is gone for its old entry."""
+    gone: list[tuple[str, str]] = []
+    listener = DhcpListener(
+        hass, [NAMED_PLUG], _Found(), lambda *goodbye: gone.append(goodbye)
+    )
+    await listener.async_start()
+    _packet(watcher)
+
+    # What DHCP discovery knows now, without the callback having said so.
+    hass.data[DATA_DHCP].address_data["02deadbeef01"] = {
+        "ip": "192.168.1.21",
+        "hostname": "Printer",
+    }
+    listener.async_look_again("02deadbeef01")
+
+    assert gone == [("02deadbeef01", "ghost_plug")]
+    await listener.async_stop()
+
+
 async def test_data_of_another_shape_is_skipped(
     hass: HomeAssistant, watcher: dhcp.DHCPWatcher
 ) -> None:

@@ -41,6 +41,9 @@ if TYPE_CHECKING:
 # as Home Assistant's own scan for new devices over SSDP.
 SNAPSHOT_INTERVAL: Final = timedelta(minutes=10)
 
+# No address and no name: no request ever says that, so the next one is news.
+_NOTHING_HEARD: Final = ("", "")
+
 # What a moved or renamed internal of DHCP raises when touched.
 _MOVED = (ImportError, AttributeError, KeyError, TypeError)
 
@@ -107,8 +110,14 @@ class DhcpListener:
 
     @callback
     def async_look_again(self, macaddress: str) -> None:
-        """Look at a device once more, like when it asked for an address just now."""
-        self._heard.pop(macaddress, None)
+        """Look at a device once more, like when it asked for an address just now.
+
+        Still knowing the entries it matched: a new name it took meanwhile,
+        unheard, takes it away from the ones that no longer match it.
+        """
+        if (previous := self._heard.get(macaddress)) is not None:
+            self._heard[macaddress] = (_NOTHING_HEARD, previous[1])
+
         for info in self._snapshot():
             if info.macaddress == macaddress:
                 self._async_hear(info)
