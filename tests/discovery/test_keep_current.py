@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
 
+    from freezegun.api import FrozenDateTimeFactory
+
 ROOT = Path(__file__).parents[2]
 TODAY = dt.date(2026, 12, 1)
 REPOSITORY = "meshtastic/home-assistant"
@@ -475,8 +477,11 @@ def test_the_run_fails_below_the_trust_bar(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
+    freezer: FrozenDateTimeFactory,
 ) -> None:
     """A problem fails the run with an error annotation; a change alone does not."""
+    # The run reads the clock itself; the fake releases are from late 2026.
+    freezer.move_to(TODAY.isoformat())
     github = FakeGitHub()
     _released(github, FLOW.replace(b"line 2\n", b"line two\n"))
     monkeypatch.setattr(script, "GitHub", lambda _token: github)
