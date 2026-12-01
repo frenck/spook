@@ -178,14 +178,15 @@ def test_evidence_is_read_the_way_reviewers_write_it() -> None:
     )
     entry["rules"] = [
         {"evidence": "helpers/zeroconf.py:7 and app Zeroconf.kt"},
-        {"evidence": "discovery.toml:12, not Meshtastic._http._tcp.local."},
+        {"evidence": "discovery.yml:12, not Meshtastic._http._tcp.local."},
+        {"evidence": "the firmware says so (loom internal/ssdp/device_test.go:12)"},
     ]
 
     assert script.citations(entry) == [
         script.Citation("config_flow.py", 2279),
         script.Citation("manifest.json", 34),
         script.Citation("helpers/zeroconf.py", 7),
-        script.Citation("discovery.toml", 12),
+        script.Citation("discovery.yml", 12),
     ]
 
 
