@@ -1023,14 +1023,30 @@ _GRADIENT_RGBA = re.compile(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)")
 _GRADIENT_STEPS = 20
 
 
+def _background_images(background: str) -> list[str]:
+    """Return the images of a CSS background, first, the one on top, first."""
+    images, depth, start = [], 0, 0
+    for index, character in enumerate(background):
+        if character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+        elif character == "," and depth == 0:
+            images.append(background[start:index])
+            start = index + 1
+    images.append(background[start:])
+    return images
+
+
 def _spots_under_gradient(background: str) -> list[str]:
     """Return the colours a gradient can show under the text on the page.
 
     The solid stops and the blends between them, every step of the way.
     Each of those bare, where the see-through layers have faded out; under
     each layer on its own, and every blend between two of them, at every
-    strength up to its own; and under all the theme's layers at once, at
-    full strength. Text that reads on all of these reads on the whole page.
+    strength up to its own; and where the images of the background meet,
+    one see-through colour of each, at full strength, stacked the way CSS
+    paints them. Text that reads on all of these reads on the whole page.
     """
     layers = [
         (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
@@ -1055,6 +1071,20 @@ def _spots_under_gradient(background: str) -> list[str]:
     for first, second in itertools.pairwise(stops):
         bases.extend(_blend(second, first, fraction) for fraction in fractions)
 
+    # Where the images meet, each shows one of its own see-through colours,
+    # or none. Two stops of one gradient never stack on each other.
+    per_image = [
+        [None, *dict.fromkeys(_GRADIENT_RGBA.findall(image))]
+        for image in _background_images(background)
+    ]
+    crossings = [
+        [
+            (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
+            for red, green, blue, alpha in filter(None, choice)
+        ]
+        for choice in itertools.product(*per_image)
+    ]
+
     spots = []
     for base in bases:
         spots.append(base)
@@ -1063,8 +1093,8 @@ def _spots_under_gradient(background: str) -> list[str]:
             for layer, alpha in layers
             for fraction in fractions
         )
-        # CSS paints the first layer on top: lay them down from the last.
-        spots.append(_stack(base, own_layers[::-1]))
+        # CSS paints the first image on top: lay them down from the last.
+        spots.extend(_stack(base, crossing[::-1]) for crossing in crossings)
     return spots
 
 
@@ -1096,6 +1126,22 @@ def test_gradient_spots_stack_the_layers_without_drift() -> None:
 
     assert "#315783" in spots
     assert "#305683" not in spots
+
+
+def test_gradient_spots_stack_the_images_in_paint_order() -> None:
+    """The first image of a background is painted on top of the next.
+
+    Half red over half blue, on black, shows a red purple: #800040. The
+    other way around, blue on top, it would be #400080.
+    """
+    spots = _spots_under_gradient(
+        "linear-gradient(0deg, rgba(255, 0, 0, 0.5) 0%, rgba(255, 0, 0, 0.5) 100%), "
+        "linear-gradient(0deg, rgba(0, 0, 255, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%), "
+        "linear-gradient(180deg, #000000 0%, #000000 100%)"
+    )
+
+    assert "#800040" in spots
+    assert "#400080" not in spots
 
 
 def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
