@@ -107,6 +107,17 @@ async def test_a_zone_that_is_not_there_is_told(
     assert "spook__list_zones" in result.data["error"]
 
 
+@pytest.mark.parametrize("radius", ["inf", "nan", "-inf"])
+async def test_a_radius_that_is_no_number_is_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool, radius: str
+) -> None:
+    """Test a radius Home Assistant would store as nothing is refused."""
+    with pytest.raises(probatio.Invalid):
+        await call(_NAME, hass_admin_user, entity_id="zone.work", radius=radius)
+
+    assert hass.states.get("zone.work").attributes["radius"] != float("inf")
+
+
 async def test_nothing_to_change_is_told(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:

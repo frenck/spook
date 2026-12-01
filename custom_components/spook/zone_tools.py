@@ -11,7 +11,8 @@ none of them imports another.
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Final
+import math
+from typing import TYPE_CHECKING, Any, Final
 
 import probatio
 
@@ -57,10 +58,24 @@ _WRITING: HassKey[asyncio.Lock] = HassKey("spook_zone_writing")
 
 ENTITY_ID_DESCRIPTION = "The zone, by its entity ID, like 'zone.work'."
 
-LATITUDE = probatio.All(probatio.Coerce(float), probatio.Range(min=-90, max=90))
-LONGITUDE = probatio.All(probatio.Coerce(float), probatio.Range(min=-180, max=180))
+
+def _finite(value: Any) -> float:
+    """Validate a number that is an actual number.
+
+    `float` takes "inf" and "nan" happily, and Home Assistant stores those
+    as nothing, which leaves a zone it cannot load again.
+    """
+    number = float(probatio.Coerce(float)(value))
+    if not math.isfinite(number):
+        message = "has to be a finite number"
+        raise probatio.Invalid(message)
+    return number
+
+
+LATITUDE = probatio.All(_finite, probatio.Range(min=-90, max=90))
+LONGITUDE = probatio.All(_finite, probatio.Range(min=-180, max=180))
 # A zone of no size holds nobody, and a negative one is a mistake.
-RADIUS = probatio.All(probatio.Coerce(float), probatio.Range(min=0, min_included=False))
+RADIUS = probatio.All(_finite, probatio.Range(min=0, min_included=False))
 
 NOT_HOME_ZONE = (
     "zone.home is not a zone of its own: it is the location of the house, "
