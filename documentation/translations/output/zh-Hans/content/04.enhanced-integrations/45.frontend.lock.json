@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "cea03512bfccb2b4",
-      "source": "1608b4a44449ff05",
+      "hash": "5f0258d883524d79",
+      "source": "c754523702116497",
       "glossary": {
         "sidebar": "侧边栏"
       },
@@ -191,6 +191,17 @@
         "action": "动作",
         "dashboard": "仪表盘",
         "string": "字符串"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "night-owl",
+      "hash": "96b6a3629f1cc562",
+      "source": "9d0fbd0fcf0e1d83",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘"
       },
       "model": "manual",
       "date": "2026-11-30"

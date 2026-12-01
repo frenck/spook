@@ -1,0 +1,277 @@
+# Night Owl, by Sarah Drasner: a theme for the night owls, made with
+# accessibility in mind. Night Owl for the night, Night Owl Light for the
+# day. https://github.com/sdras/night-owl-vscode-theme, MIT licence,
+# Copyright (c) 2018 Sarah Drasner.
+#
+# Its backgrounds, its text and its colours are Night Owl's own: those of
+# Night Owl in dark mode, those of Night Owl Light in light mode. Like
+# Night Owl itself, buttons are purple at night and teal by day. Night Owl
+# reads at level AA, 4.5:1 or more, nearly as it is. Night Owl Light is
+# softer: its colours are darkened just enough to read on it. Their grays
+# are too faint for text, so secondary text is that gray, darker in light
+# mode and lighter in dark mode. Grayed-out text is exempt.
+Night Owl 👻:
+  # Teal, Night Owl Light's buttons, at step 40, and the steps of the
+  # frontend around it, for light mode. Dark mode has its own, below: the
+  # purple of Night Owl's keywords. Step 40 is links and small text in
+  # light mode.
+  ha-color-primary-05: "#011a17"
+  ha-color-primary-10: "#012825"
+  ha-color-primary-20: "#023b37"
+  ha-color-primary-30: "#06524c"
+  ha-color-primary-40: "#0a736c"
+  ha-color-primary-50: "#338e85"
+  ha-color-primary-60: "#4ba39a"
+  ha-color-primary-70: "#61b9af"
+  ha-color-primary-80: "#a5d5cf"
+  ha-color-primary-90: "#d1ede9"
+  ha-color-primary-95: "#e7f7f4"
+
+  # The navy of Night Owl, from the page of dark mode up, and the grays of
+  # Night Owl Light for light mode.
+  ha-color-neutral-05: "#010f1c"
+  ha-color-neutral-10: "#011627"
+  ha-color-neutral-20: "#0b253a"
+  ha-color-neutral-30: "#1f364a"
+  ha-color-neutral-40: "#5f7e97"
+  ha-color-neutral-50: "#46657d"
+  ha-color-neutral-60: "#65859e"
+  ha-color-neutral-70: "#7797b0"
+  ha-color-neutral-80: "#d6deeb"
+  ha-color-neutral-90: "#e6e6e6"
+  ha-color-neutral-95: "#f0f0f0"
+
+  # Red, for danger and errors: Night Owl Light's at 40, Night Owl's at 60.
+  ha-color-red-05: "#360103"
+  ha-color-red-10: "#4d0105"
+  ha-color-red-20: "#6e030c"
+  ha-color-red-30: "#940715"
+  ha-color-red-40: "#c3292c"
+  ha-color-red-50: "#e34845"
+  ha-color-red-60: "#fb5e59"
+  ha-color-red-70: "#fd867d"
+  ha-color-red-80: "#febcb5"
+  ha-color-red-90: "#fee1dd"
+  ha-color-red-95: "#fff1ef"
+
+  # Yellow, for warnings: Night Owl Light's at 40, Night Owl's at 60. The
+  # frontend calls this scale orange.
+  ha-color-orange-05: "#1e1500"
+  ha-color-orange-10: "#2d2101"
+  ha-color-orange-20: "#423200"
+  ha-color-orange-30: "#5c4502"
+  ha-color-orange-40: "#806201"
+  ha-color-orange-50: "#9c7f3d"
+  ha-color-orange-60: "#b39554"
+  ha-color-orange-70: "#c8aa68"
+  ha-color-orange-80: "#dccaa3"
+  ha-color-orange-90: "#f1e7d0"
+  ha-color-orange-95: "#faf3e6"
+
+  # Green, for success: Night Owl Light's at 40, Night Owl's at 60.
+  ha-color-green-05: "#001b11"
+  ha-color-green-10: "#01281b"
+  ha-color-green-20: "#013c2a"
+  ha-color-green-30: "#02533b"
+  ha-color-green-40: "#057555"
+  ha-color-green-50: "#03b255"
+  ha-color-green-60: "#22da6e"
+  ha-color-green-70: "#3feb7d"
+  ha-color-green-80: "#89de9e"
+  ha-color-green-90: "#c3f3cc"
+  ha-color-green-95: "#dffbe4"
+
+  modes:
+    light:
+      ha-color-surface-default: "#fbfbfb"
+
+      # Quiet buttons and their text, two steps darker than the frontend
+      # picks, to read on their own tint, also on hover. The text of the
+      # tinted buttons one step darker.
+      ha-color-on-primary-quiet: "#06524c"
+      ha-color-on-primary-normal: "#06524c"
+      ha-color-on-neutral-quiet: "#403f53"
+      ha-color-on-neutral-normal: "#3f3e51"
+      ha-color-on-danger-quiet: "#940715"
+      ha-color-on-danger-normal: "#940715"
+      ha-color-on-warning-quiet: "#5c4502"
+      ha-color-on-warning-normal: "#5c4502"
+      ha-color-on-success-quiet: "#02533b"
+      ha-color-on-success-normal: "#02533b"
+
+      # Fields in Night Owl Light's gray, hovered a shade darker, with a
+      # border dark enough to find an empty field or checkbox by.
+      ha-color-form-background: "#f0f0f0"
+      ha-color-form-background-hover: "#e6e6e6"
+      ha-color-border-neutral-normal: "#546a74"
+
+      # Gray buttons in Night Owl Light's gray, darkened: white text reads
+      # on it.
+      ha-color-fill-neutral-loud-resting: "#546a74"
+      ha-color-fill-neutral-loud-hover: "#425861"
+      ha-color-fill-neutral-loud-active: "#546a74"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#c3292c"
+      ha-color-fill-danger-loud-hover: "#940715"
+      ha-color-fill-danger-loud-active: "#c3292c"
+
+      # Warning and success, one step darker: white on their buttons.
+      ha-color-fill-warning-loud-resting: "#806201"
+      ha-color-fill-warning-loud-hover: "#5c4502"
+      ha-color-fill-warning-loud-active: "#806201"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#057555"
+      ha-color-fill-success-loud-hover: "#02533b"
+      ha-color-fill-success-loud-active: "#057555"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Night Owl Light's teal for links, the accent and the focus ring,
+      # dark enough to carry white text.
+      primary-color: "#0a736c"
+      accent-color: "#0a736c"
+      ha-color-focus: "#0a736c"
+      primary-background-color: "#f0f0f0"
+      # The code editor's gutter too: on the page, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#f0f0f0"
+      card-background-color: "#fbfbfb"
+      clear-background-color: "#fbfbfb"
+      ha-card-border-color: "#e6e6e6"
+      lovelace-background: "#f0f0f0"
+
+      ha-color-text-primary: "#403f53"
+      ha-color-text-secondary: "#546a74"
+      primary-text-color: "#403f53"
+      secondary-text-color: "#546a74"
+      disabled-text-color: "#90a7b2"
+      state-icon-color: "#546a74"
+
+      error-color: "#c3292c"
+      warning-color: "#806201"
+      success-color: "#057555"
+      info-color: "#0b6ba9"
+
+      # YAML and templates, in Night Owl Light's colours for code. All of
+      # them: the frontend's own for light mode are made for white.
+      codemirror-property: "#027276"
+      codemirror-variable: "#403f53"
+      codemirror-def: "#3662c1"
+      codemirror-keyword: "#9043ba"
+      codemirror-string: "#3662c1"
+      codemirror-string-2: "#3662c1"
+      codemirror-string2: "#3662c1"
+      codemirror-number: "#aa0982"
+      codemirror-atom: "#3662c1"
+      codemirror-builtin: "#3662c1"
+      codemirror-type: "#3662c1"
+      codemirror-qualifier: "#9043ba"
+      codemirror-variable-2: "#027276"
+      codemirror-variable-3: "#3662c1"
+      codemirror-tag: "#9043ba"
+      codemirror-meta: "#9043ba"
+      codemirror-attribute: "#3662c1"
+      codemirror-operator: "#027276"
+      codemirror-comment: "#546a74"
+
+    dark:
+      # The purple of Night Owl's keywords, for links, buttons and the
+      # focus ring, with dark text on it. Its own scale: light mode's is
+      # teal.
+      ha-color-primary-05: "#29003d"
+      ha-color-primary-10: "#3b0155"
+      ha-color-primary-20: "#4e1b69"
+      ha-color-primary-30: "#633281"
+      ha-color-primary-40: "#7a4899"
+      ha-color-primary-50: "#a774c9"
+      ha-color-primary-60: "#c792ea"
+      ha-color-primary-70: "#daa5fe"
+      ha-color-primary-80: "#dfc0f6"
+      ha-color-primary-90: "#f2e2ff"
+      ha-color-primary-95: "#f9f1ff"
+      ha-color-fill-primary-loud-resting: "#c792ea"
+      ha-color-fill-primary-loud-hover: "#daa5fe"
+      ha-color-fill-primary-loud-active: "#c792ea"
+      ha-color-on-primary-loud: "#011627"
+      ha-color-border-primary-loud: "#c792ea"
+      ha-color-focus: "#c792ea"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#46657d"
+      ha-color-fill-neutral-loud-hover: "#4a6981"
+      ha-color-fill-neutral-loud-active: "#46657d"
+
+      ha-color-on-neutral-normal: "#7797b0"
+
+      # Fields in Night Owl's input navy, hovered a little lighter,
+      # with a border light enough to find an empty field or checkbox by.
+      ha-color-form-background: "#0b253a"
+      ha-color-form-background-hover: "#152e42"
+      ha-color-border-neutral-normal: "#5f7e97"
+
+      # Danger, warning and success the same way as the purple: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fb5e59"
+      ha-color-fill-danger-loud-hover: "#fd867d"
+      ha-color-fill-danger-loud-active: "#fb5e59"
+      ha-color-on-danger-loud: "#011627"
+      ha-color-on-danger-normal: "#fd7f76"
+      ha-color-border-danger-normal: "#fb5e59"
+      ha-color-border-danger-loud: "#fb5e59"
+      ha-color-fill-warning-loud-resting: "#b39554"
+      ha-color-fill-warning-loud-hover: "#c8aa68"
+      ha-color-fill-warning-loud-active: "#b39554"
+      ha-color-on-warning-loud: "#011627"
+      ha-color-on-warning-normal: "#c4a664"
+      ha-color-border-warning-normal: "#b39554"
+      ha-color-border-warning-loud: "#b39554"
+      ha-color-fill-success-loud-resting: "#22da6e"
+      ha-color-fill-success-loud-hover: "#3feb7d"
+      ha-color-fill-success-loud-active: "#22da6e"
+      ha-color-on-success-loud: "#011627"
+      ha-color-on-success-normal: "#22da6e"
+      ha-color-border-success-loud: "#22da6e"
+
+      primary-color: "#c792ea"
+      accent-color: "#c792ea"
+      text-primary-color: "#011627"
+      primary-background-color: "#010f1c"
+      secondary-background-color: "#0b253a"
+      card-background-color: "#011627"
+      clear-background-color: "#010f1c"
+      ha-card-border-color: "#0b253a"
+      lovelace-background: "#010f1c"
+
+      ha-color-text-primary: "#d6deeb"
+      ha-color-text-secondary: "#7797b0"
+      primary-text-color: "#d6deeb"
+      secondary-text-color: "#7797b0"
+      disabled-text-color: "#46657d"
+      state-icon-color: "#7797b0"
+
+      error-color: "#fb5e59"
+      warning-color: "#b39554"
+      success-color: "#22da6e"
+      info-color: "#82aaff"
+
+      codemirror-property: "#baebe2"
+      codemirror-variable: "#d6deeb"
+      codemirror-def: "#82aaff"
+      codemirror-keyword: "#c792ea"
+      codemirror-string: "#ecc48d"
+      codemirror-string-2: "#ecc48d"
+      codemirror-string2: "#ecc48d"
+      codemirror-number: "#f78c6c"
+      codemirror-atom: "#82aaff"
+      codemirror-builtin: "#82aaff"
+      codemirror-type: "#c5e478"
+      codemirror-qualifier: "#c5e478"
+      codemirror-variable-2: "#c5e478"
+      codemirror-variable-3: "#c5e478"
+      codemirror-tag: "#caece6"
+      codemirror-meta: "#c792ea"
+      codemirror-attribute: "#c5e478"
+      codemirror-operator: "#7fdbca"
+      codemirror-comment: "#7797b0"

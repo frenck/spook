@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "ba37bbd5ce57ddd3",
-      "source": "1608b4a44449ff05",
+      "hash": "26ddd68c55b6be8b",
+      "source": "c754523702116497",
       "glossary": {
         "sidebar": "panel lateral"
       },
@@ -190,6 +190,17 @@
         "action": "acción",
         "dashboard": "panel de control",
         "string": "cadena"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "night-owl",
+      "hash": "2a204cc0c61edfaa",
+      "source": "9d0fbd0fcf0e1d83",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control"
       },
       "model": "manual",
       "date": "2026-11-30"

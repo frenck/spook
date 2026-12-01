@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "3c6c5aed1e5e772d",
-      "source": "1608b4a44449ff05",
+      "hash": "401b9630c8bc3088",
+      "source": "c754523702116497",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
@@ -183,6 +183,17 @@
       "id": "ayu",
       "hash": "6f5a20766c4b1da6",
       "source": "9ab46c814509900d",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "night-owl",
+      "hash": "b3cf9b3ce60eb419",
+      "source": "9d0fbd0fcf0e1d83",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard"
