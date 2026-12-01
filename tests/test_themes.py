@@ -601,6 +601,24 @@ def test_themes_keep_their_contrast(
     assert not too_low
 
 
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+def test_invalid_field_line_is_the_error_colour(theme: str) -> None:
+    """In light mode, the line under a field with an error is the theme's error colour.
+
+    A variant that changes the colour of errors, like vermillion for red-green
+    colour blindness, would otherwise keep the red line of the theme it
+    builds on.
+    """
+    if _shown_mode(theme, "light") != "light":
+        return
+
+    colours = _theme_colours(theme, "light")
+    if "ha-color-border-danger-normal" not in colours:
+        return
+
+    assert colours["ha-color-border-danger-normal"] == colours["error-color"]
+
+
 @pytest.mark.parametrize(
     "theme", ["Spook High Contrast 👻", "Home Assistant High Contrast 👻"]
 )

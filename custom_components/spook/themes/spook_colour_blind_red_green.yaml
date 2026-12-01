@@ -56,6 +56,10 @@ Spook Colour Blind Red-Green 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the vermillion of errors,
+      # not the red it would get from Spook.
+      ha-color-border-danger-normal: "#a34a0f"
+
       ha-color-fill-danger-loud-resting: "#a34a0f"
       ha-color-fill-danger-loud-hover: "#843e0f"
       ha-color-fill-danger-loud-active: "#a34a0f"
