@@ -123,6 +123,21 @@ async def test_what_is_given_a_value_is_left_alone(
     assert await _found(hass, issue_registry) is None
 
 
+async def test_the_variables_of_a_trigger_are_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a trigger's own variables, rendered each time it fires, are read."""
+    await _set_up(
+        hass,
+        triggers=[{**EVENT, "variables": {"a": TYPO}}],
+        actions=[
+            {"wait_for_trigger": [{**EVENT, "variables": {"b": "{{ is_on() }}"}}]}
+        ],
+    )
+
+    assert await _found(hass, issue_registry) == {"is_on", "state"}
+
+
 async def test_a_disabled_step_is_left_alone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:

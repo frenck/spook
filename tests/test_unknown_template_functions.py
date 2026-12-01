@@ -9,6 +9,8 @@ gives a value alone, and the environment the names are held against.
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
+import gc
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_capture_events
@@ -36,6 +38,9 @@ if TYPE_CHECKING:
 # `states` was meant, and `float(x, 0)`.
 TYPO = "{{ state('light.hall') }}"
 FROM_ANOTHER_LANGUAGE = "{{ float_or(x, 0) }}"
+
+# How often a test fires the trigger of an automation.
+FIRED = 2
 
 
 # The premise, against Home Assistant itself.
@@ -129,6 +134,57 @@ async def test_an_automation_stops_at_the_call_every_run(
         await hass.async_block_till_done()
 
     assert not after
+
+
+async def test_a_trigger_with_the_call_in_its_variables_never_runs(
+    hass: HomeAssistant,
+) -> None:
+    """Test the variables of a trigger are rendered in full, every time it fires.
+
+    Rendered in a limited environment, `float` would refuse to run as well.
+    Home Assistant lets the error out of the trigger, unhandled, every time:
+    caught here, where the test would otherwise fail on it.
+    """
+    after = async_capture_events(hass, "spook_after")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": name,
+                    "triggers": [
+                        {
+                            "trigger": "event",
+                            "event_type": "haunt",
+                            "variables": {"value": value},
+                        }
+                    ],
+                    "actions": [{"event": "spook_after", "event_data": {"name": name}}],
+                }
+                for name, value in (("full", "{{ float(1) }}"), ("typo", TYPO))
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    loop = asyncio.get_running_loop()
+    handler = loop.get_exception_handler()
+    raised: list[Any] = []
+    loop.set_exception_handler(
+        lambda _loop, context: raised.append(context.get("exception"))
+    )
+    try:
+        for _ in range(FIRED):
+            hass.bus.async_fire("haunt")
+            await hass.async_block_till_done()
+        gc.collect()
+    finally:
+        loop.set_exception_handler(handler)
+
+    assert [event.data["name"] for event in after] == ["full"] * FIRED
+    assert len(raised) == FIRED
+    assert all(isinstance(error, TemplateError) for error in raised)
 
 
 async def test_an_event_step_goes_on_without_its_data(hass: HomeAssistant) -> None:
@@ -231,6 +287,100 @@ def test_a_name_given_a_value_is_left_alone(template: str) -> None:
     assert called_names_in_template(template) == frozenset()
 
 
+# Macros run where they are called from code that runs.
+
+_BROKEN = "{% macro m() %}{{ nope() }}{% endmacro %}"
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        f"{_BROKEN}{{{{ m() }}}}",
+        f"{_BROKEN}{{% if x %}}{{{{ m() }}}}{{% endif %}}",
+        # Through another macro that is called, however many steps away.
+        f"{_BROKEN}{{% macro u() %}}{{{{ m() }}}}{{% endmacro %}}{{{{ u() }}}}",
+        (
+            f"{_BROKEN}{{% macro u() %}}{{{{ m() }}}}{{% endmacro %}}"
+            "{% macro v() %}{{ u() }}{% endmacro %}{{ v() }}"
+        ),
+        # As the macro of a call block.
+        f"{_BROKEN}{{% call m() %}}x{{% endcall %}}",
+        # As a function, by an alias or straight away.
+        f"{_BROKEN}{{% set f = m | as_function %}}{{{{ f() }}}}",
+        f"{_BROKEN}{{{{ (m | as_function)() }}}}",
+    ],
+)
+def test_what_a_macro_that_runs_calls_is_found(template: str) -> None:
+    """Test a call in a macro counts when the macro is called from code that runs."""
+    assert called_names_in_template(template) == {"nope"}
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        _BROKEN,
+        f"{_BROKEN}{{% if false %}}{{{{ m() }}}}{{% endif %}}",
+        f"{_BROKEN}{{{{ 0 if true else m() }}}}",
+        # Only called from a macro nobody calls, or from each other.
+        f"{_BROKEN}{{% macro u() %}}{{{{ m() }}}}{{% endmacro %}}",
+        (
+            "{% macro a() %}{{ b() }}{{ nope() }}{% endmacro %}"
+            "{% macro b() %}{{ a() }}{% endmacro %}"
+        ),
+        # An alias that is never called.
+        f"{_BROKEN}{{% set f = m | as_function %}}",
+        # The body of a call block runs when its macro calls `caller`.
+        "{% macro m() %}{% endmacro %}{% call m() %}{{ nope() }}{% endcall %}",
+    ],
+)
+def test_what_a_macro_that_never_runs_calls_is_left_alone(template: str) -> None:
+    """Test a call in a macro nothing that runs calls is not found."""
+    assert called_names_in_template(template) == frozenset()
+
+
+def test_a_call_block_body_counts_when_its_macro_calls_caller() -> None:
+    """Test the body of a call block runs when the macro it calls calls `caller`."""
+    assert called_names_in_template(
+        "{% macro m() %}{{ caller() }}{% endmacro %}"
+        "{% call m() %}{{ nope() }}{% endcall %}"
+    ) == {"nope"}
+
+
+@pytest.mark.parametrize(
+    ("call", "called"),
+    [
+        # Left out, so the default runs.
+        ("m()", {"nope"}),
+        ("m(1)", {"nope"}),
+        ("m(1, z=2)", {"nope"}),
+        # Handed over, so it never does.
+        ("m(1, 2)", set()),
+        ("m(y=2)", set()),
+        ("m(1, y=2)", set()),
+        # Could be handed over by what is spread into it.
+        ("m(*xs)", set()),
+        ("m(**kw)", set()),
+    ],
+)
+def test_a_default_runs_when_a_call_leaves_it_out(call: str, called: set[str]) -> None:
+    """Test a parameter's default is read for a call that leaves it out."""
+    template = (
+        "{% macro m(x=1, y=nope(), z=0) %}{{ x }}{{ y }}{% endmacro %}"
+        f"{{{{ {call} }}}}"
+    )
+    assert called_names_in_template(template) == called
+
+
+def test_a_default_of_a_macro_that_never_runs_is_left_alone() -> None:
+    """Test a default runs only for a call that runs."""
+    assert (
+        called_names_in_template(
+            "{% macro m(y=nope()) %}{% endmacro %}{% if false %}{{ m() }}{% endif %}"
+        )
+        == frozenset()
+    )
+
+
 def test_a_name_the_configuration_gives_is_left_alone() -> None:
     """Test a name handed in as shadowed is the configuration's."""
     assert called_names_in_template(TYPO, frozenset({"state"})) == frozenset()
@@ -308,6 +458,38 @@ def _event(value: Any) -> dict[str, Any]:
             ]
         },
         {"actions": [{"if": [TYPO], "then": [], "enabled": True}]},
+        # The variables of a trigger, rendered in full each time it fires.
+        {
+            "triggers": [
+                {"trigger": "event", "event_type": "a", "variables": {"a": TYPO}}
+            ]
+        },
+        {
+            "triggers": [
+                {
+                    "triggers": [
+                        {
+                            "trigger": "event",
+                            "event_type": "a",
+                            "variables": {"a": TYPO},
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "actions": [
+                {
+                    "wait_for_trigger": [
+                        {
+                            "trigger": "event",
+                            "event_type": "a",
+                            "variables": {"a": TYPO},
+                        }
+                    ]
+                }
+            ]
+        },
         {"actions": [{"repeat": {"for_each": TYPO, "sequence": []}}]},
         {"sequence": [{"choose": [{"conditions": TYPO, "sequence": []}]}]},
     ],

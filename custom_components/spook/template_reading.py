@@ -817,6 +817,15 @@ _CALLER = "caller"
 # of them is in the environment, and calling them there is fine.
 _GIVEN_BY_JINJA = frozenset({_CALLER, "loop", "super"})
 
+# Where a call is read from: the top of the template, the body of a macro by
+# its name, the default of one of its parameters, or the body of the call
+# blocks that call a macro by its name.
+type _Context = tuple[str, ...]
+_TOP: _Context = ("top",)
+
+# Home Assistant's filter that makes a macro a function that returns.
+_AS_FUNCTION = "as_function"
+
 # Tests that ask whether a name holds anything, or anything to call. A call
 # of a name asked about like that is guarded, wherever the question is.
 _GUARDING_TESTS = frozenset({"callable", "defined", "undefined"})
@@ -1523,11 +1532,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
-        # How many macro bodies deep the reader is, and how many of those
-        # are of a macro the template never calls: what that one calls never
-        # runs.
+        # How many macro bodies deep the reader is.
         self._in_macro = 0
-        self._in_uncalled_macro = 0
 
         # The pairs found so far, kept in the order found. How many `not`
         # stand right in front of an expression, by its `id`, and which `not`
@@ -1568,9 +1574,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The names asked whether they are there, anywhere: `is defined`,
         # `is callable`, or given a `default`.
         self._guarded: set[str] = set()
-        # The names called that nothing in the template gives a value, in
-        # the order they are met.
-        self._called: dict[str, None] = {}
+        # The macros the template defines, by name, and the aliases
+        # `as_function` gives them.
+        self._macros: dict[str, list[nodes.Macro]] = defaultdict(list)
+        self._aliases: dict[str, str] = {}
+        # Where the reader is, for what it calls: the top of the template, the
+        # body of a macro, a default of one of its parameters, or the body of
+        # a call block. What one of those calls only runs when it runs itself,
+        # which `_reached` works out once the whole template is read.
+        self._context: _Context = _TOP
+        self._macro_names: list[str] = []
+        # The names called that nothing in the template gives a value, where,
+        # in the order they are met. And which contexts each context runs.
+        self._called: dict[tuple[_Context, str], None] = {}
+        self._runs: defaultdict[_Context, set[_Context]] = defaultdict(set)
         self._collect_definitions(tree)
 
     def read(self) -> TemplateReading:
@@ -1582,8 +1599,31 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             names=_in_order(self._names),
             attributes=_pairs_in_order(self._attribute_pairs),
             states=_pairs_in_order(self._state_pairs),
-            called=tuple(name for name in self._called if name not in self._guarded),
+            called=self._called_when_reached(),
             output=_output_of(self._tree.body),
+        )
+
+    def _called_when_reached(self) -> tuple[str, ...]:
+        """Return the names called where the template gets to, unguarded.
+
+        The top of the template runs, and so does whatever a context that
+        runs calls, however many steps away. A call in a branch that never
+        runs is never read, so it reaches nothing.
+        """
+        reached = {_TOP}
+        waiting = [_TOP]
+        while waiting:
+            for context in self._runs.get(waiting.pop(), ()):
+                if context not in reached:
+                    reached.add(context)
+                    waiting.append(context)
+
+        return tuple(
+            dict.fromkeys(
+                name
+                for context, name in self._called
+                if context in reached and name not in self._guarded
+            )
         )
 
     def _collect_definitions(self, tree: nodes.Template) -> None:
@@ -1598,6 +1638,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 isinstance(node, nodes.Name) and node.ctx in ("store", "param")
             ) or isinstance(node, nodes.Macro):
                 self._local.add(node.name)
+                if isinstance(node, nodes.Macro):
+                    self._macros[node.name].append(node)
             elif isinstance(node, nodes.FromImport):
                 for imported in node.names:
                     name = imported if isinstance(imported, str) else imported[1]
@@ -1665,6 +1707,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Assign):
             self._expression(node.node, env)
+            if isinstance(node.target, nodes.Name) and (
+                macro := _as_function_of(node.node)
+            ):
+                self._aliases[node.target.name] = macro
             return _assigned(node.target, node.node, env, env)
 
         if isinstance(node, nodes.AssignBlock):
@@ -1693,7 +1739,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             for parameter in node.args:
                 inner = _Env(parameter.name, (), inner)
             # The body runs as often as the macro calls `caller`: maybe never.
-            after = _carried_out(env, self._quietly(node.body, inner))
+            # A macro that is no name here has no `caller` this can see.
+            callee = node.call.node
+            context, self._context = (
+                self._context,
+                ("caller", callee.name if isinstance(callee, nodes.Name) else ""),
+            )
+            try:
+                after = _carried_out(env, self._quietly(node.body, inner))
+            finally:
+                self._context = context
             return _merged(env, [env, after])
 
         if isinstance(node, nodes.FilterBlock):
@@ -1853,15 +1908,33 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             inner = _Env(parameter.name, literal, inner)
 
         writing, self._writing = self._writing, False
-        uncalled = node.name not in self._calls
+        context, self._context = self._context, ("macro", node.name)
         self._in_macro += 1
-        self._in_uncalled_macro += uncalled
+        self._macro_names.append(node.name)
         try:
+            self._defaults(node, defaults, env)
             return self._statements(node.body, inner)
         finally:
             self._writing = writing
+            self._context = context
             self._in_macro -= 1
-            self._in_uncalled_macro -= uncalled
+            self._macro_names.pop()
+
+    def _defaults(
+        self, node: nodes.Macro, defaults: dict[str, nodes.Node], env: _Env | None
+    ) -> None:
+        """Note what the defaults of a macro's parameters call.
+
+        Only for what they call: a default runs when a call leaves its
+        parameter out, so each is a context of its own, see `_runs_macro`.
+        """
+        for parameter, default in defaults.items():
+            context, self._context = self._context, ("default", node.name, parameter)
+            try:
+                for call in _live_calls(default):
+                    self._note_call(call, env)
+            finally:
+                self._context = context
 
     # Expressions, read for whatever they look up.
 
@@ -1917,19 +1990,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _call(self, node: nodes.Call, env: _Env | None) -> Iterable[nodes.Node]:
         """Read a call: Home Assistant's lookup, a macro, or anything else."""
         callee = node.node
+        self._note_call(node, env)
         if isinstance(callee, nodes.Name):
             name = callee.name
             # A macro's `caller` is given by the call block, not by a name.
             if name == _CALLER or self._may_be_own(name, env):
                 self._hand_on(name, node, env)
-            # A name the template gives a value anywhere is left alone, even
-            # where it is called before that: only what it never gives counts.
-            elif (
-                name not in self._local
-                and name not in _GIVEN_BY_JINJA
-                and not self._in_uncalled_macro
-            ):
-                self._called.setdefault(name)
             if (
                 (lookup := LOOKUPS.get(name)) is not None
                 and lookup.as_function
@@ -1948,6 +2014,59 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._hand_on(f"{callee.node.name}.{callee.attr}", node, env)
 
         return node.iter_child_nodes()
+
+    def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
+        """Note what a call runs, from where the reader is.
+
+        A name nothing gives a value, a macro of the template, one by the
+        alias `as_function` gave it, or the body of the call block that
+        called the macro the reader is in.
+        """
+        callee = node.node
+        if (macro := _as_function_of(callee)) is not None:
+            self._runs_macro(macro, node)
+            return
+        if not isinstance(callee, nodes.Name):
+            return
+
+        name = callee.name
+        if name == _CALLER:
+            if self._macro_names:
+                self._runs[self._context].add(("caller", self._macro_names[-1]))
+        elif name in self._macros:
+            self._runs_macro(name, node)
+        elif name in self._aliases:
+            self._runs_macro(self._aliases[name], node)
+        # A name the template gives a value anywhere is left alone, even
+        # where it is called before that: only what it never gives counts.
+        elif (
+            name not in self._local
+            and name not in _GIVEN_BY_JINJA
+            and not self._may_be_own(name, env)
+        ):
+            self._called.setdefault((self._context, name))
+
+    def _runs_macro(self, name: str, call: nodes.Call) -> None:
+        """Note a call of a macro: its body runs, and the defaults it leaves out.
+
+        A call that spreads a list or a mapping into it may hand over any
+        parameter, so then no default counts as left out.
+        """
+        runs = self._runs[self._context]
+        runs.add(("macro", name))
+        if call.dyn_args is not None or call.dyn_kwargs is not None:
+            return
+
+        handed = {keyword.key for keyword in call.kwargs}
+        for macro in self._macros.get(name, []):
+            first_default = len(macro.args) - len(macro.defaults)
+            for position, parameter in enumerate(macro.args):
+                if (
+                    position >= first_default
+                    and position >= len(call.args)
+                    and parameter.name not in handed
+                ):
+                    runs.add(("default", name, parameter.name))
 
     def _hand_on(self, name: str, node: nodes.Call, env: _Env | None) -> None:
         """Read what is handed to a call of the template's or configuration's own."""
@@ -3316,6 +3435,43 @@ def _pairs_in_order(found: dict[Pair, None]) -> tuple[Pair, ...]:
             ),
         )
     )
+
+
+def _as_function_of(node: nodes.Node | None) -> str | None:
+    """Return the macro `as_function` turns into a function here, if it does."""
+    if (
+        isinstance(node, nodes.Filter)
+        and node.name == _AS_FUNCTION
+        and isinstance(node.node, nodes.Name)
+    ):
+        return node.node.name
+    return None
+
+
+def _live_calls(node: nodes.Node) -> Iterator[nodes.Call]:
+    """Return the calls in an expression, but in a part that never runs.
+
+    Like `_Reader._look_at` leaves those out: the branch a constant test
+    never takes, and the right side `false and` or `true or` never gets to.
+    """
+    stack = [node]
+    while stack:
+        part = stack.pop()
+        if isinstance(part, nodes.Call):
+            yield part
+
+        if (
+            isinstance(part, nodes.CondExpr)
+            and (truth := _constant_truth(part.test)) is not None
+        ):
+            branch = part.expr1 if truth else part.expr2
+            stack.extend([branch] if branch is not None else [])
+        elif isinstance(part, (nodes.And, nodes.Or)) and _one_constant(
+            part.left
+        ) is isinstance(part, nodes.Or):
+            stack.append(part.left)
+        else:
+            stack.extend(part.iter_child_nodes())
 
 
 def _guarded_name(node: nodes.Node) -> str | None:
