@@ -35,7 +35,7 @@ Blueprint 👻:
   ha-color-neutral-40: "#405b7b"
   ha-color-neutral-50: "#567293"
   ha-color-neutral-60: "#718eb1"
-  ha-color-neutral-70: "#adccf1"
+  ha-color-neutral-70: "#afcdf3"
   ha-color-neutral-80: "#f2f7ff"
   ha-color-neutral-90: "#dbe5f0"
   ha-color-neutral-95: "#e9f0f7"
@@ -46,12 +46,12 @@ Blueprint 👻:
   ha-color-red-20: "#6f0102"
   ha-color-red-30: "#960103"
   ha-color-red-40: "#a91a14"
-  ha-color-red-50: "#cf8e7b"
-  ha-color-red-60: "#feb9a6"
-  ha-color-red-70: "#ffcdbf"
-  ha-color-red-80: "#edc2b7"
+  ha-color-red-50: "#cf8f7d"
+  ha-color-red-60: "#febba8"
+  ha-color-red-70: "#fecfc1"
+  ha-color-red-80: "#ebc3b7"
   ha-color-red-90: "#fbe2db"
-  ha-color-red-95: "#fff1ed"
+  ha-color-red-95: "#fff1ec"
 
   # Yellow, for warnings. The frontend calls this scale orange.
   ha-color-orange-05: "#211400"
@@ -202,7 +202,7 @@ Blueprint 👻:
       ha-color-fill-neutral-loud-hover: "#4c6788"
       ha-color-fill-neutral-loud-active: "#567293"
 
-      ha-color-on-neutral-normal: "#adccf1"
+      ha-color-on-neutral-normal: "#afcdf3"
 
       # Fields a shade lighter than the sheet, hovered lighter still, with
       # a border light enough to find an empty field or checkbox by.
@@ -212,13 +212,13 @@ Blueprint 👻:
 
       # Danger, warning and success the same way as the blue: a light fill
       # with dark text. The label of a field with an error is in this red.
-      ha-color-fill-danger-loud-resting: "#feb9a6"
-      ha-color-fill-danger-loud-hover: "#ffcdbf"
-      ha-color-fill-danger-loud-active: "#feb9a6"
+      ha-color-fill-danger-loud-resting: "#febba8"
+      ha-color-fill-danger-loud-hover: "#fecfc1"
+      ha-color-fill-danger-loud-active: "#febba8"
       ha-color-on-danger-loud: "#0c3363"
-      ha-color-on-danger-normal: "#ffc9ba"
-      ha-color-border-danger-normal: "#feb9a6"
-      ha-color-border-danger-loud: "#feb9a6"
+      ha-color-on-danger-normal: "#ffcbbc"
+      ha-color-border-danger-normal: "#febba8"
+      ha-color-border-danger-loud: "#febba8"
       ha-color-fill-warning-loud-resting: "#ffd166"
       ha-color-fill-warning-loud-hover: "#fee2a3"
       ha-color-fill-warning-loud-active: "#ffd166"
@@ -247,13 +247,13 @@ Blueprint 👻:
       lovelace-background: "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px) fixed, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px) fixed, repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px) fixed, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px) fixed, linear-gradient(180deg, #0f3b6f 0%, #0f3b6f 100%)"
 
       ha-color-text-primary: "#f2f7ff"
-      ha-color-text-secondary: "#adccf1"
+      ha-color-text-secondary: "#afcdf3"
       primary-text-color: "#f2f7ff"
-      secondary-text-color: "#adccf1"
+      secondary-text-color: "#afcdf3"
       disabled-text-color: "#567293"
-      state-icon-color: "#adccf1"
+      state-icon-color: "#afcdf3"
 
-      error-color: "#feb9a6"
+      error-color: "#febba8"
       warning-color: "#ffd166"
       success-color: "#8ee6a8"
       info-color: "#9fe3f0"
@@ -265,7 +265,7 @@ Blueprint 👻:
       codemirror-string: "#a8f0c0"
       codemirror-string-2: "#a8f0c0"
       codemirror-string2: "#a8f0c0"
-      codemirror-number: "#feba96"
+      codemirror-number: "#febc99"
       codemirror-atom: "#d9c2ff"
       codemirror-builtin: "#d9c2ff"
       codemirror-type: "#9fe3f0"
@@ -276,4 +276,4 @@ Blueprint 👻:
       codemirror-meta: "#ffd166"
       codemirror-attribute: "#a6dcff"
       codemirror-operator: "#a6dcff"
-      codemirror-comment: "#adccf1"
+      codemirror-comment: "#afcdf3"
