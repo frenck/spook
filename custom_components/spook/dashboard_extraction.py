@@ -759,7 +759,8 @@ _TARGET_KEY = "target"
 _EXCLUDE_KEY = "exclude"
 
 # The logbook card resolves its target to entities and shows what happened to
-# those. It takes no `exclude`. Its type is `_LOGBOOK_CARD_TYPE`, further up.
+# those, less what its `exclude` takes out. Its type is `_LOGBOOK_CARD_TYPE`,
+# further up.
 
 # The location condition of a card's or section's visibility, and of the
 # conditional card. Its target picks zones, `exclude` taking some out again
@@ -808,20 +809,23 @@ def _collect_strategy_targets(
         _collect_plain(reference, found)
 
 
-def _button_element_target(node: dict[str, Any]) -> Any:
-    """Return the target a picture-elements button element performs on.
+def _collect_button_element_target(
+    node: dict[str, Any], key: str, found: set[str]
+) -> None:
+    """Collect the IDs under ``key`` a picture-elements button performs on.
 
-    Its `target`, and without one the IDs in its `service_data`, or failing
-    that its `data`: the frontend builds a target out of those when there is
-    none. A JavaScript `??`, so only a missing or null one falls through.
+    Its `target`, handed on whole, `exclude` and all. Without one, the
+    frontend builds a target out of the IDs at the top of its `service_data`,
+    or failing that its `data`, and an `exclude` in there stays behind. A
+    JavaScript `??`, so only a missing or null one falls through.
     """
     if (target := node.get(_TARGET_KEY)) is not None:
-        return target
+        _collect_target(target, key, found, exclude=True)
+        return
 
-    if (payload := node.get("service_data")) is not None:
-        return payload
-
-    return node.get("data")
+    if (payload := node.get("service_data")) is None:
+        payload = node.get("data")
+    _collect_target(payload, key, found, exclude=False)
 
 
 def _logbook_target(node: dict[str, Any]) -> Any:
@@ -839,21 +843,21 @@ def _logbook_target(node: dict[str, Any]) -> Any:
 def _collect_node_targets(node: dict[str, Any], key: str, found: set[str]) -> None:
     """Collect the IDs under ``key`` in the targets one node holds itself."""
     # A performed action hands its `target` to Home Assistant, which resolves
-    # it to the entities to act on. Its `data` goes to the action as is, and
-    # names no target. Read off the action itself, like the actions above.
-    # The call-service row of the entities card passes its `data` only, so a
-    # `target` on one is never used.
+    # it to the entities to act on, and its `exclude` to take some out again.
+    # Its `data` goes to the action as is, and names no target. Read off the
+    # action itself, like the actions above. The call-service row of the
+    # entities card passes its `data` only, so a `target` on one is never used.
     if (
         isinstance(action_type := node.get("action"), str)
         and action_type in _PERFORM_ACTION_TYPES
     ):
-        _collect_target(node.get(_TARGET_KEY), key, found, exclude=False)
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
 
     if isinstance(node_type := node.get("type"), str):
         if node_type in _BUTTON_ELEMENT_TYPES:
-            _collect_target(_button_element_target(node), key, found, exclude=False)
+            _collect_button_element_target(node, key, found)
         elif node_type == _LOGBOOK_CARD_TYPE:
-            _collect_target(_logbook_target(node), key, found, exclude=False)
+            _collect_target(_logbook_target(node), key, found, exclude=True)
 
     if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
         _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)

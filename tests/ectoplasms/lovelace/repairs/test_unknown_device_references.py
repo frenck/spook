@@ -127,6 +127,30 @@ def _perform(target: dict[str, Any], **extra: Any) -> dict[str, Any]:
             id="logbook card",
         ),
         pytest.param(
+            lambda value: _perform(
+                {"label_id": "lights", "exclude": {"device_id": value}}
+            ),
+            id="perform-action exclude",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "service-button",
+                "service": "light.turn_on",
+                "target": {"area_id": "hallway", "exclude": {"device_id": value}},
+            },
+            id="service-button element exclude",
+        ),
+        pytest.param(
+            lambda value: {
+                "type": "logbook",
+                "target": {
+                    "entity_id": "light.kitchen",
+                    "exclude": {"device_id": value},
+                },
+            },
+            id="logbook card exclude",
+        ),
+        pytest.param(
             lambda value: {
                 "sections": [
                     {"strategy": {"type": "entities", "target": {"device_id": value}}}
@@ -209,8 +233,9 @@ def test_only_the_targets_the_frontend_reads_are_read() -> None:
     The data of an action goes to it as is, and some integrations take a
     `device_id` there meaning their own hardware. The call-service row passes
     its data only, so a `target` on one goes nowhere. The entities card says
-    `type: entities` like the strategy, and takes no target. Neither does a
-    logbook card take an `exclude`, or a `device` strategy its ID in a target.
+    `type: entities` like the strategy, and takes no target. A button element
+    without a target takes only the IDs at the top of its data, never an
+    `exclude` in there. Nor does a `device` strategy take its ID in a target.
     """
     view = {
         "cards": [
@@ -236,8 +261,9 @@ def test_only_the_targets_the_frontend_reads_are_read() -> None:
                 "target": {"device_id": _GHOST},
             },
             {
-                "type": "logbook",
-                "target": {
+                "type": "service-button",
+                "service": "light.turn_on",
+                "data": {
                     "entity_id": "light.kitchen",
                     "exclude": {"device_id": _GHOST},
                 },
