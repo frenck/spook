@@ -20,11 +20,11 @@ from typing import TYPE_CHECKING, Any
 from .configuration_cache import per_dashboard_node
 from .entity_filtering import (
     FILLED_IN_LATER,
+    KNOWN_DOMAINS,
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
 )
 from .reference_extraction import is_pattern_reference
-from .template_extraction import KNOWN_DOMAINS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

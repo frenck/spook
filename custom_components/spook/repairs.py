@@ -116,7 +116,7 @@ from .repair_documentation import repair_documentation_url
 from .settings import SIGNAL_RULES_CHANGED, async_get_settings
 from .state_checking import async_listen_for_awaited_states, async_unknown_states
 from .statistics_sources import async_settled_orphaned_statistic_ids
-from .template_extraction import ComparedState
+from .template_reading import ComparedState
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sized

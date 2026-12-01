@@ -1,4 +1,4 @@
-"""The templates the new template reader is held to, and the old reader to compare.
+"""The templates the template reader is held to, and how each view is asked.
 
 Three sets: the construct matrix, the real-world corpus, and the hard cases
 of the span spike (plan 5.2), which are about where a literal sits rather
@@ -12,18 +12,8 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from custom_components.spook.reference_extraction import names_given_to_templates
-from custom_components.spook.template_extraction import (
-    ComparedState,
-    async_extract_entities_from_template_string,
-    extract_attribute_pairs_from_template,
-    extract_device_ids_from_config,
-    extract_not_entity_ids_from_template,
-    extract_registry_lookups_from_config,
-    extract_state_pairs_from_template,
-    extract_trigger_ids_from_template,
-    extract_user_ids_from_template,
-)
 from custom_components.spook.template_reading import (
+    ComparedState,
     attribute_pairs_in_template,
     config_entry_ids_in_template,
     device_ids_in_template,
@@ -42,8 +32,6 @@ from tests.corpus.cases import all_case_paths, load_case
 from tests.template_construct_matrix import CONSTRUCTS
 
 if TYPE_CHECKING:
-    from collections.abc import Coroutine
-
     from tests.template_construct_matrix import Construct
 
 _LONG_OR_CHAIN = " or ".join(f"is_state('light.room_{n}', 'on')" for n in range(2000))
@@ -160,32 +148,6 @@ def hard_case_templates() -> tuple[Template, ...]:
     return tuple(Template(name, template) for name, template in HARD_CASES.items())
 
 
-def _run_by_hand[T](coroutine: Coroutine[Any, Any, T]) -> T:
-    """Return what a coroutine that never waits for anything returns."""
-    try:
-        coroutine.send(None)
-    except StopIteration as done:
-        return done.value
-
-    coroutine.close()
-    msg = "The old entity reader waited for something; run it on an event loop"
-    raise AssertionError(msg)
-
-
-def old_entity_ids(template: Template) -> frozenset[str]:
-    """Return what today's entity reader finds in a template, no actions dropped."""
-    return frozenset(
-        _run_by_hand(
-            async_extract_entities_from_template_string(
-                None,  # type: ignore[arg-type]
-                template.template,
-                known_services=set(),
-                shadowed=template.shadowed,
-            )
-        )
-    )
-
-
 def new_entity_ids(template: Template) -> frozenset[str]:
     """Return what the new entity reader finds in a template."""
     return entity_ids_in_template(
@@ -194,11 +156,6 @@ def new_entity_ids(template: Template) -> frozenset[str]:
         written_is_reference=template.written_is_reference,
         given=dict(template.given),
     )
-
-
-def old_not_entity_ids(template: Template) -> frozenset[str]:
-    """Return what today's reader finds looked up as an entity that is no entity ID."""
-    return extract_not_entity_ids_from_template(template.template, template.shadowed)
 
 
 def new_not_entity_ids(template: Template) -> frozenset[str]:
@@ -216,25 +173,10 @@ def state_as_written(state: str | ComparedState) -> str:
     return f"{state.state} ({how} {listed})"
 
 
-def old_attribute_pairs(template: Template) -> frozenset[tuple[str, str]]:
-    """Return what today's attribute reader finds in a template."""
-    return extract_attribute_pairs_from_template(template.template, template.shadowed)
-
-
 def new_attribute_pairs(template: Template) -> frozenset[tuple[str, str]]:
     """Return what the new reader pairs with an attribute in a template."""
     return attribute_pairs_in_template(
         template.template, template.shadowed, given=dict(template.given)
-    )
-
-
-def old_state_pairs(template: Template) -> frozenset[tuple[str, str]]:
-    """Return what today's state reader finds in a template, as the matrix writes it."""
-    return frozenset(
-        (entity_id, state_as_written(state))
-        for entity_id, state in extract_state_pairs_from_template(
-            template.template, template.shadowed
-        )
     )
 
 
@@ -248,27 +190,10 @@ def new_state_pairs(template: Template) -> frozenset[tuple[str, str]]:
     )
 
 
-def old_device_ids(template: Template) -> frozenset[str]:
-    """Return what today's device reader finds in a template.
-
-    It takes a configuration, and a template on its own is one.
-    """
-    return frozenset(
-        extract_device_ids_from_config(template.template, template.shadowed)
-    )
-
-
 def new_device_ids(template: Template) -> frozenset[str]:
     """Return the device IDs the new reader finds in a template."""
     return device_ids_in_template(
         template.template, template.shadowed, given=dict(template.given)
-    )
-
-
-def old_registry_lookups(template: Template, kind: str) -> frozenset[str]:
-    """Return what today's area, floor or label reader finds in a template."""
-    return frozenset(
-        extract_registry_lookups_from_config(template.template, kind, template.shadowed)
     )
 
 
@@ -300,25 +225,11 @@ def new_integrations(template: Template) -> frozenset[str]:
     )
 
 
-def old_trigger_ids(template: Template) -> frozenset[str]:
-    """Return what today's trigger ID reader finds in a template.
-
-    It takes no names of the configuration's: a `trigger` given a value
-    there is still the run's.
-    """
-    return extract_trigger_ids_from_template(template.template)
-
-
 def new_trigger_ids(template: Template) -> frozenset[str]:
     """Return what the new reader finds `trigger.id` held against in a template."""
     return trigger_ids_in_template(
         template.template, template.shadowed, given=dict(template.given)
     )
-
-
-def old_user_ids(template: Template) -> frozenset[str]:
-    """Return what today's user ID reader finds in a template."""
-    return extract_user_ids_from_template(template.template, template.shadowed)
 
 
 def new_user_ids(template: Template) -> frozenset[str]:

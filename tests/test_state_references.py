@@ -10,9 +10,9 @@ from custom_components.spook.reference_extraction import (
     AttributeValue,
     extract_state_references_from_config,
 )
-from custom_components.spook.template_extraction import (
+from custom_components.spook.template_reading import (
     ComparedState,
-    extract_state_pairs_from_template,
+    state_pairs_in_template,
 )
 from tests.template_configs import shadowing_configs
 
@@ -433,12 +433,17 @@ def test_as_text_tells_values_apart() -> None:
         ("{{ is_state('light.kitchen', ('On')) }}", PAIR),
         ("{{ 'light.kitchen' is is_state((['On', 'Dimmed'])) }}", ON_AND_DIMMED),
         ("{{ 'light.kitchen' is is_state(('On')) }}", PAIR),
-        # Worked out while running, or more than one literal.
+        # Literals joined are the one state they make when it renders.
+        ("{{ is_state('light.kitchen', 'O' ~ 'n') }}", PAIR),
+        ("{{ is_state('light.kitchen', ['O' ~ 'n']) }}", PAIR),
+        ("{{ 'light.kitchen' is is_state('O' ~ 'n') }}", PAIR),
+        # A test takes one argument without parentheses too.
+        ("{{ 'light.kitchen' is is_state ['On'] }}", PAIR),
+        ("{{ 'light.kitchen' is is_state 'On' }}", PAIR),
+        # Worked out while running.
         ("{{ is_state(which, 'On') }}", set()),
         ("{{ is_state('light.kitchen', which) }}", set()),
-        ("{{ is_state('light.kitchen', 'O' ~ 'n') }}", set()),
         ("{{ is_state('light.kitchen', ['On', which]) }}", set()),
-        ("{{ is_state('light.kitchen', ['O' ~ 'n']) }}", set()),
         ("{{ is_state('light.kitchen', []) }}", set()),
         # Core only looks inside a list, so a tuple never matches.
         ("{{ is_state('light.kitchen', ('On', 'Dimmed')) }}", set()),
@@ -455,11 +460,8 @@ def test_as_text_tells_values_apart() -> None:
         ("{{ is_state('light.kitchen', ['On'] | reverse) }}", set()),
         ("{{ is_state('light.kitchen', ['On'].copy()) }}", set()),
         ("{{ 'light.kitchen' is is_state(['On'] + more) }}", set()),
-        ("{{ 'light.kitchen' is is_state ['On'] }}", set()),
         ("{{ -'light.kitchen' is is_state(['On']) }}", set()),
         ("{{ 'light.' 'light.kitchen' is is_state('On') }}", set()),
-        ("{{ 'light.kitchen' is is_state 'On' }}", set()),
-        ("{{ 'light.kitchen' is is_state('O' ~ 'n') }}", set()),
         ("{{ ('light.' ~ room) is is_state('On') }}", set()),
         # A test binds to the literal only, also after `~`.
         ("{{ prefix ~ 'light.kitchen' is is_state('On') }}", PAIR),
@@ -490,7 +492,7 @@ def test_state_pairs_in_templates(
     template: str, expected: set[tuple[str, str]]
 ) -> None:
     """Test only literal `is_state` pairs are read from a template."""
-    assert extract_state_pairs_from_template(template) == expected
+    assert state_pairs_in_template(template) == expected
 
 
 @pytest.mark.parametrize(
@@ -526,8 +528,6 @@ def test_state_pairs_in_templates(
         ("{{ states.light.kitchen.state_with_unit == 'On' }}", set()),
         ("{{ 'pre' ~ states('light.kitchen') == 'preOn' }}", set()),
         ("{{ states('light.kitchen') ~ 'x' == 'Onx' }}", set()),
-        ("{{ states('light.kitchen') == 'O' ~ 'n' }}", set()),
-        ("{{ 'O' ~ 'On' == states('light.kitchen') }}", set()),
         ("{{ states('light.kitchen') + 'x' == 'Onx' }}", set()),
         ("{{ - states('light.kitchen') == 'On' }}", set()),
         ("{{ states('light.kitchen') == 'On'.upper() }}", set()),
@@ -540,11 +540,15 @@ def test_state_pairs_in_templates(
         ("{{ 'x' is states.light.kitchen.state == 'On' }}", set()),
         ("{{ 'x' is not states.light.kitchen.state == 'On' }}", set()),
         ("{{ x is defined and states.light.kitchen.state == 'On' }}", PAIR),
-        # Chained, or another comparison right next to it.
-        ("{{ states('light.kitchen') == 'On' == x }}", set()),
-        ("{{ x == 'On' == states('light.kitchen') }}", set()),
-        ("{{ 1 < states('light.kitchen') == 'On' }}", set()),
-        ("{{ x in states('light.kitchen') == 'On' }}", set()),
+        # Literals joined are the one state they make. `~` binds tighter
+        # than `==`, so what is held is all of what it joins.
+        ("{{ states('light.kitchen') == 'O' ~ 'n' }}", PAIR),
+        ("{{ 'O' ~ 'On' == states('light.kitchen') }}", {("light.kitchen", "OOn")}),
+        # Chained: Python holds each side to the one next to it.
+        ("{{ states('light.kitchen') == 'On' == x }}", PAIR),
+        ("{{ x == 'On' == states('light.kitchen') }}", PAIR),
+        ("{{ 1 < states('light.kitchen') == 'On' }}", PAIR),
+        ("{{ x in states('light.kitchen') == 'On' }}", PAIR),
         # Not a literal, or not only literals.
         ("{{ states('light.kitchen') == which }}", set()),
         ("{{ states('light.kitchen') in ['On', which] }}", set()),
@@ -576,7 +580,7 @@ def test_state_comparisons_in_templates(
     template: str, expected: set[tuple[str, str]]
 ) -> None:
     """Test a state compared to literals is read only when nothing else takes part."""
-    assert extract_state_pairs_from_template(template) == expected
+    assert state_pairs_in_template(template) == expected
 
 
 @pytest.mark.parametrize(
@@ -626,7 +630,7 @@ def test_a_not_next_to_a_comparison_turns_it_around(
     template: str, expected: set[tuple[str, str | ComparedState]]
 ) -> None:
     """Test only a `not` right next to a comparison makes it negative."""
-    assert extract_state_pairs_from_template(template) == expected
+    assert state_pairs_in_template(template) == expected
 
 
 def test_own_is_state_leaves_comparisons_alone() -> None:
@@ -635,14 +639,14 @@ def test_own_is_state_leaves_comparisons_alone() -> None:
     And the other way around: one bad name does not hide the other.
     """
     assert (
-        extract_state_pairs_from_template(
+        state_pairs_in_template(
             "{% macro is_state(a, b) %}{% endmacro %}"
             "{{ is_state('light.kitchen', 'Off') or states('light.kitchen') == 'On' }}"
         )
         == PAIR
     )
     assert (
-        extract_state_pairs_from_template(
+        state_pairs_in_template(
             "{% set states = {} %}{{ is_state('light.kitchen', 'On') }}"
         )
         == PAIR

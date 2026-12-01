@@ -10,13 +10,10 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from custom_components.spook import repairs, template_extraction
+from custom_components.spook import repairs
 from custom_components.spook.repairs import (
     AbstractSpookEntityComponentUnknownReferencesRepair,
     AbstractSpookRepair,
-)
-from custom_components.spook.template_extraction import (
-    async_extract_entities_from_config,
 )
 
 if TYPE_CHECKING:
@@ -106,33 +103,6 @@ async def test_component_inspection_yields_by_the_clock(
     await _ReferencesRepair(hass).async_inspect()
 
     assert calls == [0] * len(entities)
-
-
-async def test_reading_the_templates_of_a_configuration_yields_by_the_clock(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Reading a configuration's templates hands the loop back by the clock.
-
-    Without a time limit nothing in there waits for anything; with one that
-    is always exceeded, there is a turn before every template. What is found
-    stays the same either way. #2005.
-    """
-    config = {
-        "first": "{{ states('sensor.one') }}",
-        "second": "{{ states('sensor.two') }}",
-        "third": "{{ states('sensor.three') }}",
-    }
-    expected = {"sensor.one", "sensor.two", "sensor.three"}
-    calls = _count_sleeps(monkeypatch)
-
-    monkeypatch.setattr(template_extraction, "YIELD_AFTER", float("inf"))
-    assert await async_extract_entities_from_config(hass, config, set()) == expected
-    assert not calls
-
-    monkeypatch.setattr(template_extraction, "YIELD_AFTER", -1.0)
-    assert await async_extract_entities_from_config(hass, config, set()) == expected
-    assert calls == [0] * len(config)
 
 
 async def test_an_entity_arriving_mid_inspection_does_not_kill_the_round(

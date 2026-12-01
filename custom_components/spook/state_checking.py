@@ -51,7 +51,7 @@ from .recorder_questions import (
     async_ask_in_time,
     recorder_can_answer,
 )
-from .template_extraction import ComparedState
+from .template_reading import ComparedState
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping

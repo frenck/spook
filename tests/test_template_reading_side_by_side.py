@@ -5,6 +5,10 @@ and states; devices, areas, floors and labels;
 trigger IDs and users; and what nothing of Spook's reads yet: the lookups
 with every kind they may take, config entries and integrations.
 
+The old readers are gone. What they answered is kept as data: on the
+matrix as the `today` of each row, on the corpus in
+`template_reading_old_answers.py`. The new one is held to both.
+
 The new reader (`template_reading.py`) is held to the construct matrix: for
 each of them, on every row it gives the right answer, or the row is in
 one of two tables of that reader. A row in either that starts to pass
@@ -19,7 +23,8 @@ right costs a mechanism of its own that the shape does not earn. Each says
 how the reader is wrong there, a false positive or a miss, and why.
 
 `CORPUS_DIFFERENCES` pins every template of the real-world corpus where
-the two readers disagree, for each that has an old reader, triaged against Home Assistant's source: a false
+the new reader disagrees with what the old one answered, for each view that
+had an old reader, triaged against Home Assistant's source: a false
 positive the new reader fixes, or a miss it fixes. There is no third kind
 on purpose. A regression does not go in; it gets fixed.
 
@@ -60,16 +65,9 @@ from tests.template_reading_helpers import (
     new_state_pairs,
     new_trigger_ids,
     new_user_ids,
-    old_attribute_pairs,
-    old_device_ids,
-    old_entity_ids,
-    old_not_entity_ids,
-    old_registry_lookups,
-    old_state_pairs,
-    old_trigger_ids,
-    old_user_ids,
     templates_of_construct,
 )
+from tests.template_reading_old_answers import OLD_ANSWERS, RECORDED
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -249,20 +247,8 @@ LEFT_ON_PURPOSE: dict[Reader, dict[str, LeftOnPurpose]] = {
     Reader.USER_IDS: {},
 }
 
-# The readers the new one is held to, and how each is asked: the old one,
-# where there is one, and the new one, about one template.
-_OLD: dict[Reader, Callable[[Template], Found]] = {
-    Reader.ENTITIES: old_entity_ids,
-    Reader.NOT_ENTITY_IDS: old_not_entity_ids,
-    Reader.ATTRIBUTES: old_attribute_pairs,
-    Reader.STATES: old_state_pairs,
-    Reader.DEVICES: old_device_ids,
-    Reader.AREAS: partial(old_registry_lookups, kind="areas"),
-    Reader.FLOORS: partial(old_registry_lookups, kind="floors"),
-    Reader.LABELS: partial(old_registry_lookups, kind="labels"),
-    Reader.TRIGGER_IDS: old_trigger_ids,
-    Reader.USER_IDS: old_user_ids,
-}
+# The views the new reader is held to, and how each is asked about one
+# template.
 _NEW: dict[Reader, Callable[[Template], Found]] = {
     Reader.ENTITIES: new_entity_ids,
     Reader.NOT_ENTITY_IDS: new_not_entity_ids,
@@ -279,9 +265,9 @@ _NEW: dict[Reader, Callable[[Template], Found]] = {
     Reader.USER_IDS: new_user_ids,
 }
 READERS = tuple(_NEW)
-# Nothing of Spook's reads the others yet, so there is nothing to compare
-# them with over the corpus.
-CORPUS_READERS = tuple(_OLD)
+# Nothing of Spook's read the others before the new reader, so there is
+# nothing to compare them with over the corpus.
+CORPUS_READERS = tuple(OLD_ANSWERS)
 
 
 def new_answer(construct: Construct, reader: Reader = Reader.ENTITIES) -> Found:
@@ -532,10 +518,18 @@ CORPUS_DIFFERENCES: dict[Reader, dict[str, Difference]] = {
 
 
 def corpus_differences(reader: Reader) -> dict[str, tuple[Found, Found]]:
-    """Return where one old reader and the new one disagree over the corpus."""
+    """Return where the new reader disagrees with what the old one answered.
+
+    Over the templates of the corpus the old one was asked about.
+    """
+    old_answers = OLD_ANSWERS[reader]
     found = {}
     for template in corpus_templates():
-        old, new = _OLD[reader](template), _NEW[reader](template)
+        if template.origin not in RECORDED:
+            continue
+
+        old = old_answers.get(template.origin, frozenset())
+        new = _NEW[reader](template)
         if old != new:
             found[template.origin] = (old - new, new - old)
     return found
@@ -550,6 +544,19 @@ def test_every_corpus_difference_is_triaged(reader: Reader) -> None:
     }
 
     assert corpus_differences(reader) == pinned
+
+
+def test_the_old_answers_are_of_templates_that_exist() -> None:
+    """A corpus case renamed or removed leaves no stale old answer.
+
+    And the record holds together: an old answer for a template it says
+    was read.
+    """
+    origins = {template.origin for template in corpus_templates()}
+
+    assert origins >= RECORDED
+    for reader, answers in OLD_ANSWERS.items():
+        assert set(answers) <= RECORDED, reader
 
 
 def scoreboard() -> str:

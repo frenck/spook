@@ -34,7 +34,7 @@ from .reference_extraction import (
     _is_literal_attribute,
     _state_reference,
 )
-from .template_extraction import ComparedState
+from .template_reading import ComparedState
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
