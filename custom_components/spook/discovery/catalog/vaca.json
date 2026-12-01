@@ -1,0 +1,24 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "vaca",
+  "repository": "msp1974/ViewAssist_Companion_App",
+  "name": "View Assist Companion App",
+  "device": "View Assist companion",
+  "reviewed": {
+    "ref": "v0.14.1",
+    "manifest_sha256": "0fa0e8cfdf4e9177723aa5d6c6664ca7f6fb8cf04174a8a8acbe28b48658b41d",
+    "config_flow_sha256": "0176cba911f2f640f23142fc6d9d01a8462d598411a4a02accdcad7d30fbada9",
+    "date": "2026-11-30",
+    "by": "frenck",
+    "evidence": "manifest.json:32-34 announces only _vaca._tcp; config_flow.py:24-32 hands it to the Wyoming flow of Home Assistant, which asks the device for its Wyoming info before it shows a card"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": { "type": "_vaca._tcp.local." },
+      "class": "a",
+      "evidence": "A service type of its own, only the companion app announces it (app Zeroconf.kt, SERVICE_TYPE)"
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+"""Fixtures for the discovery tests.
+
+Discovery switched on in Labs, with a listener that hears what the test says
+instead of the network, and the Marketplace of the Marketplace tools' tests.
+An install writes a small Meshtastic integration into `custom_components`,
+the way the Marketplace would, so the hand-off meets a real config flow.
+"""
+
+# pylint: disable=redefined-outer-name
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+import sys
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from homeassistant import loader
+from homeassistant.components.labs import async_update_preview_feature
+from homeassistant.components.marketplace.enums import MarketplaceSignal
+from homeassistant.components.zeroconf.const import (
+    DATA_DISCOVERY as ZEROCONF_DISCOVERY,
+)
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.setup import async_setup_component
+from homeassistant.loader import async_get_zeroconf
+
+import custom_components
+from custom_components.spook import discovery as spook_discovery
+from custom_components.spook.const import DOMAIN
+from custom_components.spook.discovery import PREVIEW_FEATURE, async_setup_discovery
+from custom_components.spook.discovery.listeners.zeroconf import ZeroconfListener
+
+# The Marketplace, as the tests of Spook's Marketplace tools set it up.
+from tests.ectoplasms.marketplace.conftest import (  # noqa: F401  pylint: disable=unused-import
+    add_repository,
+    github_token,
+    marketplace,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Callable, Iterator
+    from pathlib import Path
+
+    from homeassistant.components.marketplace.repositories.base import Repository
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+    from tests.ectoplasms.marketplace.conftest import AddRepository
+
+MESHTASTIC_REPOSITORY = "meshtastic/home-assistant"
+
+# A Meshtastic integration that does what the real one does with zeroconf:
+# turn away an `_http` name that is not exactly the radio's, else ask.
+_FAKE_CONFIG_FLOW = '''
+"""Config flow of the Meshtastic stand-in."""
+
+from homeassistant.config_entries import ConfigFlow
+
+
+class MeshtasticStandInFlow(ConfigFlow, domain="meshtastic"):
+    """Handle a discovered radio."""
+
+    async def async_step_zeroconf(self, discovery_info):
+        """Take the radio, or turn it away."""
+        if discovery_info.name.startswith("Busy"):
+            return self.async_abort(
+                reason="busy", description_placeholders={"who": "another client"}
+            )
+        if discovery_info.name.startswith("Crash"):
+            return {"never": "a result"}["missing"]
+        if discovery_info.name.startswith("Odd"):
+            return self.async_abort(reason="not_in_its_translations")
+        if discovery_info.name.startswith("Twice"):
+            return self.async_abort(
+                reason="already_in_progress", translation_domain="homeassistant"
+            )
+        if discovery_info.name.startswith("Eager"):
+            return self.async_create_entry(title="Radio", data={})
+        await self.async_set_unique_id(discovery_info.host)
+        self._abort_if_unique_id_configured()
+        return await self.async_step_discovery_zeroconf_confirm()
+
+    async def async_step_discovery_zeroconf_confirm(self, user_input=None):
+        """Ask to connect."""
+        return self.async_show_form(step_id="discovery_zeroconf_confirm")
+'''
+
+_FAKE_TRANSLATIONS = {
+    "config": {
+        "abort": {"busy": "The radio is talking to {who}"},
+        "step": {"discovery_zeroconf_confirm": {"title": "Connect via TCP/IP"}},
+    }
+}
+
+
+class HearingListener(ZeroconfListener):
+    """A zeroconf listener that hears what the test announces."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Set up, and remember what was heard, to look at it again."""
+        super().__init__(*args, **kwargs)
+        self.heard: dict[tuple[str, str], ZeroconfServiceInfo] = {}
+        self.listening = False
+
+    async def async_start(self) -> None:
+        """Listen, without a network."""
+        self.listening = True
+
+    async def async_stop(self) -> None:
+        """Stop listening."""
+        self.listening = False
+
+    def async_look_again(self, service_type: str, name: str) -> None:
+        """Hear a service again, as the network would answer once more."""
+        if info := self.heard.get((service_type, name)):
+            self.async_hear(info)
+
+    def announce(self, info: ZeroconfServiceInfo) -> None:
+        """Hear an announcement."""
+        self.heard[(info.type, info.name)] = info
+        self.async_hear(info)
+
+
+@dataclass
+class Discovery:
+    """Discovery under test, and what the test drives it with."""
+
+    hass: HomeAssistant
+    listeners: list[HearingListener] = field(default_factory=list)
+
+    @property
+    def listener(self) -> HearingListener:
+        """Return the listener that runs now."""
+        return self.listeners[-1]
+
+    async def announce(self, info: ZeroconfServiceInfo) -> None:
+        """Have a device announce itself, and wait for discovery to act on it.
+
+        Discovery decides in a background task, so the wait includes those.
+        """
+        self.listener.announce(info)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
+
+    async def switch(self, *, enabled: bool) -> None:
+        """Switch discovery in Labs."""
+        await async_update_preview_feature(self.hass, DOMAIN, PREVIEW_FEATURE, enabled)
+        await self.hass.async_block_till_done()
+
+    def flows(self) -> list[dict[str, Any]]:
+        """Return Spook's discovery flows in progress."""
+        return [
+            flow
+            for flow in self.hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+            if flow["context"]["source"] == "integration_discovery"
+        ]
+
+
+@pytest.fixture
+async def discovery(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    skip_dependency_setup: None,
+) -> AsyncIterator[Discovery]:
+    """Return discovery, set up and switched on, next to Spook's own entry."""
+    _ = skip_dependency_setup
+    assert await async_setup_component(hass, "labs", {})
+
+    # Spook itself is there, as it is in every home this runs in. Loaded
+    # already: starting a flow sets up the integration, and with it any entry
+    # that is not, which is a lot more Spook than these tests are about.
+    MockConfigEntry(
+        domain=DOMAIN, title="Your homie", data={}, state=ConfigEntryState.LOADED
+    ).add_to_hass(hass)
+
+    # Home Assistant's own zeroconf discovery, with the matchers it started
+    # with: the integrations installed before this test, and no others.
+    hass.data[ZEROCONF_DISCOVERY] = SimpleNamespace(
+        zeroconf_types=await async_get_zeroconf(hass)
+    )
+
+    under_test = Discovery(hass)
+
+    def _listener(*args: Any, **kwargs: Any) -> HearingListener:
+        listener = HearingListener(*args, **kwargs)
+        under_test.listeners.append(listener)
+        return listener
+
+    monkeypatch.setattr(spook_discovery, "ZeroconfListener", _listener)
+    unload = await async_setup_discovery(hass)
+    await under_test.switch(enabled=True)
+
+    yield under_test
+
+    await unload()
+
+
+@pytest.fixture
+def drop_integration(
+    hass: HomeAssistant, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[Callable[[], None]]:
+    """Return what puts the Meshtastic stand-in into `custom_components`.
+
+    A folder of its own, added to the package, so the checkout stays clean.
+    """
+    folder = tmp_path / "custom_components"
+    monkeypatch.setattr(
+        custom_components, "__path__", [*custom_components.__path__, str(folder)]
+    )
+
+    def _drop() -> None:
+        integration = folder / "meshtastic"
+        (integration / "translations").mkdir(parents=True)
+        (integration / "__init__.py").write_text('"""Stand-in."""\n')
+        (integration / "config_flow.py").write_text(_FAKE_CONFIG_FLOW)
+        (integration / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "domain": "meshtastic",
+                    "name": "Meshtastic",
+                    "codeowners": [],
+                    "config_flow": True,
+                    "documentation": "https://github.com/meshtastic/home-assistant",
+                    "iot_class": "local_push",
+                    "requirements": [],
+                    "version": "0.8.0",
+                    "zeroconf": [
+                        "_meshtastic._tcp.local.",
+                        {"type": "_http._tcp.local.", "name": "meshtastic*"},
+                    ],
+                }
+            )
+        )
+        (integration / "translations" / "en.json").write_text(
+            json.dumps(_FAKE_TRANSLATIONS)
+        )
+
+        # What the Marketplace does once the files are written.
+        loader.async_clear_custom_components_cache(hass)
+
+    yield _drop
+
+    for module in [
+        name for name in sys.modules if name.startswith("custom_components.meshtastic")
+    ]:
+        del sys.modules[module]
+
+
+@pytest.fixture
+def meshtastic_repository(add_repository: AddRepository) -> Repository:  # noqa: F811
+    """Return Meshtastic, in the Marketplace's default catalog."""
+    return add_repository(MESHTASTIC_REPOSITORY, domain="meshtastic")
+
+
+def fake_install(
+    repository: Repository,
+    drop: Callable[[], None],
+    *,
+    restart: bool = False,
+    error: Exception | None = None,
+) -> None:
+    """Stand in for the download of an install, with the progress it sends.
+
+    Only the part that reaches GitHub. The Marketplace's own install around
+    it still runs: its lock and its bookkeeping.
+    """
+
+    async def _async_install_repository(_ref: str | None) -> None:
+        repository.marketplace.async_dispatch(
+            MarketplaceSignal.REPOSITORY_INSTALL_PROGRESS,
+            {"repository": repository.data.full_name, "progress": 30},
+        )
+        if error is not None:
+            raise error
+
+        drop()
+        repository.data.installed = True
+        repository.pending_restart = restart
+        repository.marketplace.async_dispatch(
+            MarketplaceSignal.REPOSITORY_INSTALL_PROGRESS,
+            {"repository": repository.data.full_name, "progress": False},
+        )
+
+    # The method of this one repository, not of every repository of its kind.
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001

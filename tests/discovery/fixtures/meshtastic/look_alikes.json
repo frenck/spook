@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A web server whose name starts with meshtastic, which the integration's own flow turns away",
+    "type": "_http._tcp.local.",
+    "name": "meshtastic-map._http._tcp.local.",
+    "hostname": "mapserver.local.",
+    "ip_address": "192.168.1.90",
+    "port": 80,
+    "properties": {}
+  }
+]

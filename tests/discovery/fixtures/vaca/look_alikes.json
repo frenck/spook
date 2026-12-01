@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Wyoming satellite: same protocol, and Home Assistant's own wyoming integration has it",
+    "type": "_wyoming._tcp.local.",
+    "name": "vaca-0123456789ab._wyoming._tcp.local.",
+    "hostname": "android-tablet.local.",
+    "ip_address": "192.168.1.42",
+    "port": 10700,
+    "properties": {}
+  }
+]

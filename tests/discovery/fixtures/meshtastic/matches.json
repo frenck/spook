@@ -1,0 +1,24 @@
+[
+  {
+    "about": "A radio on Wi-Fi, as the firmware's WiFiAPClient.cpp announces it",
+    "type": "_meshtastic._tcp.local.",
+    "name": "Meshtastic._meshtastic._tcp.local.",
+    "hostname": "Meshtastic.local.",
+    "ip_address": "192.168.1.77",
+    "port": 4403,
+    "properties": {
+      "shortname": "X1",
+      "id": "!a1b2c3d4",
+      "pio_env": "heltec-v3"
+    }
+  },
+  {
+    "about": "The web server of the same radio",
+    "type": "_http._tcp.local.",
+    "name": "Meshtastic._http._tcp.local.",
+    "hostname": "Meshtastic.local.",
+    "ip_address": "192.168.1.77",
+    "port": 80,
+    "properties": {}
+  }
+]

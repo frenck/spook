@@ -1,0 +1,146 @@
+"""Spook - Your homie. The entries of the discovery catalog, loaded.
+
+Each file in `catalog/` is one integration from the Marketplace, with the
+rules that tell its devices apart. They are read once, checked against the
+schema, and turned into frozen dataclasses. A file that fails is logged and
+left out. The others keep working: one typo should not take down the rest.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Final
+
+import probatio
+
+import homeassistant.components
+
+from ..const import LOGGER
+from .schema import CATALOG_ENTRY, PROTOCOL_ZEROCONF
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+CATALOG_PATH: Final = Path(__file__).parent / "catalog"
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    """One extra check of a rule, on what the device announces."""
+
+    check: str
+    key: str | None = None
+    value: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ZeroconfRule:
+    """A zeroconf matcher, as a manifest has it, plus Spook's own checks."""
+
+    type: str
+    name: str | None
+    properties: tuple[tuple[str, str], ...]
+    require: tuple[Check, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogEntry:
+    """An integration from the Marketplace, and how to recognise its devices."""
+
+    domain: str
+    repository: str
+    name: str
+    device: str
+    zeroconf: tuple[ZeroconfRule, ...]
+
+    @property
+    def author(self) -> str:
+        """Return who publishes it, the owner of its repository on GitHub."""
+        return self.repository.split("/", 1)[0]
+
+    @property
+    def repository_url(self) -> str:
+        """Return where its code lives."""
+        return f"https://github.com/{self.repository}"
+
+
+def load_catalog(path: Path = CATALOG_PATH) -> dict[str, CatalogEntry]:
+    """Return the entries of the catalog by domain, the broken ones left out.
+
+    Reads files, so not in the event loop.
+    """
+    entries: dict[str, CatalogEntry] = {}
+    for file in sorted(path.glob("*.json")):
+        if (entry := _load_entry(file)) is not None:
+            entries[entry.domain] = entry
+    return entries
+
+
+def _load_entry(file: Path) -> CatalogEntry | None:
+    """Return the entry in a file, or None when it cannot be used."""
+    try:
+        data = CATALOG_ENTRY(json.loads(file.read_text(encoding="utf-8")))
+    except (OSError, ValueError, probatio.Invalid) as err:
+        LOGGER.error("Discovery catalog entry %s is left out: %s", file.name, err)
+        return None
+
+    domain: str = data["domain"]
+    if file.stem != domain:
+        LOGGER.error(
+            "Discovery catalog entry %s is left out: it is for %s",
+            file.name,
+            domain,
+        )
+        return None
+
+    # Home Assistant gained an integration of the same name. Its own
+    # discovery is the better answer, and the custom one would replace it.
+    if _is_built_in(domain):
+        LOGGER.debug(
+            "Discovery catalog entry %s is left out: Home Assistant has %s built in",
+            file.name,
+            domain,
+        )
+        return None
+
+    return CatalogEntry(
+        domain=domain,
+        repository=data["repository"],
+        name=data["name"],
+        device=data["device"],
+        zeroconf=tuple(
+            _zeroconf_rule(rule)
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_ZEROCONF
+        ),
+    )
+
+
+def _is_built_in(domain: str) -> bool:
+    """Return whether Home Assistant ships an integration for the domain.
+
+    The same check the loader makes before it loads a custom integration.
+    """
+    components = Path(homeassistant.components.__file__).parent
+    return (components / domain / "manifest.json").is_file()
+
+
+def _zeroconf_rule(rule: dict[str, Any]) -> ZeroconfRule:
+    """Return a zeroconf rule of an entry the schema passed."""
+    match: dict[str, Any] = rule["match"]
+    return ZeroconfRule(
+        type=match["type"],
+        name=match.get("name"),
+        properties=tuple(sorted(match.get("properties", {}).items())),
+        require=_checks(rule.get("require", ())),
+    )
+
+
+def _checks(checks: Iterable[dict[str, str]]) -> tuple[Check, ...]:
+    """Return the checks of a rule."""
+    return tuple(
+        Check(check=check["check"], key=check.get("key"), value=check.get("value"))
+        for check in checks
+    )

@@ -1,0 +1,17 @@
+[
+  {
+    "about": "An openccu-loom daemon, with the TXT keys of its ADR 0021",
+    "type": "_openccu-loom._tcp.local.",
+    "name": "raspberrymatic._openccu-loom._tcp.local.",
+    "hostname": "raspberrymatic.local.",
+    "ip_address": "192.168.1.20",
+    "port": 9292,
+    "properties": {
+      "path": "/api/v1",
+      "api_version": "1.4.0",
+      "tls": "0",
+      "instance": "raspberrymatic",
+      "centrals": "1"
+    }
+  }
+]
