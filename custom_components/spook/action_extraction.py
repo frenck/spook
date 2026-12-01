@@ -655,11 +655,12 @@ def _collect_target_registry_ids(
 
     # Below a key that holds values, nothing is an action, whatever its shape.
     target = config.get("target")
-    if (
-        not in_values
-        and _get_action_service(config) is not None
-        and isinstance(target, dict)
-    ):
+    # An action is named by `action`, or by the old `service_template`, a
+    # template Home Assistant still takes for the name.
+    is_action = _get_action_service(config) is not None or isinstance(
+        config.get("service_template"), str
+    )
+    if not in_values and is_action and isinstance(target, dict):
         value = target.get(ATTR_ENTITY_ID)
         for item in value if isinstance(value, list) else [value]:
             # A template is the template reader's to read: its commas, and

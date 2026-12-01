@@ -330,3 +330,16 @@ async def test_a_registry_id_in_a_field_default_is_not_reported(
     repair = _REPAIRS["script"](hass)
     await repair._async_setup_inspection()
     assert _GHOST not in await repair._async_compute_unknown_references(entity)
+
+
+async def test_a_registry_id_in_the_target_of_a_templated_action_is_reported(
+    hass: HomeAssistant,
+) -> None:
+    """Test an action named by the old `service_template` is an action too."""
+    await _async_setup_house(hass)
+    step = {
+        "service_template": "{{ 'input_boolean.turn_off' }}",
+        "target": {"entity_id": _GHOST},
+    }
+
+    assert await _async_reported(hass, "automation", [step]) == {_GHOST}
