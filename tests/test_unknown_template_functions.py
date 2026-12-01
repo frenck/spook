@@ -332,6 +332,13 @@ def test_what_a_macro_that_runs_calls_is_found(template: str) -> None:
         # An alias that is never called.
         f"{_BROKEN}{{% set f = m | as_function %}}",
         f"{_BROKEN}{{% set run = m %}}",
+        # A macro defined in a scope of its own is gone outside of it: the
+        # name is Home Assistant's again there. Inside it, it is not followed.
+        (
+            "{% with x=1 %}{% macro dict() %}{{ nope() }}{% endmacro %}{% endwith %}"
+            "{{ dict() }}"
+        ),
+        "{% with x=1 %}{% macro m() %}{{ nope() }}{% endmacro %}{{ m() }}{% endwith %}",
         # The body of a call block runs when its macro calls `caller`.
         "{% macro m() %}{% endmacro %}{% call m() %}{{ nope() }}{% endcall %}",
     ],
@@ -446,6 +453,21 @@ def test_a_default_of_a_macro_that_never_runs_is_left_alone() -> None:
         )
         == frozenset()
     )
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        (
+            "{% macro m(caller=nope()) %}{{ caller() }}{% endmacro %}"
+            "{% call m() %}ok{% endcall %}"
+        ),
+        "{% macro m(returns=nope()) %}x{% endmacro %}{{ (m | as_function)() }}",
+    ],
+)
+def test_a_default_the_caller_hands_over_itself_is_left_alone(template: str) -> None:
+    """Test a call block hands over `caller` and `as_function` `returns`."""
+    assert called_names_in_template(template) == frozenset()
 
 
 def test_a_name_the_configuration_gives_is_left_alone() -> None:

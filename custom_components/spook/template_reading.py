@@ -811,6 +811,11 @@ _COMBINE = "combine"
 _STATES = "states"
 # What a macro calls to run the body of the call block it was called from.
 _CALLER = "caller"
+# Parameters a call block (`caller`) and `as_function` (`returns`) fill
+# in themselves, so a default for one never runs from there.
+_HANDED_OVER_BY_THE_CALLER = frozenset({_CALLER, "returns"})
+# What gives the macros defined in it a scope of their own.
+_SCOPES = (nodes.With, nodes.For, nodes.Macro, nodes.CallBlock, nodes.FilterBlock)
 
 # Names Jinja gives a template while it runs, by where they are written:
 # `caller` in a macro, `loop` in a recursive loop, `super` in a block. None
@@ -1577,6 +1582,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The macros the template defines, by name, and the names a `set`
         # hands one to (`_macro_given`).
         self._macros: dict[str, list[nodes.Macro]] = defaultdict(list)
+        # Macros defined in a scope of their own, like inside a `with`, a
+        # loop or another macro: gone outside of it (`_macro_named`).
+        self._scoped_macros: set[str] = set()
         self._aliases: dict[str, str] = {}
         # How many times the template gives each name a value: a macro, a
         # parameter, a loop, a `set`, a `with`, an import. A call only runs
@@ -1667,6 +1675,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._calls[node.node.name].append(node)
             elif (guarded := _guarded_name(node)) is not None:
                 self._guarded.add(guarded)
+
+            if isinstance(node, _SCOPES):
+                self._scoped_macros.update(
+                    macro.name for macro in node.find_all(nodes.Macro)
+                )
 
     def _is_home_assistants(self, name: str, env: _Env | None) -> bool:
         """Return whether a name used here is Home Assistant's own.
@@ -2100,9 +2113,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         The macro by that name, or the one a `set` handed that name. Only
         for a name the template gives a value once: a parameter, a loop or
         another `set` by the same name may stand for something else where it
-        is called, and then it runs no macro as far as this can tell.
+        is called, and then it runs no macro as far as this can tell. Not
+        for a macro defined in a scope of its own either: outside of it, the
+        name is Home Assistant's again.
         """
-        if self._bindings[name] != 1:
+        if self._bindings[name] != 1 or name in self._scoped_macros:
             return None
         if name in self._macros:
             return name
@@ -2112,7 +2127,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Note a call of a macro: its body runs, and the defaults it leaves out.
 
         A call that spreads a list or a mapping into it may hand over any
-        parameter, so then no default counts as left out.
+        parameter, so then no default counts as left out. Neither do the
+        parameters Jinja and Home Assistant hand over themselves: `caller`
+        for a call block, `returns` for `as_function`.
         """
         runs = self._runs[self._context]
         runs.add(("macro", name))
@@ -2127,6 +2144,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     position >= first_default
                     and position >= len(call.args)
                     and parameter.name not in handed
+                    and parameter.name not in _HANDED_OVER_BY_THE_CALLER
                 ):
                     runs.add(("default", name, parameter.name))
 
