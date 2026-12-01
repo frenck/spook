@@ -4452,8 +4452,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         "floor_name_of_a_floor",
         Family.REGISTRY_LOOKUP,
         "{{ floor_name('upstairs') }}",
-        floors=right(
-            note=f"Takes a floor ID, and failing that what `area_id` takes, to give the name of that area's floor (`FloorExtension.floor_name`): an area's name as well, which looks no different from a floor ID. Like `floor_id`, nobody can tell which registry it names, so it is read under `lookups` with every kind it may be ({_RULED})."
+        floors=miss(
+            today=[],
+            right=["upstairs"],
+            note=f"Takes a floor ID, and failing that what `area_id` takes, to give the name of that area's floor (`FloorExtension.floor_name`): an area's name as well, which looks no different from a floor ID. Like `floor_id`, nobody can tell which registry it names, so it is wrong only when no floor and no area has it ({_RULED}). The floor repairs read it apart from `floor_areas` (`floors_or_areas`), and resolve it against both registries.",
         ),
         lookups=miss(
             today=[],
@@ -4467,8 +4469,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         "floor_id_of_a_name",
         Family.REGISTRY_LOOKUP,
         "{{ floor_id('Upstairs') }}",
-        floors=right(
-            note=f"Takes a floor name or alias, and failing that what `area_id` takes (`FloorExtension.floor_id`): an area's name as well, which looks no different from a floor's. People hand it an area to get its floor (corpus: `floor-areas-match-pattern-is-state`). Unlike `area_id`, whose other kinds have a shape of their own, nobody can tell which registry it names, so it is read under `lookups` with every kind it may be ({_RULED})."
+        floors=miss(
+            today=[],
+            right=["Upstairs"],
+            note=f"Takes a floor name or alias, and failing that what `area_id` takes (`FloorExtension.floor_id`): an area's name as well, which looks no different from a floor's. People hand it an area to get its floor (corpus: `floor-areas-match-pattern-is-state`). Unlike `area_id`, whose other kinds have a shape of their own, nobody can tell which registry it names, so it is wrong only when no floor and no area has it ({_RULED}). The floor repairs read it apart from `floor_areas` (`floors_or_areas`), and resolve it against both registries.",
         ),
         lookups=miss(
             today=[],
@@ -4557,8 +4561,10 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         "labels_of_something_not_an_entity",
         Family.REGISTRY_LOOKUP,
         "{{ labels('kitchen') }}",
-        areas=right(
-            note=f"`labels` looks up an entity, a device or an area by ID, in that order (`LabelExtension.labels`). Read under `lookups`, with all three kinds it may be, and wrong only when none has it ({_RULED})."
+        areas=miss(
+            today=[],
+            right=["kitchen"],
+            note=f"`labels` looks up an entity, a device or an area by ID, in that order (`LabelExtension.labels`), and is wrong only when none has it ({_RULED}). An entity or device ID has a shape of its own and is left to those readers; what is left can only be an area, so the area reader reads it.",
         ),
         lookups=miss(
             today=[],

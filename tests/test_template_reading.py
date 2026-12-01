@@ -1874,13 +1874,19 @@ def test_a_device_is_read_the_way_home_assistant_runs_it(
         ("{{ area_id('light.kitchen') }}", "areas", set()),
         (f"{{{{ area_name('{_DEVICE}') }}}}", "areas", set()),
         ("{{ area_entities('light.kitchen') }}", "areas", {"light.kitchen"}),
-        # `labels`, `floor_id` and `floor_name` take an area's name too, which
-        # looks no different from a floor's: left to the lookups with their
-        # kinds.
-        ("{{ labels('kitchen') }}", "areas", set()),
+        # What `labels` is handed can only be an area once an entity or a
+        # device ID is told apart by its shape. `floor_id` and `floor_name`
+        # take an area's name too, which looks no different from a floor's:
+        # read apart from `floor_areas`, to be resolved against both.
+        ("{{ labels('kitchen') }}", "areas", {"kitchen"}),
+        ("{{ labels('light.kitchen') }}", "areas", set()),
+        (f"{{{{ labels('{_DEVICE}') }}}}", "areas", set()),
         ("{{ floor_id('Upstairs') }}", "floors", set()),
-        ("{{ floor_name('upstairs') }}", "floors", set()),
-        ("{{ floor_name('light.kitchen') }}", "floors", set()),
+        ("{{ floor_id('Upstairs') }}", "floors_or_areas", {"Upstairs"}),
+        ("{{ floor_name('upstairs') }}", "floors_or_areas", {"upstairs"}),
+        ("{{ floor_name('light.kitchen') }}", "floors_or_areas", set()),
+        (f"{{{{ floor_id('{_DEVICE}') }}}}", "floors_or_areas", set()),
+        ("{{ floor_areas('upstairs') }}", "floors_or_areas", set()),
         # Each registry reads its own lookups only.
         ("{{ area_entities('kitchen') }}", "floors", set()),
         ("{{ label_entities('outdoor') }}", "areas", set()),

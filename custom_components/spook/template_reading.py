@@ -4553,18 +4553,24 @@ def device_ids_in_template(
     return device_ids_in_reading(read_template(template, shadowed), given=given)
 
 
-# The lookups the area, floor and label repairs read, by the kind they are
-# read for: those that take an ID, a name or an alias of that registry
-# first, and anything else only in a shape of its own. `labels()` takes an
-# entity, a device or an area and hands back their labels.
+# The lookups the area, floor and label repairs read, by how what they are
+# handed is resolved: those that take an ID, a name or an alias of that
+# registry, and anything else only in a shape of its own.
+# `labels()` takes an entity, a device or an area by ID and hands back
+# their labels. What has neither shape can only be an area, so it is read
+# with the area lookups.
 # `floor_id()` and `floor_name()` take an area's name too, to give the
 # floor it is on, and an area's name looks no different from a floor's name
-# or ID. These are read under `lookups`, with every kind they may be.
-# `floor_areas()` and `floor_entities()` stay: handed an area's name they
-# find nothing (`FloorExtension._floor_id_or_name`).
+# or ID. They are read apart, as `floors_or_areas`: wrong only when neither
+# a floor nor an area has it. `floor_areas()` and `floor_entities()` are
+# not: handed an area's name they find nothing
+# (`FloorExtension._floor_id_or_name`).
 _REGISTRY_LOOKUPS: dict[str, frozenset[str]] = {
-    "areas": frozenset({"area_devices", "area_entities", "area_id", "area_name"}),
+    "areas": frozenset(
+        {"area_devices", "area_entities", "area_id", "area_name", "labels"}
+    ),
     "floors": frozenset({"floor_areas", "floor_entities"}),
+    "floors_or_areas": frozenset({"floor_id", "floor_name"}),
     "labels": frozenset(
         {
             "label_areas",
@@ -4586,10 +4592,11 @@ def registry_lookups_in_reading(
 ) -> frozenset[str]:
     """Return what a template reading hands the lookups by area, floor or label.
 
-    `kind` is `areas`, `floors` or `labels`. What is found is as written:
-    an ID, a name, an alias or anything else. A lookup that also takes an
-    entity ID or a device ID takes a value shaped like one as that, so it
-    is the entity's or the device's, not this registry's.
+    `kind` is `areas`, `floors`, `floors_or_areas` or `labels`, see
+    `_REGISTRY_LOOKUPS`. What is found is as written: an ID, a name, an
+    alias or anything else. A lookup that also takes an entity ID or a
+    device ID takes a value shaped like one as that, so it is the entity's
+    or the device's, not this registry's.
     """
     lookups = _REGISTRY_LOOKUPS[kind]
     found: set[str] = set()
@@ -5250,7 +5257,8 @@ def registry_lookups_in_configuration(
 ) -> frozenset[str]:
     """Return what the templates of a configuration hand the lookups by area, floor or label.
 
-    `kind` is `areas`, `floors` or `labels`, see `registry_lookups_in_reading`.
+    `kind` is `areas`, `floors`, `floors_or_areas` or `labels`, see
+    `registry_lookups_in_reading`.
     """
     return _in_configuration(config, shadowed, registry_lookups_in_reading, kind)
 
