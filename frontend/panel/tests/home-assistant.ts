@@ -33,6 +33,7 @@ import { fakeHass } from "../../shared/tests/fake-hass";
 import App from "../src/App.vue";
 import { HASS } from "../src/hass";
 import type { PreviewFeature } from "../src/labs";
+import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -269,7 +270,10 @@ export const homeAssistant = (
     refuseLabsUpdate: undefined as
       { code: string; message: string } | undefined,
     /** Spook's own settings, as `spook/settings/subscribe` sends them. */
-    settings: { low_battery_level: 20 },
+    settings: {
+      low_battery_level: 20,
+      unused_custom_integrations_grace_days: 7,
+    } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/settings/update` fail with this error. */
@@ -321,11 +325,12 @@ export const homeAssistant = (
         if (state.refuseSettingsUpdate) {
           throw state.refuseSettingsUpdate;
         }
-        if (typeof message.low_battery_level === "number") {
-          state.settings = {
-            ...state.settings,
-            low_battery_level: message.low_battery_level,
-          };
+        // Every setting the message has, like the backend.
+        for (const key of Object.keys(state.settings)) {
+          const value = message[key];
+          if (typeof value === "number") {
+            state.settings = { ...state.settings, [key]: value };
+          }
         }
         onSettings?.({ settings: { ...state.settings } });
         return { settings: { ...state.settings } };
@@ -555,7 +560,7 @@ export const homeAssistant = (
       }
     },
     /** Somebody changed a setting elsewhere, like in another tab. */
-    changeSettings: (changes: Partial<{ low_battery_level: number }>) => {
+    changeSettings: (changes: Partial<SpookSettings>) => {
       state.settings = { ...state.settings, ...changes };
       onSettings?.({ settings: { ...state.settings } });
     },

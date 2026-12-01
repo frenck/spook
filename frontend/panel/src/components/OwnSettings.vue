@@ -1,0 +1,61 @@
+<script setup lang="ts">
+/**
+ * Spook's own settings, by what they are about, each in a card. Followed
+ * live: changed in another tab, or by another administrator, the field
+ * shows it.
+ */
+import PanelCard from "./PanelCard.vue";
+import SettingNumberRow from "./SettingNumberRow.vue";
+import { useSpookSettings } from "../composables/settings";
+import { useStrings } from "../composables/strings";
+
+const t = useStrings();
+const { settings, problem, update } = useSpookSettings();
+</script>
+
+<template>
+  <div class="flex flex-col gap-4" data-own-settings>
+    <UAlert
+      v-if="problem"
+      color="warning"
+      variant="soft"
+      icon="i-mdi-ghost-off-outline"
+      :title="t(`settings_page.own.problems.${problem}`)"
+      data-problem
+    />
+
+    <template v-else-if="settings">
+      <PanelCard
+        :title="t('settings_page.batteries.title')"
+        icon="i-mdi-battery-alert-variant-outline"
+        data-batteries
+      >
+        <SettingNumberRow
+          setting="low_battery_level"
+          :saved="settings.low_battery_level"
+          :name="t('settings_page.batteries.level.name')"
+          :description="t('settings_page.batteries.level.description')"
+          unit="%"
+          :update="update"
+        />
+      </PanelCard>
+
+      <PanelCard
+        :title="t('settings_page.repairs.title')"
+        icon="i-mdi-wrench-outline"
+        data-repairs
+      >
+        <SettingNumberRow
+          setting="unused_custom_integrations_grace_days"
+          :saved="settings.unused_custom_integrations_grace_days"
+          :name="t('settings_page.repairs.unused_custom_integrations.name')"
+          :description="
+            t('settings_page.repairs.unused_custom_integrations.description')
+          "
+          :unit="t('settings_page.units.days')"
+          :update="update"
+        />
+      </PanelCard>
+    </template>
+  </div>
+</template>

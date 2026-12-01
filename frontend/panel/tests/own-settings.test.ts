@@ -25,10 +25,36 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
     .map(([message]) => message)
     .filter((message) => message.type === "spook/settings/update");
 
+describe("the grace of unused custom integrations", () => {
+  const grace = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>("[data-repairs] input");
+
+  it("shows the days Spook goes by, and saves another number", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(grace(wrapper).element.value).toBe("7");
+
+    await grace(wrapper).setValue("30");
+    await grace(wrapper).trigger("blur");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      {
+        type: "spook/settings/update",
+        unused_custom_integrations_grace_days: 30,
+      },
+    ]);
+    expect(state.settings.unused_custom_integrations_grace_days).toBe(30);
+    expect(grace(wrapper).element.value).toBe("30");
+  });
+});
+
 describe("the low battery level", () => {
   it("shows the level Spook goes by", async () => {
     const { hass, state } = homeAssistant();
-    state.settings = { low_battery_level: 25 };
+    state.settings = { ...state.settings, low_battery_level: 25 };
 
     const { wrapper } = await mountPanel(hass, "/settings");
 
@@ -193,7 +219,7 @@ describe("the low battery level", () => {
 
   it("keeps a newer change of another administrator over its own answer", async () => {
     vi.useFakeTimers();
-    const { hass, callWS, changeSettings } = homeAssistant();
+    const { hass, callWS, changeSettings, state } = homeAssistant();
     const answers = callWS.getMockImplementation()!;
     callWS.mockImplementation(async (message) => {
       if (message.type !== "spook/settings/update") {
@@ -202,7 +228,7 @@ describe("the low battery level", () => {
       // Home Assistant sends the answer and a newer event in one go, and
       // the event is handled first.
       changeSettings({ low_battery_level: 45 });
-      return { settings: { low_battery_level: 35 } };
+      return { settings: { ...state.settings, low_battery_level: 35 } };
     });
     const { wrapper } = await mountPanel(hass, "/settings");
 
@@ -256,7 +282,7 @@ describe("the low battery level", () => {
     await flushPromises();
 
     expect(document.body.textContent).toContain(
-      "<component.spook.config_panel.settings_page.batteries.refused>",
+      "<component.spook.config_panel.settings_page.own.refused>",
     );
     expect(field(wrapper).element.value).toBe("20");
   });
@@ -296,15 +322,15 @@ describe("the low battery level", () => {
 
     settingsUnloaded();
     await flushPromises();
-    expect(wrapper.find("[data-batteries] [data-problem]").text()).toContain(
-      "settings_page.batteries.problems.not_loaded",
+    expect(wrapper.find("[data-own-settings] [data-problem]").text()).toContain(
+      "settings_page.own.problems.not_loaded",
     );
 
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
     await flushPromises();
 
     expect(followsSettings()).toBe(true);
-    expect(wrapper.find("[data-batteries] [data-problem]").exists()).toBe(
+    expect(wrapper.find("[data-own-settings] [data-problem]").exists()).toBe(
       false,
     );
     expect(field(wrapper).element.value).toBe("20");

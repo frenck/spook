@@ -21,8 +21,8 @@ from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe impor
 )
 from custom_components.spook.settings import (
     DEFAULT_LOW_BATTERY_LEVEL,
-    LOW_BATTERY_LEVEL_MAX,
-    LOW_BATTERY_LEVEL_MIN,
+    LOW_BATTERY_LEVEL,
+    NUMBER_SETTINGS,
     async_get_settings,
 )
 
@@ -38,6 +38,14 @@ UPDATE = "spook/settings/update"
 
 # A level somebody set, other than the default.
 SET_LEVEL = 30
+
+
+def _settings(**changes: int) -> dict[str, Any]:
+    """Return an event with every setting at its default, but these."""
+    return {
+        "settings": {key: setting.default for key, setting in NUMBER_SETTINGS.items()}
+        | changes
+    }
 
 
 @pytest.fixture(name="set_up_spook")
@@ -95,12 +103,12 @@ async def test_every_user_follows_the_settings(
     client = await hass_ws_client(hass, hass_read_only_access_token)
     msg_id = await _subscribe(client)
 
-    assert await _next_event(client, msg_id) == {"settings": {"low_battery_level": 20}}
+    assert await _next_event(client, msg_id) == _settings(low_battery_level=20)
 
-    async_get_settings(hass).async_set_low_battery_level(35)
+    async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 35})
     await hass.async_block_till_done()
 
-    assert await _next_event(client, msg_id) == {"settings": {"low_battery_level": 35}}
+    assert await _next_event(client, msg_id) == _settings(low_battery_level=35)
 
 
 async def test_an_administrator_sets_the_low_battery_level(
@@ -118,12 +126,57 @@ async def test_an_administrator_sets_the_low_battery_level(
     # answer goes once the change is done.
     event = await client.receive_json()
     assert event["id"] == msg_id
-    assert event["event"] == {"settings": {"low_battery_level": SET_LEVEL}}
+    assert event["event"] == _settings(low_battery_level=SET_LEVEL)
 
     response = await client.receive_json()
     assert response["success"], response
-    assert response["result"] == {"settings": {"low_battery_level": SET_LEVEL}}
+    assert response["result"] == _settings(low_battery_level=SET_LEVEL)
     assert async_get_settings(hass).low_battery_level == SET_LEVEL
+
+
+async def test_several_settings_are_one_change(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test settings asked together are set together, and heard about once."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    await _next_event(client, msg_id)
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            "low_battery_level": SET_LEVEL,
+            "unused_custom_integrations_grace_days": 30,
+        }
+    )
+
+    expected = _settings(
+        low_battery_level=SET_LEVEL, unused_custom_integrations_grace_days=30
+    )
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+    assert await _nothing_sent(client)
+
+
+@pytest.mark.parametrize("days", [0, 366, 7.5])
+async def test_a_grace_that_makes_no_sense_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    days: Any,
+) -> None:
+    """Test a grace outside 1 to 365 days, or not whole, changes nothing."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {"type": UPDATE, "unused_custom_integrations_grace_days": days}
+    )
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
 
 
 async def test_nothing_asked_changes_nothing(
@@ -138,7 +191,7 @@ async def test_nothing_asked_changes_nothing(
     await client.send_json_auto_id({"type": UPDATE})
     response = await client.receive_json()
 
-    assert response["result"] == {"settings": {"low_battery_level": 20}}
+    assert response["result"] == _settings(low_battery_level=20)
     assert await _nothing_sent(client)
 
 
@@ -201,12 +254,12 @@ async def test_an_unload_ends_it_and_says_so(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     new_id = await _subscribe(client)
-    assert await _next_event(client, new_id) == {"settings": {"low_battery_level": 20}}
+    assert await _next_event(client, new_id) == _settings(low_battery_level=20)
 
-    async_get_settings(hass).async_set_low_battery_level(40)
+    async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 40})
     await hass.async_block_till_done()
 
-    assert await _next_event(client, new_id) == {"settings": {"low_battery_level": 40}}
+    assert await _next_event(client, new_id) == _settings(low_battery_level=40)
     assert await _nothing_sent(client)
 
 
@@ -225,5 +278,13 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     keys = re.findall(r"^\s*(\w+)\??:", match.group(1), re.MULTILINE)
     assert keys == list(async_describe_settings(hass))
 
-    assert f"LOW_BATTERY_LEVEL_MIN = {LOW_BATTERY_LEVEL_MIN};" in update
-    assert f"LOW_BATTERY_LEVEL_MAX = {LOW_BATTERY_LEVEL_MAX};" in update
+    limits = {
+        key: (int(lowest), int(highest))
+        for key, lowest, highest in re.findall(
+            r"^\s*(\w+): \{ lowest: (\d+), highest: (\d+) \},$", update, re.MULTILINE
+        )
+    }
+    assert limits == {
+        key: (setting.lowest, setting.highest)
+        for key, setting in NUMBER_SETTINGS.items()
+    }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
@@ -83,20 +84,44 @@ SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
 #: battery counts as low at. Not sent for a change that changed nothing.
 SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
 
-#: A battery at or below this percentage is low, unless somebody set another.
-#: The one number in Core (`components/homekit/const.py:81`), and the one
-#: the frontend's maintenance view uses (`maintenance-view-strategy.ts:41`).
-DEFAULT_LOW_BATTERY_LEVEL: Final = 20
 
-#: The lowest and highest level a battery can be set to count as low at. At
-#: 0 nothing would ever be low, at 100 everything always is.
-LOW_BATTERY_LEVEL_MIN: Final = 1
-LOW_BATTERY_LEVEL_MAX: Final = 99
+@dataclass(frozen=True, slots=True)
+class NumberSetting:
+    """A setting that is a whole number: its default, and what it can be."""
+
+    default: int
+    lowest: int
+    highest: int
+
+
+#: Forever once shipped, each of them: a frontend asks for them by name, and
+#: they are the keys on disk.
+#:
+#: A battery at or below this percentage is low.
+LOW_BATTERY_LEVEL: Final = "low_battery_level"
+#: Days a custom integration nothing uses is left alone after its install.
+UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: Final = "unused_custom_integrations_grace_days"
+
+#: Every setting that is a whole number. Adding one here is all it takes to
+#: store it, read it back, change it over the websocket and send it along.
+NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
+    # The one number in Core (`components/homekit/const.py:81`), and the one
+    # the frontend's maintenance view uses (`maintenance-view-strategy.ts:41`).
+    # At 0 nothing would ever be low, at 100 everything always is.
+    LOW_BATTERY_LEVEL: NumberSetting(default=20, lowest=1, highest=99),
+    # A week to put a fresh install to use. Up to a year, for who installs
+    # things to set them up some day.
+    UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: NumberSetting(
+        default=7, lowest=1, highest=365
+    ),
+}
+
+#: A battery at or below this percentage is low, unless somebody set another.
+DEFAULT_LOW_BATTERY_LEVEL: Final = NUMBER_SETTINGS[LOW_BATTERY_LEVEL].default
 
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
 _EXCLUSIONS = "exclusions"
-_LOW_BATTERY_LEVEL = "low_battery_level"
 
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
@@ -155,25 +180,31 @@ def _read_exclusion_label_id(stored: object) -> str | None:
     return label_id or None
 
 
-def _read_low_battery_level(stored: object) -> int:
-    """Return the level a battery counts as low at, read back from disk.
+def _read_numbers(stored: object) -> dict[str, int]:
+    """Return every setting that is a whole number, read back from disk.
 
-    The default without one, or with one Spook cannot use: a level is a
-    whole percentage, and one outside what can be set is no level.
+    The default for one without a value, or with one Spook cannot use: a
+    setting is a whole number, and one outside what it can be is no value.
     """
-    level = stored.get(_LOW_BATTERY_LEVEL) if isinstance(stored, Mapping) else None
-    if level is None:
-        return DEFAULT_LOW_BATTERY_LEVEL
+    read: dict[str, int] = {}
+    for key, setting in NUMBER_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        if value is None:
+            read[key] = setting.default
+            continue
 
-    if (
-        not isinstance(level, int)
-        or isinstance(level, bool)
-        or not LOW_BATTERY_LEVEL_MIN <= level <= LOW_BATTERY_LEVEL_MAX
-    ):
-        LOGGER.debug("Spook could not read its low battery level, using the default")
-        return DEFAULT_LOW_BATTERY_LEVEL
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not setting.lowest <= value <= setting.highest
+        ):
+            LOGGER.debug("Spook could not read its %s, using the default", key)
+            read[key] = setting.default
+            continue
 
-    return level
+        read[key] = value
+
+    return read
 
 
 def _read_exclusions(
@@ -250,7 +281,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         self._rules = _read_rules(stored)
         self._exclusion_label_id = _read_exclusion_label_id(stored)
         self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
-        self._low_battery_level = _read_low_battery_level(stored)
+        self._numbers = _read_numbers(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -341,18 +372,29 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     @property
     def low_battery_level(self) -> int:
         """Return the percentage a battery counts as low at, or below."""
-        return self._low_battery_level
+        return self._numbers[LOW_BATTERY_LEVEL]
 
     @callback
-    def async_set_low_battery_level(self, level: int) -> None:
-        """Set the percentage a battery counts as low at, and tell who follows it.
+    def number(self, key: str) -> int:
+        """Return a setting that is a whole number, by its key."""
+        return self._numbers[key]
 
-        The same level again is no change, and nobody is told.
+    @callback
+    def async_set_numbers(self, values: Mapping[str, int]) -> None:
+        """Set whole number settings, and tell who follows them.
+
+        Several at once are one write and one signal. A value that already is
+        what it is asked to be is no change, and nobody is told.
         """
-        if level == self._low_battery_level:
+        changed = False
+        for key, value in values.items():
+            if self._numbers[key] != value:
+                self._numbers[key] = value
+                changed = True
+
+        if not changed:
             return
 
-        self._low_battery_level = level
         self._async_schedule_save()
         async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
 
@@ -432,8 +474,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes
 
         # Only once somebody set another: a default written down would stay
         # put when a later Spook moves the default.
-        if self._low_battery_level != DEFAULT_LOW_BATTERY_LEVEL:
-            data[_LOW_BATTERY_LEVEL] = self._low_battery_level
+        for key, setting in NUMBER_SETTINGS.items():
+            if (value := self._numbers[key]) != setting.default:
+                data[key] = value
 
         return data
 

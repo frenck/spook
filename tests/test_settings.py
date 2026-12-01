@@ -14,6 +14,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from custom_components.spook.settings import (
     DATA_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
+    LOW_BATTERY_LEVEL,
     SIGNAL_EXCLUSIONS_CHANGED,
     SIGNAL_RULES_CHANGED,
     SIGNAL_SETTINGS_CHANGED,
@@ -733,7 +734,7 @@ async def test_the_low_battery_level_is_written_down(
     settings = async_get_settings(hass)
 
     level = DEFAULT_LOW_BATTERY_LEVEL + 10
-    settings.async_set_low_battery_level(level)
+    settings.async_set_numbers({LOW_BATTERY_LEVEL: level})
     await _write_it_down(hass, freezer)
     assert hass_storage[STORAGE_KEY]["data"] == {
         "rules": {},
@@ -746,7 +747,9 @@ async def test_the_low_battery_level_is_written_down(
 
     # Back at the default, nothing is written down: a later Spook that moves
     # the default moves it for this home too.
-    async_get_settings(hass).async_set_low_battery_level(DEFAULT_LOW_BATTERY_LEVEL)
+    async_get_settings(hass).async_set_numbers(
+        {LOW_BATTERY_LEVEL: DEFAULT_LOW_BATTERY_LEVEL}
+    )
     await _write_it_down(hass, freezer)
     assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
 
@@ -764,8 +767,8 @@ async def test_the_low_battery_level_is_one_signal_per_change(
     async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
     settings = async_get_settings(hass)
 
-    settings.async_set_low_battery_level(25)
-    settings.async_set_low_battery_level(25)
+    settings.async_set_numbers({LOW_BATTERY_LEVEL: 25})
+    settings.async_set_numbers({LOW_BATTERY_LEVEL: 25})
 
     assert heard == [None]
 

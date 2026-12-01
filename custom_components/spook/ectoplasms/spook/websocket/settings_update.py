@@ -6,11 +6,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....settings import (
-    LOW_BATTERY_LEVEL_MAX,
-    LOW_BATTERY_LEVEL_MIN,
-    async_get_settings,
-)
+from ....settings import NUMBER_SETTINGS, async_get_settings
 from ....websocket import AbstractSpookWebSocketCommand
 from .settings_subscribe import async_describe_settings
 
@@ -38,11 +34,13 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
     command = "spook/settings/update"
     admin_only = True
+    # Every setting that is a whole number, each optional, within what it
+    # can be.
     schema = {
-        vol.Optional("low_battery_level"): vol.All(
-            _whole_number,
-            vol.Range(min=LOW_BATTERY_LEVEL_MIN, max=LOW_BATTERY_LEVEL_MAX),
-        ),
+        vol.Optional(key): vol.All(
+            _whole_number, vol.Range(min=setting.lowest, max=setting.highest)
+        )
+        for key, setting in NUMBER_SETTINGS.items()
     }
 
     @override
@@ -56,8 +54,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         A setting left out stays as it is.
         """
-        settings = async_get_settings(hass)
-        if (level := msg.get("low_battery_level")) is not None:
-            settings.async_set_low_battery_level(level)
+        async_get_settings(hass).async_set_numbers(
+            {key: msg[key] for key in NUMBER_SETTINGS if key in msg}
+        )
 
         connection.send_result(msg["id"], {"settings": async_describe_settings(hass)})

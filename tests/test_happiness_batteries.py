@@ -65,6 +65,7 @@ from custom_components.spook.happiness.sources.batteries import (
 )
 from custom_components.spook.settings import (
     DEFAULT_LOW_BATTERY_LEVEL,
+    LOW_BATTERY_LEVEL,
     async_get_settings,
 )
 
@@ -250,7 +251,7 @@ async def test_low_is_the_level_somebody_set(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
 ) -> None:
     """Test a battery is low at or below the level set for Spook, not at 20."""
-    async_get_settings(hass).async_set_low_battery_level(30)
+    async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 30})
     _batteries_at(hass, entry, "30", "25", "31", "80", "100")
     lasts = Lasts(hass)
 

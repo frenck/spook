@@ -5,7 +5,7 @@
  * ways: switched there, it shows up here by itself.
  */
 import { computed, ref } from "vue";
-import LowBatteryLevelCard from "../components/LowBatteryLevelCard.vue";
+import OwnSettings from "../components/OwnSettings.vue";
 import PanelCard from "../components/PanelCard.vue";
 import PreviewFeatureRow from "../components/PreviewFeatureRow.vue";
 import { useSpookLabs } from "../composables/labs";
@@ -133,7 +133,7 @@ const confirmTitle = computed(() => {
 
     <p class="text-sm text-muted">{{ t("settings_page.intro") }}</p>
 
-    <LowBatteryLevelCard />
+    <OwnSettings />
 
     <template v-if="loaded">
       <PanelCard

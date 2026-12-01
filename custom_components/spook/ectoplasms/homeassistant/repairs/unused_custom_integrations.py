@@ -17,12 +17,18 @@ from homeassistant.const import CONF_PACKAGES, EVENT_COMPONENT_LOADED
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import Secrets
 
 from ....const import LOGGER
 from ....happiness.lasts import async_load_lasts
 from ....repairs import AbstractSpookRepair, CouldNotLook
+from ....settings import (
+    SIGNAL_SETTINGS_CHANGED,
+    UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS,
+    async_get_settings,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -30,9 +36,6 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.loader import Integration
 
-
-# Time to put a fresh install to use before Spook says it is not.
-_GRACE: Final = timedelta(days=7)
 
 _MARKETPLACE: Final = "marketplace"
 
@@ -175,7 +178,8 @@ class SpookRepair(AbstractSpookRepair):
 
     Installed to try, set aside, and forgotten. The code stays, and so does
     its place in every backup. Never right after an install: a custom
-    integration gets a week to be put to use.
+    integration gets a while to be put to use, a week unless somebody set
+    another number of days on the Settings page of Spook's panel.
     """
 
     domain = "homeassistant"
@@ -196,9 +200,42 @@ class SpookRepair(AbstractSpookRepair):
     # repair keeps one integration out, and only that one.
     excluded_by_label = None
 
+    def _grace(self) -> timedelta:
+        """Return the time to put a fresh install to use, as it is set now."""
+        return timedelta(
+            days=async_get_settings(self.hass).number(
+                UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS
+            )
+        )
+
+    async def async_activate(self) -> None:
+        """Look again once the grace is set to another number of days.
+
+        Not for another setting changing: that leaves what this finds as it
+        was.
+        """
+        await super().async_activate()
+        grace = self._grace()
+
+        async def _async_settings_changed() -> None:
+            """Look again, if the grace is what changed."""
+            nonlocal grace
+            if (current := self._grace()) == grace:
+                return
+
+            grace = current
+            await self.inspect_debouncer.async_call()
+
+        self._event_subs.add(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_SETTINGS_CHANGED, _async_settings_changed
+            )
+        )
+
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
+        grace = self._grace()
 
         # Empty in safe and recovery mode, where nothing custom loads at all.
         custom_integrations = await loader.async_get_custom_components(self.hass)
@@ -229,13 +266,13 @@ class SpookRepair(AbstractSpookRepair):
 
             # Asking notes the first sighting, used or not: an integration
             # used for a year and then no longer has been here for a year.
-            lasts.async_has_lasted(self.repair, domain, _GRACE)
+            lasts.async_has_lasted(self.repair, domain, grace)
             seen = lasts.async_first_seen(self.repair, domain) or now
             if domain in used:
                 continue
 
             installed_since = _installed_since(seen, changed)
-            if now - installed_since < _GRACE:
+            if now - installed_since < grace:
                 continue
 
             integration = custom_integrations[domain]

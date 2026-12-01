@@ -1,25 +1,40 @@
 <script setup lang="ts">
 /**
- * The level a battery counts as low at: for Spook's happiness, and for the
- * batteries card and badge without a threshold of their own. One number,
- * so they agree.
+ * One of Spook's own settings that is a whole number: what it is, and its
+ * field.
  *
  * Saved once the field takes it, on Enter or when it loses focus, and a
  * moment after the last step of its buttons: ten steps up are one save.
+ * Every save of the page waits its turn, also one of an earlier visit to
+ * it, and what comes back never overwrites an edit that is newer.
  */
-import {
-  LOW_BATTERY_LEVEL_MAX,
-  LOW_BATTERY_LEVEL_MIN,
-} from "@spook/shared/websocket/settings-update";
-import { onScopeDispose, ref, watch } from "vue";
-import PanelCard from "./PanelCard.vue";
+import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
+import { SETTING_LIMITS } from "@spook/shared/websocket/settings-update";
+import { computed, onScopeDispose, ref, watch } from "vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
-import { inLine, SAVE_AFTER, useSpookSettings } from "../composables/settings";
+import { inLine, SAVE_AFTER } from "../composables/settings";
 import { useStrings } from "../composables/strings";
+
+const props = defineProps<{
+  setting: keyof SpookSettings;
+  /** What Spook holds now. */
+  saved: number;
+  name: string;
+  description: string;
+  /** What the number counts, after the field, like `%` or `days`. */
+  unit: string;
+  /** Changes settings, and resolves once Home Assistant answered. */
+  update: (changes: Partial<SpookSettings>) => Promise<void>;
+}>();
 
 const t = useStrings();
 const toast = useToast();
-const { settings, problem, busy, update } = useSpookSettings();
+
+const limits = computed(() => SETTING_LIMITS[props.setting]);
+const id = computed(() => `spook-setting-${props.setting}`);
+
+// A save of this field is on its way.
+const saving = ref(false);
 
 // What the field shows. Follows Spook, unless an edit is not saved yet.
 const level = ref<number>();
@@ -35,7 +50,7 @@ let settled = 0;
 let gone = false;
 
 watch(
-  () => settings.value?.low_battery_level,
+  () => props.saved,
   (saved) => {
     if (settled === edits) {
       level.value = saved;
@@ -55,10 +70,11 @@ const saveEdit = async (edit: number) => {
   if (
     wanted !== undefined &&
     Number.isInteger(wanted) &&
-    wanted !== settings.value?.low_battery_level
+    wanted !== props.saved
   ) {
+    saving.value = true;
     try {
-      await update({ low_battery_level: wanted });
+      await props.update({ [props.setting]: wanted });
     } catch (error) {
       // Spook reloads, or Home Assistant starts: it is not refused, only
       // asked too early. The edit stays, and is saved again in a moment,
@@ -74,9 +90,11 @@ const saveEdit = async (edit: number) => {
       toast.add({
         color: "error",
         icon: "i-mdi-alert-circle-outline",
-        title: t("settings_page.batteries.refused"),
+        title: t("settings_page.own.refused"),
         description: (error as { message?: string } | undefined)?.message,
       });
+    } finally {
+      saving.value = false;
     }
   }
 
@@ -84,7 +102,7 @@ const saveEdit = async (edit: number) => {
   // Saved, refused, or nothing to save: the field shows what Spook goes by,
   // unless somebody typed again meanwhile.
   if (edit === edits) {
-    level.value = settings.value?.low_battery_level;
+    level.value = props.saved;
   }
 };
 
@@ -115,61 +133,44 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <PanelCard
-    :title="t('settings_page.batteries.title')"
-    icon="i-mdi-battery-alert-variant-outline"
-    data-batteries
+  <div
+    class="flex flex-col gap-3 border-b border-muted px-4 py-3.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-6 sm:px-5"
+    :data-setting="setting"
   >
-    <UAlert
-      v-if="problem"
-      color="warning"
-      variant="soft"
-      icon="i-mdi-ghost-off-outline"
-      :title="t(`settings_page.batteries.problems.${problem}`)"
-      class="rounded-none"
-      data-problem
-    />
-
-    <div
-      v-else-if="settings"
-      class="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-6 sm:px-5"
-    >
-      <div class="min-w-0 flex-1">
-        <label
-          for="spook-low-battery-level"
-          class="mb-0.5 block text-sm font-medium text-highlighted"
-        >
-          {{ t("settings_page.batteries.level.name") }}
-        </label>
-        <p class="text-[13px]/snug text-muted">
-          {{ t("settings_page.batteries.level.description") }}
-        </p>
-        <div class="mt-1 font-mono text-[11px] text-dimmed">
-          low_battery_level
-        </div>
-      </div>
-
-      <div class="flex shrink-0 items-center gap-2">
-        <UInputNumber
-          id="spook-low-battery-level"
-          :model-value="level"
-          :min="LOW_BATTERY_LEVEL_MIN"
-          :max="LOW_BATTERY_LEVEL_MAX"
-          :step="1"
-          :format-options="{ maximumFractionDigits: 0 }"
-          size="sm"
-          class="w-32"
-          data-level
-          @update:model-value="changed"
-        />
-        <span class="text-sm text-muted" aria-hidden="true">%</span>
-        <UIcon
-          name="i-mdi-loading"
-          class="size-4 animate-spin text-dimmed"
-          :class="{ invisible: !busy }"
-          data-saving
-        />
+    <div class="min-w-0 flex-1">
+      <label
+        :for="id"
+        class="mb-0.5 block text-sm font-medium text-highlighted"
+      >
+        {{ name }}
+      </label>
+      <p class="text-[13px]/snug text-muted">{{ description }}</p>
+      <div class="mt-1 font-mono text-[11px] break-all text-dimmed">
+        {{ setting }}
       </div>
     </div>
-  </PanelCard>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <UInputNumber
+        :id="id"
+        :model-value="level"
+        :min="limits.lowest"
+        :max="limits.highest"
+        :step="1"
+        :format-options="{ maximumFractionDigits: 0 }"
+        size="sm"
+        class="w-32"
+        @update:model-value="changed"
+      />
+      <span class="min-w-8 text-sm text-muted" aria-hidden="true">{{
+        unit
+      }}</span>
+      <UIcon
+        name="i-mdi-loading"
+        class="size-4 animate-spin text-dimmed"
+        :class="{ invisible: !saving }"
+        data-saving
+      />
+    </div>
+  </div>
 </template>

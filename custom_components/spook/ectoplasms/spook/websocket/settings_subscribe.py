@@ -10,7 +10,11 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
 from ....const import DOMAIN
-from ....settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
+from ....settings import (
+    NUMBER_SETTINGS,
+    SIGNAL_SETTINGS_CHANGED,
+    async_get_settings,
+)
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -50,7 +54,8 @@ def _async_end_with_spook(
 @callback
 def async_describe_settings(hass: HomeAssistant) -> dict[str, Any]:
     """Return Spook's own settings, the way a frontend reads them."""
-    return {"low_battery_level": async_get_settings(hass).low_battery_level}
+    settings = async_get_settings(hass)
+    return {key: settings.number(key) for key in NUMBER_SETTINGS}
 
 
 class _SettingsSubscription:

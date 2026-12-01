@@ -45,6 +45,10 @@ from custom_components.spook.happiness.lasts import (
     async_load_lasts,
 )
 from custom_components.spook.repairs import CouldNotLook
+from custom_components.spook.settings import (
+    UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS,
+    async_get_settings,
+)
 from tests.repair_helpers import (
     async_reload_slower_than_the_repair_waits,
     async_wait_out_the_repair,
@@ -582,6 +586,59 @@ async def test_a_reload_that_starts_using_a_trigger_takes_the_issue_away(
         await repair.async_deactivate()
 
     assert not _reported(issue_registry, "ghost")
+
+
+async def test_the_grace_is_the_number_of_days_set(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the grace is the days set on the Settings page, not the week."""
+    async_get_settings(hass).async_set_numbers(
+        {UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: 30}
+    )
+    install("ghost")
+
+    await _look_past_the_grace(hass, freezer)
+    assert not _reported(issue_registry, "ghost")
+
+    freezer.tick(timedelta(days=30) - _PAST_THE_GRACE)
+    await _look(hass)
+    assert _reported(issue_registry, "ghost")
+
+
+async def test_another_grace_looks_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a new number of days has the repair look again, at once.
+
+    Not a day later on its clock: whoever set it wants to see what it does.
+    """
+    settings = async_get_settings(hass)
+    settings.async_set_numbers({UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: 30})
+    install("ghost")
+    long_ago = (dt_util.utcnow() - _PAST_THE_GRACE).timestamp()
+
+    with patch.object(
+        unused_custom_integrations, "_change_time", return_value=long_ago
+    ):
+        repair = SpookRepair(hass)
+        await repair.async_activate()
+        await async_wait_out_the_repair(hass, freezer)
+        assert not _reported(issue_registry, "ghost")
+
+        settings.async_set_numbers({UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: 3})
+        # The repair hears it in a task of its own: let that ask for the look
+        # before the wait runs out.
+        await hass.async_block_till_done()
+        await async_wait_out_the_repair(hass, freezer)
+        assert _reported(issue_registry, "ghost")
+
+        await repair.async_deactivate()
 
 
 async def test_a_dependency_is_use(

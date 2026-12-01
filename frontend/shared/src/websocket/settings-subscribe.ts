@@ -11,6 +11,8 @@ import type { HomeAssistant } from "../hass";
 export interface SpookSettings {
   /** A battery at or below this percentage is low. 20 unless set. */
   low_battery_level: number;
+  /** Days a custom integration nothing uses is left alone. 7 unless set. */
+  unused_custom_integrations_grace_days: number;
 }
 
 /** An event with every setting. */
