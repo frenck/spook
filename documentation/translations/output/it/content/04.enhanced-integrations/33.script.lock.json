@@ -306,10 +306,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "b54ab0b2b4feb3c7",
-      "source": "5b458bebf67ceeef",
+      "hash": "e11dc3892960f6b2",
+      "source": "3d2436f621bb1ff6",
       "glossary": {
         "blueprint": "progetto",
+        "condition": "condizione",
         "custom integration": "integrazione personalizzata",
         "integration": "integrazione",
         "label": "etichetta",
@@ -318,17 +319,38 @@
         "template": "modello",
         "trigger": "attivazione",
         "how to fix it": "come risolverlo",
-        "how spook checks this": "come lo controlla Spook"
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "f90da702e9d03761",
+      "source": "bb19053a7f91aed7",
+      "glossary": {
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "149315c2a56dbae9",
-      "source": "f0edb66c452b91f5",
+      "hash": "343f64d05e85fe14",
+      "source": "96b045aa175d87b3",
       "glossary": {
         "blueprint": "progetto",
+        "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
         "repair": "riparazione",
@@ -346,10 +368,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "718cf03fb8ce7d86",
-      "source": "75c677a181bccbcc",
+      "hash": "7cef9dd927896927",
+      "source": "3f23f1283b6fab97",
       "glossary": {
         "blueprint": "progetto",
+        "condition": "condizione",
         "entity": "entità",
         "label": "etichetta",
         "repair": "riparazione",

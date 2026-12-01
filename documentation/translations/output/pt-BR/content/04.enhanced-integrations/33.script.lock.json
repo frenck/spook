@@ -275,10 +275,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "ac6db82d11c7d386",
-      "source": "5b458bebf67ceeef",
+      "hash": "4d4151272d0f00b4",
+      "source": "3d2436f621bb1ff6",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "condição",
         "custom integration": "integração personalizada",
         "integration": "integração",
         "label": "etiqueta",
@@ -291,11 +292,28 @@
       "date": "2026-12-01"
     },
     {
-      "id": "states-used-as-numbers",
-      "hash": "d843de901abcd6c1",
-      "source": "f0edb66c452b91f5",
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "762e89d9c133a3fd",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "condição",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "ae5b91408bbf7ae8",
+      "source": "96b045aa175d87b3",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "condição",
         "entity": "entidade",
         "label": "etiqueta",
         "repair": "reparo",
@@ -309,10 +327,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "5b3ed1f4e216c59e",
-      "source": "75c677a181bccbcc",
+      "hash": "36d53e06ce3a86c7",
+      "source": "3f23f1283b6fab97",
       "glossary": {
         "blueprint": "blueprint",
+        "condition": "condição",
         "entity": "entidade",
         "label": "etiqueta",
         "repair": "reparo",

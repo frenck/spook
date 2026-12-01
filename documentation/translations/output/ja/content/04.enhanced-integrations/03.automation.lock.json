@@ -478,8 +478,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "c8bb2d310d579a42",
-      "source": "a10ddcec6fb475d2",
+      "hash": "3e87b8f1f35916f5",
+      "source": "b9141be2a925fe62",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -492,15 +492,38 @@
         "template": "テンプレート",
         "trigger": "トリガー",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法"
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "8b613eb0d6a1f083",
+      "source": "ca56bcf2a0a8e090",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "6d0054d13482e4d2",
-      "source": "52aaa254f2548f47",
+      "hash": "6fecf9139d5d2827",
+      "source": "ac98751dad56b6ed",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -521,8 +544,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "41f3954e02ded0ed",
-      "source": "53176fd6e3abc9f1",
+      "hash": "e3efddfe48d41d06",
+      "source": "41fce716412ec850",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",

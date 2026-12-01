@@ -1,14 +1,15 @@
-"""Spook - Your homie. What of an automation or a script renders in the full environment.
+"""Spook - Your homie. What of an automation or a script renders in which environment.
 
 Home Assistant renders most templates of an automation or a script in its
 full template environment, with every function there is. Some it renders in
 a limited one, and some never at all. The repairs that judge a template by
-what Home Assistant does with it read only the first kind, and the names
-the configuration and Home Assistant give those templates while they run.
+what Home Assistant does with it read the first kind, or the second, and
+the names the configuration and Home Assistant give those templates.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from .configuration_cache import per_configuration
@@ -103,6 +104,148 @@ def rendered_in_full(config: Any) -> Any:
         if key in running:
             kept[key] = _trigger_templates(running[key])
     return kept
+
+
+# What a trigger renders in the limited environment, by its platform: the
+# event trigger its `event_type`, `event_data` and `context`
+# (homeassistant/triggers/event.py), the time trigger its `at`
+# (homeassistant/triggers/time.py), and the MQTT trigger its `topic`
+# (mqtt/trigger.py). And a templated `enabled` of any trigger
+# (`async_initialize_triggers`, helpers/trigger/__init__.py).
+_LIMITED_OF_A_TRIGGER = {
+    "event": ("event_type", "event_data", "context"),
+    "mqtt": ("topic",),
+    "time": ("at",),
+}
+_PLATFORM_KEYS = ("trigger", "platform")
+_ENABLED = "enabled"
+_VARIABLES_OF_THE_TRIGGERS = "trigger_variables"
+
+# Where conditions are kept. A templated `enabled` of a condition is rendered
+# in the limited environment when the condition is made (`async_from_config`,
+# helpers/condition/__init__.py). Not one of a condition step: its `enabled`
+# is rendered with the run, in full, and left out when the condition is made
+# (`_async_step_condition`, helpers/script.py).
+_CONDITION_KEYS = frozenset(
+    {"and", "condition", "conditions", "if", "not", "or", "until", "while"}
+)
+
+# What Home Assistant hands the variables only the triggers see: the
+# automation itself (`_async_attach_triggers`, components/automation/entity.py).
+_GIVEN_TO_VARIABLES_OF_THE_TRIGGERS = frozenset({"this"})
+
+
+@dataclass(frozen=True, slots=True)
+class RenderedLimited:
+    """What of an automation or a script Home Assistant renders in its limited environment.
+
+    `when_set_up` is rendered when the automation is set up: the variables
+    only the triggers see, what the triggers render, and the `enabled` of
+    its own conditions. `while_running` is rendered during a run: the
+    `enabled` of a condition in the actions, and what a trigger of a
+    `wait_for_trigger` renders. Kept apart, as each is given other names.
+    """
+
+    when_set_up: list[Any]
+    while_running: list[Any]
+
+
+def _limited_of_triggers(triggers: Any) -> list[Any]:
+    """Return the triggers with only what of each is rendered limited."""
+    kept: list[Any] = []
+    for trigger in triggers if isinstance(triggers, list) else [triggers]:
+        if not isinstance(trigger, dict):
+            continue
+        if _GROUP_OF_TRIGGERS in trigger and len(trigger) == 1:
+            kept.extend(_limited_of_triggers(trigger[_GROUP_OF_TRIGGERS]))
+            continue
+
+        platform = next(
+            (trigger[key] for key in _PLATFORM_KEYS if key in trigger), None
+        )
+        # A draft is not validated yet: its platform may be anything.
+        if not isinstance(platform, str):
+            platform = None
+        fields = (_ENABLED, *_LIMITED_OF_A_TRIGGER.get(platform, ()))
+        if read := {key: trigger[key] for key in fields if key in trigger}:
+            kept.append(read)
+    return kept
+
+
+def _limited_of_steps(config: Any, kept: list[Any], *, conditions: bool) -> None:
+    """Collect what of a part of a configuration is rendered limited while it runs.
+
+    The `enabled` of a condition, and what a trigger of a `wait_for_trigger`
+    renders. A payload is somebody's own data, and holds neither.
+    """
+    if isinstance(config, list):
+        for item in config:
+            _limited_of_steps(item, kept, conditions=conditions)
+        return
+    if not isinstance(config, dict):
+        return
+
+    if conditions and _ENABLED in config:
+        kept.append(config[_ENABLED])
+
+    for key, value in config.items():
+        if key in VALUE_KEYS or key == _ENABLED:
+            continue
+        if key == _WAIT_FOR_TRIGGER:
+            kept.extend(_limited_of_triggers(value))
+        else:
+            _limited_of_steps(value, kept, conditions=key in _CONDITION_KEYS)
+
+
+@per_configuration
+def rendered_limited(config: Any) -> RenderedLimited:
+    """Return what of a configuration Home Assistant renders, in its limited environment.
+
+    Without its disabled steps and what is never rendered, like
+    `rendered_in_full`. Remembered per configuration, the same way.
+    """
+    running = without_never_rendered(without_disabled_steps(config))
+    if not isinstance(running, dict):
+        return RenderedLimited([], [])
+
+    when_set_up: list[Any] = []
+    if _VARIABLES_OF_THE_TRIGGERS in running:
+        when_set_up.append(running[_VARIABLES_OF_THE_TRIGGERS])
+    for key in _TRIGGER_KEYS:
+        if key in running:
+            when_set_up.extend(_limited_of_triggers(running[key]))
+    for key in ("conditions", "condition"):
+        if key in running:
+            _limited_of_steps(running[key], when_set_up, conditions=True)
+
+    # The rest goes through the same walk as a whole, so a payload at the
+    # top, like the `variables`, is skipped the way one further in is.
+    while_running: list[Any] = []
+    rest = {
+        key: value
+        for key, value in running.items()
+        if key
+        not in (*_TRIGGER_KEYS, _VARIABLES_OF_THE_TRIGGERS, "conditions", "condition")
+    }
+    _limited_of_steps(rest, while_running, conditions=False)
+    return RenderedLimited(when_set_up, while_running)
+
+
+def names_given_when_set_up(config: Any) -> frozenset[str]:
+    """Return the names the limited templates of an automation get when it is set up.
+
+    The variables only the triggers see, each given to the ones after it
+    and to the triggers, and the automation itself. A condition of the
+    automation gets none of them, and is not told apart: a name one of them
+    gives is left alone there too. That may miss a call, never report one
+    that works.
+    """
+    given = set(_GIVEN_TO_VARIABLES_OF_THE_TRIGGERS)
+    if isinstance(config, dict) and isinstance(
+        variables := config.get(_VARIABLES_OF_THE_TRIGGERS), dict
+    ):
+        given.update(name for name in variables if isinstance(name, str))
+    return frozenset(given)
 
 
 def names_given_while_running(config: Any) -> frozenset[str]:

@@ -274,10 +274,11 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "4b4a7b43123f03da",
-      "source": "5b458bebf67ceeef",
+      "hash": "53f01bda41c1f990",
+      "source": "3d2436f621bb1ff6",
       "glossary": {
         "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "custom integration": "benutzerdefinierte Integration",
         "integration": "Integration",
         "label": "Label",
@@ -290,11 +291,28 @@
       "date": "2026-12-01"
     },
     {
-      "id": "states-used-as-numbers",
-      "hash": "26b5e56088e739a4",
-      "source": "f0edb66c452b91f5",
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "7620762d23fa13dc",
+      "source": "bb19053a7f91aed7",
       "glossary": {
         "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "2c51ea1d03140f99",
+      "source": "96b045aa175d87b3",
+      "glossary": {
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
         "repair": "Reparatur",
@@ -308,10 +326,11 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "493875f70ad4d998",
-      "source": "75c677a181bccbcc",
+      "hash": "1a42f57d9cf2152c",
+      "source": "3f23f1283b6fab97",
       "glossary": {
         "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "entity": "Entität",
         "label": "Label",
         "repair": "Reparatur",

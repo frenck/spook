@@ -475,8 +475,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "31127e7d01fd2ae4",
-      "source": "a10ddcec6fb475d2",
+      "hash": "4448ffbb9565c383",
+      "source": "b9141be2a925fe62",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -489,15 +489,38 @@
         "template": "模板",
         "trigger": "触发条件",
         "how to fix it": "怎么修复",
-        "how Spook checks this": "Spook 怎么检查"
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "2f7eeab447ddf802",
+      "source": "ca56bcf2a0a8e090",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-12-01"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "3ca1f66ac30141fe",
-      "source": "52aaa254f2548f47",
+      "hash": "3cea803357a9c931",
+      "source": "ac98751dad56b6ed",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -518,8 +541,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "b927ff9c6cc1a57c",
-      "source": "53176fd6e3abc9f1",
+      "hash": "8a0890c42b85f315",
+      "source": "41fce716412ec850",
       "glossary": {
         "action": "动作",
         "automation": "自动化",

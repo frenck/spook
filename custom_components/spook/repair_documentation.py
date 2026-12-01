@@ -13,6 +13,9 @@ DOCUMENTATION_URL: Final = "https://spook.boo"
 REPAIR_DOCUMENTATION: Final = {
     "alert_unknown_entity_references": "alert#unknown-watched-entity",
     "alert_unknown_notifiers": "alert#unknown-notifiers",
+    "automation_limited_template_functions": (
+        "automation#functions-limited-templates-cannot-use"
+    ),
     "automation_never_true_templates": "automation#templates-that-can-never-pass",
     "automation_state_compared_with_number": (
         "automation#states-compared-with-numbers"
@@ -69,6 +72,9 @@ REPAIR_DOCUMENTATION: Final = {
     ),
     "proximity_unknown_zone": "proximity#unknown-zone",
     "scene_unknown_entity_references": "scene#unknown-referenced-entities",
+    "script_limited_template_functions": (
+        "script#functions-limited-templates-cannot-use"
+    ),
     "script_never_true_templates": "script#templates-that-can-never-pass",
     "script_state_compared_with_number": "script#states-compared-with-numbers",
     "script_state_used_as_number": "script#states-used-as-numbers",
