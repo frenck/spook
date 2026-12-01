@@ -246,6 +246,24 @@ describe("the timeline page", () => {
     expect(wrapper.findAll("[data-move]")).toHaveLength(1);
   });
 
+  it("asks again by itself while Spook is not loaded", async () => {
+    vi.useFakeTimers();
+    const { hass, state } = homeAssistant();
+    state.happiness = happiness({});
+    state.refuseMoves = { code: "not_loaded", message: "Not now" };
+
+    const { wrapper } = await mountPanel(hass, "/timeline");
+    expect(wrapper.find("[data-timeline]").exists()).toBe(false);
+
+    // Nothing else changes: the happiness stays as it is.
+    state.refuseMoves = undefined;
+    state.moves = [STARTED];
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-move]")).toHaveLength(1);
+  });
+
   it("says when there is nothing yet", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = happiness({});

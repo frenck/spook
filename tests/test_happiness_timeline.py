@@ -302,6 +302,7 @@ async def test_a_file_that_makes_no_sense_starts_over(
                 {"at": "not a time", "checks": []},
                 {**good, "at": "2026-02-30T12:00:00+00:00"},
                 {**good, "number": "a hundred"},
+                {key: value for key, value in good.items() if key != "previous"},
                 {**good, "checks": [{"no": "check"}]},
             ],
         },

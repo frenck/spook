@@ -225,8 +225,9 @@ def _is_move(stored: object) -> bool:
         at is not None
         and at.tzinfo is not None
         and isinstance(stored.get("started"), bool)
+        # Null is fine for these, missing is not: a frontend reads every key.
         and all(
-            stored.get(key) is None or isinstance(stored.get(key), int)
+            key in stored and (stored[key] is None or isinstance(stored[key], int))
             for key in ("number", "previous", "previous_model_version")
         )
         and isinstance(stored.get("model_version"), int)
