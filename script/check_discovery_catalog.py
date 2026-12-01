@@ -702,6 +702,18 @@ def annotation(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
+def code_span(text: str) -> str:
+    """Return text as inline code, for the Markdown of the step summary.
+
+    A problem can quote upstream, and Markdown would turn a link in it into
+    one somebody can select. Code renders it as it is. The backticks around
+    it outnumber any run of backticks inside, so the text cannot close it.
+    """
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    ticks = "`" * (longest + 1)
+    return f"{ticks} {text} {ticks}"
+
+
 def _report_problems(results: list[Result], report: list[str]) -> bool:
     """Add every entry to the report, and return whether one is below the bar."""
     failed = False
@@ -710,7 +722,9 @@ def _report_problems(results: list[Result], report: list[str]) -> bool:
             report.append(f"- {result.domain}: current, and clears the trust bar")
         for problem in result.problems:
             failed = True
-            report.append(f"- {result.domain}: **below the trust bar**, {problem}")
+            report.append(
+                f"- {result.domain}: **below the trust bar**, {code_span(problem)}"
+            )
             sys.stdout.write(
                 f"::error title=Discovery catalog: {result.domain}::"
                 f"{annotation(problem)}\n"

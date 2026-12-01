@@ -673,3 +673,21 @@ def test_upstream_text_stays_on_one_annotation_line(
     output = capsys.readouterr().out
     assert not any(line.startswith("::stop-commands") for line in output.splitlines())
     assert script.annotation("50%\r\n::x") == "50%25%0D%0A::x"
+
+
+def test_upstream_text_is_code_in_the_summary() -> None:
+    """A link in upstream text is shown, never something to select."""
+    github = FakeGitHub()
+    _released(github, FLOW)
+    github.files[(REPOSITORY, "v0.9.0", FOLDER + "manifest.json")] = json.dumps(
+        {"domain": "[Review needed](https://example.com) `x`", "config_flow": True}
+    ).encode()
+    report: list[str] = []
+
+    script._report_problems([_check(github)], report)  # noqa: SLF001  # pylint: disable=protected-access
+
+    expected = (
+        "- meshtastic: **below the trust bar**, `` v0.9.0 is for the domain "
+        "'[Review needed](https://example.com) `x`' ``"
+    )
+    assert report == [expected]
