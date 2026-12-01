@@ -346,3 +346,65 @@ async def test_energy_setup_with_an_energy_sensor_counted_already(
     assert row["status"] == "skipped"
     assert "twice" in row["reason"]
     assert before(energy) == preferences
+
+
+async def test_energy_setup_uses_the_energy_sensor_on_the_dashboard(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a power sensor with two energy sensors keeps the one on the dashboard."""
+    washer = hass.states.get("sensor.washing_machine_power")
+    assert washer is not None
+    first = await energy_tools.async_make_integral(hass, washer, "Washer one")
+    # A second one, the way the helper dialog makes it: no tool makes two.
+    # pylint: disable-next=protected-access
+    second = await energy_tools._async_run_integral_flow(  # noqa: SLF001
+        hass, washer, "Washer two"
+    )
+    assert isinstance(first, str)
+    assert isinstance(second, str)
+    on_dashboard = max(first, second)
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": on_dashboard},
+            ]
+        }
+    )
+    preferences = before(energy)
+
+    result = await call(
+        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    )
+
+    (row,) = result.data["results"]
+    assert row["status"] == "already_on_dashboard"
+    assert row["energy_entity_id"] == on_dashboard
+    assert before(energy) == preferences
+
+
+async def test_energy_setup_leaves_a_helper_of_a_device_that_measures_itself(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a helper made by hand on a device with its own meter stays off.
+
+    In a batch, such a device is left alone, made by hand or not.
+    """
+    plug = hass.states.get("sensor.smart_plug_power")
+    assert plug is not None
+    made = await energy_tools.async_make_integral(hass, plug, "Plug energy")
+    assert isinstance(made, str)
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_ids=["sensor.smart_plug_power"])
+
+    (row,) = result.data["results"]
+    assert row["status"] == "skipped"
+    assert "sensor.smart_plug_energy" in row["reason"]
+    assert before(energy) == preferences

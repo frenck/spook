@@ -124,7 +124,7 @@ INTEGRAL_MAX_SUB_INTERVAL: Final = {"hours": 0, "minutes": 5, "seconds": 0}
 # this moment, not about the meter: no value yet, no statistics yet, a value
 # that is off for now. For a new sensor these go away by themselves.
 # Everything else it reports is something somebody has to change.
-_PASSING_ISSUES: Final = frozenset(
+PASSING_ISSUES: Final = frozenset(
     {
         "entity_negative_state",
         "entity_state_non_numeric",
@@ -648,6 +648,43 @@ def _warning(issue_type: str, detail: Any) -> str:
     return f"Its value is not a number right now ({detail})."
 
 
+# What the energy dashboard reports of a meter without a number to read.
+# It stops there, and checks nothing more of it.
+_NO_VALUE_ISSUES: Final = frozenset({"entity_unavailable", "entity_state_non_numeric"})
+
+
+def _unchecked_issues(
+    hass: HomeAssistant, entity_id: str, place_spec: Place
+) -> dict[str, Any]:
+    """Return what the energy dashboard skips for a meter without a value.
+
+    Its check stops at a meter with no number to read, and only finds the
+    rest once it has one, from the dashboard's own settings page. What the
+    meter already says of itself is checked here, the same way: its device
+    class, its unit and its state class. A unit not set yet, like that of
+    an energy sensor made seconds ago, is left for the dashboard.
+    """
+    if (state := hass.states.get(entity_id)) is None:
+        return {}
+
+    found: dict[str, Any] = {}
+    device_class = state.attributes.get(ATTR_DEVICE_CLASS)
+    if device_class not in place_spec.device_classes:
+        found["entity_unexpected_device_class"] = device_class
+    elif (unit := state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)) is not None and (
+        unit not in place_spec.units.get(device_class, ())
+    ):
+        found[place_spec.unit_error] = unit
+
+    state_class = state.attributes.get("state_class")
+    if state_class not in _STATE_CLASSES_TAKEN:
+        found["entity_unexpected_state_class"] = state_class
+    elif not accepted_state_class(state):
+        found["entity_state_class_measurement_no_last_reset"] = None
+
+    return found
+
+
 @dataclasses.dataclass(slots=True)
 class Checked:
     """What the energy dashboard's own check says of one meter."""
@@ -699,16 +736,18 @@ async def async_check(
             issue_type: next(iter(sorted(issue.affected_entities, key=str)))[1]
             for issue_type, issue in issues.issues.items()
         }
+        if found.keys() & _NO_VALUE_ISSUES:
+            found.update(_unchecked_issues(hass, entity_id, place_spec))
         checked[entity_id] = Checked(
             reasons=[
                 _reason(issue_type, detail, place)
                 for issue_type, detail in found.items()
-                if issue_type not in _PASSING_ISSUES
+                if issue_type not in PASSING_ISSUES
             ],
             warnings=[
                 _warning(issue_type, detail)
                 for issue_type, detail in found.items()
-                if issue_type in _PASSING_ISSUES
+                if issue_type in PASSING_ISSUES
             ],
         )
 
@@ -740,6 +779,46 @@ def power_sensor_of(hass: HomeAssistant, entity_id: str) -> str | None:
             and state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.POWER
         ):
             return source
+    return None
+
+
+def counted_twice(
+    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+) -> str | None:
+    """Return why an energy sensor on the dashboard would count energy twice.
+
+    Its power sensor may be counted next to another meter, or another
+    energy sensor made from the same power sensor may be on it already.
+    """
+    if (power := power_sensor_of(hass, entity_id)) is not None and (
+        counted := power_counted_elsewhere(preferences, power, [entity_id])
+    ) is not None:
+        return counted
+
+    if (sibling := sibling_on_dashboard(hass, preferences, entity_id)) is not None:
+        return (
+            f"{sibling} is on the energy dashboard already, and is made from "
+            "the same power sensor. Both would count the same energy."
+        )
+
+    return None
+
+
+def sibling_on_dashboard(
+    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+) -> str | None:
+    """Return another energy sensor of the same power sensor on the dashboard.
+
+    A power sensor can have more than one integral helper. Each counts the
+    same energy, so only one belongs on the energy dashboard.
+    """
+    dashboard = on_dashboard(preferences)
+    for helpers in integral_helpers(hass).values():
+        if entity_id not in helpers:
+            continue
+        for other in helpers:
+            if other != entity_id and other in dashboard:
+                return other
     return None
 
 
@@ -796,10 +875,13 @@ async def async_add(
     # request close by may have put the same meter on in the meantime.
     dashboard = on_dashboard(manager.data or {})
     if meanwhile := sorted(
-        meter
+        statistic
         for item in items
-        if (meter := item.get("stat_consumption") or item.get("stat_energy_from"))
-        in dashboard
+        for statistic in (
+            item.get("stat_consumption") or item.get("stat_energy_from"),
+            item.get("stat_rate"),
+        )
+        if statistic in dashboard
     ):
         return (
             f"{', '.join(meanwhile)} went on the energy dashboard just now, by "

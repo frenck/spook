@@ -3,12 +3,14 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.energy.tools import energy_validate
 import pytest
+from tests.ectoplasms.energy.tools.conftest import ENERGY, set_sensor
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -137,3 +139,46 @@ async def test_validate_is_for_administrators(
 
     assert result.error
     assert "administrators" in result.data["error"]
+
+
+async def test_a_check_the_recorder_does_not_answer_in_time(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the tool stops waiting for a slow recorder, and says so."""
+    _ = energy
+    held = asyncio.Event()
+
+    async def _async_validate(_hass: HomeAssistant) -> None:
+        await held.wait()
+
+    monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
+    monkeypatch.setattr(energy_validate, "RECORDER_ANSWERS_WITHIN", 0.01)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.error
+    assert "did not answer in time" in result.data["error"]
+    held.set()
+
+
+async def test_a_value_that_is_not_a_number_goes_away_by_itself(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the issues the add tools take as passing are told so here too."""
+    _ = energy
+    set_sensor(hass, "fridge_energy", "abc", "kWh", ENERGY)
+
+    result = await call(_NAME, hass_admin_user)
+
+    issues = {
+        issue["type"]: issue["goes_away_by_itself"]
+        for item in result.data["with_issues"]
+        for issue in item["issues"]
+    }
+    assert issues["entity_state_non_numeric"] is True

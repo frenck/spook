@@ -75,13 +75,30 @@ def _why_not_make(
 
 
 def _made_before(
-    entity_id: str, made: list[str], preferences: Mapping[str, Any]
+    hass: HomeAssistant,
+    entity_id: str,
+    made: list[str],
+    preferences: Mapping[str, Any],
 ) -> JsonObjectType:
     """Return the row of a power sensor that has an energy sensor already.
 
     Skipped when its power is counted on the dashboard already, next to
     another meter: its energy sensor would count that twice.
     """
+    # More than one can be made from it. The one on the dashboard, if any.
+    dashboard = on_dashboard(preferences)
+    made = sorted(made, key=lambda helper: helper not in dashboard)
+
+    # Made by hand for a device that measures its own energy: in a batch,
+    # left off the dashboard as if it were not made, as below.
+    if (
+        made[0] not in dashboard
+        and (reason := _why_not_make(hass, entity_id, dashboard)) is not None
+    ):
+        return _skipped(
+            entity_id, reason, energy_entity_id=made[0], energy_sensor_made=False
+        )
+
     if (counted := power_counted_elsewhere(preferences, entity_id, made)) is not None:
         return _skipped(
             entity_id,
@@ -115,7 +132,7 @@ async def _async_energy_sensor(
         return _skipped(state.entity_id, refusal)
 
     if made := helpers.get(state.entity_id):
-        return _made_before(state.entity_id, made, preferences)
+        return _made_before(hass, state.entity_id, made, preferences)
 
     dashboard = on_dashboard(preferences)
     if (reason := _why_not_make(hass, state.entity_id, dashboard)) is not None:

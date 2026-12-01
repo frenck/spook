@@ -380,3 +380,79 @@ async def test_a_meter_put_on_by_another_request_meanwhile(
     assert refusal is not None
     assert "sensor.fridge_energy" in refusal
     assert before(energy) == preferences
+
+
+async def test_an_energy_sensor_without_a_value_and_the_wrong_unit(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test what the dashboard's check skips without a value is checked here.
+
+    It stops at a meter that has no number yet, and would take it on, wrong
+    unit and all.
+    """
+    set_sensor(hass, "smart_plug_energy", "unknown", "°C", ENERGY)
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert result.error
+    assert "°C" in result.data["error"]
+    assert before(energy) == preferences
+
+
+async def test_a_second_energy_sensor_of_the_same_power_sensor(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a second energy sensor of a power sensor on the dashboard is refused."""
+    washer = hass.states.get("sensor.washing_machine_power")
+    assert washer is not None
+    first = await energy_tools.async_make_integral(hass, washer, "Washer one")
+    # A second one, the way the helper dialog makes it: no tool makes two.
+    # pylint: disable-next=protected-access
+    second = await energy_tools._async_run_integral_flow(  # noqa: SLF001
+        hass, washer, "Washer two"
+    )
+    assert isinstance(first, str)
+    assert isinstance(second, str)
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": first},
+            ]
+        }
+    )
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_id=second)
+
+    assert result.error
+    assert first in result.data["error"]
+    assert before(energy) == preferences
+
+
+async def test_a_power_sensor_put_on_by_another_request_meanwhile(
+    hass: HomeAssistant, energy: EnergyManager
+) -> None:
+    """Test a power sensor counted by another request meanwhile is not saved again."""
+    preferences = before(energy)
+
+    refusal = await energy_tools.async_add(
+        hass,
+        "device",
+        [
+            energy_tools.new_item(
+                "sensor.washing_machine_energy", "device", None, "sensor.grid_power"
+            )
+        ],
+    )
+
+    assert refusal is not None
+    assert "sensor.grid_power" in refusal
+    assert before(energy) == preferences

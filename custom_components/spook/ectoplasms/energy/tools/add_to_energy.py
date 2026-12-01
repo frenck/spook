@@ -16,12 +16,12 @@ from ....energy_tools import (
     async_add,
     async_check,
     async_preferences,
+    counted_twice,
     is_place_on_dashboard,
     lookup_sensor,
     new_item,
     on_dashboard,
     place_words,
-    power_counted_elsewhere,
     power_sensor_of,
     sensor_refusal,
 )
@@ -136,10 +136,8 @@ class SpookTool(AbstractSpookTool):
         if (answer := _already(preferences, state.entity_id, place)) is not None:
             return answer
 
-        if (power := power_sensor_of(hass, state.entity_id)) is not None and (
-            counted := power_counted_elsewhere(preferences, power, [state.entity_id])
-        ) is not None:
-            return error(f"{state.entity_id} is not added. {counted}")
+        if (twice := counted_twice(hass, preferences, state.entity_id)) is not None:
+            return error(f"{state.entity_id} is not added. {twice}")
 
         checked = (await async_check(hass, [state.entity_id], place))[state.entity_id]
         if checked.reasons:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
@@ -12,7 +13,7 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.helpers.translation import async_get_translations
 
-from ....energy_tools import ENERGY_DOMAIN
+from ....energy_tools import ENERGY_DOMAIN, PASSING_ISSUES
 from ....llm_tools import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
@@ -22,11 +23,15 @@ from ....llm_tools import (
     error,
     render,
 )
+from ....recorder_questions import RECORDER_ANSWERS_WITHIN
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.components.energy.validate import ValidationIssues
+    from homeassistant.components.energy.validate import (
+        EnergyPreferencesValidation,
+        ValidationIssues,
+    )
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
@@ -39,9 +44,6 @@ _PARTS = {
     "device_consumption_water": "water device",
     "device_consumption_gas": "gas device",
 }
-
-# These go away by themselves, once a new sensor has a value and statistics.
-_PASSING = {"statistics_not_defined", "entity_unavailable"}
 
 
 def _issue(strings: Mapping[str, str], issue_type: str, issue: Any) -> JsonObjectType:
@@ -58,7 +60,7 @@ def _issue(strings: Mapping[str, str], issue_type: str, issue: Any) -> JsonObjec
             {"entity_id": entity_id, "detail": detail}
             for entity_id, detail in sorted(issue.affected_entities, key=str)
         ],
-        "goes_away_by_itself": issue_type in _PASSING,
+        "goes_away_by_itself": issue_type in PASSING_ISSUES,
     }
 
 
@@ -83,6 +85,30 @@ def _item(
             for issue_type, issue in sorted(issues.issues.items())
         ],
     }
+
+
+def _ignore_outcome(checking: asyncio.Task[Any]) -> None:
+    """Take the outcome of a check nobody waits for anymore, so none is lost."""
+    if not checking.cancelled():
+        checking.exception()
+
+
+async def _async_validate_in_time(
+    hass: HomeAssistant,
+) -> EnergyPreferencesValidation | None:
+    """Return the energy dashboard's check, None when the recorder is too slow.
+
+    The check asks the recorder, which can be slow to answer. It is waited
+    for a limited time, and left to finish on its own after that.
+    """
+    checking = hass.async_create_task(
+        async_validate(hass), name="spook_energy_validate"
+    )
+    done, _ = await asyncio.wait({checking}, timeout=RECORDER_ANSWERS_WITHIN)
+    if not done:
+        checking.add_done_callback(_ignore_outcome)
+        return None
+    return checking.result()
 
 
 # A tool does one thing, so it has one method to show.
@@ -136,7 +162,11 @@ class SpookTool(AbstractSpookTool):
             )
 
         preferences = (await async_get_manager(hass)).data or {}
-        validation = await async_validate(hass)
+        if (validation := await _async_validate_in_time(hass)) is None:
+            return error(
+                "The recorder did not answer in time, so the energy dashboard "
+                "could not be checked now. Try again in a while."
+            )
         strings = await async_get_translations(
             hass, conversation_language(hass, llm_context), "issues", {ENERGY_DOMAIN}
         )
