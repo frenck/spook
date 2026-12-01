@@ -73,7 +73,7 @@ REVIEWED_FILES = {
 # "config_flow.py:474-509, 420-447" or "config_flow.py:180 and 2198-2279".
 _LINES = r"\d+(?:-\d+)?"
 EVIDENCE = re.compile(
-    rf"(?P<file>[\w./-]+\.(?:py|json|yaml)):(?P<lines>{_LINES}(?:(?:,\s*|\s+and\s+){_LINES})*)"
+    rf"(?P<file>[\w./-]+\.[A-Za-z0-9]+):(?P<lines>{_LINES}(?:(?:,\s*|\s+and\s+){_LINES})*)"
 )
 
 ISSUE_TITLE = "Discovery: re-review {domain}, upstream changed between {old} and {new}"

@@ -174,12 +174,16 @@ def test_evidence_is_read_the_way_reviewers_write_it() -> None:
     entry["reviewed"]["evidence"] = (
         "config_flow.py:180 and 2198-2279, 12; manifest.json:32-34"
     )
-    entry["rules"] = [{"evidence": "helpers/zeroconf.py:7 and app Zeroconf.kt"}]
+    entry["rules"] = [
+        {"evidence": "helpers/zeroconf.py:7 and app Zeroconf.kt"},
+        {"evidence": "discovery.toml:12, not Meshtastic._http._tcp.local."},
+    ]
 
     assert script.citations(entry) == [
         script.Citation("config_flow.py", 2279),
         script.Citation("manifest.json", 34),
         script.Citation("helpers/zeroconf.py", 7),
+        script.Citation("discovery.toml", 12),
     ]
 
 
