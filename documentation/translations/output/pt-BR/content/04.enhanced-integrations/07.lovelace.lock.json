@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "926d386e0db201c9",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "b641bbb6a9f8e02c",
+      "source": "6587e3da1e94361f",
       "glossary": {
         "Save": "Salvar",
         "automation": "automação",
@@ -56,12 +56,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "b2a0dc44c44c6d65",
-      "source": "63c37ee9830cb4a0",
+      "hash": "39cf6c09140d9a26",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "Salvar",
         "action": "ação",
@@ -72,7 +72,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",

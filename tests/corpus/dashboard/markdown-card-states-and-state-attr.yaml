@@ -1,0 +1,21 @@
+source: https://www.home-assistant.io/dashboards/markdown/
+note: >-
+  The everyday markdown card: a state, an attribute and a state check, each
+  looked up by an entity ID written out in full. The attribute name is no
+  entity, and neither is a value looked up that is no entity ID at all.
+expect:
+  entities:
+    find:
+      - sensor.outdoor_temperature
+      - climate.living_room
+      - binary_sensor.front_door
+  not_entity_ids:
+    find: [cover.garage_door.current_position]
+---
+type: markdown
+content: |
+  ## Outside
+  It is {{ states('sensor.outdoor_temperature') }} °C outside,
+  {{ state_attr('climate.living_room', 'current_temperature') }} °C inside.
+  {% if is_state('binary_sensor.front_door', 'on') %}The front door is open.{% endif %}
+  Garage door at {{ states('cover.garage_door.current_position') }}%.

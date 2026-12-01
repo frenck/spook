@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "16ca2cb1dda7e767",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "20730292056fe4d3",
+      "source": "6587e3da1e94361f",
       "glossary": {
         "Save": "Enregistrer",
         "automation": "automatisation",
@@ -60,12 +60,12 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "46db9c48a0e40279",
-      "source": "63c37ee9830cb4a0",
+      "hash": "fb9e89fef45411b7",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "Enregistrer",
         "action": "action",
@@ -79,7 +79,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",

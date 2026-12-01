@@ -15,6 +15,8 @@ from homeassistant.helpers import entity_registry as er
 
 from ....dashboard_extraction import (
     extract_entities_from_dashboard_node,
+    extract_markdown_entities_from_dashboard_node,
+    extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
 )
 from ....entity_filtering import (
@@ -97,16 +99,21 @@ def _first_view_with(
 
     Each view is asked with the walk that reported it: the same malformed
     value may sit on a custom card on an earlier view, which only the entity
-    walk reads, and that view would be the wrong one to open.
+    walk reads, and that view would be the wrong one to open. The markdown
+    card's templates are walks of their own.
     """
     views = config.get("views") if isinstance(config, dict) else None
     for view_index, view in enumerate(views if isinstance(views, list) else []):
         if not isinstance(view, dict):
             continue
 
-        if unknown_entities & extract_entities_from_dashboard_node(
+        named = extract_entities_from_dashboard_node(
             view
-        ) or not_entity_ids & extract_not_entity_ids_from_dashboard_node(view):
+        ) | extract_markdown_entities_from_dashboard_node(view)
+        not_entities = extract_not_entity_ids_from_dashboard_node(
+            view
+        ) | extract_markdown_not_entity_ids_from_dashboard_node(view)
+        if unknown_entities & named or not_entity_ids & not_entities:
             return view.get("path") or view_index
 
     # A strategy dashboard has no views stored; its views open from the first.
@@ -144,13 +151,22 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     def _unknown_references(
         self, references: set[str], known_references: set[str], config: Any
     ) -> set[str]:
-        """Return the unknown entities, and what is no entity ID at all."""
+        """Return the unknown entities, and what is no entity ID at all.
+
+        Those the markdown card's templates look up too. A template looks an
+        entity up in any case, so what it names is never miscased: only gone
+        or there.
+        """
+        template_entities = extract_markdown_entities_from_dashboard_node(config)
         return (
             async_filter_known_entity_ids(
-                self.hass, entity_ids=references, known_entity_ids=known_references
+                self.hass,
+                entity_ids=references | template_entities,
+                known_entity_ids=known_references,
             )
             | _async_miscased_entity_ids(self.hass, references)
             | extract_not_entity_ids_from_dashboard_node(config)
+            | extract_markdown_not_entity_ids_from_dashboard_node(config)
         )
 
     @override

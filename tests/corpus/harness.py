@@ -44,6 +44,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.dashboard_extraction import (
+    extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
 )
 from custom_components.spook.draft_checking import DRAFT_REPAIRS
@@ -350,7 +351,9 @@ async def async_dashboard_references(
 
     # The dashboard issue says apart what its own reader finds, not whatever
     # looks like no entity ID, so that reader decides here too.
-    not_entity_ids = extract_not_entity_ids_from_dashboard_node(dashboard_config)
+    not_entity_ids = extract_not_entity_ids_from_dashboard_node(
+        dashboard_config
+    ) | extract_markdown_not_entity_ids_from_dashboard_node(dashboard_config)
     _say_apart(result, lambda value: value in not_entity_ids)
 
     return result

@@ -1,0 +1,16 @@
+source: https://www.home-assistant.io/docs/configuration/templating/#reusing-templates
+note: >-
+  A markdown card handing an entity ID to a macro from `custom_templates`.
+  What the macro does with it is out of sight: it may look it up, or only
+  print it.
+out_of_scope: >-
+  On a dashboard only a literal a lookup is handed whole is read. One handed
+  to a macro may be anything to it.
+expect:
+  entities:
+    not_find: [sensor.phone_battery]
+---
+type: markdown
+content: >-
+  {% from 'formatting.jinja' import battery_line %}
+  {{ battery_line('sensor.phone_battery') }}

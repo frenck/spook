@@ -8496,6 +8496,7 @@
     'attributes': list([
     ]),
     'entities': list([
+      'sensor.washer_remaining',
       'sensor.washer_state',
       'switch.washer_power',
     ]),
@@ -8822,6 +8823,48 @@
     ]),
   })
 # ---
+# name: test_dashboard_case[markdown-card-area-entities-by-name]
+  dict({
+    'areas': list([
+      'Living Room',
+    ]),
+    'attributes': list([
+    ]),
+    'entities': list([
+    ]),
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_dashboard_case[markdown-card-config-entity]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'entities': list([
+      'sensor.outdoor_humidity',
+    ]),
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_dashboard_case[markdown-card-entity-id-option]
   dict({
     'areas': list([
@@ -8830,8 +8873,53 @@
     ]),
     'entities': list([
       'input_text.vacuum_queue',
+      'sensor.vacuum_battery',
     ]),
     'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_dashboard_case[markdown-card-macro-handed-a-literal]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'entities': list([
+    ]),
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_dashboard_case[markdown-card-states-and-state-attr]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'entities': list([
+      'binary_sensor.front_door',
+      'climate.living_room',
+      'sensor.outdoor_temperature',
+    ]),
+    'not_entity_ids': list([
+      'cover.garage_door.current_position',
     ]),
     'services': list([
     ]),
@@ -9211,6 +9299,7 @@
     ]),
     'entities': list([
       'binary_sensor.show_holiday_section',
+      'input_boolean.test_environment',
       'light.bedroom',
       'light.living_room',
     ]),
@@ -9752,6 +9841,7 @@
     'entities': list([
       'light.garden',
       'sensor.rain_today',
+      'sensor.wind_speed',
       'switch.fountain',
     ]),
     'not_entity_ids': list([

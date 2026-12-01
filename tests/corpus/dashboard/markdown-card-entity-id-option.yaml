@@ -1,15 +1,12 @@
 source: https://community.home-assistant.io/t/command-queueing-for-roborock/686779/3
 note: >-
   A markdown card with its own entity_id option (which entity changes
-  re-render it), read, and content templates naming another sensor.
-out_of_scope: >-
-  The dashboard repairs read keys that name a reference, never templates:
-  the frontend or a custom card renders those, and what they turn into is
-  not something to look up ahead of time.
+  re-render it), read, and a content template looking up two entities by a
+  literal written whole. The ID handed to `.replace` is text, not a lookup.
 expect:
   entities:
-    find: [input_text.vacuum_queue]
-    not_find: [sensor.vacuum_battery]
+    find: [input_text.vacuum_queue, sensor.vacuum_battery]
+    not_find: [button.vacuum_kitchen]
 ---
 type: markdown
 entity_id:

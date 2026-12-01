@@ -1145,3 +1145,126 @@ async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
     outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
 
     assert outcome is LookOutcome.FINE
+
+
+def _markdown(content: str) -> dict[str, Any]:
+    """Return a markdown card with this template."""
+    return {"type": "markdown", "content": content}
+
+
+async def test_a_missing_entity_in_a_markdown_template_is_reported(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an entity the markdown card's template looks up, gone, is reported.
+
+    The card renders `unknown` for it, silently.
+    """
+    card = _markdown("Outside: {{ states('sensor.outside_temperature') }}")
+
+    assert await _reported_for_card(repair, monkeypatch, card) == [
+        {"sensor.outside_temperature"}
+    ]
+
+
+async def test_an_existing_entity_in_a_markdown_template_is_fine(
+    hass: HomeAssistant, repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a markdown card looking up an entity that is there is clean."""
+    hass.states.async_set("sensor.outside_temperature", "12")
+    card = _markdown("Outside: {{ states('sensor.outside_temperature') }}")
+
+    assert await _reported_for_card(repair, monkeypatch, card) == []
+
+
+async def test_capitals_in_a_markdown_template_are_fine(
+    hass: HomeAssistant, repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a template naming an entity with capitals is neither miscased nor gone.
+
+    Unlike the rest of the dashboard, a template looks the entity up in any
+    case, and finds it.
+    """
+    hass.states.async_set("sensor.temperature", "21")
+    card = _markdown("{{ states('Sensor.Temperature') }}")
+
+    assert await _reported_for_card(repair, monkeypatch, card) == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ states(config.entity) }}",
+        "{{ states('sensor.' ~ 'outside_temperature') }}",
+        "{% raw %}{{ states('sensor.outside_temperature') }}{% endraw %}",
+        "{% from 'macros.jinja' import show %}{{ show('sensor.outside_temperature') }}",
+        "{{ 'sensor.outside_temperature' }}",
+        "The sensor.outside_temperature is plain text",
+    ],
+    ids=["config", "worked-out", "raw", "macro", "written", "plain-text"],
+)
+async def test_what_a_markdown_card_does_not_look_up_whole_is_not_reported(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    """Test only a literal looked up whole counts, never an ID worked out."""
+    card = _markdown(content)
+
+    assert await _reported_for_card(repair, monkeypatch, card) == []
+
+
+async def test_no_entity_id_in_a_markdown_template_is_reported(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a template looking up what is no entity ID says so."""
+    card = _markdown("{{ states('cover.blind.current_position') }}")
+
+    issue = await _issue_for_card(repair, monkeypatch, card)
+
+    assert issue["references"] == {"cover.blind.current_position"}
+    assert issue["translation_placeholders"]["entities"] == (
+        "- `cover.blind.current_position` (not an entity ID)"
+    )
+
+
+async def test_the_edit_link_opens_the_view_with_the_markdown_card(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a markdown card deep in a stack on the second view opens that view."""
+
+    async def _loads(*, force: bool) -> dict[str, Any]:
+        del force
+        return {
+            "views": [
+                {"path": "home", "cards": [_markdown("Nothing to see")]},
+                {
+                    "path": "climate",
+                    "cards": [
+                        {
+                            "type": "vertical-stack",
+                            "cards": [
+                                _markdown("{{ states('sensor.gone') }}"),
+                                _markdown("{{ states('sensor.gone.state') }}"),
+                            ],
+                        }
+                    ],
+                },
+            ]
+        }
+
+    issues: list[dict[str, Any]] = []
+
+    def async_create_issue(**kwargs: Any) -> None:
+        issues.append(kwargs)
+
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": SimpleNamespace(
+            url_path="lovelace", config={"title": "Overview"}, async_load=_loads
+        )
+    }
+    monkeypatch.setattr(repair, "async_create_issue", async_create_issue)
+
+    await repair.async_inspect()
+
+    assert [issue["references"] for issue in issues] == [
+        {"sensor.gone", "sensor.gone.state"}
+    ]
+    assert issues[0]["translation_placeholders"]["edit"] == "/lovelace/climate?edit=1"

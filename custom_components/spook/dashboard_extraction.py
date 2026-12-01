@@ -25,9 +25,19 @@ from .entity_filtering import (
     split_comma_separated_entity_ids,
 )
 from .reference_extraction import is_pattern_reference
+from .template_reading import (
+    entity_ids_in_reading,
+    is_template_string,
+    not_entity_ids_in_reading,
+    read_template,
+    registry_lookups_in_reading,
+    whole_literal_lookups,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from .template_reading import TemplateReading
 
 # Keys whose value holds one or more entity references, anywhere in a
 # dashboard configuration. Values may be a single entity ID, a
@@ -592,6 +602,96 @@ def extract_areas_from_dashboard_node(node: Any) -> set[str]:
     areas: set[str] = set()
     _walk_areas(node, areas)
     return areas
+
+
+# The markdown card renders its `content` as a template, through the same
+# websocket command and the same environment as any other template in Home
+# Assistant. It hands the template two names of its own: `config`, the card's
+# own configuration, and `user`, the name of whoever looks at it.
+_MARKDOWN_CARD = "markdown"
+_MARKDOWN_CONTENT = "content"
+_MARKDOWN_VARIABLES = frozenset({"config", "user"})
+
+
+def _walk_markdown(node: Any, templates: list[str]) -> None:
+    """Recursively collect the templates of the markdown cards in a node.
+
+    Wherever the card sits: a stack, a conditional card, or a card a custom
+    card holds and hands to the frontend to draw.
+    """
+    if isinstance(node, list):
+        for item in node:
+            _walk_markdown(item, templates)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    if (
+        node.get("type") == _MARKDOWN_CARD
+        and isinstance(content := node.get(_MARKDOWN_CONTENT), str)
+        and is_template_string(content)
+    ):
+        templates.append(content)
+
+    for child in _worth_descending_into(node):
+        _walk_markdown(child, templates)
+
+
+@per_dashboard_node
+def read_markdown_templates(node: Any) -> tuple[TemplateReading, ...]:
+    """Return what the markdown cards in a dashboard node look up, read once.
+
+    Only the literals each template looks up, typed whole
+    (`template_reading.whole_literal_lookups`). Nothing on a dashboard gives
+    the template's names a value, and a value worked out while it renders is
+    not known until then.
+    """
+    templates: list[str] = []
+    _walk_markdown(node, templates)
+    return tuple(
+        whole_literal_lookups(read_template(template, _MARKDOWN_VARIABLES))
+        for template in templates
+    )
+
+
+@per_dashboard_node
+def extract_markdown_entities_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return the entity IDs the markdown cards in a dashboard node look up.
+
+    Lower cased: the template looks an entity up in any case, unlike the
+    rest of the dashboard.
+    """
+    return frozenset().union(
+        *(entity_ids_in_reading(reading) for reading in read_markdown_templates(node))
+    )
+
+
+@per_dashboard_node
+def extract_markdown_not_entity_ids_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node look up as no entity ID."""
+    return frozenset().union(
+        *(
+            not_entity_ids_in_reading(reading)
+            for reading in read_markdown_templates(node)
+        )
+    )
+
+
+@per_dashboard_node
+def extract_markdown_areas_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand the area lookups.
+
+    As written: an area ID, a name or an alias. A card's own placeholder,
+    like decluttering-card's `[[area]]`, is filled in before the template
+    ever runs, so it is nothing to look up ahead of time.
+    """
+    return frozenset(
+        value
+        for reading in read_markdown_templates(node)
+        for value in registry_lookups_in_reading(reading, "areas")
+        if not any(mark in value for mark in FILLED_IN_LATER)
+    )
 
 
 # The two kinds of action that call one. `call-service` is the old name for

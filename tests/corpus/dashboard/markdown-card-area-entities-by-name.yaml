@@ -1,0 +1,16 @@
+source: https://www.home-assistant.io/docs/configuration/templating/#areas
+note: >-
+  A markdown card listing the lights that are on in an area, named by its
+  name. A template finds an area by its ID, name or alias, so the name is
+  read as written. The house is empty, so it is reported.
+expect:
+  areas:
+    find: [Living Room]
+---
+type: markdown
+title: Living room
+content: >-
+  {% for light in area_entities('Living Room') | select('match', 'light.')
+  | select('is_state', 'on') %}
+  - {{ state_attr(light, 'friendly_name') }}
+  {% endfor %}

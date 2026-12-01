@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "289cb2fef166a30b",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "882dc9adbf5843cb",
+      "source": "6587e3da1e94361f",
       "glossary": {
         "Save": "保存",
         "automation": "オートメーション",
@@ -60,12 +60,12 @@
         "unknown referenced entities": "参照先が不明なエンティティ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "36bbfdee1728f51c",
-      "source": "63c37ee9830cb4a0",
+      "hash": "e6e129c49ec9e796",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "保存",
         "action": "アクション",
@@ -79,7 +79,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",
