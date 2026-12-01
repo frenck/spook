@@ -4992,7 +4992,7 @@
     },
     "panel": {
       "name": "Spook's panel",
-      "description": "Spook's own page in Home Assistant, still growing: an overview of what Spook found, and its repairs, to ignore or take back. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
+      "description": "Spook's own page in Home Assistant: how happy Spook is with your home and why, its repairs, its rules, what it keeps out, and its settings. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
     },
     "discovery": {
       "name": "Spook finds devices for the Marketplace",
