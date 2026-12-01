@@ -13,13 +13,13 @@
     },
     {
       "id": "intro",
-      "hash": "5bfa9a3526a21de5",
-      "source": "c754523702116497",
+      "hash": "f0865fc9273f75e7",
+      "source": "4e27e64d7f70bbb9",
       "glossary": {
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "spook-theme",
@@ -240,6 +240,28 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "retro",
+      "hash": "6884a1aeb86d9b14",
+      "source": "719bce1441dba32e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "phosphor",
+      "hash": "891bb239e3a198ee",
+      "source": "d816555b4d53ad60",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "sidebar": "サイドバー",
+        "string": "文字列"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "seasons",

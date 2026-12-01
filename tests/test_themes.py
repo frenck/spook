@@ -57,6 +57,7 @@ _SPOOK_THEMES = {
     "New Year's Eve 👻",
     "Night Owl 👻",
     "Nord 👻",
+    "Phosphor 👻",
     "Shades of Purple 👻",
     "Solarized 👻",
     "Synthwave 👻",
@@ -64,7 +65,12 @@ _SPOOK_THEMES = {
 }
 
 # The themes without a light mode. The frontend shows them dark, always.
-_NIGHT_ONLY = {"Cyberpunk 👻", "Halloween 👻", "New Year's Eve 👻"}
+_NIGHT_ONLY = {
+    "Cyberpunk 👻",
+    "Halloween 👻",
+    "New Year's Eve 👻",
+    "Phosphor 👻",
+}
 
 # A theme of somebody's own, in their `configuration.yaml`.
 _CONFIGURATION = """\
@@ -164,6 +170,7 @@ def test_theme_files_are_themes() -> None:
         "new_years_eve.yaml",
         "night_owl.yaml",
         "nord.yaml",
+        "phosphor.yaml",
         "shades_of_purple.yaml",
         "solarized.yaml",
         "spook.yaml",
@@ -501,6 +508,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("New Year's Eve 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Night Owl 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Nord 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Phosphor 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Shades of Purple 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Solarized 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Synthwave 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -803,6 +811,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
         "New Year's Eve 👻",
         "Night Owl 👻",
         "Nord 👻",
+        "Phosphor 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
         "Synthwave 👻",
@@ -851,6 +860,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
         "New Year's Eve 👻",
         "Night Owl 👻",
         "Nord 👻",
+        "Phosphor 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
         "Synthwave 👻",
@@ -951,6 +961,7 @@ _TELL_APART = 10
         "New Year's Eve 👻",
         "Night Owl 👻",
         "Nord 👻",
+        "Phosphor 👻",
         "Shades of Purple 👻",
         "Solarized 👻",
         "Synthwave 👻",
