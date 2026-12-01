@@ -18,6 +18,7 @@ from homeassistant.components.zeroconf.const import (
     DATA_DISCOVERY as ZEROCONF_DISCOVERY,
 )
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
+from homeassistant.helpers.discovery_flow import DiscoveryKey
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
 from custom_components.spook.discovery.schema import (
@@ -420,3 +421,36 @@ async def test_an_installed_integration_for_an_app_without_memory_stays_quiet(
         assert await guards.async_reason_to_stay_quiet(hass, device) == (
             "ranzenpost is installed already"
         )
+
+
+async def test_an_app_whose_message_the_integration_has_stays_quiet(
+    hass: HomeAssistant,
+) -> None:
+    """The integration's own flow has the message: its card is the one to show."""
+    device = DiscoveredDevice(
+        domain="ranzenpost",
+        protocol=PROTOCOL_APPS,
+        service_info=app_message(fixtures("ranzenpost", "matches", "apps")[0])[1],
+    )
+    flows = [
+        {
+            "context": {
+                "discovery_key": DiscoveryKey(domain="hassio", key="another", version=1)
+            }
+        },
+        {"context": {"discovery_key": device.handoff_discovery_key}},
+    ]
+
+    with patch.object(
+        hass.config_entries.flow, "async_progress_by_handler", return_value=flows
+    ) as progress:
+        assert await guards.async_reason_to_stay_quiet(hass, device) == (
+            "ranzenpost has a flow for the app's message already"
+        )
+
+    progress.assert_called_with("ranzenpost", match_context={"source": "hassio"})
+
+    with patch.object(
+        hass.config_entries.flow, "async_progress_by_handler", return_value=flows[:1]
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, device) is None

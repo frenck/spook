@@ -232,3 +232,67 @@ async def test_install_and_hand_off_to_the_apps_flow(
     assert handed_to["context"]["discovery_key"] == DiscoveryKey(
         domain="hassio", key=RANZENPOST.uuid, version=1
     )
+
+
+async def test_home_assistant_taking_the_message_takes_the_card_down(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    drop_ranzenpost: Callable[[], None],
+) -> None:
+    """Installed since the start, then the app announces: Home Assistant's card wins.
+
+    Home Assistant hears a new message at once, and starts the integration's
+    own flow for it. Spook's card goes, and does not come back on the next
+    read of the list.
+    """
+    await discovery.announce_app(SERVICE, RANZENPOST)
+    assert len(discovery.flows()) == 1
+
+    # What Home Assistant does with the message, now that it has Ranzenpost.
+    drop_ranzenpost()
+    await hass.config_entries.flow.async_init(
+        "ranzenpost",
+        context={
+            "source": SOURCE_HASSIO,
+            "discovery_key": DiscoveryKey(
+                domain="hassio", key=RANZENPOST.uuid, version=1
+            ),
+        },
+        data=RANZENPOST,
+    )
+    await discovery.announce_app(SERVICE, RANZENPOST)
+
+    assert discovery.flows() == []
+    assert [
+        flow["context"]["source"]
+        for flow in hass.config_entries.flow.async_progress_by_handler("ranzenpost")
+    ] == [SOURCE_HASSIO]
+
+    await discovery.announce_app(SERVICE, RANZENPOST)
+    assert discovery.flows() == []
+
+
+async def test_a_card_somebody_works_through_stays(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    drop_ranzenpost: Callable[[], None],
+) -> None:
+    """Taken over by Home Assistant's card, but not while somebody is in Spook's."""
+    await discovery.announce_app(SERVICE, RANZENPOST)
+    (flow,) = discovery.flows()
+    await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+    drop_ranzenpost()
+    await hass.config_entries.flow.async_init(
+        "ranzenpost",
+        context={
+            "source": SOURCE_HASSIO,
+            "discovery_key": DiscoveryKey(
+                domain="hassio", key=RANZENPOST.uuid, version=1
+            ),
+        },
+        data=RANZENPOST,
+    )
+    await discovery.announce_app(SERVICE, RANZENPOST)
+
+    assert [card["flow_id"] for card in discovery.flows()] == [flow["flow_id"]]

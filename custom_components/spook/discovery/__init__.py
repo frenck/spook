@@ -45,7 +45,11 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
 from .entries import CatalogEntry, load_catalog
-from .guards import async_reason_to_stay_quiet, async_remember_installed
+from .guards import (
+    async_integration_has_app_message,
+    async_reason_to_stay_quiet,
+    async_remember_installed,
+)
 from .listeners.apps import AppsListener
 from .listeners.ssdp import SsdpListener
 from .listeners.zeroconf import ZeroconfListener
@@ -100,8 +104,7 @@ class DiscoveredDevice:
         one service. A Meshtastic radio its own and its web server, so by
         host name. An SSDP device a service per type it answers to, so by
         its UDN. A Bluetooth device by its address, like Home Assistant does.
-        An app by its slug: the message it leaves gets a new ID whenever it
-        says something new, the app stays the same app.
+        An app by its slug: one card per app, whatever its message says.
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
@@ -543,6 +546,12 @@ class SpookDiscovery:
 
         self.present[device.service_key] = device
 
+        # The integration's own flow has the app's message: its card takes
+        # over, Spook's goes.
+        if async_integration_has_app_message(self.hass, device):
+            self._async_take_down(device.unique_id)
+            return
+
         # Devices repeat themselves. One card per device is plenty, Spook's or
         # the integration's own.
         if self._async_is_handed_off(device) or (
@@ -561,6 +570,16 @@ class SpookDiscovery:
         )
         self._offers[name] = offer
         offer.add_done_callback(lambda _: self._async_offer_done(name, offer))
+
+    @callback
+    def _async_take_down(self, unique_id: str) -> None:
+        """Take down Spook's card of a device, unless somebody works through it."""
+        flows = self.hass.config_entries.flow
+        for flow in flows.async_progress_by_handler(
+            DOMAIN, match_context={"unique_id": unique_id}
+        ):
+            if not flow["context"].get("dismiss_protected"):
+                flows.async_abort(flow["flow_id"])
 
     @callback
     def _async_offer_done(self, name: str, offer: asyncio.Task[None]) -> None:

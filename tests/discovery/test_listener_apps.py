@@ -3,7 +3,7 @@
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -232,3 +232,63 @@ async def test_stopped_it_reads_no_more(
     await hass.async_block_till_done()
 
     assert not found
+
+
+async def test_a_message_that_changes_keeps_its_id_and_is_read_again(
+    hass: HomeAssistant, supervisor: Supervisor
+) -> None:
+    """The Supervisor keeps a message's ID when the app says something new.
+
+    So the hand-off gets the new address, not the one Spook read first.
+    """
+    supervisor.messages = [RANZENPOST]
+    listener, found, _ = _listener(hass)
+    await listener.async_start()
+
+    moved = replace(RANZENPOST, config={**RANZENPOST.config, "host": "moved"})
+    supervisor.messages = [moved]
+    await listener.async_refresh()
+
+    assert [info.config["host"] for _, info in found] == [
+        RANZENPOST.config["host"],
+        "moved",
+    ]
+    assert {info.uuid for _, info in found} == {RANZENPOST.uuid.hex}
+
+    # The app's name is asked once, not for every read.
+    assert supervisor.asked_for_names == ["75fd3202_ranzenpost"]
+    await listener.async_stop()
+
+
+async def test_a_message_that_stops_matching_is_gone(
+    hass: HomeAssistant, supervisor: Supervisor
+) -> None:
+    """The same message without its token is no longer one Spook suggests."""
+    supervisor.messages = [RANZENPOST]
+    listener, found, gone = _listener(hass)
+    await listener.async_start()
+
+    config = {key: value for key, value in RANZENPOST.config.items() if key != "token"}
+    supervisor.messages = [replace(RANZENPOST, config=config)]
+    await listener.async_refresh()
+
+    assert len(found) == 1
+    assert gone == [RANZENPOST.uuid.hex]
+    await listener.async_stop()
+
+
+async def test_a_message_that_starts_matching_is_found(
+    hass: HomeAssistant, supervisor: Supervisor
+) -> None:
+    """A message that gets its token later is found then, under the same ID."""
+    config = {key: value for key, value in RANZENPOST.config.items() if key != "token"}
+    supervisor.messages = [replace(RANZENPOST, config=config)]
+    listener, found, _ = _listener(hass)
+    await listener.async_start()
+    assert not found
+
+    supervisor.messages = [RANZENPOST]
+    await listener.async_refresh()
+
+    assert [info.uuid for _, info in found] == [RANZENPOST.uuid.hex]
+    await listener.async_stop()

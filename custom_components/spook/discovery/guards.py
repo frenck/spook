@@ -11,6 +11,8 @@ from __future__ import annotations
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.config_entries import SOURCE_HASSIO
+from homeassistant.core import callback
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.loader import (
     async_get_bluetooth,
@@ -65,6 +67,9 @@ async def async_reason_to_stay_quiet(
     if claimed_by := await _async_claimed_by_running(hass, device):
         return f"the device is claimed by {claimed_by}"
 
+    if async_integration_has_app_message(hass, device):
+        return f"{domain} has a flow for the app's message already"
+
     # Installed, and known to the loader: through the Marketplace at once,
     # copied in by hand once Home Assistant scans for it again. Home
     # Assistant's own discovery only learns about it at the next restart.
@@ -79,6 +84,28 @@ async def async_reason_to_stay_quiet(
             return f"{domain} is installed already"
 
     return None
+
+
+@callback
+def async_integration_has_app_message(
+    hass: HomeAssistant, device: DiscoveredDevice
+) -> bool:
+    """Return whether the integration's own flow has an app's message already.
+
+    Home Assistant hears a new message of an app at once, and starts the
+    integration's flow for it when the integration is installed by then,
+    also one installed since it started. Its card is the better one.
+    """
+    if device.protocol != PROTOCOL_APPS:
+        return False
+
+    key = device.handoff_discovery_key
+    return any(
+        flow["context"].get("discovery_key") == key
+        for flow in hass.config_entries.flow.async_progress_by_handler(
+            device.domain, match_context={"source": SOURCE_HASSIO}
+        )
+    )
 
 
 async def _async_installed_at_start(hass: HomeAssistant, domain: str) -> bool:
