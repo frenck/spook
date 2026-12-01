@@ -17,12 +17,14 @@ import sys
 import time
 from textwrap import dedent
 from types import SimpleNamespace
+from unittest.mock import patch
 from typing import TYPE_CHECKING, Any
 
 import custom_components
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import config as conf_util, loader
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
     ConfigEntryDisabler,
@@ -35,7 +37,11 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs import (
     unused_custom_integrations,
 )
-from custom_components.spook.happiness.lasts import async_load_lasts
+from custom_components.spook.happiness.lasts import (
+    DATA_HAPPINESS_LASTS,
+    STORAGE_KEY as LASTS_STORAGE_KEY,
+    async_load_lasts,
+)
 from custom_components.spook.repairs import CouldNotLook
 
 import pytest
@@ -755,20 +761,31 @@ async def test_the_sighting_lasts_over_a_restart(
     freezer: FrozenDateTimeFactory,
     install: Install,
     issue_registry: ir.IssueRegistry,
-    monkeypatch: pytest.MonkeyPatch,
+    hass_storage: dict[str, Any],
 ) -> None:
-    """Test the first sighting is written down, not held by the repair alone."""
+    """Test the first sighting is written down, and read back at a start.
+
+    Without a change time of the folder, the sighting is all there is: a
+    sighting kept only in memory would start the grace over at every start.
+    """
     install("ghost")
-    monkeypatch.setattr(
-        unused_custom_integrations, "_change_time", lambda _folder: None
-    )
-    await _look(hass)
+    with patch.object(unused_custom_integrations, "_change_time", return_value=None):
+        await _look(hass)
+        first_look = dt_util.utcnow()
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
 
-    lasts = await async_load_lasts(hass)
-    assert lasts.async_first_seen(_REPAIR, "ghost") == dt_util.utcnow()
+        assert hass_storage[LASTS_STORAGE_KEY]["data"][_REPAIR] == {
+            "ghost": first_look.isoformat()
+        }
 
-    freezer.tick(_PAST_THE_GRACE)
-    await _look(hass)
+        # A new run: what is in memory is gone.
+        lasts = hass.data.pop(DATA_HAPPINESS_LASTS)
+        restarted = await async_load_lasts(hass)
+        assert restarted is not lasts
+
+        freezer.tick(_PAST_THE_GRACE)
+        await _look(hass)
 
     assert _reported(issue_registry, "ghost")
 
