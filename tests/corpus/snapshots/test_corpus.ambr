@@ -35,6 +35,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -81,6 +83,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -132,6 +136,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -181,6 +187,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -232,6 +240,8 @@
     'states_compared': list([
       'states(...) == true',
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -280,6 +290,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -324,6 +336,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -367,6 +381,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -416,6 +432,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -463,6 +481,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -517,6 +537,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -573,6 +595,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -619,6 +643,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -668,6 +694,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -711,6 +739,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -763,6 +793,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -811,6 +843,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -858,6 +892,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -904,6 +940,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -947,6 +985,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -998,6 +1038,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1046,6 +1088,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1097,6 +1141,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1146,6 +1192,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1191,6 +1239,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1239,6 +1289,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1290,6 +1342,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1339,6 +1393,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1385,6 +1441,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1438,6 +1496,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1485,6 +1545,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1529,6 +1591,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1578,6 +1642,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1625,6 +1691,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1681,6 +1749,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1726,6 +1796,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1773,6 +1845,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1830,6 +1904,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1837,6 +1913,55 @@
     'triggers': list([
       'state',
       'template',
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[input-number-set-value-on-number]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'input_number.thermostat_offset',
+      'number.thermostat_offset',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+      'number.thermostat_offset',
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'time',
     ]),
     'users': list([
     ]),
@@ -1880,6 +2005,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -1929,6 +2056,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1976,6 +2105,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2022,6 +2153,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2075,6 +2208,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2122,6 +2257,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2168,6 +2305,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2224,6 +2363,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2268,6 +2409,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2315,6 +2458,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2365,6 +2510,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2411,6 +2558,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2460,6 +2609,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2513,6 +2664,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2563,6 +2716,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2608,6 +2763,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2658,6 +2815,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2703,6 +2862,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2752,6 +2913,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2795,6 +2958,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -2853,6 +3018,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2903,6 +3070,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2951,6 +3120,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3002,6 +3173,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3050,6 +3223,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3100,6 +3275,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3152,6 +3329,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3198,6 +3377,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3253,6 +3434,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3302,6 +3485,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3350,6 +3535,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3396,6 +3583,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3440,6 +3629,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3492,6 +3683,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3537,6 +3730,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3584,6 +3779,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3629,6 +3826,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3679,6 +3878,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3726,6 +3927,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3778,6 +3981,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3828,6 +4033,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3875,6 +4082,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -3924,6 +4133,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3969,6 +4180,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4019,6 +4232,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4071,6 +4286,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4118,6 +4335,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4172,6 +4391,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4219,6 +4440,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4271,6 +4494,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4318,6 +4543,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4368,6 +4595,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4414,6 +4643,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4463,6 +4694,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4508,6 +4741,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4559,6 +4794,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4614,6 +4851,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4658,6 +4897,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4719,6 +4960,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4765,6 +5008,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4816,6 +5061,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4863,6 +5110,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -4916,6 +5165,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4961,6 +5212,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5012,6 +5265,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5060,6 +5315,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5105,6 +5362,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5156,6 +5415,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5200,6 +5461,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5247,6 +5510,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5297,6 +5562,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
       "state_attr('sensor.phone_last_notification' , 'package') == 'com.example.schoolbus' }}",
@@ -5351,6 +5618,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
       '((states("sensor.living_room_temperature")>(state_attr(\'climate.living_room\',\'temperature\') +0.7)))',
     ]),
@@ -5399,6 +5668,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
       '"{{ states(\'sensor.solar_output_last_5_minutes\') | float(0) > states(\'input_number.solar_peak_today\') | float(0) }}"',
@@ -5450,6 +5721,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5498,6 +5771,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
       'trigger.from_state.state != "unknown"',
@@ -5552,6 +5827,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5597,6 +5874,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5654,6 +5933,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5701,6 +5982,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5753,6 +6036,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
       '"{{ is_state(\'input_boolean.resident_one_home\', \'off\') and is_state(\'input_boolean.resident_two_home\', \'off\') }}"',
     ]),
@@ -5802,6 +6087,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5849,6 +6136,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5895,6 +6184,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -5945,6 +6236,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5992,6 +6285,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6041,6 +6336,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6086,6 +6383,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6136,6 +6435,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6181,6 +6482,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6229,6 +6532,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6279,6 +6584,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6326,6 +6633,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6378,6 +6687,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6425,6 +6736,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6475,6 +6788,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6522,6 +6837,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6572,6 +6889,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6620,6 +6939,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6663,6 +6984,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6711,6 +7034,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6758,6 +7083,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6810,6 +7137,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6860,6 +7189,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6905,6 +7236,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -6954,6 +7287,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -7007,6 +7342,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -7056,6 +7393,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -7108,6 +7447,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -7157,6 +7498,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -7202,6 +7545,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -7254,6 +7599,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -7304,6 +7651,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -9843,6 +10192,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9887,6 +10238,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -9933,6 +10286,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9975,6 +10330,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10028,6 +10385,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10071,6 +10430,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10117,6 +10478,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10158,6 +10521,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10202,6 +10567,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10249,6 +10616,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10290,6 +10659,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10334,6 +10705,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10375,6 +10748,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10421,6 +10796,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10464,6 +10841,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10505,6 +10884,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10555,6 +10936,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10598,6 +10981,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10643,6 +11028,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10687,6 +11074,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10729,6 +11118,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10774,6 +11165,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10823,6 +11216,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10865,6 +11260,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10906,6 +11303,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -10950,6 +11349,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11003,6 +11404,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11045,6 +11448,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11090,6 +11495,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11134,6 +11541,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11177,6 +11586,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11223,6 +11634,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11266,6 +11679,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11308,6 +11723,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11355,6 +11772,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11401,6 +11820,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11446,6 +11867,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11488,6 +11911,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11536,6 +11961,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
       "- condition: template value_template: > {% set last_off = states('input_datetime.last_manual_light_off') %} {{ last_off == 'unknown' or now() - last_off | as_datetime | as_local > timedelta(hours=4) }}",
     ]),
@@ -11581,6 +12008,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11625,6 +12054,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11668,6 +12099,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11709,6 +12142,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11753,6 +12188,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -11805,6 +12242,8 @@
     ]),
     'states_compared': list([
     ]),
+    'targets': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11847,6 +12286,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),

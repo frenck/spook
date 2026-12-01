@@ -1,0 +1,29 @@
+source: tests/ectoplasms/automation/repairs/test_wrong_domain_targets.py
+note: >-
+  `input_number.set_value` aimed at a `number` entity of a device, the most
+  common mix-up in a public sample of literal targets. Home Assistant hands
+  an entity action only its own kind, so this does nothing and only logs a
+  warning. A group and a helper of the right kind are fine.
+setup: [input_number]
+expect:
+  targets:
+    find: [number.thermostat_offset]
+    not_find: [input_number.thermostat_offset, group.offsets]
+---
+alias: Thermostat offset at night
+triggers:
+  - trigger: time
+    at: "22:00:00"
+actions:
+  - action: input_number.set_value
+    target:
+      entity_id: number.thermostat_offset
+    data:
+      value: 2
+  - action: input_number.set_value
+    target:
+      entity_id:
+        - input_number.thermostat_offset
+        - group.offsets
+    data:
+      value: 2

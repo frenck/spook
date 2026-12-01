@@ -103,6 +103,7 @@ _SPOOK_RULES: Final = {
         "automation_unknown_trigger_id_references": WEIGHT_BROKEN,
         "automation_unknown_trigger_references": WEIGHT_BROKEN,
         "automation_unknown_user_references": WEIGHT_BROKEN,
+        "automation_wrong_domain_targets": WEIGHT_BROKEN,
         "scene_unknown_entity_references": WEIGHT_BROKEN,
         "script_never_true_templates": WEIGHT_BROKEN,
         "script_state_compared_with_number": WEIGHT_BROKEN,
@@ -121,6 +122,7 @@ _SPOOK_RULES: Final = {
         "script_unknown_template_functions": WEIGHT_BROKEN,
         "script_unknown_trigger_references": WEIGHT_BROKEN,
         "script_unknown_user_references": WEIGHT_BROKEN,
+        "script_wrong_domain_targets": WEIGHT_BROKEN,
         "unused_blueprints": WEIGHT_NOTICED,
     },
     Part.DASHBOARDS: {

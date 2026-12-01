@@ -1359,6 +1359,15 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
         ]
         return "\n".join(line for line in lines if line)
 
+    # pylint: disable-next=unused-argument
+    def _format_references_in(self, entity: Any, references: list[str]) -> str:  # noqa: ARG002
+        """Return the reference list for the issue about ``entity``.
+
+        The same for every entity, unless a repair says more about a
+        reference than its ID, and that depends on where it was found.
+        """
+        return self._format_references(references)
+
     async def _async_setup_inspection(self) -> None:
         """Prepare per-inspection state (called once per inspection cycle).
 
@@ -1471,7 +1480,9 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
                 issue_id=entity.entity_id,
                 references=sorted_unknown,
                 translation_placeholders={
-                    self.reference_label: self._format_references(sorted_unknown),
+                    self.reference_label: self._format_references_in(
+                        entity, sorted_unknown
+                    ),
                     self.entity_label: entity.name,
                     "edit": self._edit_url(entity),
                     "entity_id": entity.entity_id,

@@ -46,6 +46,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "automation.repairs.unknown_trigger_id_references",
     "automation.repairs.unknown_trigger_references",
     "automation.repairs.unknown_user_references",
+    "automation.repairs.wrong_domain_targets",
     "homeassistant.repairs.empty_areas",
     "homeassistant.repairs.empty_floors",
     "homeassistant.repairs.unused_blueprints",
@@ -71,6 +72,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "script.repairs.unknown_template_functions",
     "script.repairs.unknown_trigger_references",
     "script.repairs.unknown_user_references",
+    "script.repairs.wrong_domain_targets",
     "person.repairs.unknown_device_trackers",
     "group.repairs.unknown_members",
 ]

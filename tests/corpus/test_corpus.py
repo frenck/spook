@@ -100,7 +100,9 @@ async def test_automation_case(
 ) -> None:
     """Test what the automation repairs read in an automation case."""
     case = load_case(path)
-    result = await async_component_references(hass, automation.DOMAIN, case.config)
+    result = await async_component_references(
+        hass, automation.DOMAIN, case.config, case.metadata.get("setup", [])
+    )
 
     assert result == snapshot
     _check_expectations(case, result)
@@ -112,7 +114,9 @@ async def test_script_case(
 ) -> None:
     """Test what the script repairs read in a script case."""
     case = load_case(path)
-    result = await async_component_references(hass, script.DOMAIN, case.config)
+    result = await async_component_references(
+        hass, script.DOMAIN, case.config, case.metadata.get("setup", [])
+    )
 
     assert result == snapshot
     _check_expectations(case, result)

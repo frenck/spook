@@ -47,6 +47,7 @@ from .ectoplasms.automation.repairs import (
     unknown_trigger_id_references as automation_trigger_ids,
     unknown_trigger_references as automation_triggers,
     unknown_user_references as automation_users,
+    wrong_domain_targets as automation_wrong_domains,
 )
 from .ectoplasms.lovelace.entity_names import async_check_dashboard_draft
 from .ectoplasms.script.repairs import (
@@ -67,6 +68,7 @@ from .ectoplasms.script.repairs import (
     unknown_template_functions as script_functions,
     unknown_trigger_references as script_triggers,
     unknown_user_references as script_users,
+    wrong_domain_targets as script_wrong_domains,
 )
 from .entity_filtering import (
     async_filter_known_area_ids,
@@ -120,6 +122,7 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         automation_trigger_ids,
         automation_triggers,
         automation_users,
+        automation_wrong_domains,
     ),
     script.DOMAIN: (
         script_areas,
@@ -139,6 +142,7 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         script_templates,
         script_triggers,
         script_users,
+        script_wrong_domains,
     ),
 }
 
