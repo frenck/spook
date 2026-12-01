@@ -31,6 +31,8 @@
     'states': list([
       'binary_sensor.living_room_window: off',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -73,6 +75,8 @@
     ]),
     'states': list([
       'sun.sun: below_horizon',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -120,6 +124,8 @@
     'states': list([
       'switch.kettle: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -166,6 +172,8 @@
       'binary_sensor.kids_room_window: open (one of "on", "open")',
       'binary_sensor.rain: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -211,6 +219,8 @@
     'states': list([
       'binary_sensor.bedroom_motion: off',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -255,6 +265,8 @@
     'states': list([
       'sun.sun: above_horizon',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -295,6 +307,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -334,6 +348,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -379,6 +395,8 @@
     'states': list([
       'binary_sensor.doorbell: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -422,6 +440,8 @@
       'switch.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -472,6 +492,8 @@
     'states': list([
       'input_boolean.stop_music: on',
       'switch.music_button: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -524,6 +546,8 @@
       'person.alex: not_home',
       'person.sam: Home',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -566,6 +590,8 @@
       'shell_command.backup_config',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -611,6 +637,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -650,6 +678,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -698,6 +728,8 @@
       'binary_sensor.bathroom_humidity_high: off',
       'switch.bathroom_fan: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -742,6 +774,8 @@
     'states': list([
       'binary_sensor.hallway_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -785,6 +819,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -827,6 +863,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -866,6 +904,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -913,6 +953,8 @@
     'states': list([
       'binary_sensor.hallway_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -957,6 +999,8 @@
       'switch.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1004,6 +1048,8 @@
     'states': list([
       'event.laundry_scene_controller_button_1[event_type]: "KeyPressed"',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1049,6 +1095,8 @@
     'states': list([
       'event.hallway_button: unavailable (not one of "unavailable")',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1090,6 +1138,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1134,6 +1184,8 @@
       'climate.set_preset_mode',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1181,6 +1233,8 @@
       'binary_sensor.washing_machine_running: off',
       'binary_sensor.washing_machine_running: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1226,6 +1280,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1268,6 +1324,8 @@
     ]),
     'states': list([
       'binary_sensor.office_motion: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1317,6 +1375,8 @@
     'states': list([
       'input_boolean.good_night: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1360,6 +1420,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1400,6 +1462,8 @@
       'input_text.set_value',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1445,6 +1509,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1488,6 +1554,8 @@
     ]),
     'states': list([
       'binary_sensor.office_motion: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1540,6 +1608,8 @@
       'climate.study_ac: off',
       'switch.sprinkler_valve: off',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1581,6 +1651,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1624,6 +1696,8 @@
     ]),
     'states': list([
       'group.family: Home',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1677,6 +1751,8 @@
       'climate.kitchen_valve[hvac_action]: "Idle"',
       'switch.boiler_relay: off',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1724,6 +1800,8 @@
     'states': list([
       'media_player.tv: playing',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1768,6 +1846,8 @@
     'states': list([
       'binary_sensor.gate_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1811,6 +1891,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1853,6 +1935,8 @@
       'light.turn_off',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -1902,6 +1986,8 @@
       'switch.aquarium_pump: unavailable (one of "unavailable", "unknown")',
       'switch.aquarium_pump: unknown (one of "unavailable", "unknown")',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1945,6 +2031,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -1987,6 +2075,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2039,6 +2129,8 @@
     'states': list([
       'sensor.living_room_remote_activity: PowerOff',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2079,6 +2171,8 @@
       'notify.email_me',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2122,6 +2216,8 @@
     ]),
     'states': list([
       'binary_sensor.water_leak: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2168,6 +2264,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2210,6 +2308,8 @@
       'input_text.set_value',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2255,6 +2355,8 @@
     ]),
     'states': list([
       'switch.attic_fan: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2304,6 +2406,8 @@
     'states': list([
       'input_boolean.party_mode: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2350,6 +2454,8 @@
       'media_player.living_room_tv[source]: "HDMI 1"',
       'media_player.living_room_tv[source]: "HDMI 2"',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2391,6 +2497,8 @@
       'switch.turn_off',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2437,6 +2545,8 @@
     'states': list([
       'binary_sensor.front_door_contact: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2478,6 +2588,8 @@
       'mqtt.publish',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2523,6 +2635,8 @@
       'light.kitchen_table: OFF',
       'light.kitchen_table: ON',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2562,6 +2676,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2616,6 +2732,8 @@
       'input_boolean.guests: on',
       'sun.sun: above_horizon',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2662,6 +2780,8 @@
       'sensor.power_meter_current: unavailable (not one of "none", "unavailable", "unknown")',
       'sensor.power_meter_current: unknown (not one of "none", "unavailable", "unknown")',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2706,6 +2826,8 @@
     ]),
     'states': list([
       'switch.kettle: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2753,6 +2875,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2797,6 +2921,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2843,6 +2969,8 @@
       'climate.set_temperature',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2891,6 +3019,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -2933,6 +3063,8 @@
       'climate.set_hvac_mode',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -2984,6 +3116,8 @@
       'group.family: home',
       'group.hallway_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3029,6 +3163,8 @@
     'states': list([
       'media_player.living_room_tv: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3073,6 +3209,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3115,6 +3253,8 @@
     'states': list([
       'persistent_notification.trash_today: notifying',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3155,6 +3295,8 @@
       'notify.mobile_app_phone',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3203,6 +3345,8 @@
       'person.max: away',
       'zone.home: 0',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3244,6 +3388,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3287,6 +3433,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3328,6 +3476,8 @@
       'recorder.purge_entities',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3374,6 +3524,8 @@
       'binary_sensor.hall_motion: on',
       'binary_sensor.stairs_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3417,6 +3569,8 @@
     ]),
     'states': list([
       'binary_sensor.closet_motion: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3465,6 +3619,8 @@
       'light.desk[rgb_color]: 0',
       'light.desk[rgb_color]: 255',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3511,6 +3667,8 @@
     'states': list([
       'binary_sensor.doorbell: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3554,6 +3712,8 @@
       'script.scene_selector',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3599,6 +3759,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3640,6 +3802,8 @@
       'notify.family_phones',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3686,6 +3850,8 @@
     ]),
     'states': list([
       'binary_sensor.car_arrived: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3734,6 +3900,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3777,6 +3945,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3827,6 +3997,8 @@
       'person.alex: home',
       'person.sam: home',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3870,6 +4042,8 @@
       'input_select.select_option',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -3918,6 +4092,8 @@
       'climate.hall[hvac_action]: "Heating"',
       'climate.hall[swing_mode]: false',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -3961,6 +4137,8 @@
     ]),
     'states': list([
       'input_boolean.notify_debug: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4007,6 +4185,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4049,6 +4229,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4094,6 +4276,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4135,6 +4319,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4182,6 +4368,8 @@
       'alarm_control_panel.home: armed_away (one of "armed_away", "armed_night")',
       'alarm_control_panel.home: armed_night (one of "armed_away", "armed_night")',
       'cover.garage_door: open',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4233,6 +4421,8 @@
       'climate.house[hvac_action]: "heating"',
       'climate.house[hvac_action]: "preheating"',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4273,6 +4463,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4330,6 +4522,8 @@
       'binary_sensor.back_door: on',
       'binary_sensor.front_door: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4372,6 +4566,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4419,6 +4615,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4462,6 +4660,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4511,6 +4711,8 @@
     'states': list([
       'media_player.living_room_tv: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4552,6 +4754,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4599,6 +4803,8 @@
     'states': list([
       'sun.sun[rising]: "true"',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4643,6 +4849,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4684,6 +4892,8 @@
       'lock.unlock',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4731,6 +4941,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -4771,6 +4983,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4814,6 +5028,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -4860,6 +5076,8 @@
       'tts.speak',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
       "state_attr('sensor.phone_last_notification' , 'package') == 'com.example.schoolbus' }}",
@@ -4910,6 +5128,8 @@
     'states': list([
       'input_boolean.living_room_hvac_allowed: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
       '((states("sensor.living_room_temperature")>(state_attr(\'climate.living_room\',\'temperature\') +0.7)))',
     ]),
@@ -4954,6 +5174,8 @@
       'input_number.set_value',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
       '"{{ states(\'sensor.solar_output_last_5_minutes\') | float(0) > states(\'input_number.solar_peak_today\') | float(0) }}"',
@@ -5001,6 +5223,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5045,6 +5269,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
       'trigger.from_state.state != "unknown"',
@@ -5095,6 +5321,8 @@
       'media_player.living_room: unavailable (not one of "", "none", "unavailable", "unknown")',
       'media_player.living_room: unknown (not one of "", "none", "unavailable", "unknown")',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5136,6 +5364,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5189,6 +5419,8 @@
       'input_select.house_mode: Away (not one of "Away")',
       'person.alex: home',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5232,6 +5464,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5280,6 +5514,8 @@
       'input_boolean.resident_one_home: off',
       'input_boolean.resident_two_home: off',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
       '"{{ is_state(\'input_boolean.resident_one_home\', \'off\') and is_state(\'input_boolean.resident_two_home\', \'off\') }}"',
     ]),
@@ -5325,6 +5561,8 @@
       'binary_sensor.storage_room_motion: off',
       'binary_sensor.storage_room_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5368,6 +5606,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5410,6 +5650,8 @@
       'switch.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5456,6 +5698,8 @@
     'states': list([
       'binary_sensor.kitchen_motion: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5499,6 +5743,8 @@
     ]),
     'states': list([
       'binary_sensor.water_leak_kitchen: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5544,6 +5790,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5585,6 +5833,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5631,6 +5881,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5672,6 +5924,8 @@
       'mqtt.publish',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5716,6 +5970,8 @@
       'input_number.set_value',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5762,6 +6018,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5805,6 +6063,8 @@
     ]),
     'states': list([
       'binary_sensor.garden_motion: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5853,6 +6113,8 @@
       'binary_sensor.hallway_smoke: on',
       'binary_sensor.kitchen_smoke: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5896,6 +6158,8 @@
       'input_boolean.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -5942,6 +6206,8 @@
     'states': list([
       'device_tracker.car_gps: home',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -5985,6 +6251,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6031,6 +6299,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6075,6 +6345,8 @@
     'states': list([
       'binary_sensor.back_door: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6114,6 +6386,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6158,6 +6432,8 @@
     'states': list([
       'binary_sensor.garage_controller_status: Unavailable',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6201,6 +6477,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6249,6 +6527,8 @@
       'binary_sensor.living_room_motion: on',
       'sun.sun: above_horizon',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6295,6 +6575,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6336,6 +6618,8 @@
       'notify.phone_owner',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6381,6 +6665,8 @@
     ]),
     'states': list([
       'binary_sensor.garage_door: off',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6430,6 +6716,8 @@
       'input_select.shutter_position: Open',
       'input_select.shutter_position: Sun protection',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6475,6 +6763,8 @@
     'states': list([
       'binary_sensor.washer_running: off',
       'switch.washer: on',
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6523,6 +6813,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6568,6 +6860,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6609,6 +6903,8 @@
       'light.turn_off',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -6657,6 +6953,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'trigger_ids': list([
@@ -6703,6 +7001,8 @@
       'input_boolean.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9238,6 +9538,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9278,6 +9580,8 @@
       'input_text.set_value',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9320,6 +9624,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9358,6 +9664,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9407,6 +9715,8 @@
       'lock.front_door: locked (one of "Locked", "locked")',
       'vacuum.downstairs: docked',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9446,6 +9756,8 @@
       'cover.close_cover',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9488,6 +9800,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9525,6 +9839,8 @@
     'services': list([
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9565,6 +9881,8 @@
       'media_player.volume_set',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9608,6 +9926,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9645,6 +9965,8 @@
       'climate.set_temperature',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9685,6 +10007,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9722,6 +10046,8 @@
       'scene.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9764,6 +10090,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9803,6 +10131,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9840,6 +10170,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9886,6 +10218,8 @@
       'person.alex: home',
       'person.sam: home',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -9925,6 +10259,8 @@
       'python_script.set_state',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -9966,6 +10302,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10006,6 +10344,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10044,6 +10384,8 @@
       'lock.set_usercode',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10085,6 +10427,8 @@
       'input_datetime.set_datetime',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10130,6 +10474,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10168,6 +10514,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10205,6 +10553,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10245,6 +10595,8 @@
       'zha.issue_zigbee_cluster_command',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10294,6 +10646,8 @@
     'states': list([
       'fan.ground_floor: off',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10332,6 +10686,8 @@
       'camera.snapshot',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10373,6 +10729,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10413,6 +10771,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10452,6 +10812,8 @@
       'notify.send_message',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10494,6 +10856,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10533,6 +10897,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10571,6 +10937,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10614,6 +10982,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10656,6 +11026,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10697,6 +11069,8 @@
     'states': list([
       'input_boolean.ac_error: on',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10735,6 +11109,8 @@
       'system_log.write',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10779,6 +11155,8 @@
     'states': list([
       'input_datetime.last_manual_light_off: unknown',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
       "- condition: template value_template: > {% set last_off = states('input_datetime.last_manual_light_off') %} {{ last_off == 'unknown' or now() - last_off | as_datetime | as_local > timedelta(hours=4) }}",
     ]),
@@ -10820,6 +11198,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10860,6 +11240,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10899,6 +11281,8 @@
     ]),
     'states': list([
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -10936,6 +11320,8 @@
       'script.ask_actionable_question',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -10976,6 +11362,8 @@
       'notify.notify',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),
@@ -11024,6 +11412,8 @@
       'cover.bedroom[current_position]: 0',
       'cover.living_room[current_position]: 0',
     ]),
+    'states_as_numbers': list([
+    ]),
     'templates': list([
     ]),
     'triggers': list([
@@ -11062,6 +11452,8 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
     ]),
     'templates': list([
     ]),

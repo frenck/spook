@@ -275,8 +275,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "ad7e48407c07998b",
-      "source": "20ac189dbe036941",
+      "hash": "4d0d2e3e4bdcecf5",
+      "source": "5b458bebf67ceeef",
       "glossary": {
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
@@ -284,6 +284,23 @@
         "label": "label",
         "repair": "reparatie",
         "script": "script",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "e1a6f08d6700467a",
+      "source": "ffe08cc9b0e84e2d",
+      "glossary": {
+        "blueprint": "blueprint",
+        "entity": "entiteit",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "state": "status",
         "template": "template",
         "trigger": "trigger"
       },

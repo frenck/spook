@@ -475,8 +475,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "3ec183cdbdb27727",
-      "source": "5cc99793b7c4814a",
+      "hash": "31127e7d01fd2ae4",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -490,6 +490,28 @@
         "trigger": "触发条件",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "9bf839da260a0a5f",
+      "source": "c126f0329e6f3a21",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-12-01"

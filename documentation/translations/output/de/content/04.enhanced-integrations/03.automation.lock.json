@@ -388,8 +388,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "3b0fc5d35280075c",
-      "source": "5cc99793b7c4814a",
+      "hash": "ee96fd1df967f03d",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -399,6 +399,25 @@
         "integration": "Integration",
         "label": "Label",
         "repair": "Reparatur",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "7d6f0e4e7598df91",
+      "source": "c126f0329e6f3a21",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },

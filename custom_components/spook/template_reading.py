@@ -27,7 +27,8 @@ templates. Config entries, integrations and the lookups with every kind
 they may take are read too, and held to the construct matrix, but nothing
 reports them yet. And the names a template calls without anything in it
 giving them a value, for the repairs to hold against what Home Assistant
-offers.
+offers. And the states it uses as a number as they are, which raises every
+time it gets there.
 """
 
 from __future__ import annotations
@@ -182,6 +183,55 @@ class Pair:
     listed: tuple[str, ...] = ()
 
 
+class StateLookup(StrEnum):
+    """How a template gets the state of an entity, as text."""
+
+    # `states('sensor.temperature')`
+    CALLED = "called"
+    # `'sensor.temperature' | states`
+    FILTERED = "filtered"
+    # `states.sensor.temperature.state`
+    MEMBER = "member"
+    # `states['sensor.temperature'].state`
+    SUBSCRIPT = "subscript"
+
+
+@dataclass(frozen=True, slots=True)
+class StateAsNumber:
+    """A state used as a number, where text never is one.
+
+    A state is always text, or no value at all for an entity that is not
+    there. Held against a number with `<`, `<=`, `>` or `>=`, or worked
+    out with one by `+`, `-`, `/`, `//` or `**`, it raises, every time.
+    Kept in parts, to write a short form of it: not as written.
+    """
+
+    lookup: StateLookup
+    # The entity ID when written out, otherwise the name it is handed in,
+    # or `...` for anything else.
+    entity: str
+    # Whether `entity` is the entity ID, written out.
+    literal: bool
+    operator: str
+    # The number as Python writes it, `-` in front when written so.
+    number: str
+    # Written on the left of the operator: `20 < states(...)`.
+    number_first: bool = False
+
+    def __str__(self) -> str:
+        """Return the short form: `states('sensor.temperature') > 20`."""
+        handed = f"'{self.entity}'" if self.literal else self.entity
+        state = {
+            StateLookup.CALLED: f"{_STATES}({handed})",
+            StateLookup.FILTERED: f"{handed} | {_STATES}",
+            StateLookup.MEMBER: f"{_STATES}.{self.entity}.{_STATE}",
+            StateLookup.SUBSCRIPT: f"{_STATES}[{handed}].{_STATE}",
+        }[self.lookup]
+        if self.number_first:
+            return f"{self.number} {self.operator} {state}"
+        return f"{state} {self.operator} {self.number}"
+
+
 class Unread(StrEnum):
     """Why a template could not be read."""
 
@@ -234,15 +284,19 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     `x.state(...)`. Whether anything else gives them one, the configuration
     or the environment, is for the caller to ask.
 
+    `used_as_numbers` are the states it uses as a number as they are, text
+    and all: `states('sensor.temperature') > 20`. Like `called`, only where
+    the template gets to.
+
     What it holds the trigger ID or the ID of a user against is in
     `findings` and `names` too, with the kind of ID it is held against.
 
     The text of a `raw` block that is a template of its own is read too:
     what it looks up, compares or hands on is in `findings`, and its pairs
     with a literal entity in `attributes` and `states`, each with `in_raw`
-    set. What it writes, its names, and what it holds the trigger ID or a
-    user against are left out: those belong to whoever renders it later,
-    not to whoever renders this one.
+    set. What it writes, its names, what it holds the trigger ID or a user
+    against, and the states it uses as a number are left out: those belong
+    to whoever renders it later, not to whoever renders this one.
 
     Read or not is in `unread`: a template that could not be read has
     nothing in it, and says why, so it is not mistaken for one that names
@@ -255,6 +309,7 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     attributes: tuple[Pair, ...] = ()
     states: tuple[Pair, ...] = ()
     called: tuple[str, ...] = ()
+    used_as_numbers: tuple[StateAsNumber, ...] = ()
     output: Output = Output.WHOLE
     unread: Unread | None = None
 
@@ -843,6 +898,20 @@ _COMPARING_TESTS = _EQUALITY_TESTS | _MEMBERSHIP_TESTS
 _CONTAINS_TEST = "contains"
 _COMPARING_OPERATORS = frozenset({"eq", "ne", "in", "notin"})
 
+# What raises with text on one side and a number on the other, whatever the
+# text holds. Jinja hands these to Python as they are: Home Assistant's
+# sandbox intercepts none of them (`intercepted_binops` is empty). Not `*`,
+# which repeats text a whole number of times, and not `%`, which formats
+# it. `==` and `!=` never raise, they just never hold.
+_ORDERING_OPERATORS = {"gt": ">", "gteq": ">=", "lt": "<", "lteq": "<="}
+_ARITHMETIC_OPERATORS: dict[type[nodes.BinExpr], str] = {
+    nodes.Add: "+",
+    nodes.Sub: "-",
+    nodes.Div: "/",
+    nodes.FloorDiv: "//",
+    nodes.Pow: "**",
+}
+
 # `select` and `reject` run a test on each item, `map` a filter.
 _SELECTING_FILTERS = frozenset({"reject", "select"})
 _MAPPING_FILTER = "map"
@@ -933,9 +1002,11 @@ _CONSTANT_TEST_PARTS = (
     nodes.And,
     nodes.Compare,
     nodes.Const,
+    nodes.Neg,
     nodes.Not,
     nodes.Operand,
     nodes.Or,
+    nodes.Pos,
 )
 
 # The line breaks Jinja's lexer knows (`Lexer.tokeniter`). It turns each into
@@ -1448,7 +1519,7 @@ def _in_force(name: str, env: _Env | None) -> _Env | None:
 def _constant_truth(node: nodes.Node) -> bool | None:
     """Return whether a test holds whatever runs, or `None` when nobody can tell.
 
-    Made of constants alone: `true`, `0`, `not`, `and`, `or` and comparisons
+    Made of constants alone: `true`, `0`, `-1`, `not`, `and`, `or` and comparisons
     of constants, nothing that runs a filter or a function to find out. Or
     an `and` or `or` decided by a left side that is one constant: `false
     and ...` never holds, `true or ...` always does, and the right side
@@ -1602,6 +1673,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The names called that nothing in the template gives a value, where,
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
+        self._used_as_numbers: dict[tuple[_Context, StateAsNumber], None] = {}
         self._runs: defaultdict[_Context, set[_Context]] = defaultdict(set)
         # Each call block: where it is, the macro it calls, and its body. And
         # the macros whose body calls `caller`, which runs that body.
@@ -1613,18 +1685,32 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def read(self) -> TemplateReading:
         """Read the whole template and return what it names."""
         self._statements(self._tree.body, None)
+        reached = self._reached()
         return TemplateReading(
             findings=_in_order(self._findings),
             written=_in_order(self._written),
             names=_in_order(self._names),
             attributes=_pairs_in_order(self._attribute_pairs),
             states=_pairs_in_order(self._state_pairs),
-            called=self._called_when_reached(),
+            called=tuple(
+                dict.fromkeys(
+                    name
+                    for context, name in self._called
+                    if context in reached and name not in self._guarded
+                )
+            ),
+            used_as_numbers=tuple(
+                dict.fromkeys(
+                    used
+                    for context, used in self._used_as_numbers
+                    if context in reached
+                )
+            ),
             output=_output_of(self._tree.body),
         )
 
-    def _called_when_reached(self) -> tuple[str, ...]:
-        """Return the names called where the template gets to, unguarded.
+    def _reached(self) -> set[_Context]:
+        """Return the contexts the template gets to.
 
         The top of the template runs, and so does whatever a context that
         runs calls, however many steps away. The body of a call block runs
@@ -1642,14 +1728,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 if context not in reached:
                     reached.add(context)
                     waiting.append(context)
-
-        return tuple(
-            dict.fromkeys(
-                name
-                for context, name in self._called
-                if context in reached and name not in self._guarded
-            )
-        )
+        return reached
 
     def _collect_scoped_macros(self, tree: nodes.Template) -> None:
         """Note the macros defined in a scope of their own, like a `with`.
@@ -1980,16 +2059,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _defaults(
         self, node: nodes.Macro, defaults: dict[str, nodes.Node], env: _Env | None
     ) -> None:
-        """Note what the defaults of a macro's parameters call.
+        """Note what the defaults of a macro's parameters call, and use as a number.
 
-        Only for what they call: a default runs when a call leaves its
-        parameter out, so each is a context of its own, see `_runs_macro`.
+        Only for that: a default runs when a call leaves its parameter out,
+        so each is a context of its own, see `_runs_macro`.
         """
         for parameter, default in defaults.items():
             context, self._context = self._context, ("default", node.name, parameter)
             try:
-                for call in _live_calls(default):
-                    self._note_call(call, env)
+                for part in _live_parts(default):
+                    self._numbers_at(part, env)
+                    if isinstance(part, nodes.Call):
+                        self._note_call(part, env)
             finally:
                 self._context = context
 
@@ -2011,6 +2092,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read one part of an expression, and return the parts left to read."""
         self._pairs_at(node, env)
         self._ids_at(node, env)
+        self._numbers_at(node, env)
 
         if isinstance(node, nodes.Call):
             return self._call(node, env)
@@ -2023,7 +2105,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Compare):
             self._compare(node, env)
-            return node.iter_child_nodes()
+            return [node.expr, *(operand.expr for operand in _live_operands(node))]
 
         if isinstance(node, (nodes.Getattr, nodes.Getitem)):
             return self._states_object(node, env)
@@ -2243,6 +2325,74 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             for parameter, kinds in lookup.takes.items()
             if parameter in bound
         ]
+
+    def _numbers_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Note a state used as a number, right here: `states('sensor.x') > 20`.
+
+        Only the state as it is, straight against a number written out.
+        Anything in between may make it a number, or something else that
+        does not raise: `| float`, `(states(x) or 0)`, a name that holds it.
+        Each pair of a chain is its own: `0 < states(x) < 10` is two. Up to
+        a pair of constants that does not hold: Python stops the chain there.
+        """
+        if isinstance(node, nodes.Compare):
+            left = node.expr
+            for operand in _live_operands(node):
+                if (operator := _ORDERING_OPERATORS.get(operand.op)) is not None:
+                    self._state_against_number(left, operator, operand.expr, env)
+                left = operand.expr
+        elif isinstance(node, nodes.BinExpr) and (
+            operator := _ARITHMETIC_OPERATORS.get(type(node))
+        ):
+            self._state_against_number(node.left, operator, node.right, env)
+
+    def _state_against_number(
+        self, left: nodes.Node, operator: str, right: nodes.Node, env: _Env | None
+    ) -> None:
+        """Note a state on one side of an operator and a number on the other."""
+        for state_side, number_side, number_first in (
+            (left, right, False),
+            (right, left, True),
+        ):
+            if (number := _number(number_side)) is None:
+                continue
+            if (state := self._bare_state(state_side, env)) is None:
+                continue
+            lookup, entity, literal = state
+            used = StateAsNumber(
+                lookup, entity, literal, operator, number, number_first=number_first
+            )
+            self._used_as_numbers.setdefault((self._context, used))
+
+    def _bare_state(
+        self, node: nodes.Node, env: _Env | None
+    ) -> tuple[StateLookup, str, bool] | None:
+        """Return how an expression gets the state of an entity as text, or `None`.
+
+        `states(...)` and `... | states` always give text, `unknown` for an
+        entity that is not there (`AllStates.__call__`, states.py), also
+        `rounded` and `with_unit`. For `.state`, see `_state_member`. Only
+        where `states` is Home Assistant's: not where the template or the
+        configuration gives the name a value. A call Python would refuse
+        raises before anything is compared, so it is no state.
+        """
+        if _STATES in self._local or not self._is_home_assistants(_STATES, env):
+            return None
+
+        lookup = LOOKUPS[_STATES]
+        if isinstance(node, nodes.Call) and _is_name(node.node, _STATES):
+            if _bind(lookup, node.args, node.kwargs, loose=_spread(node)) is None:
+                return None
+            handed = node.args[0] if node.args else _keyword(node.kwargs, _ENTITY_ID)
+            return (StateLookup.CALLED, *_handed_entity(handed))
+
+        if isinstance(node, nodes.Filter) and node.name == _STATES and node.node:
+            positional = [node.node, *node.args]
+            if _bind(lookup, positional, node.kwargs, loose=_spread(node)) is None:
+                return None
+            return (StateLookup.FILTERED, *_handed_entity(node.node))
+
+        return _state_member(node)
 
     def _select(self, node: nodes.Filter, env: _Env | None) -> None:
         """Read `select` and `reject`: a test run on each item in front."""
@@ -3541,8 +3691,8 @@ def _as_function_of(node: nodes.Node | None) -> str | None:
     return None
 
 
-def _live_calls(node: nodes.Node) -> Iterator[nodes.Call]:
-    """Return the calls in an expression, but in a part that never runs.
+def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
+    """Return the parts of an expression, but those in a part that never runs.
 
     Like `_Reader._look_at` leaves those out: the branch a constant test
     never takes, and the right side `false and` or `true or` never gets to.
@@ -3550,8 +3700,7 @@ def _live_calls(node: nodes.Node) -> Iterator[nodes.Call]:
     stack = [node]
     while stack:
         part = stack.pop()
-        if isinstance(part, nodes.Call):
-            yield part
+        yield part
 
         if (
             isinstance(part, nodes.CondExpr)
@@ -3563,8 +3712,28 @@ def _live_calls(node: nodes.Node) -> Iterator[nodes.Call]:
             part.left
         ) is isinstance(part, nodes.Or):
             stack.append(part.left)
+        elif isinstance(part, nodes.Compare):
+            stack.append(part.expr)
+            stack.extend(operand.expr for operand in _live_operands(part))
         else:
             stack.extend(part.iter_child_nodes())
+
+
+def _live_operands(node: nodes.Compare) -> list[nodes.Operand]:
+    """Return the pairs of a chain Python gets to: `0 > 1 > x` never gets to `x`.
+
+    Up to and with the first pair of constants that does not hold: the
+    chain stops there.
+    """
+    live = []
+    left = node.expr
+    for operand in node.ops:
+        live.append(operand)
+        pair = nodes.Compare(left, [operand], environment=node.environment)
+        if _constant_truth(pair) is False:
+            break
+        left = operand.expr
+    return live
 
 
 def _guarded_name(node: nodes.Node) -> str | None:
@@ -3950,6 +4119,66 @@ def _maybe_the_value(chain: list[nodes.Node], *, deciding: bool) -> list[nodes.N
 def _is_name(node: nodes.Node, name: str) -> bool:
     """Return whether a node is the name `name`, read."""
     return isinstance(node, nodes.Name) and node.name == name
+
+
+def _state_member(node: nodes.Node) -> tuple[StateLookup, str, bool] | None:
+    """Return the entity of `states.sensor.x.state` or `states['sensor.x'].state`.
+
+    The state of an entity in the state machine is text. Of one that is not
+    there it is undefined, and that raises against a number all the same.
+    Only with the entity ID written out: `states[x]` without a dot in `x`
+    is a whole domain, and its `.state` an entity of that domain.
+    """
+    if not isinstance(node, (nodes.Getattr, nodes.Getitem)) or (
+        _member_name(node) != _STATE
+    ):
+        return None
+
+    holder = node.node
+    if not isinstance(holder, (nodes.Getattr, nodes.Getitem)):
+        return None
+    if (entity_id := _spelled_out_entity_id(holder)) is not None:
+        return StateLookup.MEMBER, entity_id, True
+    if (
+        isinstance(holder, nodes.Getitem)
+        and _is_name(holder.node, _STATES)
+        and (entity_id := _string(holder.arg)) is not None
+        and "." in entity_id
+    ):
+        return StateLookup.SUBSCRIPT, entity_id, True
+    return None
+
+
+def _number(node: nodes.Node) -> str | None:
+    """Return a number literal as Python writes it, sign and all, or `None`.
+
+    `20`, `-20`, `21.5`. Not `true` and `false`: Python counts those as
+    numbers, nobody writing a template does.
+    """
+    # Jinja reads `-20` as `20` with a `-` in front.
+    sign = ""
+    if isinstance(node, (nodes.Neg, nodes.Pos)):
+        sign = "-" if isinstance(node, nodes.Neg) else "+"
+        node = node.node
+    if (
+        isinstance(node, nodes.Const)
+        and isinstance(node.value, (int, float))
+        and not isinstance(node.value, bool)
+    ):
+        return f"{sign}{node.value!r}"
+    return None
+
+
+def _handed_entity(node: nodes.Node | None) -> tuple[str, bool]:
+    """Return what is handed to `states` to write it in short, and whether it is literal.
+
+    The entity ID written out, the name it is handed in, or `...`.
+    """
+    if (entity_id := _string(node)) is not None:
+        return entity_id, True
+    if isinstance(node, nodes.Name):
+        return node.name, False
+    return "...", False
 
 
 def _is_empty(node: nodes.Node) -> bool:
@@ -5127,6 +5356,28 @@ def called_names_in_template(
     return called_names_in_reading(read_template(template, shadowed))
 
 
+def states_used_as_numbers_in_reading(
+    reading: TemplateReading, **_given: Any
+) -> frozenset[StateAsNumber]:
+    """Return the states a template reading uses as a number, as they are.
+
+    What the configuration gives a name says nothing here: a state handed
+    in a name is not one as it is, the name may hold anything.
+    """
+    return frozenset(reading.used_as_numbers)
+
+
+def states_used_as_numbers_in_template(
+    template: str, shadowed: frozenset[str] = frozenset()
+) -> frozenset[StateAsNumber]:
+    """Return the states a template uses as a number, as they are.
+
+    With `states` in `shadowed`, the configuration gives it a value of its
+    own, and nothing is counted.
+    """
+    return states_used_as_numbers_in_reading(read_template(template, shadowed))
+
+
 def is_template_string(value: str) -> bool:
     """Check if a string looks like a Jinja2 template.
 
@@ -5612,3 +5863,10 @@ def called_names_in_configuration(
     ask: that changes while it runs, what a template says does not.
     """
     return _in_configuration(config, shadowed, called_names_in_reading)
+
+
+def states_used_as_numbers_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[StateAsNumber]:
+    """Return the states the templates of a configuration use as a number, as they are."""
+    return _in_configuration(config, shadowed, states_used_as_numbers_in_reading)
