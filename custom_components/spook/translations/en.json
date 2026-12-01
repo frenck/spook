@@ -1207,11 +1207,11 @@
       }
     },
     "homekit_unknown_entity_references": {
-      "description": "Spook has found a ghost in your HomeKit bridge 👻\n\nWhile floating around, Spook crossed path with the following HomeKit bridge:\n\n{bridge}\n\nThis bridge names the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nHomeKit does not follow an entity that is renamed. An included entity that was renamed or removed is gone from the Home app; an excluded entity that was renamed shows up in it again.\n\nTo fix this error, go to [the HomeKit Bridge integration](/config/integrations/integration/homekit), select **Configure** on this bridge, and pick the entities again.\n\nSpook 👻 Your homie.",
+      "description": "Spook has found a ghost in your HomeKit bridge 👻\n\nWhile floating around, Spook crossed path with the following HomeKit bridge:\n\n{bridge}\n\nThis bridge names the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nHomeKit does not follow an entity that is renamed. An included entity that was renamed or removed is gone from the Home app; an excluded entity that was renamed shows up in it again. A sensor linked to an accessory, like its battery or doorbell, takes that part of the accessory along when it goes.\n\nTo fix this error, go to [the HomeKit Bridge integration](/config/integrations/integration/homekit), select **Configure** on this bridge, and pick the entities again. HomeKit links sensors to an accessory by itself, and **Configure** does not show those links: give the sensor its old entity ID back, or remove this bridge and add it again.\n\nSpook 👻 Your homie.",
       "title": "Unknown entities used in HomeKit bridge: {bridge}"
     },
     "homekit_unknown_entity_references_yaml": {
-      "description": "Spook has found a ghost in your HomeKit bridge 👻\n\nWhile floating around, Spook crossed path with the following HomeKit bridge:\n\n{bridge}\n\nThis bridge names the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nHomeKit does not follow an entity that is renamed. An included entity that was renamed or removed is gone from the Home app; an excluded entity that was renamed shows up in it again.\n\nThis bridge is set up in your YAML configuration. To fix this error, edit the `filter` of this bridge under `homekit:` and remove or correct these entities.\n\nSpook 👻 Your homie.",
+      "description": "Spook has found a ghost in your HomeKit bridge 👻\n\nWhile floating around, Spook crossed path with the following HomeKit bridge:\n\n{bridge}\n\nThis bridge names the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nHomeKit does not follow an entity that is renamed. An included entity that was renamed or removed is gone from the Home app; an excluded entity that was renamed shows up in it again. A sensor linked to an accessory, like its battery or doorbell, takes that part of the accessory along when it goes.\n\nThis bridge is set up in your YAML configuration. To fix this error, edit the `filter` of this bridge under `homekit:` and remove or correct these entities. A linked sensor is in the `entity_config` of the accessory it is linked to.\n\nSpook 👻 Your homie.",
       "title": "Unknown entities used in HomeKit bridge: {bridge}"
     },
     "lovelace_missing_resources": {
@@ -4145,7 +4145,7 @@
       },
       "homekit_unknown_entity_references": {
         "name": "Unknown entities in HomeKit bridges",
-        "description": "Finds HomeKit bridges that include or exclude an entity that no longer exists."
+        "description": "Finds HomeKit bridges that include, exclude or link an entity that no longer exists."
       },
       "lovelace_duplicate_resources": {
         "name": "Duplicate dashboard resources",

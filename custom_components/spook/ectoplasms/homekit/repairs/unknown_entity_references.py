@@ -18,6 +18,10 @@ from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 _FILTER = "filter"
 _INCLUDE_ENTITIES = "include_entities"
 _EXCLUDE_ENTITIES = "exclude_entities"
+_ENTITY_CONFIG = "entity_config"
+# Every HomeKit setting linking a sensor to an accessory starts with this,
+# from the battery to the doorbell. A prefix keeps up with the next one.
+_LINKED_PREFIX = "linked_"
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -25,7 +29,9 @@ class SpookRepair(AbstractSpookRepair):
 
     HomeKit keeps the entity IDs it was given, and does not follow a rename.
     An included entity renamed or removed drops out of the Home app without a
-    word, and an excluded one renamed shows up in it.
+    word, and an excluded one renamed shows up in it. A sensor linked to an
+    accessory, like its battery or doorbell, that is renamed or removed takes
+    that part of the accessory with it, with one line in the log at most.
     """
 
     domain = "homekit"
@@ -52,17 +58,20 @@ class SpookRepair(AbstractSpookRepair):
         for entry in self.hass.config_entries.async_entries(
             self.domain, include_ignore=False, include_disabled=False
         ):
-            entity_filter = entry.options.get(_FILTER)
-            if not isinstance(entity_filter, dict):
-                continue
+            unknown_included: set[str] = set()
+            unknown_excluded: set[str] = set()
+            if isinstance(entity_filter := entry.options.get(_FILTER), dict):
+                unknown_included = self._unknown_in(
+                    entity_filter.get(_INCLUDE_ENTITIES), known_entity_ids
+                )
+                unknown_excluded = self._unknown_in(
+                    entity_filter.get(_EXCLUDE_ENTITIES), known_entity_ids
+                )
 
-            unknown_included = self._unknown_in(
-                entity_filter.get(_INCLUDE_ENTITIES), known_entity_ids
+            unknown_linked = self._unknown_linked(
+                entry.options.get(_ENTITY_CONFIG), known_entity_ids
             )
-            unknown_excluded = self._unknown_in(
-                entity_filter.get(_EXCLUDE_ENTITIES), known_entity_ids
-            )
-            if not unknown_included and not unknown_excluded:
+            if not unknown_included and not unknown_excluded and not unknown_linked:
                 continue
 
             descriptions = []
@@ -78,6 +87,12 @@ class SpookRepair(AbstractSpookRepair):
                         self.hass, sorted(unknown_excluded), note="excluded"
                     )
                 )
+            for accessory, linked in sorted(unknown_linked.items()):
+                descriptions.append(
+                    await async_describe_unknown_entities(
+                        self.hass, sorted(linked), note=f"linked to `{accessory}`"
+                    )
+                )
 
             # A bridge from YAML takes its options from there, and HomeKit's
             # own options flow turns it away.
@@ -91,8 +106,16 @@ class SpookRepair(AbstractSpookRepair):
                 # Excluded ones carry their role along. Moving an entity from
                 # one list to the other turns the warning around, and an
                 # "ignore" given to the one is no answer to the other.
+                # Linked ones carry theirs too: a sensor missing from an
+                # accessory is not the same finding as one missing from the
+                # bridge.
                 references=unknown_included
-                | {f"excluded:{entity_id}" for entity_id in unknown_excluded},
+                | {f"excluded:{entity_id}" for entity_id in unknown_excluded}
+                | {
+                    f"linked:{entity_id}"
+                    for linked in unknown_linked.values()
+                    for entity_id in linked
+                },
                 translation_placeholders={
                     "bridge": entry.title,
                     "entities": "\n".join(descriptions),
@@ -102,7 +125,13 @@ class SpookRepair(AbstractSpookRepair):
                 "Spook found unknown entities in HomeKit bridge %s "
                 "and created an issue for it; Entities: %s",
                 entry.title,
-                ", ".join(sorted(unknown_included | unknown_excluded)),
+                ", ".join(
+                    sorted(
+                        unknown_included.union(
+                            unknown_excluded, *unknown_linked.values()
+                        )
+                    )
+                ),
             )
 
     def _unknown_in(self, entity_ids: Any, known_entity_ids: set[str]) -> set[str]:
@@ -115,3 +144,28 @@ class SpookRepair(AbstractSpookRepair):
             entity_ids={item for item in entity_ids if isinstance(item, str)},
             known_entity_ids=known_entity_ids,
         )
+
+    def _unknown_linked(
+        self, entity_config: Any, known_entity_ids: set[str]
+    ) -> dict[str, set[str]]:
+        """Return the unknown linked sensors, by the accessory they belong to."""
+        if not isinstance(entity_config, dict):
+            return {}
+
+        unknown_linked: dict[str, set[str]] = {}
+        for accessory, settings in entity_config.items():
+            # An accessory that is gone itself has nothing left to lose.
+            if accessory not in known_entity_ids or not isinstance(settings, dict):
+                continue
+
+            linked = {
+                value
+                for key, value in settings.items()
+                if key.startswith(_LINKED_PREFIX) and isinstance(value, str)
+            }
+            if unknown := async_filter_known_entity_ids(
+                self.hass, entity_ids=linked, known_entity_ids=known_entity_ids
+            ):
+                unknown_linked[accessory] = unknown
+
+        return unknown_linked
