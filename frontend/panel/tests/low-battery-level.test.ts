@@ -138,6 +138,30 @@ describe("the low battery level", () => {
     expect(updates(callWS)).toEqual([]);
   });
 
+  it("calls off a save in line when the field is cleared", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 is on its way, 40 waits in line behind it, then the field is
+    // cleared without leaving it.
+    const release = holdSettingsUpdates();
+    await field(wrapper).setValue("35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await field(wrapper).setValue("40");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await field(wrapper).setValue("");
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER * 2);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(35);
+  });
+
   it("saves a level typed away and back again in the field", async () => {
     vi.useFakeTimers();
     const { hass, callWS } = homeAssistant();

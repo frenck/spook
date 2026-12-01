@@ -114,8 +114,9 @@ const typed = (event: Event) => {
   const value = /^\d{1,3}$/.test(text) ? Number(text) : undefined;
 
   // Not a level, like an empty field or 0: whatever was typed before it is
-  // no longer meant, so a save waiting for it is called off. The field
-  // takes it, or puts the level back, on Enter or once it loses focus.
+  // no longer meant. A save still waiting for it is called off, and one
+  // already in line behind another steps aside, as for any newer edit. The
+  // field takes it, or puts the level back, on Enter or once it loses focus.
   if (
     value === undefined ||
     value < LOW_BATTERY_LEVEL_MIN ||
@@ -123,6 +124,7 @@ const typed = (event: Event) => {
   ) {
     clearTimeout(saveTimer);
     saveTimer = undefined;
+    edits++;
     return;
   }
 
