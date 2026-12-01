@@ -172,6 +172,21 @@ async def test_each_issue_says_what_it_is_about(
 
 
 @pytest.mark.usefixtures("spook_entry")
+async def test_each_owner_holds_what_its_issue_found(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test the owner keeps the references the issue was filed for.
+
+    The happiness by thing reads them from here, so it never parses the
+    text of an issue. Not part of the answer above: that one is only what
+    keeps the thing out.
+    """
+    owner = async_get_issue_owners(hass)[_issue_of(issue_registry, _YAML_TEMPLATE)]
+
+    assert owner.findings == ("light.ghost",)
+
+
+@pytest.mark.usefixtures("spook_entry")
 async def test_what_it_says_keeps_that_one_out(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

@@ -138,10 +138,15 @@ class IssueOwner:
 
     The kind and ID the issue was filed under. Putting exactly this on the
     list keeps that one thing out, and its issue goes.
+
+    With what the issue found in it, like the entity IDs an automation
+    points at that are not there. For an issue about the thing itself, like
+    an empty area, that is the thing.
     """
 
     kind: ExcludedKind
     thing_id: str
+    findings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
