@@ -639,7 +639,7 @@ def only_in_disabled_steps(config: Any, extract: Callable[[Any], set[str]]) -> s
 # The items a repeat goes over are data, rendered and handed to the steps as
 # `repeat.item`, whatever their keys are called: a `condition` in there is
 # somebody's own field, not a condition.
-_PLATFORM_KEY_EXCLUDED_KEYS = _EXCLUDED_KEYS | frozenset(
+PLATFORM_KEY_EXCLUDED_KEYS = _EXCLUDED_KEYS | frozenset(
     {
         "data",
         "data_template",
@@ -686,7 +686,7 @@ def _walk_platform_keys(config: Any, found: ExtractedPlatformKeys) -> None:
                 break
 
     for key, value in config.items():
-        if key in _PLATFORM_KEY_EXCLUDED_KEYS:
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
         _walk_platform_keys(value, found)
 
@@ -842,7 +842,7 @@ def _walk_attribute_references(
         followed.append((config, attribute))
 
     for key, value in config.items():
-        if key in _PLATFORM_KEY_EXCLUDED_KEYS:
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
         _walk_attribute_references(value, found, followed)
 
@@ -1168,7 +1168,7 @@ def _walk_state_references(
         followed.extend((config, state) for state in _followed_states(config))
 
     for key, value in config.items():
-        if key in _PLATFORM_KEY_EXCLUDED_KEYS:
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
         _walk_state_references(value, found, followed)
 

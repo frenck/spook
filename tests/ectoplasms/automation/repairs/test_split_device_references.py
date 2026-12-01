@@ -86,7 +86,7 @@ async def test_an_old_id_is_reported_as_stopping_in_2027_8(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test the issue names the old ID, the new device, and when it stops working."""
-    split_device(hass, device_registry)
+    device = split_device(hass, device_registry)
     await _set_up(hass, actions=[_turn_on(OLD_DEVICE_ID)])
     await SpookRepair(hass).async_inspect()
 
@@ -100,7 +100,7 @@ async def test_an_old_id_is_reported_as_stopping_in_2027_8(
         "entity_id": "automation.haunted",
         "split_devices": (
             f"- `{OLD_DEVICE_ID}`, split into:\n"
-            "  - Kitchen lamp, from Hue Bridge (`hue`)"
+            f"  - Kitchen lamp, from Hue Bridge (`hue`): `{device.id}`"
         ),
     }
     assert issue.learn_more_url == "https://spook.boo/automation#split-devices"

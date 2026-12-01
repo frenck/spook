@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.helpers import device_registry as dr
 
 from .reference_extraction import (
+    PLATFORM_KEY_EXCLUDED_KEYS,
     core_references,
     extract_targets_from_config,
     names_given_to_templates,
@@ -27,6 +28,21 @@ if TYPE_CHECKING:
 # Home Assistant Core keeps the ID a device was split from working until
 # this version. Its developer blog says so for 2027.8.
 SPLIT_DEVICE_IDS_STOP_WORKING_IN: Final = "2027.8.0"
+
+
+def _event_trigger_device_ids_here(config: dict[str, Any]) -> set[str]:
+    """Return the device IDs this node filters on, if it is an event trigger."""
+    if config.get("platform", config.get("trigger")) != "event" or not isinstance(
+        event_data := config.get("event_data"), dict
+    ):
+        return set()
+
+    value = event_data.get("device_id")
+    if isinstance(value, str):
+        return {value}
+    if isinstance(value, list):
+        return {item for item in value if isinstance(item, str)}
+    return set()
 
 
 def extract_event_data_device_ids_from_trigger_config(
@@ -46,16 +62,13 @@ def extract_event_data_device_ids_from_trigger_config(
     if not isinstance(config, dict):
         return device_ids
 
-    if config.get("platform", config.get("trigger")) == "event" and isinstance(
-        event_data := config.get("event_data"), dict
-    ):
-        value = event_data.get("device_id")
-        if isinstance(value, str):
-            device_ids.add(value)
-        elif isinstance(value, list):
-            device_ids.update(item for item in value if isinstance(item, str))
+    device_ids.update(_event_trigger_device_ids_here(config))
 
-    for value in config.values():
+    # Action data, variables and payloads can hold a mapping shaped like an
+    # event trigger. Nothing waits on it, so it is no trigger.
+    for key, value in config.items():
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
+            continue
         if isinstance(value, (dict, list)):
             device_ids.update(extract_event_data_device_ids_from_trigger_config(value))
 
@@ -156,9 +169,11 @@ class SplitDeviceReferencesRepairMixin:  # pylint: disable=too-few-public-method
         """Return a device split from an old one, the way the device picker has it."""
         name = device.name_by_user or device.name or device.id
         entry = self.hass.config_entries.async_get_entry(device.config_entry_id)
+        # The event trigger editor takes its event data as YAML, so the new
+        # ID is what goes there. The device picker does not come into it.
         if entry is None:
-            return name
-        return f"{name}, from {entry.title} (`{entry.domain}`)"
+            return f"{name}: `{device.id}`"
+        return f"{name}, from {entry.title} (`{entry.domain}`): `{device.id}`"
 
     def _format_references(self, references: list[str]) -> str:
         """Return each old ID with the devices it was split into."""

@@ -86,7 +86,7 @@ async def test_an_event_trigger_on_an_old_id_is_reported(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test the issue names the old ID, and the device that replaced it."""
-    split_device(hass, device_registry)
+    device = split_device(hass, device_registry)
     await _set_up(hass, triggers=[_event_trigger(OLD_DEVICE_ID)])
 
     assert await _found(hass, issue_registry) == [OLD_DEVICE_ID]
@@ -102,7 +102,7 @@ async def test_an_event_trigger_on_an_old_id_is_reported(
         "entity_id": "automation.haunted",
         "split_device_event_triggers": (
             f"- `{OLD_DEVICE_ID}`, split into:\n"
-            "  - Kitchen lamp, from Hue Bridge (`hue`)"
+            f"  - Kitchen lamp, from Hue Bridge (`hue`): `{device.id}`"
         ),
     }
     assert (
@@ -125,7 +125,7 @@ async def test_the_name_given_to_the_device_is_used(
     issue = async_issue_about(issue_registry, ISSUE)
     assert issue
     assert (
-        "  - Lamp by the sink, from Hue Bridge (`hue`)"
+        f"  - Lamp by the sink, from Hue Bridge (`hue`): `{device.id}`"
         in (issue.translation_placeholders["split_device_event_triggers"])
     )
 
@@ -173,6 +173,60 @@ async def test_an_old_id_is_found_wherever_an_event_trigger_is(
     await _set_up(hass, **config)
 
     assert await _found(hass, issue_registry) == [OLD_DEVICE_ID]
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param(
+            {"variables": {"saved": _event_trigger(OLD_DEVICE_ID)}},
+            id="in variables",
+        ),
+        pytest.param(
+            {
+                "actions": [
+                    {"action": "test.haunt", "data": _event_trigger(OLD_DEVICE_ID)}
+                ]
+            },
+            id="in action data",
+        ),
+        pytest.param(
+            {
+                "actions": [
+                    {"event": "haunt", "event_data": _event_trigger(OLD_DEVICE_ID)}
+                ]
+            },
+            id="in a fired event",
+        ),
+        pytest.param(
+            {
+                "actions": [
+                    {
+                        "repeat": {
+                            "for_each": [_event_trigger(OLD_DEVICE_ID)],
+                            "sequence": [],
+                        }
+                    }
+                ]
+            },
+            id="in repeat values",
+        ),
+    ],
+)
+async def test_what_only_looks_like_an_event_trigger_is_left_alone(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+    config: dict[str, Any],
+) -> None:
+    """Test a mapping shaped like an event trigger is no trigger in data.
+
+    Nothing waits on it, so nothing is broken.
+    """
+    split_device(hass, device_registry)
+    await _set_up(hass, **config)
+
+    assert await _found(hass, issue_registry) is None
 
 
 @pytest.mark.parametrize(
