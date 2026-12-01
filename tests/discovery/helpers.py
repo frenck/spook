@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -24,6 +25,24 @@ def zeroconf_info(fixture: dict[str, Any]) -> ZeroconfServiceInfo:
         name=fixture["name"],
         properties=fixture["properties"],
     )
+
+
+def dhcp_info(fixture: dict[str, Any]) -> DhcpServiceInfo:
+    """Return a fixture as the service info Home Assistant's DHCP discovery builds.
+
+    The MAC address in lower case without separators, the host name in lower
+    case, the way Home Assistant hands them out.
+    """
+    return DhcpServiceInfo(
+        ip=fixture["ip"],
+        hostname=fixture["hostname"].lower(),
+        macaddress=fixture["macaddress"].lower().replace(":", ""),
+    )
+
+
+def is_dhcp(fixture: dict[str, Any]) -> bool:
+    """Return whether a fixture is a DHCP request, not a zeroconf announcement."""
+    return "macaddress" in fixture
 
 
 def fixtures(domain: str, kind: str) -> list[dict[str, Any]]:

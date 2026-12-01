@@ -24,6 +24,7 @@ from homeassistant.components.labs import (
     async_subscribe_preview_feature,
 )
 from homeassistant.config_entries import (
+    SOURCE_DHCP,
     SOURCE_INTEGRATION_DISCOVERY,
     SOURCE_ZEROCONF,
     signal_discovered_config_entry_removed,
@@ -33,13 +34,15 @@ from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers import discovery_flow
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
 from .entries import CatalogEntry, load_catalog
 from .guards import async_reason_to_stay_quiet
+from .listeners.dhcp import DhcpListener
 from .listeners.zeroconf import ZeroconfListener
-from .schema import PROTOCOL_ZEROCONF
+from .schema import PROTOCOL_DHCP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -61,27 +64,47 @@ class DiscoveredDevice:
 
     domain: str
     protocol: str
-    service_info: ZeroconfServiceInfo
+    service_info: ZeroconfServiceInfo | DhcpServiceInfo
 
     @property
     def unique_id(self) -> str:
         """Return the ID of Spook's flow for it: one per device, per integration.
 
-        By host name, not by service: one device often announces more than
-        one service, a Meshtastic radio its own and its web server.
+        Over zeroconf by host name, not by service: one device often
+        announces more than one service, a Meshtastic radio its own and its
+        web server. Over DHCP by MAC address, the one thing a request is
+        always about.
         """
         info = self.service_info
+        if isinstance(info, DhcpServiceInfo):
+            return f"{self.domain}:{info.macaddress}"
         return f"{self.domain}:{(info.hostname or info.name).lower()}"
 
     @property
+    def service(self) -> str:
+        """Return what tells this announcement apart from the device's others.
+
+        The service name over zeroconf. Over DHCP a device has just the one,
+        its MAC address.
+        """
+        info = self.service_info
+        if isinstance(info, DhcpServiceInfo):
+            return info.macaddress
+        return info.name
+
+    @property
     def service_key(self) -> tuple[str, str]:
-        """Return what tells this announcement apart from the device's others."""
-        return (self.domain, self.service_info.name)
+        """Return what tells this announcement apart, per integration."""
+        return (self.domain, self.service)
 
     @property
     def discovery_key(self) -> DiscoveryKey:
         """Return Spook's own key for it, to look again once it is un-ignored."""
         info = self.service_info
+        if isinstance(info, DhcpServiceInfo):
+            return DiscoveryKey(
+                domain=DOMAIN, key=(self.protocol, info.macaddress), version=1
+            )
         return DiscoveryKey(
             domain=DOMAIN, key=(self.protocol, info.type, info.name), version=1
         )
@@ -89,6 +112,8 @@ class DiscoveredDevice:
     @property
     def handoff_source(self) -> str:
         """Return the source of the integration's own flow."""
+        if isinstance(self.service_info, DhcpServiceInfo):
+            return SOURCE_DHCP
         return SOURCE_ZEROCONF
 
     @property
@@ -99,6 +124,8 @@ class DiscoveredDevice:
         if Home Assistant had found the device itself.
         """
         info = self.service_info
+        if isinstance(info, DhcpServiceInfo):
+            return DiscoveryKey(domain=SOURCE_DHCP, key=info.macaddress, version=1)
         return DiscoveryKey(
             domain=SOURCE_ZEROCONF, key=(info.type, info.name), version=1
         )
@@ -137,6 +164,7 @@ class SpookDiscovery:
 
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
+        self._dhcp: DhcpListener | None = None
         self._unsubscribe_removed: list[CALLBACK_TYPE] = []
         self._lock = asyncio.Lock()
 
@@ -170,7 +198,7 @@ class SpookDiscovery:
                 signal_discovered_config_entry_removed(domain),
                 self._async_ignore_taken_back,
             )
-            for domain in (DOMAIN, SOURCE_ZEROCONF)
+            for domain in (DOMAIN, SOURCE_ZEROCONF, SOURCE_DHCP)
         ]
 
         self._zeroconf = ZeroconfListener(
@@ -180,10 +208,15 @@ class SpookDiscovery:
             self._async_gone,
         )
 
+        self._dhcp = DhcpListener(
+            self.hass, self.catalog.values(), self._async_found_dhcp
+        )
+
         # A preview that cannot start, a zeroconf that cannot bind for one,
         # stays off. It never takes the rest of Spook down with it.
         try:
             await self._zeroconf.async_start()
+            await self._dhcp.async_start()
         # pylint: disable-next=broad-exception-caught
         except Exception:  # noqa: BLE001
             LOGGER.exception("Discovery could not start listening, it stays off")
@@ -210,6 +243,10 @@ class SpookDiscovery:
             await self._zeroconf.async_stop()
             self._zeroconf = None
 
+        if self._dhcp is not None:
+            await self._dhcp.async_stop()
+            self._dhcp = None
+
         flows = self.hass.config_entries.flow
         for flow in flows.async_progress_by_handler(
             DOMAIN, match_context={"source": SOURCE_INTEGRATION_DISCOVERY}
@@ -225,6 +262,15 @@ class SpookDiscovery:
         self._async_found(
             DiscoveredDevice(
                 domain=entry.domain, protocol=PROTOCOL_ZEROCONF, service_info=info
+            )
+        )
+
+    @callback
+    def _async_found_dhcp(self, entry: CatalogEntry, info: DhcpServiceInfo) -> None:
+        """Consider a DHCP request that matches an entry."""
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain, protocol=PROTOCOL_DHCP, service_info=info
             )
         )
 
@@ -245,7 +291,7 @@ class SpookDiscovery:
         ):
             return
 
-        name = device.service_info.name
+        name = device.service
         if name in self._offers:
             return
 
@@ -327,10 +373,7 @@ class SpookDiscovery:
             DiscoveredDevice,
             lambda device: bool(
                 device.unique_id in gone_ids
-                or (
-                    device.service_info.name == name
-                    and device.unique_id not in still_there
-                )
+                or (device.service == name and device.unique_id not in still_there)
             ),
         )
 
@@ -341,11 +384,13 @@ class SpookDiscovery:
         Ignored on Spook's own card, or on the integration's own flow Spook
         handed the device to.
         """
-        if self._zeroconf is None:
-            return
+        if self._zeroconf is not None:
+            for service_type, name in self._zeroconf_services(entry):
+                self._zeroconf.async_look_again(service_type, name)
 
-        for service_type, name in self._zeroconf_services(entry):
-            self._zeroconf.async_look_again(service_type, name)
+        if self._dhcp is not None:
+            for macaddress in self._dhcp_addresses(entry):
+                self._dhcp.async_look_again(macaddress)
 
         # Ignore names the services that announced while it was ignored, not
         # the ones that were there already. One of those can be the one left.
@@ -380,6 +425,27 @@ class SpookDiscovery:
                     services.append((service_type, name))
 
         return services
+
+    def _dhcp_addresses(self, entry: ConfigEntry) -> list[str]:
+        """Return the MAC addresses an ignored entry remembers."""
+        addresses: list[str] = []
+
+        for discovery_key in entry.discovery_keys.get(DOMAIN, ()):
+            match discovery_key:
+                case DiscoveryKey(version=1, key=(protocol, str() as macaddress)) if (
+                    protocol == PROTOCOL_DHCP
+                ):
+                    addresses.append(macaddress)
+
+        if entry.domain not in self.catalog:
+            return addresses
+
+        for discovery_key in entry.discovery_keys.get(SOURCE_DHCP, ()):
+            match discovery_key:
+                case DiscoveryKey(version=1, key=str() as macaddress):
+                    addresses.append(macaddress)
+
+        return addresses
 
 
 async def async_setup_discovery(

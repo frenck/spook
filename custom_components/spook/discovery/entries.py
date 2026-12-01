@@ -18,7 +18,7 @@ import probatio
 import homeassistant.components
 
 from ..const import LOGGER
-from .schema import CATALOG_ENTRY, PROTOCOL_ZEROCONF
+from .schema import CATALOG_ENTRY, PROTOCOL_DHCP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -46,6 +46,14 @@ class ZeroconfRule:
 
 
 @dataclass(frozen=True, slots=True)
+class DhcpRule:
+    """A DHCP matcher, as a manifest has it, with the MAC address always there."""
+
+    macaddress: str
+    hostname: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class CatalogEntry:
     """An integration from the Marketplace, and how to recognise its devices."""
 
@@ -54,6 +62,7 @@ class CatalogEntry:
     name: str
     device: str
     zeroconf: tuple[ZeroconfRule, ...]
+    dhcp: tuple[DhcpRule, ...] = ()
 
     @property
     def author(self) -> str:
@@ -114,6 +123,14 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             _zeroconf_rule(rule)
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_ZEROCONF
+        ),
+        dhcp=tuple(
+            DhcpRule(
+                macaddress=rule["match"]["macaddress"],
+                hostname=rule["match"].get("hostname"),
+            )
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_DHCP
         ),
     )
 

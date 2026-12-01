@@ -16,9 +16,10 @@ from .schema import CHECK_NAME_EQUALS, CHECK_PROPERTY_EQUALS, CHECK_PROPERTY_PRE
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-    from .entries import CatalogEntry, Check, ZeroconfRule
+    from .entries import CatalogEntry, Check, DhcpRule, ZeroconfRule
 
 
 def zeroconf_rule_matches(rule: ZeroconfRule, info: ZeroconfServiceInfo) -> bool:
@@ -59,6 +60,60 @@ def zeroconf_claimed_by(
             continue
 
         return str(matcher["domain"])
+
+    return None
+
+
+def dhcp_rule_matches(rule: DhcpRule, info: DhcpServiceInfo) -> bool:
+    """Return whether a DHCP request passes a rule, on its whole MAC pattern.
+
+    The whole pattern, not the first six characters of it that Home
+    Assistant's own DHCP discovery looks at: a rule for a smaller block than
+    a whole one means that smaller block.
+    """
+    if not fnmatchcase(info.macaddress.upper(), rule.macaddress):
+        return False
+
+    return rule.hostname is None or fnmatchcase(info.hostname.lower(), rule.hostname)
+
+
+def dhcp_entry_matches(entry: CatalogEntry, info: DhcpServiceInfo) -> bool:
+    """Return whether a DHCP request passes any DHCP rule of an entry."""
+    return any(dhcp_rule_matches(rule, info) for rule in entry.dhcp)
+
+
+def dhcp_claimed_by(
+    matchers: Iterable[Mapping[str, Any]], info: DhcpServiceInfo
+) -> str | None:
+    """Return the domain that already claims a DHCP request, if any does.
+
+    The matchers are Home Assistant's own list, as the loader hands it out.
+    Matched at least as widely as Home Assistant's DHCP discovery matches
+    them, which is looser than Spook's own rules: of a MAC pattern it only
+    compares the first six characters. Wider is the safe side here, a device
+    that might be claimed is not Spook's to suggest. Matchers for registered
+    devices claim nothing here, they only follow devices an integration
+    already has; the guards look at those on their own.
+    """
+    mac = info.macaddress.upper()
+    hostname = info.hostname.lower()
+
+    for matcher in matchers:
+        if "registered_devices" in matcher:
+            continue
+
+        if (pattern := matcher.get("macaddress")) is not None and mac[:6] != str(
+            pattern
+        )[:6]:
+            continue
+
+        if (pattern := matcher.get("hostname")) is not None and not fnmatchcase(
+            hostname, str(pattern)
+        ):
+            continue
+
+        if "macaddress" in matcher or "hostname" in matcher:
+            return str(matcher["domain"])
 
     return None
 

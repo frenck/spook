@@ -6,10 +6,13 @@ from ipaddress import ip_address
 
 import pytest
 
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from custom_components.spook.discovery.entries import Check, ZeroconfRule
+from custom_components.spook.discovery.entries import Check, DhcpRule, ZeroconfRule
 from custom_components.spook.discovery.matching import (
+    dhcp_claimed_by,
+    dhcp_rule_matches,
     zeroconf_claimed_by,
     zeroconf_rule_matches,
 )
@@ -142,3 +145,75 @@ def test_claimed_by_reports_who() -> None:
     assert (
         zeroconf_claimed_by(matchers, _info(service_type="_other._tcp.local.")) is None
     )
+
+
+def _request(
+    macaddress: str = "02dead1beef0", hostname: str = "ghost-plug"
+) -> DhcpServiceInfo:
+    """Return a DHCP request, as Home Assistant's DHCP discovery hands it out."""
+    return DhcpServiceInfo(ip="192.168.1.20", hostname=hostname, macaddress=macaddress)
+
+
+@pytest.mark.parametrize(
+    ("rule", "request_info", "matches"),
+    [
+        (DhcpRule("02DEAD*", None), _request(), True),
+        (DhcpRule("02DEAD*", None), _request(macaddress="02deae1beef0"), False),
+        (DhcpRule("02DEAD1*", None), _request(), True),
+        (DhcpRule("02DEAD1*", None), _request(macaddress="02dead2beef0"), False),
+        (DhcpRule("02DEAD1BEEF0", None), _request(), True),
+        (DhcpRule("02DEAD*", "ghost-*"), _request(), True),
+        (DhcpRule("02DEAD*", "ghost-*"), _request(hostname="Ghost-Plug"), True),
+        (DhcpRule("02DEAD*", "ghost-*"), _request(hostname="printer"), False),
+        (DhcpRule("02DEAD*", "ghost-*"), _request(hostname=""), False),
+    ],
+    ids=[
+        "in the block",
+        "outside the block",
+        "in a smaller block",
+        "next to a smaller block, in the same whole one",
+        "one address",
+        "in the block with its name",
+        "a name in capitals, lowered the way Home Assistant does",
+        "in the block with another name",
+        "in the block without a name",
+    ],
+)
+def test_a_dhcp_rule_matches_its_whole_pattern(
+    rule: DhcpRule, request_info: DhcpServiceInfo, *, matches: bool
+) -> None:
+    """All of the MAC pattern counts, not the first six characters of it."""
+    assert dhcp_rule_matches(rule, request_info) is matches
+
+
+@pytest.mark.parametrize(
+    ("matchers", "claimed_by"),
+    [
+        ([{"domain": "plug", "macaddress": "02DEAD*"}], "plug"),
+        ([{"domain": "plug", "macaddress": "02DEAD2*"}], "plug"),
+        ([{"domain": "plug", "macaddress": "02DEAE*"}], None),
+        ([{"domain": "plug", "hostname": "ghost-*"}], "plug"),
+        ([{"domain": "plug", "hostname": "printer*"}], None),
+        (
+            [{"domain": "plug", "macaddress": "02DEAD*", "hostname": "printer*"}],
+            None,
+        ),
+        ([{"domain": "plug", "registered_devices": True}], None),
+        ([], None),
+    ],
+    ids=[
+        "the same block",
+        "a smaller block, which Home Assistant reads as the whole one",
+        "another block",
+        "a host name alone",
+        "another host name",
+        "the same block with another name",
+        "devices an integration has already",
+        "no matchers",
+    ],
+)
+def test_dhcp_claims_are_as_wide_as_home_assistant_reads_them(
+    matchers: list[dict[str, object]], claimed_by: str | None
+) -> None:
+    """Home Assistant's DHCP discovery only looks at the first six characters."""
+    assert dhcp_claimed_by(matchers, _request()) == claimed_by

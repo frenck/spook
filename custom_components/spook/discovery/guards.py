@@ -11,13 +11,19 @@ from __future__ import annotations
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.loader import async_get_custom_components, async_get_zeroconf
+from homeassistant.helpers import device_registry as dr
+from homeassistant.loader import (
+    async_get_custom_components,
+    async_get_dhcp,
+    async_get_zeroconf,
+)
 
-from .matching import zeroconf_claimed_by
-from .schema import PROTOCOL_ZEROCONF
+from .listeners.dhcp import running_matchers as dhcp_running_matchers
+from .matching import dhcp_claimed_by, zeroconf_claimed_by
+from .schema import PROTOCOL_DHCP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from homeassistant.core import HomeAssistant
 
@@ -42,7 +48,7 @@ async def async_reason_to_stay_quiet(
     ):
         return f"{domain} has a config entry already"
 
-    if claimed_by := _claimed_by(await _async_running_matchers(hass), device):
+    if claimed_by := await _async_claimed_by(hass, device):
         return f"the device is claimed by {claimed_by}"
 
     # Installed, and known to the loader: through the Marketplace at once,
@@ -51,15 +57,57 @@ async def async_reason_to_stay_quiet(
     # Until then the card stays Spook's, for the devices the integration
     # asks for itself. Only those: Spook never discovers more for an
     # integration than it does on its own.
-    if domain in await async_get_custom_components(hass):
-        matchers = await async_get_zeroconf(hass)
-        if _claimed_by(matchers, device, only=domain) is None:
-            return f"{domain} is installed already"
+    if domain in await async_get_custom_components(
+        hass
+    ) and not await _async_asks_for_it(hass, device):
+        return f"{domain} is installed already"
 
     return None
 
 
-async def _async_running_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
+async def _async_claimed_by(
+    hass: HomeAssistant, device: DiscoveredDevice
+) -> str | None:
+    """Return the integration Home Assistant's own discovery gives the device to."""
+    if device.protocol == PROTOCOL_ZEROCONF:
+        return zeroconf_claimed_by(
+            await _async_running_zeroconf_matchers(hass), device.service_info
+        )
+
+    if device.protocol == PROTOCOL_DHCP:
+        matchers = dhcp_running_matchers(hass)
+        if matchers is None:
+            matchers = await async_get_dhcp(hass)
+        return dhcp_claimed_by(matchers, device.service_info) or (
+            _dhcp_registered_to(hass, matchers, device.service_info.macaddress)
+        )
+
+    return None
+
+
+async def _async_asks_for_it(hass: HomeAssistant, device: DiscoveredDevice) -> bool:
+    """Return whether the device's integration asks for it in its own matchers.
+
+    Of the integration as the loader has it now, installed or not yet known
+    to Home Assistant's discovery.
+    """
+    domain = device.domain
+
+    if device.protocol == PROTOCOL_ZEROCONF:
+        matchers = {
+            service_type: [m for m in found if m.get("domain") == domain]
+            for service_type, found in (await async_get_zeroconf(hass)).items()
+        }
+        return zeroconf_claimed_by(matchers, device.service_info) is not None
+
+    if device.protocol == PROTOCOL_DHCP:
+        matchers = [m for m in await async_get_dhcp(hass) if m["domain"] == domain]
+        return dhcp_claimed_by(matchers, device.service_info) is not None
+
+    return False
+
+
+async def _async_running_zeroconf_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
     """Return the matchers Home Assistant's zeroconf discovery runs with.
 
     Built once, when it started: an integration installed after that is not
@@ -80,25 +128,31 @@ async def _async_running_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
     return await async_get_zeroconf(hass)
 
 
-def _claimed_by(
-    matchers: Mapping[str, Any],
-    device: DiscoveredDevice,
-    *,
-    only: str | None = None,
+def _dhcp_registered_to(
+    hass: HomeAssistant, matchers: Iterable[Mapping[str, Any]], macaddress: str
 ) -> str | None:
-    """Return the integration whose matchers claim the device, if any does.
+    """Return the integration that follows the device by its MAC address, if any.
 
-    Home Assistant's own matchers, built-in and installed integrations
-    alike, asked the way its discovery asks them. With `only`, the matchers
-    of that one integration.
+    The integrations that ask Home Assistant's DHCP discovery for devices
+    they have already: one of those has this one, and hears of its new
+    address. Not Spook's to suggest.
     """
-    if device.protocol != PROTOCOL_ZEROCONF:
+    following = {
+        str(matcher["domain"])
+        for matcher in matchers
+        if matcher.get("registered_devices")
+    }
+    if not following:
         return None
 
-    if only is not None:
-        matchers = {
-            service_type: [m for m in found if m.get("domain") == only]
-            for service_type, found in matchers.items()
-        }
+    # One device per config entry: every integration that has the device
+    # has its own entry for it, the way Home Assistant's DHCP discovery
+    # looks them up too.
+    for device in dr.async_get(hass).async_get_devices(
+        connections={(dr.CONNECTION_NETWORK_MAC, dr.format_mac(macaddress))}
+    ):
+        entry = hass.config_entries.async_get_entry(device.config_entry_id)
+        if entry is not None and entry.domain in following:
+            return entry.domain
 
-    return zeroconf_claimed_by(matchers, device.service_info)
+    return None
