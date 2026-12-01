@@ -116,11 +116,18 @@ def test_the_catalog_has_the_first_entries() -> None:
     assert set(load_catalog()) == {
         "ef_ble",
         "homematicip_local",
+        "huesyncbox",
+        "lightwave_smart",
         "meshtastic",
+        "mitsubishi_wf_rac",
+        "openhasp",
         "ranzenpost",
+        "unfoldedcircle",
+        "unraid_management_agent",
         "vaca",
         "vatra",
         "xiaomi_home",
+        "yi_hack",
         "z2m_tracker",
     }
 

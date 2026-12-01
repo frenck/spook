@@ -90,11 +90,18 @@ async def test_it_browses_for_the_types_of_the_catalog(hass: HomeAssistant) -> N
     browser_class.assert_called_once_with(
         instance.zeroconf,
         [
+            "_beaver._tcp.local.",
             "_http._tcp.local.",
+            "_huesync._tcp.local.",
+            "_lightwave._tcp.local.",
             "_meshtastic._tcp.local.",
             "_miot-central._tcp.local.",
             "_openccu-loom._tcp.local.",
+            "_openhasp._tcp.local.",
+            "_uc-remote._tcp.local.",
+            "_unraid-mgmt-agent._tcp.local.",
             "_vaca._tcp.local.",
+            "_yi-hack._tcp.local.",
         ],
         handlers=[listener.async_service_update],
     )

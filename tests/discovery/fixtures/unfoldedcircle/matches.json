@@ -1,0 +1,29 @@
+[
+  {
+    "about": "A Remote Two, TXT keys as Unfolded Circle's core-api doc/discovery.md lists them",
+    "type": "_uc-remote._tcp.local.",
+    "name": "RemoteTwo-4C11AE000000._uc-remote._tcp.local.",
+    "hostname": "remotetwo-4c11ae000000.local.",
+    "ip_address": "192.168.1.80",
+    "port": 80,
+    "properties": {
+      "ver": "2.6.9",
+      "ver_api": "0.42.0",
+      "model": "UCR2",
+      "https_port": "443"
+    }
+  },
+  {
+    "about": "A Remote 3, the same way",
+    "type": "_uc-remote._tcp.local.",
+    "name": "Remote3-4C11AE000001._uc-remote._tcp.local.",
+    "hostname": "remote3-4c11ae000001.local.",
+    "ip_address": "192.168.1.81",
+    "port": 80,
+    "properties": {
+      "ver": "2.6.9",
+      "ver_api": "0.42.0",
+      "model": "UCR3"
+    }
+  }
+]

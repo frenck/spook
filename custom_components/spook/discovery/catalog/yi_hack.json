@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "yi_hack",
+  "repository": "roleoroleo/yi-hack_ha_integration",
+  "name": "Yi Home Cameras with yi-hack",
+  "device": "Yi or Sonoff camera with yi-hack",
+  "reviewed": {
+    "ref": "0.6.1",
+    "manifest_sha256": "a82e204da491942b41eee04128b672685f3fbbfafc546848f67a27ad3dfa33ec",
+    "config_flow_sha256": "188918e7c938be2256d4d82557b1df55a6aaa30d0fa175d09330fb16939302a8",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:11 announces _yi-hack._tcp. config_flow.py:254-318 turns away an announcement without a host name or without a MAC address in its TXT record (262-265), takes the MAC as unique ID and shows the confirm form for the rest"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_yi-hack._tcp.local.",
+        "properties": {
+          "mac": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:264 needs a MAC address that is not empty, so the matcher does too. A service type of its own, announced by the yi-hack and sonoff-hack firmwares with txt mac=<wlan MAC> (yi-hack-MStar and sonoff-hack, script/system.sh)"
+    }
+  ]
+}

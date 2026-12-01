@@ -1,0 +1,40 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "unfoldedcircle",
+  "repository": "JackJPowell/hass-unfoldedcircle",
+  "name": "Unfolded Circle",
+  "device": "Unfolded Circle remote",
+  "reviewed": {
+    "ref": "v2.3.5",
+    "manifest_sha256": "508d12047036bae09984fddcc5c76b4e6880f088a8074a774d03b5d46a06b30f",
+    "config_flow_sha256": "6cc7a806f64df3ae91234b75737158d3a3d89128b3f9ae1bd1355dd885d729af",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:18 announces _uc-remote._tcp. config_flow.py:174-223 takes every announcement of it, asks the remote for its MAC address (180-184) and aborts only when it gives none (204-205). Spook does not ask the device, and is stricter on what it announces instead: only the two remotes by their model"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_uc-remote._tcp.local.",
+        "properties": {
+          "model": "ucr2"
+        }
+      },
+      "class": "a",
+      "evidence": "Unfolded Circle's own core-api doc/discovery.md: a remote announces _uc-remote._tcp with its model in the TXT record, UCR2 for the Remote Two. The core simulator (UCR2-simulator) and YIO1 announce the same type, and are left out"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_uc-remote._tcp.local.",
+        "properties": {
+          "model": "ucr3"
+        }
+      },
+      "class": "a",
+      "evidence": "Unfolded Circle's own core-api doc/discovery.md: a remote announces _uc-remote._tcp with its model in the TXT record, UCR3 for the Remote 3. The core simulator (UCR2-simulator) and YIO1 announce the same type, and are left out"
+    }
+  ]
+}

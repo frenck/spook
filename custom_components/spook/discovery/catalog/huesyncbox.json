@@ -1,0 +1,40 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "huesyncbox",
+  "repository": "mvdwetering/huesyncbox",
+  "name": "Philips Hue Play Sync devices",
+  "device": "Philips Hue Play HDMI Sync Box",
+  "reviewed": {
+    "ref": "v3.2.4",
+    "manifest_sha256": "ed647b66b2e524f0de061a89937dd708a43436c2b0d7805980673f4e51f0c383",
+    "config_flow_sha256": "04ce767d445d9ebb72a435566512faac39c167c1c1363ea8829f881f4f0d8408",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:23-25 announces only _huesync._tcp. config_flow.py:190-219 reads the TXT keys uniqueid and path (196-201) and name (211) by index, so an announcement without one of them never gets a card, then asks to press the button on the box"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_huesync._tcp.local."
+      },
+      "require": [
+        {
+          "check": "property_present",
+          "key": "uniqueid"
+        },
+        {
+          "check": "property_present",
+          "key": "path"
+        },
+        {
+          "check": "property_present",
+          "key": "name"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:198, 200 and 211 index uniqueid, path and name, so Spook asks for the same three. A service type of its own, announced by the sync box (upstream's tests/test_config_flow.py, devicetype HSB001)"
+    }
+  ]
+}

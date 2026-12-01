@@ -1,0 +1,16 @@
+[
+  {
+    "about": "A Hue Play HDMI Sync Box, as upstream's tests/test_config_flow.py announces it",
+    "type": "_huesync._tcp.local.",
+    "name": "HueSyncBox-C42996000000._huesync._tcp.local.",
+    "hostname": "c42996000000.local.",
+    "ip_address": "192.168.1.50",
+    "port": 443,
+    "properties": {
+      "path": "/api",
+      "uniqueid": "C42996000000",
+      "devicetype": "HSB001",
+      "name": "Living room"
+    }
+  }
+]

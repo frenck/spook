@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The same Unraid server's own web interface, without the agent",
+    "type": "_http._tcp.local.",
+    "name": "tower._http._tcp.local.",
+    "hostname": "tower.local.",
+    "ip_address": "192.168.1.110",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "Its SMB share, the way an Unraid server announces it",
+    "type": "_smb._tcp.local.",
+    "name": "tower._smb._tcp.local.",
+    "hostname": "tower.local.",
+    "ip_address": "192.168.1.110",
+    "port": 445,
+    "properties": {}
+  }
+]

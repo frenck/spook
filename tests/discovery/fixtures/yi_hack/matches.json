@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Yi camera on yi-hack-MStar, as its script/system.sh announces it",
+    "type": "_yi-hack._tcp.local.",
+    "name": "yi-hack._yi-hack._tcp.local.",
+    "hostname": "yi-hack.local.",
+    "ip_address": "192.168.1.90",
+    "port": 80,
+    "properties": {
+      "mac": "0C:8C:24:00:00:01"
+    }
+  }
+]

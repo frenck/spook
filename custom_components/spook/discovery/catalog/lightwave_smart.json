@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "lightwave_smart",
+  "repository": "LightwaveSmartHome/homeassistant-lightwave-smart",
+  "name": "Lightwave Smart",
+  "device": "Lightwave Link Plus",
+  "reviewed": {
+    "ref": "v5.5.3",
+    "manifest_sha256": "81906e373e316c0a262034cbd917eeea7152956ed710f4cb94892d522ac17958",
+    "config_flow_sha256": "3f97a86dc170e91f332cd87d790d8101a172b4ace0276f5d8710affde59a032e",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:15-17 announces only _lightwave._tcp. config_flow.py:776-798 aborts only for a hub an account already has, then opens the account login. config_flow.py:77-92 describes the announcement: Lightwave Link Plus and the end of its cloud number as name, the cloud number as TXT id"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_lightwave._tcp.local."
+      },
+      "class": "a",
+      "evidence": "A service type of its own, announced by the Lightwave Link Plus hub; the integration is Lightwave's own"
+    }
+  ]
+}

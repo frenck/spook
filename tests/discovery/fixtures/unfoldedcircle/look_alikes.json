@@ -1,0 +1,26 @@
+[
+  {
+    "about": "Unfolded Circle's core simulator on a laptop, same type",
+    "type": "_uc-remote._tcp.local.",
+    "name": "simulator._uc-remote._tcp.local.",
+    "hostname": "laptop.local.",
+    "ip_address": "192.168.1.82",
+    "port": 8080,
+    "properties": {
+      "ver": "0.48.0",
+      "ver_api": "0.42.0",
+      "model": "UCR2-simulator"
+    }
+  },
+  {
+    "about": "A YIO remote, same type",
+    "type": "_uc-remote._tcp.local.",
+    "name": "yio._uc-remote._tcp.local.",
+    "hostname": "yio.local.",
+    "ip_address": "192.168.1.83",
+    "port": 946,
+    "properties": {
+      "model": "YIO1"
+    }
+  }
+]
