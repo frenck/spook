@@ -95,7 +95,7 @@ def _trigger_templates(triggers: Any) -> list[Any]:
 
 
 def _parallel_branches(branches: Any) -> list[Any]:
-    """Return the branches of a `parallel`, without an `enabled` never rendered."""
+    """Return the branches of a `parallel`, without an `enabled` that is never rendered."""
     return [
         {key: value for key, value in branch.items() if key != _ENABLED}
         if isinstance(branch, dict) and _SEQUENCE in branch
