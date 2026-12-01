@@ -115,8 +115,12 @@ class _VolumeFade(Fade[float]):
 
     @callback
     def _gone(self, state: State) -> bool:
-        """Return whether a player no longer says its volume, off included."""
-        return volume_of(state) is None
+        """Return whether a player no longer says where it is, or its volume.
+
+        Unknown counts too, even with a volume still on it: that player would
+        have been refused a fade, and is no better to carry one on.
+        """
+        return super()._gone(state) or volume_of(state) is None
 
     @callback
     def _reported_by(self, state: State) -> float:

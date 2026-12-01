@@ -709,6 +709,33 @@ async def test_a_player_going_unavailable_stops_its_fade(
     assert players.kitchen.told == pytest.approx([0.47])
 
 
+async def test_a_player_in_an_unknown_state_stops_its_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a player that says it does not know its state stops its fade.
+
+    It still says a volume, but a player like that is refused a fade, so it
+    does not carry one on either.
+    """
+    players = await _async_set_up(hass)
+
+    await _fade(hass, KITCHEN, volume_level=0.2, duration={"seconds": 10})
+    await _async_wait(hass, freezer, 1)
+    # pylint: disable-next=protected-access
+    players.kitchen._attr_state = None  # noqa: SLF001
+    players.kitchen.async_write_ha_state()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(KITCHEN)
+    assert state is not None
+    assert state.state == "unknown"
+    assert state.attributes.get("volume_level") is not None
+
+    await _async_wait(hass, freezer, 10)
+
+    assert players.kitchen.told == pytest.approx([0.47])
+
+
 async def test_a_player_no_longer_saying_its_volume_stops_its_fade(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
