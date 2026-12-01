@@ -69,5 +69,9 @@
       "class": "a",
       "evidence": "config_flow.py:65 lists desktop as a model with the local API, the Homey Pro on the desktop; upstream's CHANGELOG.md has the model IDs from its discovery logs. Spook only takes the models upstream names, not the unknown ones it lets through"
     }
+  ],
+  "left_out": [
+    "dhcp registered_devices: only for a Homey that is already set up, nothing to suggest",
+    "dhcp 9013DA*: Athom's whole block, so also the Homeys from 2019 and before without a local API, which the flow says still show up in discovery (config_flow.py:263-272); the zeroconf rules keep them out by model, a MAC block cannot"
   ]
 }

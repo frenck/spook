@@ -62,5 +62,8 @@
       "class": "b",
       "evidence": "config_flow.py:130 turns away any other version than 0.7, so the matcher asks for sw 0.7.*; the checks are the keys config_flow.py:93-108 and 140-143 cannot do without. A service type of its own, announced by the openHASP firmware with its discovery data as TXT (openHASP hasp_mdns.cpp and hasp_dispatch.cpp, dispatch_get_discovery_data)"
     }
+  ],
+  "left_out": [
+    "mqtt hasp/discovery/#: Spook's discovery does not listen to MQTT yet"
   ]
 }
