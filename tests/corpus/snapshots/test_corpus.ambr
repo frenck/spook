@@ -2178,6 +2178,10 @@
     ]),
     'services': list([
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -5022,6 +5026,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -13315,6 +13321,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
