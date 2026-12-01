@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Xiaomi gateway on the older miIO protocol: Home Assistant's own xiaomi_miio and xiaomi_aqara take it",
+    "type": "_miio._udp.local.",
+    "name": "lumi-gateway-v3_miio123456789._miio._udp.local.",
+    "hostname": "lumi-gateway-v3_miio123456789.local.",
+    "ip_address": "192.168.1.30",
+    "port": 54321,
+    "properties": {}
+  },
+  {
+    "about": "The web interface of the same Xiaomi router, without the central hub",
+    "type": "_http._tcp.local.",
+    "name": "XiaoQiang._http._tcp.local.",
+    "hostname": "XiaoQiang.local.",
+    "ip_address": "192.168.1.1",
+    "port": 80,
+    "properties": {}
+  }
+]

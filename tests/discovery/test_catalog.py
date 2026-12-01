@@ -120,6 +120,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "ranzenpost",
         "vaca",
         "vatra",
+        "xiaomi_home",
         "z2m_tracker",
     }
 

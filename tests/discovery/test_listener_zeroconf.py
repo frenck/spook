@@ -92,6 +92,7 @@ async def test_it_browses_for_the_types_of_the_catalog(hass: HomeAssistant) -> N
         [
             "_http._tcp.local.",
             "_meshtastic._tcp.local.",
+            "_miot-central._tcp.local.",
             "_openccu-loom._tcp.local.",
             "_vaca._tcp.local.",
         ],
