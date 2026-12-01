@@ -9,12 +9,7 @@ import jinja2
 from jinja2 import meta as jinja_meta
 import voluptuous as vol
 
-from homeassistant.const import (
-    CONF_CONDITION,
-    CONF_CONDITIONS,
-    CONF_OPTIONS,
-    CONF_STATE,
-)
+from homeassistant.const import CONF_CONDITION, CONF_CONDITIONS, CONF_OPTIONS
 from homeassistant.core import callback
 from homeassistant.exceptions import ConditionError
 from homeassistant.helpers import condition, config_validation as cv
@@ -23,6 +18,8 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 from homeassistant.helpers.template import Template
+
+from .reference_extraction import state_condition_entities
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -198,12 +195,8 @@ def _threshold_entities(config: Any) -> Iterator[str]:
 
         # The same trouble on a `state` condition: one wanting an input
         # helper compares with that helper's state, and Home Assistant leaves
-        # it out too. Only what its own pattern matches is looked up.
-        if kind == "state":
-            wanted = item.get(CONF_STATE)
-            for state in wanted if isinstance(wanted, list) else [wanted]:
-                if isinstance(state, str) and cv.INPUT_ENTITY_ID.match(state):
-                    yield state
+        # it out too. Read the way the unknown entity repairs read it.
+        yield from state_condition_entities(item)
 
 
 def _announces_every_turn(config: Any) -> bool:
