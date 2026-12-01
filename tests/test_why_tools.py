@@ -9,6 +9,7 @@ import pytest
 
 from homeassistant.util import dt as dt_util
 
+from custom_components.spook import why_tools
 from custom_components.spook.why_tools import (
     _row_summary,
     _summary_of_rows,
@@ -176,3 +177,24 @@ def test_the_most_telling_automation_leads() -> None:
         "Porch when dark ran, but a template said no. "
         "Porch evening did not trigger in the window."
     )
+
+
+def test_a_template_is_never_shown() -> None:
+    """Test a template in any form, anywhere, is never shown as written.
+
+    A condition can be a bare template, and a template can open with any
+    of its three markers.
+    """
+    shown = why_tools.shown(
+        [
+            "{{ states('sensor.secret') }}",
+            {"condition": "template", "value_template": "{% if x %}secret{% endif %}"},
+            {"condition": "state", "entity_id": "light.porch", "state": "{# x #}on"},
+            {"condition": "state", "entity_id": "light.porch", "state": "on"},
+        ]
+    )
+
+    assert "secret" not in repr(shown)
+    assert shown[0] == "(a template)"
+    assert shown[2]["state"] == "(a template)"
+    assert shown[3] == {"condition": "state", "entity_id": "light.porch", "state": "on"}

@@ -69,6 +69,7 @@ from homeassistant.helpers.target import (
     TargetSelection,
     async_extract_referenced_entity_ids,
 )
+from homeassistant.helpers.template import is_template_string
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import json_loads_object
 
@@ -1515,6 +1516,9 @@ _SHOWN: Final = frozenset(
     }
 )
 
+# What stands in for a template.
+_A_TEMPLATE: Final = "(a template)"
+
 # Parts of a finding that come from a configuration or a trace as written.
 _AS_WRITTEN: Final = ("condition", "triggers", "result")
 
@@ -1522,18 +1526,17 @@ _AS_WRITTEN: Final = ("condition", "triggers", "result")
 def shown(value: Any) -> Any:
     """Return a trigger, condition or result with only what may be shown.
 
-    Nested conditions, like the ones of an `and`, the same way. A value
-    that is a template is left out too: it can read anything.
+    Nested conditions, like the ones of an `and`, the same way. A template
+    is never shown, wherever it sits, also as a condition of its own: it
+    can read anything.
     """
+    if isinstance(value, str) and is_template_string(value):
+        return _A_TEMPLATE
     if isinstance(value, list):
         return [shown(item) for item in value]
     if not isinstance(value, dict):
         return value
-    return {
-        key: shown(item)
-        for key, item in value.items()
-        if key in _SHOWN and not (isinstance(item, str) and "{{" in item)
-    }
+    return {key: shown(item) for key, item in value.items() if key in _SHOWN}
 
 
 def _finding(
