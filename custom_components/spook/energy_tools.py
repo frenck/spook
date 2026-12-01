@@ -889,6 +889,16 @@ async def async_add(
             "things stand."
         )
 
+    # The same for energy counted twice: another energy sensor of the same
+    # power sensor, put on in the meantime, as any kind of meter.
+    for item in items:
+        meter = item.get("stat_consumption") or item.get("stat_energy_from")
+        if meter and (twice := counted_twice(hass, manager.data or {}, meter)):
+            return (
+                f"{meter} was not added, and nothing was saved. {twice} That "
+                "changed just now, by another request."
+            )
+
     try:
         if key == "energy_sources":
             checked = ENERGY_SOURCE_SCHEMA([*current, *items])

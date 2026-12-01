@@ -456,3 +456,40 @@ async def test_a_power_sensor_put_on_by_another_request_meanwhile(
     assert refusal is not None
     assert "sensor.grid_power" in refusal
     assert before(energy) == preferences
+
+
+async def test_a_second_energy_sensor_of_a_power_sensor_put_on_meanwhile(
+    hass: HomeAssistant, energy: EnergyManager
+) -> None:
+    """Test energy put on by another request meanwhile is not counted twice.
+
+    Two energy sensors of one power sensor, each added as solar production
+    by a request of its own. A source carries no power sensor, so the meter
+    is what is looked at, at the moment of saving.
+    """
+    washer = hass.states.get("sensor.washing_machine_power")
+    assert washer is not None
+    first = await energy_tools.async_make_integral(hass, washer, "Washer one")
+    # A second one, the way the helper dialog makes it: no tool makes two.
+    # pylint: disable-next=protected-access
+    second = await energy_tools._async_run_integral_flow(  # noqa: SLF001
+        hass, washer, "Washer two"
+    )
+    assert isinstance(first, str)
+    assert isinstance(second, str)
+
+    assert (
+        await energy_tools.async_add(
+            hass, "solar", [energy_tools.new_item(first, "solar", None)]
+        )
+        is None
+    )
+    preferences = before(energy)
+
+    refusal = await energy_tools.async_add(
+        hass, "solar", [energy_tools.new_item(second, "solar", None)]
+    )
+
+    assert refusal is not None
+    assert first in refusal
+    assert before(energy) == preferences
