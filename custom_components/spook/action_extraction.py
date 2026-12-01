@@ -662,6 +662,10 @@ def _collect_target_registry_ids(
     ):
         value = target.get(ATTR_ENTITY_ID)
         for item in value if isinstance(value, list) else [value]:
+            # A template is the template reader's to read: its commas, and
+            # its comments, are no list of IDs.
+            if not isinstance(item, str) or is_template_string(item):
+                continue
             found.update(
                 entity_id
                 for entity_id in split_comma_separated_entity_ids(item)
@@ -688,7 +692,9 @@ def unknown_registry_ids_in_targets(hass: HomeAssistant, config: Any) -> set[str
     the device it names.
     """
     found: set[str] = set()
-    _collect_target_registry_ids(without_disabled_steps(config), found)
+    _collect_target_registry_ids(
+        without_never_rendered(without_disabled_steps(config)), found
+    )
 
     registry = er.async_get(hass)
     return {

@@ -263,6 +263,9 @@ async def test_a_deleted_registry_id_says_what_it_was(
         },
         _turn_off(target={"device_id": _GHOST}),
         _turn_off(enabled=False, target={"entity_id": _GHOST}),
+        _turn_off(
+            target={"entity_id": f"{{# {_GHOST}, #}}input_boolean.bedroom_blind"}
+        ),
         {
             "domain": "input_boolean",
             "device_id": _GHOST,
@@ -276,6 +279,7 @@ async def test_a_deleted_registry_id_says_what_it_was(
         "a value",
         "device ID",
         "disabled step",
+        "template",
         "device action",
     ],
 )
@@ -296,5 +300,33 @@ async def test_a_registry_id_shape_elsewhere_is_not_reported(
         return
 
     repair = _REPAIRS[kind](hass)
+    await repair._async_setup_inspection()
+    assert _GHOST not in await repair._async_compute_unknown_references(entity)
+
+
+async def test_a_registry_id_in_a_field_default_is_not_reported(
+    hass: HomeAssistant,
+) -> None:
+    """Test a script field's default is left alone, whatever it holds.
+
+    A default only fills in the editor. Nothing runs it, so an action shaped
+    object in there targets nothing.
+    """
+    await _async_setup_house(hass)
+    config = {
+        "alias": "Spooky",
+        "fields": {
+            "later": {
+                "default": {
+                    "action": "input_boolean.turn_off",
+                    "target": {"entity_id": _GHOST},
+                }
+            }
+        },
+        "sequence": [_turn_off(target={"entity_id": "input_boolean.bedroom_blind"})],
+    }
+    entity = await _async_load(hass, "script", config)
+
+    repair = _REPAIRS["script"](hass)
     await repair._async_setup_inspection()
     assert _GHOST not in await repair._async_compute_unknown_references(entity)
