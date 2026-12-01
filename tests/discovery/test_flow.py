@@ -1072,3 +1072,15 @@ async def test_switching_off_stops_listening_for_dhcp(discovery: Discovery) -> N
 
     assert discovery.dhcp_listener.listening
     assert len(discovery.flows()) == 1
+
+
+async def test_a_device_that_no_longer_matches_loses_its_card(
+    discovery: Discovery,
+) -> None:
+    """Asked again under a name the rule does not take: not this device any more."""
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(
+        replace(RADIO_REQUEST, hostname="printer", ip="192.168.1.31")
+    )
+
+    assert discovery.flows() == []

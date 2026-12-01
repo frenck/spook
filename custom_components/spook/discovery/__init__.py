@@ -209,7 +209,7 @@ class SpookDiscovery:
         )
 
         self._dhcp = DhcpListener(
-            self.hass, self.catalog.values(), self._async_found_dhcp
+            self.hass, self.catalog.values(), self._async_found_dhcp, self._async_gone
         )
 
         # A preview that cannot start, a zeroconf that cannot bind for one,

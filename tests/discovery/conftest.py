@@ -63,7 +63,7 @@ MESHTASTIC_REPOSITORY = "meshtastic/home-assistant"
 # Meshtastic has no DHCP rule in the catalog. The tests give it one, on a
 # locally administered block no maker owns, so the DHCP path has a radio to
 # find and an integration to hand it to.
-TEST_DHCP_RULE = DhcpRule(macaddress="02DEAD*", hostname=None)
+TEST_DHCP_RULE = DhcpRule(macaddress="02DEAD*", hostname="meshtastic*")
 
 # A Meshtastic integration that does what the real one does with zeroconf:
 # turn away an `_http` name that is not exactly the radio's, else ask.

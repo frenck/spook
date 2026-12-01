@@ -53,15 +53,19 @@ class DhcpListener:
         hass: HomeAssistant,
         catalog: Iterable[CatalogEntry],
         found: Callable[[CatalogEntry, DhcpServiceInfo], None],
+        gone: Callable[[str], None],
     ) -> None:
         """Set up the listener, without listening yet.
 
         `found` hears of every request that matches an entry, with the entry.
         There is no goodbye in DHCP: a device that leaves just stops asking.
+        The closest thing is a device that asks again with a name no rule
+        takes any more. `gone` hears the MAC address of that one.
         """
         self._hass = hass
         self._catalog = tuple(entry for entry in catalog if entry.dhcp)
         self._found = found
+        self._gone = gone
         self._unsubscribe: list[CALLBACK_TYPE] = []
 
         # What each matching device said last, by MAC address. The timer
@@ -115,6 +119,9 @@ class DhcpListener:
         """
         matches = [entry for entry in self._catalog if dhcp_entry_matches(entry, info)]
         if not matches:
+            # It matched before, by its name: what it was, it is no longer.
+            if self._heard.pop(info.macaddress, None) is not None:
+                self._gone(info.macaddress)
             return
 
         said = (info.ip, info.hostname)
