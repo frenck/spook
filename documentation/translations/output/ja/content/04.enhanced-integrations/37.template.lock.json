@@ -5,28 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "42d0243571596cd1",
-      "source": "469db2196b24427b",
+      "hash": "5109625c1dea0e35",
+      "source": "4395883844f4f104",
       "glossary": {
         "action": "アクション",
+        "area": "エリア",
         "attribute": "属性",
         "entity": "エンティティ",
+        "floor": "フロア",
         "helper": "ヘルパー",
+        "label": "ラベル",
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "1c0b1d1729b98fde",
-      "source": "6d4ca756fe7c9819",
+      "hash": "4afa9252b0dfe96b",
+      "source": "77e49aa89838dffb",
       "glossary": {
         "action": "アクション",
+        "area": "エリア",
         "attribute": "属性",
         "entity": "エンティティ",
+        "floor": "フロア",
         "helper": "ヘルパー",
         "integration": "統合",
+        "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
         "state": "状態",
@@ -34,7 +40,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "repairs",
@@ -101,8 +107,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "a19359d8540c73ce",
-      "source": "fa33db4ce22982e7",
+      "hash": "7152cd2e42d17f4f",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -120,7 +126,83 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "3d68b642a042ed4e",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "2d59c6a764a65587",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "0d6018be0ca2bdb0",
+      "source": "6231c245084d311c",
+      "glossary": {
+        "action": "アクション",
+        "attribute": "属性",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     }
   ]
 }

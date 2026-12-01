@@ -5,28 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b4652c97a689758b",
-      "source": "469db2196b24427b",
+      "hash": "896e915d56bfbd0f",
+      "source": "4395883844f4f104",
       "glossary": {
         "action": "ação",
+        "area": "área",
         "attribute": "atributo",
         "entity": "entidade",
+        "floor": "andar",
         "helper": "helper",
+        "label": "etiqueta",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "112cd3dfd865cae4",
-      "source": "6d4ca756fe7c9819",
+      "hash": "76601d8fcb9f11a9",
+      "source": "77e49aa89838dffb",
       "glossary": {
         "action": "ação",
+        "area": "área",
         "attribute": "atributo",
         "entity": "entidade",
+        "floor": "andar",
         "helper": "helper",
         "integration": "integração",
+        "label": "etiqueta",
         "repair": "reparo",
         "script": "script",
         "state": "estado",
@@ -34,7 +40,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "repairs",
@@ -93,8 +99,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "d8576bab24e4cd44",
-      "source": "fa33db4ce22982e7",
+      "hash": "1b0a3501db529a5d",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -109,7 +115,74 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "85efd256968712ef",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "2774cd499efea51c",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "floor": "andar",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "910bbaca91c0bfc7",
+      "source": "6231c245084d311c",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     }
   ]
 }
