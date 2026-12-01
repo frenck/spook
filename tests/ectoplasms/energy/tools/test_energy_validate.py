@@ -208,10 +208,11 @@ async def test_a_check_waited_for_is_about_the_settings_it_checked(
     call: CallTool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Test a check that started before the settings changed is told as that.
+    """Test a check waited for pairs its results with the settings it checked.
 
-    A call can wait for a check an earlier call gave up on. Its answer is
-    about the settings that check read, not the ones there are now.
+    A call can wait for a check an earlier call gave up on. The settings
+    changed while it ran, so it is run again, and the answer is about the
+    settings as they are, each result with its own item.
     """
     held = asyncio.Event()
 
@@ -243,5 +244,43 @@ async def test_a_check_waited_for_is_about_the_settings_it_checked(
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error, result.data
-    # The grid and the fridge: what was there when the check started.
-    assert result.data["checked"] == 2  # noqa: PLR2004
+    # The grid, the fridge and the smart plug: the settings as saved.
+    assert result.data["checked"] == 3  # noqa: PLR2004
+
+
+async def test_settings_that_change_during_the_check_are_checked_again(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test settings saved while the check runs are checked again.
+
+    The check reads the settings itself, a moment after the tool does. Saved
+    in between, the results would be about other settings than the tool's.
+    """
+    real_validate = energy_validate.async_validate
+    runs = 0
+
+    async def _async_validate(hass: HomeAssistant) -> EnergyPreferencesValidation:
+        nonlocal runs
+        runs += 1
+        if runs == 1:
+            await energy.async_update(
+                {
+                    "device_consumption": [
+                        *(energy.data or {})["device_consumption"],
+                        {"stat_consumption": "sensor.smart_plug_energy"},
+                    ]
+                }
+            )
+        return await real_validate(hass)
+
+    monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error, result.data
+    assert runs == 2  # noqa: PLR2004
+    # The grid, the fridge and the smart plug: the settings as saved.
+    assert result.data["checked"] == 3  # noqa: PLR2004

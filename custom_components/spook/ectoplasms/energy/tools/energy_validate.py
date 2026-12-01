@@ -89,6 +89,9 @@ def _item(
     }
 
 
+# How often the check is run again when the settings changed while it ran.
+_CHECK_TRIES = 3
+
 # The check running now, shared by every call. One that was given up on
 # keeps the recorder busy until it is done. A next call waits for that one
 # rather than asking again, so calls against a slow recorder do not pile up.
@@ -102,12 +105,24 @@ async def _async_check(
 ) -> tuple[Mapping[str, Any], EnergyPreferencesValidation]:
     """Return the settings, and the energy dashboard's check of them.
 
-    Read at the moment the check starts, which reads them before it waits
-    for anything. So a call that waits for a check started earlier gets the
-    settings that check is about, also when they changed since.
+    So a call that waits for a check started earlier gets the settings that
+    check is about, also when they changed since. The check reads them
+    itself, a moment later. Saving the settings puts new ones in place, so
+    whether they are the same is certain, and checked again when they are
+    not.
     """
-    preferences = (await async_get_manager(hass)).data or {}
-    return preferences, await async_validate(hass)
+    manager = await async_get_manager(hass)
+    for _ in range(_CHECK_TRIES):
+        preferences = manager.data
+        validation = await async_validate(hass)
+        if manager.data is preferences:
+            return preferences or {}, validation
+
+    raise _SettingsKeptChanging
+
+
+class _SettingsKeptChanging(Exception):  # noqa: N818
+    """Raised when the settings changed during every check of them."""
 
 
 def _done(hass: HomeAssistant, checking: asyncio.Task[Any]) -> None:
@@ -137,7 +152,10 @@ async def _async_validate_in_time(
     done, _ = await asyncio.wait({checking}, timeout=RECORDER_ANSWERS_WITHIN)
     if not done:
         return None
-    return checking.result()
+    try:
+        return checking.result()
+    except _SettingsKeptChanging:
+        return None
 
 
 # A tool does one thing, so it has one method to show.
@@ -192,8 +210,9 @@ class SpookTool(AbstractSpookTool):
 
         if (answer := await _async_validate_in_time(hass)) is None:
             return error(
-                "The recorder did not answer in time, so the energy dashboard "
-                "could not be checked now. Try again in a while."
+                "The energy dashboard could not be checked now: the recorder "
+                "did not answer in time, or its settings kept changing while "
+                "they were checked. Try again in a while."
             )
         preferences, validation = answer
         strings = await async_get_translations(
