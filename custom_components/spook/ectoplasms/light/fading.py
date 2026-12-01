@@ -248,7 +248,7 @@ class _LightFade(Fade[Levels]):
 
         A light on its way through a transition reports between the step
         before and the latest one, and some report it late, after the
-        context of the step is long gone. What it says it is at last time
+        context of the step is long gone. What it said on the latest step
         counts too: a light that only goes as dim as 3 says 3 when told 1.
         What the fade leaves alone has to stay where it was. A light that
         is off says neither, so it is never on course.
@@ -261,10 +261,16 @@ class _LightFade(Fade[Levels]):
 
         reported = _reported(state)
 
+        # What the fade leaves alone has only where the light said it was.
+        # What it moves has the step before and the latest, and what the
+        # light said on the latest step, if it said anything on it.
         def _ends(name: str) -> list[float | None]:
-            ends = [getattr(self._reported, name)]
-            if getattr(self._target, name) is not None:
-                ends += [getattr(self._previous, name), getattr(self._sent, name)]
+            if getattr(self._target, name) is None:
+                return [getattr(self._reported, name)]
+
+            ends = [getattr(self._previous, name), getattr(self._sent, name)]
+            if self._reported_on_latest_step():
+                ends.append(getattr(self._reported, name))
             return ends
 
         return within(

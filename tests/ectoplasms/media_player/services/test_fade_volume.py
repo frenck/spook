@@ -481,6 +481,64 @@ async def test_a_player_reporting_late_and_rounded_keeps_fading(
     assert players.attic.told[-1] == pytest.approx(0.2)
 
 
+async def test_a_late_player_put_back_near_the_start_stops_the_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test where a late player was at the start does not stay on course.
+
+    The attic never says where it is on Spook's own steps, only after them.
+    A hand putting it back near where the fade began is not on its way.
+    """
+    players = await _async_set_up(hass)
+
+    await _fade(hass, ATTIC, volume_level=0.2, duration={"seconds": 10})
+    for _ in range(4):
+        await _async_wait(hass, freezer, 1)
+        players.attic.report(players.attic.told[-1])
+        await hass.async_block_till_done()
+
+    players.attic.report(0.49)
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 6)
+
+    assert players.attic.told == pytest.approx([0.47, 0.44, 0.41, 0.38])
+    assert _volume(hass, ATTIC) == pytest.approx(0.49)
+
+
+async def test_a_coarse_player_keeps_fading_through_an_update_of_its_own(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test what a player said on the latest step stays on course.
+
+    A player with a scale of ten says 0.4 when told 0.44, further off than
+    the slack. Muted after that, it says the same volume again, which is
+    where it was put, not somebody's hand.
+    """
+    players = await _async_set_up(hass)
+    take_volume = players.kitchen.async_set_volume_level
+
+    async def _async_take_coarse_volume(volume: float) -> None:
+        await take_volume(round(volume, 1))
+
+    players.kitchen.async_set_volume_level = _async_take_coarse_volume  # type: ignore[method-assign]
+
+    await _fade(hass, KITCHEN, volume_level=0.2, duration={"seconds": 10})
+    await _async_wait(hass, freezer, 2)
+    assert players.kitchen.told == pytest.approx([0.5, 0.4])
+
+    await hass.services.async_call(
+        "media_player",
+        "volume_mute",
+        {"entity_id": KITCHEN, "is_volume_muted": True},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 8)
+
+    assert len(players.kitchen.told) == TEN_STEPS
+    assert players.kitchen.told[-1] == pytest.approx(0.2)
+
+
 async def test_a_player_reporting_somewhere_else_stops_the_fade(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

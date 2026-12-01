@@ -103,6 +103,12 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         self._step = 0
         self._sent_at = self._started
 
+        # Which step was sent last, and which one the entity last said where
+        # it is on. Where it said it was on an older step is no help: on its
+        # way since, it could be anywhere between there and the latest.
+        self._sent_step = 0
+        self._reported_step = 0
+
         # How long before the end of its spacing a step is sent. Nothing, so
         # it lands right then, unless the domain takes its time over a step.
         self._lead: float = 0
@@ -129,6 +135,17 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
     @abstractmethod
     def _async_on_course(self, state: State) -> bool:
         """Return whether a report by somebody else has the entity on course."""
+
+    @callback
+    def _reported_on_latest_step(self) -> bool:
+        """Return whether the entity said where it is on the latest step sent.
+
+        Only then does it count for what the fade is moving. An entity that
+        only reports after Spook's call is done never says so on a step, and
+        the start of the fade, kept as where it is, would let a hand putting
+        it back there pass as on course.
+        """
+        return self._reported_step == self._sent_step
 
     @callback
     def _gone(self, state: State) -> bool:
@@ -194,6 +211,7 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         if levels != self._sent:
             self._previous, self._sent = self._sent, levels
             self._sent_at = dt_util.utcnow()
+            self._sent_step = self._step
             try:
                 await self._async_take(levels)
             except HomeAssistantError as err:
@@ -274,6 +292,7 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         # be more than a rounding away from the last report.
         if self._moving and event.context.id == self._context.id:
             self._reported = self._reported_by(new_state)
+            self._reported_step = self._sent_step
             return
 
         if self._async_on_course(new_state):

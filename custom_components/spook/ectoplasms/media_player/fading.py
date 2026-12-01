@@ -132,9 +132,11 @@ class _VolumeFade(Fade[float]):
         them. Anything else a player reports, like the next song or being
         muted, leaves its volume where it was, which is on course too.
         """
-        return within(
-            volume_of(state), (self._reported, self._previous, self._sent), _SLACK
-        )
+        ends = [self._previous, self._sent]
+        if self._reported_on_latest_step():
+            ends.append(self._reported)
+
+        return within(volume_of(state), ends, _SLACK)
 
 
 @callback

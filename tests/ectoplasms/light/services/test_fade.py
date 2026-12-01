@@ -940,6 +940,28 @@ async def test_a_light_that_came_on_and_is_turned_up_by_hand_stops_the_fade(
     assert _brightnesses(lights.attic) == [32]
 
 
+async def test_a_late_light_put_back_near_the_start_stops_the_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test where a late light was at the start does not stay on course.
+
+    The attic never says where it is on Spook's own steps, only after them.
+    A hand putting it back near where the fade began is not on its way.
+    """
+    lights = await _async_set_up(hass)
+    lights.attic.flip(on=True)
+    await hass.async_block_till_done()
+
+    await _fade(hass, ATTIC, duration={"seconds": 20}, brightness_pct=0)
+    await _async_wait(hass, freezer, 1)
+
+    lights.attic.report(brightness=FULL - 1)
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 3)
+
+    assert _brightnesses(lights.attic) == [191, 128]
+
+
 async def test_a_light_reporting_somewhere_else_stops_the_fade(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
