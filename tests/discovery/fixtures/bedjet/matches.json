@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A BedJet 3 with the BedJet service, as upstream's tests advertise it; the name is made up",
+    "protocol": "bluetooth",
+    "name": "BEDJET_V3",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00001000-bed0-0080-aa55-4265644a6574"]
+  }
+]

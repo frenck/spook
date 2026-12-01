@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "bedjet",
+  "repository": "natekspencer/ha-bedjet",
+  "name": "BedJet",
+  "device": "BedJet",
+  "reviewed": {
+    "ref": "2.3.0",
+    "manifest_sha256": "71478f340531e938e48c921b23a5b17354a9067550bcff4a534993249c7a069f",
+    "config_flow_sha256": "be81d82c78f69d52332a4a59c74ed12be4fc7dcb704af6c971df1b02e3884d63",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:4-18 has three matchers. config_flow.py:55-71 connects with config_flow.py:27-42, which asks the device what it is and turns it away when it is neither a BedJet 3 nor a PowerLayer. Spook does not ask the device, so it keeps only the matcher that says it is a BedJet on its own"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "00001000-bed0-0080-aa55-4265644a6574",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:6. The BedJet 3's own service, its last bytes spell BedJet in hex (4265644a6574)"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name BEDJET with service 49535343-fe7d-4ae5-8fa9-9fafd205e455: that service is Microchip's RN4870 transparent UART, in many products; upstream asks the device what it is before a card (config_flow.py:27-42)",
+    "bluetooth local_name BEDJET*: a name alone; upstream asks the device what it is before a card"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "tuiss2ha",
+  "repository": "pink88/Tuiss2HA",
+  "name": "Tuiss Smartview",
+  "device": "Tuiss SmartView blind",
+  "reviewed": {
+    "ref": "1.17.1",
+    "manifest_sha256": "26f5ea4cddfd31dad80024b4bcdc95e3da250bbd5f9fcae740bfa2e9bdc9f610",
+    "config_flow_sha256": "9a9740ed934c973d8fd1c1d6537d561b5d7963e9d083cf3fe70c714ff53cbf0e",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:8-37 matches seven connectable model names exactly. config_flow.py:125-135 takes every one of them by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS3000",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS3000, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS5200",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS5200, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS5001",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS5001, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS5101",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS5101, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS5300",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS5300, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS2600",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS2600, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TS2900",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: TS2900, a Tuiss SmartView motor by its model (the integration's README, supported models)"
+    }
+  ]
+}

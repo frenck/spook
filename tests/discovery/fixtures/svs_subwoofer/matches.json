@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A subwoofer named in the SVS app, as upstream's tests advertise it",
+    "protocol": "bluetooth",
+    "name": "LEFT",
+    "address": "00:1B:66:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["1fee6acf-a826-4e37-9635-4d8a01642c5d"]
+  }
+]

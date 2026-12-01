@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The same letters in other capitals, which the integration's flow turns away",
+    "protocol": "bluetooth",
+    "name": "HWZ_fb1149e742000b2507",
+    "address": "00:A0:50:85:19:47",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A device with a name of its own, without HomeWhiz",
+    "protocol": "bluetooth",
+    "name": "BLE_UART_1946",
+    "address": "00:A0:50:85:19:48",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

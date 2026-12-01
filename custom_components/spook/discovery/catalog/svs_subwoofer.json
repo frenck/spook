@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "svs_subwoofer",
+  "repository": "dangerouslaser/svs-subwoofer-ha",
+  "name": "SVS Subwoofer",
+  "device": "SVS subwoofer",
+  "reviewed": {
+    "ref": "v1.10.1",
+    "manifest_sha256": "0ba32a024ec6aa93107c555b689a5093ad5708c49fa76cbbc88fd33b9c07b799",
+    "config_flow_sha256": "280176279ef59b0b04f1e3171c57224d83cddf5db0074b99bea58b39ac8f6f70",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches SVS's own service, connectable. config_flow.py:74-92 takes every one of them by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "1fee6acf-a826-4e37-9635-4d8a01642c5d",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "A service of SVS's own; independent SVS tools use the same UUID (pySVS, svs-control-html, ble-svs-infinite-presets-app)"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The same name in other capitals: Bluetooth names are matched as they are",
+    "protocol": "bluetooth",
+    "name": "PAX CALIMA",
+    "address": "58:2B:DB:00:01:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A name that only starts like a supported one: the integration matches whole names",
+    "protocol": "bluetooth",
+    "name": "PAX Calima Mini",
+    "address": "58:2B:DB:00:01:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

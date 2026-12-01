@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "homewhiz",
+  "repository": "home-assistant-HomeWhiz/home-assistant-HomeWhiz",
+  "name": "HomeWhiz",
+  "device": "HomeWhiz appliance",
+  "reviewed": {
+    "ref": "0.5.30",
+    "manifest_sha256": "0f20521260d24966210989d9bcecbac3d94bbe9362ef0bfec7ff278ee731c4d3",
+    "config_flow_sha256": "470f2b524e831c07e37b5b42a476a6ec9a7ecae64c09deae512dd4dfe3c59a69",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches advertisements named HwZ, connectable or not. config_flow.py:74-84 turns away any other name (80), takes the address as unique ID and goes on to connect"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "HwZ*",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "config_flow.py:80 needs the name to start with HwZ, capitals as they are, and Home Assistant's Bluetooth matches names that way too. Beko, Grundig and Arçelik appliances with HomeWhiz advertise HwZ_ and an ID (issues 130 and 246 of the integration, from ESPHome proxy logs and Home Assistant's Bluetooth diagnostics)"
+    }
+  ]
+}
