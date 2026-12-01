@@ -113,6 +113,9 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         # it lands right then, unless the domain takes its time over a step.
         self._lead: float = 0
 
+        # The fade this one took over from, until this one sends a step.
+        self._replaced: Fade[LevelsT] | None = None
+
         self._moving = False
         self._settled = asyncio.Event()
         self._settled.set()
@@ -153,8 +156,9 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
         return state.state in AWAY
 
     @callback
-    def async_start(self) -> None:
+    def async_start(self, replaced: Fade[LevelsT] | None = None) -> None:
         """Start watching, and send the first step when it is due."""
+        self._replaced = replaced
         self._unsub_state = async_track_state_change_event(
             self._hass, [self.entity_id], self._async_changed
         )
@@ -187,6 +191,7 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
             return
 
         self._stopped = True
+        self._replaced = None
 
         if self._unsub_timer is not None:
             self._unsub_timer()
@@ -212,6 +217,8 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
             self._previous, self._sent = self._sent, levels
             self._sent_at = dt_util.utcnow()
             self._sent_step = self._step
+            # From here on the entity is on this fade's way, not the old one's.
+            self._replaced = None
             try:
                 await self._async_take(levels)
             except HomeAssistantError as err:
@@ -295,7 +302,26 @@ class Fade[LevelsT](ABC):  # pylint: disable=too-many-instance-attributes
             self._reported_step = self._sent_step
             return
 
+        # Nothing the fade tracks moved: the next song, or being muted. That
+        # is nobody's hand, whatever the steps did meanwhile. A player that
+        # rounds two steps to the same volume never says it took them, so
+        # the steps can be well past what it last said. Checked after Spook's
+        # own steps, so one that changes nothing still counts as said.
+        old_state = event.data["old_state"]
+        if (
+            old_state is not None
+            and not self._gone(old_state)
+            and self._reported_by(old_state) == self._reported_by(new_state)
+        ):
+            return
+
         if self._async_on_course(new_state):
+            return
+
+        # Until this fade sends a step, the one it took over from can still
+        # be heard from: a player that says where it is late says where the
+        # old fade put it after this one read where it was.
+        if self._replaced is not None and self._replaced._async_on_course(new_state):  # noqa: SLF001  # pylint: disable=protected-access
             return
 
         LOGGER.debug("Spook stopped fading %s, somebody else moved it", self.entity_id)
@@ -319,30 +345,6 @@ class Fades[LevelsT]:
         self._unloaded = False
 
     @callback
-    def async_start(
-        self,
-        state: State,
-        target: LevelsT,
-        *,
-        duration: timedelta,
-        interval: float,
-        context: Context,
-    ) -> None:
-        """Fade an entity, in place of a fade already running on it."""
-        self.async_stop(state.entity_id)
-
-        fade = self._fades[state.entity_id] = self._fade(
-            self._hass,
-            state,
-            target,
-            duration=duration,
-            interval=interval,
-            context=context,
-            done=self._async_done,
-        )
-        fade.async_start()
-
-    @callback
     def async_ask(self, entity_id: str) -> int:
         """Take a turn for an entity, in front of every request before it."""
         self._asked[entity_id] = turn = self._asked.get(entity_id, 0) + 1
@@ -357,21 +359,79 @@ class Fades[LevelsT]:
         """
         return not self._unloaded and self._asked.get(entity_id) == turn
 
-    async def async_stop_and_settle(self, entity_id: str) -> None:
-        """Stop the fade on an entity, and wait for its step on the way to land.
+    async def async_take_over(
+        self,
+        entity_ids: Iterable[str],
+        ready: Callable[[str], tuple[State, LevelsT] | None],
+        *,
+        duration: timedelta,
+        interval: float,
+        context: Context,
+    ) -> None:
+        """Fade entities in place of the fades they have, each on its own time.
+
+        Every turn is taken up front, so a request after this one wins on
+        every entity it shares. Then each entity waits for its own old step
+        to land, and none waits for another: one slow entity is no reason for
+        the old fade on the next one to keep going.
+
+        Once an entity is free, `ready` says where it is and where it goes,
+        or nothing when it can no longer fade.
+        """
+        turns = {entity_id: self.async_ask(entity_id) for entity_id in entity_ids}
+
+        async def _async_take_over_one(entity_id: str, turn: int) -> None:
+            # Asked for since, by somebody newer: theirs to stop, not ours.
+            if not self.async_has_turn(entity_id, turn):
+                return
+
+            # Read where the entity is only after the old step landed.
+            # Somebody asking for it meanwhile, or Spook going away, has the
+            # last word.
+            replaced = await self._async_stop_and_settle(entity_id)
+            if not self.async_has_turn(entity_id, turn):
+                return
+
+            if (fading := ready(entity_id)) is None:
+                return
+
+            state, target = fading
+            self.async_stop(entity_id)
+            fade = self._fades[entity_id] = self._fade(
+                self._hass,
+                state,
+                target,
+                duration=duration,
+                interval=interval,
+                context=context,
+                done=self._async_done,
+            )
+            fade.async_start(replaced)
+
+        await asyncio.gather(
+            *(
+                _async_take_over_one(entity_id, turn)
+                for entity_id, turn in turns.items()
+            )
+        )
+
+    async def _async_stop_and_settle(self, entity_id: str) -> Fade[LevelsT] | None:
+        """Stop the fade on an entity, wait for its step on the way, return it.
 
         Before a new fade reads where the entity is: the old step landing
         after that, in a context of its own and somewhere off the new course,
         would read as somebody else moving it and stop the new fade. One
         stopped earlier, by its stop action say, counts the same.
         """
+        replaced = self._fades.get(entity_id) or self._landing.get(entity_id)
+
         if (fade := self._fades.get(entity_id)) is not None:
             fade.async_stop()
 
         if (landing := self._landing.get(entity_id)) is not None:
             await landing.async_settled()
-            if self._landing.get(entity_id) is landing:
-                del self._landing[entity_id]
+
+        return replaced
 
     @callback
     def async_stop(self, entity_id: str) -> None:
@@ -402,6 +462,20 @@ class Fades[LevelsT]:
 
         if not fade.async_is_settled():
             self._landing[fade.entity_id] = fade
+            self._hass.async_create_background_task(
+                self._async_forget_landed(fade),
+                f"Spook landing the last step on {fade.entity_id}",
+            )
+
+    async def _async_forget_landed(self, fade: Fade[LevelsT]) -> None:
+        """Forget a stopped fade once its last step landed.
+
+        Only if it is still the one there: a newer one may have stopped with
+        a step on its way since.
+        """
+        await fade.async_settled()
+        if self._landing.get(fade.entity_id) is fade:
+            del self._landing[fade.entity_id]
 
 
 @callback

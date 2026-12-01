@@ -82,8 +82,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "b3173aa73368faf5",
-      "source": "380574f481f1af67",
+      "hash": "bedf30d6de117579",
+      "source": "22e43b26fe7502ed",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -106,12 +106,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "fe0cd4ff86578cfb",
-      "source": "6172d0bd80a45749",
+      "hash": "57d730590e236b9f",
+      "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -125,7 +125,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

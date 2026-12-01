@@ -111,8 +111,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "edcc89da940c40d0",
-      "source": "380574f481f1af67",
+      "hash": "4009b85837ca06f0",
+      "source": "22e43b26fe7502ed",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -151,12 +151,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "bd016b589e7a4e7f",
-      "source": "6172d0bd80a45749",
+      "hash": "942987f21c39bead",
+      "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -182,7 +182,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

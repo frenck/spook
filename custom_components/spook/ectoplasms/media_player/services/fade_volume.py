@@ -28,6 +28,10 @@ if TYPE_CHECKING:
 CONF_DURATION = "duration"
 CONF_INTERVAL = "interval"
 
+# The longest wait between two steps, as far as the selector goes. Much more
+# and the time of a step is past what a date can hold.
+MAX_INTERVAL = 3600
+
 
 class SpookService(AbstractSpookService):
     """Media player service that fades the volume over minutes or hours, in steps.
@@ -52,7 +56,7 @@ class SpookService(AbstractSpookService):
             ),
             vol.Required(CONF_DURATION): a_stretch_of_time,
             vol.Optional(CONF_INTERVAL, default=1): vol.All(
-                vol.Coerce(float), vol.Range(min=1)
+                vol.Coerce(float), vol.Range(min=1, max=MAX_INTERVAL)
             ),
         }
     )
@@ -78,33 +82,22 @@ class SpookService(AbstractSpookService):
             if not isinstance(self._async_fadeable(entity_id), ServiceValidationError)
         )
 
-        fades = async_get_volume_fades(self.hass)
-        turns = {entity_id: fades.async_ask(entity_id) for entity_id in fadeable}
-        for entity_id in fadeable:
-            # Asked for since, while this was waiting on a player before it:
-            # that one is newer, and stopping its fade is not this call's to do.
-            if not fades.async_has_turn(entity_id, turns[entity_id]):
-                continue
-
-            # A fade it replaces is let go first, and its step on the way is
-            # waited for, so the volume gets read after that landed. Somebody
-            # asking for the player meanwhile, or Spook going away, has the
-            # last word.
-            await fades.async_stop_and_settle(entity_id)
-            if not fades.async_has_turn(entity_id, turns[entity_id]):
-                continue
-
+        @callback
+        def _async_ready(entity_id: str) -> tuple[State, float] | None:
+            """Return the player as it is now, and its target, if it can still fade."""
             state = self._async_fadeable(entity_id)
             if isinstance(state, ServiceValidationError):
-                continue
+                return None
 
-            fades.async_start(
-                state,
-                call.data[ATTR_MEDIA_VOLUME_LEVEL],
-                duration=call.data[CONF_DURATION],
-                interval=call.data[CONF_INTERVAL],
-                context=call.context,
-            )
+            return state, call.data[ATTR_MEDIA_VOLUME_LEVEL]
+
+        await async_get_volume_fades(self.hass).async_take_over(
+            fadeable,
+            _async_ready,
+            duration=call.data[CONF_DURATION],
+            interval=call.data[CONF_INTERVAL],
+            context=call.context,
+        )
 
     @callback
     def _async_fadeable(self, entity_id: str) -> State | ServiceValidationError:

@@ -594,6 +594,87 @@ async def test_somebody_muting_the_player_does_not_stop_the_fade(
     assert players.kitchen.told == pytest.approx([0.35, 0.2])
 
 
+async def test_a_coarse_player_muted_between_rounded_steps_keeps_fading(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test steps a player rounds to where it already was leave no trace to miss.
+
+    A player with a scale of ten takes 0.49 to 0.46 all as 0.5, so it never
+    says it took them. Muted after that, it says 0.5 again: the steps are
+    past it by now, but its volume did not move, so nobody touched it.
+    """
+    players = await _async_set_up(hass)
+    take_volume = players.kitchen.async_set_volume_level
+
+    async def _async_take_coarse_volume(volume: float) -> None:
+        await take_volume(round(volume, 1))
+
+    players.kitchen.async_set_volume_level = _async_take_coarse_volume  # type: ignore[method-assign]
+
+    await _fade(hass, KITCHEN, volume_level=0.2, duration={"seconds": 30})
+    await _async_wait(hass, freezer, 4)
+    assert players.kitchen.told == pytest.approx([0.5] * 4)
+
+    await hass.services.async_call(
+        "media_player",
+        "volume_mute",
+        {"entity_id": KITCHEN, "is_volume_muted": True},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    assert async_get_volume_fades(hass).async_fading() == {KITCHEN}, "it was stopped"
+
+    await _async_wait(hass, freezer, 26)
+
+    assert players.kitchen.told[-1] == pytest.approx(0.2)
+
+
+async def test_a_coarse_player_muted_while_its_next_step_waits_keeps_fading(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a mute between a rounded step and the next one is nobody's hand.
+
+    Told 0.44, the player says 0.4. The next step, 0.43, is on its way when
+    it is muted, still at 0.4: further from the steps than the slack, but
+    its volume did not move.
+    """
+    players = await _async_set_up(hass)
+    take_volume = players.kitchen.async_set_volume_level
+
+    async def _async_take_coarse_volume(volume: float) -> None:
+        await take_volume(round(volume, 1))
+
+    players.kitchen.async_set_volume_level = _async_take_coarse_volume  # type: ignore[method-assign]
+
+    await _fade(hass, KITCHEN, volume_level=0.2, duration={"seconds": 30})
+    await _async_wait(hass, freezer, 6)
+    assert _volume(hass, KITCHEN) == pytest.approx(0.4)
+
+    gate = players.kitchen.gate = asyncio.Event()
+    asked = asyncio.Event()
+    players.kitchen.while_setting = asked.set
+    freezer.tick(ONE_SECOND)
+    async_fire_time_changed(hass)
+    async with asyncio.timeout(5):
+        await asked.wait()
+
+    await hass.services.async_call(
+        "media_player",
+        "volume_mute",
+        {"entity_id": KITCHEN, "is_volume_muted": True},
+        blocking=True,
+    )
+
+    assert async_get_volume_fades(hass).async_fading() == {KITCHEN}, "it was stopped"
+
+    gate.set()
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 23)
+
+    assert players.kitchen.told[-1] == pytest.approx(0.2)
+
+
 async def test_a_player_turned_off_stops_its_fade(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -979,6 +1060,139 @@ async def test_a_stop_while_a_fade_waits_to_replace_one_wins(
     await _async_wait(hass, freezer, 10)
 
     assert players.kitchen.told == pytest.approx([0.47])
+
+
+async def test_an_interval_past_an_hour_is_refused_and_leaves_the_fade_alone(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an interval too long to work out a step for refuses the call.
+
+    Let through, it would stop the fade running, and then fail to start its
+    own: the time of its first step is past what a date can hold.
+    """
+    players = await _async_set_up(hass)
+
+    await _fade(hass, KITCHEN, volume_level=0.2, duration={"seconds": 10})
+
+    with pytest.raises(vol.Invalid):
+        await _fade(
+            hass, KITCHEN, volume_level=0.9, duration={"seconds": 10}, interval=1e20
+        )
+
+    assert async_get_volume_fades(hass).async_fading() == {KITCHEN}
+
+    await _async_wait(hass, freezer, 10)
+
+    assert players.kitchen.told[-1] == pytest.approx(0.2)
+
+
+async def test_a_player_waiting_on_its_old_step_does_not_hold_up_the_next(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the old fade on the patio stops at once, the kitchen still landing.
+
+    The kitchen comes first, and waits for its old step. Taken one at a
+    time, the patio's old fade would keep going down all the while.
+    """
+    players = await _async_set_up(hass)
+    await _fade(hass, PATIO, volume_level=0, duration={"seconds": 10})
+    first = asyncio.Event()
+    players.patio.while_setting = first.set
+    gate = await _async_hold_a_step(hass, freezer, players)
+    async with asyncio.timeout(5):
+        await first.wait()
+
+    second = asyncio.Event()
+    players.patio.while_setting = second.set
+    taking_over = hass.async_create_background_task(
+        hass.services.async_call(
+            "media_player",
+            "fade_volume",
+            {
+                "entity_id": [KITCHEN, PATIO],
+                "volume_level": 1,
+                "duration": {"seconds": 10},
+            },
+            blocking=True,
+        ),
+        "a fade over both",
+    )
+    await asyncio.sleep(0)
+    freezer.tick(ONE_SECOND)
+    async_fire_time_changed(hass)
+    async with asyncio.timeout(5):
+        await second.wait()
+
+    assert players.patio.told[1] > players.patio.told[0], "the old fade went on"
+
+    gate.set()
+    async with asyncio.timeout(5):
+        await taking_over
+    await hass.async_block_till_done()
+    players.stop()
+
+
+async def test_a_late_report_of_the_replaced_step_keeps_the_new_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the old fade's step, said late, is not somebody else's hand.
+
+    The attic takes a step without saying so. The new fade reads where it is
+    before the attic says where the old step put it.
+    """
+    players = await _async_set_up(hass)
+
+    await _fade(hass, ATTIC, volume_level=0.2, duration={"seconds": 10})
+    await _async_wait(hass, freezer, 1)
+    await _fade(hass, ATTIC, volume_level=0.9, duration={"seconds": 2})
+
+    players.attic.report(0.47)
+    await hass.async_block_till_done()
+
+    assert async_get_volume_fades(hass).async_fading() == {ATTIC}, "it was stopped"
+
+    await _async_wait(hass, freezer, 2)
+
+    assert players.attic.told == pytest.approx([0.47, 0.7, 0.9])
+
+
+async def test_the_replaced_fade_counts_only_until_the_first_step(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test once the new fade sent a step, the old one's course no longer counts."""
+    players = await _async_set_up(hass)
+
+    await _fade(hass, ATTIC, volume_level=0.2, duration={"seconds": 10})
+    await _async_wait(hass, freezer, 1)
+    await _fade(hass, ATTIC, volume_level=0.9, duration={"seconds": 2})
+    await _async_wait(hass, freezer, 1)
+
+    players.attic.report(0.47)
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 1)
+
+    assert players.attic.told == pytest.approx([0.47, 0.7])
+    assert async_get_volume_fades(hass).async_fading() == set()
+
+
+async def test_a_step_that_landed_is_not_waited_for_again(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a fade stopped with a step on its way is forgotten once it lands."""
+    players = await _async_set_up(hass)
+    gate = await _async_hold_a_step(hass, freezer, players)
+    fades = async_get_volume_fades(hass)
+
+    await hass.services.async_call(
+        "media_player", "stop_fade_volume", {"entity_id": KITCHEN}, blocking=True
+    )
+
+    assert KITCHEN in fades._landing  # noqa: SLF001  # pylint: disable=protected-access
+
+    gate.set()
+    await hass.async_block_till_done()
+
+    assert not fades._landing  # noqa: SLF001  # pylint: disable=protected-access
 
 
 async def test_unloading_spook_stops_every_fade(

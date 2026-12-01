@@ -80,8 +80,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "2547a763587ee0a8",
-      "source": "380574f481f1af67",
+      "hash": "6cee1af6c8d07bf9",
+      "source": "22e43b26fe7502ed",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -102,12 +102,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "7d39cb97183ff353",
-      "source": "6172d0bd80a45749",
+      "hash": "34fbeb241a0baa5b",
+      "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -120,7 +120,7 @@
         "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

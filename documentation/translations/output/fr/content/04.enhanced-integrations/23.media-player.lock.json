@@ -111,8 +111,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "7d69ff361fa76798",
-      "source": "380574f481f1af67",
+      "hash": "f4c400a0a021ca76",
+      "source": "22e43b26fe7502ed",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -151,12 +151,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "b625306e3d4db050",
-      "source": "6172d0bd80a45749",
+      "hash": "fc1e883361df51ac",
+      "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -182,7 +182,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",
