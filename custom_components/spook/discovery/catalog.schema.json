@@ -336,6 +336,129 @@
               "match",
               "class"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "protocol": {
+                "const": "bluetooth"
+              },
+              "match": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manufacturer_id": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 65535
+                      },
+                      "manufacturer_data_start": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 255
+                        },
+                        "minItems": 1
+                      },
+                      "local_name": {
+                        "type": "string",
+                        "pattern": "^[^*?\\[]{3}"
+                      },
+                      "service_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "service_data_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "connectable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "manufacturer_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "local_name": {
+                        "type": "string",
+                        "pattern": "^[^*?\\[]{3}"
+                      },
+                      "service_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "service_data_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "connectable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "local_name"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "service_data_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "connectable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "service_uuid"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service_data_uuid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "connectable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "service_data_uuid"
+                    ]
+                  }
+                ]
+              },
+              "class": {
+                "const": "a"
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "protocol",
+              "match",
+              "class"
+            ]
           }
         ]
       },

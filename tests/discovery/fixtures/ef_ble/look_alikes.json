@@ -1,0 +1,79 @@
+[
+  {
+    "about": "A River 3 whose manufacturer data starts with 0x00 instead of 0x13, which no manifest matcher takes",
+    "protocol": "bluetooth",
+    "name": "EF-R3A1B2",
+    "address": "C4:DE:E2:00:00:00",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "00523633315a4531414230313233343536"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A River 3, as a proxy that cannot connect hears it: the manifest asks for a connectable one",
+    "protocol": "bluetooth",
+    "name": "EF-R3A1B2",
+    "address": "C4:DE:E2:00:00:01",
+    "connectable": false,
+    "manufacturer_data": {
+      "46517": "13523633315a4531414230313233343536"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "EcoFlow's manufacturer ID and serial number under the name the device sometimes falls back to, which no manifest matcher takes",
+    "protocol": "bluetooth",
+    "name": "Ecoflow-dev",
+    "address": "C4:DE:E2:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13523633315a4531414230313233343536"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "Something else that uses the unassigned ID 0xB5B5, with a name of its own",
+    "protocol": "bluetooth",
+    "name": "BT-Plug-0B5B",
+    "address": "C4:DE:E2:00:00:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "b5b5010203040506"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An EF- name with a serial number no manifest rule knows",
+    "protocol": "bluetooth",
+    "name": "EF-R3X9AA",
+    "address": "C4:DE:E2:00:00:04",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13583931315a4531414230313233343536"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "The manifest rule with the typo in its serial number, left out of the catalog: those bytes never come from a real device",
+    "protocol": "bluetooth",
+    "name": "EF-F3XYZ1",
+    "address": "C4:DE:E2:00:00:05",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "132c2b1e1f5a4531414230313233343536"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A Delta Pro serial number under the name of a River 3",
+    "protocol": "bluetooth",
+    "name": "EF-R3A1B2",
+    "address": "C4:DE:E2:00:00:06",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13444341315a4531414230313233343536"
+    },
+    "service_uuids": []
+  }
+]

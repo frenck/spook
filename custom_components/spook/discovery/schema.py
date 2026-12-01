@@ -21,6 +21,7 @@ SCHEMA_VERSION: Final = 1
 
 # The protocols the catalog knows. One more is a listener, its own checks,
 # and its own rule here.
+PROTOCOL_BLUETOOTH: Final = "bluetooth"
 PROTOCOL_ZEROCONF: Final = "zeroconf"
 PROTOCOL_SSDP: Final = "ssdp"
 
@@ -140,6 +141,69 @@ _SSDP_RULE = probatio.Schema(
     }
 )
 
+# Home Assistant's own matcher for Bluetooth, the one a manifest has, matched
+# by Home Assistant's own code. Names are matched as they are, capitals and
+# all. Bluetooth turns away a name pattern with a wildcard in its first three
+# characters, as too broad, and so does Spook.
+_BLUETOOTH_LOCAL_NAME = probatio.All(str, probatio.Match(r"^[^*?\[]{3}"))
+_BLUETOOTH_UUID = probatio.All(
+    str,
+    probatio.Match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"),
+)
+_BLUETOOTH_MANUFACTURER_ID = probatio.All(int, probatio.Range(min=0, max=0xFFFF))
+_BLUETOOTH_DATA_START = probatio.All(
+    [probatio.All(int, probatio.Range(min=0, max=0xFF))], probatio.Length(min=1)
+)
+
+# A matcher with nothing but `connectable` in it matches every device in
+# range. So each one names at least one thing the device advertises: four
+# shapes for that. The start of the manufacturer data only means something
+# next to the manufacturer it belongs to, so only the first shape has it.
+_BLUETOOTH_MATCH = probatio.Any(
+    probatio.Schema(
+        {
+            probatio.Required("manufacturer_id"): _BLUETOOTH_MANUFACTURER_ID,
+            probatio.Optional("manufacturer_data_start"): _BLUETOOTH_DATA_START,
+            probatio.Optional("local_name"): _BLUETOOTH_LOCAL_NAME,
+            probatio.Optional("service_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("service_data_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("connectable"): bool,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("local_name"): _BLUETOOTH_LOCAL_NAME,
+            probatio.Optional("service_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("service_data_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("connectable"): bool,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("service_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("service_data_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("connectable"): bool,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("service_data_uuid"): _BLUETOOTH_UUID,
+            probatio.Optional("connectable"): bool,
+        }
+    ),
+)
+
+# No checks for Bluetooth yet: both entries that use it are exact on their
+# matcher. A check comes with the first entry that needs one.
+_BLUETOOTH_RULE = probatio.Schema(
+    {
+        probatio.Required("protocol"): PROTOCOL_BLUETOOTH,
+        probatio.Required("match"): _BLUETOOTH_MATCH,
+        probatio.Required("class"): CLASS_EXACT,
+        probatio.Optional("evidence"): _TEXT,
+    }
+)
+
 # What was read upstream to decide the entry is right, so the nightly check
 # can tell when it changed.
 _REVIEWED = probatio.Schema(
@@ -173,7 +237,7 @@ CATALOG_ENTRY: Final = probatio.Schema(
         probatio.Required("device"): _TEXT,
         probatio.Required("reviewed"): _REVIEWED,
         probatio.Required("rules"): probatio.All(
-            [_ZEROCONF_RULE, _SSDP_RULE], probatio.Length(min=1)
+            [_ZEROCONF_RULE, _SSDP_RULE, _BLUETOOTH_RULE], probatio.Length(min=1)
         ),
         probatio.Optional("left_out"): [_TEXT],
     }

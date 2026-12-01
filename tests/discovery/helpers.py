@@ -8,8 +8,15 @@ from __future__ import annotations
 from ipaddress import ip_address
 import json
 from pathlib import Path
+import time
 from typing import Any
 
+from pytest_homeassistant.components.bluetooth import (
+    generate_advertisement_data,
+    generate_ble_device,
+)
+
+from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
@@ -40,6 +47,42 @@ def ssdp_info(fixture: dict[str, Any]) -> SsdpServiceInfo:
         ssdp_server=fixture.get("ssdp_server"),
         ssdp_headers=fixture["ssdp_headers"],
         upnp=fixture["upnp"],
+    )
+
+
+def bluetooth_info(fixture: dict[str, Any]) -> BluetoothServiceInfoBleak:
+    """Return a fixture as the service info Home Assistant's Bluetooth builds."""
+    advertisement = bluetooth_advertisement(fixture)
+    return BluetoothServiceInfoBleak(
+        name=fixture["name"],
+        address=fixture["address"],
+        rssi=advertisement.rssi,
+        manufacturer_data=advertisement.manufacturer_data,
+        service_data=advertisement.service_data,
+        service_uuids=advertisement.service_uuids,
+        source="local",
+        device=generate_ble_device(fixture["address"], fixture["name"]),
+        advertisement=advertisement,
+        connectable=fixture["connectable"],
+        time=time.monotonic(),
+        tx_power=advertisement.tx_power,
+    )
+
+
+def bluetooth_advertisement(fixture: dict[str, Any]) -> Any:
+    """Return what a Bluetooth fixture advertises, as bleak hands it over."""
+    return generate_advertisement_data(
+        local_name=fixture["name"],
+        manufacturer_data={
+            int(company): bytes.fromhex(data)
+            for company, data in fixture.get("manufacturer_data", {}).items()
+        },
+        service_data={
+            uuid: bytes.fromhex(data)
+            for uuid, data in fixture.get("service_data", {}).items()
+        },
+        service_uuids=fixture.get("service_uuids", []),
+        rssi=-60,
     )
 
 

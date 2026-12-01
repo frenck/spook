@@ -470,7 +470,7 @@
       },
       "explain": {
         "title": "Found: {device}",
-        "description": "A device on your network announces itself: **{device}**. Home Assistant has no integration for it built in. **{name}**, by {author}, is one, from the Marketplace.\n\n{name} is a custom integration, made and maintained by {author}. Home Assistant does not review it, and Spook only checked that it is meant for this device. Have a look at [its repository]({repository_url}) before you install it.\n\nSelect **Install** to download it through the Marketplace. Nothing is installed until you do. Once it is in, the setup of {name} takes over, for this device.\n\n[How Spook finds devices like this]({documentation_url})",
+        "description": "A device nearby announces itself: **{device}**. Home Assistant has no integration for it built in. **{name}**, by {author}, is one, from the Marketplace.\n\n{name} is a custom integration, made and maintained by {author}. Home Assistant does not review it, and Spook only checked that it is meant for this device. Have a look at [its repository]({repository_url}) before you install it.\n\nSelect **Install** to download it through the Marketplace. Nothing is installed until you do. Once it is in, the setup of {name} takes over, for this device.\n\n[How Spook finds devices like this]({documentation_url})",
         "submit": "Install"
       },
       "accept_marketplace_warning": {
@@ -4928,7 +4928,7 @@
     },
     "discovery": {
       "name": "Spook finds devices for the Marketplace",
-      "description": "Spook listens for devices on your network that need a custom integration from the Marketplace, and shows them as discovered under **Settings** > **Devices & services**. Spook only knows the devices on its own reviewed list, and nothing is installed until you select **Install**.",
+      "description": "Spook listens for devices on your network and over Bluetooth that need a custom integration from the Marketplace, and shows them as discovered under **Settings** > **Devices & services**. Spook only knows the devices on its own reviewed list, and nothing is installed until you select **Install**.",
       "disable_confirmation": "Spook stops listening, and takes down the devices it found. Integrations you installed stay installed."
     }
   }

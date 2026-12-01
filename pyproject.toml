@@ -144,7 +144,9 @@ environments = [
 
 [dependency-groups]
 dev = [
+  "aiohasupervisor==0.8.1",  # Required by hassio, which the Bluetooth tests import through usb
   "aiosqlite==0.22.1",
+  "aiousbwatcher==1.1.2",  # Required by usb, which the Bluetooth tests import
   "async-upnp-client==0.49.0",  # Required by the SSDP integration discovery listens along with
   "numpy==2.5.5",  # Required by the trend integration exercised in tests
   "pre-commit-hooks==6.0.0",
@@ -153,6 +155,7 @@ dev = [
   "prek==0.5.12",
   "pytest-cov==7.1.0",
   "ruff==0.17.6",
+  "serialx==1.15.1",  # Required by usb, which the Bluetooth tests import
   "zizmor==1.33.1",
 ]
 

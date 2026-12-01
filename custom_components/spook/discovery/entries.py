@@ -18,10 +18,12 @@ import probatio
 import homeassistant.components
 
 from ..const import LOGGER
-from .schema import CATALOG_ENTRY, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
+from .schema import CATALOG_ENTRY, PROTOCOL_BLUETOOTH, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from homeassistant.components.bluetooth import BluetoothCallbackMatcher
 
 CATALOG_PATH: Final = Path(__file__).parent / "catalog"
 
@@ -56,6 +58,26 @@ class SsdpRule:
 
 
 @dataclass(frozen=True, slots=True)
+class BluetoothRule:
+    """A Bluetooth matcher, as a manifest has it.
+
+    Kept as Home Assistant's own matcher, so its Bluetooth integration does
+    the matching, the same way it does for a manifest.
+    """
+
+    match: tuple[tuple[str, Any], ...]
+
+    @property
+    def matcher(self) -> BluetoothCallbackMatcher:
+        """Return the matcher, as Home Assistant's Bluetooth takes it."""
+        matcher: dict[str, Any] = {
+            key: list(value) if isinstance(value, tuple) else value
+            for key, value in self.match
+        }
+        return matcher  # type: ignore[return-value]
+
+
+@dataclass(frozen=True, slots=True)
 class CatalogEntry:
     """An integration from the Marketplace, and how to recognise its devices."""
 
@@ -63,8 +85,9 @@ class CatalogEntry:
     repository: str
     name: str
     device: str
-    zeroconf: tuple[ZeroconfRule, ...]
+    zeroconf: tuple[ZeroconfRule, ...] = ()
     ssdp: tuple[SsdpRule, ...] = ()
+    bluetooth: tuple[BluetoothRule, ...] = ()
 
     @property
     def author(self) -> str:
@@ -133,6 +156,11 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_SSDP
         ),
+        bluetooth=tuple(
+            _bluetooth_rule(rule)
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_BLUETOOTH
+        ),
     )
 
 
@@ -153,6 +181,18 @@ def _zeroconf_rule(rule: dict[str, Any]) -> ZeroconfRule:
         name=match.get("name"),
         properties=tuple(sorted(match.get("properties", {}).items())),
         require=_checks(rule.get("require", ())),
+    )
+
+
+def _bluetooth_rule(rule: dict[str, Any]) -> BluetoothRule:
+    """Return a Bluetooth rule of an entry the schema passed."""
+    return BluetoothRule(
+        match=tuple(
+            sorted(
+                (key, tuple(value) if isinstance(value, list) else value)
+                for key, value in rule["match"].items()
+            )
+        )
     )
 
 

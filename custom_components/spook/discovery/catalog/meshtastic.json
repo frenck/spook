@@ -11,7 +11,7 @@
     "config_flow_sha256": "f2388bdb21510a200ccc62a24dc0cf5dd397929ac4fdaa371bb422fff19e4110",
     "date": "2026-11-30",
     "by": "frenck",
-    "evidence": "config_flow.py:474-509: a _meshtastic._tcp announcement is taken as is, an _http._tcp one only when its name is exactly Meshtastic._http._tcp.local."
+    "evidence": "config_flow.py:474-509: a _meshtastic._tcp announcement is taken as is, an _http._tcp one only when its name is exactly Meshtastic._http._tcp.local. config_flow.py:420-447: a Bluetooth advertisement with Meshtastic's service UUID is taken as is, by address"
   },
   "rules": [
     {
@@ -28,6 +28,15 @@
       ],
       "class": "b",
       "evidence": "config_flow.py:476 aborts every other name, so Spook does too"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "6ba1b218-15a8-461f-9fa8-5dcae273eafd",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:13-18. The UUID of Meshtastic's own Bluetooth service, a random one made up for it (firmware v2.7.26.54e0d8d, src/BluetoothCommon.h:9), and in the advertisement itself, not only in the scan response (src/nimble/NimbleBluetooth.cpp:935, 955)"
     }
   ],
   "left_out": [

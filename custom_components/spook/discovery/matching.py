@@ -24,10 +24,11 @@ from .schema import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-    from .entries import CatalogEntry, Check, SsdpRule, ZeroconfRule
+    from .entries import BluetoothRule, CatalogEntry, Check, SsdpRule, ZeroconfRule
 
 
 def zeroconf_rule_matches(rule: ZeroconfRule, info: ZeroconfServiceInfo) -> bool:
@@ -113,6 +114,39 @@ def ssdp_claimed_by(
     return None
 
 
+def bluetooth_rule_matches(
+    rule: BluetoothRule, info: BluetoothServiceInfoBleak
+) -> bool:
+    """Return whether an advertisement passes a rule.
+
+    Asked of Home Assistant's own Bluetooth matcher, the one it asks for a
+    manifest, so a rule means here exactly what it means there.
+    """
+    return _ble_device_matches(rule.matcher, info)
+
+
+def bluetooth_entry_matches(
+    entry: CatalogEntry, info: BluetoothServiceInfoBleak
+) -> bool:
+    """Return whether an advertisement passes any Bluetooth rule of an entry."""
+    return any(bluetooth_rule_matches(rule, info) for rule in entry.bluetooth)
+
+
+def bluetooth_claimed_by(
+    matchers: Iterable[Mapping[str, Any]], info: BluetoothServiceInfoBleak
+) -> str | None:
+    """Return the domain that already claims an advertisement, if any does.
+
+    The matchers are Home Assistant's own list, built-in and installed
+    integrations alike, as the loader hands it out.
+    """
+    for matcher in matchers:
+        if _ble_device_matches(matcher, info):
+            return str(matcher["domain"])
+
+    return None
+
+
 def _ssdp_fields(info: SsdpServiceInfo) -> dict[str, Any]:
     """Return the headers and the description of an announcement, in one.
 
@@ -137,6 +171,21 @@ def _ssdp_matcher_matches(
         return False
 
     return all(fields.get(key.lower()) == value for key, value in matcher.items())
+
+
+def _ble_device_matches(
+    matcher: Mapping[str, Any], info: BluetoothServiceInfoBleak
+) -> bool:
+    """Return whether Home Assistant's Bluetooth matches an advertisement."""
+    # Imported here: Home Assistant's Bluetooth brings its libraries along,
+    # and a Home Assistant without them still loads Spook. Only an
+    # advertisement, which takes those libraries, ever gets this far.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.bluetooth.match import (  # noqa: PLC0415
+        ble_device_matches,
+    )
+
+    return ble_device_matches(matcher, info)  # type: ignore[arg-type]
 
 
 def _properties_match(patterns: Mapping[str, str], info: ZeroconfServiceInfo) -> bool:
