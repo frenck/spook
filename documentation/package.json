@@ -17,7 +17,7 @@
     "test:site": "node --disable-warning=ExperimentalWarning --test tests/*.test.ts"
   },
   "dependencies": {
-    "@iconify-json/circle-flags": "1.2.14",
+    "@iconify-json/circle-flags": "1.2.15",
     "@iconify-json/mdi": "1.2.3",
     "@nuxt/content": "3.17.0",
     "@nuxt/image": "2.2.1",
