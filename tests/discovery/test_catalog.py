@@ -228,6 +228,12 @@ def test_every_entry_has_fixtures() -> None:
             ),
             "rules",
         ),
+        (
+            lambda entry: entry["reviewed"].update(
+                other_files_sha256={"config_flow.py": "0" * 64}
+            ),
+            "reviewed",
+        ),
     ],
     ids=[
         "a verifier",
@@ -247,6 +253,7 @@ def test_every_entry_has_fixtures() -> None:
         "an SSDP key spelled other than Home Assistant spells it",
         "an SSDP value that is empty",
         "an SSDP rule that claims checks it does not have",
+        "a second hash for the config flow",
     ],
 )
 def test_the_schema_turns_away(change: Any, where: str) -> None:

@@ -152,9 +152,14 @@ _REVIEWED = probatio.Schema(
             str, probatio.Match(r"^[0-9a-f]{64}$")
         ),
         # Any other file of the integration the evidence cites, like a helper
-        # the discovery step calls, by its path next to `manifest.json`.
+        # the discovery step calls, by its path next to `manifest.json`. Never
+        # the two above: a second hash for them would take their place.
         probatio.Optional("other_files_sha256"): probatio.All(
-            {_TEXT: probatio.All(str, probatio.Match(r"^[0-9a-f]{64}$"))},
+            {
+                probatio.All(
+                    _TEXT, probatio.NotIn(["manifest.json", "config_flow.py"])
+                ): probatio.All(str, probatio.Match(r"^[0-9a-f]{64}$"))
+            },
             probatio.Length(min=1),
         ),
         probatio.Required("date"): probatio.All(

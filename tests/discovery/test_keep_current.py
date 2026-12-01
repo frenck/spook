@@ -247,6 +247,15 @@ def test_an_integration_in_the_root_of_its_repository() -> None:
     ("breaks", "problem"),
     [
         (
+            lambda world: (
+                _released(world.github, FLOW),
+                world.github.files.pop(
+                    (REPOSITORY, "v0.9.0", FOLDER + "config_flow.py")
+                ),
+            ),
+            "config_flow.py is not there at v0.9.0",
+        ),
+        (
             lambda world: world.upstream.marketplace.clear(),
             "is not in the Marketplace's catalog",
         ),
@@ -317,6 +326,7 @@ def test_an_integration_in_the_root_of_its_repository() -> None:
         ),
     ],
     ids=[
+        "config flow deleted upstream",
         "not in the Marketplace",
         "removed from the Marketplace",
         "archived",
@@ -540,3 +550,26 @@ def test_a_tag_with_odd_characters_is_not_filed() -> None:
     assert any(
         "released a tag Spook will not file" in found for found in result.problems
     )
+
+
+def test_other_files_never_replace_the_two_every_review_reads() -> None:
+    """A second hash for the flow under other files does not hide a stale one."""
+    entry = _entry()
+    entry["reviewed"]["config_flow_sha256"] = "0" * 64
+    entry["reviewed"]["other_files_sha256"] = {"config_flow.py": _sha(FLOW)}
+
+    assert script.recorded_hashes(entry)["config_flow.py"] == "0" * 64
+    assert "config_flow.py at v0.8.0 is not the file that was reviewed" in (
+        _check(entry=entry).problems
+    )
+
+
+def test_a_removal_list_that_moved_stops_the_run() -> None:
+    """Without the removal lists, nothing removed would pass; the run fails instead."""
+    github = FakeGitHub()
+    github.files[("hacs/default", "master", "integration")] = b"[]"
+    github.files[("hacs/default", "master", "removed")] = b"[]"
+    github.files[("hacs/default", "master", "critical")] = b"[]"
+
+    with pytest.raises(script.GitHubError, match="blacklist list"):
+        script.read_upstream(github)

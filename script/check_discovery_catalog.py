@@ -235,8 +235,9 @@ def citations(entry: dict[str, Any]) -> list[Citation]:
 def recorded_hashes(entry: dict[str, Any]) -> dict[str, str]:
     """Return the hash the review recorded per file, by path in the integration."""
     reviewed = entry["reviewed"]
-    hashes = {path: reviewed[key] for path, key in REVIEWED_FILES.items()}
-    hashes.update(reviewed.get("other_files_sha256", {}))
+    hashes = dict(reviewed.get("other_files_sha256", {}))
+    # The two every review reads come last, so nothing else replaces them.
+    hashes.update({path: reviewed[key] for path, key in REVIEWED_FILES.items()})
     return hashes
 
 
@@ -282,8 +283,12 @@ def read_upstream(github: GitHub) -> Upstream:
 
     removed: set[str] = set()
     for listing in MARKETPLACE_REMOVED_LISTS:
+        # A list that moved is not an empty list: nothing removed would pass.
         content = github.raw(MARKETPLACE_CATALOG, "master", listing)
-        for item in json.loads(content or b"[]"):
+        if content is None:
+            msg = f"The Marketplace's {listing} list is not where it used to be"
+            raise GitHubError(msg)
+        for item in json.loads(content):
             name = item if isinstance(item, str) else item["repository"]
             removed.add(name.lower())
 
@@ -468,6 +473,8 @@ def _check_latest(
     for path, recorded in recorded_hashes(entry).items():
         content = github.raw(repository, latest_ref, folder + path)
         latest_hashes[path] = sha256(content) if content is not None else "gone"
+        if content is None and path in REVIEWED_FILES:
+            problems.append(f"{path} is not there at {latest_ref}")
         if latest_hashes[path] != recorded:
             diffs[path] = unified_diff(path, reviewed_files.get(path), content)
 
