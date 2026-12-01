@@ -191,17 +191,21 @@ describe("the things page", () => {
     expect(whys[1]).toContain("happiness.things.removed");
   });
 
-  it("leaves out a finding that is the thing itself", async () => {
+  it("shows no findings for an issue about the thing itself", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
+    // Like an empty area: the thing is the finding, so the backend sends
+    // none. A dashboard pointing at a missing theme of its own name still
+    // has its finding.
     state.things = [
+      thing("hall", [hit({ findings: [] })], "area"),
       thing(
-        "hall",
+        "kitchen",
         [
           hit({
             findings: [
               {
-                finding: "hall",
+                finding: "kitchen",
                 renamed_to: null,
                 renamed_at: null,
                 removed_at: null,
@@ -209,14 +213,14 @@ describe("the things page", () => {
             ],
           }),
         ],
-        "area",
+        "dashboard",
       ),
     ];
 
     const { wrapper } = await mountPanel(hass, "/things");
 
-    expect(wrapper.find("[data-thing]").exists()).toBe(true);
-    expect(wrapper.find("[data-finding]").exists()).toBe(false);
+    const findings = wrapper.findAll("[data-finding]");
+    expect(findings.map((finding) => finding.text())).toEqual(["kitchen"]);
   });
 
   it("asks again when an issue goes, also with the happiness unmoved", async () => {

@@ -140,8 +140,8 @@ class IssueOwner:
     list keeps that one thing out, and its issue goes.
 
     With what the issue found in it, like the entity IDs an automation
-    points at that are not there. For an issue about the thing itself, like
-    an empty area, that is the thing.
+    points at that are not there. Nothing for an issue about the thing
+    itself, like an empty area: the thing is the finding.
     """
 
     kind: ExcludedKind

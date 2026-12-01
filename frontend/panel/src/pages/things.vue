@@ -123,11 +123,6 @@ const checkName = (key: string) => {
 const gainOf = (check: HappinessThingCheck) =>
   checkGain(check, happiness.value);
 
-// An issue about the thing itself, like an empty area, found the thing:
-// its name is already on top.
-const findingsOf = (thing: HappinessThing, check: HappinessThingCheck) =>
-  check.findings.filter((finding) => finding.finding !== thing.thing_id);
-
 const whyOf = (finding: HappinessThingFinding) => {
   if (finding.renamed_to && finding.renamed_at) {
     return t("happiness.things.renamed", {
@@ -253,11 +248,11 @@ const whyOf = (finding: HappinessThingFinding) => {
                         </span>
                       </div>
                       <ul
-                        v-if="findingsOf(thing, check).length"
+                        v-if="check.findings.length"
                         class="mt-1 flex flex-col gap-0.5"
                       >
                         <li
-                          v-for="finding in findingsOf(thing, check)"
+                          v-for="finding in check.findings"
                           :key="finding.finding"
                           class="font-mono text-[11px] text-muted"
                           data-finding
