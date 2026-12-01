@@ -67,20 +67,22 @@
     },
     {
       "id": "repairs",
-      "hash": "17a60e4415749d41",
-      "source": "41305b0ffaef266e",
+      "hash": "379b18be9b339707",
+      "source": "05af5e6ed86777e0",
       "glossary": {
         "area": "área",
         "blueprint": "plano",
+        "custom integration": "integración personalizada",
         "dashboard": "panel de control",
         "floor": "planta",
+        "integration": "integración",
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",

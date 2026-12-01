@@ -66,20 +66,22 @@
     },
     {
       "id": "repairs",
-      "hash": "723e907c99f4778c",
-      "source": "41305b0ffaef266e",
+      "hash": "3f07e455cb519799",
+      "source": "05af5e6ed86777e0",
       "glossary": {
         "area": "区域",
         "blueprint": "蓝图",
+        "custom integration": "自定义集成",
         "dashboard": "仪表盘",
         "floor": "楼层",
+        "integration": "集成",
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",

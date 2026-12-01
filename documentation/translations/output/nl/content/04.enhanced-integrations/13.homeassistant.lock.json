@@ -64,19 +64,21 @@
     },
     {
       "id": "repairs",
-      "hash": "41415df8de832ae3",
-      "source": "41305b0ffaef266e",
+      "hash": "01e2fa873cacbc81",
+      "source": "05af5e6ed86777e0",
       "glossary": {
         "area": "ruimte",
         "blueprint": "blueprint",
+        "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "floor": "verdieping",
+        "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",

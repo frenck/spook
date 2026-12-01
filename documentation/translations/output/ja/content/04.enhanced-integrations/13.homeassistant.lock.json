@@ -66,20 +66,22 @@
     },
     {
       "id": "repairs",
-      "hash": "c41fb05e9172b538",
-      "source": "41305b0ffaef266e",
+      "hash": "35adfc783e2c48fa",
+      "source": "05af5e6ed86777e0",
       "glossary": {
         "area": "エリア",
         "blueprint": "ブループリント",
+        "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",
         "floor": "フロア",
+        "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-area-sensors",
