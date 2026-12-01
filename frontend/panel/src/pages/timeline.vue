@@ -4,7 +4,10 @@
  * that failed or passed, one switched off or ignored, one Spook could not
  * look at, or the way the number is worked out that changed.
  */
-import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
+import {
+  fetchHappinessMoves,
+  type HappinessMove,
+} from "@spook/shared/websocket/happiness-list-moves";
 import { timeAgo, timeOptionsOf } from "@spook/shared/time";
 import { computed, ref } from "vue";
 import HappinessChart from "../components/HappinessChart.vue";
@@ -12,7 +15,7 @@ import PanelCard from "../components/PanelCard.vue";
 import { useSpookHappiness } from "../composables/happiness";
 import { useNow } from "../composables/now";
 import { useStrings } from "../composables/strings";
-import { useHappinessMoves } from "../composables/timeline";
+import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { checkStrings, HAPPINESS_DOCUMENTATION } from "../happiness";
 import { useHass } from "../hass";
 import { deltaOf, reasonsOf, type MoveReason } from "../timeline";
@@ -25,10 +28,12 @@ const t = useStrings();
 const now = useNow();
 const { happiness, problem: happinessProblem } = useSpookHappiness();
 const {
-  moves,
+  answer,
   loaded,
   problem: movesProblem,
-} = useHappinessMoves(happiness, happinessProblem);
+} = useAskedWithHappiness(fetchHappinessMoves, happiness, happinessProblem);
+/** Every move that is kept, the oldest first. */
+const moves = computed(() => answer.value?.moves ?? []);
 
 const problem = computed(() => movesProblem.value ?? happinessProblem.value);
 const showAll = ref(false);

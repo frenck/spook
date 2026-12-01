@@ -16,6 +16,7 @@
     "energy",
     "fan",
     "group",
+    "hassio",
     "humidifier",
     "input_boolean",
     "input_button",

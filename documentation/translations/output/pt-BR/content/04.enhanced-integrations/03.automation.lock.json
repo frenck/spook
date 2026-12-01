@@ -396,8 +396,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "d41ea639fbe50bf5",
-      "source": "5cc99793b7c4814a",
+      "hash": "fd00bf9f9741e7f2",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -407,6 +407,25 @@
         "integration": "integração",
         "label": "etiqueta",
         "repair": "reparo",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "182c712cb909341a",
+      "source": "c126f0329e6f3a21",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
         "template": "template",
         "trigger": "gatilho"
       },

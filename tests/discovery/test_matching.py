@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 from ipaddress import ip_address
+from typing import Any
 
 import pytest
 
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from custom_components.spook.discovery.entries import Check, DhcpRule, ZeroconfRule
+from custom_components.spook.discovery.entries import (
+    AppsRule,
+    Check,
+    DhcpRule,
+    ZeroconfRule,
+)
 from custom_components.spook.discovery.matching import (
+    apps_rule_matches,
     dhcp_claimed_by,
     dhcp_rule_matches,
     zeroconf_claimed_by,
@@ -217,3 +225,53 @@ def test_dhcp_claims_are_as_wide_as_home_assistant_reads_them(
 ) -> None:
     """Home Assistant's DHCP discovery only looks at the first six characters."""
     assert dhcp_claimed_by(matchers, _request()) == claimed_by
+
+
+def _app(slug: str, config: dict[str, str]) -> HassioServiceInfo:
+    """Return an app's message, as Home Assistant builds it."""
+    return HassioServiceInfo(config=config, name="App", slug=slug, uuid="0" * 32)
+
+
+@pytest.mark.parametrize(
+    ("slug", "expected"),
+    [
+        ("thing", True),
+        ("75fd3202_thing", True),
+        ("local_thing", True),
+        ("75fd3202_something", False),
+        ("75fd3202_thing_edge", False),
+        ("thing_edge", False),
+    ],
+)
+def test_an_app_slug_is_the_part_after_its_repository(
+    slug: str, *, expected: bool
+) -> None:
+    """The Supervisor puts a hash of the repository in front, nothing else."""
+    rule = AppsRule(service="thing", require=(Check(check="app_slug", value="thing"),))
+
+    assert apps_rule_matches(rule, "thing", _app(slug, {})) is expected
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        ({"token": "secret"}, True),
+        ({"token": ""}, False),
+        ({"token": None}, False),
+        ({}, False),
+    ],
+)
+def test_a_config_key_needs_a_value(config: dict[str, Any], *, expected: bool) -> None:
+    """Present with nothing in it is as good as missing to the integration."""
+    rule = AppsRule(
+        service="thing", require=(Check(check="config_present", key="token"),)
+    )
+
+    assert apps_rule_matches(rule, "thing", _app("thing", config)) is expected
+
+
+def test_an_app_for_another_integration_does_not_match() -> None:
+    """The service is the integration, exactly."""
+    rule = AppsRule(service="thing", require=())
+
+    assert not apps_rule_matches(rule, "thing2", _app("thing", {}))

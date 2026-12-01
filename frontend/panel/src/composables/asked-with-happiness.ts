@@ -1,14 +1,12 @@
 /**
- * What moved Spook's happiness, asked again whenever the happiness moves.
+ * A command about Spook's happiness, asked again whenever the happiness
+ * moves, like what moved it and what each thing costs.
  *
- * `spook/happiness/list_moves` is not followed live. Spook notes a move
- * before it sends the new happiness, so asking again on every happiness
- * event finds it, without a second subscription.
+ * Those commands are not followed live. Spook works them out from the
+ * happiness it sends, so asking again on every happiness event finds what
+ * changed, without a second subscription.
  */
-import {
-  fetchHappinessMoves,
-  type HappinessMove,
-} from "@spook/shared/websocket/happiness-list-moves";
+import type { HomeAssistant } from "@spook/shared/hass";
 import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe";
 import { onScopeDispose, ref, shallowRef, watch, type Ref } from "vue";
 import { useHass } from "../hass";
@@ -19,13 +17,14 @@ import { problemOf, RETRY_AFTER, type RulesProblem } from "./rules";
  * are followed: right after Spook is back the happiness can be null as it
  * was before, and only the problem going away says it is back.
  */
-export const useHappinessMoves = (
+export const useAskedWithHappiness = <Answer>(
+  fetch: (hass: HomeAssistant) => Promise<Answer>,
   happiness: Ref<SpookHappiness | null>,
   happinessProblem: Ref<RulesProblem | undefined>,
 ) => {
   const hass = useHass();
-  /** Every move that is kept, the oldest first. */
-  const moves = shallowRef<HappinessMove[]>([]);
+  /** The last answer, undefined until the first came. */
+  const answer = shallowRef<Answer>();
   /** True once the first answer came. */
   const loaded = ref(false);
   const problem = ref<RulesProblem>();
@@ -40,9 +39,9 @@ export const useHappinessMoves = (
     clearTimeout(retryTimer);
     retryTimer = undefined;
     try {
-      const answer = await fetchHappinessMoves(hass.value);
+      const answered = await fetch(hass.value);
       if (current === asked) {
-        moves.value = answer.moves;
+        answer.value = answered;
         problem.value = undefined;
         loaded.value = true;
       }
@@ -59,12 +58,12 @@ export const useHappinessMoves = (
   };
 
   // Also when the happiness turns null, like when Spook goes: the answer
-  // says so, and the one after its return brings the moves back.
+  // says so, and the one after its return brings the answer back.
   watch([happiness, happinessProblem], () => void ask(), { immediate: true });
 
   // The connection is back, after Home Assistant restarted or the network
-  // dropped. The happiness can come back as it was, null and all, so the
-  // moves are asked for on their own.
+  // dropped. The happiness can come back as it was, null and all, so this
+  // is asked for on its own.
   const reconnected = () => void ask();
   const connection = hass.value.connection;
   connection.addEventListener("ready", reconnected);
@@ -76,5 +75,8 @@ export const useHappinessMoves = (
     connection.removeEventListener("ready", reconnected);
   });
 
-  return { moves, loaded, problem };
+  /** Asks again now, for a page that knows of a change the happiness misses. */
+  const refresh = () => ask();
+
+  return { answer, loaded, problem, refresh };
 };

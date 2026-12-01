@@ -275,8 +275,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "d70a63f960d42bbf",
-      "source": "20ac189dbe036941",
+      "hash": "ac6db82d11c7d386",
+      "source": "5b458bebf67ceeef",
       "glossary": {
         "blueprint": "blueprint",
         "custom integration": "integração personalizada",
@@ -284,6 +284,23 @@
         "label": "etiqueta",
         "repair": "reparo",
         "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "db7700cb1ddcc956",
+      "source": "ffe08cc9b0e84e2d",
+      "glossary": {
+        "blueprint": "blueprint",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "state": "estado",
         "template": "template",
         "trigger": "gatilho"
       },

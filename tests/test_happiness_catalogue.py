@@ -112,7 +112,7 @@ def test_points_of_each_outside_lens(lens: Lens, points: int) -> None:
 @pytest.mark.parametrize(
     ("part", "scored", "noticed", "points"),
     [
-        (Part.AUTOMATIONS, 36, 1, 96),
+        (Part.AUTOMATIONS, 38, 1, 102),
         (Part.DASHBOARDS, 12, 1, 28),
         (Part.HELPERS, 15, 5, 41),
     ],

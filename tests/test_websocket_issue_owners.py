@@ -172,6 +172,40 @@ async def test_each_issue_says_what_it_is_about(
 
 
 @pytest.mark.usefixtures("spook_entry")
+async def test_each_owner_holds_what_its_issue_found(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test the owner keeps the references the issue was filed for.
+
+    The happiness by thing reads them from here, so it never parses the
+    text of an issue. Not part of the answer above: that one is only what
+    keeps the thing out.
+    """
+    owner = async_get_issue_owners(hass)[_issue_of(issue_registry, _YAML_TEMPLATE)]
+
+    assert owner.findings == ("light.ghost",)
+
+
+@pytest.mark.usefixtures("spook_entry")
+async def test_an_issue_about_the_thing_itself_holds_no_findings(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an issue filed without references keeps no findings.
+
+    The thing is the finding. Keeping its ID as one would make it look like
+    a reference to something of the same name.
+    """
+    freezer.tick(timedelta(minutes=10))
+    async_fire_time_changed(hass)
+    await async_let_the_repairs_look(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, _PATIENT_ISSUE), "the premise"
+
+    assert not async_get_issue_owners(hass)[_PATIENT_ISSUE].findings
+
+
+@pytest.mark.usefixtures("spook_entry")
 async def test_what_it_says_keeps_that_one_out(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

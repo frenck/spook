@@ -1,0 +1,77 @@
+[
+  {
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "a1b2c3d4_other_app",
+    "name": "Other app",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "Another app that announces the same name"
+  },
+  {
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "a1b2c3d4_xranzenpost",
+    "name": "Other app",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "An app whose slug only ends in the same letters"
+  },
+  {
+    "protocol": "apps",
+    "service": "not_ranzenpost",
+    "slug": "75fd3202_ranzenpost",
+    "name": "Ranzenpost (IServ)",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "The right app, announcing another integration"
+  },
+  {
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "75fd3202_ranzenpost",
+    "name": "Ranzenpost (IServ)",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "The right app, without host: the integration's own flow cannot take that"
+  },
+  {
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "75fd3202_ranzenpost",
+    "name": "Ranzenpost (IServ)",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "token": "a-token"
+    },
+    "about": "The right app, without port: the integration's own flow cannot take that"
+  },
+  {
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "75fd3202_ranzenpost",
+    "name": "Ranzenpost (IServ)",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "port": 8099
+    },
+    "about": "The right app, without token: the integration's own flow cannot take that"
+  }
+]

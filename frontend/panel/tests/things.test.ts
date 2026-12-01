@@ -1,0 +1,256 @@
+import type {
+  HappinessThing,
+  HappinessThingCheck,
+} from "@spook/shared/websocket/happiness-list-things";
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SETTLE_FOR } from "../src/composables/exclusions";
+import { fakeHass } from "../../shared/tests/fake-hass";
+import { areaOfThing, checkGain, groupThings, thingGain } from "../src/things";
+import { check, happiness, homeAssistant, mountPanel } from "./home-assistant";
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
+
+const ENTITIES = "automation_unknown_entity_references";
+const ICONS = "automation_unknown_icons";
+
+/** A rule on a thing: alone on it, with one finding, unless told otherwise. */
+const hit = (
+  overrides: Partial<HappinessThingCheck> = {},
+): HappinessThingCheck => ({
+  check: ENTITIES,
+  issue_ids: [`${ENTITIES}_automation.hall_1`],
+  things: 1,
+  findings: [
+    {
+      finding: "light.hallway",
+      renamed_to: null,
+      renamed_at: null,
+      removed_at: null,
+    },
+  ],
+  ...overrides,
+});
+
+const thing = (
+  thingId: string,
+  checks: HappinessThingCheck[] = [hit()],
+  kind = "entity",
+): HappinessThing => ({ kind, thing_id: thingId, checks });
+
+/** A home where the entity check would add 3 once it passes, icons 1. */
+const HOME = happiness(
+  {
+    [ENTITIES]: check({
+      lens: "configuration",
+      spook_rule: true,
+      state: "failed",
+      credit: 0,
+      gain: 3,
+    }),
+    [ICONS]: check({
+      lens: "configuration",
+      spook_rule: true,
+      state: "failed",
+      credit: 0,
+      gain: 1,
+    }),
+  },
+  { number: 90, total: 90, mood: "happy" },
+);
+
+const HOUSE = fakeHass({
+  entities: {
+    "automation.hall": { entity_id: "automation.hall", area_id: "hall" },
+    "automation.kitchen": {
+      entity_id: "automation.kitchen",
+      device_id: "fridge",
+    },
+    "automation.nowhere": { entity_id: "automation.nowhere" },
+    "sensor.fridge_door": {
+      entity_id: "sensor.fridge_door",
+      device_id: "fridge_door",
+    },
+  },
+  devices: {
+    fridge: { id: "fridge", area_id: "kitchen" },
+    fridge_door: { id: "fridge_door", parent_device_id: "fridge" },
+  },
+  areas: {
+    hall: { area_id: "hall", name: "Hall" },
+    kitchen: { area_id: "kitchen", name: "Kitchen" },
+  },
+} as never);
+
+describe("areaOfThing", () => {
+  it("takes the entity's area, else its device's", () => {
+    expect(areaOfThing(thing("automation.hall"), HOUSE)).toBe("hall");
+    expect(areaOfThing(thing("automation.kitchen"), HOUSE)).toBe("kitchen");
+    // Part of the fridge, without an area of its own: where the fridge is.
+    expect(areaOfThing(thing("sensor.fridge_door"), HOUSE)).toBe("kitchen");
+    expect(areaOfThing(thing("automation.nowhere"), HOUSE)).toBeUndefined();
+    expect(areaOfThing(thing("automation.unknown"), HOUSE)).toBeUndefined();
+  });
+
+  it("is the area itself for an area, and none for a dashboard", () => {
+    expect(areaOfThing(thing("hall", [], "area"), HOUSE)).toBe("hall");
+    expect(
+      areaOfThing(thing("dashboard-energy", [], "dashboard"), HOUSE),
+    ).toBeUndefined();
+  });
+});
+
+describe("what a thing costs", () => {
+  it("is the gain of a check it alone fails, nothing for a shared one", () => {
+    expect(checkGain(hit(), HOME)).toBe(3);
+    expect(checkGain(hit({ things: 2 }), HOME)).toBe(0);
+    expect(checkGain(hit(), null)).toBe(0);
+  });
+
+  it("adds up the checks it alone fails", () => {
+    const both = thing("automation.hall", [hit(), hit({ check: ICONS })]);
+    expect(thingGain(both, HOME)).toBe(4);
+  });
+});
+
+describe("groupThings", () => {
+  it("groups by area by name, the ones in none last, the costliest first", () => {
+    const groups = groupThings(
+      [
+        thing("automation.nowhere"),
+        thing("automation.kitchen"),
+        thing("automation.hall", [hit({ check: ICONS })]),
+        thing("automation.hall_too", [hit()]),
+      ],
+      fakeHass({
+        ...HOUSE,
+        entities: {
+          ...HOUSE.entities,
+          "automation.hall_too": {
+            entity_id: "automation.hall_too",
+            area_id: "hall",
+          },
+        },
+      } as never),
+      HOME,
+    );
+
+    expect(
+      groups.map(({ areaId, things }) => [
+        areaId,
+        things.map((item) => item.thing_id),
+      ]),
+    ).toEqual([
+      ["hall", ["automation.hall_too", "automation.hall"]],
+      ["kitchen", ["automation.kitchen"]],
+      [null, ["automation.nowhere"]],
+    ]);
+  });
+});
+
+describe("the things page", () => {
+  it("shows each thing with its checks, cost and why", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = HOME;
+    state.things = [
+      thing("automation.hall", [
+        hit({
+          findings: [
+            {
+              finding: "light.hallway",
+              renamed_to: "light.hall",
+              renamed_at: "2026-11-30T12:00:00+00:00",
+              removed_at: null,
+            },
+            {
+              finding: "sensor.gone",
+              renamed_to: null,
+              renamed_at: null,
+              removed_at: "2026-11-29T12:00:00+00:00",
+            },
+          ],
+        }),
+        hit({ check: ICONS, things: 2, findings: [] }),
+      ]),
+    ];
+
+    const { wrapper } = await mountPanel(hass, "/things");
+
+    const shown = wrapper.find("[data-thing]");
+    expect(shown.find("[data-thing-gain]").text()).toContain('"gain":3');
+    const [entities, icons] = shown.findAll("[data-thing-check]");
+    expect(entities!.find("[data-check-gain]").exists()).toBe(true);
+    expect(icons!.find("[data-check-shared]").text()).toContain('"count":1');
+
+    const whys = entities!.findAll("[data-why]").map((why) => why.text());
+    expect(whys[0]).toContain("happiness.things.renamed");
+    expect(whys[0]).toContain('"renamed_to":"light.hall"');
+    expect(whys[1]).toContain("happiness.things.removed");
+  });
+
+  it("shows no findings for an issue about the thing itself", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = HOME;
+    // Like an empty area: the thing is the finding, so the backend sends
+    // none. A dashboard pointing at a missing theme of its own name still
+    // has its finding.
+    state.things = [
+      thing("hall", [hit({ findings: [] })], "area"),
+      thing(
+        "kitchen",
+        [
+          hit({
+            findings: [
+              {
+                finding: "kitchen",
+                renamed_to: null,
+                renamed_at: null,
+                removed_at: null,
+              },
+            ],
+          }),
+        ],
+        "dashboard",
+      ),
+    ];
+
+    const { wrapper } = await mountPanel(hass, "/things");
+
+    const findings = wrapper.findAll("[data-finding]");
+    expect(findings.map((finding) => finding.text())).toEqual(["kitchen"]);
+  });
+
+  it("asks again when an issue goes, also with the happiness unmoved", async () => {
+    vi.useFakeTimers();
+    const { hass, state, fireIssueRegistryUpdated } = homeAssistant();
+    state.happiness = HOME;
+    state.things = [
+      thing("automation.hall", [hit({ things: 2 })]),
+      thing("automation.kitchen", [hit({ things: 2 })]),
+    ];
+
+    const { wrapper } = await mountPanel(hass, "/things");
+    expect(wrapper.findAll("[data-thing]")).toHaveLength(2);
+
+    // The kitchen is put right: the check still fails on the hall.
+    state.things = [thing("automation.hall", [hit()])];
+    fireIssueRegistryUpdated();
+    await vi.advanceTimersByTimeAsync(SETTLE_FOR);
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-thing]")).toHaveLength(1);
+    expect(wrapper.find("[data-check-shared]").exists()).toBe(false);
+  });
+
+  it("says when nothing costs anything", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = HOME;
+
+    const { wrapper } = await mountPanel(hass, "/things");
+
+    expect(wrapper.find("[data-things-empty]").exists()).toBe(true);
+  });
+});

@@ -1044,6 +1044,10 @@
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has the following templates, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n\nNothing tells you: the condition never passes, the wait only ends on its timeout, and the trigger never fires. To fix this, [edit the automation]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
       "title": "Templates that can never pass in: {automation}"
     },
+    "automation_state_used_as_number": {
+      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that use the state of an entity as a number, as it is:\n\n{states_as_numbers}\n\n\n\nA state is always text, even when it looks like a number, and text cannot be compared with a number, or worked out with one. Jinja stops on it every time it gets there, so the trigger, condition or step it is in fails every time. To fix this, [edit the automation]({edit}) and turn the state into a number first, with a default for when it is not one, like `unknown`: `states('sensor.temperature') | float(0) > 20`, or `| int(0)` for whole numbers.\n\nSpook 👻 Your homie.",
+      "title": "States used as numbers in: {automation}"
+    },
     "automation_unknown_attribute_references": {
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA trigger or condition waiting on an attribute that never shows up never fires, and does not tell you so. A template reading one gets nothing. To fix this, [edit the automation]({edit}) and use an attribute the entity has.\n\nSpook 👻 Your homie.",
       "title": "Unknown attributes used in: {automation}"
@@ -1368,6 +1372,10 @@
     "script_never_true_templates": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has the following templates, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger in a `wait_for_trigger` fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n\nNothing tells you: the condition never passes, and the wait only ends on its timeout. To fix this, [edit the script]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
       "title": "Templates that can never pass in: {script}"
+    },
+    "script_state_used_as_number": {
+      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that use the state of an entity as a number, as it is:\n\n{states_as_numbers}\n\n\n\nA state is always text, even when it looks like a number, and text cannot be compared with a number, or worked out with one. Jinja stops on it every time it gets there, so the step it is in fails every time. To fix this, [edit the script]({edit}) and turn the state into a number first, with a default for when it is not one, like `unknown`: `states('sensor.temperature') | float(0) > 20`, or `| int(0)` for whole numbers.\n\nSpook 👻 Your homie.",
+      "title": "States used as numbers in: {script}"
     },
     "script_unknown_attribute_references": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA trigger or condition waiting on an attribute that never shows up never fires, and does not tell you so. A template reading one gets nothing. To fix this, [edit the script]({edit}) and use an attribute the entity has.\n\nSpook 👻 Your homie.",
@@ -3888,7 +3896,8 @@
         "repairs": "Repairs",
         "rules": "Rules",
         "exclusions": "Exclusions",
-        "timeline": "Timeline"
+        "timeline": "Timeline",
+        "things": "Things"
       }
     },
     "severity": {
@@ -4012,6 +4021,10 @@
       "automation_never_true_templates": {
         "name": "Templates that can never pass in automations",
         "description": "Finds templates in automations that, the way they are written, can never be true."
+      },
+      "automation_state_used_as_number": {
+        "name": "States used as numbers in automations",
+        "description": "Finds templates in automations that use a state as a number, which fails every time."
       },
       "automation_unknown_area_references": {
         "name": "Unknown referenced areas in automations",
@@ -4176,6 +4189,10 @@
       "script_never_true_templates": {
         "name": "Templates that can never pass in scripts",
         "description": "Finds templates in scripts that, the way they are written, can never be true."
+      },
+      "script_state_used_as_number": {
+        "name": "States used as numbers in scripts",
+        "description": "Finds templates in scripts that use a state as a number, which fails every time."
       },
       "script_unknown_area_references": {
         "name": "Unknown referenced areas in scripts",
@@ -4766,6 +4783,17 @@
           "1": "The first version."
         },
         "model_learn_more": "Every version"
+      },
+      "things": {
+        "title": "What each thing costs me",
+        "intro": "Everything my checks find something in, by area, and what putting it right adds to the number. Where I know why a finding broke, I say so.",
+        "empty": "Nothing in your home costs me anything right now.",
+        "learn_more": "How I add it up",
+        "no_area": "Not in an area",
+        "gain_title": "About what putting this right adds to the number",
+        "shared": "Fails on other things too: {count}",
+        "renamed": "renamed to {renamed_to} {time}",
+        "removed": "removed {time}"
       },
       "checks": {
         "automations_not_loading": {

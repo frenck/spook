@@ -20,6 +20,7 @@ import homeassistant.components
 from ..const import LOGGER
 from .schema import (
     CATALOG_ENTRY,
+    PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
     PROTOCOL_DHCP,
     PROTOCOL_SSDP,
@@ -91,9 +92,18 @@ class DhcpRule:
     hostname: str | None
 
 
-# One field of rules per protocol: each new protocol is one more.
 @dataclass(frozen=True, slots=True)
-class CatalogEntry:  # pylint: disable=too-many-instance-attributes
+class AppsRule:
+    """A service an app announces with the Supervisor, plus Spook's own checks."""
+
+    service: str
+    require: tuple[Check, ...]
+
+
+@dataclass(frozen=True, slots=True)
+# One field of rules per protocol, so one more with every protocol.
+# pylint: disable-next=too-many-instance-attributes
+class CatalogEntry:
     """An integration from the Marketplace, and how to recognise its devices."""
 
     domain: str
@@ -104,6 +114,7 @@ class CatalogEntry:  # pylint: disable=too-many-instance-attributes
     ssdp: tuple[SsdpRule, ...] = ()
     bluetooth: tuple[BluetoothRule, ...] = ()
     dhcp: tuple[DhcpRule, ...] = ()
+    apps: tuple[AppsRule, ...] = ()
 
     @property
     def author(self) -> str:
@@ -142,6 +153,23 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             "Discovery catalog entry %s is left out: it is for %s",
             file.name,
             domain,
+        )
+        return None
+
+    # An app names the integration it wants by its domain. A rule for
+    # another one would suggest this integration for an app that wants that.
+    if services := sorted(
+        {
+            rule["match"]["service"]
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_APPS
+        }
+        - {domain}
+    ):
+        LOGGER.error(
+            "Discovery catalog entry %s is left out: an app rule is for %s",
+            file.name,
+            ", ".join(services),
         )
         return None
 
@@ -184,6 +212,14 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             )
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_DHCP
+        ),
+        apps=tuple(
+            AppsRule(
+                service=rule["match"]["service"],
+                require=_checks(rule.get("require", ())),
+            )
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_APPS
         ),
     )
 

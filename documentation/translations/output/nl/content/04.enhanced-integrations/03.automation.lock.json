@@ -389,8 +389,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "924b28c7bb73c793",
-      "source": "5cc99793b7c4814a",
+      "hash": "f822a1d8720d3e97",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -400,6 +400,25 @@
         "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "72f23056d893cf62",
+      "source": "c126f0329e6f3a21",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
         "template": "template",
         "trigger": "trigger"
       },

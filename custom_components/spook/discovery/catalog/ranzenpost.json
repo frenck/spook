@@ -1,0 +1,47 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ranzenpost",
+  "repository": "githuber110/ranzenpost",
+  "name": "Ranzenpost",
+  "device": "Ranzenpost (IServ) app",
+  "reviewed": {
+    "ref": "v2611.3.1",
+    "manifest_sha256": "2282ec3a36f0d606b2e2b63888dbf3f32eddda7c35e6567ff6769111839455c7",
+    "config_flow_sha256": "b798dc6a8c6342b5a134a8ac88bade28e37d6d7410f57e2dfc99c95226552a12",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "config_flow.py:188-190 aborts unless the slug is the app's (addon.py:8-9: ranzenpost, or ending in _ranzenpost); config_flow.py:163-168 reads host, port and token by index. The app announces on every start, installed integration or not: lines 284 to 287 of its backend/app/supervisor.py, called from line 43 of backend/app/main.py",
+    "other_files_sha256": {
+      "addon.py": "41daf1a87c245dde7152e74e0bf4a02aec218926036d1c1aca035a4b0e710546"
+    }
+  },
+  "rules": [
+    {
+      "protocol": "apps",
+      "match": {
+        "service": "ranzenpost"
+      },
+      "require": [
+        {
+          "check": "app_slug",
+          "value": "ranzenpost"
+        },
+        {
+          "check": "config_present",
+          "key": "host"
+        },
+        {
+          "check": "config_present",
+          "key": "port"
+        },
+        {
+          "check": "config_present",
+          "key": "token"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:188-190 and addon.py:8-9 check the slug, config_flow.py:163-168 needs host, port and token"
+    }
+  ]
+}

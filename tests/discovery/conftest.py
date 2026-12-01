@@ -37,6 +37,7 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.discovery import PREVIEW_FEATURE, async_setup_discovery
 from custom_components.spook.discovery.entries import DhcpRule, load_catalog
 from custom_components.spook.discovery.listeners.dhcp import DhcpListener
+from custom_components.spook.discovery.listeners.apps import AppsListener
 from custom_components.spook.discovery.listeners.ssdp import SsdpListener
 from custom_components.spook.discovery.listeners.zeroconf import ZeroconfListener
 
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
     from homeassistant.components.marketplace.repositories.base import Repository
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+    from homeassistant.helpers.service_info.hassio import HassioServiceInfo
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
@@ -217,6 +219,28 @@ class HearingDhcpListener(DhcpListener):
         self.async_hear(info)
 
 
+class HearingAppsListener(AppsListener):
+    """An apps listener that hears what the test has the Supervisor list."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Set up, not listening yet."""
+        super().__init__(*args, **kwargs)
+        self.listening = False
+
+    async def async_start(self) -> None:
+        """Listen, without a Supervisor."""
+        self.listening = True
+
+    async def async_stop(self) -> None:
+        """Stop listening."""
+        await super().async_stop()
+        self.listening = False
+
+    def withdraw(self, uuid: str) -> None:
+        """Have the Supervisor drop a message, as when its app stops."""
+        self._gone(uuid)
+
+
 @dataclass
 class Discovery:
     """Discovery under test, and what the test drives it with."""
@@ -225,6 +249,17 @@ class Discovery:
     listeners: list[HearingListener] = field(default_factory=list)
     dhcp_listeners: list[HearingDhcpListener] = field(default_factory=list)
     ssdp_listeners: list[HearingSsdpListener] = field(default_factory=list)
+    apps_listeners: list[HearingAppsListener] = field(default_factory=list)
+
+    @property
+    def apps(self) -> HearingAppsListener:
+        """Return the apps listener that runs now."""
+        return self.apps_listeners[-1]
+
+    async def announce_app(self, service: str, info: HassioServiceInfo) -> None:
+        """Have an app leave a message with the Supervisor, and discovery read it."""
+        self.apps.async_hear(service, info)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
 
     @property
     def ssdp(self) -> HearingSsdpListener:
@@ -325,9 +360,16 @@ async def discovery(
         return listener
 
     monkeypatch.setattr(spook_discovery, "ZeroconfListener", _listener)
+
+    def _apps_listener(*args: Any, **kwargs: Any) -> HearingAppsListener:
+        listener = HearingAppsListener(*args, **kwargs)
+        under_test.apps_listeners.append(listener)
+        return listener
+
     monkeypatch.setattr(spook_discovery, "SsdpListener", _ssdp_listener)
     monkeypatch.setattr(spook_discovery, "DhcpListener", _dhcp_listener)
     monkeypatch.setattr(spook_discovery, "load_catalog", _catalog)
+    monkeypatch.setattr(spook_discovery, "AppsListener", _apps_listener)
     unload = await async_setup_discovery(hass)
     await under_test.switch(enabled=True)
 
