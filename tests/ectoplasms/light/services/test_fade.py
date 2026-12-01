@@ -7,6 +7,7 @@ import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.light import LightEntityFeature
 from homeassistant.const import EVENT_CALL_SERVICE, EVENT_STATE_CHANGED
 from homeassistant.core import Context
 from homeassistant.exceptions import (
@@ -940,6 +941,28 @@ async def test_a_light_that_came_on_and_is_turned_up_by_hand_stops_the_fade(
     assert _brightnesses(lights.attic) == [32]
 
 
+async def test_a_late_light_put_back_near_the_start_stops_the_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test where a late light was at the start does not stay on course.
+
+    The attic never says where it is on Spook's own steps, only after them.
+    A hand putting it back near where the fade began is not on its way.
+    """
+    lights = await _async_set_up(hass)
+    lights.attic.flip(on=True)
+    await hass.async_block_till_done()
+
+    await _fade(hass, ATTIC, duration={"seconds": 20}, brightness_pct=0)
+    await _async_wait(hass, freezer, 1)
+
+    lights.attic.report(brightness=FULL - 1)
+    await hass.async_block_till_done()
+    await _async_wait(hass, freezer, 3)
+
+    assert _brightnesses(lights.attic) == [191, 128]
+
+
 async def test_a_light_reporting_somewhere_else_stops_the_fade(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -1159,6 +1182,59 @@ async def test_a_slow_light_is_not_sent_two_steps_in_a_row(
     assert _brightnesses(lights.lamp) == [183, 167, 150]
 
     lights.stop()
+
+
+async def test_an_interval_past_an_hour_is_refused_and_leaves_the_fade_alone(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an interval too long to work out a step for refuses the call.
+
+    Let through, it would stop the fade running, and then fail to start its
+    own: the time of its first step is past what a date can hold.
+    """
+    lights = await _async_set_up(hass)
+
+    await _fade(hass, LAMP, duration={"seconds": 10}, brightness_pct=0)
+
+    with pytest.raises(vol.Invalid):
+        await _fade(
+            hass, LAMP, duration={"seconds": 10}, brightness_pct=100, interval=1e20
+        )
+
+    assert async_get_light_fades(hass).async_fading() == {LAMP}
+
+    await _async_wait(hass, freezer, 2)
+
+    assert _brightnesses(lights.lamp)[-1] == "off"
+
+
+async def test_a_late_report_of_the_replaced_step_keeps_the_new_fade(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the old fade's step, said late, is not somebody else's hand.
+
+    The attic takes a step without saying so, and without a transition, so
+    the new fade has no step of its own out yet when the attic says where
+    the old one put it.
+    """
+    lights = await _async_set_up(hass)
+    lights.attic.flip(on=True)
+    lights.attic._attr_supported_features = LightEntityFeature(0)  # noqa: SLF001  # pylint: disable=protected-access
+    lights.attic.async_write_ha_state()
+    await hass.async_block_till_done()
+
+    await _fade(hass, ATTIC, duration={"seconds": 20}, brightness_pct=0)
+    await _async_wait(hass, freezer, 1)
+    await _fade(hass, ATTIC, duration={"seconds": 10}, brightness_pct=50)
+
+    lights.attic.report()
+    await hass.async_block_till_done()
+
+    assert async_get_light_fades(hass).async_fading() == {ATTIC}, "it was stopped"
+
+    await _async_wait(hass, freezer, 2)
+
+    assert _brightnesses(lights.attic) == [191, 192, 128]
 
 
 async def test_unloading_spook_stops_every_fade(

@@ -30,6 +30,7 @@ from .ectoplasms.light.fading import async_setup_light_fades
 from .ectoplasms.lovelace.dashboards import (
     async_setup_forgetting_changed_dashboards,
 )
+from .ectoplasms.media_player.fading import async_setup_volume_fades
 from .ectoplasms.scene.snapshots import async_setup_scene_snapshots
 from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
 from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
@@ -113,7 +114,7 @@ def _async_restart_for_sub_integrations(hass: HomeAssistant) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  # noqa: PLR0915  # pylint: disable=too-many-statements
     """Set up from a config entry."""
     # Symlink all sub integrations from Spook to the parent integrations folder.
     # This is a workaround for the fact that Home Assistant doesn't support
@@ -146,10 +147,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # and `scene.restore` reach for the snapshots the moment they are called.
     entry.async_on_unload(await async_setup_scene_snapshots(hass))
 
-    # And the fades `light.fade` starts. Unloading stops them where they are:
-    # one that carried on after Spook was gone would have no
-    # `light.stop_fade` left to stop it.
+    # And the fades `light.fade` and `media_player.fade_volume` start.
+    # Unloading stops them where they are: one that carried on after Spook
+    # was gone would have no stop action left to stop it.
     entry.async_on_unload(async_setup_light_fades(hass))
+    entry.async_on_unload(async_setup_volume_fades(hass))
 
     # Set up services. Unloading is registered first: setting up starts
     # listening before it is done, and Home Assistant runs these callbacks

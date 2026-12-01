@@ -843,6 +843,21 @@
     "fade_unavailable": {
       "message": "Cannot fade {entity_id}: it is unavailable, does not exist, or does not say whether it is on or off."
     },
+    "fade_volume_everything": {
+      "message": "Cannot fade the volume of every media player at once, or stop every volume fade: name the media players, areas, devices, floors or labels."
+    },
+    "fade_volume_not_a_media_player": {
+      "message": "Cannot fade the volume of {entity_id}: only media players have a volume to fade."
+    },
+    "fade_volume_not_supported": {
+      "message": "Cannot fade the volume of {entity_id}: it cannot be set to a volume level."
+    },
+    "fade_volume_unavailable": {
+      "message": "Cannot fade the volume of {entity_id}: it is unavailable, or does not exist."
+    },
+    "fade_volume_unknown": {
+      "message": "Cannot fade the volume of {entity_id}: it does not say what its volume is, which many players do not while they are off. Spook does not turn it on for this."
+    },
     "floor_name_taken": {
       "message": "The name {name} is already taken by floor {floor_id}."
     },
@@ -3674,6 +3689,28 @@
           "description": "How many percent to change the volume by."
         }
       }
+    },
+    "media_player_fade_volume": {
+      "name": "Fade volume",
+      "description": "Fades the volume of media players from where it is to a level, in steps, over minutes or hours.",
+      "fields": {
+        "volume_level": {
+          "name": "Volume",
+          "description": "The volume to end at, from 0 for silent to 1 for full volume."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the fade takes. Somebody else changing the volume, or turning the player off, stops its fade there."
+        },
+        "interval": {
+          "name": "Interval",
+          "description": "The shortest time between two steps, in seconds. The steps are spread evenly over the duration."
+        }
+      }
+    },
+    "media_player_stop_fade_volume": {
+      "name": "Stop fade volume",
+      "description": "Stops the volume fades running on media players, leaving each where it is."
     },
     "media_player_turn_on_for": {
       "name": "Turn on for",

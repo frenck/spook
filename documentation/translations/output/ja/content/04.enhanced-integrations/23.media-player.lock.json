@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d44f9cf05fe11e14",
-      "source": "e5d3c819741dff08",
+      "hash": "67cf9d5940ee59c3",
+      "source": "0687fe9b79dacdbd",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "intro",
-      "hash": "5aab27927b5b4cd1",
-      "source": "197251472ec5ae4b",
+      "hash": "038830f338605a50",
+      "source": "d6147c2e9061194d",
       "glossary": {
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "actions",
-      "hash": "2774c3977caf7ef9",
-      "source": "262f3876609d5bef",
+      "hash": "e60d10e0413ffa84",
+      "source": "4c7934089132228d",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "increase-volume",
@@ -108,6 +108,81 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "fade-volume",
+      "hash": "42a0970a4fbe0d88",
+      "source": "22e43b26fe7502ed",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "optional": "任意",
+        "string": "文字列",
+        "float": "浮動小数点数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "stop-fade-volume",
+      "hash": "d16ea466fbd6e31a",
+      "source": "445286ef8de4188e",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Save": "保存",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "snooze": "スヌーズ",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

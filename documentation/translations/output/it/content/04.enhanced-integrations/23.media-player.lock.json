@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6b249cdb20c8d1a8",
-      "source": "e5d3c819741dff08",
+      "hash": "5e919c99d31831b6",
+      "source": "0687fe9b79dacdbd",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "intro",
-      "hash": "af5a6af131efbdbd",
-      "source": "197251472ec5ae4b",
+      "hash": "ce4a07adeaee352e",
+      "source": "d6147c2e9061194d",
       "glossary": {
         "integration": "integrazione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "actions",
-      "hash": "3fd1d3fe5a5cccb3",
-      "source": "262f3876609d5bef",
+      "hash": "d476e5d8767b7a46",
+      "source": "4c7934089132228d",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "increase-volume",
@@ -108,6 +108,82 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "fade-volume",
+      "hash": "559ab2ee196ecc65",
+      "source": "22e43b26fe7502ed",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Duration": "Durata",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "float": "decimale",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "stop-fade-volume",
+      "hash": "4cc2ebffb14550fe",
+      "source": "445286ef8de4188e",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Save": "Salva",
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "label": "etichetta",
+        "script": "script",
+        "snooze": "rimandare",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

@@ -454,8 +454,14 @@
     "media_player_decrease_volume": {
       "service": "mdi:volume-minus"
     },
+    "media_player_fade_volume": {
+      "service": "mdi:volume-medium"
+    },
     "media_player_increase_volume": {
       "service": "mdi:volume-plus"
+    },
+    "media_player_stop_fade_volume": {
+      "service": "mdi:pause-circle-outline"
     },
     "media_player_turn_off_for": {
       "service": "mdi:timer-off-outline"

@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "cb6be11b8fbf9753",
-      "source": "e5d3c819741dff08",
+      "hash": "67c688726068981d",
+      "source": "0687fe9b79dacdbd",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "intro",
-      "hash": "f7de3b8519b767a3",
-      "source": "197251472ec5ae4b",
+      "hash": "3503e957df289ffa",
+      "source": "d6147c2e9061194d",
       "glossary": {
         "integration": "intégration"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "actions",
-      "hash": "9de739e59c84b94b",
-      "source": "262f3876609d5bef",
+      "hash": "59d54d3ba62295b9",
+      "source": "4c7934089132228d",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "increase-volume",
@@ -108,6 +108,81 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "fade-volume",
+      "hash": "f4c400a0a021ca76",
+      "source": "22e43b26fe7502ed",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "helper": "entrée",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "float": "nombre décimal",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "stop-fade-volume",
+      "hash": "fc1e883361df51ac",
+      "source": "445286ef8de4188e",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Save": "Enregistrer",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "snooze": "mettre en veille",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

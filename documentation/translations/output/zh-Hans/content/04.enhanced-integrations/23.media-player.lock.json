@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6ce91a9bbb667b43",
-      "source": "e5d3c819741dff08",
+      "hash": "53cd5a9be09d17fa",
+      "source": "0687fe9b79dacdbd",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "intro",
-      "hash": "7f17ccb6156b2aaf",
-      "source": "197251472ec5ae4b",
+      "hash": "4b35b2134d74dc6b",
+      "source": "d6147c2e9061194d",
       "glossary": {
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "actions",
-      "hash": "efe01eff8ef7f3d6",
-      "source": "262f3876609d5bef",
+      "hash": "d1a273b99cac7e60",
+      "source": "4c7934089132228d",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-11-30"
     },
     {
       "id": "increase-volume",
@@ -108,6 +108,81 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "fade-volume",
+      "hash": "4009b85837ca06f0",
+      "source": "22e43b26fe7502ed",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "optional": "可选",
+        "string": "字符串",
+        "float": "浮点数",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "stop-fade-volume",
+      "hash": "942987f21c39bead",
+      "source": "445286ef8de4188e",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Save": "保存",
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "snooze": "打盹",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "turn-on-for",

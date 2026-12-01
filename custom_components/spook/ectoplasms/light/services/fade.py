@@ -32,6 +32,10 @@ if TYPE_CHECKING:
 CONF_DURATION = "duration"
 CONF_INTERVAL = "interval"
 
+# The longest wait between two steps, as far as the selector goes. Much more
+# and the time of a step is past what a date can hold.
+MAX_INTERVAL = 3600
+
 
 class SpookService(AbstractSpookService):
     """Light service that fades lights over minutes or hours, in steps.
@@ -59,7 +63,7 @@ class SpookService(AbstractSpookService):
                 vol.Coerce(int), vol.Range(min=1)
             ),
             vol.Optional(CONF_INTERVAL, default=5): vol.All(
-                vol.Coerce(float), vol.Range(min=1)
+                vol.Coerce(float), vol.Range(min=1, max=MAX_INTERVAL)
             ),
         }
     )
@@ -105,36 +109,25 @@ class SpookService(AbstractSpookService):
             )
         )
 
-        fades = async_get_light_fades(self.hass)
-        turns = {entity_id: fades.async_ask(entity_id) for entity_id in fadeable}
-        for entity_id in fadeable:
-            # Asked for since, while this was waiting on a light before it:
-            # that one is newer, and stopping its fade is not this call's to do.
-            if not fades.async_has_turn(entity_id, turns[entity_id]):
-                continue
-
-            # A fade it replaces is let go first, and its step on the way is
-            # waited for, so where the light is gets read after that landed.
-            # Somebody asking for the light meanwhile, or Spook going away,
-            # has the last word.
-            await fades.async_stop_and_settle(entity_id)
-            if not fades.async_has_turn(entity_id, turns[entity_id]):
-                continue
-
+        @callback
+        def _async_ready(entity_id: str) -> tuple[State, Levels] | None:
+            """Return the light as it is now, and its target, if it can still fade."""
             state = self._async_fadeable(entity_id, brightness_pct, kelvin)
             if isinstance(state, ServiceValidationError):
-                continue
+                return None
 
-            fades.async_start(
-                state,
-                Levels(
-                    brightness=brightness,
-                    color_temp_kelvin=self._async_within_range(state, kelvin),
-                ),
-                duration=call.data[CONF_DURATION],
-                interval=call.data[CONF_INTERVAL],
-                context=call.context,
+            return state, Levels(
+                brightness=brightness,
+                color_temp_kelvin=self._async_within_range(state, kelvin),
             )
+
+        await async_get_light_fades(self.hass).async_take_over(
+            fadeable,
+            _async_ready,
+            duration=call.data[CONF_DURATION],
+            interval=call.data[CONF_INTERVAL],
+            context=call.context,
+        )
 
     @callback
     def _async_fadeable(
