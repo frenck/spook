@@ -454,16 +454,19 @@ describe("keeping what an issue is about out", () => {
 
 describe("the issues of one rule", () => {
   const ISSUES = [
-    issue({ issue_id: "one", translation_key: "a_warning" }),
-    issue({ issue_id: "two", translation_key: "another_warning" }),
+    issue({ issue_id: "a_warning_one", translation_key: "a_warning" }),
     issue({
-      issue_id: "three",
+      issue_id: "another_warning_two",
+      translation_key: "another_warning",
+    }),
+    issue({
+      issue_id: "a_warning_three",
       translation_key: "a_warning",
       ignored: true,
       dismissed_version: "2026.12.0",
     }),
     issue({
-      issue_id: "four",
+      issue_id: "another_warning_four",
       translation_key: "another_warning",
       ignored: true,
       dismissed_version: "2026.12.0",
@@ -482,6 +485,20 @@ describe("the issues of one rule", () => {
     expect(wrapper.find("[data-only-rule]").text()).toContain(
       '<component.spook.config_panel.rule_filter.only {"name":"<component.spook.config_panel.rules.a_warning.name>"}>',
     );
+  });
+
+  it("knows a finding by its rule, also when it is worded differently", async () => {
+    const { hass } = homeAssistant([
+      ...ISSUES,
+      issue({ issue_id: "a_warning_yaml", translation_key: "a_warning_yaml" }),
+    ]);
+
+    const { wrapper } = await mountPanel(hass, "/repairs?rule=a_warning");
+
+    expect(titles(wrapper, "")).toContain(
+      '<component.spook.issues.a_warning_yaml.title {"automation":"Lights"}>',
+    );
+    expect(titles(wrapper, "")).toHaveLength(3);
   });
 
   it("leads back to every repair", async () => {

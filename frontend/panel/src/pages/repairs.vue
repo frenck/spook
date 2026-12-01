@@ -37,13 +37,15 @@ const {
 
 // The issues of one rule only, like after following a check of Spook's
 // happiness here: `?rule=automation_unknown_entity_references`. Every issue
-// of a rule carries the rule's key as its translation key.
+// ID of a rule starts with the rule's key and an underscore, the way the
+// happiness model counts them too. Not by translation key: some rules word
+// a finding differently, like `unknown_area_sensors_temperature`.
 const onlyRule = computed(() =>
   typeof route.query.rule === "string" ? route.query.rule : undefined,
 );
 const ofTheRule = (issues: RepairsIssue[]) =>
   onlyRule.value
-    ? issues.filter((issue) => issue.translation_key === onlyRule.value)
+    ? issues.filter((issue) => issue.issue_id.startsWith(`${onlyRule.value}_`))
     : issues;
 const open = computed(() => ofTheRule(allOpen.value));
 const ignored = computed(() => ofTheRule(allIgnored.value));
