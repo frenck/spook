@@ -33,15 +33,15 @@
     },
     {
       "id": "repairs",
-      "hash": "c799dbcc16ced459",
-      "source": "3a8b8a9413900d89",
+      "hash": "ad4af71531d116cd",
+      "source": "9856460d3558430c",
       "glossary": {
         "dashboard": "dashboard",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-entities",
@@ -65,6 +65,25 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-solar-forecasts",
+      "hash": "e1b9debee890a5f5",
+      "source": "fd9b3f097739542f",
+      "glossary": {
+        "Let me do it myself": "Laat mij het zelf doen",
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Energy": "Energie",
+        "Keep them, stop telling me": "Houden, zeg er niets meer over",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",

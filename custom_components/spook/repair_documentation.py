@@ -52,6 +52,7 @@ REPAIR_DOCUMENTATION: Final = {
     "empty_areas": "homeassistant#empty-areas",
     "empty_floors": "homeassistant#empty-floors",
     "energy_unknown_references": "energy#unknown-referenced-entities",
+    "energy_unknown_solar_forecasts": "energy#unknown-solar-forecasts",
     "group_unknown_members": "group#unknown-source-entity",
     "homekit_unknown_entity_references": "homekit#unknown-entities",
     "lovelace_duplicate_resources": "lovelace#duplicate-dashboard-resources",

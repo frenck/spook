@@ -33,15 +33,15 @@
     },
     {
       "id": "repairs",
-      "hash": "ac45b358306a09b2",
-      "source": "3a8b8a9413900d89",
+      "hash": "6359451da8eed3e7",
+      "source": "9856460d3558430c",
       "glossary": {
         "dashboard": "dashboard",
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-entities",
@@ -65,6 +65,25 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-solar-forecasts",
+      "hash": "d2a0940ee1c5d69a",
+      "source": "fd9b3f097739542f",
+      "glossary": {
+        "Let me do it myself": "Eu mesmo faço",
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "Energy": "Energia",
+        "Keep them, stop telling me": "Mantê-las e não me avisar mais",
+        "dashboard": "dashboard",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "label": "etiqueta",
+        "repair": "reparo"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",
