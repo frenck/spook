@@ -1,0 +1,29 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/25.kings-day-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/25.kings-day-theme.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "48bc50b8023c142a",
+      "source": "e0bfb1926efd82b0",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "d5642da4267c1de8",
+      "source": "e190d551b5c062b3",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "scene": "scène",
+        "template": "modèle"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

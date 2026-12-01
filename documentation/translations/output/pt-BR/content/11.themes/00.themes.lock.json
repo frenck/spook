@@ -1,0 +1,108 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/00.themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/00.themes.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e2c181ced0943735",
+      "source": "9d20db194fded7c7",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "5a281a23e51af589",
+      "source": "bb8c309ec932243a",
+      "glossary": {
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "picking-a-theme",
+      "hash": "7904c1755dd30787",
+      "source": "f6c3022548a5bad7",
+      "glossary": {
+        "Theme": "Tema",
+        "Theme mode": "Modo do tema",
+        "Auto": "Auto",
+        "Light": "Claro",
+        "Dark": "Escuro",
+        "Dark theme override": "Substituição do tema escuro",
+        "action": "ação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "spook-theme",
+      "hash": "6a68329287e519a6",
+      "source": "4ef21de99eeb851e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "for-your-eyes-and-your-screen",
+      "hash": "5c842288dfdc2c2a",
+      "source": "aa76f07a4a2485c5",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "classics",
+      "hash": "728ceb3ceba75242",
+      "source": "b93ac143d1900057",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "neon",
+      "hash": "c70d0dee0088816a",
+      "source": "1984dad0e29b7bc1",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "retro",
+      "hash": "6816160ec1d927c2",
+      "source": "28a327e476cd6d3a",
+      "glossary": {
+        "blueprint": "blueprint"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "b0a015664c93dcc7",
+      "source": "a8baf907597c0061",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "seasons",
+      "hash": "7cc46a51ccc00113",
+      "source": "bdbc02a510282468",
+      "glossary": {
+        "automation": "automação",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

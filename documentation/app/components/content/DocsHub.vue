@@ -65,6 +65,13 @@ const parts = computed(() => [
     count: t("hub.assistantsCount"),
     description: t("hub.assistantsText"),
   },
+  {
+    title: t("hub.themes"),
+    to: "/themes",
+    icon: "i-mdi-palette-outline",
+    count: t("hub.pages", { count: pagesIn("themes") }, pagesIn("themes")),
+    description: t("hub.themesText"),
+  },
 ]);
 
 const lookups = computed(() => [

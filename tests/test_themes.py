@@ -1599,3 +1599,39 @@ Night:
         rf"url\('{re.escape(THEME_PICTURES_URL)}/night\.svg\?v=[0-9a-f]{{12}}'\) center",
         first["lovelace-background"],
     )
+
+
+_DOCUMENTATION = Path(__file__).parents[1] / "documentation"
+_SHOTS = _DOCUMENTATION / "screenshots" / "shots.spec.ts"
+_SCREENSHOTS = _DOCUMENTATION / "public" / "images" / "screenshots" / "en"
+_THEME_PAGES = _DOCUMENTATION / "content" / "11.themes"
+
+# A shot of a theme on a dashboard, in `shots.spec.ts`. The screenshot tool
+# makes one of the template editor next to it, named the same.
+_DASHBOARD_SHOT = re.compile(
+    r'name: "(theme-[a-z0-9-]+)-dashboard",\s*path: "[^"]+",\s*theme: "([^"]+)"'
+)
+
+
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+def test_theme_is_on_the_website(theme: str) -> None:
+    """A theme has its screenshots and its page on the website.
+
+    The screenshots are made by hand, with the screenshot tool, never in CI.
+    This catches a theme that ships without them: a shot on a dashboard and
+    in the template editor, in light and dark, shown on a page of the themes.
+    """
+    shots = {name: shot for shot, name in _DASHBOARD_SHOT.findall(_SHOTS.read_text())}
+    assert theme in shots, f"{theme} has no shot in shots.spec.ts"
+
+    pages = {
+        page: page.read_text(encoding="utf-8") for page in _THEME_PAGES.glob("*.md")
+    }
+    for shot in (f"{shots[theme]}-dashboard", f"{shots[theme]}-template"):
+        for mode in ("light", "dark"):
+            assert (_SCREENSHOTS / mode / f"{shot}.webp").is_file(), (
+                f"{shot} has no {mode} screenshot"
+            )
+        assert any(f'name="{shot}"' in text for text in pages.values()), (
+            f"{shot} is on no page of the themes"
+        )

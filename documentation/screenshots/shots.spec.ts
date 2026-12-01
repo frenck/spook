@@ -1807,6 +1807,19 @@ const shots: Shot[] = [
   },
 ];
 
+// Every theme in the template editor too: its page shows the colours it
+// gives code, next to the dashboard. The editor opens on Home Assistant's
+// own example template, with a bit of everything in it.
+shots.push(
+  ...shots
+    .filter((shot) => shot.theme && shot.name.endsWith("-dashboard"))
+    .map((shot) => ({
+      name: shot.name.replace(/-dashboard$/, "-template"),
+      path: "/developer-tools/template",
+      theme: shot.theme,
+    })),
+);
+
 /** The part of the window around a target, to crop the picture to. */
 async function around(
   page: Page,

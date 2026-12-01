@@ -1,0 +1,26 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/14.night-owl-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/14.night-owl-theme.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f7283b30b03a6e94",
+      "source": "c2b8d902ff830e42",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "83b148bfa38c0d02",
+      "source": "09a9ca857c044e4f",
+      "glossary": {
+        "dashboard": "panel de control",
+        "template": "plantilla"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

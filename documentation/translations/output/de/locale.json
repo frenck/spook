@@ -143,6 +143,8 @@
     "assistants": "Assistenten",
     "assistantsCount": "Für Administratoren",
     "assistantsText": "Lass einen KI-Assistenten Spook fragen, was in deinem Zuhause nicht stimmt, wo etwas verwendet wird und ob ein Entwurf einer Automation hält.",
+    "themes": "Themes",
+    "themesText": "Über dreißig Themes für Home Assistant, hell und dunkel: für deine Augen, für deinen Bildschirm, Klassiker aus deinem Code-Editor und ein paar einfach zum Spaß.",
     "open": "Öffnen",
     "lookItUp": "Nachschlagen",
     "actions": "Aktionen",

@@ -1,0 +1,27 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/01.spook-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/01.spook-theme.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "60b87b9471112b12",
+      "source": "724aca1d0b66e511",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "da663c1389c9e9a1",
+      "source": "38b66e2d4023d961",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

@@ -573,6 +573,16 @@
       "model": "manual",
       "date": "2026-11-25"
     },
+    "hub.themes": {
+      "hash": "0a0fd6a1f21bf3a8",
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    "hub.themesText": {
+      "hash": "5d9cc8c8b003086c",
+      "model": "manual",
+      "date": "2026-12-01"
+    },
     "hub.open": {
       "hash": "e42e3b45e8f0b65d",
       "model": "manual",

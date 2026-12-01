@@ -1,0 +1,112 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/00.themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/00.themes.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e2c181ced0943735",
+      "source": "9d20db194fded7c7",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "535bf01038f8057f",
+      "source": "bb8c309ec932243a",
+      "glossary": {
+        "sidebar": "サイドバー"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "picking-a-theme",
+      "hash": "947b8649d38d013e",
+      "source": "f6c3022548a5bad7",
+      "glossary": {
+        "Theme": "テーマ",
+        "Theme mode": "テーマモード",
+        "Auto": "自動",
+        "Light": "ライト",
+        "Dark": "ダーク",
+        "Dark theme override": "ダークテーマのオーバーライド",
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "sidebar": "サイドバー",
+        "known limitations": "既知の制限",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "spook-theme",
+      "hash": "6a68329287e519a6",
+      "source": "4ef21de99eeb851e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "for-your-eyes-and-your-screen",
+      "hash": "5c842288dfdc2c2a",
+      "source": "aa76f07a4a2485c5",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "classics",
+      "hash": "979e61e1e956ccd7",
+      "source": "b93ac143d1900057",
+      "glossary": {
+        "person": "人"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "neon",
+      "hash": "c70d0dee0088816a",
+      "source": "1984dad0e29b7bc1",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "retro",
+      "hash": "38b3eb756dc24c18",
+      "source": "28a327e476cd6d3a",
+      "glossary": {
+        "blueprint": "ブループリント"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "b0a015664c93dcc7",
+      "source": "a8baf907597c0061",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "seasons",
+      "hash": "61bea6f186e6eb29",
+      "source": "bdbc02a510282468",
+      "glossary": {
+        "automation": "オートメーション"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

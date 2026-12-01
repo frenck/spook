@@ -142,6 +142,8 @@
     "assistants": "Assistants",
     "assistantsCount": "For administrators",
     "assistantsText": "Let an AI assistant ask Spook what is wrong in your home, where something is used, and whether a draft automation holds up.",
+    "themes": "Themes",
+    "themesText": "Over thirty themes for Home Assistant, in light and dark: for your eyes, for your screen, classics from your code editor, and some just for fun.",
     "open": "Open",
     "lookItUp": "Look it up",
     "actions": "Actions",

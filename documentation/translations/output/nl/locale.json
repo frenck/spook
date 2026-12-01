@@ -143,6 +143,8 @@
     "assistants": "Assistenten",
     "assistantsCount": "Voor beheerders",
     "assistantsText": "Laat een AI-assistent aan Spook vragen wat er mis is in je huis, waar iets gebruikt wordt, en of een concept-automatisering klopt.",
+    "themes": "Thema's",
+    "themesText": "Meer dan dertig thema's voor Home Assistant, licht en donker: voor je ogen, voor je scherm, klassiekers uit je code-editor, en een paar gewoon voor de lol.",
     "open": "Openen",
     "lookItUp": "Zoek het op",
     "actions": "Acties",

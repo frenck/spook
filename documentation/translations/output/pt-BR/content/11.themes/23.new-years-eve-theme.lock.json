@@ -1,0 +1,30 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/23.new-years-eve-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/23.new-years-eve-theme.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "da1c7aec6c5af426",
+      "source": "a715faaafe611803",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "678ed1ad5060806e",
+      "source": "451d2a92a2e93290",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "scene": "cena",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}
