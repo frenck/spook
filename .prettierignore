@@ -37,3 +37,7 @@ tests/fixtures/marketplace_catalog.json
 # Written by script/generate_discovery_schema.py from the probatio schema. A
 # test compares it with what the script writes, so it stays in that shape.
 custom_components/spook/discovery/catalog.schema.json
+
+# The medium home of the search benchmark, one record a line, so a change to
+# one entity is one line in a diff.
+tests/fixtures/home_search_medium.json
