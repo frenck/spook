@@ -33,12 +33,11 @@ from homeassistant.config_entries import (
     ConfigEntryState,
 )
 from homeassistant.const import (
-    ATTR_RESTORED,
     CONF_ENTITIES,
     EVENT_LOVELACE_UPDATED,
     EVENT_STATE_CHANGED,
 )
-from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
@@ -114,6 +113,7 @@ from .registry_usage import async_area_in_use, async_floor_in_use, async_label_i
 from .removal_evidence import async_removed_on_purpose
 from .repair_documentation import repair_documentation_url
 from .settings import SIGNAL_RULES_CHANGED, async_get_settings
+from .state_change_wakes import async_listen_entity_added_or_removed
 from .state_checking import async_listen_for_awaited_states, async_unknown_states
 from .statistics_sources import async_settled_orphaned_statistic_ids
 from .template_reading import ComparedState
@@ -193,40 +193,6 @@ LOOK_AT_LEAST_DAILY = timedelta(days=1)
 # This one is for repairs made on their own. The repairs Spook sets up get
 # one of their own from the repair manager, see `inspection_turn`.
 _INSPECTION_TURN: HassKey[asyncio.Lock] = HassKey("spook_inspection_turn")
-
-
-def _entity_added_or_removed(
-    *, domain: bool | str
-) -> Callable[[Mapping[str, Any]], bool]:
-    """Return an event filter for entities appearing or going.
-
-    Of any domain for `True`, of the one domain named otherwise.
-
-    For one domain, an entity also goes and comes back when it passes through
-    the state Home Assistant keeps for it while it is away. A reload takes an
-    entity in the entity registry away without taking its state: that turns
-    unavailable and restored until the entity is back, so neither side of it
-    is ever no state at all. For any domain that is left out, as an entity
-    that is only away for a moment changes nothing about whether it exists.
-    """
-    prefix = None if domain is True else f"{domain}."
-
-    def _away(state: State | None) -> bool:
-        """Return whether a state says the entity is not there."""
-        if state is None:
-            return True
-
-        return prefix is not None and state.attributes.get(ATTR_RESTORED) is True
-
-    @callback
-    def _added_or_removed(event_data: Mapping[str, Any]) -> bool:
-        """Return whether an entity appeared or went, not just changed."""
-        if prefix is not None and not event_data["entity_id"].startswith(prefix):
-            return False
-
-        return _away(event_data.get("old_state")) or _away(event_data.get("new_state"))
-
-    return _added_or_removed
 
 
 def _config_entry_fingerprint(entry: ConfigEntry) -> str:
@@ -1086,12 +1052,10 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 self.inspect_debouncer.async_schedule_call()
 
             self._event_subs.add(
-                self.hass.bus.async_listen(
-                    EVENT_STATE_CHANGED,
-                    _async_entity_added_or_removed,
-                    event_filter=_entity_added_or_removed(
-                        domain=self.inspect_on_entity_added_or_removed
-                    ),
+                async_listen_entity_added_or_removed(
+                    self.hass,
+                    domain=self.inspect_on_entity_added_or_removed,
+                    action=_async_entity_added_or_removed,
                 ),
             )
 
@@ -1696,10 +1660,8 @@ class AbstractSpookUnknownEntityNamesRepair(
             self.inspect_debouncer.async_schedule_call()
 
         self._event_subs.add(
-            self.hass.bus.async_listen(
-                EVENT_STATE_CHANGED,
-                _look_again,
-                event_filter=_entity_added_or_removed(domain=self.domain),
+            async_listen_entity_added_or_removed(
+                self.hass, domain=self.domain, action=_look_again
             )
         )
 
