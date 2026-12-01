@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "9f412d9aa3b3d940",
-      "source": "1a344a67c6a5a7bd",
+      "hash": "3ec907b1c894d779",
+      "source": "c1575aa83d3b6165",
       "glossary": {
         "blueprint": "ブループリント",
         "sidebar": "サイドバー"
@@ -293,6 +293,18 @@
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "sidebar": "サイドバー"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "soft",
+      "hash": "064c458afbaebca8",
+      "source": "951940292f2d150e",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "float": "浮動小数点数"
       },
       "model": "manual",
       "date": "2026-12-01"

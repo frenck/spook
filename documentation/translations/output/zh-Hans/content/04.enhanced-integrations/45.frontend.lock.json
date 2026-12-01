@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "5272985d95e13b29",
-      "source": "1a344a67c6a5a7bd",
+      "hash": "91f64ebf72675535",
+      "source": "c1575aa83d3b6165",
       "glossary": {
         "blueprint": "蓝图",
         "sidebar": "侧边栏"
@@ -291,6 +291,18 @@
         "dashboard": "仪表盘",
         "device": "设备",
         "sidebar": "侧边栏"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "soft",
+      "hash": "09a7e4f2d3b42bcc",
+      "source": "951940292f2d150e",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "float": "浮点数"
       },
       "model": "manual",
       "date": "2026-12-01"

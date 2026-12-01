@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "53793138e5040f1f",
-      "source": "1a344a67c6a5a7bd",
+      "hash": "926d51aa1e793242",
+      "source": "c1575aa83d3b6165",
       "glossary": {
         "blueprint": "blueprint",
         "sidebar": "barre latérale"
@@ -291,6 +291,18 @@
         "dashboard": "tableau de bord",
         "device": "appareil",
         "sidebar": "barre latérale"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "soft",
+      "hash": "e9f5f2984d9724d7",
+      "source": "951940292f2d150e",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "float": "nombre décimal"
       },
       "model": "manual",
       "date": "2026-12-01"
