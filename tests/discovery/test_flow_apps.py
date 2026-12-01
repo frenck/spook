@@ -14,9 +14,10 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import loader
-from homeassistant.config_entries import SOURCE_HASSIO, SOURCE_IGNORE
+from homeassistant.config_entries import SOURCE_HASSIO, SOURCE_IGNORE, SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 
@@ -179,6 +180,11 @@ async def test_installed_when_home_assistant_started_is_left_to_it(
     hass: HomeAssistant, discovery: Discovery
 ) -> None:
     """Home Assistant read the app's message itself when it started."""
+    # Spook remembered what there was as it started, without Ranzenpost.
+    # Forgotten here, for a start with it.
+    # pylint: disable-next=protected-access
+    del hass.data[guards._INSTALLED_AT_START]  # noqa: SLF001
+
     with patch.object(
         guards,
         "async_get_custom_components",
@@ -202,6 +208,42 @@ async def test_installed_since_the_start_keeps_the_card(discovery: Discovery) ->
     assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
         APP_UNIQUE_ID
     ]
+
+
+async def test_a_reload_of_spook_is_no_restart(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Installed since Home Assistant started, then Spook reloads: the card stays.
+
+    Home Assistant's discovery of apps still does not know the integration,
+    so what Spook remembers is what there was when it first started: no
+    Ranzenpost.
+    """
+    with patch.object(
+        guards,
+        "async_get_custom_components",
+        AsyncMock(return_value={"ranzenpost": object()}),
+    ):
+        await guards.async_remember_installed(hass)
+        await discovery.announce_app(SERVICE, RANZENPOST)
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        APP_UNIQUE_ID
+    ]
+
+
+@pytest.mark.parametrize("source", [SOURCE_USER, SOURCE_IGNORE])
+async def test_an_entry_made_meanwhile_takes_the_card_down(
+    hass: HomeAssistant, discovery: Discovery, source: str
+) -> None:
+    """Set up or ignored elsewhere before the next read: the card goes with it."""
+    await discovery.announce_app(SERVICE, RANZENPOST)
+    assert len(discovery.flows()) == 1
+
+    MockConfigEntry(domain="ranzenpost", source=source).add_to_hass(hass)
+    await discovery.announce_app(SERVICE, RANZENPOST)
+
+    assert discovery.flows() == []
 
 
 async def test_install_and_hand_off_to_the_apps_flow(

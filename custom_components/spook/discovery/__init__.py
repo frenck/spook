@@ -46,6 +46,7 @@ from homeassistant.util.hass_dict import HassKey
 from ..const import DOMAIN, LOGGER
 from .entries import CatalogEntry, load_catalog
 from .guards import (
+    async_has_config_entry,
     async_integration_has_app_message,
     async_reason_to_stay_quiet,
     async_remember_installed,
@@ -546,9 +547,11 @@ class SpookDiscovery:
 
         self.present[device.service_key] = device
 
-        # The integration's own flow has the app's message: its card takes
-        # over, Spook's goes.
-        if async_integration_has_app_message(self.hass, device):
+        # Home Assistant's side has it now: the integration's own flow for
+        # the app's message, or a config entry made or ignored since Spook's
+        # card went up. Spook's card goes.
+        taken_over = async_integration_has_app_message(self.hass, device)
+        if taken_over or async_has_config_entry(self.hass, device):
             self._async_take_down(device.unique_id)
             return
 

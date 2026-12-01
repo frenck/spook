@@ -36,16 +36,24 @@ if TYPE_CHECKING:
 # touched.
 _MOVED = (ImportError, AttributeError, KeyError, TypeError)
 
-# The custom integrations there were when Spook started, which is while Home
-# Assistant starts. Its discovery of apps reads their messages right after,
-# for the integrations it has then.
+# The custom integrations there were when Spook first started, which is
+# while Home Assistant starts. Its discovery of apps reads their messages
+# right after, for the integrations it has then.
 _INSTALLED_AT_START: Final[HassKey[frozenset[str]]] = HassKey(
     "spook_discovery_installed_at_start"
 )
 
 
 async def async_remember_installed(hass: HomeAssistant) -> None:
-    """Remember which custom integrations are installed, as Spook starts."""
+    """Remember which custom integrations are installed, as Spook first starts.
+
+    Once: a reload of Spook is no restart of Home Assistant. An integration
+    installed in between is still one Home Assistant's discovery of apps
+    does not know about.
+    """
+    if _INSTALLED_AT_START in hass.data:
+        return
+
     hass.data[_INSTALLED_AT_START] = frozenset(await async_get_custom_components(hass))
 
 
@@ -58,10 +66,7 @@ async def async_reason_to_stay_quiet(
     """
     domain = device.domain
 
-    # Ignored and disabled ones too: somebody already decided about it.
-    if hass.config_entries.async_entries(
-        domain, include_ignore=True, include_disabled=True
-    ):
+    if async_has_config_entry(hass, device):
         return f"{domain} has a config entry already"
 
     if claimed_by := await _async_claimed_by_running(hass, device):
@@ -84,6 +89,19 @@ async def async_reason_to_stay_quiet(
             return f"{domain} is installed already"
 
     return None
+
+
+@callback
+def async_has_config_entry(hass: HomeAssistant, device: DiscoveredDevice) -> bool:
+    """Return whether the device's integration has a config entry.
+
+    Ignored and disabled ones too: somebody already decided about it.
+    """
+    return bool(
+        hass.config_entries.async_entries(
+            device.domain, include_ignore=True, include_disabled=True
+        )
+    )
 
 
 @callback
@@ -118,8 +136,8 @@ async def _async_installed_at_start(hass: HomeAssistant, domain: str) -> bool:
     Spook's. An app asks for its integration by name, so there is nothing
     else to compare.
 
-    Not remembered, as when Spook was reloaded: installed counts as known.
-    Quiet is the safe side.
+    Nothing remembered, as when discovery did not set up: installed counts
+    as known. Quiet is the safe side.
     """
     if (installed := hass.data.get(_INSTALLED_AT_START)) is None:
         return True
