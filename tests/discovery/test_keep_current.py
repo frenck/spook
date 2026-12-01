@@ -573,3 +573,10 @@ def test_a_removal_list_that_moved_stops_the_run() -> None:
 
     with pytest.raises(script.GitHubError, match="blacklist list"):
         script.read_upstream(github)
+
+
+def test_a_file_without_a_last_newline_still_closes_its_code_block() -> None:
+    """The closing fence never ends up on the last line of the diff."""
+    diff = script.unified_diff("config_flow.py", b"old", b"new ```")
+
+    assert diff.endswith("+new ```\n")

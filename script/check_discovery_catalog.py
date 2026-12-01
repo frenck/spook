@@ -257,7 +257,12 @@ def unified_diff(path: str, old: bytes | None, new: bytes | None) -> str:
     """Return the diff of one file between two releases, cut to a readable size."""
     old_lines = (old or b"").decode(errors="replace").splitlines(keepends=True)
     new_lines = (new or b"").decode(errors="replace").splitlines(keepends=True)
-    diff = "".join(difflib.unified_diff(old_lines, new_lines, f"a/{path}", f"b/{path}"))
+    # Every line ends in a newline, also the last line of a file without one,
+    # so the fence after the diff is a line of its own and closes the block.
+    diff = "".join(
+        line if line.endswith("\n") else line + "\n"
+        for line in difflib.unified_diff(old_lines, new_lines, f"a/{path}", f"b/{path}")
+    )
     if len(diff) > DIFF_LIMIT:
         diff = diff[:DIFF_LIMIT] + "\n... cut here, the compare link has the rest\n"
     return diff
