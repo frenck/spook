@@ -392,6 +392,13 @@ async def test_where_an_entity_of_another_kind_is_found(
             },
             id="left-out-in-templated-data",
         ),
+        pytest.param(
+            _set_value(
+                "{{ {'exclude': {'entity_id': 'number.offset'}} }}",
+                entity_id="number.offset",
+            ),
+            id="left-out-in-a-templated-target",
+        ),
         pytest.param(_set_value({"entity_id": "all"}), id="all"),
         pytest.param(_set_value({"entity_id": "none"}), id="none"),
         pytest.param(_set_value({"area_id": "number"}), id="an-area"),

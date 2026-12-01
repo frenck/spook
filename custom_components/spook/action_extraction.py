@@ -997,10 +997,12 @@ def _exclude_block(config: dict[str, Any]) -> Any:
     """Return the exclude block Home Assistant goes by, if that is known now.
 
     The target is laid over the data, and `data_template` over `data`, so
-    the first block found wins, whole. Data that is a template as a whole
-    can hold one of its own, only known when it runs.
+    the first block found wins, whole. A target or data that is a template
+    as a whole can hold one of its own, only known when it runs.
     """
     target = config.get("target")
+    if isinstance(target, str):
+        return _UNKNOWN
     if isinstance(target, dict) and _EXCLUDE in target:
         return target[_EXCLUDE]
 
