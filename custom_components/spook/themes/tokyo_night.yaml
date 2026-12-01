@@ -82,6 +82,10 @@ Tokyo Night 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#8c4351"
+
       ha-color-surface-default: "#f6f6f9"
 
       # Quiet buttons and their text, one step darker than the frontend

@@ -84,6 +84,10 @@ Everforest 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#cb252d"
+
       ha-color-surface-default: "#fffbef"
 
       # Quiet buttons and their text, two steps darker than the frontend
