@@ -495,3 +495,48 @@ def test_home_assistant_is_read_from_its_generated_file() -> None:
     }
     with pytest.raises(script.GitHubError):
         script.generated_value(source, "BLUETOOTH")
+
+
+def test_a_marker_in_the_diff_does_not_count() -> None:
+    """Upstream writes the diff; a marker in it never stops an issue."""
+    github = FakeGitHub()
+    change = _change()
+    forged = script.CHANGE_MARKER.format(
+        domain=change.domain, ref=change.new_ref, digest=change.digest
+    )
+    filed = [
+        {
+            "number": 7,
+            "state": "closed",
+            "body": f"{script.MARKER.format(domain='other')}\nsomething\n{forged}",
+        }
+    ]
+
+    line = script.file_issue(github, "frenck/spook", change, filed, dry_run=False)
+
+    assert line == "meshtastic: opened #42"
+
+
+def test_the_diff_cannot_close_its_code_block() -> None:
+    """A fence in upstream's code gets a longer fence around it."""
+    change = _change()
+    change.diffs = {"config_flow.py": "+```\n+</details>\n+``````\n"}
+
+    body = script.issue_body(change, "frenck/spook")
+
+    assert "```````diff\n+```\n+</details>\n+``````\n```````" in body
+
+
+def test_a_tag_with_odd_characters_is_not_filed() -> None:
+    """Upstream picks the tag name; one that could break the issue is a problem."""
+    github = FakeGitHub()
+    github.api_answers[f"repos/{REPOSITORY}/releases/latest"]["tag_name"] = (
+        "v1 -->[x](https://example.com)"
+    )
+
+    result = _check(github)
+
+    assert result.change is None
+    assert any(
+        "released a tag Spook will not file" in found for found in result.problems
+    )

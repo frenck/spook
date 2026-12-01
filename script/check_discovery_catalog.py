@@ -82,6 +82,10 @@ MARKER = "<!-- discovery-review: {domain} -->"
 CHANGE_MARKER = "<!-- discovery-change: {domain} {ref} {digest} -->"
 BOT = "github-actions[bot]"
 
+# A release tag goes into a title, a link and a marker. Upstream picks it, so
+# only the characters a tag needs get through.
+SAFE_REF = re.compile(r"^[A-Za-z0-9._+-]+$")
+
 
 class GitHubError(Exception):
     """GitHub answered, but not with what the check needs."""
@@ -378,6 +382,12 @@ def _check_alive(
         return None
 
     latest_ref = release["tag_name"]
+    if not SAFE_REF.match(latest_ref):
+        problems.append(
+            f"{repository} released a tag Spook will not file: {latest_ref!r}"
+        )
+        return None
+
     published = dt.datetime.fromisoformat(release["published_at"]).date()
     if today - published > RELEASED_WITHIN:
         problems.append(
@@ -524,13 +534,34 @@ The entry keeps working in the meantime. A rule that was exact for the device st
 """
 
     sections = [
-        f"\n<details><summary><code>{path}</code></summary>\n\n```diff\n{diff}```\n\n</details>\n"
+        f"\n<details><summary><code>{path}</code></summary>\n\n"
+        f"{fence(diff)}diff\n{diff}{fence(diff)}\n\n</details>\n"
         for path, diff in change.diffs.items()
     ]
     body = head + "".join(sections)
     if len(body) > BODY_LIMIT:
         body = head + "\nThe diff is too long for an issue, the compare link has it.\n"
     return body
+
+
+def fence(content: str) -> str:
+    """Return a code fence that upstream content cannot close.
+
+    The diff is upstream's text. With a fence of three backticks, a line of
+    three backticks in it would end the code block, and whatever follows
+    would render as part of the issue.
+    """
+    longest = max((len(run) for run in re.findall(r"`+", content)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def markers(issue: dict[str, Any]) -> list[str]:
+    """Return the markers of an issue: its first two lines, which the check wrote.
+
+    Never the rest of the body. That holds upstream's diff, and a marker in
+    there would let upstream decide which change counts as filed.
+    """
+    return (issue.get("body") or "").splitlines()[:2]
 
 
 def file_issue(
@@ -554,7 +585,7 @@ def file_issue(
     )
 
     decided = next(
-        (issue for issue in filed if change_marker in (issue.get("body") or "")),
+        (issue for issue in filed if change_marker in markers(issue)),
         None,
     )
     if decided is not None:
@@ -564,7 +595,7 @@ def file_issue(
         (
             issue
             for issue in filed
-            if issue.get("state") == "open" and marker in (issue.get("body") or "")
+            if issue.get("state") == "open" and marker in markers(issue)
         ),
         None,
     )
