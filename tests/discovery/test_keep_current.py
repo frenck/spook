@@ -33,7 +33,11 @@ TODAY = dt.date(2026, 12, 1)
 REPOSITORY = "meshtastic/home-assistant"
 FOLDER = "custom_components/meshtastic/"
 
-MANIFEST = json.dumps({"domain": "meshtastic", "config_flow": True}).encode()
+# As many lines as the real one has where the evidence cites it: the
+# Bluetooth rule of the real entry points at manifest.json:13-18.
+MANIFEST = (
+    json.dumps({"domain": "meshtastic", "config_flow": True}, indent=2) + "\n" * 20
+).encode()
 FLOW = b"".join(f"line {number}\n".encode() for number in range(1, 601))
 
 
