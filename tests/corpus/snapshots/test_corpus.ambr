@@ -5008,6 +5008,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -13306,6 +13308,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
