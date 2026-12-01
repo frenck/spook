@@ -3896,7 +3896,8 @@
         "repairs": "Repairs",
         "rules": "Rules",
         "exclusions": "Exclusions",
-        "timeline": "Timeline"
+        "timeline": "Timeline",
+        "things": "Things"
       }
     },
     "severity": {
@@ -4782,6 +4783,17 @@
           "1": "The first version."
         },
         "model_learn_more": "Every version"
+      },
+      "things": {
+        "title": "What each thing costs me",
+        "intro": "Everything my checks find something in, by area, and what putting it right adds to the number. Where I know why a finding broke, I say so.",
+        "empty": "Nothing in your home costs me anything right now.",
+        "learn_more": "How I add it up",
+        "no_area": "Not in an area",
+        "gain_title": "About what putting this right adds to the number",
+        "shared": "Fails on other things too: {count}",
+        "renamed": "renamed to {renamed_to} {time}",
+        "removed": "removed {time}"
       },
       "checks": {
         "automations_not_loading": {

@@ -436,7 +436,7 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         self.issue_ids.add(issue_id)
         if kind is not None:
             async_get_issue_owners(self.hass)[f"{self.repair}_{issue_id}"] = IssueOwner(
-                kind, owner
+                kind, owner, () if references is None else tuple(findings)
             )
 
         ir.async_create_issue(

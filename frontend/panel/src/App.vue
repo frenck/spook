@@ -29,6 +29,11 @@ const tabs = computed(() => [
     value: "/timeline",
   },
   {
+    label: t("shell.tabs.things"),
+    icon: "i-mdi-home-search-outline",
+    value: "/things",
+  },
+  {
     label: t("shell.tabs.repairs"),
     icon: "i-mdi-wrench-outline",
     value: "/repairs",
