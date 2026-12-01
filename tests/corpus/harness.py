@@ -157,13 +157,19 @@ def _named(entity_id: str, name: str | ComparedState | AttributeValue) -> str:
     return f"{entity_id}: {name}"
 
 
-async def _async_setup_house(hass: HomeAssistant) -> None:
+async def _async_setup_house(
+    hass: HomeAssistant, integrations: Iterable[str] = ()
+) -> None:
     """Set up what every house has before anything is read.
 
     Home Assistant's core integration is always there, so its actions, like
-    `homeassistant.turn_on`, exist and check what they are handed.
+    `homeassistant.turn_on`, exist and check what they are handed. A case
+    can ask for more, without configuration, when what it shows needs the
+    actions of those: like `input_number.set_value`, to be handed a number.
     """
     assert await async_setup_component(hass, homeassistant.DOMAIN, {})
+    for integration in integrations:
+        assert await async_setup_component(hass, integration, {})
 
 
 async def _every_key(_hass: HomeAssistant, keys: Iterable[str]) -> set[str]:
@@ -211,7 +217,10 @@ async def _async_round_findings(
 
 
 async def async_load_component_entity(
-    hass: HomeAssistant, domain: str, config: dict[str, Any]
+    hass: HomeAssistant,
+    domain: str,
+    config: dict[str, Any],
+    integrations: Iterable[str] = (),
 ) -> Any:
     """Load one automation or script through Home Assistant, and return it.
 
@@ -219,7 +228,7 @@ async def async_load_component_entity(
     find in a running house: validated, with its own idea of what it
     references, and unavailable when Home Assistant would not load it.
     """
-    await _async_setup_house(hass)
+    await _async_setup_house(hass, integrations)
 
     if domain == automation.DOMAIN:
         component_config: Any = [config]
@@ -235,10 +244,13 @@ async def async_load_component_entity(
 
 
 async def async_component_references(
-    hass: HomeAssistant, domain: str, config: dict[str, Any]
+    hass: HomeAssistant,
+    domain: str,
+    config: dict[str, Any],
+    integrations: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Return what the repairs for automations or scripts read in a config."""
-    entity = await async_load_component_entity(hass, domain, config)
+    entity = await async_load_component_entity(hass, domain, config, integrations)
     unavailable_class = (
         automation.UnavailableAutomationEntity
         if domain == automation.DOMAIN

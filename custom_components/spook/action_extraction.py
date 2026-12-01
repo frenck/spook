@@ -765,6 +765,24 @@ class ActionDescriptionsUnavailableError(HomeAssistantError):
     """
 
 
+async def _async_get_all_descriptions(
+    hass: HomeAssistant,
+) -> dict[str, dict[str, Any]]:
+    """Return what every action says about itself.
+
+    Home Assistant reads every services.yaml for this, and checks what each
+    one filters on by importing that integration. Whatever goes wrong in
+    there is raised as one error the callers can tell apart. Never an empty
+    answer: that reads as "no action takes anything", and a repair would
+    clean up every issue it raised before.
+    """
+    try:
+        return await async_get_all_descriptions(hass)
+    except Exception as exc:
+        message = f"Failed to read what the actions take: {exc!r}"
+        raise ActionDescriptionsUnavailableError(message) from exc
+
+
 def _collect_config_entry_fields(fields: Any, found: dict[str, str | None]) -> None:
     """Collect the fields of an action description that take a config entry."""
     if not isinstance(fields, dict):
@@ -801,16 +819,7 @@ async def async_get_config_entry_fields(hass: HomeAssistant) -> ConfigEntryField
     A script's fields are left out. The selector there only tells the editor
     what to offer, and the script takes whatever it is handed.
     """
-    # Home Assistant reads every services.yaml for this, and checks what each
-    # one filters on by importing that integration. Whatever goes wrong in
-    # there is raised as one error the callers can tell apart. Never an empty
-    # answer: that reads as "no action takes a config entry", and the repair
-    # would clean up every issue it raised before.
-    try:
-        descriptions = await async_get_all_descriptions(hass)
-    except Exception as exc:
-        message = f"Failed to read what the actions take: {exc!r}"
-        raise ActionDescriptionsUnavailableError(message) from exc
+    descriptions = await _async_get_all_descriptions(hass)
 
     fields: ConfigEntryFields = {}
     for domain, services in descriptions.items():
@@ -906,6 +915,234 @@ def unknown_config_entries(
         if entry is None or (integration is not None and entry.domain != integration):
             unknown.add(entry_id)
     return unknown
+
+
+# What each entity action acts on: the domains of the entities it takes.
+type EntityActionDomains = dict[str, frozenset[str]]
+
+# An old-style group hands an action its members, so `light.turn_on` on
+# `group.kitchen` turns on the lights in it.
+_GROUP_DOMAIN = "group"
+
+# A target can leave entities out again, in a block of its own.
+_EXCLUDE = "exclude"
+
+# Stands in for an exclude block that is only known when the step runs.
+_UNKNOWN = object()
+
+
+def _target_entity_domains(description: Mapping[str, Any]) -> frozenset[str]:
+    """Return the domains an action's description holds its target entities to.
+
+    Nothing, unless every entity filter it has names a domain. One without
+    a domain takes an entity of any kind.
+    """
+    target = description.get("target")
+    if not isinstance(target, dict) or not (entity := target.get("entity")):
+        return frozenset()
+
+    domains: set[str] = set()
+    for entity_filter in entity if isinstance(entity, list) else [entity]:
+        if not isinstance(entity_filter, dict) or "domain" not in entity_filter:
+            return frozenset()
+
+        domain = entity_filter["domain"]
+        domains.update(domain if isinstance(domain, list) else [domain])
+
+    return frozenset(domains)
+
+
+async def async_get_entity_action_domains(hass: HomeAssistant) -> EntityActionDomains:
+    """Return the actions that only act on entities of their own kind.
+
+    Read from what each action says about itself. Those that take entities
+    of their own domain are the actions of an entity component, like
+    `light.turn_on` or `input_number.set_value`. Home Assistant hands those
+    only the entities of that component, and quietly drops the rest.
+
+    An action of an integration that names another domain, like
+    `hue.activate_scene` taking scenes, is left out. Some of those handle
+    what they are given themselves, and take more than they say. So is an
+    action without a domain in its filter, like `homeassistant.turn_on`.
+    """
+    descriptions = await _async_get_all_descriptions(hass)
+
+    actions: EntityActionDomains = {}
+    for domain, services in descriptions.items():
+        for service, description in services.items():
+            domains = _target_entity_domains(description)
+            if domain in domains:
+                actions[f"{domain}.{service}"] = domains
+
+    return actions
+
+
+def _entity_ids_handed_over(config: dict[str, Any]) -> Any:
+    """Return the `entity_id` an action is handed, wherever it is written.
+
+    On the step itself it goes over the target, and the target over the
+    data, like Home Assistant puts them together.
+    """
+    if ATTR_ENTITY_ID in config:
+        return config[ATTR_ENTITY_ID]
+
+    target = config.get("target")
+    if isinstance(target, dict) and ATTR_ENTITY_ID in target:
+        return target[ATTR_ENTITY_ID]
+
+    return _data_entity_id(config)
+
+
+def _exclude_block(config: dict[str, Any]) -> Any:
+    """Return the exclude block Home Assistant goes by, if that is known now.
+
+    The target is laid over the data, and `data_template` over `data`, so
+    the first block found wins, whole. A target or data that is a template
+    as a whole can hold one of its own, only known when it runs.
+    """
+    target = config.get("target")
+    if isinstance(target, str):
+        return _UNKNOWN
+    if isinstance(target, dict) and _EXCLUDE in target:
+        return target[_EXCLUDE]
+
+    for key in _DATA_KEYS_LAST_FIRST:
+        data = config.get(key)
+        if isinstance(data, str):
+            return _UNKNOWN
+        if isinstance(data, dict) and _EXCLUDE in data:
+            return data[_EXCLUDE]
+
+    return None
+
+
+def _excluded_entity_ids(config: dict[str, Any]) -> set[str] | None:
+    """Return the entity IDs a step leaves out of its target, if that is known.
+
+    Home Assistant takes those out before it looks for the entities to act
+    on. Left out by area, device, floor, label, group or template, which
+    entities go is only known when it runs, so then nothing is known.
+    """
+    exclude = _exclude_block(config)
+    if exclude is None:
+        return set()
+    if not isinstance(exclude, dict) or set(exclude) - {ATTR_ENTITY_ID}:
+        return None
+
+    excluded: set[str] = set()
+    value = exclude.get(ATTR_ENTITY_ID)
+    for item in value if isinstance(value, list) else [value]:
+        if not isinstance(item, str):
+            continue
+        if is_template_string(item):
+            return None
+
+        for entity_id in split_comma_separated_entity_ids(item):
+            lower_cased = entity_id.lower()
+            # A group leaves out its members, whatever those are right now.
+            if lower_cased.partition(".")[0] == _GROUP_DOMAIN:
+                return None
+            excluded.add(lower_cased)
+
+    return excluded
+
+
+def _wrong_domain_entity_ids(value: Any, domains: frozenset[str]) -> set[str]:
+    """Return the entity IDs written out in ``value`` of none of these domains.
+
+    A template is whatever it renders to. Text with commas is a list, like
+    Home Assistant takes it. What is no entity ID, like `all`, is not judged.
+    """
+    found: set[str] = set()
+    for item in value if isinstance(value, list) else [value]:
+        if not isinstance(item, str) or is_template_string(item):
+            continue
+
+        for entity_id in split_comma_separated_entity_ids(item):
+            lower_cased = entity_id.lower()
+            if not valid_entity_id(lower_cased):
+                continue
+
+            domain = lower_cased.partition(".")[0]
+            if domain != _GROUP_DOMAIN and domain not in domains:
+                found.add(entity_id)
+
+    return found
+
+
+def _collect_wrong_domain_targets(
+    config: Any,
+    actions: EntityActionDomains,
+    found: set[tuple[str, str]],
+    *,
+    in_values: bool = False,
+) -> None:
+    """Collect the entities the actions in a configuration cannot act on."""
+    if isinstance(config, list):
+        for item in config:
+            _collect_wrong_domain_targets(item, actions, found, in_values=in_values)
+        return
+
+    if not isinstance(config, dict):
+        return
+
+    # Below a key that holds values, nothing is an action, whatever its shape.
+    if (
+        not in_values
+        and (action := _get_action_service(config)) is not None
+        and (domains := actions.get(action.lower())) is not None
+        and (excluded := _excluded_entity_ids(config)) is not None
+    ):
+        found.update(
+            (entity_id, action.lower())
+            for entity_id in _wrong_domain_entity_ids(
+                _entity_ids_handed_over(config), domains
+            )
+            if entity_id.lower() not in excluded
+        )
+
+    for key, value in config.items():
+        _collect_wrong_domain_targets(
+            value, actions, found, in_values=in_values or key in VALUE_KEYS
+        )
+
+
+def extract_wrong_domain_targets_from_config(
+    config: Any, actions: EntityActionDomains
+) -> set[tuple[str, str]]:
+    """Return the entities an automation or script hands actions that skip them.
+
+    Each with the action it is handed to. Only entity IDs written out: an
+    area, a device, a floor or a label picks the entities of the action's
+    own kind on purpose. Disabled steps do nothing, and text that is only
+    shown is never run, so neither is read.
+
+    Whether the entity exists does not matter. It is of the wrong kind
+    either way, and the unknown entity repair says when it does not exist.
+    """
+    found: set[tuple[str, str]] = set()
+    _collect_wrong_domain_targets(
+        without_never_rendered(without_disabled_steps(config)), actions, found
+    )
+    return found
+
+
+def format_wrong_domain_targets(
+    found: Iterable[tuple[str, str]], actions: EntityActionDomains
+) -> str:
+    """Return the markdown list of entities handed to an action that skips them.
+
+    Each with the action, and the kind of entities that one does act on.
+    That says what to use instead: the action of the entity's own kind.
+    """
+    lines = []
+    for entity_id, action in sorted(found):
+        kinds = " or ".join(f"`{domain}`" for domain in sorted(actions[action]))
+        lines.append(
+            f"- `{entity_id}`, handed to `{action}`, "
+            f"which only acts on {kinds} entities"
+        )
+    return "\n".join(lines)
 
 
 type NamedReader = Callable[[dict[str, Any], frozenset[str]], Awaitable[set[str]]]

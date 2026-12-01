@@ -59,6 +59,9 @@ The first document says what the case is:
 - `out_of_scope` (optional): a reason Spook leaves something in this case
   alone on purpose. It needs a `not_find` rule naming what is left alone, so a
   reader that starts taking it fails the case instead of passing silently.
+- `setup` (optional): integrations the house has on top of the usual, set up
+  without configuration. Only for a case that needs their actions, like
+  `input_number.set_value` handed a `number` entity.
 
 The second document is the configuration as written: one automation, one
 script (its body, with `sequence`), or one dashboard, view or card. Home
