@@ -275,8 +275,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "ad7e48407c07998b",
-      "source": "20ac189dbe036941",
+      "hash": "4d0d2e3e4bdcecf5",
+      "source": "5b458bebf67ceeef",
       "glossary": {
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
@@ -292,8 +292,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "9975b36b03c4db2e",
-      "source": "9565a72d77c762ef",
+      "hash": "e1a6f08d6700467a",
+      "source": "ffe08cc9b0e84e2d",
       "glossary": {
         "blueprint": "blueprint",
         "entity": "entiteit",

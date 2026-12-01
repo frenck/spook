@@ -308,8 +308,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "fd287849233638a3",
-      "source": "20ac189dbe036941",
+      "hash": "2c7b3159bf4b4ab7",
+      "source": "5b458bebf67ceeef",
       "glossary": {
         "blueprint": "ブループリント",
         "custom integration": "カスタム統合",
@@ -327,8 +327,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "da6c7cf8ce38bc89",
-      "source": "9565a72d77c762ef",
+      "hash": "d113b9b7567a0e02",
+      "source": "ffe08cc9b0e84e2d",
       "glossary": {
         "blueprint": "ブループリント",
         "entity": "エンティティ",

@@ -547,6 +547,21 @@ def _event(value: Any) -> dict[str, Any]:
             ]
         },
         {"actions": [{"if": [TYPO], "then": [], "enabled": True}]},
+        # How long a trigger has to hold, rendered in full.
+        {"triggers": [{"trigger": "state", "entity_id": "a.b", "for": TYPO}]},
+        {
+            "actions": [
+                {
+                    "wait_for_trigger": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "a.b",
+                            "for": {"seconds": TYPO},
+                        }
+                    ]
+                }
+            ]
+        },
         # The variables of a trigger, rendered in full each time it fires.
         {
             "triggers": [

@@ -477,8 +477,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "83c9b2aac9a2d6a6",
-      "source": "5cc99793b7c4814a",
+      "hash": "b1dd96b5e68dd630",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -498,8 +498,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "ddae2c788d7144bc",
-      "source": "76de01563e7e3ff4",
+      "hash": "45465cd56d33c321",
+      "source": "c126f0329e6f3a21",
       "glossary": {
         "action": "action",
         "automation": "automatisation",

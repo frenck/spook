@@ -305,8 +305,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "c2285af3372272ea",
-      "source": "20ac189dbe036941",
+      "hash": "50734f9b8e8e9a38",
+      "source": "5b458bebf67ceeef",
       "glossary": {
         "blueprint": "蓝图",
         "custom integration": "自定义集成",
@@ -324,8 +324,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "703dddfe0d86938d",
-      "source": "9565a72d77c762ef",
+      "hash": "e4c498b608ca65b9",
+      "source": "ffe08cc9b0e84e2d",
       "glossary": {
         "blueprint": "蓝图",
         "entity": "实体",

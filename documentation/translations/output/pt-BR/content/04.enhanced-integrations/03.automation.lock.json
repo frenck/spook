@@ -396,8 +396,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "d41ea639fbe50bf5",
-      "source": "5cc99793b7c4814a",
+      "hash": "fd00bf9f9741e7f2",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -415,8 +415,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "233d40e6e08a8ae3",
-      "source": "76de01563e7e3ff4",
+      "hash": "182c712cb909341a",
+      "source": "c126f0329e6f3a21",
       "glossary": {
         "action": "ação",
         "automation": "automação",

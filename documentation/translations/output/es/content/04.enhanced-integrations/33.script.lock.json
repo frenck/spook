@@ -310,8 +310,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "f24ba30ba451614e",
-      "source": "20ac189dbe036941",
+      "hash": "cdd5fd71f88b7d75",
+      "source": "5b458bebf67ceeef",
       "glossary": {
         "blueprint": "plano",
         "custom integration": "integración personalizada",
@@ -329,8 +329,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "deba20fca7660f7d",
-      "source": "9565a72d77c762ef",
+      "hash": "935707ea9e08f2cb",
+      "source": "ffe08cc9b0e84e2d",
       "glossary": {
         "blueprint": "plano",
         "entity": "entidad",

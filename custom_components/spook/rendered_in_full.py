@@ -29,14 +29,16 @@ _TRIGGER_KEYS = ("triggers", "trigger")
 _WAIT_FOR_TRIGGER = "wait_for_trigger"
 _GROUP_OF_TRIGGERS = "triggers"
 
-# What a trigger is read for: the template it is watched by, and its own
+# What a trigger is read for: the template it is watched by, its own
 # `variables`, rendered in full each time it fires (`_trigger_action_wrapper`,
-# helpers/trigger/__init__.py), also in a `wait_for_trigger`. Home Assistant
-# renders several other fields of a trigger in a limited environment, which
-# ones depends on the platform.
+# helpers/trigger/__init__.py), and how long it has to hold, rendered in full
+# by the state, numeric state and template triggers (`render_complex`). Also
+# in a `wait_for_trigger`. Home Assistant renders several other fields of a
+# trigger in a limited environment, which ones depends on the platform.
 _TRIGGER_TEMPLATE = "value_template"
 _TRIGGER_VARIABLES = "variables"
-_READ_OF_A_TRIGGER = (_TRIGGER_TEMPLATE, _TRIGGER_VARIABLES)
+_TRIGGER_DURATION = "for"
+_READ_OF_A_TRIGGER = (_TRIGGER_TEMPLATE, _TRIGGER_VARIABLES, _TRIGGER_DURATION)
 
 # Rendered in a limited environment, wherever they are: the variables only
 # the triggers see, and a templated `enabled` of a trigger or a condition.

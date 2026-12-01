@@ -478,8 +478,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "d021626b950d2f7f",
-      "source": "5cc99793b7c4814a",
+      "hash": "f3995fa032785810",
+      "source": "a10ddcec6fb475d2",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -499,8 +499,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "673e9bb924473e33",
-      "source": "76de01563e7e3ff4",
+      "hash": "f4c113687d58c312",
+      "source": "c126f0329e6f3a21",
       "glossary": {
         "action": "acción",
         "automation": "automatización",

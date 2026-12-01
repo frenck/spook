@@ -10,15 +10,17 @@ as it is, straight against a number, and leaves anything in between alone.
 # pylint: disable=wrong-import-order,protected-access
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
-from pytest_homeassistant.common import async_capture_events
+from pytest_homeassistant.common import async_capture_events, async_fire_time_changed
 import pytest
 
 from homeassistant.exceptions import TemplateError
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook import template_reading
 from custom_components.spook.states_used_as_numbers import states_used_as_numbers
@@ -207,6 +209,52 @@ async def test_an_automation_stops_at_it_every_run(hass: HomeAssistant) -> None:
         await hass.async_block_till_done()
 
     assert not after
+
+
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        {"trigger": "state", "entity_id": "sensor.window"},
+        {"trigger": "numeric_state", "entity_id": "sensor.temperature", "above": 0},
+        {
+            "trigger": "template",
+            "value_template": "{{ is_state('sensor.window', 'closed') }}",
+        },
+    ],
+)
+async def test_how_long_a_trigger_holds_renders_in_full(
+    hass: HomeAssistant, trigger: dict[str, Any]
+) -> None:
+    """Test `for` of a trigger gets `states`, which a limited template has not."""
+    after = async_capture_events(hass, "spook_after")
+    await _set_states(hass)
+    hass.states.async_set("sensor.delay", "0")
+    hass.states.async_set("sensor.temperature", "-1")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "haunted",
+                "triggers": [
+                    {
+                        **trigger,
+                        "for": {"seconds": "{{ states('sensor.delay') | int }}"},
+                    }
+                ],
+                "actions": [{"event": "spook_after"}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    hass.states.async_set("sensor.window", "closed")
+    hass.states.async_set("sensor.temperature", "21.5")
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    await hass.async_block_till_done()
+
+    assert len(after) == 1
 
 
 # The reader.
@@ -508,6 +556,25 @@ def _event(value: Any) -> dict[str, Any]:
             ]
         },
         {"actions": [{"wait_template": USED}]},
+        {
+            "triggers": [
+                {
+                    "trigger": "numeric_state",
+                    "entity_id": "sensor.temperature",
+                    "above": 20,
+                    "for": {"seconds": USED},
+                }
+            ]
+        },
+        {
+            "actions": [
+                {
+                    "wait_for_trigger": [
+                        {"trigger": "state", "entity_id": "a.b", "for": USED}
+                    ]
+                }
+            ]
+        },
         {"actions": [{"repeat": {"until": [USED], "sequence": []}}]},
         {"sequence": [{"choose": [{"conditions": USED, "sequence": []}]}]},
     ],
