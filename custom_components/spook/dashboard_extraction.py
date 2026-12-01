@@ -808,16 +808,36 @@ def _collect_strategy_targets(
         _collect_plain(reference, found)
 
 
-def _walk_targets(node: Any, key: str, found: set[str]) -> None:
-    """Recursively collect the IDs under ``key`` in the targets the frontend reads."""
-    if isinstance(node, list):
-        for item in node:
-            _walk_targets(item, key, found)
-        return
+def _button_element_target(node: dict[str, Any]) -> Any:
+    """Return the target a picture-elements button element performs on.
 
-    if not isinstance(node, dict):
-        return
+    Its `target`, and without one the IDs in its `service_data`, or failing
+    that its `data`: the frontend builds a target out of those when there is
+    none. A JavaScript `??`, so only a missing or null one falls through.
+    """
+    if (target := node.get(_TARGET_KEY)) is not None:
+        return target
 
+    if (payload := node.get("service_data")) is not None:
+        return payload
+
+    return node.get("data")
+
+
+def _logbook_target(node: dict[str, Any]) -> Any:
+    """Return the target a logbook card shows, if it uses it.
+
+    Its older `entities` wins: the frontend never looks at the `target` of a
+    card that has those, and one with an empty list is an error card.
+    """
+    if node.get("entities") not in _JAVASCRIPT_FALSY:
+        return None
+
+    return node.get(_TARGET_KEY)
+
+
+def _collect_node_targets(node: dict[str, Any], key: str, found: set[str]) -> None:
+    """Collect the IDs under ``key`` in the targets one node holds itself."""
     # A performed action hands its `target` to Home Assistant, which resolves
     # it to the entities to act on. Its `data` goes to the action as is, and
     # names no target. Read off the action itself, like the actions above.
@@ -829,18 +849,30 @@ def _walk_targets(node: Any, key: str, found: set[str]) -> None:
     ):
         _collect_target(node.get(_TARGET_KEY), key, found, exclude=False)
 
-    # The picture-elements button element performs its action with the
-    # `target` it has at the top level. The logbook card keeps its own there.
-    if isinstance(node_type := node.get("type"), str) and (
-        node_type in _BUTTON_ELEMENT_TYPES or node_type == _LOGBOOK_CARD_TYPE
-    ):
-        _collect_target(node.get(_TARGET_KEY), key, found, exclude=False)
+    if isinstance(node_type := node.get("type"), str):
+        if node_type in _BUTTON_ELEMENT_TYPES:
+            _collect_target(_button_element_target(node), key, found, exclude=False)
+        elif node_type == _LOGBOOK_CARD_TYPE:
+            _collect_target(_logbook_target(node), key, found, exclude=False)
 
     if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
         _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
 
     if isinstance(strategy := node.get(_STRATEGY_KEY), dict):
         _collect_strategy_targets(strategy, key, found)
+
+
+def _walk_targets(node: Any, key: str, found: set[str]) -> None:
+    """Recursively collect the IDs under ``key`` in the targets the frontend reads."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_targets(item, key, found)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_node_targets(node, key, found)
 
     for child in _worth_descending_into(node):
         _walk_targets(child, key, found)

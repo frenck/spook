@@ -255,6 +255,61 @@ def test_only_the_targets_the_frontend_reads_are_read() -> None:
     assert extract_devices_from_dashboard_node(view) == set()
 
 
+def test_a_button_element_without_a_target_targets_its_data() -> None:
+    """Test a button element without a target uses the IDs in its data.
+
+    The frontend builds the target out of `service_data`, or failing that
+    `data`, when there is no `target`. With one, the data is only data.
+    """
+    element = {"type": "service-button", "service": "light.turn_on"}
+
+    assert extract_devices_from_dashboard_node(
+        {**element, "service_data": {"device_id": _GHOST}}
+    ) == {_GHOST}
+    assert extract_devices_from_dashboard_node(
+        {**element, "data": {"device_id": _GHOST}}
+    ) == {_GHOST}
+    assert extract_devices_from_dashboard_node(
+        {
+            **element,
+            "service_data": {"device_id": _GHOST},
+            "data": {"device_id": _OTHER_GHOST},
+        }
+    ) == {_GHOST}
+    assert (
+        extract_devices_from_dashboard_node(
+            {
+                **element,
+                "target": {"entity_id": "light.kitchen"},
+                "data": {"device_id": _GHOST},
+            }
+        )
+        == set()
+    )
+
+
+def test_a_logbook_card_with_entities_ignores_its_target() -> None:
+    """Test the target of a logbook card that lists `entities` is not read.
+
+    The frontend shows the older `entities` and never looks at the target,
+    and an empty list makes it an error card.
+    """
+    target = {"device_id": _GHOST}
+
+    assert (
+        extract_devices_from_dashboard_node(
+            {"type": "logbook", "entities": ["light.kitchen"], "target": target}
+        )
+        == set()
+    )
+    assert (
+        extract_devices_from_dashboard_node(
+            {"type": "logbook", "entities": [], "target": target}
+        )
+        == set()
+    )
+
+
 def test_templates_and_placeholders_are_no_devices() -> None:
     """Test what is filled in later, or is a pattern, is not looked up."""
     placeholders = ["[[device]]", "[[[ return 'x' ]]]", "${device}", "{{ device }}"]
