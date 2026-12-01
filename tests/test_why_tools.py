@@ -230,22 +230,23 @@ def test_a_template_is_never_shown() -> None:
     assert shown[3] == {"condition": "state", "entity_id": "light.porch", "state": "on"}
 
 
-def _write(to: str, seconds: int) -> why_tools._Change:
+def _write(to: str, seconds: int, microseconds: int = 0) -> why_tools._Change:
     """Return a write of the hallway light, some seconds into the day."""
     return why_tools._Change(  # noqa: SLF001
         entity_id="light.hallway",
         to=to,
-        when=dt_util.utc_from_timestamp(1_800_000_000 + seconds),
+        when=dt_util.utc_from_timestamp(1_800_000_000 + seconds)
+        + timedelta(microseconds=microseconds),
         context=why_tools._Context("01KB"),  # noqa: SLF001
     )
 
 
-def test_the_write_asked_about_is_the_one_explained() -> None:
+def test_the_write_asked_about_is_the_one_explained(hass: HomeAssistant) -> None:
     """Test on, off, on in one context explains the last on, not the first."""
     first, off, last = _write("on", 1), _write("off", 2), _write("on", 3)
     facts = why_tools._Facts(first.context, changes=[first, off, last])  # noqa: SLF001
 
-    assert why_tools._Why._enriched(facts, _write("on", 3)) is last  # noqa: SLF001
+    assert why_tools._Why(hass)._enriched(facts, _write("on", 3)) is last  # noqa: SLF001
     assert why_tools._Why._cause(facts, _write("on", 3)) is last  # noqa: SLF001
 
     # A write the records do not hold stays as the trace told it.
@@ -335,10 +336,122 @@ def test_a_template_never_ends_up_in_the_words_of_a_trigger(
 ) -> None:
     """Test what a trigger waits for, and what it deduces, never carry a template."""
     words = describe_trigger(hass, trigger)
-    reached = why_tools._reached(  # noqa: SLF001
-        why_tools.shown(trigger), "Dark", "off", ["off"]
-    )
+    # Decided on the trigger as written, the way the tool decides.
+    reached = why_tools._reached(trigger, "Dark", "off", ["off"])  # noqa: SLF001
 
     assert "hunter2" not in words
     assert "{{" not in words
     assert "deduction" not in reached
+
+
+def test_a_rendered_value_is_not_judged_by_the_state(hass: HomeAssistant) -> None:
+    """Test the decision reads the trigger as written, not as it is shown.
+
+    Shown, a trigger loses its value_template, and with it what tells the
+    history holds something else than what the trigger compares.
+    """
+    start = dt_util.utc_from_timestamp(1_800_000_000)
+    end = start + timedelta(hours=1)
+    why_not = why_tools._WhyNot(hass, "light.porch", start, end)  # noqa: SLF001
+    why_not.histories["sensor.outside"] = why_tools._History(  # noqa: SLF001
+        before="20",
+        changes=[(start + timedelta(minutes=1), "21")],
+        read_until=end,
+        complete=True,
+    )
+
+    [watched] = why_not._watched(  # noqa: SLF001
+        {
+            "trigger": "numeric_state",
+            "entity_id": "sensor.outside",
+            "value_template": "{{ state.state | float * 2 }}",
+            "above": 30,
+        }
+    )
+
+    assert "deduction" not in watched
+
+
+def test_the_first_unread_moment_is_not_known() -> None:
+    """Test the cutoff of a cut history is unknown, the end of a whole one known.
+
+    The first row not read sits at the cutoff, and it can be the very change
+    that matters, like the light coming back.
+    """
+    start = dt_util.utc_from_timestamp(1_800_000_000)
+    cutoff = start + timedelta(minutes=10)
+    end = start + timedelta(hours=1)
+
+    cut = why_tools._History(  # noqa: SLF001
+        before="unavailable", changes=[], read_until=cutoff, complete=False
+    )
+    assert cut.state_at(cutoff - timedelta(seconds=1)) == "unavailable"
+    assert cut.state_at(cutoff) is None
+
+    whole = why_tools._History(  # noqa: SLF001
+        before="on", changes=[], read_until=end, complete=True
+    )
+    assert whole.state_at(end) == "on"
+
+
+def _call(path: str, service: str, timestamp: str | None) -> dict[str, Any]:
+    """Return a trace step that called an action on the hallway light."""
+    step: dict[str, Any] = {
+        "path": path,
+        "result": {
+            "params": {
+                "domain": "light",
+                "service": service,
+                "service_data": {},
+                "target": {"entity_id": ["light.hallway"]},
+            }
+        },
+    }
+    if timestamp is not None:
+        step["timestamp"] = timestamp
+    return step
+
+
+def test_calls_that_cannot_be_told_apart_are_not_named(hass: HomeAssistant) -> None:
+    """Test a run whose calls the trace cannot order does not name one of them.
+
+    A step without a moment can have come before or after the one with one,
+    so neither is the call that made the change.
+    """
+    change = _write("on", 10)
+    run = why_tools._Run(  # noqa: SLF001
+        domain="automation",
+        entity_id="automation.blink",
+        name="Blink",
+        when=change.when - timedelta(seconds=5),
+        steps=[
+            _call(
+                "action/0", "turn_on", (change.when - timedelta(seconds=2)).isoformat()
+            ),
+            _call("action/1", "toggle", None),
+        ],
+    )
+
+    link = why_tools._Why(hass)._run_link(run, change)  # noqa: SLF001
+
+    assert "called" not in link
+    assert "at_step" not in link
+    assert link["calls_on_it"] == 2  # noqa: PLR2004
+
+
+def test_writes_within_a_millisecond_are_matched_exactly(hass: HomeAssistant) -> None:
+    """Test on, off, on inside one millisecond still explains the write asked about.
+
+    The records keep microseconds, so the exact moment decides. A moment
+    that matches none exactly, with more than one write that close, is not
+    guessed at.
+    """
+    first, off, last = _write("on", 1), _write("off", 1, 300), _write("on", 1, 600)
+    facts = why_tools._Facts(first.context, changes=[first, off, last])  # noqa: SLF001
+    why = why_tools._Why(hass)  # noqa: SLF001
+
+    assert why._enriched(facts, _write("on", 1, 600)) is last  # noqa: SLF001
+
+    between = _write("on", 1, 300)
+    assert why._enriched(facts, between) is between  # noqa: SLF001
+    assert "more than once within a millisecond" in why.notes[-1]

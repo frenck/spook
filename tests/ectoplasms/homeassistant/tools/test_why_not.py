@@ -8,13 +8,18 @@ import json
 import re
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.recorder.common import (
     async_recorder_block_till_done,
     async_trigger_db_commit,
 )
 
 from homeassistant.components.trace.const import DATA_TRACE
-from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import why_tools
@@ -713,3 +718,135 @@ async def test_an_action_of_another_domain_does_not_act_on_the_light(
     result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
 
     assert result.data["automations"] == []
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_device_action_from_the_editor_acts_on_the_light(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device action, the way the automation editor writes one, counts.
+
+    It names the entity by its registry ID, not its entity ID, and has no
+    action of its own: it calls light.turn_on all the same.
+    """
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "porch")}
+    )
+    registry_entry = er.async_get(hass).async_update_entity(_PORCH, device_id=device.id)
+    await async_automations(
+        hass,
+        _porch_automation(
+            actions=[
+                {
+                    "domain": "light",
+                    "type": "turn_on",
+                    "device_id": device.id,
+                    "entity_id": registry_entry.id,
+                }
+            ]
+        ),
+    )
+    await _motion(hass, "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    [row] = result.data["automations"]
+    assert row["entity_id"] == "automation.porch_motion"
+    acted = _findings(result)["acted"]
+    assert acted["action"] == "light.turn_on"
+    assert acted["at_step"] == "action/0"
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_payload_that_looks_like_an_action_is_not_one(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test variables and event data are not read as actions to run."""
+    looks_like_one = {"action": "light.turn_on", "target": {"entity_id": _PORCH}}
+    await async_automations(
+        hass,
+        _porch_automation(
+            actions=[
+                {"variables": {"payload": looks_like_one}},
+                {"event": "porch_asked", "event_data": {"payload": looks_like_one}},
+            ]
+        ),
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert result.data["automations"] == []
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_all_lights_includes_the_porch(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an action on all entities of the domain acts on the light."""
+    await async_automations(
+        hass,
+        _porch_automation(
+            actions=[{"action": "light.turn_off", "target": {"entity_id": "all"}}]
+        ),
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert [row["entity_id"] for row in result.data["automations"]] == [
+        "automation.porch_motion"
+    ]
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_script_started_through_its_area(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test script.turn_on on an area reaches the script in that area."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "porch_on": {
+                    "sequence": [
+                        {"action": "light.turn_on", "target": {"entity_id": _PORCH}}
+                    ]
+                }
+            }
+        },
+    )
+    area = ar.async_get(hass).async_create("Garden")
+    er.async_get(hass).async_update_entity("script.porch_on", area_id=area.id)
+    await async_automations(
+        hass,
+        _porch_automation(
+            actions=[{"action": "script.turn_on", "target": {"area_id": area.id}}]
+        ),
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    [row] = result.data["automations"]
+    assert row["acts_through"] == "script.porch_on"
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_runs_without_a_trace_are_a_lower_bound_when_not_all_were_read(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the runs before the oldest trace are "at least" when the scan stopped."""
+    monkeypatch.setattr(why_tools, "_RUNS_PER_WINDOW", 1)
+    await async_automations(hass, _porch_automation(trace={"stored_traces": 1}))
+    await _motion(hass, "on", "off", "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    finding = _findings(result)["traces_do_not_reach_back"]
+    assert "runs_without_trace" not in finding
+    assert finding["runs_without_trace_at_least"] == 1
+    assert "At least 1 run " in finding["detail"]

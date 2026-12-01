@@ -54,11 +54,14 @@ from homeassistant.const import (
     ATTR_FLOOR_ID,
     ATTR_LABEL_ID,
     CONF_ACTION,
+    CONF_DOMAIN,
     CONF_ENABLED,
     CONF_EXCLUDE,
     CONF_SERVICE,
     CONF_SERVICE_DATA,
     CONF_TARGET,
+    CONF_TYPE,
+    ENTITY_MATCH_ALL,
     EVENT_CALL_SERVICE,
     EVENT_HOMEASSISTANT_START,
     EVENT_HOMEASSISTANT_STARTED,
@@ -67,7 +70,7 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import valid_entity_id
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.json import ExtendedJSONEncoder
 from homeassistant.helpers.recorder import get_instance, session_scope
@@ -291,18 +294,28 @@ class _Change:  # pylint: disable=too-many-instance-attributes
     # A write that only changed attributes, told as itself.
     attributes_only: bool = False
 
-    def same_write(self, other: _Change) -> bool:
-        """Return whether two records are of the same write.
 
-        A context can hold several writes of one entity, like on, off and on
-        again in one run, so the moment counts too. The state now, the
-        recorder and a trace all keep the same moment of one write.
-        """
-        return (
-            self.entity_id == other.entity_id
-            and self.to == other.to
-            and abs(self.when - other.when) <= _SAME_WRITE
-        )
+def _record_of(changes: list[_Change], change: _Change) -> tuple[_Change | None, bool]:
+    """Return the record of the same write as a change, and if more could be it.
+
+    A context can hold several writes of one entity, like on, off and on
+    again in one run, so the moment counts too. The state now, the recorder
+    and a trace keep the same moment of one write, to the microsecond, so
+    that is matched first. Only when none matches exactly is a record a
+    moment off taken, and only when it is the one record that close.
+    """
+    same = [
+        known
+        for known in changes
+        if known.entity_id == change.entity_id and known.to == change.to
+    ]
+    if exact := next((known for known in same if known.when == change.when), None):
+        return exact, False
+
+    near = [known for known in same if abs(known.when - change.when) <= _SAME_WRITE]
+    if len(near) == 1:
+        return near[0], False
+    return None, len(near) > 1
 
 
 @dataclass(slots=True)
@@ -329,6 +342,8 @@ class _Run:  # pylint: disable=too-many-instance-attributes
     trigger: dict[str, Any] | None = None
     trigger_description: str | None = None
     steps: list[dict[str, Any]] = field(default_factory=list)
+    # The configuration the run ran, as its trace keeps it.
+    config: Any = None
     found_in: set[str] = field(default_factory=set)
 
 
@@ -581,6 +596,7 @@ def _run_from_trace(hass: HomeAssistant, key: str, trace: BaseTrace) -> _Run:
         trigger_description=extended.get("trigger")
         or (trigger or {}).get("description"),
         steps=steps,
+        config=extended.get("config"),
         found_in={FROM_TRACE},
     )
 
@@ -596,9 +612,19 @@ def entities_targeted(
     that domain. Other actions, like `homeassistant.turn_on` or those of an
     integration, are taken to reach whatever they target.
     """
-    entity_ids = _targeted(hass, target)
     domain = None if action is None else action.partition(".")[0]
-    if domain in hass.data.get(DATA_INSTANCES, {}):
+    entity_domain = domain in hass.data.get(DATA_INSTANCES, {})
+
+    # All of them: Home Assistant reads this itself, before its target
+    # helper, as every entity of the action's domain.
+    if ENTITY_MATCH_ALL in _list(target.get(ATTR_ENTITY_ID)):
+        excluded = target.get(CONF_EXCLUDE)
+        return set(hass.states.async_entity_ids(domain if entity_domain else None)) - (
+            _targeted(hass, excluded) if isinstance(excluded, dict) else set()
+        )
+
+    entity_ids = _targeted(hass, target)
+    if entity_domain:
         return {
             entity_id for entity_id in entity_ids if entity_id.startswith(f"{domain}.")
         }
@@ -631,22 +657,56 @@ def _step_action(step: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     return f"{params.get('domain')}.{params.get('service')}", target
 
 
-def acting_steps(
+def _config_at(config: Any, path: str) -> Any:
+    """Return the step of a configuration a trace path points at, if any.
+
+    A trace says "action/0/parallel/1/sequence/0" where the configuration as
+    written can say `actions`, can hold one step where a list goes, and can
+    leave out a `sequence` around a step of its own.
+    """
+    node = config
+    for part in path.split("/"):
+        if isinstance(node, list) and part.isdigit():
+            index = int(part)
+            node = node[index] if index < len(node) else None
+        elif isinstance(node, dict) and part.isdigit():
+            node = node if part == "0" else None
+        elif isinstance(node, dict):
+            key = "actions" if part == "action" and part not in node else part
+            if key not in node and key == "sequence":
+                continue
+            node = node.get(key)
+        else:
+            return None
+    return node
+
+
+def acting_steps(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     steps: list[dict[str, Any]],
     entity_id: str,
     traces: dict[str, list[BaseTrace]],
+    *,
+    config: Any = None,
     depth: int = 0,
 ) -> list[tuple[str, str, datetime | None]]:
     """Return the steps that called an action on the entity: path, action, when.
 
     A step that started a script is followed into that script's own trace,
-    as long as it is still stored.
+    as long as it is still stored. A device action leaves no call in its
+    step, so what it calls is read from its configuration, at that step.
     """
     acted: list[tuple[str, str, datetime | None]] = []
     for step in steps:
         path = str(step.get("path", ""))
-        if (called := _step_action(step)) is not None and entity_id in (
+        called = _step_action(step)
+        if (
+            called is None
+            and isinstance(device_step := _config_at(config, path), dict)
+            and _kind(device_step) == cv.SCRIPT_ACTION_DEVICE_AUTOMATION
+        ):
+            called = _call_of(hass, device_step)
+        if called is not None and entity_id in (
             entities_targeted(hass, called[1], called[0])
         ):
             acted.append((path, called[0], _moment(step.get("timestamp"))))
@@ -657,11 +717,16 @@ def acting_steps(
         key = f"{child.get('domain')}.{child.get('item_id')}"
         for trace in traces.get(key, []):
             if trace.run_id == child.get("run_id"):
-                child_steps = _steps(_plain(trace.as_extended_dict()))
+                child_trace = _plain(trace.as_extended_dict())
                 acted.extend(
                     (f"{path} > {key}: {child_path}", action, when)
                     for child_path, action, when in acting_steps(
-                        hass, child_steps, entity_id, traces, depth + 1
+                        hass,
+                        _steps(child_trace),
+                        entity_id,
+                        traces,
+                        config=child_trace.get("config"),
+                        depth=depth + 1,
                     )
                 )
     return acted
@@ -686,6 +751,25 @@ def _change_from_state(
     )
 
 
+def _calls_before(
+    hass: HomeAssistant,
+    run: _Run,
+    change: _Change,
+    traces: dict[str, list[BaseTrace]],
+) -> list[tuple[str, str, datetime | None]]:
+    """Return the calls of a run on the entity that can have made a change.
+
+    The ones before it, and the ones the trace keeps no moment of.
+    """
+    return [
+        (path, action, when)
+        for path, action, when in acting_steps(
+            hass, run.steps, change.entity_id, traces, config=run.config
+        )
+        if when is None or when <= change.when
+    ]
+
+
 def _acted_on(
     hass: HomeAssistant,
     run: _Run,
@@ -696,15 +780,14 @@ def _acted_on(
 
     The last call on the entity before the change: a run can turn a light
     on and later off, and only one of those made the change asked about.
+    When a call has no moment in the trace, the order says nothing, and
+    then no call is named.
     """
-    before = [
-        (action, path)
-        for path, action, when in acting_steps(
-            hass, run.steps, change.entity_id, traces
-        )
-        if when is None or when <= change.when
-    ]
-    return before[-1] if before else None
+    calls = _calls_before(hass, run, change, traces)
+    if not calls or (len(calls) > 1 and any(when is None for *_, when in calls)):
+        return None
+    path, action, _when = max(calls, key=lambda call: call[2] or change.when)
+    return action, path
 
 
 def _change_from_trigger(trigger: dict[str, Any]) -> _Change | None:
@@ -944,13 +1027,13 @@ class _Why(_Investigation):
     @staticmethod
     def _merge_change(facts: _Facts, change: _Change) -> None:
         """Add a change, or what this record adds to one already known."""
-        for known in facts.changes:
-            if known.same_write(change):
-                known.found_in |= change.found_in
-                if not known.old_known and change.old_known:
-                    known.old, known.old_known = change.old, True
-                return
-        facts.changes.append(change)
+        known, _undecided = _record_of(facts.changes, change)
+        if known is None:
+            facts.changes.append(change)
+            return
+        known.found_in |= change.found_in
+        if not known.old_known and change.old_known:
+            known.old, known.old_known = change.old, True
 
     def _runs(self, context: _Context, events: list[_Event]) -> list[_Run]:
         """Return the automation and script runs in a context, oldest first.
@@ -1095,7 +1178,7 @@ class _Why(_Investigation):
         acting = {
             run.run_id
             for run in runs
-            if _acted_on(self.hass, run, change, self.traces) is not None
+            if _calls_before(self.hass, run, change, self.traces)
         }
         if not acting:
             return runs
@@ -1124,13 +1207,17 @@ class _Why(_Investigation):
             return self._change_link(cause)
         return self._event_link(cause)
 
-    @staticmethod
-    def _enriched(facts: _Facts, change: _Change) -> _Change:
+    def _enriched(self, facts: _Facts, change: _Change) -> _Change:
         """Return the change, with what the records of its context add."""
-        for known in facts.changes:
-            if known.same_write(change) and not change.attributes_only:
-                return known
-        return change
+        if change.attributes_only:
+            return change
+        known, undecided = _record_of(facts.changes, change)
+        if undecided:
+            self.notes.append(
+                f"{change.entity_id} was written more than once within a "
+                "millisecond, and the records do not tell which write this is."
+            )
+        return known or change
 
     @staticmethod
     def _cause(facts: _Facts, hint: Any) -> _Change | _Event | None:
@@ -1142,9 +1229,8 @@ class _Why(_Investigation):
         if isinstance(hint, _Change):
             # The write the trigger fired on, or the trigger's own record of
             # it: never an earlier write of the same entity.
-            return next(
-                (change for change in facts.changes if change.same_write(hint)), hint
-            )
+            known, _undecided = _record_of(facts.changes, hint)
+            return known or hint
         if isinstance(hint, _Event):
             for event in facts.events:
                 if event.event_type == hint.event_type:
@@ -1217,6 +1303,12 @@ class _Why(_Investigation):
             link["trigger"] = run.trigger_description
         if (acted := _acted_on(self.hass, run, change, self.traces)) is not None:
             link["called"], link["at_step"] = acted
+        elif len(calls := _calls_before(self.hass, run, change, self.traces)) > 1:
+            link["calls_on_it"] = len(calls)
+            link["note"] = (
+                f"One of {len(calls)} calls in this run made the change; the "
+                "trace does not tell which."
+            )
         if FROM_TRACE in run.found_in and run.run_id:
             # The form trace__get_trace of Home Assistant takes. A full run
             # ID is the longest suffix there is, so it always finds it.
@@ -1403,8 +1495,15 @@ class _History:
     complete: bool
 
     def state_at(self, moment: datetime) -> str | None:
-        """Return the state at a moment, None when that is past what was read."""
-        if moment > self.read_until:
+        """Return the state at a moment, None when that is past what was read.
+
+        A cut history ends at the first row not read, which can be a change
+        right at that moment: that moment is not known either. A whole one
+        is known up to and with the end of the window.
+        """
+        if moment > self.read_until or (
+            not self.complete and moment == self.read_until
+        ):
             return None
         state = self.before
         for when, changed in self.changes:
@@ -1552,58 +1651,121 @@ def _list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
-# The keys of a step that hold conditions, never an action.
-_CONDITION_KEYS: Final = frozenset({"condition", "conditions", "if"})
+# What a device action of a type calls, where its type is not the action.
+_DEVICE_ACTIONS: Final = {
+    "brightness_decrease": "turn_on",
+    "brightness_increase": "turn_on",
+    "flash": "turn_on",
+}
 
 # What a call of a script by its own action name does not run.
 _NOT_A_RUN: Final = frozenset({"turn_off", "reload"})
 
 
-def _calls(sequence: Any) -> Iterator[tuple[str, dict[str, Any]]]:
+def _kind(step: dict[str, Any]) -> str | None:
+    """Return what kind of step a step is, the way Home Assistant tells."""
+    try:
+        return cv.determine_script_action(step)
+    except ValueError:
+        return None
+
+
+def _call_of(
+    hass: HomeAssistant, step: dict[str, Any]
+) -> tuple[str, dict[str, Any]] | None:
+    """Return the action a step calls and its target, as written.
+
+    An action call, or a device action, the kind the automation editor
+    writes: it names its entity by the ID of its registry entry, and calls
+    the action of its domain all the same. Not an action named by a
+    template: what that calls is only known once it runs.
+    """
+    kind = _kind(step)
+    if kind == cv.SCRIPT_ACTION_CALL_SERVICE:
+        action = step.get(CONF_ACTION, step.get(CONF_SERVICE))
+        if not isinstance(action, str):
+            return None
+        target: dict[str, Any] = {}
+        for part in (step.get(CONF_SERVICE_DATA), step.get(CONF_TARGET)):
+            if isinstance(part, dict):
+                target.update(part)
+        if ATTR_ENTITY_ID in step:
+            target[ATTR_ENTITY_ID] = step[ATTR_ENTITY_ID]
+        return action, target
+
+    if kind != cv.SCRIPT_ACTION_DEVICE_AUTOMATION:
+        return None
+    domain, action_type = step.get(CONF_DOMAIN), step.get(CONF_TYPE)
+    if not isinstance(domain, str) or not isinstance(action_type, str):
+        return None
+    if isinstance(entity := step.get(ATTR_ENTITY_ID), str):
+        target = {
+            ATTR_ENTITY_ID: er.async_resolve_entity_id(er.async_get(hass), entity)
+            or entity
+        }
+    else:
+        target = {ATTR_DEVICE_ID: step.get(ATTR_DEVICE_ID)}
+    return f"{domain}.{_DEVICE_ACTIONS.get(action_type, action_type)}", target
+
+
+def _nested(step: dict[str, Any], kind: str | None) -> Iterator[Any]:
+    """Yield the sequences a step runs, as Home Assistant's script schema has them.
+
+    Only those: variables, event data and the data of an action are values,
+    whatever they look like.
+    """
+    if kind == cv.SCRIPT_ACTION_CHOOSE:
+        for option in _list(step.get("choose")):
+            if isinstance(option, dict):
+                yield option.get("sequence")
+        yield step.get("default")
+    elif kind == cv.SCRIPT_ACTION_IF:
+        yield step.get("then")
+        yield step.get("else")
+    elif kind == cv.SCRIPT_ACTION_PARALLEL:
+        for branch in _list(step.get("parallel")):
+            # A branch of its own, or one step that is the branch.
+            if isinstance(branch, dict):
+                yield branch.get("sequence", branch)
+    elif kind == cv.SCRIPT_ACTION_REPEAT and isinstance(step.get("repeat"), dict):
+        yield step["repeat"].get("sequence")
+    elif kind == cv.SCRIPT_ACTION_SEQUENCE:
+        yield step.get("sequence")
+
+
+def _calls(hass: HomeAssistant, sequence: Any) -> Iterator[tuple[str, dict[str, Any]]]:
     """Yield the actions a sequence calls, with their targets, as written.
 
     Every step, also the ones nested in a choose, an if, a repeat or a
-    parallel. Not a disabled step, and not an action named by a template:
-    what that calls is only known once it runs. Conditions are left alone:
-    a condition reads an entity, it does not act on it.
+    parallel. Not a disabled step. Conditions are left alone: a condition
+    reads an entity, it does not act on it.
     """
     stack = [sequence]
     while stack:
-        node = stack.pop()
-        if isinstance(node, list):
-            stack.extend(node)
-            continue
-        if not isinstance(node, dict) or node.get(CONF_ENABLED) is False:
-            continue
-
-        action = node.get(CONF_ACTION, node.get(CONF_SERVICE))
-        if isinstance(action, str):
-            target: dict[str, Any] = {}
-            for part in (node.get(CONF_SERVICE_DATA), node.get(CONF_TARGET)):
-                if isinstance(part, dict):
-                    target.update(part)
-            if ATTR_ENTITY_ID in node:
-                target[ATTR_ENTITY_ID] = node[ATTR_ENTITY_ID]
-            yield action, target
-            continue
-
-        stack.extend(
-            value
-            for key, value in node.items()
-            if key not in _CONDITION_KEYS and isinstance(value, (dict, list))
-        )
+        for step in _list(stack.pop()):
+            if not isinstance(step, dict) or step.get(CONF_ENABLED) is False:
+                continue
+            if (called := _call_of(hass, step)) is not None:
+                yield called
+            stack.extend(_nested(step, _kind(step)))
 
 
-def _scripts_called(action: str, target: dict[str, Any]) -> set[str]:
-    """Return the scripts an action call runs, by entity ID."""
+def _scripts_called(
+    hass: HomeAssistant, action: str, target: dict[str, Any]
+) -> set[str]:
+    """Return the scripts an action call runs, by entity ID.
+
+    `script.turn_on` reaches its scripts the way any action reaches its
+    target: by entity, and through areas, devices, floors and labels.
+    """
     domain, _, name = action.partition(".")
     if domain != SCRIPT_DOMAIN or name in _NOT_A_RUN:
         return set()
     if name in ("turn_on", "toggle"):
         return {
             entity_id
-            for entity_id in _list(target.get(ATTR_ENTITY_ID))
-            if isinstance(entity_id, str) and entity_id.startswith(f"{SCRIPT_DOMAIN}.")
+            for entity_id in entities_targeted(hass, target, action)
+            if entity_id.startswith(f"{SCRIPT_DOMAIN}.")
         }
     return {f"{SCRIPT_DOMAIN}.{name}"}
 
@@ -1613,9 +1775,9 @@ def _sequence_reaches(
 ) -> tuple[bool, set[str]]:
     """Return whether a sequence acts on the entity, and the scripts it runs."""
     acts, runs = False, set()
-    for action, target in _calls(sequence):
+    for action, target in _calls(hass, sequence):
         acts = acts or entity_id in entities_targeted(hass, target, action)
-        runs |= _scripts_called(action, target)
+        runs |= _scripts_called(hass, action, target)
     return acts, runs
 
 
@@ -1960,7 +2122,7 @@ class _WhyNot(_Investigation):
                 trace_id=trace_id,
             )
 
-        return self._ran(steps, when, trace_id, execution)
+        return self._ran(steps, when, trace_id, execution, extended.get("config"))
 
     def _ran(
         self,
@@ -1968,9 +2130,12 @@ class _WhyNot(_Investigation):
         when: str,
         trace_id: str,
         execution: str | None,
+        config: Any,
     ) -> JsonObjectType:
         """Return what a run that went ahead did to the entity."""
-        acted = acting_steps(self.hass, steps, self.entity_id, self.traces)
+        acted = acting_steps(
+            self.hass, steps, self.entity_id, self.traces, config=config
+        )
         if acted:
             path, action, moment = acted[0]
             target = self.histories.get(self.entity_id)
@@ -2055,9 +2220,17 @@ class _WhyNot(_Investigation):
         found_in = {FROM_TRACE}
         if runs is not None:
             untraced = sum(1 for run in runs if run < oldest)
-            detail += f" {untraced} runs started their actions in that time."
-            extra["runs_without_trace"] = untraced
             found_in.add(FROM_RECORDER_EVENT)
+            # Not every run in the window was read: the count is a floor.
+            if self.runs_complete:
+                detail += f" {untraced} runs started their actions in that time."
+                extra["runs_without_trace"] = untraced
+            else:
+                detail += (
+                    f" At least {untraced} run{'' if untraced == 1 else 's'} "
+                    "started their actions in that time."
+                )
+                extra["runs_without_trace_at_least"] = untraced
         return [_finding("traces_do_not_reach_back", detail, found_in, **extra)]
 
     def _never_triggered(
@@ -2147,7 +2320,7 @@ class _WhyNot(_Investigation):
 
             summary.update(
                 _reached(
-                    shown(trigger),
+                    trigger,
                     _name(self.hass, entity_id),
                     history.before,
                     states,
@@ -2189,7 +2362,8 @@ def _reached(
 
     if _platform(trigger) == "state":
         wanted = [str(to) for to in _list(trigger.get("to"))]
-        if _A_TEMPLATE in wanted:
+        # A template says what it waits for only once it renders.
+        if any(is_template_string(to) for to in wanted):
             return {}
         if wanted and not any(state in wanted for state in states):
             return {"deduction": f"{name} never became {' or '.join(wanted)}"}
@@ -2322,7 +2496,9 @@ def _observed(
             and (matched := re.search(r"/entity_id/(\d+)$", path)) is not None
         ):
             position = int(matched.group(1))
-            if position < len(entity_ids):
+            if position < len(entity_ids) and not is_template_string(
+                str(entity_ids[position])
+            ):
                 return f"{_name(hass, entity_ids[position])} was {result['state']}"
         if "now_time" in result:
             return f"it was {_clock(result['now_time'])}"
