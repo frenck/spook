@@ -44,6 +44,7 @@ from .dashboard_extraction import (
     extract_entities_from_dashboard_node,
     extract_floors_from_dashboard_node,
     extract_labels_from_dashboard_node,
+    extract_markdown_areas_from_dashboard_node,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -531,7 +532,11 @@ def _named_by_view(
     if "action" in wanted:
         named["action"] = extract_actions_from_dashboard_node(view)
     if "area" in wanted:
-        named["area"] = extract_areas_from_dashboard_node(view)
+        # A markdown card's template can name one too, by its ID, its name
+        # or an alias.
+        named["area"] = extract_areas_from_dashboard_node(
+            view
+        ) | extract_markdown_areas_from_dashboard_node(view)
     if "floor" in wanted:
         named["floor"] = extract_floors_from_dashboard_node(view)
     if "label" in wanted:

@@ -897,6 +897,14 @@ async def test_an_area_a_yaml_template_entity_uses_is_not_reported(
         pytest.param(
             areas_strategy(areas_display={"hidden": ["attic"]}), id="areas strategy"
         ),
+        pytest.param(
+            on_a_view({"type": "markdown", "content": "{{ area_entities('attic') }}"}),
+            id="markdown by ID",
+        ),
+        pytest.param(
+            on_a_view({"type": "markdown", "content": "{{ area_name('Attic') }}"}),
+            id="markdown by name",
+        ),
     ],
 )
 async def test_an_area_a_dashboard_uses_is_not_reported(
