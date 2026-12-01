@@ -13,9 +13,10 @@
     },
     {
       "id": "intro",
-      "hash": "e0f151d46da23d81",
-      "source": "4e27e64d7f70bbb9",
+      "hash": "00eb6943bbfd2f8e",
+      "source": "4c91c64f2b210808",
       "glossary": {
+        "blueprint": "blueprint",
         "sidebar": "zijbalk"
       },
       "model": "manual",
@@ -235,8 +236,8 @@
     },
     {
       "id": "retro",
-      "hash": "6884a1aeb86d9b14",
-      "source": "719bce1441dba32e",
+      "hash": "f4a788f6805c8f4f",
+      "source": "cfdb6f64e7e73be8",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-01"
@@ -250,6 +251,18 @@
         "dashboard": "dashboard",
         "device": "apparaat",
         "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "blueprint",
+      "hash": "94c0735f1cf085fc",
+      "source": "675e0f33feb11ff7",
+      "glossary": {
+        "action": "actie",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard"
       },
       "model": "manual",
       "date": "2026-12-01"

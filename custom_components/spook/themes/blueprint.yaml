@@ -1,0 +1,279 @@
+# Blueprint: the drawings of an architect or an engineer. White lines on
+# deep blueprint blue by night, and the whiteprint by day: blue lines on
+# pale paper. Graph paper behind the dashboard, cards drawn in a thin
+# line, and square corners, like on the drawing board. Its colours are its
+# own, not taken from another theme or from a product.
+#
+# Blue leads: pale blue on the blueprint, the blue of the ink on the
+# whiteprint. Errors are red, warnings yellow, success green. On the
+# blueprint they are soft, like pencil on blue paper; on the whiteprint
+# they are dark enough to read.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+Blueprint 👻:
+  # Blue: the ink of the whiteprint at 40, the pale blue of the lines on
+  # the blueprint at 60, and the steps of the frontend around them.
+  ha-color-primary-05: "#001536"
+  ha-color-primary-10: "#01214b"
+  ha-color-primary-20: "#01326e"
+  ha-color-primary-30: "#154889"
+  ha-color-primary-40: "#1d4f91"
+  ha-color-primary-50: "#76abcc"
+  ha-color-primary-60: "#a6dcff"
+  ha-color-primary-70: "#c5e8ff"
+  ha-color-primary-80: "#b1d0e5"
+  ha-color-primary-90: "#d8eaf6"
+  ha-color-primary-95: "#ebf5fd"
+
+  # The blues of the blueprint, from a card up, and the paper of the
+  # whiteprint at 90 and 95.
+  ha-color-neutral-05: "#0c3363"
+  ha-color-neutral-10: "#0f3b6f"
+  ha-color-neutral-20: "#164780"
+  ha-color-neutral-30: "#2d598d"
+  ha-color-neutral-40: "#405b7b"
+  ha-color-neutral-50: "#567293"
+  ha-color-neutral-60: "#718eb1"
+  ha-color-neutral-70: "#afcdf3"
+  ha-color-neutral-80: "#f2f7ff"
+  ha-color-neutral-90: "#dbe5f0"
+  ha-color-neutral-95: "#e9f0f7"
+
+  # Red, for danger and errors.
+  ha-color-red-05: "#370000"
+  ha-color-red-10: "#4d0202"
+  ha-color-red-20: "#6f0102"
+  ha-color-red-30: "#960103"
+  ha-color-red-40: "#a91a14"
+  ha-color-red-50: "#cf8f7d"
+  ha-color-red-60: "#febba8"
+  ha-color-red-70: "#fecfc1"
+  ha-color-red-80: "#ebc3b7"
+  ha-color-red-90: "#fbe2db"
+  ha-color-red-95: "#fff1ec"
+
+  # Yellow, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#211400"
+  ha-color-orange-10: "#311f00"
+  ha-color-orange-20: "#482f01"
+  ha-color-orange-30: "#634202"
+  ha-color-orange-40: "#754e02"
+  ha-color-orange-50: "#cda12e"
+  ha-color-orange-60: "#ffd166"
+  ha-color-orange-70: "#fee2a3"
+  ha-color-orange-80: "#e3c98e"
+  ha-color-orange-90: "#f6e6c4"
+  ha-color-orange-95: "#fcf3df"
+
+  # Green, for success.
+  ha-color-green-05: "#001b08"
+  ha-color-green-10: "#002910"
+  ha-color-green-20: "#023d1b"
+  ha-color-green-30: "#045428"
+  ha-color-green-40: "#046330"
+  ha-color-green-50: "#5eb67a"
+  ha-color-green-60: "#8ee6a8"
+  ha-color-green-70: "#9cf5b6"
+  ha-color-green-80: "#a6d8b2"
+  ha-color-green-90: "#d1efd8"
+  ha-color-green-95: "#e7f8eb"
+
+  # Square corners, like on the drawing board. Round things, like icons
+  # and switches, stay round.
+  ha-card-border-radius: "0px"
+  ha-border-radius-sm: "0px"
+  ha-border-radius-md: "0px"
+  ha-border-radius-lg: "0px"
+  ha-border-radius-xl: "0px"
+  ha-border-radius-2xl: "0px"
+  ha-border-radius-3xl: "0px"
+  ha-border-radius-4xl: "0px"
+  ha-border-radius-5xl: "0px"
+  ha-border-radius-6xl: "0px"
+
+  # Cards are drawn, not lifted: a thin line, no shadow.
+  ha-card-box-shadow: "none"
+
+  modes:
+    light:
+      ha-color-surface-default: "#f9fbfe"
+
+      # Quiet buttons and their text, two steps darker than the frontend
+      # picks, to read on their own tint, also on hover.
+      ha-color-on-primary-quiet: "#154889"
+      ha-color-on-primary-normal: "#154889"
+      ha-color-on-neutral-quiet: "#0d2f5c"
+      ha-color-on-neutral-normal: "#0e305e"
+      ha-color-on-danger-quiet: "#960103"
+      ha-color-on-danger-normal: "#960103"
+      ha-color-on-warning-quiet: "#634202"
+      ha-color-on-warning-normal: "#634202"
+      ha-color-on-success-quiet: "#045428"
+      ha-color-on-success-normal: "#045428"
+
+      # Fields on the paper, hovered a shade darker, with a border dark
+      # enough to find an empty field or checkbox by.
+      ha-color-form-background: "#e9f0f7"
+      ha-color-form-background-hover: "#dbe5f0"
+      ha-color-border-neutral-normal: "#38577c"
+
+      # Gray buttons in a gray blue, dark enough for white text.
+      ha-color-fill-neutral-loud-resting: "#517298"
+      ha-color-fill-neutral-loud-hover: "#406085"
+      ha-color-fill-neutral-loud-active: "#517298"
+
+      # Danger, warning and success, one step darker: white on their
+      # buttons. The label of a field with an error is in this red too.
+      ha-color-fill-danger-loud-resting: "#a91a14"
+      ha-color-fill-danger-loud-hover: "#960103"
+      ha-color-fill-danger-loud-active: "#a91a14"
+      ha-color-fill-warning-loud-resting: "#754e02"
+      ha-color-fill-warning-loud-hover: "#634202"
+      ha-color-fill-warning-loud-active: "#754e02"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#046330"
+      ha-color-fill-success-loud-hover: "#045428"
+      ha-color-fill-success-loud-active: "#046330"
+      ha-color-on-success-loud: "#ffffff"
+
+      # The ink of the whiteprint for links, the accent and the focus ring.
+      primary-color: "#1d4f91"
+      accent-color: "#1d4f91"
+      ha-color-focus: "#1d4f91"
+      primary-background-color: "#e9f0f7"
+      # The code editor's gutter too: on the paper, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#e9f0f7"
+      card-background-color: "#f9fbfe"
+      clear-background-color: "#f9fbfe"
+      ha-card-border-color: "#1d4f91"
+
+      # Graph paper, in the blue of the ink.
+      lovelace-background: "repeating-linear-gradient(0deg, rgba(29, 79, 145, 0.08) 0 1px, transparent 1px 100px) fixed, repeating-linear-gradient(90deg, rgba(29, 79, 145, 0.08) 0 1px, transparent 1px 100px) fixed, repeating-linear-gradient(0deg, rgba(29, 79, 145, 0.04) 0 1px, transparent 1px 20px) fixed, repeating-linear-gradient(90deg, rgba(29, 79, 145, 0.04) 0 1px, transparent 1px 20px) fixed, linear-gradient(180deg, #e9f0f7 0%, #e9f0f7 100%)"
+
+      ha-color-text-primary: "#0d2f5c"
+      ha-color-text-secondary: "#38577c"
+      primary-text-color: "#0d2f5c"
+      secondary-text-color: "#38577c"
+      disabled-text-color: "#4a6a90"
+      state-icon-color: "#38577c"
+
+      error-color: "#a91a14"
+      warning-color: "#754e02"
+      success-color: "#046330"
+      info-color: "#065d78"
+
+      # YAML and templates, all of them: the frontend's own for light mode
+      # are made for white.
+      codemirror-property: "#035b82"
+      codemirror-variable: "#0d2f5c"
+      codemirror-def: "#1d4f91"
+      codemirror-keyword: "#7c4a03"
+      codemirror-string: "#136232"
+      codemirror-string-2: "#136232"
+      codemirror-string2: "#136232"
+      codemirror-number: "#96360d"
+      codemirror-atom: "#6b3fa0"
+      codemirror-builtin: "#6b3fa0"
+      codemirror-type: "#065d78"
+      codemirror-qualifier: "#7c4a03"
+      codemirror-variable-2: "#065d78"
+      codemirror-variable-3: "#065d78"
+      codemirror-tag: "#7c4a03"
+      codemirror-meta: "#7c4a03"
+      codemirror-attribute: "#035b82"
+      codemirror-operator: "#1d4f91"
+      codemirror-comment: "#38577c"
+
+    dark:
+      # Pale blue for links, buttons and the focus ring, with the blue of
+      # the blueprint as text on it.
+      ha-color-fill-primary-loud-resting: "#a6dcff"
+      ha-color-fill-primary-loud-hover: "#c5e8ff"
+      ha-color-fill-primary-loud-active: "#a6dcff"
+      ha-color-on-primary-loud: "#0c3363"
+      ha-color-border-primary-loud: "#a6dcff"
+      ha-color-focus: "#a6dcff"
+
+      # Gray buttons keep white text, on a gray blue dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#567293"
+      ha-color-fill-neutral-loud-hover: "#4c6788"
+      ha-color-fill-neutral-loud-active: "#567293"
+
+      ha-color-on-neutral-normal: "#afcdf3"
+
+      # Fields a shade lighter than the sheet, hovered lighter still, with
+      # a border light enough to find an empty field or checkbox by.
+      ha-color-form-background: "#164780"
+      ha-color-form-background-hover: "#225086"
+      ha-color-border-neutral-normal: "#9dbbe0"
+
+      # Danger, warning and success the same way as the blue: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#febba8"
+      ha-color-fill-danger-loud-hover: "#fecfc1"
+      ha-color-fill-danger-loud-active: "#febba8"
+      ha-color-on-danger-loud: "#0c3363"
+      ha-color-on-danger-normal: "#ffcbbc"
+      ha-color-border-danger-normal: "#febba8"
+      ha-color-border-danger-loud: "#febba8"
+      ha-color-fill-warning-loud-resting: "#ffd166"
+      ha-color-fill-warning-loud-hover: "#fee2a3"
+      ha-color-fill-warning-loud-active: "#ffd166"
+      ha-color-on-warning-loud: "#0c3363"
+      ha-color-on-warning-normal: "#fedf9a"
+      ha-color-border-warning-normal: "#ffd166"
+      ha-color-border-warning-loud: "#ffd166"
+      ha-color-fill-success-loud-resting: "#8ee6a8"
+      ha-color-fill-success-loud-hover: "#9cf5b6"
+      ha-color-fill-success-loud-active: "#8ee6a8"
+      ha-color-on-success-loud: "#0c3363"
+      ha-color-on-success-normal: "#99f2b3"
+      ha-color-border-success-loud: "#8ee6a8"
+
+      primary-color: "#a6dcff"
+      accent-color: "#a6dcff"
+      text-accent-color: "#0c3363"
+      text-primary-color: "#0c3363"
+      primary-background-color: "#0f3b6f"
+      secondary-background-color: "#164780"
+      card-background-color: "#0c3363"
+      clear-background-color: "#0f3b6f"
+      ha-card-border-color: "#d6e8ff"
+
+      # Graph paper, in white lines.
+      lovelace-background: "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px) fixed, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px) fixed, repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px) fixed, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px) fixed, linear-gradient(180deg, #0f3b6f 0%, #0f3b6f 100%)"
+
+      ha-color-text-primary: "#f2f7ff"
+      ha-color-text-secondary: "#afcdf3"
+      primary-text-color: "#f2f7ff"
+      secondary-text-color: "#afcdf3"
+      disabled-text-color: "#567293"
+      state-icon-color: "#afcdf3"
+
+      error-color: "#febba8"
+      warning-color: "#ffd166"
+      success-color: "#8ee6a8"
+      info-color: "#9fe3f0"
+
+      codemirror-property: "#a6dcff"
+      codemirror-variable: "#f2f7ff"
+      codemirror-def: "#a6dcff"
+      codemirror-keyword: "#ffd166"
+      codemirror-string: "#a8f0c0"
+      codemirror-string-2: "#a8f0c0"
+      codemirror-string2: "#a8f0c0"
+      codemirror-number: "#febc99"
+      codemirror-atom: "#d9c2ff"
+      codemirror-builtin: "#d9c2ff"
+      codemirror-type: "#9fe3f0"
+      codemirror-qualifier: "#ffd166"
+      codemirror-variable-2: "#9fe3f0"
+      codemirror-variable-3: "#9fe3f0"
+      codemirror-tag: "#ffd166"
+      codemirror-meta: "#ffd166"
+      codemirror-attribute: "#a6dcff"
+      codemirror-operator: "#a6dcff"
+      codemirror-comment: "#afcdf3"
