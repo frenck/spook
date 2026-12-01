@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "87759eb877d7c401",
-      "source": "4c91c64f2b210808",
+      "hash": "130b5f14db4b7ed5",
+      "source": "1a344a67c6a5a7bd",
       "glossary": {
         "blueprint": "plano",
         "sidebar": "panel lateral"
@@ -269,6 +269,27 @@
         "action": "acción",
         "blueprint": "plano",
         "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "250f87f17d4e47b0",
+      "source": "d2e5f5b39dd30575",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "paper",
+      "hash": "38e37b70ee48fa4a",
+      "source": "f90059c3d6836ff6",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "sidebar": "panel lateral"
       },
       "model": "manual",
       "date": "2026-12-01"

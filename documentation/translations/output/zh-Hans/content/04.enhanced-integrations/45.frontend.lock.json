@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "4b080406aebdd925",
-      "source": "4c91c64f2b210808",
+      "hash": "5272985d95e13b29",
+      "source": "1a344a67c6a5a7bd",
       "glossary": {
         "blueprint": "蓝图",
         "sidebar": "侧边栏"
@@ -270,6 +270,27 @@
         "action": "动作",
         "blueprint": "蓝图",
         "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "250f87f17d4e47b0",
+      "source": "d2e5f5b39dd30575",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "paper",
+      "hash": "dc7b42868e49505e",
+      "source": "f90059c3d6836ff6",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "sidebar": "侧边栏"
       },
       "model": "manual",
       "date": "2026-12-01"

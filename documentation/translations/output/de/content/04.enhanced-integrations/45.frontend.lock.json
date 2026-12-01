@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "5f62959dd206b545",
-      "source": "4c91c64f2b210808",
+      "hash": "1e99286f831b61ff",
+      "source": "1a344a67c6a5a7bd",
       "glossary": {
         "blueprint": "Blueprint",
         "sidebar": "Seitenleiste"
@@ -264,6 +264,27 @@
         "action": "Aktion",
         "blueprint": "Blueprint",
         "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "250f87f17d4e47b0",
+      "source": "d2e5f5b39dd30575",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "paper",
+      "hash": "cdb6d0d3b6ca2be1",
+      "source": "f90059c3d6836ff6",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "sidebar": "Seitenleiste"
       },
       "model": "manual",
       "date": "2026-12-01"
