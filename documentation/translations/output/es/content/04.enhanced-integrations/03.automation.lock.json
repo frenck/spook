@@ -477,6 +477,27 @@
       "date": "2026-11-25"
     },
     {
+      "id": "unknown-template-functions",
+      "hash": "d021626b950d2f7f",
+      "source": "5cc99793b7c4814a",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "condition": "condición",
+        "custom integration": "integración personalizada",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "01af0a7b5d7cb483",
       "source": "4cbad7ba1c95a312",

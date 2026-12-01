@@ -13,12 +13,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.setup import async_setup_component
-import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components import spook
-from custom_components.spook.const import DOMAIN
 from custom_components.spook.happiness.catalogue import (
     CAP_NOT_OKAY,
     CHECKS,
@@ -37,7 +32,6 @@ from custom_components.spook.happiness.readings import (
     Reading,
     age_reading,
 )
-from custom_components.spook.repairs import RepairSetupState
 
 from ...happiness_helpers import pass_time
 
@@ -45,7 +39,6 @@ if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
     from custom_components.spook.happiness.model import Happiness
@@ -85,80 +78,6 @@ def _counts(**counts: int) -> dict[str, int]:
         "checks_nothing_to_look_at": 0,
         "findings_ignored": 0,
     } | counts
-
-
-class _NoRepairs:
-    """Repair manager that sets up no repairs."""
-
-    # What Spook's happiness reads of a repair manager: no rules at all.
-    setup_state = RepairSetupState.SET_UP
-    repairs: frozenset[Any] = frozenset()
-    rules: dict[str, Any] = {}
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the repair manager."""
-        self.hass = hass
-
-    async def async_setup(self, *, spread_first_inspections: bool = False) -> None:
-        """Set up no repairs."""
-
-    async def async_on_unload(self) -> None:
-        """Unload no repairs."""
-
-    def async_note_the_unload(self) -> None:
-        """Note an unload, with no rules to stop switching."""
-
-
-class _NoServices:
-    """Service manager that sets up no actions."""
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the service manager."""
-        self.hass = hass
-
-    async def async_setup(self) -> None:
-        """Set up no services."""
-
-    def async_on_unload(self) -> None:
-        """Unload no services."""
-
-
-@pytest.fixture(name="set_up_spook")
-def fixture_set_up_spook(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-    skip_dependency_setup: None,
-) -> Any:
-    """Return what sets Spook up, without its repairs, actions and platforms.
-
-    The subscription follows the happiness, whatever it is made of.
-    """
-    _ = skip_dependency_setup
-
-    async def _async_forward_no_platforms(
-        _hass: HomeAssistant, _entry: ConfigEntry
-    ) -> None:
-        """Forward no ectoplasm setup."""
-
-    monkeypatch.setattr(spook, "PLATFORMS", [])
-    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
-    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
-    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
-    monkeypatch.setattr(spook, "SpookRepairManager", _NoRepairs)
-
-    async def _async_set_up() -> MockConfigEntry:
-        # With dependencies skipped, the websocket API would find no web
-        # server.
-        assert await async_setup_component(hass, "http", {})
-        await hass.async_block_till_done()
-
-        entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
-        return entry
-
-    return _async_set_up
 
 
 def _happiness(**readings: Reading) -> Happiness:
@@ -311,7 +230,7 @@ async def test_the_whole_shape(
         "mood": "uneasy",
         "cap": {"value": 74, "check": "low_disk_space"},
         "counts": _counts(
-            checks_passed=87,
+            checks_passed=89,
             checks_failed=2,
             checks_off=1,
             checks_ignored=1,
@@ -322,7 +241,7 @@ async def test_the_whole_shape(
         "lenses": {
             "configuration": {
                 "score": 100,
-                "counts": _counts(checks_passed=61),
+                "counts": _counts(checks_passed=63),
                 "failing": [],
                 "noticed": ["unused_blueprints"],
                 "parts": {"automations": 100, "dashboards": 100, "helpers": 100},

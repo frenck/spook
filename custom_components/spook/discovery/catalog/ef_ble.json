@@ -1,0 +1,405 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ef_ble",
+  "repository": "rabits/ha-ef-ble",
+  "name": "EcoFlow BLE",
+  "device": "EcoFlow device",
+  "reviewed": {
+    "ref": "v1.3.2",
+    "manifest_sha256": "e2ac1eefe05686f3ca71cf38adf1b0323a787ee8e1f37f16f0d4657c07162d9d",
+    "config_flow_sha256": "64409cfd74b160da4009b46acd0ee8b994b1de48b7c18abb0a1b7f59cc920675",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "config_flow.py:165-180 takes the address as the unique ID and turns away an advertisement without manufacturer data under EcoFlow's ID 0xB5B5 (eflib/__init__.py:19-27, 56-66, eflib/devicebase.py:69). Every other device that passed the manifest's matcher gets a card. Each rule here is a manifest matcher as it is: EcoFlow's manufacturer ID, its EF- name, and the start of the serial number in the manufacturer data"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-HD3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 72, 68, 51, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:6. The serial number in it, HD31, is a device in eflib/devices/shp2.py:118"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-SHP3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 72, 82, 54, 50],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. The serial number in it, HR62, is a device in eflib/devices/shp3.py:142"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-SHP3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 72, 82, 54, 51],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:18. The serial number in it, HR63, is a device in eflib/devices/shp3.py:142"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-SHP3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 72, 82, 54, 67],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:24. The serial number in it, HR6C, is a device in eflib/devices/shp3.py:142"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-YJ*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 89, 55, 49, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:30. The serial number in it, Y711, is a device in eflib/devices/dpu.py:83"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 54],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:36. The serial number in it, R6, is a device in eflib/devices/river2.py:40, eflib/devices/river2_max.py:11, eflib/devices/river2_pro.py:10, eflib/devices/river3.py:52, eflib/devices/river3_plus.py:21"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-D3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 68, 51, 78, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:42. The serial number in it, D3N1, is a device in eflib/devices/delta3_max.py:9"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-D3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 50, 51, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:48. The serial number in it, P231, is a device in eflib/devices/delta3.py:14"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-D3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 51, 53, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:54. The serial number in it, P351, is a device in eflib/devices/delta3_plus.py:19"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-P3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 51, 50, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:60. The serial number in it, P321, is a device in eflib/devices/delta3_classic.py:12"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-P52*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 53, 50, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:66. The serial number in it, P521, is a device in eflib/devices/rapid_pro_320.py:28"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-D5*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 68, 53, 49, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:72. The serial number in it, D511, is a device in eflib/devices/delta3_ultra_plus.py:28"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-DP3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 77, 82, 53, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:78. The serial number in it, MR51, is a device in eflib/devices/delta_pro_3.py:39"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-GE*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 71, 51],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:84. The serial number in it, G3, is a device in eflib/devices/smart_generator.py:79, eflib/devices/smart_generator_4k.py:21"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-F3*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 70, 51, 55, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:90. The serial number in it, F371, is a device in eflib/devices/alternator_charger.py:52"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-6*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 66, 75],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:102. The serial number in it, BK, is a device in eflib/devices/smart_meter.py:25, eflib/devices/stream_ac.py:139, eflib/devices/stream_ac_pro.py:12, eflib/devices/stream_max.py:13, eflib/devices/stream_microinverter.py:25, eflib/devices/stream_pro.py:13, eflib/devices/stream_ultra.py:11"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-AC*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 65, 67, 55, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:108. The serial number in it, AC71, is a device in eflib/devices/wave3.py:90"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R33*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 51, 51],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:114. The serial number in it, R33, is a device in eflib/devices/delta2.py:19"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-KT2*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 75, 84, 50, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:120. The serial number in it, KT21, is a device in eflib/devices/wave2.py:62"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-WN2*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 66, 75, 50, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:126. The serial number in it, BK21, is a device in eflib/devices/smart_meter.py:25"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R35*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 51, 53],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:132. The serial number in it, R35, is a device in eflib/devices/delta2_max.py:15"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-PR*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 82, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:138. The serial number in it, PR1, is a device in eflib/devices/delta3_air.py:8"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-PR*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 82, 50],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:144. The serial number in it, PR2, is a device in eflib/devices/delta3_air.py:8"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R2*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 54, 50],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:150. The serial number in it, R62, is a device in eflib/devices/river2_pro.py:10"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R2*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 54, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:156. The serial number in it, R61, is a device in eflib/devices/river2_max.py:11"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R2*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 54, 48],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:162. The serial number in it, R60, is a device in eflib/devices/river2.py:40"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-BK*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 66, 75, 48],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:168. The serial number in it, BK0, is a device in eflib/devices/stream_microinverter.py:25"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-BK*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 78, 48, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:174. The serial number in it, N01, is a device in eflib/devices/stream_microinverter_us.py:19"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-HW51*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 72, 87, 53, 49],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:180. The serial number in it, HW51, is a device in eflib/devices/powerstream.py:26"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-DC",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 68, 67]
+      },
+      "class": "a",
+      "evidence": "manifest.json:186. The serial number in it, DC, is a device in eflib/devices/alternator_charger.py:52, eflib/devices/delta_pro.py:96"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-DC",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 90, 49]
+      },
+      "class": "a",
+      "evidence": "manifest.json:191. The serial number in it, Z1, is a device in eflib/devices/delta_pro.py:96"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-C10*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 67, 49, 48],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:201. The serial number in it, C10, is a device in eflib/devices/powerpulse_ev.py:31"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-C37*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 67, 51, 55],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:207. The serial number in it, C37, is a device in eflib/devices/powerpulse_ev.py:31"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-P10*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 80, 49, 48],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:213. The serial number in it, P10, is a device in eflib/devices/dpu_x.py:52"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "EF-R70*",
+        "manufacturer_id": 46517,
+        "manufacturer_data_start": [19, 82, 55, 48],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:219. The serial number in it, R70, is a device in eflib/devices/delta2_black.py:7"
+    }
+  ],
+  "left_out": [
+    "bluetooth: the manifest rule for EF-F3* at manifest.json:96 starts its serial number with bytes [44, 43, 30, 31], which no EcoFlow serial number does. It never matches a real device.",
+    "bluetooth: the manifest rule for EF-DC at manifest.json:196 starts its serial number with bytes [82, 23, 49, 49], which no EcoFlow serial number does. It never matches a real device."
+  ]
+}

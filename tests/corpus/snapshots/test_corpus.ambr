@@ -16,6 +16,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -58,6 +60,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -98,6 +102,8 @@
       'switch.kettle',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -142,6 +148,8 @@
       'binary_sensor.rain',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -188,6 +196,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -230,6 +240,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -270,6 +282,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -307,6 +321,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -347,6 +363,8 @@
       'camera.doorbell',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -389,6 +407,8 @@
       'switch.field_lights',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -434,6 +454,8 @@
       'switch.music_button',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -484,6 +506,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -526,6 +550,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -571,6 +597,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -609,6 +637,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -651,6 +681,8 @@
       'switch.bathroom_fan',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -695,6 +727,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -737,6 +771,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -777,6 +813,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -815,6 +853,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -857,6 +897,8 @@
       'light.kitchen',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -902,6 +944,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -944,6 +988,8 @@
       'event.laundry_scene_controller_button_1',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -988,6 +1034,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1028,6 +1076,8 @@
       'timer.laundry',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1071,6 +1121,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1112,6 +1164,8 @@
       'notify.mobile_app_phone',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1158,6 +1212,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1198,6 +1254,8 @@
       'light.office',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1243,6 +1301,8 @@
     'floors': list([
       'upstairs',
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1286,6 +1346,8 @@
     'floors': list([
       'upstairs_landing',
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1324,6 +1386,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1367,6 +1431,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1406,6 +1472,8 @@
       'binary_sensor.office_motion',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1456,6 +1524,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1498,6 +1568,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1537,6 +1609,8 @@
       'climate.living_room',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1583,6 +1657,8 @@
       'switch.boiler_relay',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1632,6 +1708,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1675,6 +1753,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1717,6 +1797,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1756,6 +1838,8 @@
     ]),
     'floors': list([
       'outside',
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1798,6 +1882,8 @@
       'switch.aquarium_pump',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1845,6 +1931,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1884,6 +1972,8 @@
       'sensor.season',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -1932,6 +2022,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -1974,6 +2066,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2013,6 +2107,8 @@
       'binary_sensor.water_leak',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2058,6 +2154,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2098,6 +2196,8 @@
       'input_text.cube_face',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2140,6 +2240,8 @@
       'switch.attic_fan',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2187,6 +2289,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2230,6 +2334,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2272,6 +2378,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2312,6 +2420,8 @@
       'light.porch',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2355,6 +2465,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2394,6 +2506,8 @@
       'light.kitchen_table',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2435,6 +2549,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2479,6 +2595,8 @@
     ]),
     'floors': list([
       'upstairs',
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2527,6 +2645,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2571,6 +2691,8 @@
       'switch.kettle',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2617,6 +2739,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2659,6 +2783,8 @@
       'sensor.watch_battery',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2703,6 +2829,8 @@
       'sensor.electricity_tariff',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2749,6 +2877,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2789,6 +2919,8 @@
       'climate.living_room',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2833,6 +2965,8 @@
       'light.kitchen',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -2880,6 +3014,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2923,6 +3059,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -2961,6 +3099,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3001,6 +3141,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3045,6 +3187,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3087,6 +3231,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3126,6 +3272,8 @@
       'sensor.hallway_display_text',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3167,6 +3315,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3207,6 +3357,8 @@
       'binary_sensor.stairs_motion',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3250,6 +3402,8 @@
       'light.closet',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3295,6 +3449,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3337,6 +3493,8 @@
       'light.living_room',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3382,6 +3540,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3425,6 +3585,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3464,6 +3626,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3506,6 +3670,8 @@
       'light.garage',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3552,6 +3718,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3596,6 +3764,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3639,6 +3809,8 @@
       'person.sam',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3685,6 +3857,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3728,6 +3902,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3770,6 +3946,8 @@
       'input_boolean.notify_debug',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3815,6 +3993,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3857,6 +4037,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3898,6 +4080,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -3937,6 +4121,8 @@
       'binary_sensor.front_door_contact',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -3979,6 +4165,8 @@
       'cover.garage_door',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4027,6 +4215,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4069,6 +4259,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4122,6 +4314,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4164,6 +4358,8 @@
       'media_player.living_room',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4208,6 +4404,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4249,6 +4447,8 @@
       'weather.home',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4296,6 +4496,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4336,6 +4538,8 @@
       'sensor.phone_battery',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4380,6 +4584,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4423,6 +4629,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4462,6 +4670,8 @@
       'lock.front_door',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4507,6 +4717,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4545,6 +4757,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4586,6 +4800,8 @@
       'sensor.living_room_temperature',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4630,6 +4846,8 @@
       'tts.google_translate_en_com',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4677,6 +4895,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4721,6 +4941,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4763,6 +4985,8 @@
       'switch.car_charger',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4808,6 +5032,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4850,6 +5076,8 @@
       'tts.home_assistant_cloud',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4895,6 +5123,8 @@
       'person.alex',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -4943,6 +5173,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -4987,6 +5219,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5029,6 +5263,8 @@
       'switch.garden_camera',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5074,6 +5310,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5116,6 +5354,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5156,6 +5396,8 @@
       'input_select.camera_to_record',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5199,6 +5441,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5240,6 +5484,8 @@
       'binary_sensor.water_leak_kitchen',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5284,6 +5530,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5323,6 +5571,8 @@
       'input_datetime.bike_charging_reminder',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5367,6 +5617,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5406,6 +5658,8 @@
       'sensor.outdoor_temperature',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5449,6 +5703,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5490,6 +5746,8 @@
       'todo.household_chores',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5533,6 +5791,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5575,6 +5835,8 @@
       'binary_sensor.kitchen_smoke',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5621,6 +5883,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5663,6 +5927,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5704,6 +5970,8 @@
       'light.living_room',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5749,6 +6017,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5790,6 +6060,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5830,6 +6102,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5868,6 +6142,8 @@
       'binary_sensor.garage_controller_status',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -5912,6 +6188,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -5954,6 +6232,8 @@
       'sun.sun',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -6001,6 +6281,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -6040,6 +6322,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -6083,6 +6367,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -6125,6 +6411,8 @@
       'input_select.shutter_position',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -6172,6 +6460,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -6218,6 +6508,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -6260,6 +6552,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -6301,6 +6595,8 @@
       'light.living_room',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -6347,6 +6643,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -6391,6 +6689,8 @@
       'zone.work',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -8925,6 +9225,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -8961,6 +9263,8 @@
       'input_text.family_agenda',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9001,6 +9305,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9039,6 +9345,8 @@
       'script.check_something',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9079,6 +9387,8 @@
       'vacuum.downstairs',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9123,6 +9433,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9160,6 +9472,8 @@
       'input_number.freezer_open_seconds_today',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9199,6 +9513,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9235,6 +9551,8 @@
       'media_player.kitchen',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9276,6 +9594,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9311,6 +9631,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9349,6 +9671,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9384,6 +9708,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9424,6 +9750,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9461,6 +9789,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9496,6 +9826,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9538,6 +9870,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9578,6 +9912,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9615,6 +9951,8 @@
       'sensor.phone_next_alarm',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9654,6 +9992,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9690,6 +10030,8 @@
       'lock.front_door',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9729,6 +10071,8 @@
       'input_datetime.woke_up',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9772,6 +10116,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9809,6 +10155,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9843,6 +10191,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9880,6 +10230,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -9924,6 +10276,8 @@
     'floors': list([
       'ground_floor',
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -9965,6 +10319,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10001,6 +10357,8 @@
       'weather.home',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10042,6 +10400,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10078,6 +10438,8 @@
       'scene.evening',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10117,6 +10479,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10153,6 +10517,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10191,6 +10557,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10232,6 +10600,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10270,6 +10640,8 @@
       'sensor.saved_thermostat_state',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10310,6 +10682,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10347,6 +10721,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10388,6 +10764,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10427,6 +10805,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10464,6 +10844,8 @@
       'todo.chores',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10504,6 +10886,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10538,6 +10922,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10576,6 +10962,8 @@
       'zone.supermarket',
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),
@@ -10619,6 +11007,8 @@
     ]),
     'floors': list([
     ]),
+    'functions': list([
+    ]),
     'icons': list([
     ]),
     'labels': list([
@@ -10658,6 +11048,8 @@
     'entities': list([
     ]),
     'floors': list([
+    ]),
+    'functions': list([
     ]),
     'icons': list([
     ]),

@@ -24,6 +24,11 @@ const tabs = computed(() => [
     value: "/",
   },
   {
+    label: t("shell.tabs.timeline"),
+    icon: "i-mdi-chart-timeline-variant",
+    value: "/timeline",
+  },
+  {
     label: t("shell.tabs.repairs"),
     icon: "i-mdi-wrench-outline",
     value: "/repairs",
@@ -95,6 +100,7 @@ const back = (event: MouseEvent) => {
             :content="false"
             size="sm"
             class="w-full sm:w-auto"
+            :ui="{ label: 'max-sm:sr-only' }"
           />
         </div>
 

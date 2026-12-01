@@ -97,6 +97,10 @@ Blueprint 👻:
 
   modes:
     light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#a91a14"
+
       ha-color-surface-default: "#f9fbfe"
 
       # Quiet buttons and their text, two steps darker than the frontend

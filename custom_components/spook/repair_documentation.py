@@ -31,6 +31,7 @@ REPAIR_DOCUMENTATION: Final = {
     "automation_unknown_label_references": "automation#unknown-referenced-labels",
     "automation_unknown_service_references": "automation#unknown-referenced-actions",
     "automation_unknown_state_references": "automation#unknown-referenced-states",
+    "automation_unknown_template_functions": ("automation#unknown-template-functions"),
     "automation_unknown_trigger_id_references": (
         "automation#unknown-referenced-trigger-ids"
     ),
@@ -77,6 +78,7 @@ REPAIR_DOCUMENTATION: Final = {
     "script_unknown_label_references": "script#unknown-referenced-labels",
     "script_unknown_service_references": "script#unknown-referenced-actions",
     "script_unknown_state_references": "script#unknown-referenced-states",
+    "script_unknown_template_functions": "script#unknown-template-functions",
     "script_unknown_trigger_references": "script#unknown-referenced-triggers",
     "script_unknown_user_references": "script#removed-users",
     "template_unknown_attribute_references": "template#unknown-referenced-attributes",

@@ -7,11 +7,10 @@ import pytest
 from custom_components.spook.marketplace_search import (
     DESCRIPTION_LIMIT,
     Candidate,
-    has_words,
     search,
     short_description,
-    words,
 )
+from custom_components.spook.word_matching import has_words, words
 
 
 # pylint: disable-next=too-many-arguments

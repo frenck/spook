@@ -7,5 +7,32 @@
     "ip_address": "192.168.1.90",
     "port": 80,
     "properties": {}
+  },
+  {
+    "about": "A Meshtastic name on a Nordic UART board, without Meshtastic's service",
+    "protocol": "bluetooth",
+    "name": "Meshtastic_c3d4",
+    "address": "D4:CA:6E:00:C3:D4",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  },
+  {
+    "about": "A radio, as a proxy that cannot connect hears it: the manifest asks for a connectable one",
+    "protocol": "bluetooth",
+    "name": "Meshtastic_a1b2",
+    "address": "48:CA:43:5A:A1:B2",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["6ba1b218-15a8-461f-9fa8-5dcae273eafd"]
+  },
+  {
+    "about": "Only the Battery Service a radio advertises next to its own",
+    "protocol": "bluetooth",
+    "name": "Meshtastic_a1b2",
+    "address": "48:CA:43:5A:A1:B2",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000180f-0000-1000-8000-00805f9b34fb"]
   }
 ]

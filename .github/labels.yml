@@ -26,6 +26,9 @@
 - name: "ci"
   color: 1d76db
   description: "Work that improves the continue integration."
+- name: "discovery"
+  color: 5319e7
+  description: "An entry of the discovery catalog to review again."
 - name: "dependencies"
   color: 1d76db
   description: "Upgrade or downgrade of project dependencies."

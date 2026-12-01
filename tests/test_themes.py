@@ -370,6 +370,9 @@ _FIELD_STEPS = {
         "ha-color-border-neutral-normal": "50",
     },
 }
+# The step of the red scale the frontend draws the line under a field with
+# an error in, per mode.
+_INVALID_FIELD_STEP = {"light": "70", "dark": "50"}
 # The step of the scale the outline of a button uses, per mode.
 _OUTLINE_STEPS = {
     "light": {
@@ -552,6 +555,10 @@ def test_themes_keep_their_contrast(
     # its border: the frontend paints them from the neutral scale.
     for name, step in _FIELD_STEPS[mode].items():
         colours.setdefault(name, _scale_step(colours, "neutral", step))
+    colours.setdefault(
+        "ha-color-border-danger-normal",
+        _scale_step(colours, "red", _INVALID_FIELD_STEP[mode]),
+    )
     backgrounds = [name for name in _BACKGROUNDS if name in colours]
 
     # An outline the theme leaves alone still shows: the frontend's own.
@@ -564,8 +571,11 @@ def test_themes_keep_their_contrast(
 
     too_low = []
     # The border of a field and of a checkbox too: the one way to find an
-    # empty one. A high contrast theme checks it already.
-    for name in dict.fromkeys((*checked, "ha-color-border-neutral-normal")):
+    # empty one. And the line under a field with an error: the one way to
+    # see which field it is. A high contrast theme checks them already.
+    for name in dict.fromkeys(
+        (*checked, "ha-color-border-neutral-normal", "ha-color-border-danger-normal")
+    ):
         if name not in colours:
             continue
 
@@ -589,6 +599,24 @@ def test_themes_keep_their_contrast(
             too_low.append(f"line numbers in the code editor: {ratio:.2f}")
 
     assert not too_low
+
+
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+def test_invalid_field_line_is_the_error_colour(theme: str) -> None:
+    """In light mode, the line under a field with an error is the theme's error colour.
+
+    A variant that changes the colour of errors, like vermillion for red-green
+    colour blindness, would otherwise keep the red line of the theme it
+    builds on.
+    """
+    if _shown_mode(theme, "light") != "light":
+        return
+
+    colours = _theme_colours(theme, "light")
+    if "ha-color-border-danger-normal" not in colours:
+        return
+
+    assert colours["ha-color-border-danger-normal"] == colours["error-color"]
 
 
 @pytest.mark.parametrize(
