@@ -1764,6 +1764,11 @@ const shots: Shot[] = [
     theme: "Phosphor 👻",
   },
   {
+    name: "theme-blueprint-dashboard",
+    path: "/lovelace/0",
+    theme: "Blueprint 👻",
+  },
+  {
     // The seasonal themes.
     name: "theme-halloween-dashboard",
     path: "/lovelace/0",

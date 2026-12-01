@@ -13,9 +13,10 @@
     },
     {
       "id": "intro",
-      "hash": "d74da9a802549331",
-      "source": "4e27e64d7f70bbb9",
+      "hash": "c599dc3422b2476e",
+      "source": "4c91c64f2b210808",
       "glossary": {
+        "blueprint": "blueprint",
         "sidebar": "barra lateral"
       },
       "model": "manual",
@@ -237,8 +238,8 @@
     },
     {
       "id": "retro",
-      "hash": "6884a1aeb86d9b14",
-      "source": "719bce1441dba32e",
+      "hash": "f4a788f6805c8f4f",
+      "source": "cfdb6f64e7e73be8",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-01"
@@ -253,6 +254,18 @@
         "device": "dispositivo",
         "sidebar": "barra lateral",
         "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "blueprint",
+      "hash": "3dbbd317e9471f1a",
+      "source": "675e0f33feb11ff7",
+      "glossary": {
+        "action": "ação",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard"
       },
       "model": "manual",
       "date": "2026-12-01"
