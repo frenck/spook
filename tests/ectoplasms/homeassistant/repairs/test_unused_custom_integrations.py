@@ -243,14 +243,23 @@ async def _marketplace(hass: HomeAssistant) -> MarketplaceManager:
 
 def _installed_from(
     marketplace: MarketplaceManager,
-    full_name: str,
+    repository_id: str,
     category: RepositoryCategory,
     domain: str,
 ) -> None:
-    """Have the Marketplace hold a repository it installed."""
-    repository = REPOSITORY_CLASSES[category](marketplace, full_name)
+    """Have the Marketplace hold a repository it installed.
+
+    Each with an ID of its own: the Marketplace takes a second one under the
+    same ID for the first one, renamed.
+    """
+    repository = REPOSITORY_CLASSES[category](marketplace, f"frenck/{domain}")
     repository.data.update_data(
-        {"id": "1234", "domain": domain, "installed": True, "default_branch": "main"}
+        {
+            "id": repository_id,
+            "domain": domain,
+            "installed": True,
+            "default_branch": "main",
+        }
     )
     marketplace.repositories.register(repository, default=True)
 
@@ -270,11 +279,16 @@ async def test_installed_from_the_marketplace_links_there(
     install("phantom")
     install("spectre")
     marketplace = await _marketplace(hass)
-    _installed_from(
-        marketplace, "frenck/ghost", RepositoryCategory.INTEGRATION, "ghost"
-    )
+    _installed_from(marketplace, "1234", RepositoryCategory.INTEGRATION, "ghost")
     # A theme that happens to share the name is not the integration.
-    _installed_from(marketplace, "frenck/phantom", RepositoryCategory.THEME, "phantom")
+    _installed_from(marketplace, "5678", RepositoryCategory.THEME, "phantom")
+    assert {
+        (repository.data.category, repository.data.domain)
+        for repository in marketplace.repositories.list_installed
+    } == {
+        (RepositoryCategory.INTEGRATION, "ghost"),
+        (RepositoryCategory.THEME, "phantom"),
+    }
 
     await _look_past_the_grace(hass, freezer)
 
