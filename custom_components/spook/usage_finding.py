@@ -48,7 +48,10 @@ from .dashboard_extraction import (
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
-from .ectoplasms.lovelace.dashboards import async_dashboard_configs
+from .ectoplasms.lovelace.dashboards import (
+    async_dashboard_configs,
+    async_last_dashboard_change,
+)
 from .ectoplasms.template.configuration import (
     async_get_yaml_template_entities,
     async_yaml_template_sources,
@@ -67,12 +70,13 @@ from .helper_sources import (
     min_max_members,
 )
 from .reference_extraction import (
+    collect_mentioned_strings,
     core_references,
     extract_targets_from_config,
     names_given_to_templates,
     without_never_rendered,
 )
-from .repairs import INSPECTION_YIELD_INTERVAL
+from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
 from .template_reading import (
     async_entity_ids_in_configuration,
     registry_lookups_in_configuration,
@@ -344,18 +348,53 @@ def normalized_names_of(
     )
 
 
+# Why nothing is said to be unused while a dashboard will not load.
+_A_DASHBOARD_UNREAD = "A dashboard could not be read, and may use what looks unused"
+
+
 @dataclass(frozen=True, slots=True)
 class NamedRegistryReferences:
-    """The areas, floors or labels named somewhere, as written and by name."""
+    """The areas, floors or labels named somewhere, as written and by name.
+
+    `mentioned` is every string of the template helpers and the template
+    entities from YAML, the way `async_collect_mentioned_strings` reads the
+    automations and scripts: a target handed over in a template or through a
+    variable is only found that way. An ID only, like those.
+
+    Not `complete` when a dashboard could not be read: what it names is not
+    in here, so nothing can be told unused by this.
+    """
 
     as_written: frozenset[str]
     normalized: frozenset[str]
+    mentioned: frozenset[str] = frozenset()
+    complete: bool = True
 
     @classmethod
-    def of(cls, found: Iterable[str]) -> NamedRegistryReferences:
+    def of(
+        cls,
+        found: Iterable[str],
+        mentioned: frozenset[str] = frozenset(),
+        *,
+        complete: bool = True,
+    ) -> NamedRegistryReferences:
         """Return what was found, ready to be asked about."""
         as_written = frozenset(found)
-        return cls(as_written, frozenset(normalize_name(value) for value in as_written))
+        return cls(
+            as_written,
+            frozenset(normalize_name(value) for value in as_written),
+            mentioned,
+            complete,
+        )
+
+    def raise_if_incomplete(self) -> None:
+        """Raise `CouldNotLook` when a dashboard could not be read.
+
+        Asked only once something would be said to be unused: that
+        dashboard may well use it.
+        """
+        if not self.complete:
+            raise CouldNotLook(_A_DASHBOARD_UNREAD)
 
     def names(self, reference: str, also_called: frozenset[str]) -> bool:
         """Return whether one of these is the ID, a name or an alias.
@@ -365,8 +404,10 @@ class NamedRegistryReferences:
         is also another one's ID, keeps both: this only decides whether to
         keep quiet, see `registry_usage`.
         """
-        return reference in self.as_written or not self.normalized.isdisjoint(
-            also_called
+        return (
+            reference in self.as_written
+            or reference in self.mentioned
+            or not self.normalized.isdisjoint(also_called)
         )
 
 
@@ -499,7 +540,10 @@ def _named_by_view(
 
 
 async def _async_read_dashboards(
-    hass: HomeAssistant, wanted: tuple[ReferenceType, ...]
+    hass: HomeAssistant,
+    wanted: tuple[ReferenceType, ...],
+    *,
+    unreadable: set[str] | None = None,
 ) -> AsyncIterator[
     tuple[Dashboard, str, list[tuple[int | str, dict[ReferenceType, set[str]]]]]
 ]:
@@ -508,12 +552,15 @@ async def _async_read_dashboards(
     A dashboard run by a strategy, like the areas dashboard, has no views
     stored at all: only the strategy and its options. The views it makes are
     opened from the first one, so that is where what it names is.
+
+    Given `unreadable`, the URL path of one that would not load goes in it,
+    see `async_dashboard_configs`.
     """
     if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is None:
         return
 
     async for dashboard, url_path, config in async_dashboard_configs(
-        lovelace_data.dashboards
+        lovelace_data.dashboards, unreadable=unreadable
     ):
         if not isinstance(config, dict):
             continue
@@ -779,16 +826,24 @@ async def async_find_usages(
     return usages
 
 
+def _add_named(
+    found: dict[ReferenceType, set[str]], named: dict[ReferenceType, set[str]]
+) -> None:
+    """Add what one configuration names to what was found so far."""
+    for kind, values in named.items():
+        found[kind].update(values)
+
+
 async def _async_read_registry_names(
     hass: HomeAssistant,
 ) -> dict[ReferenceType, NamedRegistryReferences]:
     """Return every area, floor and label named anywhere, read now."""
     wanted = _REGISTRY_REFERENCE_TYPES
     found: dict[ReferenceType, set[str]] = {kind: set() for kind in wanted}
-
-    def _add(named: dict[ReferenceType, set[str]]) -> None:
-        for kind, values in named.items():
-            found[kind].update(values)
+    # The automations and scripts have theirs read by the plain questions
+    # already, see `registry_usage`.
+    mentioned: set[str] = set()
+    unreadable: set[str] = set()
 
     # The event loop gets a turn after every one read. The first read of a
     # configuration reads every template in it, and that runs after every
@@ -796,21 +851,29 @@ async def _async_read_registry_names(
     async for _domain, _entity, named in _async_read_automations_and_scripts(
         hass, wanted, _NO_SERVICES
     ):
-        _add(named)
+        _add_named(found, named)
         await asyncio.sleep(0)
-    async for _entry, named in _async_read_helpers(hass, wanted, _NO_SERVICES):
-        _add(named)
+    async for entry, named in _async_read_helpers(hass, wanted, _NO_SERVICES):
+        _add_named(found, named)
+        collect_mentioned_strings(entry.options, mentioned)
         await asyncio.sleep(0)
-    async for _template_entity, named in _async_read_yaml_template_entities(
+    async for template_entity, named in _async_read_yaml_template_entities(
         hass, wanted
     ):
-        _add(named)
+        _add_named(found, named)
+        collect_mentioned_strings(template_entity.config, mentioned)
         await asyncio.sleep(0)
-    async for _dashboard, _url_path, views in _async_read_dashboards(hass, wanted):
+    async for _dashboard, _url_path, views in _async_read_dashboards(
+        hass, wanted, unreadable=unreadable
+    ):
         for _view_path, named in views:
-            _add(named)
+            _add_named(found, named)
 
-    return {kind: NamedRegistryReferences.of(values) for kind, values in found.items()}
+    every_string = frozenset(mentioned)
+    return {
+        kind: NamedRegistryReferences.of(values, every_string, complete=not unreadable)
+        for kind, values in found.items()
+    }
 
 
 async def _async_read_from(hass: HomeAssistant) -> dict[Hashable, object]:
@@ -822,8 +885,14 @@ async def _async_read_from(hass: HomeAssistant) -> dict[Hashable, object]:
     Home Assistant never changes any of those in place: a change is a new
     one. So while every one of them is the very same object, what was read
     from them still holds. Something added or gone changes what is in here.
+
+    A dashboard is the exception: saved, its configuration can be the same
+    object, changed. Home Assistant says so, and the last change it said so
+    for is in here too.
     """
-    read_from: dict[Hashable, object] = {}
+    read_from: dict[Hashable, object] = {
+        "dashboard change": async_last_dashboard_change(hass)
+    }
 
     for domain in (automation.DOMAIN, script.DOMAIN):
         if component := hass.data.get(DATA_INSTANCES, {}).get(domain):

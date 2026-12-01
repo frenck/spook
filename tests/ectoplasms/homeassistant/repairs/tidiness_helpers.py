@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 
@@ -30,12 +31,24 @@ def template_helper_sensor(template: str) -> dict[str, Any]:
     return {"template_type": "sensor", "name": "Helper", "state": template}
 
 
-def template_helper_switch(target: dict[str, str]) -> dict[str, Any]:
+def _acting_on(
+    target: dict[str, str], variables: dict[str, str] | None
+) -> list[dict[str, Any]]:
+    """Return the steps acting on this target, with these variables set first."""
+    steps: list[dict[str, Any]] = [{"action": "light.turn_on", "target": target}]
+    if variables:
+        steps.insert(0, {"variables": variables})
+    return steps
+
+
+def template_helper_switch(
+    target: dict[str, str], variables: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Return the options of a template switch helper acting on this target."""
     return {
         "template_type": "switch",
         "name": "Helper",
-        "turn_on": [{"action": "light.turn_on", "target": target}],
+        "turn_on": _acting_on(target, variables),
         "turn_off": [],
     }
 
@@ -53,13 +66,15 @@ def yaml_template_sensor(template: str) -> dict[str, Any]:
     return {"sensor": {"name": "Counted", "state": template}}
 
 
-def yaml_template_switch(target: dict[str, str]) -> dict[str, Any]:
+def yaml_template_switch(
+    target: dict[str, str], variables: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Return a `template:` section with a switch acting on this target."""
     return {
         "switch": {
             "name": "Lights",
             "state": "{{ true }}",
-            "turn_on": [{"action": "light.turn_on", "target": target}],
+            "turn_on": _acting_on(target, variables),
             "turn_off": [],
         }
     }
@@ -79,9 +94,34 @@ class _Dashboard:  # pylint: disable=too-few-public-methods
         return self._config
 
 
+class _UnreadableDashboard(_Dashboard):  # pylint: disable=too-few-public-methods
+    """A dashboard that will not load, like one in broken YAML."""
+
+    def __init__(self, error: HomeAssistantError) -> None:
+        """Hold what loading it raises."""
+        super().__init__({})
+        self._error = error
+
+    async def async_load(self, **_: bool) -> dict[str, Any]:
+        """Fail to load."""
+        raise self._error
+
+
 def set_dashboard(hass: HomeAssistant, config: dict[str, Any]) -> None:
     """Make this the one dashboard there is."""
     hass.data["lovelace"] = SimpleNamespace(dashboards={"lovelace": _Dashboard(config)})
+
+
+def set_unreadable_dashboard(
+    hass: HomeAssistant, error: HomeAssistantError | None = None
+) -> None:
+    """Make the one dashboard there is one that cannot be read.
+
+    Without an error, it will not load at all. `ConfigNotFound` is one with
+    nothing stored, which is no dashboard that went unread.
+    """
+    dashboard = _UnreadableDashboard(error or HomeAssistantError("Broken YAML"))
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"lovelace": dashboard})
 
 
 def on_a_view(*cards: dict[str, Any]) -> dict[str, Any]:

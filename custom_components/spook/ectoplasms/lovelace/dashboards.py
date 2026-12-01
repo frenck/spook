@@ -114,6 +114,17 @@ def async_forget_changed_dashboard(hass: HomeAssistant, event: Event) -> None:
 
 
 @callback
+def async_last_dashboard_change(hass: HomeAssistant) -> Event | None:
+    """Return the change of a dashboard last forgotten for, if there was one.
+
+    A dashboard can be changed in place: saved, its configuration is still
+    the very same object. Whoever keeps what it read for as long as that
+    object is the same, keeps this too, and reads again once it is not.
+    """
+    return hass.data.get(_FORGOTTEN_FOR)
+
+
+@callback
 def async_setup_forgetting_changed_dashboards(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Forget what was read from a dashboard whenever one changes.
 

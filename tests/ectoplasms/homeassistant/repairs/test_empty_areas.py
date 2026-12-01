@@ -11,6 +11,8 @@ from weakref import ref
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
+from homeassistant.components.lovelace.const import ConfigNotFound
+from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
@@ -26,6 +28,9 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.empty_floors impor
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair as UnusedLabelsRepair,
 )
+from custom_components.spook.ectoplasms.lovelace.dashboards import (
+    async_setup_forgetting_changed_dashboards,
+)
 from custom_components.spook.repairs import EmptyAreaFixFlow, async_create_fix_flow
 import pytest
 from tests.ectoplasms.homeassistant.repairs.tidiness_helpers import (
@@ -36,6 +41,7 @@ from tests.ectoplasms.homeassistant.repairs.tidiness_helpers import (
     on_a_view,
     rendered,
     set_dashboard,
+    set_unreadable_dashboard,
     shown_where,
     tapped_to,
     template_helper_sensor,
@@ -816,6 +822,14 @@ async def test_the_shared_strings_are_let_go_after_a_while(
             id="template",
         ),
         pytest.param(template_helper_switch({"area_id": "attic"}), id="action"),
+        pytest.param(
+            template_helper_switch({"area_id": "{{ 'attic' }}"}),
+            id="quoted in a template",
+        ),
+        pytest.param(
+            template_helper_switch({"area_id": "{{ room }}"}, {"room": "attic"}),
+            id="through a variable",
+        ),
     ],
 )
 async def test_an_area_a_template_helper_uses_is_not_reported(
@@ -846,6 +860,14 @@ async def test_an_area_a_template_helper_uses_is_not_reported(
             id="template",
         ),
         pytest.param(yaml_template_switch({"area_id": "attic"}), id="action"),
+        pytest.param(
+            yaml_template_switch({"area_id": "{{ 'attic' }}"}),
+            id="quoted in a template",
+        ),
+        pytest.param(
+            yaml_template_switch({"area_id": "{{ room }}"}, {"room": "attic"}),
+            id="through a variable",
+        ),
     ],
 )
 async def test_an_area_a_yaml_template_entity_uses_is_not_reported(
@@ -1089,3 +1111,149 @@ async def test_an_unchanged_yaml_template_entity_is_not_read_again(
     reloaded = await usage_finding.async_registry_names_everywhere(hass, "area")
 
     assert reloaded.as_written == {"loft"}
+
+
+async def test_an_area_filled_while_the_button_reads_is_kept(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test what moves in while the button reads everything else keeps the area.
+
+    The plain checks come before the long read, and the event loop moves on
+    during it. Deleting the area takes it off whatever moved in meanwhile.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    # pylint: disable-next=protected-access
+    read = usage_finding._async_read_registry_names  # noqa: SLF001
+
+    async def _moving_in_while_reading(hass: HomeAssistant) -> Any:
+        entry = entity_registry.async_get_or_create("light", "hue", "ceiling")
+        entity_registry.async_update_entity(entry.entity_id, area_id=area.id)
+        return await read(hass)
+
+    with patch.object(
+        usage_finding, "_async_read_registry_names", _moving_in_while_reading
+    ):
+        result = await _flow_for(hass, area.id, "Attic").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert area_registry.async_get_area(area.id) is not None
+
+
+async def test_an_area_is_not_reported_while_a_dashboard_cannot_be_read(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a dashboard that will not load leaves nothing new to report.
+
+    It may well show the area. Not knowing is no reason to offer removing it.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_unreadable_dashboard(hass)
+
+    # pylint: disable-next=protected-access
+    await SpookRepair(hass)._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_an_area_reported_before_stays_while_a_dashboard_cannot_be_read(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a round that cannot read every dashboard keeps what it reported.
+
+    The way every repair does that cannot look. The button reads again
+    before it deletes, and keeps the area while the dashboard is unreadable.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(hass, on_a_view(tapped_to({"area_id": "elsewhere"})))
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+    set_unreadable_dashboard(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+
+async def test_the_button_keeps_an_area_while_a_dashboard_cannot_be_read(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the button deletes nothing it cannot tell is unused."""
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_unreadable_dashboard(hass)
+
+    result = await _flow_for(hass, area.id, "Attic").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert area_registry.async_get_area(area.id) is not None
+
+
+async def test_a_dashboard_with_nothing_stored_still_leaves_an_area_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a dashboard with nothing stored is no dashboard that went unread.
+
+    Like the Overview Home Assistant makes up: it names nothing.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_unreadable_dashboard(hass, ConfigNotFound())
+
+    # pylint: disable-next=protected-access
+    await SpookRepair(hass)._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+
+async def test_a_dashboard_changed_in_place_is_read_again(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a dashboard that says it changed is read again, same object or not.
+
+    Saved, its configuration can be the very same object as before, changed.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    config = on_a_view(tapped_to({"area_id": "elsewhere"}))
+    set_dashboard(hass, config)
+    stop = async_setup_forgetting_changed_dashboards(hass)
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    # The premise: nothing names the attic yet.
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+    config["views"][0]["cards"].append({"type": "area", "area": area.id})
+    hass.bus.async_fire(EVENT_LOVELACE_UPDATED, {"url_path": "lovelace"})
+    await hass.async_block_till_done()
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+    stop()

@@ -2542,8 +2542,18 @@ class _RemoveOrIgnoreFixFlow(RepairsFlow):
         and something may have moved in since. Removing it anyway would take
         that with it, so a thing that changed is left alone and the issue
         says so. Spook looks again on its own and updates the issue.
+
+        One that cannot be told unused any more, like when a dashboard that
+        may use it will not load, is left alone the same way.
         """
-        if not await self._async_remove(str((self.data or {}).get(self._id_key, ""))):
+        try:
+            removed = await self._async_remove(
+                str((self.data or {}).get(self._id_key, ""))
+            )
+        except CouldNotLook:
+            removed = False
+
+        if not removed:
             return self.async_abort(reason="changed")
 
         return self.async_create_entry(data={})

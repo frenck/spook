@@ -153,6 +153,9 @@ async def _async_not_used[Entry: (ar.AreaEntry, fr.FloorEntry, lr.LabelEntry)](
     entity carrying the label. Only when that leaves any unused, everything
     else is read, once for all of them. With `shared`, once for all three
     repairs, see `usage_finding.async_registry_names_everywhere`.
+
+    Raises `CouldNotLook` when a dashboard could not be read and something
+    would be said to be unused: that dashboard may well use it.
     """
     mentioned = async_collect_mentioned_strings(hass)
     in_use = _IN_USE[kind]
@@ -178,11 +181,30 @@ async def _async_not_used[Entry: (ar.AreaEntry, fr.FloorEntry, lr.LabelEntry)](
     )
 
     named = await async_registry_names_everywhere(hass, kind, shared=shared)
-    return [
+
+    unused = [
         entry
         for entry in left
         if not named.names(getattr(entry, id_attribute), normalized_names_of(entry))
     ]
+
+    # The event loop moved on while that was read: a device may have moved
+    # into the area, or a label been put on something. For the fix, about to
+    # delete, the cheap questions are asked once more, with nothing in
+    # between that hands the loop a turn. A repair needs no such thing: what
+    # changed meanwhile asks it for another look anyway.
+    if not shared:
+        mentioned = async_collect_mentioned_strings(hass)
+        unused = [
+            entry
+            for entry in unused
+            if not in_use(hass, getattr(entry, id_attribute), mentioned)
+        ]
+
+    if unused:
+        named.raise_if_incomplete()
+
+    return unused
 
 
 async def async_unused_areas(

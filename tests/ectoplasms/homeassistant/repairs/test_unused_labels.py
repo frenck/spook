@@ -316,6 +316,14 @@ async def test_a_label_put_to_use_since_is_left_alone(
             id="template",
         ),
         pytest.param(template_helper_switch({"label_id": "christmas"}), id="action"),
+        pytest.param(
+            template_helper_switch({"label_id": "{{ 'christmas' }}"}),
+            id="quoted in a template",
+        ),
+        pytest.param(
+            template_helper_switch({"label_id": "{{ room }}"}, {"room": "christmas"}),
+            id="through a variable",
+        ),
     ],
 )
 async def test_a_label_a_template_helper_uses_is_not_reported(
@@ -342,6 +350,14 @@ async def test_a_label_a_template_helper_uses_is_not_reported(
             id="template",
         ),
         pytest.param(yaml_template_switch({"label_id": "christmas"}), id="action"),
+        pytest.param(
+            yaml_template_switch({"label_id": "{{ 'christmas' }}"}),
+            id="quoted in a template",
+        ),
+        pytest.param(
+            yaml_template_switch({"label_id": "{{ room }}"}, {"room": "christmas"}),
+            id="through a variable",
+        ),
     ],
 )
 async def test_a_label_a_yaml_template_entity_uses_is_not_reported(
