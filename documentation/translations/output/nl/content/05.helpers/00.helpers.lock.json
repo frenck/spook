@@ -5,26 +5,27 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6ac930818e7fa1f0",
-      "source": "03e8c2a0a71a2b37",
+      "hash": "18b9f6bf227fc06f",
+      "source": "28a90baecdf9d710",
       "glossary": {
         "entity": "entiteit",
         "helper": "helper",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "7feb4080f3f7c30a",
-      "source": "a39f5cea564ebdef",
+      "hash": "0af31603b460b84d",
+      "source": "329bfc696a2fee8b",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "+ Create helper": "+ Maak helper aan",
         "cover": "bedekking",
+        "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
         "helper": "helper",
@@ -32,7 +33,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }

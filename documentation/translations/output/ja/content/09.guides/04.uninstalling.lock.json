@@ -27,8 +27,8 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "fd9c0ead1790f921",
-      "source": "abd698e6a1e83727",
+      "hash": "2d52fb16ae3a43a9",
+      "source": "b32630abf7bf1cc8",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -46,7 +46,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "remove-spook",

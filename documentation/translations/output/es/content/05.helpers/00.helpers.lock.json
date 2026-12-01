@@ -5,26 +5,27 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8c3196a9f0827211",
-      "source": "03e8c2a0a71a2b37",
+      "hash": "d99767fa63f5fb12",
+      "source": "28a90baecdf9d710",
       "glossary": {
         "entity": "entidad",
         "helper": "ayudante",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "cab4a7180d310217",
-      "source": "a39f5cea564ebdef",
+      "hash": "123cbe07d96f8f98",
+      "source": "329bfc696a2fee8b",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "Helpers": "Ayudantes",
         "+ Create helper": "+ Crear ayudante",
         "cover": "persiana",
+        "dashboard": "panel de control",
         "device": "dispositivo",
         "entity": "entidad",
         "helper": "ayudante",
@@ -33,7 +34,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }
