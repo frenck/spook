@@ -32,6 +32,8 @@ from .dashboard_extraction import (
 from .ectoplasms.automation.repairs import (
     limited_template_functions as automation_limited_functions,
     never_true_templates as automation_templates,
+    split_device_event_triggers as automation_split_event_triggers,
+    split_device_references as automation_split_devices,
     state_compared_with_number as automation_states_compared,
     state_used_as_number as automation_states_as_numbers,
     unknown_area_references as automation_areas,
@@ -58,6 +60,7 @@ from .ectoplasms.lovelace.repairs.unknown_device_references import (
 from .ectoplasms.script.repairs import (
     limited_template_functions as script_limited_functions,
     never_true_templates as script_templates,
+    split_device_references as script_split_devices,
     state_compared_with_number as script_states_compared,
     state_used_as_number as script_states_as_numbers,
     unknown_area_references as script_areas,
@@ -124,6 +127,8 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         automation_labels,
         automation_limited_functions,
         automation_services,
+        automation_split_devices,
+        automation_split_event_triggers,
         automation_states_compared,
         automation_states_as_numbers,
         automation_states,
@@ -146,6 +151,7 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         script_labels,
         script_limited_functions,
         script_services,
+        script_split_devices,
         script_states_compared,
         script_states_as_numbers,
         script_states,

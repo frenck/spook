@@ -17,6 +17,10 @@ REPAIR_DOCUMENTATION: Final = {
         "automation#functions-limited-templates-cannot-use"
     ),
     "automation_never_true_templates": "automation#templates-that-can-never-pass",
+    "automation_split_device_event_triggers": (
+        "automation#event-triggers-on-split-devices"
+    ),
+    "automation_split_device_references": "automation#split-devices",
     "automation_state_compared_with_number": (
         "automation#states-compared-with-numbers"
     ),
@@ -77,6 +81,7 @@ REPAIR_DOCUMENTATION: Final = {
         "script#functions-limited-templates-cannot-use"
     ),
     "script_never_true_templates": "script#templates-that-can-never-pass",
+    "script_split_device_references": "script#split-devices",
     "script_state_compared_with_number": "script#states-compared-with-numbers",
     "script_state_used_as_number": "script#states-used-as-numbers",
     "script_unknown_area_references": "script#unknown-referenced-areas",

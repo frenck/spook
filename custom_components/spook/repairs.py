@@ -1301,6 +1301,11 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
     #: (deleted on/by, or a likely rename). Only set on entity repairs.
     references_are_entities: bool = False
 
+    #: The Home Assistant version in which what is reported stops working,
+    #: for references that still work today. Home Assistant shows it with
+    #: the issue.
+    breaks_in_ha_version: str | None = None
+
     def _format_references(self, references: list[str]) -> str:
         """Return the bulleted reference list for the issue message."""
         if not self.references_are_entities:
@@ -1447,6 +1452,7 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
 
         for entity, sorted_unknown in findings:
             self.async_create_issue(
+                breaks_in_ha_version=self.breaks_in_ha_version,
                 issue_id=entity.entity_id,
                 references=sorted_unknown,
                 translation_placeholders={

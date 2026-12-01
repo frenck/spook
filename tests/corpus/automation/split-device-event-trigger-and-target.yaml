@@ -1,0 +1,38 @@
+source: https://developers.home-assistant.io/blog/2026/07/21/device-registry-single-config-entry
+note: >-
+  Home Assistant 2026.8 split a device that belonged to several
+  integrations into one device per integration. An automation written
+  before keeps the old ID in an event trigger, which never fires again, in
+  a wait for the same event, and in an action target, which keeps working
+  until 2027.8. The event triggers go to one repair, the target to the
+  other. The unknown device repair leaves the old IDs alone in a house,
+  where they are known; here only the trigger of the automation itself is
+  taken out of what it reads.
+expect:
+  split_device_event_triggers:
+    find: [0123456789abcdef0123456789abcdef, 00112233445566778899aabbccddeeff]
+    not_find: [fedcba9876543210fedcba9876543210]
+  split_devices:
+    find: [fedcba9876543210fedcba9876543210]
+    not_find: [0123456789abcdef0123456789abcdef, 00112233445566778899aabbccddeeff]
+  devices:
+    not_find: [0123456789abcdef0123456789abcdef]
+---
+alias: Kitchen lamp follows the dimmer
+triggers:
+  - trigger: event
+    event_type: hue_event
+    event_data:
+      device_id: 0123456789abcdef0123456789abcdef
+      type: short_release
+actions:
+  - action: light.toggle
+    target:
+      device_id: fedcba9876543210fedcba9876543210
+  - wait_for_trigger:
+      - trigger: event
+        event_type: hue_event
+        event_data:
+          device_id: 00112233445566778899aabbccddeeff
+    timeout:
+      seconds: 5
