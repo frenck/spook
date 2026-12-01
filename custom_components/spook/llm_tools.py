@@ -44,6 +44,10 @@ PROMPT = (
 # which cannot import anything without holding up the event loop.
 DATA_TOOLS: HassKey[list[type[AbstractSpookTool]]] = HassKey("spook_tools")
 
+# What tools started along the way, like the index of the search, stopped
+# again with the tools.
+_DATA_PUT_AWAY: HassKey[list[CALLBACK_TYPE]] = HassKey("spook_tools_put_away")
+
 # Read once, on import, which Home Assistant does off the event loop.
 _TRANSLATION_LANGUAGES = frozenset(
     path.stem for path in (Path(__file__).parent / "translations").glob("*.json")
@@ -224,10 +228,22 @@ async def async_setup_spook_tools(hass: HomeAssistant) -> CALLBACK_TYPE:
 
     @callback
     def _async_put_away() -> None:
-        """Stop offering the tools of a Spook that is no longer there."""
+        """Stop offering the tools of a Spook that is no longer there.
+
+        And stop what they started, which would otherwise keep listening to
+        a home for a Spook that is gone.
+        """
         hass.data.pop(DATA_TOOLS, None)
+        for put_away in hass.data.pop(_DATA_PUT_AWAY, []):
+            put_away()
 
     return _async_put_away
+
+
+@callback
+def async_on_put_away(hass: HomeAssistant, put_away: CALLBACK_TYPE) -> None:
+    """Have something a tool started stopped again, when the tools go."""
+    hass.data.setdefault(_DATA_PUT_AWAY, []).append(put_away)
 
 
 @callback
