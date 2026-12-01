@@ -253,6 +253,32 @@ async def test_an_action_coming_and_going_is_found(
 
 
 @pytest.mark.usefixtures("catalog")
+async def test_an_id_with_a_number_is_that_one(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an action ID with a number in it finds that action, not its twin.
+
+    Numbers are dropped from questions, as they say how much. Not from an
+    ID asked for as it is.
+    """
+
+    async def _run(_: ServiceCall) -> None:
+        """Run a script."""
+
+    for number in ("1", "2"):
+        hass.services.async_register("script", f"bedroom_lights_{number}", _run)
+    await hass.async_block_till_done()
+
+    for number in ("1", "2"):
+        found = _ids(
+            await call(
+                _TOOL, hass_admin_user, queries=[f"script.bedroom_lights_{number}"]
+            )
+        )
+        assert found[0] == f"action:script.bedroom_lights_{number}"
+
+
+@pytest.mark.usefixtures("catalog")
 async def test_built_again_in_the_background_once_changes_stop(
     hass: HomeAssistant,
     call: CallTool,

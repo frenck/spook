@@ -567,6 +567,10 @@ def _name_share(name: str, asked: frozenset[str]) -> float:
     return len(covered) / len(named)
 
 
+# An ID like `light.turn_on` or `script.bedroom_lights_2`, as typed.
+_AN_ID: Final = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+", re.IGNORECASE)
+
+
 def _cleaned(query: str) -> str:
     """Return a query without its numbers, and without Home Assistant named along.
 
@@ -578,7 +582,13 @@ def _cleaned(query: str) -> str:
     assistant" is about the lights. Only the two words together: a `home`
     on its own is where people are. A query of nothing but Home Assistant
     keeps it, and finds Home Assistant's own.
+
+    An ID asked for as it is stays whole: `script.bedroom_lights_2` is not
+    its twin ending in 1.
     """
+    if _AN_ID.fullmatch(query.strip()):
+        return query.strip()
+
     kept = [
         word for word in words(query) if not word.isdigit() and word not in NUMBER_WORDS
     ]

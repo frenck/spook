@@ -242,21 +242,6 @@ def _about_people(thing: Thing) -> bool:
     )
 
 
-def _about_people(thing: Thing) -> bool:
-    """Return whether a thing tells who someone is, or where.
-
-    A person or a tracker, and a device with nothing else, like a phone
-    that only tracks where it is.
-    """
-    if thing.domain is not None:
-        return thing.domain in _PEOPLE
-    return (
-        thing.kind == DEVICE
-        and bool(thing.device_kinds)
-        and _PEOPLE.issuperset(thing.device_kinds)
-    )
-
-
 def _field_texts(thing: Thing) -> list[Place]:
     """Return the places the search looks in: weight, texts, why, and role.
 
