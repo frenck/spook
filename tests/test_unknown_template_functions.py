@@ -632,3 +632,18 @@ async def test_templates_that_render_in_full_are_read(
 async def test_templates_left_out(hass: HomeAssistant, config: dict[str, Any]) -> None:
     """Test what is never rendered, or not in full, or given a value, is left out."""
     assert unknown_template_functions(hass, config) == set()
+
+
+@pytest.mark.parametrize(
+    "scope", ["{% for x in y %}{}{% endfor %}", "{% with x=1 %}{}{% endwith %}"]
+)
+def test_a_long_chain_in_a_scope_is_read(scope: str) -> None:
+    """Test finding the scoped macros does not recurse into a long chain.
+
+    A chain of 2000 `or` is 2000 levels deep, which `Node.find_all` cannot
+    walk. The template is still read, and the call in it found.
+    """
+    chain = " or ".join(["x"] * 2000)
+    template = scope.replace("{}", f"{{{{ {chain} or nope() }}}}")
+
+    assert called_names_in_template(template) == {"nope"}

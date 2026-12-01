@@ -1605,6 +1605,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._blocks: list[tuple[_Context, str, _Context]] = []
         self._call_caller: set[str] = set()
         self._collect_definitions(tree)
+        self._collect_scoped_macros(tree)
 
     def read(self) -> TemplateReading:
         """Read the whole template and return what it names."""
@@ -1647,6 +1648,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             )
         )
 
+    def _collect_scoped_macros(self, tree: nodes.Template) -> None:
+        """Note the macros defined in a scope of their own, like a `with`.
+
+        One walk with a stack of its own, like `_every_node`: a long chain
+        of `or` inside a loop would be too deep to recurse into.
+        """
+        stack: list[tuple[nodes.Node, bool]] = [(tree, False)]
+        while stack:
+            node, scoped = stack.pop()
+            if scoped and isinstance(node, nodes.Macro):
+                self._scoped_macros.add(node.name)
+            scoped = scoped or isinstance(node, _SCOPES)
+            stack.extend((child, scoped) for child in node.iter_child_nodes())
+
     def _collect_definitions(self, tree: nodes.Template) -> None:
         """Note every name the template gives a value, and its imports.
 
@@ -1675,11 +1690,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._calls[node.node.name].append(node)
             elif (guarded := _guarded_name(node)) is not None:
                 self._guarded.add(guarded)
-
-            if isinstance(node, _SCOPES):
-                self._scoped_macros.update(
-                    macro.name for macro in node.find_all(nodes.Macro)
-                )
 
     def _is_home_assistants(self, name: str, env: _Env | None) -> bool:
         """Return whether a name used here is Home Assistant's own.
