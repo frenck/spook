@@ -796,6 +796,22 @@ def _blend(colour: str, under: str, alpha: float) -> str:
     return "#" + "".join(f"{channel:02x}" for channel in channels)
 
 
+def _stack(under: str, layers: list[tuple[str, float]]) -> str:
+    """Return the colour see-through layers make, laid over another, bottom first.
+
+    Rounded once, at the end: the exact blend. Rounding after every layer
+    drifts, with four faint white layers enough to let text through that
+    misses AA on the spot where they all meet.
+    """
+    channels = [int(under[index : index + 2], 16) for index in (1, 3, 5)]
+    for colour, alpha in layers:
+        channels = [
+            int(colour[index : index + 2], 16) * alpha + channel * (1 - alpha)
+            for index, channel in zip((1, 3, 5), channels, strict=True)
+        ]
+    return "#" + "".join(f"{round(channel):02x}" for channel in channels)
+
+
 @pytest.mark.parametrize(
     "theme",
     [
@@ -1007,14 +1023,30 @@ _GRADIENT_RGBA = re.compile(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)")
 _GRADIENT_STEPS = 20
 
 
+def _background_images(background: str) -> list[str]:
+    """Return the images of a CSS background, first, the one on top, first."""
+    images, depth, start = [], 0, 0
+    for index, character in enumerate(background):
+        if character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+        elif character == "," and depth == 0:
+            images.append(background[start:index])
+            start = index + 1
+    images.append(background[start:])
+    return images
+
+
 def _spots_under_gradient(background: str) -> list[str]:
     """Return the colours a gradient can show under the text on the page.
 
     The solid stops and the blends between them, every step of the way.
     Each of those bare, where the see-through layers have faded out; under
     each layer on its own, and every blend between two of them, at every
-    strength up to its own; and under all the theme's layers at once, at
-    full strength. Text that reads on all of these reads on the whole page.
+    strength up to its own; and where the images of the background meet,
+    one see-through colour of each, at full strength, stacked the way CSS
+    paints them. Text that reads on all of these reads on the whole page.
     """
     layers = [
         (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
@@ -1039,6 +1071,20 @@ def _spots_under_gradient(background: str) -> list[str]:
     for first, second in itertools.pairwise(stops):
         bases.extend(_blend(second, first, fraction) for fraction in fractions)
 
+    # Where the images meet, each shows one of its own see-through colours,
+    # or none. Two stops of one gradient never stack on each other.
+    per_image = [
+        [None, *dict.fromkeys(_GRADIENT_RGBA.findall(image))]
+        for image in _background_images(background)
+    ]
+    crossings = [
+        [
+            (f"#{int(red):02x}{int(green):02x}{int(blue):02x}", float(alpha))
+            for red, green, blue, alpha in filter(None, choice)
+        ]
+        for choice in itertools.product(*per_image)
+    ]
+
     spots = []
     for base in bases:
         spots.append(base)
@@ -1047,10 +1093,8 @@ def _spots_under_gradient(background: str) -> list[str]:
             for layer, alpha in layers
             for fraction in fractions
         )
-        stacked = base
-        for layer, alpha in own_layers:
-            stacked = _blend(layer, stacked, alpha)
-        spots.append(stacked)
+        # CSS paints the first image on top: lay them down from the last.
+        spots.extend(_stack(base, crossing[::-1]) for crossing in crossings)
     return spots
 
 
@@ -1063,6 +1107,58 @@ def test_gradient_spots_include_the_blends() -> None:
     spots = _spots_under_gradient("linear-gradient(180deg, #000000 0%, #ffffff 100%)")
 
     assert "#808080" in spots
+
+
+def test_gradient_spots_stack_the_layers_without_drift() -> None:
+    """Where every see-through layer meets, the spot is the exact blend.
+
+    Four faint white lines crossing on blueprint blue make #315783.
+    Rounding after every layer gave #305683, a shade darker, and let text
+    through that missed AA there.
+    """
+    spots = _spots_under_gradient(
+        "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px), "
+        "repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100px), "
+        "repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px), "
+        "repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 20px), "
+        "linear-gradient(180deg, #0f3b6f 0%, #0f3b6f 100%)"
+    )
+
+    assert "#315783" in spots
+    assert "#305683" not in spots
+
+
+def test_gradient_spots_stack_the_images_in_paint_order() -> None:
+    """The first image of a background is painted on top of the next.
+
+    Half red over half blue, on black, shows a red purple: #800040. The
+    other way around, blue on top, it would be #400080.
+    """
+    spots = _spots_under_gradient(
+        "linear-gradient(0deg, rgba(255, 0, 0, 0.5) 0%, rgba(255, 0, 0, 0.5) 100%), "
+        "linear-gradient(0deg, rgba(0, 0, 255, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%), "
+        "linear-gradient(180deg, #000000 0%, #000000 100%)"
+    )
+
+    assert "#800040" in spots
+    assert "#400080" not in spots
+
+
+def test_gradient_spots_never_stack_two_stops_of_one_image() -> None:
+    """Two stops of one gradient blend into each other, they never stack.
+
+    Half red to half blue, on black: no spot is red over blue or blue over
+    red, #800040 or #400080, as two images would make.
+    """
+    spots = _spots_under_gradient(
+        "linear-gradient(0deg, rgba(255, 0, 0, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%), "
+        "linear-gradient(180deg, #000000 0%, #000000 100%)"
+    )
+
+    assert "#800000" in spots
+    assert "#000080" in spots
+    assert "#800040" not in spots
+    assert "#400080" not in spots
 
 
 def _page_text(colours: dict[str, str], mode: str) -> dict[str, str]:
