@@ -12,15 +12,18 @@ from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.loader import (
     async_get_custom_components,
     async_get_dhcp,
+    async_get_ssdp,
     async_get_zeroconf,
 )
 
 from .listeners.dhcp import running_matchers as dhcp_running_matchers
-from .matching import dhcp_claimed_by, zeroconf_claimed_by
-from .schema import PROTOCOL_DHCP, PROTOCOL_ZEROCONF
+from .matching import dhcp_claimed_by, ssdp_claimed_by, zeroconf_claimed_by
+from .schema import PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -29,7 +32,7 @@ if TYPE_CHECKING:
 
     from . import DiscoveredDevice
 
-# What a moved or renamed internal of zeroconf raises when touched.
+# What a moved or renamed internal of zeroconf or SSDP raises when touched.
 _MOVED = (ImportError, AttributeError, KeyError, TypeError)
 
 
@@ -48,7 +51,7 @@ async def async_reason_to_stay_quiet(
     ):
         return f"{domain} has a config entry already"
 
-    if claimed_by := await _async_claimed_by(hass, device):
+    if claimed_by := await _async_claimed_by_running(hass, device):
         return f"the device is claimed by {claimed_by}"
 
     # Installed, and known to the loader: through the Marketplace at once,
@@ -59,73 +62,95 @@ async def async_reason_to_stay_quiet(
     # integration than it does on its own.
     if domain in await async_get_custom_components(
         hass
-    ) and not await _async_asks_for_it(hass, device):
+    ) and not await _async_claimed_by_itself(hass, device):
         return f"{domain} is installed already"
 
     return None
 
 
-async def _async_claimed_by(
+async def _async_claimed_by_running(
     hass: HomeAssistant, device: DiscoveredDevice
 ) -> str | None:
-    """Return the integration Home Assistant's own discovery gives the device to."""
-    if device.protocol == PROTOCOL_ZEROCONF:
-        return zeroconf_claimed_by(
-            await _async_running_zeroconf_matchers(hass), device.service_info
-        )
+    """Return the integration Home Assistant's running discovery gives it to."""
+    info = device.service_info
+    if isinstance(info, SsdpServiceInfo):
+        return await _async_ssdp_claimed_by_running(hass, info)
 
-    if device.protocol == PROTOCOL_DHCP:
-        matchers = dhcp_running_matchers(hass)
-        if matchers is None:
-            matchers = await async_get_dhcp(hass)
-        return dhcp_claimed_by(matchers, device.service_info) or (
-            _dhcp_registered_to(hass, matchers, device.service_info.macaddress)
-        )
+    if isinstance(info, DhcpServiceInfo):
+        return await _async_dhcp_claimed_by_running(hass, info)
 
-    return None
+    return _claimed_by(await _async_running_matchers(hass), device)
 
 
-async def _async_asks_for_it(hass: HomeAssistant, device: DiscoveredDevice) -> bool:
-    """Return whether the device's integration asks for it in its own matchers.
+async def _async_claimed_by_itself(
+    hass: HomeAssistant, device: DiscoveredDevice
+) -> bool:
+    """Return whether the integration's own matchers ask for the device."""
+    info = device.service_info
+    if isinstance(info, SsdpServiceInfo):
+        matchers = await async_get_ssdp(hass)
+        own = {device.domain: matchers.get(device.domain, [])}
+        return ssdp_claimed_by(own, info) is not None
 
-    Of the integration as the loader has it now, installed or not yet known
-    to Home Assistant's discovery.
-    """
-    domain = device.domain
+    if isinstance(info, DhcpServiceInfo):
+        own_dhcp = [
+            m for m in await async_get_dhcp(hass) if m["domain"] == device.domain
+        ]
+        return dhcp_claimed_by(own_dhcp, info) is not None
 
-    if device.protocol == PROTOCOL_ZEROCONF:
-        matchers = {
-            service_type: [m for m in found if m.get("domain") == domain]
-            for service_type, found in (await async_get_zeroconf(hass)).items()
-        }
-        return zeroconf_claimed_by(matchers, device.service_info) is not None
-
-    if device.protocol == PROTOCOL_DHCP:
-        matchers = [m for m in await async_get_dhcp(hass) if m["domain"] == domain]
-        return dhcp_claimed_by(matchers, device.service_info) is not None
-
-    return False
+    matchers = await async_get_zeroconf(hass)
+    return _claimed_by(matchers, device, only=device.domain) is not None
 
 
-async def _async_running_zeroconf_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
-    """Return the matchers Home Assistant's zeroconf discovery runs with.
+async def _async_ssdp_claimed_by_running(
+    hass: HomeAssistant, info: SsdpServiceInfo
+) -> str | None:
+    """Return the integration Home Assistant's SSDP discovery gives it to.
 
-    Built once, when it started: an integration installed after that is not
-    in it until the next restart. Without it to look at, the loader's table
-    stands in, the one it would start with now.
+    Asked with the matchers it started with: an integration installed after
+    that is not in them until the next restart. Without those to ask, the
+    loader's table stands in, the one it would start with now.
     """
     with suppress(*_MOVED):
         # Imported here: a moved internal is the loader's table, not a Spook
-        # that fails to load.
+        # that fails to load. The SSDP integration's requirements come with
+        # it, and are only there when that integration is.
         # pylint: disable-next=import-outside-toplevel
-        from homeassistant.components.zeroconf.const import (  # noqa: PLC0415
-            DATA_DISCOVERY,
+        from async_upnp_client.utils import CaseInsensitiveDict  # noqa: PLC0415
+
+        # pylint: disable-next=import-outside-toplevel
+        from homeassistant.components.ssdp.const import (  # noqa: PLC0415
+            DOMAIN as SSDP_DOMAIN,
+            SSDP_SCANNER,
         )
 
-        if (running := hass.data.get(DATA_DISCOVERY)) is not None:
-            return dict(running.zeroconf_types)
+        if (running := hass.data.get(SSDP_DOMAIN)) is not None:
+            fields = CaseInsensitiveDict(dict(info.ssdp_headers), **info.upnp)
+            claimed = running[SSDP_SCANNER].integration_matchers.async_matching_domains(
+                fields
+            )
+            return min(claimed) if claimed else None
 
-    return await async_get_zeroconf(hass)
+    return ssdp_claimed_by(await async_get_ssdp(hass), info)
+
+
+async def _async_dhcp_claimed_by_running(
+    hass: HomeAssistant, info: DhcpServiceInfo
+) -> str | None:
+    """Return the integration Home Assistant's DHCP discovery gives it to.
+
+    Asked with the matchers it started with, read through the DHCP
+    listener, the one place that touches DHCP's internals. Without those,
+    the loader's list stands in. Also the integrations that follow the
+    devices they have over DHCP: one that has this one hears of it itself.
+    """
+    matchers = dhcp_running_matchers(hass)
+    if matchers is None:
+        matchers = await async_get_dhcp(hass)
+
+    return dhcp_claimed_by(matchers, info) or _dhcp_registered_to(
+        hass, matchers, info.macaddress
+    )
 
 
 def _dhcp_registered_to(
@@ -156,3 +181,48 @@ def _dhcp_registered_to(
             return entry.domain
 
     return None
+
+
+async def _async_running_matchers(hass: HomeAssistant) -> Mapping[str, Any]:
+    """Return the matchers Home Assistant's zeroconf discovery runs with.
+
+    Built once, when it started: an integration installed after that is not
+    in it until the next restart. Without it to look at, the loader's table
+    stands in, the one it would start with now.
+    """
+    with suppress(*_MOVED):
+        # Imported here: a moved internal is the loader's table, not a Spook
+        # that fails to load.
+        # pylint: disable-next=import-outside-toplevel
+        from homeassistant.components.zeroconf.const import (  # noqa: PLC0415
+            DATA_DISCOVERY,
+        )
+
+        if (running := hass.data.get(DATA_DISCOVERY)) is not None:
+            return dict(running.zeroconf_types)
+
+    return await async_get_zeroconf(hass)
+
+
+def _claimed_by(
+    matchers: Mapping[str, Any],
+    device: DiscoveredDevice,
+    *,
+    only: str | None = None,
+) -> str | None:
+    """Return the integration whose matchers claim the device, if any does.
+
+    Home Assistant's own zeroconf matchers, built-in and installed
+    integrations alike, asked the way its discovery asks them. With `only`,
+    the matchers of that one integration.
+    """
+    if device.protocol != PROTOCOL_ZEROCONF:
+        return None
+
+    if only is not None:
+        matchers = {
+            service_type: [m for m in found if m.get("domain") == only]
+            for service_type, found in matchers.items()
+        }
+
+    return zeroconf_claimed_by(matchers, device.service_info)

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "f8fff1f45210e859",
-      "source": "4c91c64f2b210808",
+      "hash": "9f412d9aa3b3d940",
+      "source": "1a344a67c6a5a7bd",
       "glossary": {
         "blueprint": "ブループリント",
         "sidebar": "サイドバー"
@@ -272,6 +272,27 @@
         "action": "アクション",
         "blueprint": "ブループリント",
         "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "250f87f17d4e47b0",
+      "source": "d2e5f5b39dd30575",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "paper",
+      "hash": "47029fd5279d6e07",
+      "source": "f90059c3d6836ff6",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "sidebar": "サイドバー"
       },
       "model": "manual",
       "date": "2026-12-01"

@@ -177,7 +177,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self._device = discovery_info
         self._entry = entry
         self.context["title_placeholders"] = {
-            "device": entry.device,
+            "device": discovery_info.device or entry.device,
             "name": entry.name,
         }
         return await self.async_step_explain()
@@ -408,7 +408,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         """Return what the discovery steps fill in."""
         entry = self._entry
         return {
-            "device": entry.device,
+            "device": self._device.device or entry.device,
             "name": entry.name,
             "author": entry.author,
             "repository_url": entry.repository_url,

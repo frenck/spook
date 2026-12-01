@@ -1,9 +1,10 @@
 """Spook - Your homie. Whether an announcement is a device of the catalog.
 
 Pure functions: an announcement and a rule go in, yes or no comes out.
-Matching works the way Home Assistant matches a manifest, names and property
-values in lower case and with wildcards, so a rule copied from a manifest
-means here what it means there. The checks on top are exact.
+Matching works the way Home Assistant matches a manifest, so a rule copied
+from a manifest means here what it means there. For zeroconf, names and
+property values in lower case and with wildcards. For SSDP, every value
+exactly as written, the keys in any case. The checks on top are exact.
 """
 
 from __future__ import annotations
@@ -11,15 +12,23 @@ from __future__ import annotations
 from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING, Any
 
-from .schema import CHECK_NAME_EQUALS, CHECK_PROPERTY_EQUALS, CHECK_PROPERTY_PRESENT
+from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_UDN
+
+from .schema import (
+    CHECK_NAME_EQUALS,
+    CHECK_PROPERTY_EQUALS,
+    CHECK_PROPERTY_PRESENT,
+    SSDP_PRIMARY_KEYS,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+    from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-    from .entries import CatalogEntry, Check, DhcpRule, ZeroconfRule
+    from .entries import CatalogEntry, Check, DhcpRule, SsdpRule, ZeroconfRule
 
 
 def zeroconf_rule_matches(rule: ZeroconfRule, info: ZeroconfServiceInfo) -> bool:
@@ -60,6 +69,47 @@ def zeroconf_claimed_by(
             continue
 
         return str(matcher["domain"])
+
+    return None
+
+
+def ssdp_udn(info: SsdpServiceInfo) -> str | None:
+    """Return the device's own ID in an SSDP announcement, if it has one.
+
+    The one Home Assistant's SSDP discovery keys a device by: from the
+    announcement, or else from the device's description.
+    """
+    udn = info.ssdp_udn or info.upnp.get(ATTR_UPNP_UDN)
+    return str(udn) if udn else None
+
+
+def ssdp_rule_matches(rule: SsdpRule, info: SsdpServiceInfo) -> bool:
+    """Return whether an SSDP announcement passes a rule."""
+    return _ssdp_matcher_matches(dict(rule.match), _ssdp_fields(info))
+
+
+def ssdp_entry_matches(entry: CatalogEntry, info: SsdpServiceInfo) -> bool:
+    """Return whether an SSDP announcement passes any SSDP rule of an entry."""
+    return ssdp_matching_rule(entry, info) is not None
+
+
+def ssdp_matching_rule(entry: CatalogEntry, info: SsdpServiceInfo) -> SsdpRule | None:
+    """Return the first SSDP rule of an entry an announcement passes, if any."""
+    return next((rule for rule in entry.ssdp if ssdp_rule_matches(rule, info)), None)
+
+
+def ssdp_claimed_by(
+    matchers: Mapping[str, Iterable[Mapping[str, str]]], info: SsdpServiceInfo
+) -> str | None:
+    """Return the domain that already claims an SSDP announcement, if any does.
+
+    The matchers are by domain, the way the loader hands them out. Matched
+    the way Home Assistant's SSDP discovery matches them.
+    """
+    fields = _ssdp_fields(info)
+    for domain in sorted(matchers):
+        if any(_ssdp_matcher_matches(matcher, fields) for matcher in matchers[domain]):
+            return domain
 
     return None
 
@@ -116,6 +166,32 @@ def dhcp_claimed_by(
             return str(matcher["domain"])
 
     return None
+
+
+def _ssdp_fields(info: SsdpServiceInfo) -> dict[str, Any]:
+    """Return the headers and the description of an announcement, in one.
+
+    By key in lower case, the way Home Assistant looks them up. Where both
+    have a key, the description wins, as it does there.
+    """
+    return {
+        **{key.lower(): value for key, value in info.ssdp_headers.items()},
+        **{key.lower(): value for key, value in info.upnp.items()},
+    }
+
+
+def _ssdp_matcher_matches(
+    matcher: Mapping[str, str], fields: Mapping[str, Any]
+) -> bool:
+    """Return whether every key of a matcher has its value, exactly.
+
+    Home Assistant only looks a matcher up by one of its primary keys. One
+    without any of them never matches there, and so never here either.
+    """
+    if not any(key in matcher for key in SSDP_PRIMARY_KEYS):
+        return False
+
+    return all(fields.get(key.lower()) == value for key, value in matcher.items())
 
 
 def _properties_match(patterns: Mapping[str, str], info: ZeroconfServiceInfo) -> bool:

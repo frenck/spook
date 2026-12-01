@@ -11,7 +11,7 @@
     "config_flow_sha256": "9661d94f2b4580c2c1f0fdd7d100966b2088fde7d4c352380600e90a5b039179",
     "date": "2026-11-30",
     "by": "frenck",
-    "evidence": "config_flow.py:180 and 2198-2279: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial and per daemon address"
+    "evidence": "config_flow.py:180 and 2198-2279: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial and per daemon address. config_flow.py:2161-2182: every SSDP announcement manifest.json:19-24 matches gets a card, deduplicated per CCU serial from the description"
   },
   "rules": [
     {
@@ -19,6 +19,16 @@
       "match": { "type": "_openccu-loom._tcp.local." },
       "class": "a",
       "evidence": "A service type of its own, announced by the openccu-loom daemon (openccu-loom ADR 0021)"
+    },
+    {
+      "protocol": "ssdp",
+      "match": {
+        "manufacturer": "OpenCCU",
+        "manufacturerURL": "https://openccu.de"
+      },
+      "class": "a",
+      "device": "OpenCCU",
+      "evidence": "manifest.json:19-24, both fields exactly. OpenCCU 3.89 answers /upnp/basic_dev.cgi with manufacturer OpenCCU and manufacturerURL https://openccu.de (openccu-loom internal/north/discovery/ssdp/device_test.go:12, a real response); a classic eQ-3 CCU says eq-3 and is not this rule's"
     }
   ]
 }

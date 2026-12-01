@@ -242,6 +242,105 @@
             "type": "object",
             "properties": {
               "protocol": {
+                "const": "ssdp"
+              },
+              "match": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+                },
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manufacturer": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "manufacturer"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "st": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "st"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "deviceType": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "deviceType"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "nt": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "nt"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manufacturerURL": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "manufacturerURL"
+                    ]
+                  }
+                ]
+              },
+              "class": {
+                "const": "a"
+              },
+              "device": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "protocol",
+              "match",
+              "class"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "protocol": {
                 "const": "dhcp"
               },
               "match": {

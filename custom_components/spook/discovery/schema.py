@@ -22,6 +22,7 @@ SCHEMA_VERSION: Final = 1
 # The protocols the catalog knows. One more is a listener, its own checks,
 # and its own rule here.
 PROTOCOL_ZEROCONF: Final = "zeroconf"
+PROTOCOL_SSDP: Final = "ssdp"
 PROTOCOL_DHCP: Final = "dhcp"
 
 # How sure a rule is, from the research behind the catalog: (a) the matcher
@@ -38,6 +39,16 @@ CHECK_PROPERTY_EQUALS: Final = "property_equals"
 CHECK_PROPERTY_PRESENT: Final = "property_present"
 
 _TEXT = probatio.All(str, probatio.Length(min=1))
+
+# The keys Home Assistant's SSDP discovery looks a matcher up by. A matcher
+# without one of them never matches anything there, so it never does here.
+SSDP_PRIMARY_KEYS: Final = (
+    "manufacturer",
+    "st",
+    "deviceType",
+    "nt",
+    "manufacturerURL",
+)
 
 # Home Assistant compares names and property values in lower case, and so
 # does Spook. A pattern with a capital in it can never match.
@@ -130,6 +141,33 @@ _DHCP_RULE = probatio.Schema(
     }
 )
 
+# Home Assistant's own matcher for SSDP, the one a manifest has: a header of
+# the announcement or a field of the device's description, and the value it
+# must have, exactly. With at least one of the keys it is looked up by,
+# spelled the way Home Assistant spells it.
+_SSDP_MATCH = probatio.All(
+    {probatio.Match(r"^[A-Za-z_][A-Za-z0-9_.-]*$"): _TEXT},
+    probatio.Any(
+        *(
+            probatio.Schema({probatio.Required(key): str}, extra=probatio.ALLOW_EXTRA)
+            for key in SSDP_PRIMARY_KEYS
+        )
+    ),
+)
+
+# Exact on its matcher, or it is not in the catalog. SSDP has no checks of
+# its own yet: a rule that needs one is a new check here first. `device` is
+# for a rule that finds something else than the entry's other rules do.
+_SSDP_RULE = probatio.Schema(
+    {
+        probatio.Required("protocol"): PROTOCOL_SSDP,
+        probatio.Required("match"): _SSDP_MATCH,
+        probatio.Required("class"): CLASS_EXACT,
+        probatio.Optional("device"): _TEXT,
+        probatio.Optional("evidence"): _TEXT,
+    }
+)
+
 # What was read upstream to decide the entry is right, so the nightly check
 # can tell when it changed.
 _REVIEWED = probatio.Schema(
@@ -163,7 +201,7 @@ CATALOG_ENTRY: Final = probatio.Schema(
         probatio.Required("device"): _TEXT,
         probatio.Required("reviewed"): _REVIEWED,
         probatio.Required("rules"): probatio.All(
-            [probatio.Any(_ZEROCONF_RULE, _DHCP_RULE)], probatio.Length(min=1)
+            [_ZEROCONF_RULE, _SSDP_RULE, _DHCP_RULE], probatio.Length(min=1)
         ),
         probatio.Optional("left_out"): [_TEXT],
     }

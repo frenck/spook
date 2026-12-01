@@ -13,5 +13,30 @@
       "instance": "raspberrymatic",
       "centrals": "1"
     }
+  },
+  {
+    "about": "An OpenCCU answering a search, with the description it serves at /upnp/basic_dev.cgi",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:upnp-BasicDevice-1_0-3014F711A0001F0123456789::upnp:rootdevice",
+    "ssdp_st": "upnp:rootdevice",
+    "ssdp_location": "http://192.168.1.29/upnp/basic_dev.cgi",
+    "ssdp_udn": "uuid:upnp-BasicDevice-1_0-3014F711A0001F0123456789",
+    "ssdp_server": "HomeMatic",
+    "ssdp_headers": {
+      "ST": "upnp:rootdevice",
+      "USN": "uuid:upnp-BasicDevice-1_0-3014F711A0001F0123456789::upnp:rootdevice",
+      "LOCATION": "http://192.168.1.29/upnp/basic_dev.cgi",
+      "SERVER": "HomeMatic",
+      "_udn": "uuid:upnp-BasicDevice-1_0-3014F711A0001F0123456789"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:Basic:1",
+      "friendlyName": "OpenCCU - Hausanlage",
+      "manufacturer": "OpenCCU",
+      "manufacturerURL": "https://openccu.de",
+      "modelDescription": "OpenCCU 3014F711A0001F0123456789",
+      "modelName": "OpenCCU",
+      "UDN": "uuid:upnp-BasicDevice-1_0-3014F711A0001F0123456789"
+    }
   }
 ]

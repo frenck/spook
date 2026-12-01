@@ -30,6 +30,7 @@
     "script",
     "sensor",
     "siren",
+    "ssdp",
     "switch",
     "template",
     "timer",

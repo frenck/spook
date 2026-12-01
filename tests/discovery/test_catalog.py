@@ -13,25 +13,29 @@ import pytest
 
 import homeassistant.components
 from homeassistant.generated.dhcp import DHCP
+from homeassistant.generated.ssdp import SSDP
 from homeassistant.generated.zeroconf import ZEROCONF
 
 from custom_components.spook.discovery.entries import (
     CATALOG_PATH,
     CatalogEntry,
+    DhcpRule,
     load_catalog,
 )
-from custom_components.spook.discovery.entries import DhcpRule
 from custom_components.spook.discovery.matching import (
     dhcp_claimed_by,
     dhcp_entry_matches,
     dhcp_rule_matches,
+    ssdp_claimed_by,
+    ssdp_entry_matches,
+    ssdp_rule_matches,
     zeroconf_claimed_by,
     zeroconf_entry_matches,
     zeroconf_rule_matches,
 )
 from custom_components.spook.discovery.schema import CATALOG_ENTRY
 
-from .helpers import FIXTURES, dhcp_info, fixtures, is_dhcp, zeroconf_info
+from .helpers import FIXTURES, dhcp_info, fixtures, ssdp_info, zeroconf_info
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -59,6 +63,11 @@ def _raw(file: Path) -> dict[str, Any]:
 def _entry(domain: str) -> CatalogEntry:
     """Return an entry of the real catalog."""
     return load_catalog()[domain]
+
+
+def _ssdp_rule(match: dict[str, str]) -> dict[str, Any]:
+    """Return an SSDP rule with a matcher, to break."""
+    return {"protocol": "ssdp", "match": match, "class": "a", "evidence": "x"}
 
 
 def _valid() -> dict[str, Any]:
@@ -112,18 +121,11 @@ def test_every_rule_says_why(file: Path) -> None:
 def test_every_rule_matches_a_fixture(file: Path) -> None:
     """Every rule has a device it is for, as that device announces itself."""
     entry = _entry(file.stem)
-    matches = fixtures(entry.domain, "matches")
-    infos = [zeroconf_info(fixture) for fixture in matches if not is_dhcp(fixture)]
-    requests = [dhcp_info(fixture) for fixture in matches if is_dhcp(fixture)]
+    infos = [zeroconf_info(fixture) for fixture in fixtures(entry.domain, "matches")]
 
     for rule in entry.zeroconf:
         assert any(zeroconf_rule_matches(rule, info) for info in infos), (
             f"{file.name}: no fixture matches the rule for {rule.type}"
-        )
-
-    for dhcp_rule in entry.dhcp:
-        assert any(dhcp_rule_matches(dhcp_rule, info) for info in requests), (
-            f"{file.name}: no fixture matches the rule for {dhcp_rule.macaddress}"
         )
 
 
@@ -135,35 +137,18 @@ def test_no_look_alike_matches(file: Path) -> None:
 
     assert look_alikes, f"{file.name} has no look-alike"
     for fixture in look_alikes:
-        if is_dhcp(fixture):
-            assert not dhcp_entry_matches(entry, dhcp_info(fixture)), fixture["about"]
-        else:
-            assert not zeroconf_entry_matches(entry, zeroconf_info(fixture)), fixture[
-                "about"
-            ]
-
-
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
-def test_every_protocol_of_an_entry_has_a_look_alike(file: Path) -> None:
-    """A rule is only as good as the device it turns away, per protocol."""
-    entry = _entry(file.stem)
-    look_alikes = fixtures(entry.domain, "look_alikes")
-
-    if entry.zeroconf:
-        assert any(not is_dhcp(fixture) for fixture in look_alikes), file.name
-    if entry.dhcp:
-        assert any(is_dhcp(fixture) for fixture in look_alikes), file.name
+        assert not zeroconf_entry_matches(entry, zeroconf_info(fixture)), fixture[
+            "about"
+        ]
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
 def test_no_built_in_integration_claims_a_match(file: Path) -> None:
     """Spook never suggests a device Home Assistant has an integration for."""
     for fixture in fixtures(file.stem, "matches"):
-        if is_dhcp(fixture):
-            claimed_by = dhcp_claimed_by(DHCP, dhcp_info(fixture))
-        else:
-            claimed_by = zeroconf_claimed_by(ZEROCONF, zeroconf_info(fixture))
-        assert claimed_by is None, fixture["about"]
+        assert zeroconf_claimed_by(ZEROCONF, zeroconf_info(fixture)) is None, fixture[
+            "about"
+        ]
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
@@ -176,6 +161,70 @@ def test_no_rule_takes_a_type_a_built_in_integration_takes_whole(file: Path) -> 
             if "name" not in matcher and "properties" not in matcher
         ]
         assert not unconditional, f"{rule.type} is taken by {unconditional}"
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_ssdp_rule_matches_a_fixture(file: Path) -> None:
+    """Every SSDP rule has a device it is for, as that device announces itself."""
+    entry = _entry(file.stem)
+    infos = [
+        ssdp_info(fixture) for fixture in fixtures(entry.domain, "matches", "ssdp")
+    ]
+
+    for rule in entry.ssdp:
+        assert any(ssdp_rule_matches(rule, info) for info in infos), (
+            f"{file.name}: no fixture matches the SSDP rule {dict(rule.match)}"
+        )
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_ssdp_look_alike_matches(file: Path) -> None:
+    """An SSDP device that only looks like it is never suggested."""
+    entry = _entry(file.stem)
+    look_alikes = fixtures(entry.domain, "look_alikes", "ssdp")
+
+    assert look_alikes or not entry.ssdp, f"{file.name} has no SSDP look-alike"
+    for fixture in look_alikes:
+        assert not ssdp_entry_matches(entry, ssdp_info(fixture)), fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_built_in_integration_claims_an_ssdp_match(file: Path) -> None:
+    """Spook never suggests an SSDP device Home Assistant has an integration for."""
+    for fixture in fixtures(file.stem, "matches", "ssdp"):
+        assert ssdp_claimed_by(SSDP, ssdp_info(fixture)) is None, fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_dhcp_rule_matches_a_fixture(file: Path) -> None:
+    """Every DHCP rule has a device it is for, as that device asks for an address."""
+    entry = _entry(file.stem)
+    infos = [
+        dhcp_info(fixture) for fixture in fixtures(entry.domain, "matches", "dhcp")
+    ]
+
+    for rule in entry.dhcp:
+        assert any(dhcp_rule_matches(rule, info) for info in infos), (
+            f"{file.name}: no fixture matches the DHCP rule for {rule.macaddress}"
+        )
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_dhcp_look_alike_matches(file: Path) -> None:
+    """A device on the same block that is something else is never suggested."""
+    entry = _entry(file.stem)
+    look_alikes = fixtures(entry.domain, "look_alikes", "dhcp")
+
+    assert look_alikes or not entry.dhcp, f"{file.name} has no DHCP look-alike"
+    for fixture in look_alikes:
+        assert not dhcp_entry_matches(entry, dhcp_info(fixture)), fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_built_in_integration_claims_a_dhcp_match(file: Path) -> None:
+    """Spook never suggests a DHCP device Home Assistant has an integration for."""
+    for fixture in fixtures(file.stem, "matches", "dhcp"):
+        assert dhcp_claimed_by(DHCP, dhcp_info(fixture)) is None, fixture["about"]
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
@@ -217,6 +266,22 @@ def test_every_entry_has_fixtures() -> None:
         (lambda entry: entry["reviewed"].update(manifest_sha256="abc"), "reviewed"),
         (lambda entry: entry.update(rules=[]), "rules"),
         (lambda entry: entry.update(repository="meshtastic"), "repository"),
+        (lambda entry: entry.update(rules=[_ssdp_rule({})]), "rules"),
+        (
+            lambda entry: entry.update(rules=[_ssdp_rule({"modelName": "OpenCCU"})]),
+            "rules",
+        ),
+        (
+            lambda entry: entry.update(rules=[_ssdp_rule({"Manufacturer": "OpenCCU"})]),
+            "rules",
+        ),
+        (lambda entry: entry.update(rules=[_ssdp_rule({"st": ""})]), "rules"),
+        (
+            lambda entry: entry.update(
+                rules=[{**_ssdp_rule({"st": "urn:x"}), "class": "b"}]
+            ),
+            "rules",
+        ),
     ],
     ids=[
         "a verifier",
@@ -231,6 +296,11 @@ def test_every_entry_has_fixtures() -> None:
         "a hash that is not one",
         "no rules",
         "a repository without its owner",
+        "an SSDP rule without a matcher",
+        "an SSDP rule Home Assistant never looks up",
+        "an SSDP key spelled other than Home Assistant spells it",
+        "an SSDP value that is empty",
+        "an SSDP rule that claims checks it does not have",
     ],
 )
 def test_the_schema_turns_away(change: Any, where: str) -> None:
@@ -369,3 +439,18 @@ def test_an_entry_loads_into_what_discovery_works_with() -> None:
         "_meshtastic._tcp.local.",
         "_http._tcp.local.",
     ]
+    assert entry.ssdp == ()
+
+
+def test_an_ssdp_rule_loads_next_to_a_zeroconf_one() -> None:
+    """One entry, two protocols: each listener gets the rules of its own."""
+    entry = _entry("homematicip_local")
+
+    assert [rule.type for rule in entry.zeroconf] == ["_openccu-loom._tcp.local."]
+    assert [dict(rule.match) for rule in entry.ssdp] == [
+        {"manufacturer": "OpenCCU", "manufacturerURL": "https://openccu.de"}
+    ]
+
+    # The zeroconf rule finds the loom daemon, the SSDP one the CCU itself.
+    assert entry.device == "OpenCCU loom daemon"
+    assert [rule.device for rule in entry.ssdp] == ["OpenCCU"]
