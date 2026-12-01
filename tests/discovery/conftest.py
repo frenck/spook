@@ -126,6 +126,7 @@ class MeshtasticStandInFlow(ConfigFlow, domain="meshtastic"):
         """Take a radio that asked for an address."""
         await self.async_set_unique_id(discovery_info.macaddress)
         self._abort_if_unique_id_configured()
+        self.context["title_placeholders"] = {"ip": discovery_info.ip}
         return await self.async_step_discovery_dhcp_confirm()
 
     async def async_step_discovery_dhcp_confirm(self, user_input=None):

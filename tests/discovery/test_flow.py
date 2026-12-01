@@ -1043,6 +1043,7 @@ async def test_install_and_hand_off_over_dhcp(
     assert handed_to["context"]["discovery_key"] == DiscoveryKey(
         domain="dhcp", key="02deadbeef01", version=1
     )
+    assert handed_to["context"]["title_placeholders"] == {"ip": "192.168.1.31"}
 
 
 async def test_ignoring_a_dhcp_card_and_taking_it_back(
