@@ -8,7 +8,7 @@ test here fails before a user notices.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
-from dataclasses import fields
+from dataclasses import fields, replace
 import logging
 from typing import TYPE_CHECKING
 
@@ -52,6 +52,11 @@ NAMED_PLUG = CatalogEntry(
     dhcp=(DhcpRule(macaddress="02DEAD*", hostname="ghost-*"),),
 )
 PLUG_MAC = "02:de:ad:be:ef:01"
+
+
+def _no_goodbye(macaddress: str, domain: str) -> None:
+    """Fail a test that does not expect a device to stop matching."""
+    pytest.fail(f"{macaddress} is not expected to be gone for {domain}")
 
 
 class _Found(list[tuple[str, str, str, str]]):
@@ -108,7 +113,7 @@ async def test_a_request_is_heard_as_it_comes(
 ) -> None:
     """Through the callback, at once, with what Home Assistant made of it."""
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
     await listener.async_start()
 
     _packet(watcher)
@@ -126,7 +131,7 @@ async def test_what_dhcp_saw_before_is_heard_at_the_start(
     """A plug that asked before Spook listened is not missed."""
     _packet(watcher)
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
 
     await listener.async_start()
 
@@ -139,7 +144,7 @@ async def test_a_device_is_reported_again_only_with_news(
 ) -> None:
     """The same request once, a new address again. The timer adds nothing new."""
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
     await listener.async_start()
 
     _packet(watcher)
@@ -163,7 +168,7 @@ async def test_without_the_callback_the_timer_hears_it(
     """Home Assistant moved its callback: slower, never broken."""
     monkeypatch.delattr(dhcp_helpers, "async_register_dhcp_callback_internal")
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
     await listener.async_start()
 
     _packet(watcher)
@@ -187,7 +192,7 @@ async def test_trouble_in_spook_never_reaches_home_assistant_discovery(
         msg = "Spook tripped"
         raise RuntimeError(msg)
 
-    listener = DhcpListener(hass, [PLUG], _broken, [].append)
+    listener = DhcpListener(hass, [PLUG], _broken, _no_goodbye)
     await listener.async_start()
 
     with caplog.at_level(logging.ERROR):
@@ -212,7 +217,7 @@ async def test_the_timer_hears_what_spook_tripped_over(
             raise RuntimeError(msg)
         found(entry, info)
 
-    listener = DhcpListener(hass, [PLUG], _found_once_tripped, [].append)
+    listener = DhcpListener(hass, [PLUG], _found_once_tripped, _no_goodbye)
     await listener.async_start()
     _packet(watcher)
     assert not found
@@ -229,8 +234,10 @@ async def test_a_device_that_no_longer_matches_is_gone(
 ) -> None:
     """Asking again under a name no rule takes is the closest DHCP has to goodbye."""
     found = _Found()
-    gone: list[str] = []
-    listener = DhcpListener(hass, [NAMED_PLUG], found, gone.append)
+    gone: list[tuple[str, str]] = []
+    listener = DhcpListener(
+        hass, [NAMED_PLUG], found, lambda *goodbye: gone.append(goodbye)
+    )
     await listener.async_start()
 
     _packet(watcher)
@@ -238,7 +245,7 @@ async def test_a_device_that_no_longer_matches_is_gone(
     _packet(watcher, hostname="Printer", ip_address="192.168.1.22")
 
     assert len(found) == 1
-    assert gone == ["02deadbeef01"]
+    assert gone == [("02deadbeef01", "ghost_plug")]
 
     _packet(watcher, ip_address="192.168.1.23")
     assert [address for _, _, address, _ in found] == [
@@ -248,13 +255,37 @@ async def test_a_device_that_no_longer_matches_is_gone(
     await listener.async_stop()
 
 
+async def test_a_device_moving_to_another_entry_is_gone_for_the_first(
+    hass: HomeAssistant, watcher: dhcp.DHCPWatcher
+) -> None:
+    """Two entries on one block, told apart by name: a new name moves the device."""
+    socket = replace(
+        NAMED_PLUG,
+        domain="ghost_socket",
+        dhcp=(DhcpRule(macaddress="02DEAD*", hostname="socket-*"),),
+    )
+    found = _Found()
+    gone: list[tuple[str, str]] = []
+    listener = DhcpListener(
+        hass, [NAMED_PLUG, socket], found, lambda *goodbye: gone.append(goodbye)
+    )
+    await listener.async_start()
+
+    _packet(watcher)
+    _packet(watcher, hostname="Socket-1")
+
+    assert [domain for domain, _, _, _ in found] == ["ghost_plug", "ghost_socket"]
+    assert gone == [("02deadbeef01", "ghost_plug")]
+    await listener.async_stop()
+
+
 async def test_data_of_another_shape_is_skipped(
     hass: HomeAssistant, watcher: dhcp.DHCPWatcher
 ) -> None:
     """What the callback hands over changed: skipped, the timer reads the list."""
     _ = watcher
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
     await listener.async_start()
     (callback,) = hass.data[DATA_DHCP].callbacks
 
@@ -269,7 +300,7 @@ async def test_looking_again_reports_a_device_once_more(
 ) -> None:
     """Once ignoring it is taken back, the device is news again."""
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
     await listener.async_start()
     _packet(watcher)
 
@@ -289,7 +320,7 @@ async def test_without_dhcp_rules_it_touches_nothing(
     """A catalog without DHCP rules leaves Home Assistant's DHCP discovery alone."""
     _ = watcher
     listener = DhcpListener(
-        hass, [CatalogEntry("vaca", "a/b", "Vaca", "Vaca", ())], _Found(), [].append
+        hass, [CatalogEntry("vaca", "a/b", "Vaca", "Vaca", ())], _Found(), _no_goodbye
     )
 
     await listener.async_start()
@@ -301,7 +332,7 @@ async def test_without_dhcp_rules_it_touches_nothing(
 async def test_without_dhcp_discovery_it_waits_quietly(hass: HomeAssistant) -> None:
     """Home Assistant without DHCP discovery: nothing to listen to, no error."""
     found = _Found()
-    listener = DhcpListener(hass, [PLUG], found, [].append)
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
 
     await listener.async_start()
     async_fire_time_changed(hass, dt_util.utcnow() + SNAPSHOT_INTERVAL)

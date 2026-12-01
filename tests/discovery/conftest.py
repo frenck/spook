@@ -65,6 +65,10 @@ MESHTASTIC_REPOSITORY = "meshtastic/home-assistant"
 # find and an integration to hand it to.
 TEST_DHCP_RULE = DhcpRule(macaddress="02DEAD*", hostname="meshtastic*")
 
+# And VACA one on the same block, told apart by name, for a device that
+# matches both, or moves from one entry to the other.
+TEST_DHCP_RULE_VACA = DhcpRule(macaddress="02DEAD*", hostname="*-vaca")
+
 # A Meshtastic integration that does what the real one does with zeroconf:
 # turn away an `_http` name that is not exactly the radio's, else ask.
 _FAKE_CONFIG_FLOW = '''
@@ -266,6 +270,7 @@ async def discovery(
     def _catalog() -> dict[str, CatalogEntry]:
         catalog = load_catalog()
         catalog["meshtastic"] = replace(catalog["meshtastic"], dhcp=(TEST_DHCP_RULE,))
+        catalog["vaca"] = replace(catalog["vaca"], dhcp=(TEST_DHCP_RULE_VACA,))
         return catalog
 
     monkeypatch.setattr(spook_discovery, "ZeroconfListener", _listener)

@@ -53,14 +53,15 @@ class DhcpListener:
         hass: HomeAssistant,
         catalog: Iterable[CatalogEntry],
         found: Callable[[CatalogEntry, DhcpServiceInfo], None],
-        gone: Callable[[str], None],
+        gone: Callable[[str, str], None],
     ) -> None:
         """Set up the listener, without listening yet.
 
         `found` hears of every request that matches an entry, with the entry.
         There is no goodbye in DHCP: a device that leaves just stops asking.
-        The closest thing is a device that asks again with a name no rule
-        takes any more. `gone` hears the MAC address of that one.
+        The closest thing is a device that asks again with a name a rule no
+        longer takes. `gone` hears the MAC address of that one, with the
+        domain of each entry it stopped matching.
         """
         self._hass = hass
         self._catalog = tuple(entry for entry in catalog if entry.dhcp)
@@ -68,9 +69,10 @@ class DhcpListener:
         self._gone = gone
         self._unsubscribe: list[CALLBACK_TYPE] = []
 
-        # What each matching device said last, by MAC address. The timer
-        # reads the whole list again and again: only news is passed on.
-        self._heard: dict[str, tuple[str, str]] = {}
+        # What each matching device said last, by MAC address, and the
+        # domains of the entries it matched. The timer reads the whole list
+        # again and again: only news is passed on.
+        self._heard: dict[str, tuple[tuple[str, str], frozenset[str]]] = {}
 
     async def async_start(self) -> None:
         """Start listening, and look at what DHCP discovery saw before that."""
@@ -118,14 +120,21 @@ class DhcpListener:
         Once until the device asks with another address or another name.
         """
         matches = [entry for entry in self._catalog if dhcp_entry_matches(entry, info)]
-        if not matches:
-            # It matched before, by its name: what it was, it is no longer.
-            if self._heard.pop(info.macaddress, None) is not None:
-                self._gone(info.macaddress)
+        domains = frozenset(entry.domain for entry in matches)
+        heard = ((info.ip, info.hostname), domains)
+
+        previous = self._heard.get(info.macaddress)
+        if previous == heard:
             return
 
-        said = (info.ip, info.hostname)
-        if self._heard.get(info.macaddress) == said:
+        # It matched before, by its name: for those entries, what it was, it
+        # is no longer.
+        if previous is not None:
+            for domain in sorted(previous[1] - domains):
+                self._gone(info.macaddress, domain)
+
+        if not matches:
+            self._heard.pop(info.macaddress, None)
             return
 
         for entry in matches:
@@ -133,7 +142,7 @@ class DhcpListener:
 
         # Only once it got through: a request that did not is news again
         # the next time the timer reads the list.
-        self._heard[info.macaddress] = said
+        self._heard[info.macaddress] = heard
 
     @callback
     def _async_hear(self, info: DhcpServiceInfo) -> None:

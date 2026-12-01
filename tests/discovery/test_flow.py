@@ -1084,3 +1084,32 @@ async def test_a_device_that_no_longer_matches_loses_its_card(
     )
 
     assert discovery.flows() == []
+
+
+async def test_a_device_that_moves_to_another_entry_moves_its_card(
+    discovery: Discovery,
+) -> None:
+    """Same block, a name another entry takes: the first card goes, the other comes."""
+    await discovery.request(RADIO_REQUEST)
+    await discovery.request(replace(RADIO_REQUEST, hostname="radio-vaca"))
+
+    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
+        "vaca:02deadbeef01"
+    ]
+
+
+async def test_the_card_of_the_entry_it_still_matches_stays_as_it_is(
+    discovery: Discovery,
+) -> None:
+    """Matched by two entries, then by one: the other card is not put up anew."""
+    await discovery.request(replace(RADIO_REQUEST, hostname="meshtastic-vaca"))
+    cards = {
+        flow["context"]["unique_id"]: flow["flow_id"] for flow in discovery.flows()
+    }
+    assert set(cards) == {"meshtastic:02deadbeef01", "vaca:02deadbeef01"}
+
+    await discovery.request(replace(RADIO_REQUEST, hostname="radio-vaca"))
+
+    assert [
+        (flow["context"]["unique_id"], flow["flow_id"]) for flow in discovery.flows()
+    ] == [("vaca:02deadbeef01", cards["vaca:02deadbeef01"])]

@@ -158,9 +158,10 @@ class SpookDiscovery:
         # also after Labs switched discovery off and on: that card stays.
         self.handed_off: dict[str, str] = {}
 
-        # Offers still deciding whether to put up a card, by service name.
+        # Offers still deciding whether to put up a card, by integration and
+        # service.
         # A goodbye, or switching off, while one decides makes it old news.
-        self._offers: dict[str, asyncio.Task[None]] = {}
+        self._offers: dict[tuple[str, str], asyncio.Task[None]] = {}
 
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
@@ -291,21 +292,23 @@ class SpookDiscovery:
         ):
             return
 
-        name = device.service
-        if name in self._offers:
+        key = device.service_key
+        if key in self._offers:
             return
 
         offer = self.hass.async_create_background_task(
             self._async_offer(device), name=f"spook discovery {device.unique_id}"
         )
-        self._offers[name] = offer
-        offer.add_done_callback(lambda _: self._async_offer_done(name, offer))
+        self._offers[key] = offer
+        offer.add_done_callback(lambda _: self._async_offer_done(key, offer))
 
     @callback
-    def _async_offer_done(self, name: str, offer: asyncio.Task[None]) -> None:
+    def _async_offer_done(
+        self, key: tuple[str, str], offer: asyncio.Task[None]
+    ) -> None:
         """Forget an offer once it decided, unless a newer one took its place."""
-        if self._offers.get(name) is offer:
-            del self._offers[name]
+        if self._offers.get(key) is offer:
+            del self._offers[key]
 
     async def _async_offer(self, device: DiscoveredDevice) -> None:
         """Put up a discovered card for the device, unless it is covered."""
@@ -355,17 +358,23 @@ class SpookDiscovery:
         return True
 
     @callback
-    def _async_gone(self, name: str) -> None:
+    def _async_gone(self, name: str, domain: str | None = None) -> None:
         """Take down the card of a device that said goodbye.
 
-        Not one somebody is working through: a device often goes quiet
-        exactly because it is being set up. Not one of a device that is still
-        there on another service either.
+        With `domain`, only for that integration: a device over DHCP that
+        asks under a name only another entry takes is still there, for that
+        other one. Not a card somebody is working through: a device often
+        goes quiet exactly because it is being set up. Not one of a device
+        that is still there on another service either.
         """
-        if (offer := self._offers.pop(name, None)) is not None:
-            offer.cancel()
 
-        gone = [self.present.pop(key) for key in list(self.present) if key[1] == name]
+        def _is_gone(key: tuple[str, str]) -> bool:
+            return key[1] == name and domain in (None, key[0])
+
+        for key in [key for key in self._offers if _is_gone(key)]:
+            self._offers.pop(key).cancel()
+
+        gone = [self.present.pop(key) for key in list(self.present) if _is_gone(key)]
         still_there = {device.unique_id for device in self.present.values()}
         gone_ids = {device.unique_id for device in gone} - still_there
 
@@ -373,7 +382,9 @@ class SpookDiscovery:
             DiscoveredDevice,
             lambda device: bool(
                 device.unique_id in gone_ids
-                or (device.service == name and device.unique_id not in still_there)
+                or (
+                    _is_gone(device.service_key) and device.unique_id not in still_there
+                )
             ),
         )
 
