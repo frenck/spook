@@ -208,6 +208,41 @@ async def test_leaving_while_being_woken_does_not_break_the_round(
     assert seen == ["first", "second", "third"]
 
 
+async def test_who_is_woken_is_settled_before_anyone_is(
+    hass: HomeAssistant,
+) -> None:
+    """Test an any-domain subscriber sending a domain one away mid event.
+
+    Both were there when the event came, so both hear about it. The one sent
+    away misses only what comes after.
+    """
+    seen: list[str] = []
+
+    @callback
+    def _any(_: Event) -> None:
+        seen.append("any")
+        unsubscribe_script()
+
+    @callback
+    def _script(_: Event) -> None:
+        seen.append("script")
+
+    unsubscribe_any = async_listen_entity_added_or_removed(
+        hass, domain=True, action=_any
+    )
+    unsubscribe_script = async_listen_entity_added_or_removed(
+        hass, domain="script", action=_script
+    )
+
+    await _change(hass, "script.wake_up", None, State("script.wake_up", "off"))
+    assert seen == ["any", "script"]
+
+    await _change(hass, "script.wake_up", State("script.wake_up", "off"), None)
+    assert seen == ["any", "script", "any"]
+
+    unsubscribe_any()
+
+
 async def test_a_failing_subscriber_does_not_keep_the_next_asleep(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:

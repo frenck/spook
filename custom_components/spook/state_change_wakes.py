@@ -54,9 +54,17 @@ class _SharedListener:
     remove_listener: CALLBACK_TYPE | None = None
 
     @callback
-    def async_wake(self, hass: HomeAssistant, key: str, event: Event[Any]) -> None:
-        """Wake everyone subscribed under a key."""
-        for job in self.subscribers.get(key, ()):
+    def async_wake(
+        self, hass: HomeAssistant, keys: tuple[str, ...], event: Event[Any]
+    ) -> None:
+        """Wake everyone subscribed under these keys.
+
+        Who that is gets settled before anyone is woken, so somebody coming
+        or leaving under one key while another is woken waits for the next
+        event, like everyone else.
+        """
+        jobs = [job for key in keys for job in self.subscribers.get(key, ())]
+        for job in jobs:
             # One failing subscriber should not keep the next from waking,
             # just as the bus keeps one listener from stopping the next.
             try:
@@ -162,14 +170,17 @@ def async_listen_entity_added_or_removed(
         def _async_came_or_went(event: Event[Any]) -> None:
             """Wake who this is about."""
             data = event.data
+            keys: tuple[str, ...] = ()
             if data.get("old_state") is None or data.get("new_state") is None:
-                shared.async_wake(hass, _ANY_DOMAIN, event)
+                keys = (_ANY_DOMAIN,)
 
             # Through the filter, a state that is restored counts as away
             # too. That is the rule for one domain, so all of them are woken.
             entity_domain, dot, _ = data["entity_id"].partition(".")
             if dot:
-                shared.async_wake(hass, entity_domain, event)
+                keys = (*keys, entity_domain)
+
+            shared.async_wake(hass, keys, event)
 
         return hass.bus.async_listen(
             EVENT_STATE_CHANGED, _async_came_or_went, event_filter=_came_or_went
@@ -211,7 +222,7 @@ def async_listen_automation_turned_on_or_off(
         @callback
         def _async_turned_on_or_off(event: Event[Any]) -> None:
             """Wake everyone, it is about automations for all of them."""
-            shared.async_wake(hass, AUTOMATION_DOMAIN, event)
+            shared.async_wake(hass, (AUTOMATION_DOMAIN,), event)
 
         return hass.bus.async_listen(
             EVENT_STATE_CHANGED,
