@@ -387,7 +387,12 @@ def _scene_state_entities(service: str | None, config: dict[str, Any]) -> set[st
     if not isinstance(states, dict):
         return set()
 
-    return {key for key in states if isinstance(key, str) and valid_entity_id(key)}
+    # Home Assistant lower cases each key before it checks it.
+    return {
+        entity_id
+        for key in states
+        if isinstance(key, str) and valid_entity_id(entity_id := key.lower())
+    }
 
 
 async def _extract_entities_from_script_variables(

@@ -2507,3 +2507,14 @@ async def test_a_scene_action_reads_the_entities_it_ends_up_with(
     }
 
     assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
+
+
+async def test_a_scene_key_in_capitals_is_read_lower_cased(
+    hass: HomeAssistant,
+) -> None:
+    """Test a scene key is read the way Home Assistant takes it, lower cased."""
+    config = _scene_automation(
+        "scene.apply", "data", {"entities": {"Light.Ghost": {"state": "on"}}}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
