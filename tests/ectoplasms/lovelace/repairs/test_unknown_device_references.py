@@ -497,6 +497,101 @@ async def test_a_split_device_old_id_is_not_reported(
     )
 
 
+@pytest.mark.parametrize(
+    ("card", "reported"),
+    [
+        pytest.param(
+            {"type": "logbook", "target": {"device_id": _PRE_SPLIT}},
+            False,
+            id="logbook card maps it",
+        ),
+        pytest.param(
+            {
+                "type": "tile",
+                "entity": "light.kitchen",
+                "visibility": [
+                    {
+                        "condition": "location",
+                        "entity": "person.frenck",
+                        "target": {"device_id": _PRE_SPLIT},
+                    },
+                ],
+            },
+            True,
+            id="location condition",
+        ),
+    ],
+)
+async def test_a_split_device_old_id_where_the_browser_looks(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+    card: dict[str, Any],
+    *,
+    reported: bool,
+) -> None:
+    """Test an old split ID is reported only where the browser looks it up.
+
+    The logbook card maps it to the devices it was split into. The location
+    condition, like the section strategies, looks it up in the devices the
+    registry lists, and finds nothing.
+    """
+    split = _known_device(hass, device_registry, "split")
+    simulate_composite_split(device_registry, split, _PRE_SPLIT)
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard("lovelace", {"views": [{"cards": [card]}]}),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_lovelace"
+    )
+    assert (issue is not None) is reported
+
+
+async def test_a_split_device_old_id_in_a_section_strategy_is_reported(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an old split ID in a section strategy is reported.
+
+    The device strategy looks its device up as is, and the entities strategy
+    resolves its target against the devices the registry lists. Neither knows
+    the ID a device had before the split.
+    """
+    split = _known_device(hass, device_registry, "split")
+    simulate_composite_split(device_registry, split, _PRE_SPLIT)
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "views": [
+                    {
+                        "type": "sections",
+                        "sections": [
+                            {"strategy": {"type": "device", "device_id": _PRE_SPLIT}},
+                        ],
+                    },
+                ],
+            },
+        ),
+    }
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_lovelace"
+    )
+    assert issue is not None
+    assert _PRE_SPLIT in issue.translation_placeholders["devices"]
+
+
 async def test_a_strategy_dashboard_opens_its_first_view(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

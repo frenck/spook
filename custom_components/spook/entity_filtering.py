@@ -567,8 +567,14 @@ def async_filter_known_area_ids(
 
 
 @callback
-def async_get_all_device_ids(hass: HomeAssistant) -> set[str]:
-    """Return all device IDs, known to Home Assistant."""
+def async_get_all_device_ids(
+    hass: HomeAssistant, *, include_split_ids: bool = True
+) -> set[str]:
+    """Return all device IDs, known to Home Assistant.
+
+    Without ``include_split_ids``, only the devices the registry lists: what
+    the frontend has, and looks a device up in.
+    """
     device_registry = dr.async_get(hass)
 
     device_ids: set[str] = set()
@@ -581,7 +587,7 @@ def async_get_all_device_ids(hass: HomeAssistant) -> set[str]:
         # devices, so anything targeting it keeps working. Those IDs are known,
         # just not enumerated.
         # Can be removed when Core drops composite devices in 2027.8.
-        if device.composite_device_id is not None:
+        if include_split_ids and device.composite_device_id is not None:
             device_ids.add(device.composite_device_id)
 
     # Child devices arrived in Home Assistant Core 2026.9. They are not part of

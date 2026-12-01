@@ -2,18 +2,51 @@
 
 from __future__ import annotations
 
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
-from ....dashboard_extraction import extract_devices_from_dashboard_node
+from ....dashboard_extraction import (
+    extract_devices_from_dashboard_node,
+    extract_devices_the_browser_looks_up,
+)
 from ....entity_filtering import (
     async_filter_known_device_ids,
     async_get_all_device_ids,
 )
 from ..references import AbstractSpookLovelaceReferencesRepair
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+
+@callback
+def async_unknown_dashboard_device_ids(
+    hass: HomeAssistant,
+    config: Any,
+    device_ids: set[str],
+    known_device_ids: set[str] | None = None,
+) -> set[str]:
+    """Return the devices a dashboard targets that do not resolve.
+
+    The ID a device had before Home Assistant split it still resolves in an
+    action, and in the logbook card. Not where the browser looks a device up
+    itself, in the devices the registry lists: there it finds nothing.
+    """
+    unknown = async_filter_known_device_ids(
+        hass, device_ids=device_ids, known_device_ids=known_device_ids
+    )
+
+    if looked_up := extract_devices_the_browser_looks_up(config) - unknown:
+        unknown |= async_filter_known_device_ids(
+            hass,
+            device_ids=looked_up,
+            known_device_ids=async_get_all_device_ids(hass, include_split_ids=False),
+        )
+
+    return unknown
 
 
 class SpookRepair(AbstractSpookLovelaceReferencesRepair):
@@ -41,9 +74,9 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     def _unknown_references(
         self, references: set[str], known_references: set[str], config: Any
     ) -> set[str]:
-        """Return the devices Home Assistant does not know."""
-        return async_filter_known_device_ids(
-            self.hass, device_ids=references, known_device_ids=known_references
+        """Return the devices that do not resolve where they are targeted."""
+        return async_unknown_dashboard_device_ids(
+            self.hass, config, references, known_references
         )
 
     @callback

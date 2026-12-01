@@ -840,8 +840,28 @@ def _logbook_target(node: dict[str, Any]) -> Any:
     return node.get(_TARGET_KEY)
 
 
-def _collect_node_targets(node: dict[str, Any], key: str, found: set[str]) -> None:
-    """Collect the IDs under ``key`` in the targets one node holds itself."""
+def _collect_node_targets(
+    node: dict[str, Any], key: str, found: set[str], *, browser_only: bool
+) -> None:
+    """Collect the IDs under ``key`` in the targets one node holds itself.
+
+    With ``browser_only``, only the targets the browser resolves on its own,
+    against the registries it holds. See `extract_devices_the_browser_looks_up`.
+    """
+    if not browser_only:
+        _collect_targets_resolved_elsewhere(node, key, found)
+
+    if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
+
+    if isinstance(strategy := node.get(_STRATEGY_KEY), dict):
+        _collect_strategy_targets(strategy, key, found)
+
+
+def _collect_targets_resolved_elsewhere(
+    node: dict[str, Any], key: str, found: set[str]
+) -> None:
+    """Collect the IDs under ``key`` in targets Home Assistant or a card resolves."""
     # A performed action hands its `target` to Home Assistant, which resolves
     # it to the entities to act on, and its `exclude` to take some out again.
     # Its `data` goes to the action as is, and names no target. Read off the
@@ -859,27 +879,23 @@ def _collect_node_targets(node: dict[str, Any], key: str, found: set[str]) -> No
         elif node_type == _LOGBOOK_CARD_TYPE:
             _collect_target(_logbook_target(node), key, found, exclude=True)
 
-    if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
-        _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
 
-    if isinstance(strategy := node.get(_STRATEGY_KEY), dict):
-        _collect_strategy_targets(strategy, key, found)
-
-
-def _walk_targets(node: Any, key: str, found: set[str]) -> None:
+def _walk_targets(
+    node: Any, key: str, found: set[str], *, browser_only: bool = False
+) -> None:
     """Recursively collect the IDs under ``key`` in the targets the frontend reads."""
     if isinstance(node, list):
         for item in node:
-            _walk_targets(item, key, found)
+            _walk_targets(item, key, found, browser_only=browser_only)
         return
 
     if not isinstance(node, dict):
         return
 
-    _collect_node_targets(node, key, found)
+    _collect_node_targets(node, key, found, browser_only=browser_only)
 
     for child in _worth_descending_into(node):
-        _walk_targets(child, key, found)
+        _walk_targets(child, key, found, browser_only=browser_only)
 
 
 @per_dashboard_node
@@ -887,6 +903,21 @@ def extract_devices_from_dashboard_node(node: Any) -> set[str]:
     """Return the devices targeted anywhere in a dashboard node."""
     devices: set[str] = set()
     _walk_targets(node, "device_id", devices)
+    return devices
+
+
+# Home Assistant split devices that belonged to several config entries in
+# 2026.10, and the ID such a device had still resolves to the new ones in an
+# action, until 2027.8. The logbook card looks those up too. The browser does
+# not anywhere else: the entities strategy and the location condition resolve
+# their target against the devices it holds, and the device strategy looks
+# its device up there as is. An old ID finds nothing in those, and the
+# section or the condition comes up empty.
+@per_dashboard_node
+def extract_devices_the_browser_looks_up(node: Any) -> set[str]:
+    """Return the devices a dashboard node has the browser look up itself."""
+    devices: set[str] = set()
+    _walk_targets(node, "device_id", devices, browser_only=True)
     return devices
 
 

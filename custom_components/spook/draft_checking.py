@@ -51,6 +51,9 @@ from .ectoplasms.automation.repairs import (
     wrong_domain_targets as automation_wrong_domains,
 )
 from .ectoplasms.lovelace.entity_names import async_check_dashboard_draft
+from .ectoplasms.lovelace.repairs.unknown_device_references import (
+    async_unknown_dashboard_device_ids,
+)
 from .ectoplasms.script.repairs import (
     never_true_templates as script_templates,
     state_compared_with_number as script_states_compared,
@@ -73,7 +76,6 @@ from .ectoplasms.script.repairs import (
 )
 from .entity_filtering import (
     async_filter_known_area_ids,
-    async_filter_known_device_ids,
     async_filter_known_entity_ids,
     async_filter_known_services,
     async_get_all_entity_ids,
@@ -337,8 +339,8 @@ async def _async_check_dashboard(
         "areas": async_filter_known_area_ids(
             hass, area_ids=extract_areas_from_dashboard_node(config)
         ),
-        "devices": async_filter_known_device_ids(
-            hass, device_ids=extract_devices_from_dashboard_node(config)
+        "devices": async_unknown_dashboard_device_ids(
+            hass, config, extract_devices_from_dashboard_node(config)
         ),
         "services": async_filter_known_services(
             hass, services=extract_actions_from_dashboard_node(config)
