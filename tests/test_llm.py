@@ -309,7 +309,8 @@ def test_the_prompt_names_only_the_tools_handed_out(hass: HomeAssistant) -> None
     assert "spook__list_features" in offered.prompt
     assert "spook__search " in offered.prompt
     assert "spook__search_catalog" in offered.prompt
-    assert "spook__why" in offered.prompt
+    assert "spook__why " in offered.prompt
+    assert "spook__why_not" in offered.prompt
 
     # One that failed to import, or whose integration is not loaded.
     hass.data[llm_tools.DATA_TOOLS] = [

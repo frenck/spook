@@ -45,6 +45,7 @@ class SpookTool(AbstractSpookTool):
         "trace__list_traces and trace__get_trace give the raw runs, when "
         "Home Assistant offers them."
     )
+    prompt_hint = "Use spook__why_not for why something did not happen."
     annotations = READ_ONLY
     # A condition or a trigger can be about where people are.
     about_people = True

@@ -44,9 +44,7 @@ class SpookTool(AbstractSpookTool):
         "trace__get_trace, with the trace_id of a step, and "
         "history__get_history give the raw data, when Home Assistant offers them."
     )
-    prompt_hint = (
-        "Use spook__why and spook__why_not for why something did, or did not, happen."
-    )
+    prompt_hint = "Use spook__why for why something happened."
     annotations = READ_ONLY
     # The chain can end at a person, by name.
     about_people = True
