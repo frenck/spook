@@ -5689,6 +5689,56 @@
     ]),
   })
 # ---
+# name: test_automation_case[target-entity-registry-id]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+      '9d2b7e4f1a3c5e7b9d1f3a5c7e9b1d3f',
+    ]),
+    'entities': list([
+      '5f0c3e1a9b7d4c2e8a6f1b3d7e9c0a24',
+      'binary_sensor.front_door',
+      'light.hall',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'light.turn_on',
+    ]),
+    'states': list([
+      'binary_sensor.front_door: on',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_automation_case[temperature-threshold-from-helpers]
   dict({
     'areas': list([
@@ -12721,6 +12771,49 @@
     'states_compared': list([
     ]),
     'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_script_case[target-entity-registry-id]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      '7a1c3e5b7d9f1a3c5e7b9d1f3a5c7e90',
+      'light.living_room',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
     ]),
     'templates': list([
     ]),

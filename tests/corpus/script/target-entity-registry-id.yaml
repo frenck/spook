@@ -1,0 +1,17 @@
+source: tests/test_unknown_registry_ids.py
+note: >-
+  An entity registry ID in an action's target, written as text with commas,
+  which Home Assistant splits like a list. It is only looked up when the step
+  runs. The house is empty, so the ID leads nowhere and is reported with the
+  entities.
+expect:
+  entities:
+    find: [7a1c3e5b7d9f1a3c5e7b9d1f3a5c7e90]
+  not_entity_ids:
+    not_find: [7a1c3e5b7d9f1a3c5e7b9d1f3a5c7e90]
+---
+alias: Everything off downstairs
+sequence:
+  - action: homeassistant.turn_off
+    target:
+      entity_id: light.living_room, 7a1c3e5b7d9f1a3c5e7b9d1f3a5c7e90

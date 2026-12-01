@@ -58,7 +58,9 @@ from custom_components.spook.ectoplasms.lovelace.repairs import (
     unknown_theme_references as dashboard_themes,
     unknown_user_references as dashboard_users,
 )
-from custom_components.spook.entity_filtering import is_not_an_entity_id
+from custom_components.spook.entity_suggestions import (
+    async_is_said_to_be_no_entity_id,
+)
 from custom_components.spook.reference_extraction import AttributeValue
 from custom_components.spook.repairs import (
     AbstractSpookUnknownEntityNamesRepair,
@@ -279,7 +281,7 @@ async def async_component_references(
 
         result[label] = await _async_round_findings(repair, module)
 
-    _say_apart(result, is_not_an_entity_id)
+    _say_apart(result, lambda value: async_is_said_to_be_no_entity_id(hass, value))
 
     # A loaded automation has its triggers attached, and a time trigger
     # leaves a timer behind that fails the test once it is over.

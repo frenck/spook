@@ -83,9 +83,11 @@ from .entity_filtering import (
     async_get_all_entity_ids,
     async_get_deleted_entities,
     async_get_rename_suggestion_cache,
-    is_not_an_entity_id,
 )
-from .entity_suggestions import async_warm_rename_suggestions
+from .entity_suggestions import (
+    async_is_said_to_be_no_entity_id,
+    async_warm_rename_suggestions,
+)
 from .repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
 from .user_references import (
     async_get_user_ids,
@@ -275,7 +277,9 @@ async def _async_check_with_repairs(
         # not exist.
         if repair.references_are_entities:
             if not_entity_ids := {
-                value for value in found if is_not_an_entity_id(value)
+                value
+                for value in found
+                if async_is_said_to_be_no_entity_id(hass, value)
             }:
                 unknown["not_entity_ids"] = sorted(not_entity_ids)
             found -= not_entity_ids

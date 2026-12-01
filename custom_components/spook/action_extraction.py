@@ -14,7 +14,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import Template
 
@@ -38,6 +38,7 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
+from .removal_evidence import is_registry_id_shaped
 from .template_reading import (
     async_entity_ids_in_configuration,
     is_template_string,
@@ -640,6 +641,70 @@ def extract_not_entity_ids_from_config(hass: HomeAssistant, config: Any) -> set[
     return found
 
 
+def _collect_target_registry_ids(
+    config: Any, found: set[str], *, in_values: bool = False
+) -> None:
+    """Collect the entity registry IDs the targets of actions name."""
+    if isinstance(config, list):
+        for item in config:
+            _collect_target_registry_ids(item, found, in_values=in_values)
+        return
+
+    if not isinstance(config, dict):
+        return
+
+    # Below a key that holds values, nothing is an action, whatever its shape.
+    target = config.get("target")
+    # An action is named by `action`, or by the old `service_template`, a
+    # template Home Assistant still takes for the name.
+    is_action = _get_action_service(config) is not None or isinstance(
+        config.get("service_template"), str
+    )
+    if not in_values and is_action and isinstance(target, dict):
+        value = target.get(ATTR_ENTITY_ID)
+        for item in value if isinstance(value, list) else [value]:
+            # A template is the template reader's to read: its commas, and
+            # its comments, are no list of IDs.
+            if not isinstance(item, str) or is_template_string(item):
+                continue
+            found.update(
+                entity_id
+                for entity_id in split_comma_separated_entity_ids(item)
+                if is_registry_id_shaped(entity_id)
+            )
+
+    payload_keys = event_payload_keys_to_leave_alone(config)
+    for key, value in config.items():
+        if key in payload_keys:
+            continue
+        _collect_target_registry_ids(
+            value, found, in_values=in_values or key in VALUE_KEYS
+        )
+
+
+def unknown_registry_ids_in_targets(hass: HomeAssistant, config: Any) -> set[str]:
+    """Return the entity registry IDs in the targets of actions that lead nowhere.
+
+    Home Assistant takes one in place of an entity ID in a target, and only
+    looks it up when the step runs: the automation loads, and the step fails
+    every time. Only there. A trigger and a condition look it up when they
+    load and say so themselves, the `entity_id` on the step or in the data
+    takes no registry ID at all, and the one of a device action belongs to
+    the device it names.
+    """
+    found: set[str] = set()
+    _collect_target_registry_ids(
+        without_never_rendered(without_disabled_steps(config)), found
+    )
+
+    registry = er.async_get(hass)
+    return {
+        registry_id
+        for registry_id in found
+        if registry.entities.get_entry(registry_id) is None
+    }
+
+
 async def async_unknown_entity_ids(
     hass: HomeAssistant,
     entity_ids: Iterable[Any],
@@ -743,6 +808,7 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
     # nothing, whatever exists. Listed with the rest, said apart.
     if isinstance(raw_config, dict):
         unknown |= extract_not_entity_ids_from_config(hass, raw_config)
+        unknown |= unknown_registry_ids_in_targets(hass, raw_config)
 
     return unknown
 
