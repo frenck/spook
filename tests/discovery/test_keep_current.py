@@ -33,7 +33,11 @@ TODAY = dt.date(2026, 12, 1)
 REPOSITORY = "meshtastic/home-assistant"
 FOLDER = "custom_components/meshtastic/"
 
-MANIFEST = json.dumps({"domain": "meshtastic", "config_flow": True}).encode()
+# As long as a real manifest, so every line an entry's evidence cites exists.
+MANIFEST = (
+    json.dumps({"domain": "meshtastic", "config_flow": True}, indent=2).encode()
+    + b"\n" * 100
+)
 FLOW = b"".join(f"line {number}\n".encode() for number in range(1, 601))
 
 
