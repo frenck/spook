@@ -469,6 +469,8 @@ _ENTITY_DIFFERENCES: dict[str, Difference] = {
     ),
 }
 
+_FLOOR_ID_OF_AN_AREA = "Handed to `floor_id`, which takes a floor name or alias, then what `area_id` takes (`FloorExtension.floor_id`). Read for the floor repairs, which leave it out when any floor or area has it, by ID too: an area's ID finds nothing in `floor_id`, but it is no unknown floor (ruling by Frenck, 2026-11-29)."
+
 _SET_TO_THE_STATE = "A name `set` to `states(...)`, then compared with a literal: what is compared is the state (`AllStates.__call__`, helpers/template/states.py). The old reader only reads the lookup and the comparison written together."
 
 # Every template of the corpus where the readers disagree, per reader, by
@@ -507,10 +509,21 @@ CORPUS_DIFFERENCES: dict[Reader, dict[str, Difference]] = {
         ),
     },
     # The corpus holds few of these lookups, trigger IDs and users, and the
-    # readers agree on all.
+    # readers agree on all but `floor_id`, which only the new one reads.
     Reader.DEVICES: {},
     Reader.AREAS: {},
-    Reader.FLOORS: {},
+    Reader.FLOORS: {
+        "automation/floor-areas-match-pattern-is-state #0": _difference(
+            Triage.FIXED_MISS,
+            _FLOOR_ID_OF_AN_AREA,
+            new=("upstairs_landing",),
+        ),
+        "automation/floor-areas-match-pattern-is-state #1": _difference(
+            Triage.FIXED_MISS,
+            _GIVEN + " " + _FLOOR_ID_OF_AN_AREA,
+            new=("upstairs_landing",),
+        ),
+    },
     Reader.LABELS: {},
     Reader.TRIGGER_IDS: {},
     Reader.USER_IDS: {},

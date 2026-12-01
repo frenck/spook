@@ -42,6 +42,7 @@ from .entity_filtering import (
     KNOWN_DOMAINS,
     async_template_areas_not_found,
     async_template_floors_not_found,
+    async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
 from .template_reading import (
@@ -930,12 +931,16 @@ def names_given_to_templates(config: Any) -> frozenset[str]:
     return frozenset(names)
 
 
-# How each kind of template lookup is resolved, the way Home Assistant does,
-# and where the targets of that kind are kept.
+# Which template lookups each kind of reference is read from, and how what
+# they are handed is resolved, the way Home Assistant does. And where the
+# targets of that kind are kept.
 _TEMPLATE_LOOKUPS_NOT_FOUND = {
-    "areas": async_template_areas_not_found,
-    "floors": async_template_floors_not_found,
-    "labels": async_template_labels_not_found,
+    "areas": (("areas", async_template_areas_not_found),),
+    "floors": (
+        ("floors", async_template_floors_not_found),
+        ("floors_or_areas", async_template_floors_or_areas_not_found),
+    ),
+    "labels": (("labels", async_template_labels_not_found),),
 }
 _TARGETS_OF_KIND = {"areas": "area_ids", "floors": "floor_ids", "labels": "label_ids"}
 
@@ -949,18 +954,26 @@ def async_raw_config_references(
     Every target, wherever it nests, like `extract_targets_from_config`.
     And what its templates hand `area_entities`, `floor_areas`,
     `label_entities` and friends, as written, when that finds no area, floor
-    or label the way the lookup resolves it. What does find one is left out:
-    a name is no ID, and would read as unknown. A call by a name the
-    configuration gives its templates, as a variable or a field, is not
-    Home Assistant's lookup. A name a plain variable gives a value is that
-    value (`template_reading.registry_lookups_in_reading`).
+    or label the way the lookup resolves it. `labels` counts for the areas,
+    `floor_id` and `floor_name` for the floors: that is what is left of
+    what they take once an entity or device ID is told apart by its shape.
+    What does find one is left out: a name is no ID, and would read as
+    unknown. A call by a name the configuration gives its templates, as a
+    variable or a field, is not Home Assistant's lookup. A name a plain
+    variable gives a value is that value
+    (`template_reading.registry_lookups_in_reading`).
     """
     targets: set[str] = getattr(
         extract_targets_from_config(config), _TARGETS_OF_KIND[kind]
     )
     shadowed = names_given_to_templates(config)
-    return targets | _TEMPLATE_LOOKUPS_NOT_FOUND[kind](
-        hass, registry_lookups_in_configuration(config, kind, shadowed)
+    return targets.union(
+        *(
+            not_found(
+                hass, registry_lookups_in_configuration(config, lookups, shadowed)
+            )
+            for lookups, not_found in _TEMPLATE_LOOKUPS_NOT_FOUND[kind]
+        )
     )
 
 

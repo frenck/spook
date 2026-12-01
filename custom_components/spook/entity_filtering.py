@@ -834,6 +834,32 @@ def async_template_floors_not_found(hass: HomeAssistant, values: set[str]) -> se
 
 
 @callback
+def async_template_floors_or_areas_not_found(
+    hass: HomeAssistant, values: set[str]
+) -> set[str]:
+    """Return the values `floor_id` and `floor_name` find neither a floor nor an area for.
+
+    `floor_id` takes a floor name or alias, `floor_name` a floor ID, and
+    both then what `area_id` takes: an area name or alias, an entity ID, a
+    device ID. A value any floor or area has, in any of those ways, is
+    left out, whichever of the two it was handed to: handed the wrong one
+    it finds nothing, but calling it an unknown floor would be wrong too.
+    An area on no floor is left out as well: the area is there.
+    """
+    area_registry = ar.async_get(hass)
+    floor_registry = fr.async_get(hass)
+    return {
+        value
+        for value in values
+        if floor_registry.async_get_floor(value) is None
+        and floor_registry.async_get_floor_by_name(value) is None
+        and not floor_registry.async_get_floors_by_alias(value)
+        and area_registry.async_get_area(value) is None
+        and resolve_area_id(hass, value) is None
+    }
+
+
+@callback
 def async_template_labels_not_found(hass: HomeAssistant, values: set[str]) -> set[str]:
     """Return the values the label lookups find no label for.
 

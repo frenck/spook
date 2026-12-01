@@ -197,10 +197,28 @@ def new_device_ids(template: Template) -> frozenset[str]:
     )
 
 
+# What each repair reads, by the lookups it reads: the floor repairs read
+# `floor_id` and `floor_name` apart, they resolve what those are handed
+# against the areas too (`reference_extraction.async_raw_config_references`).
+_READ_BY_THE_REPAIR = {
+    "areas": ("areas",),
+    "floors": ("floors", "floors_or_areas"),
+    "labels": ("labels",),
+}
+
+
 def new_registry_lookups(template: Template, kind: str) -> frozenset[str]:
     """Return what the new reader finds handed to the area, floor or label lookups."""
-    return registry_lookups_in_template(
-        template.template, kind, template.shadowed, given=dict(template.given)
+    return frozenset().union(
+        *(
+            registry_lookups_in_template(
+                template.template,
+                lookups,
+                template.shadowed,
+                given=dict(template.given),
+            )
+            for lookups in _READ_BY_THE_REPAIR[kind]
+        )
     )
 
 
