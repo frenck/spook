@@ -1,0 +1,22 @@
+[
+  {
+    "about": "The same name without an id, which the integration's flow turns away",
+    "type": "_http._tcp.local.",
+    "name": "hp-bk215-002._http._tcp.local.",
+    "hostname": "hp-bk215-002.local.",
+    "ip_address": "192.168.1.131",
+    "port": 80,
+    "properties": {
+      "port": "8000"
+    }
+  },
+  {
+    "about": "Another web server on the network",
+    "type": "_http._tcp.local.",
+    "name": "hp-laserjet._http._tcp.local.",
+    "hostname": "hp-laserjet.local.",
+    "ip_address": "192.168.1.132",
+    "port": 80,
+    "properties": {}
+  }
+]

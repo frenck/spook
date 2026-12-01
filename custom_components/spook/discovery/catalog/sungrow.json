@@ -1,0 +1,35 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sungrow",
+  "repository": "KRoperUK/sungrow-hass",
+  "name": "Sungrow iSolarCloud",
+  "device": "Sungrow WiNet-S dongle",
+  "reviewed": {
+    "ref": "v6.8.2",
+    "manifest_sha256": "4257761c3f5373989eba5d3264e943ede754128590ba019ec03da82fe122511f",
+    "config_flow_sha256": "e85a888cdb7a17651ed0e3c1ac30ebfa7ad09f66c17b079b1a61cfabf97dfccd",
+    "other_files_sha256": {
+      "_config_flow/zeroconf.py": "fc086e85c0841030b67b8698fa046c22959e567bccfdeb5ccd63678bfca6169f",
+      "_config_flow/_helpers.py": "7d2656f68c98037a9628db0f0609e77846c308303691c859205ea71426740c85"
+    },
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:28-33 announces _http._tcp with names starting winet-webserver. config_flow.py:50 takes its zeroconf step from _config_flow/zeroconf.py:40-75, which reads the inverter's serial and model from the TXT key inverter (_config_flow/_helpers.py:140-154) and turns away an announcement without a serial in it"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "winet-webserver*",
+        "properties": {
+          "board": "sungrow;*",
+          "inverter": "*;*;?*"
+        }
+      },
+      "class": "a",
+      "evidence": "The WiNet-S announces WiNet-WebServer on _http._tcp, its host SUNGROW and its serial, TXT board=SUNGROW;1;WiNet-S;<serial>;1; and inverter=1;<type code>;<serial>;1;<x>;<model>;... (sungrow-hass issue 159; ioBroker.sungrow-local issue 5; evcc's network discovery reports). The matcher asks for Sungrow's board and an inverter value with a third field, the serial _config_flow/_helpers.py:152 needs"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "about": "A WiNet-S dongle, as sungrow-hass issue 159 and ioBroker.sungrow-local issue 5 describe its announcement",
+    "type": "_http._tcp.local.",
+    "name": "WiNet-WebServer._http._tcp.local.",
+    "hostname": "SUNGROWB2141234567.local.",
+    "ip_address": "192.168.1.120",
+    "port": 80,
+    "properties": {
+      "board": "SUNGROW;1;WiNet-S;B2141234567;1;",
+      "inverter": "1;9732;A2290012345;1;516;SG3.6RS;1;1;"
+    }
+  }
+]

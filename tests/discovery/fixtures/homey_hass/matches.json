@@ -1,0 +1,57 @@
+[
+  {
+    "about": "A Homey Pro (Early 2023), its TXT model as upstream's CHANGELOG.md lists the IDs from its discovery logs; name and the other fields made up",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-homey5q._homey._tcp.local.",
+    "hostname": "homey-homey5q.local.",
+    "ip_address": "192.168.1.140",
+    "port": 80,
+    "properties": {
+      "model": "Homey5q"
+    }
+  },
+  {
+    "about": "A Homey Pro mini, its TXT model as upstream's CHANGELOG.md lists the IDs from its discovery logs; name and the other fields made up",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-homey6q._homey._tcp.local.",
+    "hostname": "homey-homey6q.local.",
+    "ip_address": "192.168.1.141",
+    "port": 80,
+    "properties": {
+      "model": "Homey6q"
+    }
+  },
+  {
+    "about": "A Homey Pro (2026), its TXT model as upstream's CHANGELOG.md lists the IDs from its discovery logs; name and the other fields made up",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-homey7q._homey._tcp.local.",
+    "hostname": "homey-homey7q.local.",
+    "ip_address": "192.168.1.142",
+    "port": 80,
+    "properties": {
+      "model": "Homey7q"
+    }
+  },
+  {
+    "about": "A Homey Self-Hosted Server, its TXT model as upstream's CHANGELOG.md lists the IDs from its discovery logs; name and the other fields made up",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-shs._homey._tcp.local.",
+    "hostname": "homey-shs.local.",
+    "ip_address": "192.168.1.143",
+    "port": 80,
+    "properties": {
+      "model": "shs"
+    }
+  },
+  {
+    "about": "A Homey Pro on the desktop, its TXT model as upstream's CHANGELOG.md lists the IDs from its discovery logs; name and the other fields made up",
+    "type": "_homey._tcp.local.",
+    "name": "Homey-desktop._homey._tcp.local.",
+    "hostname": "homey-desktop.local.",
+    "ip_address": "192.168.1.144",
+    "port": 80,
+    "properties": {
+      "model": "desktop"
+    }
+  }
+]
