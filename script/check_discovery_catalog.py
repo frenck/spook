@@ -36,10 +36,13 @@ import os
 from pathlib import Path
 import re
 import sys
-from typing import Any
+from typing import TYPE_CHECKING, Any
 import urllib.error
 import urllib.parse
 import urllib.request
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 ROOT = Path(__file__).parents[1]
 CATALOG = ROOT / "custom_components" / "spook" / "discovery" / "catalog"
@@ -84,6 +87,8 @@ ISSUE_TITLE = "Discovery: re-review {domain}, upstream changed between {old} and
 ISSUE_LABEL = "discovery"
 MARKER = "<!-- discovery-review: {domain} -->"
 CHANGE_MARKER = "<!-- discovery-change: {domain} {ref} {digest} -->"
+MARKER_START = "<!-- discovery-"
+CHANGE_MARKER_START = "<!-- discovery-change: "
 BOT = "github-actions[bot]"
 
 # A release tag goes into a title, a link and a marker. Upstream picks it, so
@@ -125,7 +130,8 @@ class GitHub:
             with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
                 return response.read()
         except urllib.error.HTTPError as err:
-            if err.code == 404:  # noqa: PLR2004
+            # Only a read can find nothing. A write that finds nothing failed.
+            if err.code == 404 and method == "GET":  # noqa: PLR2004
                 return None
             msg = f"{method} {url}: {err.code} {err.reason}"
             raise GitHubError(msg) from err
@@ -161,7 +167,11 @@ class GitHub:
             method="POST",
             body={"title": title, "body": body, "labels": [ISSUE_LABEL]},
         )
-        return json.loads(answer or b"{}")
+        created = json.loads(answer or b"{}")
+        if "number" not in created:
+            msg = f"GitHub did not open the issue in {repository}"
+            raise GitHubError(msg)
+        return created
 
     def update_issue(self, repository: str, number: int, title: str, body: str) -> None:
         """Rewrite an open issue, and say so in a comment, so people hear of it."""
@@ -510,8 +520,13 @@ def issue_title(change: Change) -> str:
     )
 
 
-def issue_body(change: Change, spook: str) -> str:
-    """Return the issue for a change, as it is filed."""
+def issue_body(change: Change, spook: str, earlier: Sequence[str] = ()) -> str:
+    """Return the issue for a change, as it is filed.
+
+    `earlier` are the change markers of an issue this one moves on from. They
+    stay, so a change it already had is never filed again, also when upstream
+    pulls the newer release and the older change is the latest one again.
+    """
     compare = (
         f"https://github.com/{change.repository}/compare/"
         f"{urllib.parse.quote(change.old_ref)}...{urllib.parse.quote(change.new_ref)}"
@@ -538,8 +553,16 @@ def issue_body(change: Change, spook: str) -> str:
     if others:
         new_reviewed["other_files_sha256"] = others
 
-    head = f"""{MARKER.format(domain=change.domain)}
-{CHANGE_MARKER.format(domain=change.domain, ref=change.new_ref, digest=change.digest)}
+    header = [
+        MARKER.format(domain=change.domain),
+        *earlier,
+        CHANGE_MARKER.format(
+            domain=change.domain, ref=change.new_ref, digest=change.digest
+        ),
+    ]
+    head = (
+        "\n".join(header)
+        + f"""
 [`{change.repository}`](https://github.com/{change.repository}) released {change.new_ref}. Spook's [catalog entry for `{change.domain}`]({entry}) was reviewed at {change.old_ref}, and files that review rests on changed since:
 
 {changed}
@@ -552,6 +575,7 @@ The entry keeps working in the meantime. A rule that was exact for the device st
 {json.dumps(new_reviewed, indent=2)}
 ```
 """
+    )
 
     sections = [
         f"\n<details><summary><code>{path}</code></summary>\n\n"
@@ -576,12 +600,17 @@ def fence(content: str) -> str:
 
 
 def markers(issue: dict[str, Any]) -> list[str]:
-    """Return the markers of an issue: its first two lines, which the check wrote.
+    """Return the markers of an issue: the lines it starts with, which the check wrote.
 
     Never the rest of the body. That holds upstream's diff, and a marker in
     there would let upstream decide which change counts as filed.
     """
-    return (issue.get("body") or "").splitlines()[:2]
+    found: list[str] = []
+    for line in (issue.get("body") or "").splitlines():
+        if not line.startswith(MARKER_START):
+            break
+        found.append(line)
+    return found
 
 
 def file_issue(
@@ -621,6 +650,10 @@ def file_issue(
     )
 
     if existing is not None:
+        earlier = [
+            line for line in markers(existing) if line.startswith(CHANGE_MARKER_START)
+        ]
+        body = issue_body(change, spook, earlier)
         if not dry_run:
             github.update_issue(spook, existing["number"], title, body)
         return f"{change.domain}: moved #{existing['number']} on to {change.new_ref}"

@@ -597,3 +597,46 @@ def test_a_file_without_a_last_newline_still_closes_its_code_block() -> None:
     diff = script.unified_diff("config_flow.py", b"old", b"new ```")
 
     assert diff.endswith("+new ```\n")
+
+
+def test_a_moved_issue_keeps_the_changes_it_had() -> None:
+    """Upstream pulls the newer release: the older change is still known."""
+    github = FakeGitHub()
+    older = _change()
+    newer = _change()
+    newer.new_ref = "v0.9.1"
+    filed = [
+        {"number": 7, "state": "open", "body": script.issue_body(older, "frenck/spook")}
+    ]
+
+    script.file_issue(github, "frenck/spook", newer, filed, dry_run=False)
+    [(_kind, (_number, _title, moved))] = github.written
+    filed[0]["body"] = moved
+
+    assert script.markers(filed[0])[1:] == [
+        script.CHANGE_MARKER.format(domain="meshtastic", ref=ref, digest=change.digest)
+        for ref, change in (("v0.9.0", older), ("v0.9.1", newer))
+    ]
+    line = script.file_issue(github, "frenck/spook", older, filed, dry_run=False)
+    assert line == "meshtastic: #7 has this change already"
+
+
+@pytest.mark.parametrize("method", ["POST", "PATCH"])
+def test_a_write_that_finds_nothing_failed(
+    monkeypatch: pytest.MonkeyPatch, method: str
+) -> None:
+    """A 404 on a read is "not there"; on a write it is an error."""
+
+    def not_found(request: Any, **_kwargs: Any) -> Any:
+        raise script.urllib.error.HTTPError(
+            request.full_url, 404, "Not Found", {}, None
+        )
+
+    monkeypatch.setattr(script.urllib.request, "urlopen", not_found)
+    github = script.GitHub("token")
+
+    assert github.api("repos/frenck/gone") is None
+    with pytest.raises(script.GitHubError, match="404"):
+        github._request(  # noqa: SLF001  # pylint: disable=protected-access
+            f"{script.API}/repos/frenck/spook/issues", method=method, body={}
+        )
