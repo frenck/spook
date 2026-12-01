@@ -22,6 +22,7 @@ from datetime import timedelta
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -33,7 +34,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
     from datetime import datetime
 
-    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+    from homeassistant.setup import EventComponentLoaded
 
     from ..entries import CatalogEntry
 
@@ -72,6 +74,10 @@ class DhcpListener:
         self._gone = gone
         self._unsubscribe: list[CALLBACK_TYPE] = []
 
+        # Waiting for Home Assistant to set up its DHCP discovery, when it
+        # had none yet as the listener started.
+        self._unsubscribe_loaded: CALLBACK_TYPE | None = None
+
         # What each matching device said last, by MAC address, and the
         # domains of the entries it matched. The timer reads the whole list
         # again and again: only news is passed on.
@@ -83,12 +89,40 @@ class DhcpListener:
             return
 
         if "dhcp" not in self._hass.config.components:
-            LOGGER.debug(
-                "Discovery does not listen for DHCP: "
-                "Home Assistant's DHCP discovery is not set up"
+            LOGGER.debug("Discovery waits for Home Assistant to set up DHCP discovery")
+            self._unsubscribe_loaded = self._hass.bus.async_listen(
+                EVENT_COMPONENT_LOADED,
+                self._async_dhcp_loaded,
+                event_filter=_is_dhcp,
             )
             return
 
+        self._async_listen()
+
+    async def async_stop(self) -> None:
+        """Stop listening."""
+        if self._unsubscribe_loaded is not None:
+            self._unsubscribe_loaded()
+            self._unsubscribe_loaded = None
+
+        for unsubscribe in self._unsubscribe:
+            unsubscribe()
+        self._unsubscribe.clear()
+        self._heard.clear()
+
+    @callback
+    def _async_dhcp_loaded(self, _event: Event[EventComponentLoaded]) -> None:
+        """Start listening, now that Home Assistant has DHCP discovery."""
+        if self._unsubscribe_loaded is None:
+            return
+
+        self._unsubscribe_loaded()
+        self._unsubscribe_loaded = None
+        self._async_listen()
+
+    @callback
+    def _async_listen(self) -> None:
+        """Follow DHCP discovery, and look at what it saw before that."""
         self._unsubscribe.append(
             async_track_time_interval(
                 self._hass,
@@ -100,13 +134,6 @@ class DhcpListener:
         )
         self._async_subscribe()
         self._async_read_snapshot()
-
-    async def async_stop(self) -> None:
-        """Stop listening."""
-        for unsubscribe in self._unsubscribe:
-            unsubscribe()
-        self._unsubscribe.clear()
-        self._heard.clear()
 
     @callback
     def async_look_again(self, macaddress: str) -> None:
@@ -228,6 +255,12 @@ class DhcpListener:
         except _MOVED as err:
             LOGGER.debug("Discovery cannot read what DHCP saw: %r", err)
             return []
+
+
+@callback
+def _is_dhcp(event_data: EventComponentLoaded) -> bool:
+    """Return whether the integration just set up is Home Assistant's DHCP discovery."""
+    return event_data["component"] == "dhcp"
 
 
 def running_matchers(hass: HomeAssistant) -> list[Mapping[str, Any]] | None:

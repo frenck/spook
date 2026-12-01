@@ -198,7 +198,8 @@ class HearingDhcpListener(DhcpListener):
         self.listening = False
 
     async def async_start(self) -> None:
-        """Listen, without a network."""
+        """Listen, without a network: no callback, no timer, only the list."""
+        self._unsubscribe.append(lambda: None)
         self.listening = True
 
     async def async_stop(self) -> None:

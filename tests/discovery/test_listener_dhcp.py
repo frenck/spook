@@ -365,6 +365,37 @@ async def test_without_dhcp_discovery_it_waits_quietly(hass: HomeAssistant) -> N
     await listener.async_stop()
 
 
+async def test_dhcp_discovery_set_up_later_is_listened_to(
+    hass: HomeAssistant,
+) -> None:
+    """Set up after the listener started: heard from then on, the requests before too."""
+    found = _Found()
+    listener = DhcpListener(hass, [PLUG], found, _no_goodbye)
+    await listener.async_start()
+
+    assert await async_setup_component(hass, "dhcp", {})
+    watcher = dhcp.DHCPWatcher(hass, hass.data[DATA_DHCP])
+    _packet(watcher)
+
+    assert found == [("ghost_plug", "02deadbeef01", "192.168.1.20", "ghost-plug")]
+
+    await listener.async_stop()
+    assert not hass.data[DATA_DHCP].callbacks
+
+
+async def test_stopped_before_dhcp_discovery_is_set_up_it_stays_off(
+    hass: HomeAssistant,
+) -> None:
+    """Switched off while waiting: DHCP discovery set up later is left alone."""
+    listener = DhcpListener(hass, [PLUG], _Found(), _no_goodbye)
+    await listener.async_start()
+    await listener.async_stop()
+
+    assert await async_setup_component(hass, "dhcp", {})
+
+    assert not hass.data[DATA_DHCP].callbacks
+
+
 async def test_the_running_matchers_as_dhcp_discovery_indexed_them(
     hass: HomeAssistant,
 ) -> None:

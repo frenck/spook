@@ -1074,6 +1074,37 @@ async def test_ignoring_a_dhcp_card_and_taking_it_back(
     ]
 
 
+async def test_taking_back_ignore_sees_a_rename_the_listener_missed(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Renamed while ignored, unheard: taken back, no card for what it no longer is.
+
+    Only looking again at what DHCP discovery has now tells: what discovery
+    remembers of the device still has the old name.
+    """
+    await discovery.request(RADIO_REQUEST)
+    (flow,) = discovery.flows()
+    await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": flow["context"]["discovery_key"],
+        },
+        data={"unique_id": RADIO_REQUEST_UNIQUE_ID, "title": "Meshtastic radio"},
+    )
+    await hass.async_block_till_done()
+    (ignored,) = hass.config_entries.async_entries(DOMAIN, include_ignore=True)[1:]
+
+    # What DHCP discovery knows now, without the listener having heard it.
+    renamed = replace(RADIO_REQUEST, hostname="printer")
+    discovery.dhcp_listener.heard[renamed.macaddress] = renamed
+
+    await hass.config_entries.async_remove(ignored.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert discovery.flows() == []
+
+
 async def test_an_installed_integration_ignored_over_dhcp_and_taken_back(
     hass: HomeAssistant,
     discovery: Discovery,
