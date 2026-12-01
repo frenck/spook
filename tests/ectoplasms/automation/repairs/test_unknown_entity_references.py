@@ -2451,3 +2451,59 @@ async def test_entities_keyed_by_entity_id_elsewhere_are_no_entities(
     )
 
     assert await _async_unknown_in_automation(hass, config) == set()
+
+
+async def test_a_scene_action_stored_as_a_value_sets_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Test a scene action kept in variables or in a state is only data.
+
+    Below a key that holds values nothing runs, whatever its shape: not a
+    scene action saved in a variable, and not one tucked in the attributes
+    of a state a scene sets.
+    """
+    stored_action = {
+        "action": "scene.apply",
+        "data": {"entities": {"light.ghost": "on"}},
+    }
+    config = {
+        "alias": "Movie night",
+        "triggers": [{"trigger": "homeassistant", "event": "start"}],
+        "variables": {"saved_action": stored_action},
+        "actions": [
+            {
+                "action": "scene.apply",
+                "data": {
+                    "entities": {
+                        "input_text.notes": {"state": "x", "next": stored_action}
+                    }
+                },
+            }
+        ],
+    }
+    hass.states.async_set("input_text.notes", "")
+
+    assert await _async_unknown_in_automation(hass, config) == set()
+
+
+async def test_a_scene_action_reads_the_entities_it_ends_up_with(
+    hass: HomeAssistant,
+) -> None:
+    """Test `data_template` replaces the `entities` of `data`.
+
+    Home Assistant merges `data_template` over `data`, so the mapping in
+    `data` is never used, and what it names does not count.
+    """
+    config = {
+        "alias": "Movie night",
+        "triggers": [{"trigger": "homeassistant", "event": "start"}],
+        "actions": [
+            {
+                "action": "scene.apply",
+                "data": {"entities": {"light.replaced": "on"}},
+                "data_template": {"entities": {"light.ghost": "off"}},
+            }
+        ],
+    }
+
+    assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
