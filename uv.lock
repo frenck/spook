@@ -358,7 +358,7 @@ wheels = [
 
 [[package]]
 name = "async-upnp-client"
-version = "0.49.0"
+version = "0.49.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -366,9 +366,9 @@ dependencies = [
     { name = "python-didl-lite" },
     { name = "voluptuous" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/b3/289d447e1e393dd03a5bae0847886687553ab1eae87842cd8996205a8b57/async_upnp_client-0.49.0.tar.gz", hash = "sha256:b2306b2277471f3d3544d688159aa98ee656306af7f203a9e48386e9a94bfbd0", size = 121794, upload-time = "2026-10-11T15:45:30.216Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/92/42b221084539274147a60753b56edc0264561f3f378f6d509a27c469a6dc/async_upnp_client-0.49.1.tar.gz", hash = "sha256:a87577b4db7d1e8058972c94e2403ba7020cc714333b7c985c14598634b8c882", size = 124585, upload-time = "2026-11-29T14:00:40.051Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/43/929954a67bbf372cb26c39a55b91a114b930290a721eca2fea2c7088d483/async_upnp_client-0.49.0-py3-none-any.whl", hash = "sha256:c9be3bb327a73a7c096cde4164926d4c3b2c317205d11397d10136bf560e95d6", size = 108196, upload-time = "2026-10-11T15:45:28.445Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/90/87f682775a653a44ca4402c906b1e7e4c42377982be57b02035394142c9f/async_upnp_client-0.49.1-py3-none-any.whl", hash = "sha256:18fcd92eac552d2a0a587ad1c367f89ef19467b9d4989b4352116daa61d090bb", size = 108442, upload-time = "2026-11-29T14:00:38.471Z" },
 ]
 
 [[package]]
@@ -2830,7 +2830,7 @@ dev = [
     { name = "aiohasupervisor", specifier = "==0.8.1" },
     { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "aiousbwatcher", specifier = "==1.1.2" },
-    { name = "async-upnp-client", specifier = "==0.49.0" },
+    { name = "async-upnp-client", specifier = "==0.49.1" },
     { name = "cached-ipaddress", specifier = "==1.1.2" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
