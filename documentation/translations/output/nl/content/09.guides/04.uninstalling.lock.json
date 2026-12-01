@@ -27,8 +27,8 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "5624b89b7614e74d",
-      "source": "b1487411253526e5",
+      "hash": "185dd5ba69c4b4a1",
+      "source": "65be3552ba538762",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -46,7 +46,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "remove-spook",
