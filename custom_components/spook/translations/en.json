@@ -1088,6 +1088,10 @@
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA trigger waiting for a state that never comes never fires, a condition checking for one never passes, and neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the automation]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
       "title": "Unknown states used in: {automation}"
     },
+    "automation_unknown_template_functions": {
+      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that call the following, which Home Assistant does not have:\n\n{functions}\n\n\n\nJinja stops on a call like that every time it gets there, so the trigger, condition or step it is in fails every time. Usually it is a typo, like `state()` where `states()` was meant, or a function from another template language or from an integration that is no longer installed. To fix this, [edit the automation]({edit}) and use a function Home Assistant has, or install the integration that adds it.\n\nSpook 👻 Your homie.",
+      "title": "Unknown template functions used in: {automation}"
+    },
     "automation_unknown_trigger_id_references": {
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation checks for the following trigger IDs, which none of its own triggers has:\n\n{trigger_ids}\n\n\n\nA check for an ID no trigger hands over always comes out the same way: a trigger condition asking for it never passes, so the part it guards never runs, and nothing tells you so. Trigger IDs are case-sensitive, and a trigger without an ID of its own goes by its position in the list, counting from `0`. To fix this, [edit the automation]({edit}) and use the ID of one of its triggers, or give the trigger the ID the automation asks for.\n\nSpook 👻 Your homie.",
       "title": "Unknown trigger IDs used in: {automation}"
@@ -1408,6 +1412,10 @@
     "script_unknown_state_references": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA trigger waiting for a state that never comes never fires, a condition checking for one never passes, and neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the script]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
       "title": "Unknown states used in: {script}"
+    },
+    "script_unknown_template_functions": {
+      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that call the following, which Home Assistant does not have:\n\n{functions}\n\n\n\nJinja stops on a call like that every time it gets there, so the step it is in fails every time. Usually it is a typo, like `state()` where `states()` was meant, or a function from another template language or from an integration that is no longer installed. To fix this, [edit the script]({edit}) and use a function Home Assistant has, or install the integration that adds it.\n\nSpook 👻 Your homie.",
+      "title": "Unknown template functions used in: {script}"
     },
     "script_unknown_trigger_references": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses the following triggers, which cannot be provided by any integration available to Home Assistant:\n\n{triggers}\n\n\n\nThis often happens when the integration providing a trigger was removed. To fix this error, [edit the script]({edit}) and remove the use of these unavailable triggers, or restore the integration providing them.\n\nSpook 👻 Your homie.",
@@ -4049,6 +4057,10 @@
         "name": "Unknown referenced states in automations",
         "description": "Finds automations that wait for a state their entity is never in."
       },
+      "automation_unknown_template_functions": {
+        "name": "Unknown template functions in automations",
+        "description": "Finds templates in automations that call a function Home Assistant does not have."
+      },
       "automation_unknown_trigger_id_references": {
         "name": "Unknown referenced trigger IDs in automations",
         "description": "Finds automations that check for a trigger ID none of their triggers has."
@@ -4208,6 +4220,10 @@
       "script_unknown_state_references": {
         "name": "Unknown referenced states in scripts",
         "description": "Finds scripts that wait for or check a state their entity is never in."
+      },
+      "script_unknown_template_functions": {
+        "name": "Unknown template functions in scripts",
+        "description": "Finds templates in scripts that call a function Home Assistant does not have."
       },
       "script_unknown_trigger_references": {
         "name": "Unknown referenced triggers in scripts",

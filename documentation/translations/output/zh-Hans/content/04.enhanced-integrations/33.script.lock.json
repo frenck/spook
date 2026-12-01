@@ -304,6 +304,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "unknown-template-functions",
+      "hash": "c2285af3372272ea",
+      "source": "20ac189dbe036941",
+      "glossary": {
+        "blueprint": "蓝图",
+        "custom integration": "自定义集成",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "removed-users",
       "hash": "6a5f1bded15afe62",
       "source": "67b31552830f566c",
