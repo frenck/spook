@@ -19,6 +19,7 @@ import type {
   SpookHappiness,
   SpookHappinessEvent,
 } from "@spook/shared/websocket/happiness-subscribe";
+import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
@@ -211,6 +212,10 @@ export const homeAssistant = (
     happiness: null as SpookHappiness | null,
     /** Set to make `spook/happiness/subscribe` fail with this error. */
     refuseHappiness: undefined as { code: string; message: string } | undefined,
+    /** What `spook/happiness/list_moves` answers, the oldest first. */
+    moves: [] as HappinessMove[],
+    /** Set to make `spook/happiness/list_moves` fail with this error. */
+    refuseMoves: undefined as { code: string; message: string } | undefined,
     /** What `spook/exclusions/list` answers. */
     exclusions: {
       label_id: "excluded_from_spook",
@@ -268,6 +273,11 @@ export const homeAssistant = (
       }
       case "spook/info":
         return { version: "4.0.0" };
+      case "spook/happiness/list_moves":
+        if (state.refuseMoves) {
+          throw state.refuseMoves;
+        }
+        return { moves: structuredClone(state.moves) };
       case "spook/issues/owners":
         if (state.refuseOwners) {
           throw state.refuseOwners;
