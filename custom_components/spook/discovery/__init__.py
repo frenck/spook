@@ -123,6 +123,10 @@ class SpookDiscovery:
         # address or a port can change before somebody selects Install.
         self.latest: dict[tuple[str, str], DiscoveredDevice] = {}
 
+        # Offers still deciding whether to put up a card, by service name.
+        # A goodbye, or switching off, while one decides makes it old news.
+        self._offers: dict[str, asyncio.Task[None]] = {}
+
         self._catalog_loaded = False
         self._zeroconf: ZeroconfListener | None = None
         self._unsubscribe_removed: list[CALLBACK_TYPE] = []
@@ -190,6 +194,9 @@ class SpookDiscovery:
             unsubscribe()
         self._unsubscribe_removed.clear()
         self.latest.clear()
+        for offer in self._offers.values():
+            offer.cancel()
+        self._offers.clear()
 
         if self._zeroconf is not None:
             await self._zeroconf.async_stop()
@@ -227,9 +234,21 @@ class SpookDiscovery:
             self.latest[device.service_key] = device
             return
 
-        self.hass.async_create_background_task(
+        name = device.service_info.name
+        if name in self._offers:
+            return
+
+        offer = self.hass.async_create_background_task(
             self._async_offer(device), name=f"spook discovery {device.unique_id}"
         )
+        self._offers[name] = offer
+        offer.add_done_callback(lambda _: self._async_offer_done(name, offer))
+
+    @callback
+    def _async_offer_done(self, name: str, offer: asyncio.Task[None]) -> None:
+        """Forget an offer once it decided, unless a newer one took its place."""
+        if self._offers.get(name) is offer:
+            del self._offers[name]
 
     async def _async_offer(self, device: DiscoveredDevice) -> None:
         """Put up a discovered card for the device, unless it is covered."""
@@ -262,6 +281,9 @@ class SpookDiscovery:
         Not one somebody is working through: a device often goes quiet
         exactly because it is being set up.
         """
+        if (offer := self._offers.pop(name, None)) is not None:
+            offer.cancel()
+
         for key in [key for key in self.latest if key[1] == name]:
             del self.latest[key]
 

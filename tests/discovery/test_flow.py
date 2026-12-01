@@ -7,6 +7,7 @@ loader. Only the network and GitHub are stood in for.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from ipaddress import ip_address
 import json
@@ -245,6 +246,31 @@ async def test_a_device_that_says_goodbye_loses_its_card(
         None, RADIO.type, RADIO.name, ServiceStateChange.Removed
     )
     await hass.async_block_till_done()
+
+    assert discovery.flows() == []
+
+
+async def test_a_goodbye_while_deciding_brings_no_card(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A device that leaves while Spook still decides about it gets no card."""
+    decide = asyncio.Event()
+
+    async def _async_slow_guard(*_args: Any) -> None:
+        await decide.wait()
+
+    monkeypatch.setattr(
+        spook_discovery, "async_reason_to_stay_quiet", _async_slow_guard
+    )
+    discovery.listener.announce(RADIO)
+    await asyncio.sleep(0)
+    discovery.listener.async_service_update(
+        None, RADIO.type, RADIO.name, ServiceStateChange.Removed
+    )
+    decide.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert discovery.flows() == []
 
