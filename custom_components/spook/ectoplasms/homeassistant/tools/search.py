@@ -149,6 +149,10 @@ class SpookTool(AbstractSpookTool):
         "is returned, marked partial. Each result says why it matched. Use "
         "spook__find_usages next to see where one is used."
     )
+    prompt_hint = (
+        "Use spook__search to find something in the home by what people call "
+        "it, before guessing an entity ID."
+    )
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {

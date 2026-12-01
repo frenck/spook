@@ -179,11 +179,8 @@ def test_a_prompt_hint_is_about_its_own_tool(module_file: Path) -> None:
     if tool.prompt_hint is None:
         return
 
-    named = {
-        other
-        for other_file in TOOL_MODULES
-        if (other := _import_module(other_file).SpookTool.name) in tool.prompt_hint
-    }
+    # Whole names: spook__search is not named by spook__search_catalog.
+    named = set(re.findall(r"spook__\w+", tool.prompt_hint))
     assert named == {tool.name}
 
 

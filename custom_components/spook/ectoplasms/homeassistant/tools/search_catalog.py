@@ -121,6 +121,9 @@ class SpookTool(AbstractSpookTool):
         "partial. Each result has its ID, its target, its fields or "
         "options, and why it matched."
     )
+    prompt_hint = (
+        "Use spook__search_catalog to find the action, trigger or condition for a task."
+    )
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {
