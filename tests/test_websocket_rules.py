@@ -356,18 +356,20 @@ def _not_excludable(rules: list[dict[str, Any]]) -> set[str]:
 
 
 @pytest.mark.usefixtures("skip_dependency_setup")
-async def test_every_real_rule_can_be_excluded_from_but_five(
+async def test_every_real_rule_can_be_excluded_from_but_six(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     monkeypatch: pytest.MonkeyPatch,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """Test exactly these five rules have nothing to exclude.
+    """Test exactly these six rules have nothing to exclude.
 
-    Each files one issue under its own name, for all it finds. What is left
-    to exclude there is a finding, and ignoring works per finding already.
-    A rule added later has to say what its issues are filed under, or join
-    this list on purpose.
+    Five file one issue under their own name, for all they find. What is
+    left to exclude there is a finding, and ignoring works per finding
+    already. The unused custom integrations file one per integration, which
+    is nothing Spook's list holds: ignoring one keeps that one out. A rule
+    added later has to say what its issues are filed under, or join this
+    list on purpose.
     """
     # The Lovelace repairs need the Lovelace data container to activate.
     hass.data["lovelace"] = SimpleNamespace(dashboards={}, resources=None)
@@ -382,6 +384,7 @@ async def test_every_real_rule_can_be_excluded_from_but_five(
         "orphaned_statistics",
         "unknown_customized_entities",
         "unknown_icons",
+        "unused_custom_integrations",
     }
 
     assert await hass.config_entries.async_unload(entry.entry_id)

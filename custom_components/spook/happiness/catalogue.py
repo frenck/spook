@@ -206,6 +206,9 @@ _OUTSIDE: Final = (
     Check("app_failed_to_start", Lens.SYSTEM, WEIGHT_AMISS),
     Check("deprecated_installation", Lens.SYSTEM, WEIGHT_AMISS),
     Check("time_not_synchronised", Lens.SYSTEM, WEIGHT_AMISS),
+    # Spook's one rule about the system and not the configuration: code
+    # installed on it that nothing uses.
+    Check("unused_custom_integrations", Lens.SYSTEM, WEIGHT_NOTICED, spook_rule=True),
 )
 
 

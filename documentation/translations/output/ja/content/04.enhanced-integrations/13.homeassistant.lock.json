@@ -265,6 +265,26 @@
       "date": "2026-11-26"
     },
     {
+      "id": "unused-custom-integrations",
+      "hash": "92ea41f31d18a576",
+      "source": "ffe1b0e8756f2773",
+      "glossary": {
+        "Ignore": "無視",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "custom integration": "カスタム統合",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "restart": "再起動",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "use-cases",
       "hash": "295c5e005fbdd6e3",
       "source": "1b7d2e38b0428375",

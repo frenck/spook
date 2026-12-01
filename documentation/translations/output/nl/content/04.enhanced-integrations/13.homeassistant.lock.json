@@ -240,6 +240,24 @@
       "date": "2026-11-26"
     },
     {
+      "id": "unused-custom-integrations",
+      "hash": "089fc43f9ec25038",
+      "source": "ffe1b0e8756f2773",
+      "glossary": {
+        "Ignore": "Negeer",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "custom integration": "aangepaste integratie",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "use-cases",
       "hash": "80ace0e6ef4e77f0",
       "source": "1b7d2e38b0428375",

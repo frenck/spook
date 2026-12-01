@@ -1511,6 +1511,14 @@
         }
       }
     },
+    "unused_custom_integrations": {
+      "title": "Unused custom integration: {integration}",
+      "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Remove it on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Ignore this repair and Spook will leave this integration alone.\n\nSpook 👻 Your homie."
+    },
+    "unused_custom_integrations_by_hand": {
+      "title": "Unused custom integration: {integration}",
+      "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nIt was not installed through the Marketplace, and lives in the folder `{folder}` of your configuration. No longer need it? Remove that folder, and restart Home Assistant.\n\nStill planning to use it? Ignore this repair and Spook will leave this integration alone.\n\nSpook 👻 Your homie."
+    },
     "unused_labels": {
       "title": "Unused label: {label}",
       "fix_flow": {
@@ -4175,6 +4183,10 @@
       "unused_blueprints": {
         "name": "Unused blueprints",
         "description": "Finds blueprints that no automation or script uses."
+      },
+      "unused_custom_integrations": {
+        "name": "Unused custom integrations",
+        "description": "Finds custom integrations that are installed, but that nothing uses."
       },
       "unused_labels": {
         "name": "Unused labels",

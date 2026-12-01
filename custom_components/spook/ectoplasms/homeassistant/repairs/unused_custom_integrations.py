@@ -1,0 +1,261 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+import os
+from pathlib import Path
+import sys
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant import config as conf_util, loader
+from homeassistant.const import EVENT_COMPONENT_LOADED
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
+
+from ....const import LOGGER
+from ....happiness.lasts import async_load_lasts
+from ....repairs import AbstractSpookRepair, CouldNotLook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.loader import Integration
+
+
+# Time to put a fresh install to use before Spook says it is not.
+_GRACE: Final = timedelta(days=14)
+
+_MARKETPLACE: Final = "marketplace"
+
+# Spook's own folder. It links its sub integrations into `custom_components`
+# whether they are used or not: they are part of Spook, not an install.
+_SPOOK_FOLDER: Final = Path(__file__).parents[3]
+
+
+def _raise(error: OSError) -> None:
+    """Hand an error of `os.walk` back, it drops them silently otherwise."""
+    raise error
+
+
+def _oldest_change_time(folder: Path) -> float | None:
+    """Return the oldest change time of the files in a folder, or None.
+
+    The change time, not the modification time: unpacking an archive or
+    copying with `cp -a` keeps the modification time of the original, so a
+    fresh install could look weeks old. The change time is when a file
+    landed on this disk, and nobody can set it back. A restore, a move to
+    another disk or an update only ever make an install look younger.
+
+    None for a folder that cannot be read, or that has no files at all.
+    """
+    oldest: float | None = None
+    try:
+        for root, _folders, files in os.walk(folder, onerror=_raise):
+            for name in files:
+                changed = os.lstat(os.path.join(root, name)).st_ctime  # noqa: PTH118
+                if oldest is None or changed < oldest:
+                    oldest = changed
+    except OSError:
+        return None
+
+    return oldest
+
+
+def _read_folders(
+    integrations: Iterable[Integration],
+) -> dict[str, float | None]:
+    """Return the oldest change time of each integration, by domain.
+
+    This does I/O. Spook's own sub integrations are left out.
+    """
+    spook_folder = _SPOOK_FOLDER.resolve()
+    change_times: dict[str, float | None] = {}
+    for integration in integrations:
+        folder = Path(integration.file_path)
+        if folder.resolve().is_relative_to(spook_folder):
+            continue
+
+        change_times[integration.domain] = _oldest_change_time(folder)
+
+    return change_times
+
+
+def _named_in_yaml(config: Mapping[str, Any]) -> set[str]:
+    """Return every integration the YAML configuration sets up.
+
+    As a domain of its own, like `my_integration:`, and as a platform under
+    another one, like `sensor: - platform: my_integration`. Read from the
+    YAML and not from what loaded: a setup that failed leaves nothing
+    behind, while the integration is not unused, it is broken.
+    """
+    domains = {cv.domain_key(key) for key in config}
+    platforms = conf_util.extract_platform_integrations(config, domains)
+
+    return domains.union(*platforms.values())
+
+
+def _installed_since(seen: datetime, changed: float | None) -> datetime:
+    """Return the earliest moment an integration is known to be here.
+
+    Spook's first sighting, and the oldest change time of its files. Neither
+    is ever before the real install, so neither is the earlier of them. A
+    folder Spook cannot read leaves the sighting alone.
+    """
+    if changed is None:
+        return seen
+
+    return min(seen, dt_util.utc_from_timestamp(changed))
+
+
+def _marketplace_installs(hass: HomeAssistant) -> dict[str, str]:
+    """Return the Marketplace repository of each integration it installed.
+
+    The ID of the repository, by domain. The way Home Assistant's own
+    frontend tells one from a folder copied by hand. Without the Marketplace
+    loaded, or with one Spook cannot read, every integration is named by
+    its folder instead, which is just as true.
+    """
+    if not (entries := hass.config_entries.async_loaded_entries(_MARKETPLACE)):
+        return {}
+
+    try:
+        return {
+            repository.data.domain: str(repository.data.id)
+            for repository in entries[0].runtime_data.list_installed
+            if repository.data.category == "integration" and repository.data.domain
+        }
+    except AttributeError:
+        LOGGER.debug("Spook could not read what the Marketplace installed")
+        return {}
+
+
+class SpookRepair(AbstractSpookRepair):
+    """Spook repair finds custom integrations that nothing uses.
+
+    Installed to try, set aside, and forgotten. The code stays, and so does
+    its place in every backup. Never right after an install: a custom
+    integration gets two weeks to be put to use.
+    """
+
+    domain = "homeassistant"
+    repair = "unused_custom_integrations"
+    # An integration set up, or one whose last entry goes, changes what is
+    # used. A YAML change needs a restart, which brings a look of its own.
+    inspect_events = {EVENT_COMPONENT_LOADED}
+    inspect_config_entry_changed = True
+    # Once a day: nothing that happens to an install says when its grace
+    # period is over.
+    inspect_interval = timedelta(days=1)
+    automatically_clean_up_issues = True
+    # Filed by domain, which is nothing Spook's list holds. Ignoring the
+    # repair keeps one integration out, and only that one.
+    excluded_by_label = None
+
+    async def async_inspect(self) -> None:
+        """Trigger an inspection."""
+        LOGGER.debug("Spook is inspecting: %s", self.repair)
+
+        # Empty in safe and recovery mode, where nothing custom loads at all.
+        custom_integrations = await loader.async_get_custom_components(self.hass)
+        change_times = await self.hass.async_add_executor_job(
+            _read_folders, custom_integrations.values()
+        )
+
+        # Spook's own sighting of every install, kept over restarts. On the
+        # first look after updating Spook, everything is first seen now, so
+        # what is there already gets the same grace as a fresh install. What
+        # is gone is forgotten, and installed again it gets its grace again.
+        lasts = await async_load_lasts(self.hass)
+        lasts.async_forget_all_but(self.repair, change_times)
+
+        if not change_times:
+            self.async_found_nothing_to_look_at()
+            return
+
+        used = await self._async_used(custom_integrations)
+        marketplace = _marketplace_installs(self.hass)
+
+        now = dt_util.utcnow()
+        for domain, changed in change_times.items():
+            self.possible_issue_ids.add(domain)
+
+            # Asking notes the first sighting, used or not: an integration
+            # used for a year and then no longer has been here for a year.
+            lasts.async_has_lasted(self.repair, domain, _GRACE)
+            seen = lasts.async_first_seen(self.repair, domain) or now
+            if domain in used:
+                continue
+
+            installed_since = _installed_since(seen, changed)
+            if now - installed_since < _GRACE:
+                continue
+
+            integration = custom_integrations[domain]
+            placeholders = {
+                "integration": integration.name,
+                "domain": domain,
+                "since": dt_util.as_local(installed_since).date().isoformat(),
+            }
+            if (repository_id := marketplace.get(domain)) is not None:
+                self.async_create_issue(
+                    issue_id=domain,
+                    translation_placeholders={
+                        **placeholders,
+                        "repository_id": repository_id,
+                    },
+                )
+                continue
+
+            self.async_create_issue(
+                issue_id=domain,
+                translation_key=f"{self.repair}_by_hand",
+                translation_placeholders={
+                    **placeholders,
+                    "folder": f"custom_components/{Path(integration.file_path).name}",
+                },
+            )
+
+    async def _async_used(
+        self, custom_integrations: Mapping[str, Integration]
+    ) -> set[str]:
+        """Return every integration something uses.
+
+        What has a config entry that is not ignored, a disabled one too.
+        What is set up from YAML. What has its code imported: loaded, set up
+        as a platform, or only used for a trigger or condition, which Home
+        Assistant imports without setting the integration up. And whatever
+        one of those names as a dependency or an after dependency. A YAML
+        configuration Spook cannot read is no reason to call anything
+        unused, so the look stops there.
+        """
+        hass = self.hass
+        try:
+            config = await conf_util.async_hass_config_yaml(hass)
+        except (HomeAssistantError, OSError) as error:
+            msg = "the YAML configuration could not be read"
+            raise CouldNotLook(msg) from error
+
+        used = _named_in_yaml(config)
+        used.update(
+            domain
+            for domain, integration in custom_integrations.items()
+            if integration.pkg_path in sys.modules
+            or hass.config_entries.async_entries(domain, include_ignore=False)
+        )
+
+        # Through dependencies, until nothing new turns up: a custom
+        # integration that is used can need another one. Only the custom
+        # ones are followed, a built-in one never names a custom one.
+        needing = set(used)
+        while needing:
+            if (integration := custom_integrations.get(needing.pop())) is None:
+                continue
+
+            needed = {*integration.dependencies, *integration.after_dependencies}
+            needing |= needed - used
+            used |= needed
+
+        return used
