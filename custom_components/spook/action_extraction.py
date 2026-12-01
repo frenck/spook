@@ -333,6 +333,8 @@ async def _extract_entities_from_service_data(
                 )
             )
         elif isinstance(data_value, dict):
+            entities.update(_scene_state_entities(service, data_value))
+
             # data field is a dictionary, process all its values
             for key, value in data_value.items():
                 if _should_skip_service_data_value(service, key):
@@ -357,6 +359,29 @@ async def _extract_entities_from_service_data(
         )
 
     return entities
+
+
+# The actions that take the states to set as `entities`, keyed by entity ID:
+# `scene.apply` sets them right away, `scene.create` keeps them in a scene
+# made on the fly. Home Assistant takes each key as an entity ID, and skips
+# one that does not exist with only a warning in the log.
+_SCENE_STATE_ACTIONS = frozenset({"scene.apply", "scene.create"})
+
+
+def _scene_state_entities(service: str | None, data: dict[str, Any]) -> set[str]:
+    """Return the entities a scene action sets a state for.
+
+    Only the keys written out. A key that is a template is not rendered,
+    and another action is free to key an `entities` of its own by anything.
+    """
+    if service is None or service.lower() not in _SCENE_STATE_ACTIONS:
+        return set()
+
+    states = data.get("entities")
+    if not isinstance(states, dict):
+        return set()
+
+    return {key for key in states if isinstance(key, str) and valid_entity_id(key)}
 
 
 async def _extract_entities_from_script_variables(

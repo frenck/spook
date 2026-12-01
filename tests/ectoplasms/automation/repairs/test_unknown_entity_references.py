@@ -2359,3 +2359,95 @@ async def test_an_event_payload_and_a_logbook_entry_do_not_cancel_out(
     await repair._async_setup_inspection()
 
     assert await repair._async_compute_unknown_references(entity) == set()
+
+
+async def test_a_scene_skips_a_state_for_a_missing_entity(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test a scene action handed a state for a missing entity does nothing.
+
+    The premise of reading the keys of `entities` at all. Home Assistant
+    takes the key as an entity ID, raises nothing, changes nothing and only
+    logs it. A scene made on the fly does the same once it is turned on.
+    """
+    assert await async_setup_component(hass, "light", {})
+    assert await async_setup_component(hass, "scene", {})
+    await hass.async_block_till_done()
+    before = hass.states.async_all()
+
+    await hass.services.async_call(
+        "scene", "apply", {"entities": {"light.ghost": {"state": "on"}}}, blocking=True
+    )
+    assert "Unable to find entity light.ghost" in caplog.text
+    caplog.clear()
+
+    await hass.services.async_call(
+        "scene",
+        "create",
+        {"scene_id": "haunted", "entities": {"light.ghost": "on"}},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "scene", "turn_on", {"entity_id": "scene.haunted"}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert "Unable to find entity light.ghost" in caplog.text
+
+    assert hass.states.get("light.ghost") is None
+    assert [
+        state for state in hass.states.async_all() if state.entity_id != "scene.haunted"
+    ] == before
+
+
+def _scene_automation(action: str, data_key: str, data: dict[str, Any]) -> dict:
+    """Return an automation calling ``action`` with ``data``."""
+    return {
+        "alias": "Movie night",
+        "triggers": [{"trigger": "homeassistant", "event": "start"}],
+        "actions": [{"action": action, data_key: data}],
+    }
+
+
+@pytest.mark.parametrize("action", ["scene.apply", "scene.create"])
+@pytest.mark.parametrize("data_key", ["data", "data_template"])
+async def test_a_missing_entity_a_scene_action_sets_is_reported(
+    hass: HomeAssistant, action: str, data_key: str
+) -> None:
+    """Test the entities a scene action sets are read from their keys.
+
+    `entities` is keyed by entity ID, and Home Assistant's own list does not
+    read those keys. One that exists is fine.
+    """
+    hass.states.async_set("light.kitchen", "off")
+    states = {"light.kitchen": {"state": "on", "brightness": 80}, "light.ghost": "on"}
+    config = _scene_automation(
+        action, data_key, {"scene_id": "movie", "entities": states}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
+
+
+async def test_a_templated_key_a_scene_action_sets_is_left_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template as a key of `entities` is not read as an entity ID."""
+    config = _scene_automation(
+        "scene.apply", "data", {"entities": {"{{ target_light }}": "on"}}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == set()
+
+
+async def test_entities_keyed_by_entity_id_elsewhere_are_no_entities(
+    hass: HomeAssistant,
+) -> None:
+    """Test only a scene action reads the keys of `entities` as entity IDs.
+
+    Another action, like a script or a custom action without a schema, is
+    free to key a mapping called `entities` by whatever it likes.
+    """
+    config = _scene_automation(
+        "script.dim_lights", "data", {"entities": {"light.ghost": "on"}}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == set()

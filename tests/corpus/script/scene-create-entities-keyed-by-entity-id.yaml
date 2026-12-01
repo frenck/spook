@@ -1,0 +1,25 @@
+source: https://www.home-assistant.io/integrations/scene/#creating-scenes-on-the-fly
+note: >-
+  scene.create, in the old data_template spelling, keeps the states under
+  `entities` in a scene made on the fly. Keyed by entity ID, so the keys are
+  the references, next to the plain list of snapshot_entities.
+expect:
+  entities:
+    find: [light.hallway, switch.coffee_maker, light.porch]
+    not_find: [scene.morning_on_the_fly]
+---
+alias: Morning on the fly
+sequence:
+  - action: scene.create
+    data_template:
+      scene_id: morning_on_the_fly
+      snapshot_entities:
+        - light.porch
+      entities:
+        light.hallway:
+          state: "on"
+          brightness: 120
+        switch.coffee_maker: "on"
+  - action: scene.turn_on
+    target:
+      entity_id: scene.morning_on_the_fly
