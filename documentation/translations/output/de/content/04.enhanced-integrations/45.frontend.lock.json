@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "1e99286f831b61ff",
-      "source": "1a344a67c6a5a7bd",
+      "hash": "3e4cbb1bbd225d90",
+      "source": "c1575aa83d3b6165",
       "glossary": {
         "blueprint": "Blueprint",
         "sidebar": "Seitenleiste"
@@ -285,6 +285,17 @@
         "dashboard": "Dashboard",
         "device": "Gerät",
         "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "soft",
+      "hash": "0a890795fd0c5c55",
+      "source": "951940292f2d150e",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
       },
       "model": "manual",
       "date": "2026-12-01"

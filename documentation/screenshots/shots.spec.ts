@@ -1775,6 +1775,11 @@ const shots: Shot[] = [
     theme: "Paper 👻",
   },
   {
+    name: "theme-soft-dashboard",
+    path: "/lovelace/0",
+    theme: "Soft 👻",
+  },
+  {
     // The seasonal themes.
     name: "theme-halloween-dashboard",
     path: "/lovelace/0",
