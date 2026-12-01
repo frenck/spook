@@ -171,3 +171,39 @@ async def test_the_card_hands_its_configuration_and_the_user(
     )
 
     assert rendered == "markdown for Frenck"
+
+
+async def test_an_attribute_the_entity_does_not_have_renders_nothing(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test an attribute the entity does not have renders, without an error.
+
+    `state_attr` hands back nothing, so the card shows `None`.
+    """
+    hass.states.async_set("climate.hall", "heat", {"temperature": 20})
+
+    rendered = await _async_render_like_the_markdown_card(
+        hass_ws_client,
+        "{{ state_attr('climate.hall', 'temperature') }}"
+        "/{{ state_attr('climate.hall', 'temprature') }}",
+    )
+
+    assert rendered == "20/None"
+
+
+async def test_a_state_the_entity_is_never_in_is_false(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test a state compared in the wrong case is simply false, without an error.
+
+    Unlike the entity ID, the state is held to the text as written.
+    """
+    hass.states.async_set("light.porch", "on")
+
+    rendered = await _async_render_like_the_markdown_card(
+        hass_ws_client,
+        "{{ is_state('light.porch', 'on') }}/{{ is_state('light.porch', 'On') }}"
+        "/{{ states('light.porch') == 'On' }}",
+    )
+
+    assert rendered == "True/False/False"

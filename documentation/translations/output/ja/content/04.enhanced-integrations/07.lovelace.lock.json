@@ -106,8 +106,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "6c81e2720e37e004",
-      "source": "b7052112b1797649",
+      "hash": "87a83c4bd22d93a5",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -118,16 +118,17 @@
         "label": "ラベル",
         "repair": "修復",
         "state": "状態",
+        "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "a00191e0e3d1ebe9",
-      "source": "a3af8c70eb585406",
+      "hash": "d3a5f47bc75579c7",
+      "source": "1a9fe94812fc9feb",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -143,10 +144,11 @@
         "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
-        "known limitations": "既知の制限"
+        "known limitations": "既知の制限",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-actions",

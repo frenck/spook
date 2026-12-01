@@ -105,8 +105,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "09bddef93fcc116b",
-      "source": "b7052112b1797649",
+      "hash": "208786204df6a6f4",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -117,16 +117,17 @@
         "label": "标签",
         "repair": "修复",
         "state": "状态",
+        "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "e5490ac000600676",
-      "source": "a3af8c70eb585406",
+      "hash": "35546bf8f4acbd9c",
+      "source": "1a9fe94812fc9feb",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -142,10 +143,11 @@
         "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
-        "known limitations": "已知限制"
+        "known limitations": "已知限制",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-actions",

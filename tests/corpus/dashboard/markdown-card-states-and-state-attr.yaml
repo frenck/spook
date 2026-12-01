@@ -2,8 +2,15 @@ source: https://www.home-assistant.io/dashboards/markdown/
 note: >-
   The everyday markdown card: a state, an attribute and a state check, each
   looked up by an entity ID written out in full. The attribute name is no
-  entity, and neither is a value looked up that is no entity ID at all.
+  entity, and neither is a value looked up that is no entity ID at all. The
+  attribute and the state are read with the entity they go with.
 expect:
+  attributes:
+    find:
+      - climate.living_room: current_temperature
+  states:
+    find:
+      - binary_sensor.front_door: "on"
   entities:
     find:
       - sensor.outdoor_temperature
