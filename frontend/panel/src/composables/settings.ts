@@ -16,8 +16,22 @@ import { onScopeDispose, ref, shallowRef } from "vue";
 import { useHass } from "../hass";
 import { problemOf, RETRY_AFTER, type RulesProblem } from "./rules";
 
-/** How long after the last change a number is saved: 35 is not a 3 first. */
+/**
+ * How long after the last change a number is saved: ten steps of its
+ * buttons are one save.
+ */
 export const SAVE_AFTER = 800;
+
+// The saves of the page, one after the other. Outside any page: one that
+// went still has its last save on the way, and the page opened again after
+// it waits for that one.
+let line: Promise<void> = Promise.resolve();
+
+/** Runs a save once every save before it is done, also one that failed. */
+export const inLine = (save: () => Promise<void>): Promise<void> => {
+  line = line.then(save, save);
+  return line;
+};
 
 export const useSpookSettings = () => {
   const hass = useHass();

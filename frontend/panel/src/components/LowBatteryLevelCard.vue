@@ -4,8 +4,8 @@
  * batteries card and badge without a threshold of their own. One number,
  * so they agree.
  *
- * Saved a moment after the last change, not on every step: typing 35 is
- * not a 3 first.
+ * Saved once the field takes it, on Enter or when it loses focus, and a
+ * moment after the last step of its buttons: ten steps up are one save.
  */
 import {
   LOW_BATTERY_LEVEL_MAX,
@@ -14,7 +14,7 @@ import {
 import { onScopeDispose, ref, watch } from "vue";
 import PanelCard from "./PanelCard.vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
-import { SAVE_AFTER, useSpookSettings } from "../composables/settings";
+import { inLine, SAVE_AFTER, useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
 const t = useStrings();
@@ -30,10 +30,6 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 // nothing that comes back from Home Assistant overwrites it.
 let edits = 0;
 let settled = 0;
-
-// Saves go one after the other: each compares with what Home Assistant
-// holds once the one before it is done, not with what it held before.
-let saving: Promise<void> = Promise.resolve();
 
 // The page went: a save that is asked too early is not asked again.
 let gone = false;
@@ -92,11 +88,13 @@ const saveEdit = async (edit: number) => {
   }
 };
 
+// In line with every other save of the page, also one of an earlier visit
+// to it: each compares with what Home Assistant holds once the one before
+// it is done, and none overtakes a newer one.
 const save = (): Promise<void> => {
   saveTimer = undefined;
   const edit = edits;
-  saving = saving.then(() => saveEdit(edit));
-  return saving;
+  return inLine(() => saveEdit(edit));
 };
 
 const changed = (value: number | null | undefined) => {
@@ -104,33 +102,6 @@ const changed = (value: number | null | undefined) => {
   level.value = value ?? undefined;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => void save(), SAVE_AFTER);
-};
-
-// The field takes what was typed only on Enter, or once it loses focus.
-// Somebody who types 35 and waits means 35 too: a whole number in range is
-// a change as it is typed. Anything else waits for the field to take it.
-const typed = (event: Event) => {
-  const text = (event.target as HTMLInputElement | null)?.value.trim() ?? "";
-  const value = /^\d{1,3}$/.test(text) ? Number(text) : undefined;
-
-  // Not a level, like an empty field or 0: whatever was typed before it is
-  // no longer meant. A save still waiting for it is called off, and one
-  // already in line behind another steps aside, as for any newer edit. The
-  // field takes it, or puts the level back, on Enter or once it loses focus.
-  if (
-    value === undefined ||
-    value < LOW_BATTERY_LEVEL_MIN ||
-    value > LOW_BATTERY_LEVEL_MAX
-  ) {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
-    edits++;
-    return;
-  }
-
-  // Also the same number again: typed away and back, it was called off,
-  // and is meant once more. A save of the level Spook holds sends nothing.
-  changed(value);
 };
 
 // Left before the moment was over: what was typed is still meant.
@@ -190,7 +161,6 @@ onScopeDispose(() => {
           class="w-32"
           data-level
           @update:model-value="changed"
-          @input="typed"
         />
         <span class="text-sm text-muted" aria-hidden="true">%</span>
         <UIcon

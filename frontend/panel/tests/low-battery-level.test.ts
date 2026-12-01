@@ -108,13 +108,20 @@ describe("the low battery level", () => {
     expect(field(wrapper).element.value).toBe("40");
   });
 
-  it("saves what is typed without leaving the field", async () => {
+  it("saves once the field takes it, not while it is typed", async () => {
     vi.useFakeTimers();
     const { hass, callWS } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    // Typed, still in the field: no Enter, no blur.
-    await field(wrapper).setValue("35");
+    // Still in the field: not taken yet. Typed, so `input` only: `change`
+    // comes with leaving the field.
+    field(wrapper).element.value = "35";
+    await field(wrapper).trigger("input");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER * 2);
+    await flushPromises();
+    expect(updates(callWS)).toEqual([]);
+
+    await field(wrapper).trigger("blur");
     await vi.advanceTimersByTimeAsync(SAVE_AFTER);
     await flushPromises();
 
@@ -123,60 +130,65 @@ describe("the low battery level", () => {
     ]);
   });
 
-  it("saves nothing when what was typed is cleared again in the field", async () => {
+  it("reads leading zeros the way the field does", async () => {
     vi.useFakeTimers();
     const { hass, callWS } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    // 35, then cleared, all without leaving the field.
-    await field(wrapper).setValue("35");
-    await vi.advanceTimersByTimeAsync(SAVE_AFTER / 2);
-    await field(wrapper).setValue("");
-    await vi.advanceTimersByTimeAsync(SAVE_AFTER * 2);
+    await type(wrapper, "0035");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
     await flushPromises();
 
-    expect(updates(callWS)).toEqual([]);
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+    expect(field(wrapper).element.value).toBe("35");
   });
 
-  it("calls off a save in line when the field is cleared", async () => {
+  it("puts the level back when the field is left empty, and follows again", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(updates(callWS)).toEqual([]);
+    expect(field(wrapper).element.value).toBe("20");
+
+    changeSettings({ low_battery_level: 50 });
+    await flushPromises();
+    expect(field(wrapper).element.value).toBe("50");
+  });
+
+  it("lets a page opened again wait for the last save of the one before", async () => {
     vi.useFakeTimers();
     const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/settings");
+    const first = await mountPanel(hass, "/settings");
 
-    // 35 is on its way, 40 waits in line behind it, then the field is
-    // cleared without leaving it.
+    // 35 is on its way when the page goes.
     const release = holdSettingsUpdates();
-    await field(wrapper).setValue("35");
+    await type(first.wrapper, "35");
     await vi.advanceTimersByTimeAsync(SAVE_AFTER);
-    await field(wrapper).setValue("40");
+    first.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    await type(again.wrapper, "40");
     await vi.advanceTimersByTimeAsync(SAVE_AFTER);
-    await field(wrapper).setValue("");
+    await flushPromises();
+
+    // 40 waits for 35 to be answered, and lands after it.
+    expect(updates(callWS)).toHaveLength(1);
     release();
     await flushPromises();
-    await vi.advanceTimersByTimeAsync(SAVE_AFTER * 2);
+    await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
 
     expect(updates(callWS)).toEqual([
       { type: "spook/settings/update", low_battery_level: 35 },
+      { type: "spook/settings/update", low_battery_level: 40 },
     ]);
-    expect(state.settings.low_battery_level).toBe(35);
-  });
-
-  it("saves a level typed away and back again in the field", async () => {
-    vi.useFakeTimers();
-    const { hass, callWS } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/settings");
-
-    // 35, cleared, 35 again, all without leaving the field.
-    await field(wrapper).setValue("35");
-    await field(wrapper).setValue("");
-    await field(wrapper).setValue("35");
-    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
-    await flushPromises();
-
-    expect(updates(callWS)).toEqual([
-      { type: "spook/settings/update", low_battery_level: 35 },
-    ]);
+    expect(state.settings.low_battery_level).toBe(40);
   });
 
   it("keeps a newer change of another administrator over its own answer", async () => {
