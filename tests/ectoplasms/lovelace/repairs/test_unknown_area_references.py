@@ -26,8 +26,8 @@ if TYPE_CHECKING:
 
 
 def _extract(repair: SpookRepair, config: dict[str, Any]) -> dict[str, int | str]:
-    """Call the name-mangled dashboard-level area extractor."""
-    return repair._SpookRepair__async_extract_areas(config)  # noqa: SLF001  # type: ignore[attr-defined]
+    """Return what the dashboard references, keyed by their first view path."""
+    return repair._references_by_view_path(config)  # noqa: SLF001
 
 
 def test_extract_areas_keeps_first_view_path(hass: HomeAssistant) -> None:

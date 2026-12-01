@@ -41,8 +41,8 @@ def repair_fixture(hass: HomeAssistant) -> SpookRepair:
 
 
 def _extract(repair: SpookRepair, config: dict[str, Any]) -> dict[str, int | str]:
-    """Call the name-mangled dashboard-level extractor."""
-    return repair._SpookRepair__async_extract_entities(config)  # noqa: SLF001  # type: ignore[attr-defined]
+    """Return what the dashboard references, keyed by their first view path."""
+    return repair._references_by_view_path(config)  # noqa: SLF001
 
 
 def test_dashboard_with_no_views_returns_empty(repair: SpookRepair) -> None:
