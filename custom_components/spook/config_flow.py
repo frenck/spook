@@ -391,13 +391,14 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_abort_reason(self, result: ConfigFlowResult) -> str:
         """Return why the integration's own flow stopped, in its own words."""
         reason = str(result.get("reason"))
+
+        # Some reasons are Home Assistant's own words, not the integration's.
+        domain = result.get("translation_domain") or self._device.domain
         translations = await async_get_translations(
-            self.hass, self.hass.config.language, "config", {self._device.domain}
+            self.hass, self.hass.config.language, "config", {domain}
         )
         if (
-            text := translations.get(
-                f"component.{self._device.domain}.config.abort.{reason}"
-            )
+            text := translations.get(f"component.{domain}.config.abort.{reason}")
         ) is None:
             return reason
 

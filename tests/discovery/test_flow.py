@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from zeroconf import ServiceStateChange
 
@@ -31,15 +32,18 @@ from homeassistant.loader import async_get_zeroconf
 
 import custom_components
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.discovery import DATA_DISCOVERY, DiscoveredDevice
+from custom_components.spook import discovery as spook_discovery
+from custom_components.spook.discovery import (
+    DATA_DISCOVERY,
+    DiscoveredDevice,
+    async_setup_discovery,
+)
 
 from .conftest import HearingListener, fake_install
 from .helpers import fixtures, zeroconf_info
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    import pytest
 
     from homeassistant.components.marketplace.base import MarketplaceManager
     from homeassistant.components.marketplace.repositories.base import Repository
@@ -537,6 +541,26 @@ async def test_a_reason_without_words_is_passed_on_as_it_is(
     assert result["description_placeholders"]["reason"] == "not_in_its_translations"
 
 
+async def test_a_reason_in_home_assistant_words(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    meshtastic_repository: Repository,
+    drop_integration: Callable[[], None],
+) -> None:
+    """A reason the integration takes from Home Assistant is said in those words."""
+    fake_install(meshtastic_repository, drop_integration)
+    await discovery.announce(replace(RADIO, name="Twice._meshtastic._tcp.local."))
+    (flow,) = discovery.flows()
+    await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+    result = await _through_progress(hass, flow["flow_id"])
+
+    assert result["description_placeholders"]["reason"] == (
+        "This is already being configured. Finish the existing configuration"
+        " before starting again."
+    )
+
+
 async def test_an_integration_that_sets_itself_up(
     hass: HomeAssistant,
     discovery: Discovery,
@@ -707,3 +731,29 @@ async def test_a_listener_that_cannot_start_leaves_discovery_off(
 
     assert not hass.data[DATA_DISCOVERY].enabled
     assert "Discovery could not start listening" in caplog.text
+
+
+async def test_a_setup_that_fails_undoes_itself(
+    hass: HomeAssistant,
+    discovery: Discovery,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Nothing of a failed setup stays behind to start on the next switch."""
+
+    def _load_catalog() -> None:
+        msg = "The disk is gone"
+        raise OSError(msg)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(spook_discovery, "load_catalog", _load_catalog)
+        with pytest.raises(OSError, match="The disk is gone"):
+            await async_setup_discovery(hass)
+
+    assert DATA_DISCOVERY not in hass.data
+
+    # Only the discovery of the fixture follows Labs, no second one.
+    await discovery.switch(enabled=False)
+    listeners = len(discovery.listeners)
+    await discovery.switch(enabled=True)
+
+    assert len(discovery.listeners) == listeners + 1

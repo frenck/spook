@@ -318,9 +318,18 @@ async def async_setup_discovery(
     unsubscribe = async_subscribe_preview_feature(
         hass, DOMAIN, PREVIEW_FEATURE, _async_switched
     )
-    await discovery.async_switch(
-        enabled=async_is_preview_feature_enabled(hass, DOMAIN, PREVIEW_FEATURE)
-    )
+
+    # A setup that does not get to the end undoes itself: nobody else gets
+    # the unload below to do it.
+    try:
+        await discovery.async_switch(
+            enabled=async_is_preview_feature_enabled(hass, DOMAIN, PREVIEW_FEATURE)
+        )
+    except BaseException:
+        unsubscribe()
+        hass.data.pop(DATA_DISCOVERY, None)
+        await discovery.async_switch(enabled=False)
+        raise
 
     async def _async_unload() -> None:
         """Stop following Labs, and stop listening."""

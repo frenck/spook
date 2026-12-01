@@ -74,6 +74,10 @@ class MeshtasticStandInFlow(ConfigFlow, domain="meshtastic"):
             return {"never": "a result"}["missing"]
         if discovery_info.name.startswith("Odd"):
             return self.async_abort(reason="not_in_its_translations")
+        if discovery_info.name.startswith("Twice"):
+            return self.async_abort(
+                reason="already_in_progress", translation_domain="homeassistant"
+            )
         if discovery_info.name.startswith("Eager"):
             return self.async_create_entry(title="Radio", data={})
         await self.async_set_unique_id(discovery_info.host)
