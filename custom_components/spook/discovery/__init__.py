@@ -344,26 +344,37 @@ class SpookDiscovery:
         if self._zeroconf is None:
             return
 
-        for discovery_key in entry.discovery_keys.get(DOMAIN, ()):
-            if discovery_key.version != 1:
-                continue
+        for service_type, name in self._zeroconf_services(entry):
+            self._zeroconf.async_look_again(service_type, name)
 
-            match discovery_key.key:
-                case (protocol, str() as service_type, str() as name) if (
-                    protocol == PROTOCOL_ZEROCONF
-                ):
-                    self._zeroconf.async_look_again(service_type, name)
+        # Ignore names the services that announced while it was ignored, not
+        # the ones that were there already. One of those can be the one left.
+        for device in list(self.present.values()):
+            if device.unique_id == entry.unique_id:
+                self._async_found(device)
+
+    def _zeroconf_services(self, entry: ConfigEntry) -> list[tuple[str, str]]:
+        """Return the zeroconf services an ignored entry remembers."""
+        services: list[tuple[str, str]] = []
+
+        for discovery_key in entry.discovery_keys.get(DOMAIN, ()):
+            match discovery_key:
+                case DiscoveryKey(
+                    version=1, key=(protocol, str() as service_type, str() as name)
+                ) if protocol == PROTOCOL_ZEROCONF:
+                    services.append((service_type, name))
 
         if entry.domain not in self.catalog:
-            return
+            return services
 
         for discovery_key in entry.discovery_keys.get(SOURCE_ZEROCONF, ()):
-            if discovery_key.version != 1:
-                continue
+            match discovery_key:
+                case DiscoveryKey(
+                    version=1, key=(str() as service_type, str() as name)
+                ):
+                    services.append((service_type, name))
 
-            match discovery_key.key:
-                case (str() as service_type, str() as name):
-                    self._zeroconf.async_look_again(service_type, name)
+        return services
 
 
 async def async_setup_discovery(

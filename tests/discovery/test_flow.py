@@ -187,6 +187,39 @@ async def test_ignoring_a_device_covers_all_its_services(
     assert discovery.flows() == []
 
 
+async def test_taking_ignore_back_finds_the_device_on_its_other_service(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Ignored on the radio's own service, which left: its web server brings it back.
+
+    The web server announced itself before Ignore, so Home Assistant did not
+    add it to what the ignored entry remembers.
+    """
+    await discovery.announce(RADIO)
+    await discovery.announce(RADIO_WEB)
+    (flow,) = discovery.flows()
+    await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_IGNORE,
+            "discovery_key": flow["context"]["discovery_key"],
+        },
+        data={"unique_id": RADIO_UNIQUE_ID, "title": "Meshtastic radio"},
+    )
+    await hass.async_block_till_done()
+    discovery.listener.async_service_update(
+        None, RADIO.type, RADIO.name, ServiceStateChange.Removed
+    )
+    del discovery.listener.heard[(RADIO.type, RADIO.name)]
+
+    (ignored,) = hass.config_entries.async_entries(DOMAIN, include_ignore=True)[1:]
+    await hass.config_entries.async_remove(ignored.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    (flow,) = discovery.flows()
+    assert flow["context"]["unique_id"] == RADIO_UNIQUE_ID
+
+
 async def test_the_hand_off_gets_what_the_device_said_last(
     hass: HomeAssistant,
     discovery: Discovery,
