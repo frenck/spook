@@ -275,12 +275,28 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "ac6db82d11c7d386",
-      "source": "5b458bebf67ceeef",
+      "hash": "f5b5e805f4b6f723",
+      "source": "343b74ec13dcaeac",
       "glossary": {
         "blueprint": "blueprint",
         "custom integration": "integração personalizada",
         "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "2974ad2e426ce3a5",
+      "source": "4d8f298a5c97d890",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "condição",
         "label": "etiqueta",
         "repair": "reparo",
         "script": "script",

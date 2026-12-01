@@ -275,12 +275,28 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "4d0d2e3e4bdcecf5",
-      "source": "5b458bebf67ceeef",
+      "hash": "368099f40c14caed",
+      "source": "343b74ec13dcaeac",
       "glossary": {
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
         "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "a0995c91400fa8ff",
+      "source": "4d8f298a5c97d890",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
         "label": "label",
         "repair": "reparatie",
         "script": "script",

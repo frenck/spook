@@ -306,8 +306,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "b54ab0b2b4feb3c7",
-      "source": "5b458bebf67ceeef",
+      "hash": "c5fb91fb1c7c99f1",
+      "source": "343b74ec13dcaeac",
       "glossary": {
         "blueprint": "progetto",
         "custom integration": "integrazione personalizzata",
@@ -319,6 +319,25 @@
         "trigger": "attivazione",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "0ab6c5375419334f",
+      "source": "4d8f298a5c97d890",
+      "glossary": {
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-01"

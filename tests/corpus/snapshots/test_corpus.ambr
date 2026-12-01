@@ -22,6 +22,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
       'climate.living_room.temperature',
@@ -70,6 +72,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -116,6 +120,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -166,6 +172,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -218,6 +226,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -267,6 +277,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -313,6 +325,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': False,
     'not_entity_ids': list([
     ]),
@@ -356,6 +370,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': False,
     'not_entity_ids': list([
@@ -402,6 +418,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -450,6 +468,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -501,6 +521,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -557,6 +579,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -605,6 +629,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -656,6 +682,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -700,6 +728,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': False,
     'not_entity_ids': list([
@@ -748,6 +778,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -798,6 +830,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -846,6 +880,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -892,6 +928,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -936,6 +974,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': False,
     'not_entity_ids': list([
@@ -984,6 +1024,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1035,6 +1077,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1083,6 +1127,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1133,6 +1179,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1179,6 +1227,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1228,6 +1278,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1275,6 +1327,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1327,6 +1381,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1373,6 +1429,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1425,6 +1483,8 @@
     'labels': list([
       'night_lights',
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1473,6 +1533,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1517,6 +1579,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1566,6 +1630,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1611,6 +1677,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1667,6 +1735,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1715,6 +1785,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1760,6 +1832,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1812,6 +1886,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -1867,6 +1943,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1916,6 +1994,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -1964,6 +2044,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2010,6 +2092,8 @@
     ]),
     'labels': list([
       'garden_lights',
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2058,6 +2142,8 @@
     ]),
     'labels': list([
       'critical',
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2110,6 +2196,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2157,6 +2245,8 @@
     'labels': list([
       'constraint',
       'heating_program',
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2209,6 +2299,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2257,6 +2349,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2302,6 +2396,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2353,6 +2449,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2399,6 +2497,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2447,6 +2547,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2500,6 +2602,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2549,6 +2653,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2597,6 +2703,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2643,6 +2751,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2692,6 +2802,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2737,6 +2849,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2784,6 +2898,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2835,6 +2951,8 @@
     ]),
     'labels': list([
       'night_lights',
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2888,6 +3006,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -2938,6 +3058,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -2990,6 +3112,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3038,6 +3162,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3088,6 +3214,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3140,6 +3268,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3186,6 +3316,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3236,6 +3368,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3289,6 +3423,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3338,6 +3474,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3382,6 +3520,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3428,6 +3568,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3478,6 +3620,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3526,6 +3670,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3571,6 +3717,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3618,6 +3766,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3664,6 +3814,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3713,6 +3865,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3764,6 +3918,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3812,6 +3968,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -3863,6 +4021,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3912,6 +4072,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -3957,6 +4119,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4005,6 +4169,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4057,6 +4223,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4107,6 +4275,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4156,6 +4326,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4208,6 +4380,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4257,6 +4431,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4305,6 +4481,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4356,6 +4534,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4404,6 +4584,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4451,6 +4633,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4496,6 +4680,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4544,6 +4730,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4598,6 +4786,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4646,6 +4836,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4705,6 +4897,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4753,6 +4947,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4803,6 +4999,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4850,6 +5048,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4903,6 +5103,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -4949,6 +5151,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -4999,6 +5203,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5048,6 +5254,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5093,6 +5301,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5144,6 +5354,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5188,6 +5400,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5235,6 +5449,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5285,6 +5501,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5338,6 +5556,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5388,6 +5608,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5436,6 +5658,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5487,6 +5711,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5535,6 +5761,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5586,6 +5814,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5640,6 +5870,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5690,6 +5922,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5738,6 +5972,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5789,6 +6025,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5837,6 +6075,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5883,6 +6123,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -5932,6 +6174,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5979,6 +6223,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6029,6 +6275,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6074,6 +6322,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6124,6 +6374,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6169,6 +6421,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6218,6 +6472,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6265,6 +6521,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6314,6 +6572,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6362,6 +6622,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6414,6 +6676,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6462,6 +6726,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6509,6 +6775,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6560,6 +6828,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6607,6 +6877,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6653,6 +6925,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': False,
     'not_entity_ids': list([
     ]),
@@ -6697,6 +6971,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6747,6 +7023,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6795,6 +7073,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6848,6 +7128,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6893,6 +7175,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -6942,6 +7226,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -6990,6 +7276,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -7043,6 +7331,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -7095,6 +7385,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -7143,6 +7435,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -7190,6 +7484,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -7242,6 +7538,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -7292,6 +7590,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -9832,6 +10132,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': False,
     'not_entity_ids': list([
     ]),
@@ -9874,6 +10176,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -9920,6 +10224,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -9964,6 +10270,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10010,6 +10318,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10060,6 +10370,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10103,6 +10415,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10148,6 +10462,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10190,6 +10506,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10237,6 +10555,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10278,6 +10598,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10322,6 +10644,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10363,6 +10687,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10409,6 +10735,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10452,6 +10780,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10493,6 +10823,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10541,6 +10873,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10587,6 +10921,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10630,6 +10966,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10675,6 +11013,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10717,6 +11057,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10762,6 +11104,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10811,6 +11155,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10854,6 +11200,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -10894,6 +11242,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10937,6 +11287,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -10988,6 +11340,8 @@
     'labels': list([
       'heating',
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11034,6 +11388,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11076,6 +11432,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11123,6 +11481,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11165,6 +11525,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11210,6 +11572,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11252,6 +11616,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11296,6 +11662,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11343,6 +11711,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11387,6 +11757,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11433,6 +11805,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11476,6 +11850,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11523,6 +11899,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11568,6 +11946,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11611,6 +11991,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11657,6 +12039,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11697,6 +12081,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11741,6 +12127,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([
@@ -11790,6 +12178,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -11835,6 +12225,8 @@
     'icons': list([
     ]),
     'labels': list([
+    ]),
+    'limited_functions': list([
     ]),
     'loaded': True,
     'not_entity_ids': list([

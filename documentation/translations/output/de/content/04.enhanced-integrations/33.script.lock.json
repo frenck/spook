@@ -274,12 +274,28 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "4b4a7b43123f03da",
-      "source": "5b458bebf67ceeef",
+      "hash": "e91e8e5d80b2b3f9",
+      "source": "343b74ec13dcaeac",
       "glossary": {
         "blueprint": "Blueprint",
         "custom integration": "benutzerdefinierte Integration",
         "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "c93856e23d3ec070",
+      "source": "4d8f298a5c97d890",
+      "glossary": {
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
         "label": "Label",
         "repair": "Reparatur",
         "script": "Skript",

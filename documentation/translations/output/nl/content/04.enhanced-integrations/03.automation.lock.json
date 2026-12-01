@@ -389,8 +389,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "f822a1d8720d3e97",
-      "source": "a10ddcec6fb475d2",
+      "hash": "78ce91c5ff494a22",
+      "source": "da4dafcea0390a5c",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -399,6 +399,24 @@
         "custom integration": "aangepaste integratie",
         "integration": "integratie",
         "label": "label",
+        "repair": "reparatie",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "4215d2e7d48c06f8",
+      "source": "5d4975cbcf06fb59",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "label": "label",
+        "logs": "logboeken",
         "repair": "reparatie",
         "template": "template",
         "trigger": "trigger"

@@ -1040,6 +1040,10 @@
       "title": "Unknown notifiers used by alert: {alert}",
       "description": "Spook has found a ghost in your alerts 👻\n\nThe alert {alert} (`{entity_id}`) notifies through the following actions, which are unknown to Home Assistant:\n\n{notifiers}\n\nThe alert still fires and still does its rounds, but these notifications go nowhere. Home Assistant logs that only at the moment the alert fires, which is a poor moment to find out nobody is listening.\n\nTo fix this error, edit the `notifiers:` list of this alert in your configuration and remove or correct these entries.\n\nSpook 👻 Your homie."
     },
+    "automation_limited_template_functions": {
+      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that Home Assistant renders in its limited environment, and that use the following, which is not allowed there:\n\n{limited_functions}\n\n\n\nA few templates are rendered when the automation is set up, or when a condition is made, in an environment without anything that looks up your home, like `states`, `is_state` or `now`: the `trigger_variables`, the `event_type`, `event_data` and `context` of an event trigger, the `at` of a time trigger, the `topic` of an MQTT trigger, and a templated `enabled` of a trigger or a condition. Using one of those there fails every time:\n\n- In `trigger_variables`, none of the triggers are set up, so the automation never runs.\n- In a trigger, that trigger is not set up, and never fires.\n- In the `enabled` of a condition in the actions, the step it is in fails every time.\n- In a trigger of a `wait_for_trigger`, that trigger is not set up, and the wait ends right away when none is.\n\nTo fix this, [edit the automation]({edit}) and move the lookup to where templates are rendered in full: the actions, a `variables` step, or a template condition.\n\nSpook 👻 Your homie.",
+      "title": "Functions limited templates cannot use in: {automation}"
+    },
     "automation_never_true_templates": {
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has the following templates, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n\nNothing tells you: the condition never passes, the wait only ends on its timeout, and the trigger never fires. To fix this, [edit the automation]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
       "title": "Templates that can never pass in: {automation}"
@@ -1372,6 +1376,10 @@
     "scene_unknown_entity_references": {
       "description": "Spook has found a ghost in your scenes 👻\n\nWhile floating around, Spook crossed path with the following scene:\n\n[{scene}]({edit})\n\nThis scene references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, [edit the scene]({edit}) and remove the use of these non-existing entities.\n\nSpook 👻 Your homie.",
       "title": "Unknown entities used in: {scene}"
+    },
+    "script_limited_template_functions": {
+      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that Home Assistant renders in its limited environment, and that use the following, which is not allowed there:\n\n{limited_functions}\n\n\n\nA few templates are rendered when a condition is made, or when a `wait_for_trigger` sets up its triggers, in an environment without anything that looks up your home, like `states`, `is_state` or `now`: a templated `enabled` of a condition, and, in a trigger of a `wait_for_trigger`, the `event_type`, `event_data` and `context` of an event trigger, the `at` of a time trigger, the `topic` of an MQTT trigger, and a templated `enabled`. Using one of those there fails every time:\n\n- In the `enabled` of a condition, the step it is in fails every time.\n- In a trigger of a `wait_for_trigger`, that trigger is not set up, and the wait ends right away when none is.\n\nTo fix this, [edit the script]({edit}) and move the lookup to where templates are rendered in full: the actions, a `variables` step, or a template condition.\n\nSpook 👻 Your homie.",
+      "title": "Functions limited templates cannot use in: {script}"
     },
     "script_never_true_templates": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has the following templates, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger in a `wait_for_trigger` fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n\nNothing tells you: the condition never passes, and the wait only ends on its timeout. To fix this, [edit the script]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
@@ -4026,6 +4034,10 @@
         "name": "Unknown notifiers in alerts",
         "description": "Finds alerts that send their notifications through an action Home Assistant does not have."
       },
+      "automation_limited_template_functions": {
+        "name": "Functions limited templates cannot use in automations",
+        "description": "Finds templates in automations that Home Assistant renders in its limited environment, and that use what is not allowed there, which fails every time."
+      },
       "automation_never_true_templates": {
         "name": "Templates that can never pass in automations",
         "description": "Finds templates in automations that, the way they are written, can never be true."
@@ -4197,6 +4209,10 @@
       "scene_unknown_entity_references": {
         "name": "Unknown referenced entities in scenes",
         "description": "Finds scenes that use an entity that no longer exists."
+      },
+      "script_limited_template_functions": {
+        "name": "Functions limited templates cannot use in scripts",
+        "description": "Finds templates in scripts that Home Assistant renders in its limited environment, and that use what is not allowed there, which fails every time."
       },
       "script_never_true_templates": {
         "name": "Templates that can never pass in scripts",

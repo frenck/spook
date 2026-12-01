@@ -27,9 +27,9 @@ templates. Config entries, integrations and the lookups with every kind
 they may take are read too, and held to the construct matrix, but nothing
 reports them yet. And the names a template calls without anything in it
 giving them a value, for the repairs to hold against what Home Assistant
-offers. And the states it uses as a number as they are, which raises every
-time it gets there, and the states it holds equal to a number or a boolean,
-which never holds.
+offers, and the filters and tests it uses. And the states it uses as a
+number as they are, which raises every time it gets there, and the states
+it holds equal to a number or a boolean, which never holds.
 """
 
 from __future__ import annotations
@@ -332,7 +332,13 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     `called` are the bare names it calls without giving them a value
     anywhere, and without asking whether they are there: `state(...)`, not
     `x.state(...)`. Whether anything else gives them one, the configuration
-    or the environment, is for the caller to ask.
+    or the environment, is for the caller to ask. `filtered` and `tested`
+    are the filters and tests it uses, by name: `| states`, `is is_state`,
+    and the ones `map`, `select`, `reject`, `selectattr` and `rejectattr`
+    run on each item. `read_deep` are the members it reads two steps deep
+    of a bare name it gives no value, as written: `states.sensor.x`,
+    `states['sensor.x'].state`. Like `called`, only where the template
+    gets to.
 
     `used_as_numbers` are the states it uses as a number as they are, text
     and all: `states('sensor.temperature') > 20`. Like `called`, only where
@@ -361,6 +367,9 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     attributes: tuple[Pair, ...] = ()
     states: tuple[Pair, ...] = ()
     called: tuple[str, ...] = ()
+    filtered: tuple[str, ...] = ()
+    tested: tuple[str, ...] = ()
+    read_deep: tuple[str, ...] = ()
     used_as_numbers: tuple[StateAsNumber, ...] = ()
     compared_with_numbers: tuple[StateComparedWithNumber, ...] = ()
     output: Output = Output.WHOLE
@@ -1736,6 +1745,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The names called that nothing in the template gives a value, where,
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
+        self._filtered: dict[tuple[_Context, str], None] = {}
+        self._tested: dict[tuple[_Context, str], None] = {}
+        self._read_deep: dict[tuple[_Context, str], None] = {}
         self._used_as_numbers: dict[tuple[_Context, StateAsNumber], None] = {}
         self._compared_with_numbers: dict[
             tuple[_Context, StateComparedWithNumber], None
@@ -1763,6 +1775,21 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     name
                     for context, name in self._called
                     if context in reached and name not in self._guarded
+                )
+            ),
+            filtered=tuple(
+                dict.fromkeys(
+                    name for context, name in self._filtered if context in reached
+                )
+            ),
+            tested=tuple(
+                dict.fromkeys(
+                    name for context, name in self._tested if context in reached
+                )
+            ),
+            read_deep=tuple(
+                dict.fromkeys(
+                    read for context, read in self._read_deep if context in reached
                 )
             ),
             used_as_numbers=tuple(
@@ -2132,7 +2159,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _defaults(
         self, node: nodes.Macro, defaults: dict[str, nodes.Node], env: _Env | None
     ) -> None:
-        """Note what the defaults of a macro's parameters call, use as a number, or compare.
+        """Note what the defaults of a macro's parameters call, filter, test, or compare.
 
         Only for that: a default runs when a call leaves its parameter out,
         so each is a context of its own, see `_runs_macro`.
@@ -2143,6 +2170,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 for part in _live_parts(default, self._never_holds_in(env)):
                     self._numbers_at(part, env)
                     self._compared_with_numbers_at(part, env)
+                    self._uses_at(part, env)
                     if isinstance(part, nodes.Call):
                         self._note_call(part, env)
             finally:
@@ -2168,6 +2196,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._ids_at(node, env)
         self._numbers_at(node, env)
         self._compared_with_numbers_at(node, env)
+        self._uses_at(node, env)
 
         if isinstance(node, nodes.Call):
             return self._call(node, env)
@@ -2401,6 +2430,66 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             for parameter, kinds in lookup.takes.items()
             if parameter in bound
         ]
+
+    def _uses_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Note the filter or the test used right here, or a name read two steps deep.
+
+        Filters and tests are Jinja's own registries, which no name of the
+        template's hides.
+        """
+        if isinstance(node, (nodes.Getattr, nodes.Getitem)):
+            self._read_deep_at(node, env)
+        elif isinstance(node, nodes.Test):
+            self._tested.setdefault((self._context, node.name))
+        elif isinstance(node, nodes.Filter):
+            self._filtered.setdefault((self._context, node.name))
+            self._run_on_each_at(node)
+
+    def _run_on_each_at(self, node: nodes.Filter) -> None:
+        """Note the filter or the test a filter runs on each item, by its name.
+
+        `map('states')` runs the filter, `select('is_state', 'on')` and
+        `selectattr('entity_id', 'is_state', 'on')` the test. Unless there
+        is no item to run it on.
+        """
+        if node.node is not None and _is_empty(node.node):
+            return
+
+        if node.name == _MAPPING_FILTER and node.args:
+            used, named = self._filtered, _string(node.args[0])
+        elif node.name in _SELECTING_FILTERS and node.args:
+            used, named = self._tested, _string(node.args[0])
+        elif node.name in _SELECTING_BY_ATTRIBUTE and len(node.args) > 1:
+            used, named = self._tested, _string(node.args[1])
+        else:
+            return
+
+        if named is not None:
+            used.setdefault((self._context, named))
+
+    def _read_deep_at(
+        self, node: nodes.Getattr | nodes.Getitem, env: _Env | None
+    ) -> None:
+        """Note a bare name read two steps deep, right here: `states.sensor.x`.
+
+        Only the second step of a chain, so each chain is noted once. Not a
+        name the template, the configuration or Jinja gives a value.
+        """
+        holder = node.node
+        if not isinstance(holder, (nodes.Getattr, nodes.Getitem)):
+            return
+        if not isinstance(root := holder.node, nodes.Name):
+            return
+
+        name = root.name
+        if (
+            name in self._local
+            or name in _GIVEN_BY_JINJA
+            or self._may_be_own(name, env)
+        ):
+            return
+        written = f"{name}{_step_written(holder)}{_step_written(node)}"
+        self._read_deep.setdefault((self._context, written))
 
     def _numbers_at(self, node: nodes.Node, env: _Env | None) -> None:
         """Note a state used as a number, right here: `states('sensor.x') > 20`.
@@ -4527,6 +4616,15 @@ def _is_person(value: str, *, any_case: bool) -> bool:
     )
 
 
+def _step_written(node: nodes.Getattr | nodes.Getitem) -> str:
+    """Return one step of reading a member, written in short: `.x`, `['x']`, `[...]`."""
+    if isinstance(node, nodes.Getattr):
+        return f".{node.attr}"
+    if (key := _string(node.arg)) is not None:
+        return f"['{key}']"
+    return "[...]"
+
+
 def _member_name(node: nodes.Getattr | nodes.Getitem) -> str | None:
     """Return the name or literal key after a dot or in brackets."""
     if isinstance(node, nodes.Getattr):
@@ -5594,6 +5692,38 @@ def called_names_in_template(
     return called_names_in_reading(read_template(template, shadowed))
 
 
+class FunctionUse(StrEnum):
+    """How a template uses one of the functions of its environment."""
+
+    # `states('sensor.x')`
+    CALLED = "called"
+    # `'sensor.x' | states`
+    FILTER = "filter"
+    # `'sensor.x' is has_value`
+    TEST = "test"
+    # `states.sensor.x`, read two steps deep
+    READ_DEEP = "read deep"
+
+
+def functions_used_in_reading(
+    reading: TemplateReading, **_given: Any
+) -> frozenset[tuple[FunctionUse, str]]:
+    """Return what a template reading calls, filters and tests with, each by how.
+
+    The calls of names it gives no value, like `called_names_in_reading`,
+    every filter and test, which no name of the template's hides, and the
+    names it gives no value read two steps deep, as written.
+    """
+    return frozenset(
+        [
+            *((FunctionUse.CALLED, name) for name in reading.called),
+            *((FunctionUse.FILTER, name) for name in reading.filtered),
+            *((FunctionUse.TEST, name) for name in reading.tested),
+            *((FunctionUse.READ_DEEP, read) for read in reading.read_deep),
+        ]
+    )
+
+
 def states_used_as_numbers_in_reading(
     reading: TemplateReading, **_given: Any
 ) -> frozenset[StateAsNumber]:
@@ -6123,6 +6253,16 @@ def called_names_in_configuration(
     ask: that changes while it runs, what a template says does not.
     """
     return _in_configuration(config, shadowed, called_names_in_reading)
+
+
+def functions_used_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[tuple[FunctionUse, str]]:
+    """Return what the templates of a configuration call, filter and test with.
+
+    A call of a name in `shadowed` is the configuration's, and never counted.
+    """
+    return _in_configuration(config, shadowed, functions_used_in_reading)
 
 
 def states_used_as_numbers_in_configuration(

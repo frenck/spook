@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 _NOT_WOKEN_BY_OTHER_RELOADS = [
     "alert.repairs.unknown_entity_references",
     "alert.repairs.unknown_notifiers",
+    "automation.repairs.limited_template_functions",
     "automation.repairs.never_true_templates",
     "automation.repairs.state_compared_with_number",
     "automation.repairs.state_used_as_number",
@@ -57,6 +58,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "lovelace.repairs.unknown_user_references",
     "lovelace.repairs.unknown_view_references",
     "notify.repairs.unknown_group_members",
+    "script.repairs.limited_template_functions",
     "script.repairs.never_true_templates",
     "script.repairs.state_compared_with_number",
     "script.repairs.state_used_as_number",

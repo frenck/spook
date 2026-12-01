@@ -477,8 +477,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "b1dd96b5e68dd630",
-      "source": "a10ddcec6fb475d2",
+      "hash": "a7541af2bb671710",
+      "source": "da4dafcea0390a5c",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -492,6 +492,27 @@
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "7c1eff63359712d3",
+      "source": "5d4975cbcf06fb59",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-12-01"

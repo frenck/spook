@@ -308,8 +308,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "2c7b3159bf4b4ab7",
-      "source": "5b458bebf67ceeef",
+      "hash": "bdf3ddc09066806c",
+      "source": "343b74ec13dcaeac",
       "glossary": {
         "blueprint": "ブループリント",
         "custom integration": "カスタム統合",
@@ -321,6 +321,25 @@
         "trigger": "トリガー",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "bd9c23cc79b8855f",
+      "source": "4d8f298a5c97d890",
+      "glossary": {
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-01"
