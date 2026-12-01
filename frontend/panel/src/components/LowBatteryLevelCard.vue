@@ -13,6 +13,7 @@ import {
 } from "@spook/shared/websocket/settings-update";
 import { onScopeDispose, ref, watch } from "vue";
 import PanelCard from "./PanelCard.vue";
+import { problemOf, RETRY_AFTER } from "../composables/rules";
 import { SAVE_AFTER, useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
@@ -33,6 +34,9 @@ let settled = 0;
 // Saves go one after the other: each compares with what Home Assistant
 // holds once the one before it is done, not with what it held before.
 let saving: Promise<void> = Promise.resolve();
+
+// The page went: a save that is asked too early is not asked again.
+let gone = false;
 
 watch(
   () => settings.value?.low_battery_level,
@@ -60,6 +64,17 @@ const saveEdit = async (edit: number) => {
     try {
       await update({ low_battery_level: wanted });
     } catch (error) {
+      // Spook reloads, or Home Assistant starts: it is not refused, only
+      // asked too early. The edit stays, and is saved again in a moment,
+      // unless somebody typed again meanwhile or the page went.
+      if (problemOf(error) === "not_loaded") {
+        if (!gone && edit === edits) {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => void save(), RETRY_AFTER);
+        }
+        return;
+      }
+
       toast.add({
         color: "error",
         icon: "i-mdi-alert-circle-outline",
@@ -112,6 +127,7 @@ const typed = (event: Event) => {
 
 // Left before the moment was over: what was typed is still meant.
 onScopeDispose(() => {
+  gone = true;
   if (saveTimer !== undefined) {
     clearTimeout(saveTimer);
     void save();

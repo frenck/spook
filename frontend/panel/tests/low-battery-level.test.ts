@@ -193,6 +193,34 @@ describe("the low battery level", () => {
     expect(field(wrapper).element.value).toBe("20");
   });
 
+  it("keeps an edit made while Spook reloads, and saves it once it is back", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    // Not refused, only asked too early: no toast with its message, and 35
+    // stays. Toasts of the tests before can still be up, so this looks for
+    // its own message only.
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(field(wrapper).element.value).toBe("35");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+      { type: "spook/settings/update", low_battery_level: 35 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(35);
+    expect(field(wrapper).element.value).toBe("35");
+  });
+
   it("waits for a Spook that went, and follows again once it is back", async () => {
     vi.useFakeTimers();
     const { hass, settingsUnloaded, followsSettings } = homeAssistant();
