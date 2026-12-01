@@ -37,8 +37,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "262267761e64789a",
-      "source": "62bf641bf47f8c53",
+      "hash": "5b32d78284bd3dc2",
+      "source": "759131ee2a4dd82c",
       "glossary": {
         "Let me fix it myself": "Eu mesmo resolvo",
         "Helpers": "Helpers",
@@ -53,7 +53,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }

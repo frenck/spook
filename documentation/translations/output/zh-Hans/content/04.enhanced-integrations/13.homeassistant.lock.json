@@ -124,12 +124,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "853a1be0f40bebe8",
-      "source": "4fa7abbe38081835",
+      "hash": "9c5977cbf61150a9",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "移除此辅助元素",
         "Let me fix it myself": "让我自己处理",
         "Keep it, stop telling me": "保留，不要再提示我",
+        "cover": "卷帘",
         "entity": "实体",
         "helper": "辅助元素",
         "integration": "集成",
@@ -140,7 +141,25 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "492b6983790c7e91",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "restart": "重启",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

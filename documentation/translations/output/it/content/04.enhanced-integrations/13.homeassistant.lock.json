@@ -125,12 +125,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "81505a2dab62b6dd",
-      "source": "4fa7abbe38081835",
+      "hash": "a6dcbdebb3381eb9",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Rimuovi questo aiutante",
         "Let me fix it myself": "Lo sistemo da solo",
         "Keep it, stop telling me": "Tienilo e non dirmelo più",
+        "cover": "copertura",
         "entity": "entità",
         "helper": "aiutante",
         "integration": "integrazione",
@@ -142,7 +143,26 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "323a1e75743e40c8",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entità",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "logs": "registri",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "made in the UI": "creato nell'interfaccia"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

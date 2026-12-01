@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "82dd68c5c0bfe36c",
-      "source": "8e0e22e21727bfe9",
+      "hash": "2b7a0b682f3f31b2",
+      "source": "660924f4790d972c",
       "glossary": {
         "Helpers": "Helpers",
         "Settings": "Instellingen",
@@ -55,7 +55,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }

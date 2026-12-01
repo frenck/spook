@@ -125,12 +125,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "7d7098b9e1445063",
-      "source": "4fa7abbe38081835",
+      "hash": "a60ec8ef8c6a83f3",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Quitar este ayudante",
         "Let me fix it myself": "Lo arreglo yo mismo",
         "Keep it, stop telling me": "Conservarlo, no me avises más",
+        "cover": "persiana",
         "entity": "entidad",
         "helper": "ayudante",
         "integration": "integración",
@@ -142,7 +143,25 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "ac791f38567042ec",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entidad",
+        "helper": "ayudante",
+        "integration": "integración",
+        "label": "etiqueta",
+        "logs": "registros",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",
