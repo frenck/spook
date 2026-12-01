@@ -1,0 +1,19 @@
+[
+  {
+    "about": "An Unraid server with the agent, TXT as the agent's discovery service.go writes it",
+    "type": "_unraid-mgmt-agent._tcp.local.",
+    "name": "tower._unraid-mgmt-agent._tcp.local.",
+    "hostname": "tower.local.",
+    "ip_address": "192.168.1.110",
+    "port": 8043,
+    "properties": {
+      "version": "2026.12.01",
+      "path": "/api/v1",
+      "name": "tower",
+      "scheme": "http",
+      "mcp_path": "/mcp",
+      "mcp_transport": "streamable-http",
+      "mcp_auth": "none"
+    }
+  }
+]

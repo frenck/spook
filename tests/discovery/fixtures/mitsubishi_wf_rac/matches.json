@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A WF-RAC module, as upstream's docs/wf-rac-module-reference.md describes it: MAC as name, port 51443, no TXT",
+    "type": "_beaver._tcp.local.",
+    "name": "348e89c5a137._beaver._tcp.local.",
+    "hostname": "348e89c5a137.local.",
+    "ip_address": "192.168.1.70",
+    "port": 51443,
+    "properties": {}
+  }
+]

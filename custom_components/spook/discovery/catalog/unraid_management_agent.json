@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "unraid_management_agent",
+  "repository": "tinkerologie/ha-unraid-management-agent",
+  "name": "Unraid Management Agent",
+  "device": "Unraid server",
+  "reviewed": {
+    "ref": "v2026.11.3",
+    "manifest_sha256": "5086e140a37493ba45418f1eacfecc4854322f11f6be3d7f51fc53df23a20517",
+    "config_flow_sha256": "d2ca06a1ecc5021ea14d760894f29c1367fbec9b84a23c35a6967010d603f217",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:15 announces only _unraid-mgmt-agent._tcp. config_flow.py:197-210 takes every announcement of it, by host and port, and opens the user step with both filled in"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_unraid-mgmt-agent._tcp.local."
+      },
+      "class": "a",
+      "evidence": "A service type of its own, announced by the Unraid Management Agent plugin from the same author (unraid-management-agent daemon/constants/const.go, DiscoveryServiceType; daemon/services/discovery/service.go, txtRecords)"
+    }
+  ]
+}
