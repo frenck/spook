@@ -2374,6 +2374,7 @@ async def test_a_scene_skips_a_state_for_a_missing_entity(
     assert await async_setup_component(hass, "scene", {})
     await hass.async_block_till_done()
     before = hass.states.async_all()
+    caplog.clear()
 
     await hass.services.async_call(
         "scene", "apply", {"entities": {"light.ghost": {"state": "on"}}}, blocking=True
