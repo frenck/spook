@@ -123,6 +123,21 @@ describe("the low battery level", () => {
     ]);
   });
 
+  it("saves nothing when what was typed is cleared again in the field", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35, then cleared, all without leaving the field.
+    await field(wrapper).setValue("35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER / 2);
+    await field(wrapper).setValue("");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER * 2);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([]);
+  });
+
   it("keeps a newer change of another administrator over its own answer", async () => {
     vi.useFakeTimers();
     const { hass, callWS, changeSettings } = homeAssistant();

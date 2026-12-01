@@ -111,16 +111,22 @@ const changed = (value: number | null | undefined) => {
 // a change as it is typed. Anything else waits for the field to take it.
 const typed = (event: Event) => {
   const text = (event.target as HTMLInputElement | null)?.value.trim() ?? "";
-  if (!/^\d{1,3}$/.test(text)) {
+  const value = /^\d{1,3}$/.test(text) ? Number(text) : undefined;
+
+  // Not a level, like an empty field or 0: whatever was typed before it is
+  // no longer meant, so a save waiting for it is called off. The field
+  // takes it, or puts the level back, on Enter or once it loses focus.
+  if (
+    value === undefined ||
+    value < LOW_BATTERY_LEVEL_MIN ||
+    value > LOW_BATTERY_LEVEL_MAX
+  ) {
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
     return;
   }
 
-  const value = Number(text);
-  if (
-    value >= LOW_BATTERY_LEVEL_MIN &&
-    value <= LOW_BATTERY_LEVEL_MAX &&
-    value !== level.value
-  ) {
+  if (value !== level.value) {
     changed(value);
   }
 };
