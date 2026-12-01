@@ -111,6 +111,11 @@ class AbstractSpookTool(Tool, ABC):
     #: The integration this tool is about. Only offered while it is loaded.
     domain: str
 
+    #: Whether the answer is about people: who they are, or where. A tool
+    #: that only reads still wants a signed-in user then, so a voice
+    #: satellite in the hallway does not tell anyone who walks by.
+    about_people: bool = False
+
     @override
     async def async_call(
         self, hass: HomeAssistant, tool_input: ToolInput, llm_context: LLMContext
@@ -150,6 +155,11 @@ class AbstractSpookTool(Tool, ABC):
         user_id = llm_context.context.user_id if llm_context.context else None
 
         if user_id is None:
+            if self.about_people:
+                return error(
+                    "Spook only tells about people to a signed-in "
+                    "administrator, and this request has no user."
+                )
             if self.annotations.read_only:
                 return None
             return error(

@@ -89,6 +89,7 @@ class SpookTool(AbstractSpookTool):
         "who is asking, spook__list_people for where people are."
     )
     annotations = READ_ONLY
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Optional(

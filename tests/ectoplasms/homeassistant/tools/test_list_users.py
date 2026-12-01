@@ -103,3 +103,16 @@ async def test_list_users_takes_a_boolean(
     """Test include_system is checked before anything is listed."""
     with pytest.raises(probatio.Invalid):
         await call(_NAME, hass_admin_user, include_system="sometimes")
+
+
+async def test_no_user_is_told_nothing(call: CallTool) -> None:
+    """Test a request without a signed-in user learns nothing about people.
+
+    A voice satellite has no user. It should not tell whoever walks by who
+    lives here, or where they are.
+    """
+    result = await call(_NAME, None)
+
+    assert result.error
+    assert "signed-in administrator" in result.data["error"]
+    assert set(result.data) == {"error"}

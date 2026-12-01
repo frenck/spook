@@ -35,6 +35,7 @@ class SpookTool(AbstractSpookTool):
         "everyone is."
     )
     annotations = READ_ONLY
+    about_people = True
 
     @override
     async def _async_run(

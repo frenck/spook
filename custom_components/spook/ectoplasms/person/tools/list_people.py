@@ -87,6 +87,7 @@ class SpookTool(AbstractSpookTool):
         "is asking."
     )
     annotations = READ_ONLY
+    about_people = True
 
     @override
     async def _async_run(

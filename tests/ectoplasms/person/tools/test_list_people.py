@@ -108,9 +108,14 @@ async def test_a_person_away(
 
 
 @pytest.mark.usefixtures("people")
-async def test_list_people_without_a_user(call: CallTool) -> None:
-    """Test a conversation without a user can still read who is where."""
+async def test_no_user_is_told_nothing(call: CallTool) -> None:
+    """Test a request without a signed-in user learns nothing about people.
+
+    A voice satellite has no user. It should not tell whoever walks by who
+    lives here, or where they are.
+    """
     result = await call(_NAME, None)
 
-    assert not result.error
-    assert result.data["total"] == 2  # noqa: PLR2004
+    assert result.error
+    assert "signed-in administrator" in result.data["error"]
+    assert set(result.data) == {"error"}

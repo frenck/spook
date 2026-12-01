@@ -133,3 +133,17 @@ def test_zone_tool_schemas_convert_plainly(hass: HomeAssistant) -> None:
         assert "allOf" not in str(schema), tool.name
         if "radius" in schema.get("properties", {}):
             assert schema["properties"]["radius"]["type"] == "number"
+
+
+@pytest.mark.usefixtures("people")
+async def test_no_user_is_told_nothing(call: CallTool) -> None:
+    """Test a request without a signed-in user learns nothing about people.
+
+    A voice satellite has no user. It should not tell whoever walks by who
+    lives here, or where they are.
+    """
+    result = await call(_NAME, None)
+
+    assert result.error
+    assert "signed-in administrator" in result.data["error"]
+    assert set(result.data) == {"error"}
