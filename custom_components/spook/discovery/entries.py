@@ -18,7 +18,13 @@ import probatio
 import homeassistant.components
 
 from ..const import LOGGER
-from .schema import CATALOG_ENTRY, PROTOCOL_BLUETOOTH, PROTOCOL_SSDP, PROTOCOL_ZEROCONF
+from .schema import (
+    CATALOG_ENTRY,
+    PROTOCOL_APPS,
+    PROTOCOL_BLUETOOTH,
+    PROTOCOL_SSDP,
+    PROTOCOL_ZEROCONF,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -78,6 +84,16 @@ class BluetoothRule:
 
 
 @dataclass(frozen=True, slots=True)
+class AppsRule:
+    """A service an app announces with the Supervisor, plus Spook's own checks."""
+
+    service: str
+    require: tuple[Check, ...]
+
+
+@dataclass(frozen=True, slots=True)
+# One field of rules per protocol, so one more with every protocol.
+# pylint: disable-next=too-many-instance-attributes
 class CatalogEntry:
     """An integration from the Marketplace, and how to recognise its devices."""
 
@@ -88,6 +104,7 @@ class CatalogEntry:
     zeroconf: tuple[ZeroconfRule, ...] = ()
     ssdp: tuple[SsdpRule, ...] = ()
     bluetooth: tuple[BluetoothRule, ...] = ()
+    apps: tuple[AppsRule, ...] = ()
 
     @property
     def author(self) -> str:
@@ -129,6 +146,23 @@ def _load_entry(file: Path) -> CatalogEntry | None:
         )
         return None
 
+    # An app names the integration it wants by its domain. A rule for
+    # another one would suggest this integration for an app that wants that.
+    if services := sorted(
+        {
+            rule["match"]["service"]
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_APPS
+        }
+        - {domain}
+    ):
+        LOGGER.error(
+            "Discovery catalog entry %s is left out: an app rule is for %s",
+            file.name,
+            ", ".join(services),
+        )
+        return None
+
     # Home Assistant gained an integration of the same name. Its own
     # discovery is the better answer, and the custom one would replace it.
     if _is_built_in(domain):
@@ -160,6 +194,14 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             _bluetooth_rule(rule)
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_BLUETOOTH
+        ),
+        apps=tuple(
+            AppsRule(
+                service=rule["match"]["service"],
+                require=_checks(rule.get("require", ())),
+            )
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_APPS
         ),
     )
 

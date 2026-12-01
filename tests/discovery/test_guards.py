@@ -18,15 +18,17 @@ from homeassistant.components.zeroconf.const import (
     DATA_DISCOVERY as ZEROCONF_DISCOVERY,
 )
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
+from homeassistant.helpers.discovery_flow import DiscoveryKey
 
 from custom_components.spook.discovery import DiscoveredDevice, guards
 from custom_components.spook.discovery.schema import (
+    PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
     PROTOCOL_SSDP,
     PROTOCOL_ZEROCONF,
 )
 
-from .helpers import bluetooth_info, fixtures, ssdp_info, zeroconf_info
+from .helpers import app_message, bluetooth_info, fixtures, ssdp_info, zeroconf_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -396,3 +398,59 @@ async def test_a_bluetooth_device_an_installed_integration_does_not_ask_for(
         assert await guards.async_reason_to_stay_quiet(hass, _bluetooth_device()) == (
             "meshtastic is installed already"
         )
+
+
+async def test_an_installed_integration_for_an_app_without_memory_stays_quiet(
+    hass: HomeAssistant,
+) -> None:
+    """Spook reloaded: which were there when Home Assistant started is unknown.
+
+    Quiet is the safe side: Home Assistant may well have read the message.
+    """
+    device = DiscoveredDevice(
+        domain="ranzenpost",
+        protocol=PROTOCOL_APPS,
+        service_info=app_message(fixtures("ranzenpost", "matches", "apps")[0])[1],
+    )
+
+    with patch.object(
+        guards,
+        "async_get_custom_components",
+        AsyncMock(return_value={"ranzenpost": object()}),
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, device) == (
+            "ranzenpost is installed already"
+        )
+
+
+async def test_an_app_whose_message_the_integration_has_stays_quiet(
+    hass: HomeAssistant,
+) -> None:
+    """The integration's own flow has the message: its card is the one to show."""
+    device = DiscoveredDevice(
+        domain="ranzenpost",
+        protocol=PROTOCOL_APPS,
+        service_info=app_message(fixtures("ranzenpost", "matches", "apps")[0])[1],
+    )
+    flows = [
+        {
+            "context": {
+                "discovery_key": DiscoveryKey(domain="hassio", key="another", version=1)
+            }
+        },
+        {"context": {"discovery_key": device.handoff_discovery_key}},
+    ]
+
+    with patch.object(
+        hass.config_entries.flow, "async_progress_by_handler", return_value=flows
+    ) as progress:
+        assert await guards.async_reason_to_stay_quiet(hass, device) == (
+            "ranzenpost has a flow for the app's message already"
+        )
+
+    progress.assert_called_with("ranzenpost", match_context={"source": "hassio"})
+
+    with patch.object(
+        hass.config_entries.flow, "async_progress_by_handler", return_value=flows[:1]
+    ):
+        assert await guards.async_reason_to_stay_quiet(hass, device) is None

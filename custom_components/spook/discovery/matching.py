@@ -4,7 +4,8 @@ Pure functions: an announcement and a rule go in, yes or no comes out.
 Matching works the way Home Assistant matches a manifest, so a rule copied
 from a manifest means here what it means there. For zeroconf, names and
 property values in lower case and with wildcards. For SSDP, every value
-exactly as written, the keys in any case. The checks on top are exact.
+exactly as written, the keys in any case. An app names its integration
+itself, so its service matches exactly. The checks on top are exact.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_UDN
 
 from .schema import (
+    CHECK_APP_SLUG,
+    CHECK_CONFIG_PRESENT,
     CHECK_NAME_EQUALS,
     CHECK_PROPERTY_EQUALS,
     CHECK_PROPERTY_PRESENT,
@@ -25,10 +28,18 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+    from homeassistant.helpers.service_info.hassio import HassioServiceInfo
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-    from .entries import BluetoothRule, CatalogEntry, Check, SsdpRule, ZeroconfRule
+    from .entries import (
+        AppsRule,
+        BluetoothRule,
+        CatalogEntry,
+        Check,
+        SsdpRule,
+        ZeroconfRule,
+    )
 
 
 def zeroconf_rule_matches(rule: ZeroconfRule, info: ZeroconfServiceInfo) -> bool:
@@ -145,6 +156,39 @@ def bluetooth_claimed_by(
             return str(matcher["domain"])
 
     return None
+
+
+def apps_rule_matches(rule: AppsRule, service: str, info: HassioServiceInfo) -> bool:
+    """Return whether an app's message passes a rule: its service and its checks."""
+    if service != rule.service:
+        return False
+
+    return all(_app_check_passes(check, info) for check in rule.require)
+
+
+def apps_entry_matches(
+    entry: CatalogEntry, service: str, info: HassioServiceInfo
+) -> bool:
+    """Return whether an app's message passes any apps rule of an entry."""
+    return any(apps_rule_matches(rule, service, info) for rule in entry.apps)
+
+
+def _app_check_passes(check: Check, info: HassioServiceInfo) -> bool:
+    """Return whether an app's message passes one of a rule's checks."""
+    if check.check == CHECK_APP_SLUG:
+        # The Supervisor puts the app's repository in front of its slug, as
+        # a hash of the address somebody added it with. Only the part after
+        # it is the app's own, and an app copied in by hand has `local_`.
+        return info.slug == check.value or info.slug.endswith(f"_{check.value}")
+
+    if check.check == CHECK_CONFIG_PRESENT:
+        # Only whether it has a value. What the value is, often a token, is
+        # none of Spook's business.
+        return check.key is not None and bool(info.config.get(check.key))
+
+    # The schema knows no other check. One it lets through some day without
+    # Spook knowing it should never let an app through.
+    return False
 
 
 def _ssdp_fields(info: SsdpServiceInfo) -> dict[str, Any]:

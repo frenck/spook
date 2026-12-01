@@ -1,0 +1,35 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "z2m_tracker",
+  "repository": "tempus2016/z2m-device-tracker",
+  "name": "Z2M Device Tracker",
+  "device": "Z2M Device Tracker app",
+  "reviewed": {
+    "ref": "v2.7.1",
+    "manifest_sha256": "e0a922f282a2fc7b746aa56d0ac2881a5a97f0c73f6e5cc1b8370c7708f8e063",
+    "config_flow_sha256": "0e166f3bb317df1202b26f5301c1715ed4a87fa92b74bdaa3a66e4adfff96418",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "config_flow.py:73-84 opens its setup for every z2m_tracker message, and only takes the address from one whose slug ends in _z2m_tracker (tracker.py:88-94). The app announces on start, installed integration or not: lines 298 to 315 of its z2m_tracker/app/ha.py, called from lines 2965 to 2969 of app/main.py",
+    "other_files_sha256": {
+      "tracker.py": "d67fd6a331f1e2e1cb264f9774332f55065ecf3ecdfc5d11d20dda6a1d117f63"
+    }
+  },
+  "rules": [
+    {
+      "protocol": "apps",
+      "match": {
+        "service": "z2m_tracker"
+      },
+      "require": [
+        {
+          "check": "app_slug",
+          "value": "z2m_tracker"
+        }
+      ],
+      "class": "b",
+      "evidence": "Stricter than config_flow.py:73-84 on purpose: only the app tracker.py:88-94 trusts, so a card never comes from another app using the name"
+    }
+  ]
+}

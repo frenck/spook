@@ -28,13 +28,22 @@ from custom_components.spook.discovery.matching import (
     ssdp_claimed_by,
     ssdp_entry_matches,
     ssdp_rule_matches,
+    apps_entry_matches,
+    apps_rule_matches,
     zeroconf_claimed_by,
     zeroconf_entry_matches,
     zeroconf_rule_matches,
 )
 from custom_components.spook.discovery.schema import CATALOG_ENTRY
 
-from .helpers import FIXTURES, bluetooth_info, fixtures, ssdp_info, zeroconf_info
+from .helpers import (
+    FIXTURES,
+    app_message,
+    bluetooth_info,
+    fixtures,
+    ssdp_info,
+    zeroconf_info,
+)
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -69,6 +78,11 @@ def _ssdp_rule(match: dict[str, str]) -> dict[str, Any]:
     return {"protocol": "ssdp", "match": match, "class": "a", "evidence": "x"}
 
 
+def _apps_rule(match: dict[str, str]) -> dict[str, Any]:
+    """Return an apps rule with a matcher, to break."""
+    return {"protocol": "apps", "match": match, "class": "a", "evidence": "x"}
+
+
 def _valid() -> dict[str, Any]:
     """Return a catalog entry the schema takes, to break one piece at a time."""
     return _raw(CATALOG_PATH / "meshtastic.json")
@@ -92,8 +106,16 @@ def test_every_entry_points_at_the_generated_schema() -> None:
 
 
 def test_the_catalog_has_the_first_entries() -> None:
-    """The entries load, nothing left out."""
-    assert set(load_catalog()) == {"ef_ble", "homematicip_local", "meshtastic", "vaca"}
+    """Every entry loads, nothing left out."""
+    assert set(load_catalog()) == {
+        "ef_ble",
+        "homematicip_local",
+        "meshtastic",
+        "ranzenpost",
+        "vaca",
+        "vatra",
+        "z2m_tracker",
+    }
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
@@ -252,6 +274,38 @@ def test_no_bluetooth_rule_is_one_of_a_built_in_integration(file: Path) -> None:
         assert rule.matcher not in built_in, f"{rule.matcher} is built in"
 
 
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_apps_rule_matches_a_fixture(file: Path) -> None:
+    """Every apps rule has an app it is for, as the Supervisor lists its message."""
+    entry = _entry(file.stem)
+    messages = [
+        app_message(fixture) for fixture in fixtures(entry.domain, "matches", "apps")
+    ]
+
+    for rule in entry.apps:
+        assert any(
+            apps_rule_matches(rule, service, info) for service, info in messages
+        ), f"{file.name}: no fixture matches the apps rule for {rule.service}"
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_no_apps_look_alike_matches(file: Path) -> None:
+    """An app that only looks like it is never suggested."""
+    entry = _entry(file.stem)
+    look_alikes = fixtures(entry.domain, "look_alikes", "apps")
+
+    assert look_alikes or not entry.apps, f"{file.name} has no apps look-alike"
+    for fixture in look_alikes:
+        assert not apps_entry_matches(entry, *app_message(fixture)), fixture["about"]
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_an_app_names_the_integration_of_its_entry(file: Path) -> None:
+    """An app asks for an integration by its domain, so a rule is for its own."""
+    for rule in _entry(file.stem).apps:
+        assert rule.service == file.stem
+
+
 def test_every_entry_has_fixtures() -> None:
     """No fixtures for an entry that is gone, and none missing for one that is there."""
     assert {path.name for path in FIXTURES.iterdir() if path.is_dir()} == {
@@ -322,6 +376,40 @@ def test_the_schema_takes_a_hash_for_another_cited_file() -> None:
             ),
             "reviewed",
         ),
+        (
+            lambda entry: entry.update(rules=[_apps_rule({"service": "Meshtastic"})]),
+            "rules",
+        ),
+        (
+            lambda entry: entry.update(
+                rules=[{**_apps_rule({"service": "meshtastic"}), "class": "b"}]
+            ),
+            "rules",
+        ),
+        (
+            lambda entry: entry.update(
+                rules=[
+                    {
+                        **_apps_rule({"service": "meshtastic"}),
+                        "require": [{"check": "name_equals", "value": "x"}],
+                        "class": "b",
+                    }
+                ]
+            ),
+            "rules",
+        ),
+        (
+            lambda entry: entry.update(
+                rules=[
+                    {
+                        **_apps_rule({"service": "meshtastic"}),
+                        "require": [{"check": "config_equals", "key": "token"}],
+                        "class": "b",
+                    }
+                ]
+            ),
+            "rules",
+        ),
     ],
     ids=[
         "a verifier",
@@ -345,6 +433,10 @@ def test_the_schema_takes_a_hash_for_another_cited_file() -> None:
         "a second hash for the manifest",
         "other files, but none",
         "another file with a hash that is not one",
+        "an app service that is no domain",
+        "an apps rule that claims checks it does not have",
+        "a zeroconf check on an apps rule",
+        "a check that would read an app's secrets",
     ],
 )
 def test_the_schema_turns_away(change: Any, where: str) -> None:
@@ -440,6 +532,20 @@ def test_an_entry_in_the_wrong_file_is_left_out(
         assert not load_catalog(tmp_path)
 
     assert "it is for meshtastic" in caplog.text
+
+
+def test_an_app_rule_for_another_integration_is_left_out(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An app names the integration it wants. A rule for another one is a mistake."""
+    entry = _valid()
+    entry["rules"].append(_apps_rule({"service": "lora_thing"}))
+    (tmp_path / "meshtastic.json").write_text(json.dumps(entry), encoding="utf-8")
+
+    with caplog.at_level(logging.ERROR):
+        assert not load_catalog(tmp_path)
+
+    assert "an app rule is for lora_thing" in caplog.text
 
 
 def test_an_entry_for_a_domain_home_assistant_gained_is_left_out(
