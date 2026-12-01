@@ -1758,6 +1758,12 @@ const shots: Shot[] = [
     theme: "Cyberpunk 👻",
   },
   {
+    // The retro themes.
+    name: "theme-phosphor-dashboard",
+    path: "/lovelace/0",
+    theme: "Phosphor 👻",
+  },
+  {
     // The seasonal themes.
     name: "theme-halloween-dashboard",
     path: "/lovelace/0",
