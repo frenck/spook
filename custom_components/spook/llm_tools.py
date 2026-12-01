@@ -36,9 +36,10 @@ if TYPE_CHECKING:
 # are handed out. A prompt that names a tool a model does not have sends it
 # looking for nothing.
 _PROMPT_INTRODUCTION = (
-    "Spook is a Home Assistant integration that finds ghosts: things in this "
-    "house that point at something that is not there anymore, or are left "
-    "over and unused. Each ghost is a Spook repair issue."
+    "Spook is a Home Assistant integration that adds tools on top of what "
+    "Home Assistant ships. It finds ghosts: things in this house that point "
+    "at something that is not there anymore, or are left over and unused, "
+    "each a Spook repair issue."
 )
 
 # The tools Spook found when it set up. Core asks for them from a callback,
