@@ -1574,8 +1574,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The names asked whether they are there, anywhere: `is defined`,
         # `is callable`, or given a `default`.
         self._guarded: set[str] = set()
-        # The macros the template defines, by name, and the aliases
-        # `as_function` gives them.
+        # The macros the template defines, by name, and the names a `set`
+        # hands one to (`_macro_given`).
         self._macros: dict[str, list[nodes.Macro]] = defaultdict(list)
         self._aliases: dict[str, str] = {}
         # Where the reader is, for what it calls: the top of the template, the
@@ -1708,7 +1708,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if isinstance(node, nodes.Assign):
             self._expression(node.node, env)
             if isinstance(node.target, nodes.Name) and (
-                macro := _as_function_of(node.node)
+                macro := self._macro_given(node.node)
             ):
                 self._aliases[node.target.name] = macro
             return _assigned(node.target, node.node, env, env)
@@ -2018,9 +2018,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
         """Note what a call runs, from where the reader is.
 
-        A name nothing gives a value, a macro of the template, one by the
-        alias `as_function` gave it, or the body of the call block that
-        called the macro the reader is in.
+        A name nothing gives a value, a macro of the template, one by a name
+        a `set` handed it to (`_macro_given`), or the body of the call block
+        that called the macro the reader is in.
         """
         callee = node.node
         if (macro := _as_function_of(callee)) is not None:
@@ -2045,6 +2045,21 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and not self._may_be_own(name, env)
         ):
             self._called.setdefault((self._context, name))
+
+    def _macro_given(self, value: nodes.Node) -> str | None:
+        """Return the macro a `set` hands another name, if it hands one.
+
+        `as_function` turns one into a function, and a plain name hands the
+        macro itself over: `{% set run = m %}{{ run() }}` runs `m`. So does
+        a name that was handed one before.
+        """
+        if (macro := _as_function_of(value)) is not None:
+            return macro
+        if not isinstance(value, nodes.Name):
+            return None
+        if value.name in self._macros:
+            return value.name
+        return self._aliases.get(value.name)
 
     def _runs_macro(self, name: str, call: nodes.Call) -> None:
         """Note a call of a macro: its body runs, and the defaults it leaves out.

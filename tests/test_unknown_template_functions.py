@@ -308,6 +308,8 @@ _BROKEN = "{% macro m() %}{{ nope() }}{% endmacro %}"
         # As a function, by an alias or straight away.
         f"{_BROKEN}{{% set f = m | as_function %}}{{{{ f() }}}}",
         f"{_BROKEN}{{{{ (m | as_function)() }}}}",
+        f"{_BROKEN}{{% set run = m %}}{{{{ run() }}}}",
+        f"{_BROKEN}{{% set run = m %}}{{% set again = run %}}{{{{ again() }}}}",
     ],
 )
 def test_what_a_macro_that_runs_calls_is_found(template: str) -> None:
@@ -329,6 +331,7 @@ def test_what_a_macro_that_runs_calls_is_found(template: str) -> None:
         ),
         # An alias that is never called.
         f"{_BROKEN}{{% set f = m | as_function %}}",
+        f"{_BROKEN}{{% set run = m %}}",
         # The body of a call block runs when its macro calls `caller`.
         "{% macro m() %}{% endmacro %}{% call m() %}{{ nope() }}{% endcall %}",
     ],
