@@ -130,8 +130,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "c59f17e48c598c7d",
-      "source": "1a9fe94812fc9feb",
+      "hash": "7fe5b2941169d0b7",
+      "source": "e0dfc901927901c6",
       "glossary": {
         "Save": "Guardar",
         "attribute": "atributo",
@@ -148,7 +148,6 @@
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "known limitations": "limitaciones conocidas",
-        "list": "lista",
         "number": "número",
         "recorder": "registrador",
         "frontend": "frontend"

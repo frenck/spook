@@ -127,8 +127,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "9c943b451bb0af88",
-      "source": "1a9fe94812fc9feb",
+      "hash": "d92a9ddcb3a70858",
+      "source": "e0dfc901927901c6",
       "glossary": {
         "Save": "Enregistrer",
         "attribute": "attribut",
@@ -145,7 +145,6 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "known limitations": "limites connues",
-        "list": "liste",
         "number": "nombre"
       },
       "model": "manual",
