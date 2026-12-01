@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "vestaboard",
+  "repository": "natekspencer/ha-vestaboard",
+  "name": "Vestaboard",
+  "device": "Vestaboard",
+  "reviewed": {
+    "ref": "1.9.4",
+    "manifest_sha256": "b9d664b953bc1feea863ec6723d89672d66768cab564f40ca2825edfb58b7648",
+    "config_flow_sha256": "5156756fe9f498e16b6e8af188e558dd112ddb4311a8981c57c71edefc827142",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:13-23 matches Vestaboard's MAC block, a host name and registered devices. config_flow.py:348-384 takes every device it is handed: it only checks whether one of its own entries answers at the new address, and otherwise asks for an API key"
+  },
+  "rules": [
+    {
+      "protocol": "dhcp",
+      "match": {
+        "macaddress": "4C93A60*"
+      },
+      "class": "a",
+      "evidence": "4C:93:A6:0 is a whole MA-M block registered to Vestaboard, Inc. (IEEE, via Wireshark's manufacturer list), and Vestaboard makes nothing but Vestaboards. Spook matches all seven characters; Home Assistant's own DHCP discovery reads only the first six (4C93A6), which other makers share, so Spook's rule is the narrower one"
+    }
+  ],
+  "left_out": [
+    "dhcp hostname vestaboard*: a host name alone says nothing about who made the device",
+    "dhcp registered_devices: only for a board that is already set up, nothing to suggest"
+  ]
+}

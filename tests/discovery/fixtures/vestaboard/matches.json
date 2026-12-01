@@ -1,0 +1,9 @@
+[
+  {
+    "about": "A Vestaboard asking for an address, from Vestaboard's own block; the host name is the one the manifest also looks for",
+    "protocol": "dhcp",
+    "ip": "192.168.1.160",
+    "hostname": "vestaboard-flagship",
+    "macaddress": "4C:93:A6:01:23:45"
+  }
+]

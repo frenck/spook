@@ -134,6 +134,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "unraid_management_agent",
         "vaca",
         "vatra",
+        "vestaboard",
         "xiaomi_home",
         "yi_hack",
         "z2m_tracker",
