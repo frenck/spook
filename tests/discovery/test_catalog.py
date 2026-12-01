@@ -197,6 +197,16 @@ def test_every_entry_has_fixtures() -> None:
     }
 
 
+def test_the_schema_takes_a_hash_for_another_cited_file() -> None:
+    """A helper the evidence cites gets its hash next to the two every review has."""
+    entry = _valid()
+    entry["reviewed"]["other_files_sha256"] = {"helpers/zeroconf.py": "0" * 64}
+
+    assert CATALOG_ENTRY(entry)["reviewed"]["other_files_sha256"] == {
+        "helpers/zeroconf.py": "0" * 64
+    }
+
+
 @pytest.mark.parametrize(
     ("change", "where"),
     [
@@ -234,6 +244,22 @@ def test_every_entry_has_fixtures() -> None:
             ),
             "reviewed",
         ),
+        (
+            lambda entry: entry["reviewed"].update(
+                other_files_sha256={"manifest.json": "0" * 64}
+            ),
+            "reviewed",
+        ),
+        (
+            lambda entry: entry["reviewed"].update(other_files_sha256={}),
+            "reviewed",
+        ),
+        (
+            lambda entry: entry["reviewed"].update(
+                other_files_sha256={"helpers.py": "abc"}
+            ),
+            "reviewed",
+        ),
     ],
     ids=[
         "a verifier",
@@ -254,6 +280,9 @@ def test_every_entry_has_fixtures() -> None:
         "an SSDP value that is empty",
         "an SSDP rule that claims checks it does not have",
         "a second hash for the config flow",
+        "a second hash for the manifest",
+        "other files, but none",
+        "another file with a hash that is not one",
     ],
 )
 def test_the_schema_turns_away(change: Any, where: str) -> None:

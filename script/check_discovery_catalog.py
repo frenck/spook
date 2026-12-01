@@ -260,10 +260,11 @@ def integration_path(github: GitHub, repository: str, ref: str, domain: str) -> 
     hacs = github.raw(repository, ref, "hacs.json")
     if hacs is not None:
         try:
-            if json.loads(hacs).get("content_in_root"):
-                return ""
+            settings = json.loads(hacs)
         except ValueError:
-            pass
+            settings = None
+        if isinstance(settings, dict) and settings.get("content_in_root"):
+            return ""
     return f"custom_components/{domain}/"
 
 
@@ -489,7 +490,7 @@ def _check_latest(
     if not isinstance(parsed, dict) or not parsed:
         problems.append(f"{latest_ref} has no readable manifest.json")
     elif parsed.get("domain") != domain:
-        problems.append(f"{latest_ref} is for the domain {parsed.get('domain')}")
+        problems.append(f"{latest_ref} is for the domain {parsed.get('domain')!r}")
     elif not parsed.get("config_flow"):
         problems.append(f"{latest_ref} has no config flow")
 
@@ -692,6 +693,15 @@ def _file_changes(
     return lines
 
 
+def annotation(text: str) -> str:
+    """Return text as GitHub Actions reads it in a workflow command, on one line.
+
+    A problem can quote upstream. A line break in it would start a line of
+    its own, and the runner reads a line starting with `::` as a command.
+    """
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
 def _report_problems(results: list[Result], report: list[str]) -> bool:
     """Add every entry to the report, and return whether one is below the bar."""
     failed = False
@@ -702,7 +712,8 @@ def _report_problems(results: list[Result], report: list[str]) -> bool:
             failed = True
             report.append(f"- {result.domain}: **below the trust bar**, {problem}")
             sys.stdout.write(
-                f"::error title=Discovery catalog: {result.domain}::{problem}\n"
+                f"::error title=Discovery catalog: {result.domain}::"
+                f"{annotation(problem)}\n"
             )
     return failed
 

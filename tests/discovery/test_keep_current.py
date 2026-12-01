@@ -647,3 +647,29 @@ def test_a_write_that_finds_nothing_failed(
         github._request(  # noqa: SLF001  # pylint: disable=protected-access
             f"{script.API}/repos/frenck/spook/issues", method=method, body={}
         )
+
+
+def test_a_hacs_json_that_is_not_an_object_is_no_setting() -> None:
+    """A list or a string in `hacs.json` leaves the integration where it usually is."""
+    github = FakeGitHub()
+    github.files[(REPOSITORY, "v0.8.0", "hacs.json")] = b'["content_in_root"]'
+
+    assert script.integration_path(github, REPOSITORY, "v0.8.0", "meshtastic") == FOLDER
+
+
+def test_upstream_text_stays_on_one_annotation_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A domain with a line break in it cannot start a workflow command of its own."""
+    github = FakeGitHub()
+    _released(github, FLOW)
+    github.files[(REPOSITORY, "v0.9.0", FOLDER + "manifest.json")] = json.dumps(
+        {"domain": "x\n::stop-commands::token", "config_flow": True}
+    ).encode()
+    result = _check(github)
+
+    script._report_problems([result], [])  # noqa: SLF001  # pylint: disable=protected-access
+
+    output = capsys.readouterr().out
+    assert not any(line.startswith("::stop-commands") for line in output.splitlines())
+    assert script.annotation("50%\r\n::x") == "50%25%0D%0A::x"
