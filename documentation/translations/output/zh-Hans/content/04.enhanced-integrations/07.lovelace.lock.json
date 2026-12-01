@@ -247,8 +247,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "af7c6da089b4e0a1",
-      "source": "0288a5728c8a5ac5",
+      "hash": "52ba84c96669ac5f",
+      "source": "80540a67972bea89",
       "glossary": {
         "Clear the extra copies, keep the most recent": "清除多余副本，保留最新的",
         "Let me fix it myself": "让我自己处理",
@@ -265,7 +265,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "public-files-in-the-www-folder",

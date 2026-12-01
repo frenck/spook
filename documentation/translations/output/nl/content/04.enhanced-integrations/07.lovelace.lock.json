@@ -217,8 +217,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "0e85aaa81ca0389f",
-      "source": "0288a5728c8a5ac5",
+      "hash": "355b56b806d81ec9",
+      "source": "80540a67972bea89",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Ruim de extra kopieën op, behoud de recentste",
         "Let me fix it myself": "Ik los het zelf op",
@@ -231,7 +231,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "public-files-in-the-www-folder",

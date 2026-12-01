@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components.lovelace.resources import RESOURCE_STORAGE_KEY
 from homeassistant.helpers import collection
 from homeassistant.setup import async_setup_component
+import pytest
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.lovelace.repairs.duplicate_resources import (
@@ -464,3 +465,97 @@ async def test_resources_listed_once_each_are_fine(hass: HomeAssistant) -> None:
 
     assert repair.last_look
     assert repair.last_look.outcome is LookOutcome.FINE
+
+
+async def test_a_hacs_card_also_listed_through_local_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """HACS serves `www/community` as `/hacsfiles`, so these are one file.
+
+    The usual way in: a card added by hand from `/local/community/` before
+    HACS managed resources, and the entry HACS added for itself later. The
+    browser loads both and the card registers itself twice. Filed under the
+    `/hacsfiles/` form, the one HACS writes.
+    """
+    _set_resources(
+        hass,
+        [
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+            "/local/community/button-card/button-card.js?v=3",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry, "/hacsfiles/button-card/button-card.js") == (
+        "- `/hacsfiles/button-card/button-card.js`, listed 2 times: "
+        "`/hacsfiles/button-card/button-card.js?hacstag=1`, "
+        "`/local/community/button-card/button-card.js?v=3`"
+    )
+
+
+async def test_a_repeat_through_local_community_is_filed_under_hacsfiles(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """One spelling for the key, whichever of the two the copies use."""
+    _set_resources(
+        hass,
+        [
+            "/local/community/button-card/button-card.js",
+            "/local/community/button-card/button-card.js",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry, "/hacsfiles/button-card/button-card.js") == (
+        "- `/local/community/button-card/button-card.js`, listed 2 times"
+    )
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("/local/communityx/card/card.js", "/hacsfiles/card/card.js"),
+        ("/local/Community/card/card.js", "/hacsfiles/card/card.js"),
+        ("https://example.com/local/community/card.js", "/hacsfiles/card.js"),
+        ("/local/card/card.js", "/hacsfiles/card/card.js"),
+    ],
+    ids=["longer-folder", "other-case", "external", "outside-community"],
+)
+async def test_lookalikes_of_local_community_are_not_merged(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    first: str,
+    second: str,
+) -> None:
+    """Only the exact `/local/community/` folder is what HACS serves.
+
+    Anything else is a different file, or somebody else's server, and merging
+    it would have the fix clear a card that is meant to be there.
+    """
+    _set_resources(hass, [first, second])
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry) is None
+
+
+async def test_the_two_spellings_under_two_types_are_not_a_repeat(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """One file under two types is still two instructions, however it is spelled."""
+    hass.data["lovelace"] = SimpleNamespace(
+        resources=_FakeStorageResources([]),
+    )
+    hass.data["lovelace"].resources.items = [
+        {"id": "1", "url": "/hacsfiles/card/card.js", "type": "module"},
+        {"id": "2", "url": "/local/community/card/card.js", "type": "js"},
+    ]
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry) is None
