@@ -269,11 +269,13 @@ class SpookTimeSetFeature extends LitElement {
       `,
     );
 
+    // Named by what it shows, so a screen reader says which half of the
+    // day is picked. What it is for goes in the title.
     const period = periods
       ? html`<button
           type="button"
           class="period"
-          aria-label=${localize(this.hass, "time_set_feature.period")}
+          title=${localize(this.hass, "time_set_feature.period")}
           ?disabled=${disabled || this._sending}
           @click=${this._togglePeriod}
           @keydown=${this._keydown}

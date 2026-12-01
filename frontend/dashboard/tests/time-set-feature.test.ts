@@ -339,6 +339,15 @@ describe("on a 12 hour clock", () => {
     expect(shown(midnight)).toBe("12:05 AM");
   });
 
+  it("is named by the half of the day it shows", async () => {
+    const element = await show(twelveHours([TRIP]), TRIP.entity_id);
+    const { period } = parts(element);
+
+    expect(period!.hasAttribute("aria-label")).toBe(false);
+    expect(period!.textContent!.trim()).toBe("PM");
+    expect(period!.title).not.toBe("");
+  });
+
   it("switches the half of the day, and sets it in 24 hours", async () => {
     const hass = twelveHours([WAKE]);
     const element = await show(hass, WAKE.entity_id);
