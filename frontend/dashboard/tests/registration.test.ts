@@ -3,6 +3,8 @@ import {
   defineBadge,
   defineCard,
   defineCardFeature,
+  defineDashboardStrategy,
+  defineSectionStrategy,
   register,
   registerAll,
   type SpookElementDefinition,
@@ -19,6 +21,7 @@ beforeEach(() => {
   delete window.customCards;
   delete window.customCardFeatures;
   delete window.customBadges;
+  delete window.customStrategies;
 });
 
 describe("register", () => {
@@ -110,6 +113,72 @@ describe("register", () => {
 
     expect(customElements.get(tag)).toBe(element);
     expect(window.customCards).toHaveLength(1);
+  });
+});
+
+describe("register a strategy", () => {
+  it("defines a dashboard strategy under the tag Home Assistant looks for", () => {
+    const type = "spook";
+    const element = class extends FakeElement {};
+
+    register(
+      defineDashboardStrategy({
+        type,
+        element,
+        name: "Spook",
+        description: "A dashboard for testing.",
+      }),
+    );
+
+    expect(customElements.get("ll-strategy-dashboard-spook")).toBe(element);
+    expect(window.customStrategies).toEqual([
+      expect.objectContaining({
+        type: "spook",
+        strategyType: "dashboard",
+        name: "Spook",
+        description: "A dashboard for testing.",
+      }),
+    ]);
+    expect(window.customCards).toBeUndefined();
+  });
+
+  it("defines a section strategy, and lists it for the add section dialog", () => {
+    const type = `spook-${unique()}` as const;
+
+    register(
+      defineSectionStrategy({
+        type,
+        element: class extends FakeElement {},
+        name: "Ghost",
+      }),
+    );
+
+    expect(customElements.get(`ll-strategy-section-${type}`)).toBeDefined();
+    expect(window.customStrategies).toEqual([
+      expect.objectContaining({ type, strategyType: "section", name: "Ghost" }),
+    ]);
+  });
+
+  it("adds to the list Home Assistant made, and only once", () => {
+    const type = `spook-${unique()}` as const;
+    const home = { type: "home", strategyType: "dashboard", name: "Home" };
+    window.customStrategies = [home] as typeof window.customStrategies;
+    const list = window.customStrategies;
+    const definition = defineSectionStrategy({
+      type,
+      element: class extends FakeElement {},
+      name: "Ghost",
+    });
+
+    register(definition);
+    register(definition);
+
+    // The same array: Home Assistant holds on to the one it found.
+    expect(window.customStrategies).toBe(list);
+    expect(window.customStrategies?.map((entry) => entry.type)).toEqual([
+      "home",
+      type,
+    ]);
   });
 });
 

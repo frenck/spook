@@ -1,5 +1,6 @@
 /**
- * The dashboard bundle of Spook: its cards, card features, badges and icons.
+ * The dashboard bundle of Spook: its cards, card features, badges, icons and
+ * dashboard strategies.
  *
  * Loaded on every page, for every user, so it stays small. An element with
  * something heavy behind it loads that with `import()` when it first renders.
@@ -24,6 +25,15 @@ registerIconSets(
 
 registerAll(
   import.meta.glob<SpookElementDefinition>("./elements/*.ts", {
+    eager: true,
+    import: "default",
+  }),
+);
+
+// Every file in `strategies/` is one strategy: the Spook dashboard, or a
+// section of it. Their contents load when a dashboard asks for them.
+registerAll(
+  import.meta.glob<SpookElementDefinition>("./strategies/*.ts", {
     eager: true,
     import: "default",
   }),

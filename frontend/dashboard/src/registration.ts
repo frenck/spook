@@ -1,19 +1,29 @@
 /**
- * How a card, card feature or badge of Spook tells the frontend it exists.
+ * How a card, card feature, badge or strategy of Spook tells the frontend it
+ * exists.
  *
- * Every file in `elements/` has a default export made with one of the three
- * `define*` functions below. The entry finds those files by itself and hands
- * them to `registerAll`. Nothing else knows the list.
+ * Every file in `elements/` and `strategies/` has a default export made with
+ * one of the `define*` functions below. The entry finds those files by itself
+ * and hands them to `registerAll`. Nothing else knows the list.
  *
  * The tag is what people write in their dashboards, after `custom:`. So it
  * is forever once shipped, and the types hold it to the rule: `spook-`
- * first, what it is last. See "Naming" in `frontend/README.md`.
+ * first, what it is last. A strategy is the exception: people write its type,
+ * and Home Assistant makes the tag out of that. See "Naming" in
+ * `frontend/README.md`.
  */
 import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
 
 type CardTag = `spook-${string}-card`;
 type CardFeatureTag = `spook-${string}-feature`;
 type BadgeTag = `spook-${string}-badge`;
+
+/**
+ * What a strategy is written as in a dashboard, after `custom:`. The
+ * dashboard is Spook itself, a section is a piece of it.
+ */
+type DashboardStrategyType = "spook";
+type SectionStrategyType = `spook-${string}`;
 
 /** What the card picker and the badge picker offer for an entity. */
 interface Suggestion {
@@ -55,11 +65,24 @@ interface CardFeatureEntry {
   configurable?: boolean;
 }
 
+/**
+ * An entry of `window.customStrategies`: the new dashboard dialog lists the
+ * dashboard ones, the add section dialog the section ones.
+ */
+interface StrategyEntry {
+  type: string;
+  strategyType: "dashboard" | "section";
+  name: string;
+  description?: string;
+  documentationURL?: string;
+}
+
 declare global {
   interface Window {
     customCards?: PickerEntry[];
     customCardFeatures?: CardFeatureEntry[];
     customBadges?: PickerEntry[];
+    customStrategies?: StrategyEntry[];
   }
 }
 
@@ -90,8 +113,28 @@ export interface BadgeDefinition extends PickerDefinition<BadgeTag> {
   kind: "badge";
 }
 
+interface StrategyDefinitionBase {
+  element: CustomElementConstructor;
+  name: string;
+  description?: string;
+  documentationURL?: string;
+}
+
+export interface DashboardStrategyDefinition extends StrategyDefinitionBase {
+  kind: "dashboard-strategy";
+  type: DashboardStrategyType;
+}
+
+export interface SectionStrategyDefinition extends StrategyDefinitionBase {
+  kind: "section-strategy";
+  type: SectionStrategyType;
+}
+
+export type StrategyDefinition =
+  DashboardStrategyDefinition | SectionStrategyDefinition;
+
 export type SpookElementDefinition =
-  CardDefinition | CardFeatureDefinition | BadgeDefinition;
+  CardDefinition | CardFeatureDefinition | BadgeDefinition | StrategyDefinition;
 
 export const defineCard = (
   definition: Omit<CardDefinition, "kind">,
@@ -104,6 +147,31 @@ export const defineCardFeature = (
 export const defineBadge = (
   definition: Omit<BadgeDefinition, "kind">,
 ): BadgeDefinition => ({ ...definition, kind: "badge" });
+
+export const defineDashboardStrategy = (
+  definition: Omit<DashboardStrategyDefinition, "kind">,
+): DashboardStrategyDefinition => ({
+  ...definition,
+  kind: "dashboard-strategy",
+});
+
+export const defineSectionStrategy = (
+  definition: Omit<SectionStrategyDefinition, "kind">,
+): SectionStrategyDefinition => ({ ...definition, kind: "section-strategy" });
+
+/** Where Home Assistant puts the strategy: a whole dashboard, or a section. */
+const strategyType = ({
+  kind,
+}: StrategyDefinition): StrategyEntry["strategyType"] =>
+  kind === "dashboard-strategy" ? "dashboard" : "section";
+
+/**
+ * The tag Home Assistant looks for. It strips `custom:` from the type and
+ * puts the rest behind a prefix of its own: `getStrategyTag` in
+ * `src/panels/lovelace/strategies/get-strategy.ts` of the frontend.
+ */
+export const strategyTag = (definition: StrategyDefinition): string =>
+  `ll-strategy-${strategyType(definition)}-${definition.type}`;
 
 /** The entity a card feature sits on, if it sits on one. */
 export const contextEntity = (
@@ -145,8 +213,10 @@ const addOnce = <Entry extends { type: string }>(
  * that is already defined throws.
  */
 export const register = (definition: SpookElementDefinition): void => {
-  if (!customElements.get(definition.tag)) {
-    customElements.define(definition.tag, definition.element);
+  const tag = "tag" in definition ? definition.tag : strategyTag(definition);
+
+  if (!customElements.get(tag)) {
+    customElements.define(tag, definition.element);
   }
 
   switch (definition.kind) {
@@ -166,6 +236,31 @@ export const register = (definition: SpookElementDefinition): void => {
         configurable: definition.configurable,
       });
       break;
+
+    case "dashboard-strategy":
+    case "section-strategy": {
+      const entry: StrategyEntry = {
+        type: definition.type,
+        strategyType: strategyType(definition),
+        name: definition.name,
+        description: definition.description,
+        documentationURL: definition.documentationURL,
+      };
+      const strategies = (window.customStrategies ??= []);
+
+      // Not `addOnce`: Home Assistant tells strategies apart by type and
+      // kind together, so a dashboard and a section may share a type.
+      if (
+        !strategies.some(
+          (existing) =>
+            existing.type === entry.type &&
+            existing.strategyType === entry.strategyType,
+        )
+      ) {
+        strategies.push(entry);
+      }
+      break;
+    }
   }
 };
 
