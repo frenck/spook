@@ -5134,6 +5134,47 @@ def _say_once(template: str, unread: Unread, detail: str) -> None:
     )
 
 
+def whole_literal_lookups(reading: TemplateReading) -> TemplateReading:
+    """Return a reading with only what it looks up by a literal written whole.
+
+    For a template read where nothing around it gives its names a value or
+    takes its output as a reference, like the markdown card on a dashboard.
+    What is left is what the template is sure to look up, as typed:
+    `states('sensor.gone')`, a literal a `set` hands on, each item of a list
+    handed to `expand`, and `states.sensor.gone` spelled out as names.
+
+    Not a value worked out while it renders, `'sensor.' ~ 'gone'`, nor one
+    Jinja folds from several, `'sensor.' 'gone'`: neither is typed anywhere
+    as it is looked up. Nor the text of a `raw` block, which nothing on a
+    dashboard renders again. Nor what is compared, handed on or written out:
+    only a lookup is sure to find nothing. And no names, pairs or anything
+    else: none of it is a literal looked up.
+
+    The views read the result the way they read any other reading.
+    """
+    return TemplateReading(
+        findings=tuple(
+            finding
+            for finding in reading.findings
+            if finding.how is How.LOOKED_UP
+            and not finding.in_raw
+            and _is_written_whole(finding)
+        ),
+        unread=reading.unread,
+    )
+
+
+def _is_written_whole(finding: Finding) -> bool:
+    """Return whether a finding is one literal, typed as it is looked up.
+
+    Without a span it is either spelled out after `states.`, which is the
+    entity ID written out as names, or worked out from several pieces.
+    """
+    if finding.span is None:
+        return finding.lookup == _STATES_OBJECT.lookup
+    return not finding.span.folded
+
+
 def entity_ids_in_reading(
     reading: TemplateReading,
     *,

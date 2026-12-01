@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "2594e9d17b3f3d06",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "183ea9cc96f1b902",
+      "source": "6587e3da1e94361f",
       "glossary": {
         "Save": "Opslaan",
         "automation": "automatisering",
@@ -56,12 +56,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "e5b7663a7cda5ba2",
-      "source": "63c37ee9830cb4a0",
+      "hash": "1e6fc5e48f66c81f",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "Opslaan",
         "action": "actie",
@@ -72,7 +72,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",

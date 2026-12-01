@@ -150,7 +150,8 @@ purpose, and a case showing one says so with `out_of_scope`:
   shares and the custom card shapes it claims (Bubble Card, the Mushroom
   template card's `area`);
 - templates and JavaScript on dashboards, which the frontend or a card
-  renders;
+  renders, apart from what the markdown card's template looks up by a
+  literal written whole, like `states('sensor.outdoor_temperature')`;
 - IDs handed to template functions, apart from the device lookups and the
   area, floor and label lookups with the ID written out in them, like
   `area_entities('kitchen')`;

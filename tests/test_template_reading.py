@@ -51,6 +51,7 @@ from custom_components.spook.template_reading import (
     integrations_in_template,
     lookups_in_reading,
     lookups_in_template,
+    not_entity_ids_in_reading,
     read_template,
     registry_lookups_in_reading,
     registry_lookups_in_template,
@@ -62,6 +63,7 @@ from custom_components.spook.template_reading import (
     user_ids_in_reading,
     user_ids_in_template,
     values_given_to_templates,
+    whole_literal_lookups,
 )
 from tests.template_reading_helpers import (
     HARD_CASES,
@@ -2639,3 +2641,91 @@ def test_what_a_decided_test_runs_is_read(template: str, entity_ids: set[str]) -
     """
     assert entity_ids_in_template(template) == entity_ids
     assert user_ids_in_template(template) == set()
+
+
+# The names the markdown card gives its template.
+_CARD_VARIABLES = frozenset({"config", "user"})
+
+
+@pytest.mark.parametrize(
+    ("template", "entity_ids"),
+    [
+        ("{{ states('sensor.gone') }}", {"sensor.gone"}),
+        ("{{ 'sensor.gone' | states }}", {"sensor.gone"}),
+        ("{{ states['sensor.gone'].state }}", {"sensor.gone"}),
+        # Written whole, and handed to the lookup by a name the template sets.
+        ("{% set x = 'sensor.gone' %}{{ states(x) }}", {"sensor.gone"}),
+        ("{{ expand(['light.a', 'light.b']) }}", {"light.a", "light.b"}),
+        # Spelled out as names: nothing worked out.
+        ("{{ states.sensor.gone.state }}", {"sensor.gone"}),
+        # The state machine lower cases what it is handed.
+        ("{{ states('Sensor.Temperature') }}", {"sensor.temperature"}),
+    ],
+)
+def test_a_literal_looked_up_whole_is_kept(template: str, entity_ids: set[str]) -> None:
+    """A literal typed whole and handed to a lookup is what is sure to be looked up."""
+    reading = whole_literal_lookups(read_template(template, _CARD_VARIABLES))
+
+    assert entity_ids_in_reading(reading) == entity_ids
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # Worked out while it renders.
+        "{{ states('sensor.' ~ 'gone') }}",
+        # Folded by Jinja from two literals: typed nowhere as it is looked up.
+        "{{ states('sensor.' 'gone') }}",
+        # Rendered later by whatever it is handed to, never on a dashboard.
+        "{% raw %}{{ states('sensor.gone') }}{% endraw %}",
+        # Compared, handed on, written out: none of them a lookup.
+        "{{ trigger.entity_id == 'sensor.gone' }}",
+        "{% from 'macros.jinja' import show %}{{ show('sensor.gone') }}",
+        "{{ 'sensor.gone' }}",
+        # A name the card fills in.
+        "{{ states(config.entity) }}",
+        "{{ states(user) }}",
+    ],
+)
+def test_anything_but_a_literal_looked_up_whole_is_dropped(template: str) -> None:
+    """What is worked out, rendered later, or no lookup at all is left out."""
+    reading = whole_literal_lookups(read_template(template, _CARD_VARIABLES))
+
+    assert not reading.findings
+    assert entity_ids_in_reading(reading, written_is_reference=True) == set()
+
+
+def test_only_the_findings_of_a_whole_literal_lookup_are_left() -> None:
+    """Names, what is written, pairs and the rest go: none is a literal looked up."""
+    reading = whole_literal_lookups(
+        read_template(
+            "{{ is_state('light.a', 'on') }} {{ state_attr('light.a', 'x') }}"
+            " {{ states(config.entity) | int > 1 }} {{ 'light.b' }} {{ nope() }}",
+            _CARD_VARIABLES,
+        )
+    )
+
+    assert reading == TemplateReading(findings=reading.findings)
+    assert {finding.value for finding in reading.findings} == {"light.a"}
+
+
+def test_an_unread_template_stays_unread() -> None:
+    """A template that could not be read still says why."""
+    reading = whole_literal_lookups(read_template("{{ states('light.a') "))
+
+    assert reading == TemplateReading(unread=Unread.SYNTAX)
+
+
+def test_the_views_read_what_is_left() -> None:
+    """No entity ID and the area lookups are read off the same reading."""
+    reading = whole_literal_lookups(
+        read_template(
+            "{{ states('cover.blind.current_position') }}"
+            " {{ states('cover.' ~ 'blind.position') }}"
+            " {{ area_entities('Attic') }} {{ area_entities(config.area) }}",
+            _CARD_VARIABLES,
+        )
+    )
+
+    assert not_entity_ids_in_reading(reading) == {"cover.blind.current_position"}
+    assert registry_lookups_in_reading(reading, "areas") == {"Attic"}

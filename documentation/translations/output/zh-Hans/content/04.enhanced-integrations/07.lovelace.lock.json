@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "a969e6d9ed8df2be",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "ece500032e09b7f7",
+      "source": "6587e3da1e94361f",
       "glossary": {
         "Save": "保存",
         "automation": "自动化",
@@ -59,12 +59,12 @@
         "known limitations": "已知限制"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "416521286ae4430d",
-      "source": "63c37ee9830cb4a0",
+      "hash": "79b76642bf86da1f",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "保存",
         "action": "动作",
@@ -78,7 +78,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-attributes",

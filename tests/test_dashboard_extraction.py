@@ -10,6 +10,10 @@ from custom_components.spook.dashboard_extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_entities_from_dashboard_node,
+    extract_markdown_areas_from_dashboard_node,
+    extract_markdown_entities_from_dashboard_node,
+    extract_markdown_not_entity_ids_from_dashboard_node,
+    read_markdown_templates,
 )
 
 
@@ -535,3 +539,143 @@ def test_an_action_that_is_not_a_string_does_not_stop_the_walk(
     ]
 
     assert extract_actions_from_dashboard_node(node) == {"script.after"}
+
+
+def _markdown(content: Any) -> dict[str, Any]:
+    """Return a markdown card with this content."""
+    return {"type": "markdown", "content": content}
+
+
+def test_markdown_cards_are_read_at_any_depth() -> None:
+    """A markdown card is read in a view, a section, a stack and a custom card."""
+    config = {
+        "views": [
+            {"cards": [_markdown("{{ states('sensor.in_view') }}")]},
+            {
+                "sections": [
+                    {
+                        "cards": [
+                            {
+                                "type": "vertical-stack",
+                                "cards": [_markdown("{{ states('sensor.in_stack') }}")],
+                            },
+                            {
+                                "type": "conditional",
+                                "conditions": [],
+                                "card": _markdown("{{ states('sensor.conditional') }}"),
+                            },
+                            {
+                                "type": "custom:expander-card",
+                                "cards": [_markdown("{{ states('sensor.custom') }}")],
+                            },
+                        ]
+                    }
+                ]
+            },
+        ],
+    }
+
+    assert extract_markdown_entities_from_dashboard_node(config) == {
+        "sensor.in_view",
+        "sensor.in_stack",
+        "sensor.conditional",
+        "sensor.custom",
+    }
+
+
+def test_markdown_templates_are_read_once() -> None:
+    """The views share one reading of the templates in a node."""
+    card = _markdown("{{ states('sensor.a') }} {{ area_entities('Attic') }}")
+
+    assert read_markdown_templates(card) is read_markdown_templates(card)
+    assert len(read_markdown_templates(card)) == 1
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Just text about sensor.temperature",
+        "Half a template {{ states('sensor.a')",
+        None,
+        ["{{ states('sensor.a') }}"],
+    ],
+)
+def test_markdown_without_a_template_reads_nothing(content: Any) -> None:
+    """Plain text, a template half written, or no text at all, reads nothing."""
+    card = _markdown(content)
+
+    assert not read_markdown_templates(card)
+    assert extract_markdown_entities_from_dashboard_node(card) == set()
+
+
+def test_only_a_markdown_card_content_is_a_template() -> None:
+    """Some other card's `content`, or a markdown card's other keys, are not."""
+    config = [
+        {"type": "custom:some-card", "content": "{{ states('sensor.other') }}"},
+        {
+            "type": "markdown",
+            "content": "Nothing here",
+            "title": "{{ states('sensor.title') }}",
+        },
+    ]
+
+    assert extract_markdown_entities_from_dashboard_node(config) == set()
+
+
+def test_markdown_finds_only_literals_looked_up_whole() -> None:
+    """A name the card fills in, or an ID worked out, is not found."""
+    card = _markdown(
+        "{{ states('Sensor.Temperature') }}"
+        " {{ states(config.entity) }}"
+        " {{ states('sensor.' ~ 'built') }}"
+        " {{ state_attr('climate.living', 'temperature') }}"
+        " {{ 'button.written' }}"
+    )
+
+    assert extract_markdown_entities_from_dashboard_node(card) == {
+        "sensor.temperature",
+        "climate.living",
+    }
+
+
+def test_markdown_not_entity_ids() -> None:
+    """A literal looked up as an entity that is no entity ID is found as written."""
+    card = _markdown(
+        "{{ states('cover.blind.current_position') }}"
+        " {{ states('cover.' ~ 'blind.position') }}"
+        " {{ states('sensor.fine') }}"
+    )
+
+    assert extract_markdown_not_entity_ids_from_dashboard_node(card) == {
+        "cover.blind.current_position"
+    }
+
+
+def test_markdown_areas_are_as_written() -> None:
+    """What a markdown card hands the area lookups is kept as written."""
+    card = _markdown(
+        "{{ area_entities('Attic') }} {{ area_devices('living_room') }}"
+        " {{ area_entities(config.area) }} {{ area_name('light.kitchen') }}"
+    )
+
+    assert extract_markdown_areas_from_dashboard_node(card) == {
+        "Attic",
+        "living_room",
+    }
+
+
+def test_card_placeholders_in_markdown_are_nothing_to_look_up() -> None:
+    """What a custom card fills in before the template runs is not judged.
+
+    decluttering-card fills in `[[name]]`, config-template-card `${...}`. Neither
+    is an entity ID, an area, or no entity ID: what it turns into is not known.
+    """
+    card = _markdown(
+        "{{ states('[[entity]]') }} {{ states('${vars[0]}') }}"
+        " {{ states('sensor.[[name]]') }} {{ area_entities('[[area]]') }}"
+        " {{ area_entities('${area}') }}"
+    )
+
+    assert extract_markdown_entities_from_dashboard_node(card) == set()
+    assert extract_markdown_not_entity_ids_from_dashboard_node(card) == set()
+    assert extract_markdown_areas_from_dashboard_node(card) == set()
