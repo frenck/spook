@@ -60,9 +60,12 @@ from custom_components.spook.happiness.lasts import (
 )
 from custom_components.spook.happiness.readings import CheckState, Reading
 from custom_components.spook.happiness.sources.batteries import (
-    LOW_AT_OR_BELOW,
     LOW_BATTERIES,
     async_read_batteries,
+)
+from custom_components.spook.settings import (
+    DEFAULT_LOW_BATTERY_LEVEL,
+    async_get_settings,
 )
 
 if TYPE_CHECKING:
@@ -212,7 +215,10 @@ def test_twenty_percent_is_the_number_in_core() -> None:
     """
     homekit_const = (_COMPONENTS / "homekit" / "const.py").read_text()
 
-    assert f"DEFAULT_LOW_BATTERY_THRESHOLD = {LOW_AT_OR_BELOW}\n" in homekit_const
+    assert (
+        f"DEFAULT_LOW_BATTERY_THRESHOLD = {DEFAULT_LOW_BATTERY_LEVEL}\n"
+        in homekit_const
+    )
 
 
 async def test_no_battery_devices_is_nothing_to_look_at(
@@ -237,6 +243,20 @@ async def test_low_counts_after_a_day(
     assert _read(hass, lasts) == PASSED
 
     freezer.tick(timedelta(minutes=1))
+    assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
+
+
+async def test_low_is_the_level_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
+) -> None:
+    """Test a battery is low at or below the level set for Spook, not at 20."""
+    async_get_settings(hass).async_set_low_battery_level(30)
+    _batteries_at(hass, entry, "30", "25", "31", "80", "100")
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(A_DAY)
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
 
 

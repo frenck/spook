@@ -33,6 +33,7 @@ import {
 } from "./batteries/batteries";
 import { batteryLevel, checkThreshold } from "./batteries/format";
 import { watchSpookLabel, type LabelStatus } from "./batteries/label";
+import { watchSpookLowBatteryLevel } from "./batteries/level";
 import { fireTapAction, setShown } from "./common/cards";
 import { areaWorthSaying } from "./common/devices";
 import type { ghostMarkup } from "./common/ghost";
@@ -45,7 +46,11 @@ export interface BatteriesCardConfig {
   type: string;
   /** Above the list, like on Home Assistant's own cards. None by default. */
   title?: string;
-  /** Low at or under this percentage. 20 by default, like Home Assistant. */
+  /**
+   * Low at or under this percentage. Without it, the level set in Spook's
+   * panel, which Spook's happiness goes by too: 20 unless somebody set
+   * another.
+   */
   threshold?: number;
   /** At most this many, and how many more. All of them by default. */
   max_batteries?: number;
@@ -73,6 +78,10 @@ class SpookBatteriesCard extends LitElement {
 
   @state() private _labelStatus: LabelStatus = "waiting";
 
+  @state() private _lowBatteryLevel = DEFAULT_THRESHOLD;
+
+  @state() private _levelStatus: LabelStatus = "waiting";
+
   // What draws the ghost, once its chunk is in. Empty while it loads.
   @state() private _ghost?: GhostMarkup | null;
 
@@ -82,6 +91,8 @@ class SpookBatteriesCard extends LitElement {
   private readonly _reader = new BatteryReader();
 
   private _stopWatching?: () => void;
+
+  private _stopWatchingLevel?: () => void;
 
   private _silenceTimer?: ReturnType<typeof setTimeout>;
 
@@ -166,6 +177,8 @@ class SpookBatteriesCard extends LitElement {
     super.disconnectedCallback();
     this._stopWatching?.();
     this._stopWatching = undefined;
+    this._stopWatchingLevel?.();
+    this._stopWatchingLevel = undefined;
     clearTimeout(this._silenceTimer);
     this._silenceTimer = undefined;
     this._silenceAt = undefined;
@@ -227,7 +240,7 @@ class SpookBatteriesCard extends LitElement {
     const rows = this._rows();
     const shown = this._shown();
     const more = rows.length - shown.length;
-    const known = this._labelStatus === "known";
+    const known = this._known();
 
     return html`
       <ha-card
@@ -333,6 +346,25 @@ class SpookBatteriesCard extends LitElement {
       this._labelId = labelId;
       this._labelStatus = status;
     });
+    this._stopWatchingLevel = watchSpookLowBatteryLevel(
+      this.hass,
+      (level, status) => {
+        this._lowBatteryLevel = level;
+        this._levelStatus = status;
+      },
+    );
+  }
+
+  /**
+   * Whether Spook said which label is its own, and where a battery is low.
+   * Before that, a row could be left out, or come in, a moment later. A
+   * card with its own threshold does not wait for the level.
+   */
+  private _known(): boolean {
+    return (
+      this._labelStatus === "known" &&
+      (this._config?.threshold !== undefined || this._levelStatus === "known")
+    );
   }
 
   /**
@@ -396,7 +428,7 @@ class SpookBatteriesCard extends LitElement {
    * own: a row that is left out a moment later is a row that flashed up.
    */
   private _updateShown(): void {
-    const known = this._labelStatus === "known";
+    const known = this._known();
     const shown =
       this.preview ||
       (known && (Boolean(this._config?.show_empty) || this._rows().length > 0));
@@ -405,13 +437,13 @@ class SpookBatteriesCard extends LitElement {
   }
 
   private _rows(): BatteryRow[] {
-    if (!this.hass || this._labelStatus !== "known") {
+    if (!this.hass || !this._known()) {
       return [];
     }
 
     return this._reader.rows(this.hass, {
       labelId: this._labelId,
-      threshold: this._config?.threshold ?? DEFAULT_THRESHOLD,
+      threshold: this._config?.threshold ?? this._lowBatteryLevel,
       now: Date.now(),
     });
   }

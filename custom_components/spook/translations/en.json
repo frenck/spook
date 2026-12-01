@@ -4526,7 +4526,7 @@
         },
         "threshold": {
           "name": "Low at",
-          "description": "A battery at or under this percentage needs attention. 20 if left empty, like Home Assistant's Maintenance view."
+          "description": "A battery at or under this percentage needs attention. If left empty, the level set on the Settings page of Spook's panel, which my happiness goes by too: 20 unless you changed it."
         },
         "max_batteries": {
           "name": "At most",
@@ -4976,6 +4976,19 @@
         "cancel": "Cancel",
         "switch_on": "Switch on",
         "switch_off": "Switch off"
+      },
+      "batteries": {
+        "title": "Batteries",
+        "level": {
+          "name": "Low at",
+          "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own."
+        },
+        "refused": "I could not save that level. The field shows the level I go by now.",
+        "problems": {
+          "not_set_up": "Home Assistant is still starting. I show my settings once it runs.",
+          "not_loaded": "Spook is not loaded right now. I show my settings again once it is back.",
+          "failed": "Spook could not ask Home Assistant for its settings. Reload this page to try again."
+        }
       },
       "panel_off": {
         "title": "Switch off Spook's panel?",

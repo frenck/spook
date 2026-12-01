@@ -21,6 +21,7 @@ import {
   type BatteryRow,
 } from "./batteries/batteries";
 import { batteryLevel, checkThreshold } from "./batteries/format";
+import { watchSpookLowBatteryLevel } from "./batteries/level";
 import { watchSpookLabel, type LabelStatus } from "./batteries/label";
 import { setShown } from "./common/cards";
 
@@ -28,7 +29,10 @@ const TAG = "spook-batteries-badge";
 
 export interface BatteriesBadgeConfig {
   type: string;
-  /** Low at or under this percentage. 20 by default, like Home Assistant. */
+  /**
+   * Low at or under this percentage. Without it, the level set in Spook's
+   * panel, like the card.
+   */
   threshold?: number;
 }
 
@@ -52,11 +56,17 @@ class SpookBatteriesBadge extends LitElement {
 
   @state() private _labelStatus: LabelStatus = "waiting";
 
+  @state() private _lowBatteryLevel = DEFAULT_THRESHOLD;
+
+  @state() private _levelStatus: LabelStatus = "waiting";
+
   @state() private _tick = 0;
 
   private readonly _reader = new BatteryReader();
 
   private _stopWatching?: () => void;
+
+  private _stopWatchingLevel?: () => void;
 
   private _silenceTimer?: ReturnType<typeof setTimeout>;
 
@@ -117,6 +127,8 @@ class SpookBatteriesBadge extends LitElement {
     super.disconnectedCallback();
     this._stopWatching?.();
     this._stopWatching = undefined;
+    this._stopWatchingLevel?.();
+    this._stopWatchingLevel = undefined;
     clearTimeout(this._silenceTimer);
     this._silenceTimer = undefined;
     this._silenceAt = undefined;
@@ -214,6 +226,13 @@ class SpookBatteriesBadge extends LitElement {
       this._labelId = labelId;
       this._labelStatus = status;
     });
+    this._stopWatchingLevel = watchSpookLowBatteryLevel(
+      this.hass,
+      (level, status) => {
+        this._lowBatteryLevel = level;
+        this._levelStatus = status;
+      },
+    );
   }
 
   /** Wakes itself when the next battery goes silent, like the card. */
@@ -246,15 +265,21 @@ class SpookBatteriesBadge extends LitElement {
     return [this._rows(), hass.localize, hass.language];
   }
 
-  /** None before Spook said which label is its own, like the card. */
+  /**
+   * None before Spook said which label is its own, and where a battery is
+   * low, like the card.
+   */
   private _rows(): BatteryRow[] {
-    if (!this.hass || this._labelStatus !== "known") {
+    const known =
+      this._labelStatus === "known" &&
+      (this._config?.threshold !== undefined || this._levelStatus === "known");
+    if (!this.hass || !known) {
       return [];
     }
 
     return this._reader.rows(this.hass, {
       labelId: this._labelId,
-      threshold: this._config?.threshold ?? DEFAULT_THRESHOLD,
+      threshold: this._config?.threshold ?? this._lowBatteryLevel,
       now: Date.now(),
     });
   }

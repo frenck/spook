@@ -16,6 +16,7 @@ from homeassistant.const import PERCENTAGE, STATE_OFF, STATE_ON
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
+from ...settings import async_get_settings
 from ..readings import share_reading
 
 if TYPE_CHECKING:
@@ -29,10 +30,6 @@ LOW_BATTERIES: Final = "low_batteries"
 # A battery low for an evening is somebody who has not got to it yet. The
 # day is Spook's.
 _LASTS: Final = timedelta(hours=24)
-
-# The one number in Core (`components/homekit/const.py:81`), and the one the
-# frontend's maintenance view uses (`maintenance-view-strategy.ts:41`).
-LOW_AT_OR_BELOW: Final = 20
 
 # The device classes Home Assistant's own battery conditions read
 # (`components/battery/condition.py:17-29`).
@@ -127,11 +124,13 @@ def _low_or_cannot_say(readings: list[bool | None]) -> bool | None:
 
 
 @callback
-def _async_is_low(hass: HomeAssistant, device: _BatteryDevice) -> bool | None:
+def _async_is_low(
+    hass: HomeAssistant, device: _BatteryDevice, low_at: int
+) -> bool | None:
     """Return whether the battery of a device is low, or None if it cannot say.
 
     The device's own word on it decides, when it has one. Otherwise the
-    level does.
+    level does: low at or below `low_at` percent.
     """
     if device.low_sensors:
         low: list[bool | None] = []
@@ -157,7 +156,7 @@ def _async_is_low(hass: HomeAssistant, device: _BatteryDevice) -> bool | None:
         if level is None or not math.isfinite(level):
             levels.append(None)
         else:
-            levels.append(level <= LOW_AT_OR_BELOW)
+            levels.append(level <= low_at)
 
     return _low_or_cannot_say(levels)
 
@@ -173,11 +172,12 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
     """
     devices = _async_battery_devices(hass)
     lasts.async_forget_all_but(LOW_BATTERIES, devices)
+    low_at = async_get_settings(hass).low_battery_level
 
     healthy = 0
     total = 0
     for device_id, device in devices.items():
-        if (low := _async_is_low(hass, device)) is None:
+        if (low := _async_is_low(hass, device, low_at)) is None:
             continue
 
         total += 1
