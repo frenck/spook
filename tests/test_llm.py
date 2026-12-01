@@ -208,6 +208,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them() -> None:
         "    or name == 'custom_components.spook.issue_tools'\n"
         "    or name == 'custom_components.spook.marketplace_tools'\n"
         "    or name == 'custom_components.spook.backup_tools'\n"
+        "    or name == 'custom_components.spook.energy_tools'\n"
         "    or name == 'custom_components.spook.update_tools'\n"
         "    or '.tools.' in name and name.startswith('custom_components.spook.')))\n"
     )
