@@ -797,7 +797,7 @@ def _blend(colour: str, under: str, alpha: float) -> str:
 
 
 def _stack(under: str, layers: list[tuple[str, float]]) -> str:
-    """Return the colour see-through layers make, laid over another one by one.
+    """Return the colour see-through layers make, laid over another, bottom first.
 
     Rounded once, at the end: the exact blend. Rounding after every layer
     drifts, with four faint white layers enough to let text through that
@@ -1063,7 +1063,8 @@ def _spots_under_gradient(background: str) -> list[str]:
             for layer, alpha in layers
             for fraction in fractions
         )
-        spots.append(_stack(base, own_layers))
+        # CSS paints the first layer on top: lay them down from the last.
+        spots.append(_stack(base, own_layers[::-1]))
     return spots
 
 
