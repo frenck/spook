@@ -292,8 +292,25 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "e1a6f08d6700467a",
-      "source": "ffe08cc9b0e84e2d",
+      "hash": "d8e68a64a521e74b",
+      "source": "f0edb66c452b91f5",
+      "glossary": {
+        "blueprint": "blueprint",
+        "entity": "entiteit",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "16a09d55e8406f48",
+      "source": "75c677a181bccbcc",
       "glossary": {
         "blueprint": "blueprint",
         "entity": "entiteit",

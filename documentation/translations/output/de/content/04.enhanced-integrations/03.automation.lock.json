@@ -407,8 +407,27 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "7d6f0e4e7598df91",
-      "source": "c126f0329e6f3a21",
+      "hash": "5221639785e4918f",
+      "source": "52aaa254f2548f47",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "afa2d71651077e3c",
+      "source": "53176fd6e3abc9f1",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",

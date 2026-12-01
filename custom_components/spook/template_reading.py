@@ -28,7 +28,8 @@ they may take are read too, and held to the construct matrix, but nothing
 reports them yet. And the names a template calls without anything in it
 giving them a value, for the repairs to hold against what Home Assistant
 offers. And the states it uses as a number as they are, which raises every
-time it gets there.
+time it gets there, and the states it holds equal to a number or a boolean,
+which never holds.
 """
 
 from __future__ import annotations
@@ -184,7 +185,7 @@ class Pair:
 
 
 class StateLookup(StrEnum):
-    """How a template gets the state of an entity, as text."""
+    """How a template gets the state of an entity, as text, or holds it to a value."""
 
     # `states('sensor.temperature')`
     CALLED = "called"
@@ -194,6 +195,20 @@ class StateLookup(StrEnum):
     MEMBER = "member"
     # `states['sensor.temperature'].state`
     SUBSCRIPT = "subscript"
+    # `is_state('sensor.temperature', 20)`, which holds the state itself.
+    IS_STATE = "is_state"
+    # `'sensor.temperature' is is_state(20)`, the same as a test.
+    IS_STATE_TESTED = "is_state tested"
+
+
+def _state_in_short(lookup: StateLookup, entity: str, handed: str) -> str:
+    """Return the short form of how a template gets the state as text."""
+    return {
+        StateLookup.CALLED: f"{_STATES}({handed})",
+        StateLookup.FILTERED: f"{handed} | {_STATES}",
+        StateLookup.MEMBER: f"{_STATES}.{entity}.{_STATE}",
+        StateLookup.SUBSCRIPT: f"{_STATES}[{handed}].{_STATE}",
+    }[lookup]
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,15 +236,50 @@ class StateAsNumber:
     def __str__(self) -> str:
         """Return the short form: `states('sensor.temperature') > 20`."""
         handed = f"'{self.entity}'" if self.literal else self.entity
-        state = {
-            StateLookup.CALLED: f"{_STATES}({handed})",
-            StateLookup.FILTERED: f"{handed} | {_STATES}",
-            StateLookup.MEMBER: f"{_STATES}.{self.entity}.{_STATE}",
-            StateLookup.SUBSCRIPT: f"{_STATES}[{handed}].{_STATE}",
-        }[self.lookup]
+        state = _state_in_short(self.lookup, self.entity, handed)
         if self.number_first:
             return f"{self.number} {self.operator} {state}"
         return f"{state} {self.operator} {self.number}"
+
+
+@dataclass(frozen=True, slots=True)
+class StateComparedWithNumber:
+    """A state held equal to a number or a boolean, which text never is.
+
+    A state is always text, `'5'` and not `5`, and text is never equal to
+    a number or to `true` or `false`. So `==` never holds and `!=` always
+    does, and so do `in` and `not in` a list of only those. `is_state`
+    holds the state with `==` itself, and looks in a list, never in a
+    tuple. Nothing raises: the check is just never what it reads like.
+    Kept in parts, to write a short form of it: not as written.
+    """
+
+    lookup: StateLookup
+    # The entity ID when written out, otherwise the name it is handed in,
+    # or `...` for anything else.
+    entity: str
+    # Whether `entity` is the entity ID, written out.
+    literal: bool
+    # `==`, `!=`, `in` or `not in`. Empty for `is_state`, which holds the
+    # state itself.
+    operator: str
+    # The number, `true` or `false`, or a list of those, in short.
+    value: str
+    # Written on the left of the operator: `5 == states(...)`.
+    value_first: bool = False
+
+    def __str__(self) -> str:
+        """Return the short form: `states('sensor.temperature') == 20`."""
+        handed = f"'{self.entity}'" if self.literal else self.entity
+        if self.lookup is StateLookup.IS_STATE:
+            return f"{_IS_STATE}({handed}, {self.value})"
+        if self.lookup is StateLookup.IS_STATE_TESTED:
+            return f"{handed} is {_IS_STATE}({self.value})"
+
+        state = _state_in_short(self.lookup, self.entity, handed)
+        if self.value_first:
+            return f"{self.value} {self.operator} {state}"
+        return f"{state} {self.operator} {self.value}"
 
 
 class Unread(StrEnum):
@@ -286,7 +336,8 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
 
     `used_as_numbers` are the states it uses as a number as they are, text
     and all: `states('sensor.temperature') > 20`. Like `called`, only where
-    the template gets to.
+    the template gets to. `compared_with_numbers` the same for the states
+    it holds equal to a number or a boolean: `states('sensor.x') == 5`.
 
     What it holds the trigger ID or the ID of a user against is in
     `findings` and `names` too, with the kind of ID it is held against.
@@ -295,7 +346,8 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     what it looks up, compares or hands on is in `findings`, and its pairs
     with a literal entity in `attributes` and `states`, each with `in_raw`
     set. What it writes, its names, what it holds the trigger ID or a user
-    against, and the states it uses as a number are left out: those belong
+    against, and the states it uses as a number or compares with one are
+    left out: those belong
     to whoever renders it later, not to whoever renders this one.
 
     Read or not is in `unread`: a template that could not be read has
@@ -310,6 +362,7 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     states: tuple[Pair, ...] = ()
     called: tuple[str, ...] = ()
     used_as_numbers: tuple[StateAsNumber, ...] = ()
+    compared_with_numbers: tuple[StateComparedWithNumber, ...] = ()
     output: Output = Output.WHOLE
     unread: Unread | None = None
 
@@ -883,6 +936,10 @@ _GIVEN_BY_JINJA = frozenset({_CALLER, "loop", "super"})
 type _Context = tuple[str, ...]
 _TOP: _Context = ("top",)
 
+# Whether a pair of a chain never holds, whatever runs: the left side, the
+# operator as Jinja names it, and the right side. Where the chain stops.
+type _NeverHolds = Callable[[nodes.Node, str, nodes.Node], bool]
+
 # Home Assistant's filter that makes a macro a function that returns.
 _AS_FUNCTION = "as_function"
 
@@ -911,6 +968,12 @@ _ARITHMETIC_OPERATORS: dict[type[nodes.BinExpr], str] = {
     nodes.FloorDiv: "//",
     nodes.Pow: "**",
 }
+
+# What holds a state equal to a value, or not, as written. Text is never
+# equal to a number or a boolean, so `==` and `in` never hold with one, and
+# `!=` and `not in` always do. Only `in` and `not in` look in a list.
+_HOLDING_OPERATORS = {"eq": "==", "ne": "!=", "in": "in", "notin": "not in"}
+_MEMBERSHIP_OPERATORS = frozenset({"in", "notin"})
 
 # `select` and `reject` run a test on each item, `map` a filter.
 _SELECTING_FILTERS = frozenset({"reject", "select"})
@@ -1674,6 +1737,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
         self._used_as_numbers: dict[tuple[_Context, StateAsNumber], None] = {}
+        self._compared_with_numbers: dict[
+            tuple[_Context, StateComparedWithNumber], None
+        ] = {}
         self._runs: defaultdict[_Context, set[_Context]] = defaultdict(set)
         # Each call block: where it is, the macro it calls, and its body. And
         # the macros whose body calls `caller`, which runs that body.
@@ -1703,6 +1769,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 dict.fromkeys(
                     used
                     for context, used in self._used_as_numbers
+                    if context in reached
+                )
+            ),
+            compared_with_numbers=tuple(
+                dict.fromkeys(
+                    compared
+                    for context, compared in self._compared_with_numbers
                     if context in reached
                 )
             ),
@@ -2059,7 +2132,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _defaults(
         self, node: nodes.Macro, defaults: dict[str, nodes.Node], env: _Env | None
     ) -> None:
-        """Note what the defaults of a macro's parameters call, and use as a number.
+        """Note what the defaults of a macro's parameters call, use as a number, or compare.
 
         Only for that: a default runs when a call leaves its parameter out,
         so each is a context of its own, see `_runs_macro`.
@@ -2067,8 +2140,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         for parameter, default in defaults.items():
             context, self._context = self._context, ("default", node.name, parameter)
             try:
-                for part in _live_parts(default):
+                for part in _live_parts(default, self._never_holds_in(env)):
                     self._numbers_at(part, env)
+                    self._compared_with_numbers_at(part, env)
                     if isinstance(part, nodes.Call):
                         self._note_call(part, env)
             finally:
@@ -2093,6 +2167,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._pairs_at(node, env)
         self._ids_at(node, env)
         self._numbers_at(node, env)
+        self._compared_with_numbers_at(node, env)
 
         if isinstance(node, nodes.Call):
             return self._call(node, env)
@@ -2105,7 +2180,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if isinstance(node, nodes.Compare):
             self._compare(node, env)
-            return [node.expr, *(operand.expr for operand in _live_operands(node))]
+            reached = self._reached_operands(node, env)
+            return [node.expr, *(operand.expr for operand in reached)]
 
         if isinstance(node, (nodes.Getattr, nodes.Getitem)):
             return self._states_object(node, env)
@@ -2333,11 +2409,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         Anything in between may make it a number, or something else that
         does not raise: `| float`, `(states(x) or 0)`, a name that holds it.
         Each pair of a chain is its own: `0 < states(x) < 10` is two. Up to
-        a pair of constants that does not hold: Python stops the chain there.
+        a pair that never holds: Python stops the chain there, see
+        `_reached_operands`.
         """
         if isinstance(node, nodes.Compare):
             left = node.expr
-            for operand in _live_operands(node):
+            for operand in self._reached_operands(node, env):
                 if (operator := _ORDERING_OPERATORS.get(operand.op)) is not None:
                     self._state_against_number(left, operator, operand.expr, env)
                 left = operand.expr
@@ -2363,6 +2440,133 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 lookup, entity, literal, operator, number, number_first=number_first
             )
             self._used_as_numbers.setdefault((self._context, used))
+
+    def _compared_with_numbers_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Note a state held equal to a number or a boolean, right here.
+
+        `states('sensor.x') == 5`, `!= true`, `in [1, 2]`, and the tests
+        that do the same, like `is eq 5`. And `is_state('sensor.x', 5)`,
+        called or as a test. Like `_numbers_at`: only the state as it is,
+        straight against a value written out, and each pair of a chain up
+        to where Python stops it, see `_reached_operands`.
+        """
+        if isinstance(node, nodes.Compare):
+            left = node.expr
+            for operand in self._reached_operands(node, env):
+                self._state_held_to(left, operand.op, operand.expr, env)
+                left = operand.expr
+        elif isinstance(node, nodes.Test):
+            if node.name == _IS_STATE:
+                self._is_state_held_to(node, [node.node, *node.args], env)
+            elif (
+                node.name in _TESTS_AS_OPERATORS
+                and len(node.args) == 1
+                and not node.kwargs
+                and not _spread(node)
+            ):
+                operator = _TESTS_AS_OPERATORS[node.name]
+                self._state_held_to(node.node, operator, node.args[0], env)
+        elif isinstance(node, nodes.Call) and _is_name(node.node, _IS_STATE):
+            self._is_state_held_to(node, node.args, env)
+
+    def _reached_operands(
+        self, node: nodes.Compare, env: _Env | None
+    ) -> list[nodes.Operand]:
+        """Return the pairs of a chain Python gets to, with the names in force here.
+
+        Up to and with the first pair that never holds: a pair of constants
+        that does not, like `0 > 1`, or a state held equal to a number or a
+        boolean, like `states(x) == 5`. `!=` and `not in` always hold, so
+        the chain goes on after those. Every walk of the reader stops here,
+        so what comes after is never read: it never runs.
+        """
+        return _live_operands(node, self._never_holds_in(env))
+
+    def _never_holds_in(self, env: _Env | None) -> _NeverHolds:
+        """Return the check for a pair of a chain that never holds, with these names."""
+
+        def never_holds(left: nodes.Node, operator: str, right: nodes.Node) -> bool:
+            return (
+                operator not in _NEGATIVE_OPERATORS
+                and self._held_to_number(left, operator, right, env) is not None
+            )
+
+        return never_holds
+
+    def _state_held_to(
+        self, left: nodes.Node, operator: str, right: nodes.Node, env: _Env | None
+    ) -> None:
+        """Note a state held equal to a number or a boolean, see `_held_to_number`."""
+        if (compared := self._held_to_number(left, operator, right, env)) is not None:
+            self._compared_with_numbers.setdefault((self._context, compared))
+
+    def _held_to_number(
+        self, left: nodes.Node, operator: str, right: nodes.Node, env: _Env | None
+    ) -> StateComparedWithNumber | None:
+        """Return a state on one side of `==` or `!=` and a number or a boolean on the other.
+
+        Or a state in front of `in` or `not in`, and a list of only those
+        behind it. A number in front of `in` the state raises instead.
+        Notes nothing: `_reached_operands` asks this too.
+        """
+        if (written := _HOLDING_OPERATORS.get(operator)) is None:
+            return None
+
+        if operator in _MEMBERSHIP_OPERATORS:
+            sides = [(left, _listed_numbers(right), False)]
+        else:
+            sides = [
+                (left, _number_or_boolean(right), False),
+                (right, _number_or_boolean(left), True),
+            ]
+
+        for state_side, value, value_first in sides:
+            if value is None:
+                continue
+            if (state := self._bare_state(state_side, env)) is None:
+                continue
+            lookup, entity, literal = state
+            return StateComparedWithNumber(
+                lookup, entity, literal, written, value, value_first=value_first
+            )
+        return None
+
+    def _is_state_held_to(
+        self,
+        node: nodes.Call | nodes.Test,
+        positional: list[nodes.Node],
+        env: _Env | None,
+    ) -> None:
+        """Note `is_state` holding a state to a number, a boolean, or a list of those.
+
+        `StateExtension.is_state` holds the state to the value with `==`,
+        and looks in it only when it is a list: a tuple is never in it
+        either. Called, only Home Assistant's own, like `_bare_state`; a
+        test is Jinja's own registry, which no name of the template's hides.
+        """
+        if _spread(node):
+            return
+
+        called = isinstance(node, nodes.Call)
+        if called and (
+            _IS_STATE in self._local or not self._is_home_assistants(_IS_STATE, env)
+        ):
+            return
+
+        bound = _bind(LOOKUPS[_IS_STATE], positional, node.kwargs, loose=False)
+        if bound is None:
+            return
+
+        held_to = bound[_STATE_PARAMETER]
+        value = _number_or_boolean(held_to) or _listed_numbers(held_to)
+        if value is None:
+            return
+
+        lookup = StateLookup.IS_STATE if called else StateLookup.IS_STATE_TESTED
+        compared = StateComparedWithNumber(
+            lookup, *_handed_entity(bound[_ENTITY_ID]), "", value
+        )
+        self._compared_with_numbers.setdefault((self._context, compared))
 
     def _bare_state(
         self, node: nodes.Node, env: _Env | None
@@ -3691,11 +3895,12 @@ def _as_function_of(node: nodes.Node | None) -> str | None:
     return None
 
 
-def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
+def _live_parts(node: nodes.Node, never_holds: _NeverHolds) -> Iterator[nodes.Node]:
     """Return the parts of an expression, but those in a part that never runs.
 
     Like `_Reader._look_at` leaves those out: the branch a constant test
-    never takes, and the right side `false and` or `true or` never gets to.
+    never takes, the right side `false and` or `true or` never gets to, and
+    the rest of a chain after a pair that never holds.
     """
     stack = [node]
     while stack:
@@ -3714,23 +3919,27 @@ def _live_parts(node: nodes.Node) -> Iterator[nodes.Node]:
             stack.append(part.left)
         elif isinstance(part, nodes.Compare):
             stack.append(part.expr)
-            stack.extend(operand.expr for operand in _live_operands(part))
+            stack.extend(operand.expr for operand in _live_operands(part, never_holds))
         else:
             stack.extend(part.iter_child_nodes())
 
 
-def _live_operands(node: nodes.Compare) -> list[nodes.Operand]:
+def _live_operands(
+    node: nodes.Compare, never_holds: _NeverHolds
+) -> list[nodes.Operand]:
     """Return the pairs of a chain Python gets to: `0 > 1 > x` never gets to `x`.
 
-    Up to and with the first pair of constants that does not hold: the
-    chain stops there.
+    Up to and with the first pair that does not hold: of constants, or one
+    `never_holds` says never does. The chain stops there.
     """
     live = []
     left = node.expr
     for operand in node.ops:
         live.append(operand)
         pair = nodes.Compare(left, [operand], environment=node.environment)
-        if _constant_truth(pair) is False:
+        if _constant_truth(pair) is False or never_holds(
+            left, operand.op, operand.expr
+        ):
             break
         left = operand.expr
     return live
@@ -4167,6 +4376,35 @@ def _number(node: nodes.Node) -> str | None:
     ):
         return f"{sign}{node.value!r}"
     return None
+
+
+def _number_or_boolean(node: nodes.Node) -> str | None:
+    """Return a number or a boolean written out, in short, or `None`.
+
+    `5`, `-5`, `21.5`, `true`, `false`. Jinja reads `True` as `true`.
+    """
+    if isinstance(node, nodes.Const) and isinstance(node.value, bool):
+        return "true" if node.value else "false"
+    return _number(node)
+
+
+def _listed_numbers(node: nodes.Node) -> str | None:
+    """Return a list or a tuple of only numbers and booleans, in short, or `None`.
+
+    `[1, 2]`, `(true, false)`. Not an empty one, nor one with anything else
+    in it: a state may well be one of those.
+    """
+    if not isinstance(node, (nodes.List, nodes.Tuple)) or not node.items:
+        return None
+
+    items = [_number_or_boolean(item) for item in node.items]
+    if any(item is None for item in items):
+        return None
+
+    listed = ", ".join(item for item in items if item is not None)
+    if isinstance(node, nodes.List):
+        return f"[{listed}]"
+    return f"({listed},)" if len(items) == 1 else f"({listed})"
 
 
 def _handed_entity(node: nodes.Node | None) -> tuple[str, bool]:
@@ -5378,6 +5616,28 @@ def states_used_as_numbers_in_template(
     return states_used_as_numbers_in_reading(read_template(template, shadowed))
 
 
+def states_compared_with_numbers_in_reading(
+    reading: TemplateReading, **_given: Any
+) -> frozenset[StateComparedWithNumber]:
+    """Return the states a template reading holds equal to a number or a boolean.
+
+    What the configuration gives a name says nothing here, like for the
+    states used as numbers: the name may hold anything.
+    """
+    return frozenset(reading.compared_with_numbers)
+
+
+def states_compared_with_numbers_in_template(
+    template: str, shadowed: frozenset[str] = frozenset()
+) -> frozenset[StateComparedWithNumber]:
+    """Return the states a template holds equal to a number or a boolean.
+
+    With `states` or `is_state` in `shadowed`, the configuration gives it a
+    value of its own, and nothing by it is counted.
+    """
+    return states_compared_with_numbers_in_reading(read_template(template, shadowed))
+
+
 def is_template_string(value: str) -> bool:
     """Check if a string looks like a Jinja2 template.
 
@@ -5870,3 +6130,10 @@ def states_used_as_numbers_in_configuration(
 ) -> frozenset[StateAsNumber]:
     """Return the states the templates of a configuration use as a number, as they are."""
     return _in_configuration(config, shadowed, states_used_as_numbers_in_reading)
+
+
+def states_compared_with_numbers_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[StateComparedWithNumber]:
+    """Return the states the templates of a configuration hold equal to a number or a boolean."""
+    return _in_configuration(config, shadowed, states_compared_with_numbers_in_reading)

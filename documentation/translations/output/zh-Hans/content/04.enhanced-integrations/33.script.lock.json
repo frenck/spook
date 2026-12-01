@@ -324,8 +324,28 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "e4c498b608ca65b9",
-      "source": "ffe08cc9b0e84e2d",
+      "hash": "e4a8c1ade25997db",
+      "source": "f0edb66c452b91f5",
+      "glossary": {
+        "blueprint": "蓝图",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "795c2e4e4be3f591",
+      "source": "75c677a181bccbcc",
       "glossary": {
         "blueprint": "蓝图",
         "entity": "实体",

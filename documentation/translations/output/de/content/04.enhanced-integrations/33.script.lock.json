@@ -291,8 +291,25 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "b9f749a3bbc07ca3",
-      "source": "ffe08cc9b0e84e2d",
+      "hash": "26b5e56088e739a4",
+      "source": "f0edb66c452b91f5",
+      "glossary": {
+        "blueprint": "Blueprint",
+        "entity": "Entität",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "493875f70ad4d998",
+      "source": "75c677a181bccbcc",
       "glossary": {
         "blueprint": "Blueprint",
         "entity": "Entität",

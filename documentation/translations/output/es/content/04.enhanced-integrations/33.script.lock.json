@@ -329,8 +329,29 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "935707ea9e08f2cb",
-      "source": "ffe08cc9b0e84e2d",
+      "hash": "f0ee4e9e2745cdf7",
+      "source": "f0edb66c452b91f5",
+      "glossary": {
+        "blueprint": "plano",
+        "entity": "entidad",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "d86de7ea4b5c10db",
+      "source": "75c677a181bccbcc",
       "glossary": {
         "blueprint": "plano",
         "entity": "entidad",
