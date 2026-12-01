@@ -54,7 +54,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Helpers
-      description: Inverse, calibration and time in state, explained.
+      description: Inverse, calibration, read-only copy and time in state, explained.
       icon: i-mdi-tools
       to: /helpers
     - title: The integrations

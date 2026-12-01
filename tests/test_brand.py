@@ -16,7 +16,12 @@ BRAND_DIRECTORIES = [
     SPOOK / "brand",
     *(
         SPOOK / "integrations" / helper / "brand"
-        for helper in ("spook_calibration", "spook_inverse", "spook_time_in_state")
+        for helper in (
+            "spook_calibration",
+            "spook_inverse",
+            "spook_read_only",
+            "spook_time_in_state",
+        )
     ),
 ]
 
