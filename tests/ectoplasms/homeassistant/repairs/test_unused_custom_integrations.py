@@ -982,6 +982,47 @@ async def test_a_folder_removed_before_a_restart_is_gone(
     assert "ghost" not in repair.possible_issue_ids
 
 
+async def test_an_update_keeps_the_repair(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a folder written anew, after a moment without one, keeps its age.
+
+    An update moves the old folder aside before it writes the new one. A
+    look in between must not forget the sighting: the new folder is young,
+    and the grace would start over while nothing uses it.
+    """
+    folder = install("ghost")
+    installed_on = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+    await _look_past_the_grace(hass, freezer)
+    assert _reported(issue_registry, "ghost")
+
+    aside = folder.with_name("ghost.aside")
+    folder.rename(aside)
+    await _look(hass)
+    folder.mkdir()
+    for file in aside.iterdir():
+        (folder / file.name).write_bytes(file.read_bytes())
+
+    # Written just now, as far as the frozen clock of the test goes. The
+    # issue from before is still up, so what counts is what this look files.
+    repair = SpookRepair(hass)
+    with patch.object(
+        unused_custom_integrations,
+        "_change_time",
+        return_value=dt_util.utcnow().timestamp(),
+    ):
+        await repair.async_inspect()
+
+    assert "ghost" in repair.issue_ids
+    issue = issue_registry.async_get_issue(DOMAIN, _issue_id("ghost"))
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["since"] == installed_on
+
+
 async def test_nothing_custom_is_nothing_to_look_at(hass: HomeAssistant) -> None:
     """Test a home without custom integrations of its own has nothing to judge.
 

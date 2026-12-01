@@ -209,9 +209,12 @@ class SpookRepair(AbstractSpookRepair):
         # Spook's own sighting of every install, kept over restarts. On the
         # first look after updating Spook, everything is first seen now, so
         # what is there already gets the same grace as a fresh install. What
-        # is gone is forgotten, and installed again it gets its grace again.
+        # the loader no longer knows is forgotten, and installed again it
+        # gets its grace again. Not what is only gone from disk for now: an
+        # update moves the old folder aside before it writes the new one,
+        # and forgetting it then would start the grace over.
         lasts = await async_load_lasts(self.hass)
-        lasts.async_forget_all_but(self.repair, change_times)
+        lasts.async_forget_all_but(self.repair, custom_integrations)
 
         if not change_times:
             self.async_found_nothing_to_look_at()
