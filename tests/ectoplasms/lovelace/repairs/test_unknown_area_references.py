@@ -540,3 +540,61 @@ async def test_the_edit_link_opens_the_first_view_with_any_missing_area(
     assert placeholders
     assert placeholders["areas"] == "- `Attic`\n- `Living Room`"
     assert placeholders["edit"] == "/lovelace/first?edit=1"
+
+
+async def test_the_edit_link_skips_a_view_where_the_template_finds_the_area(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a name a template finds does not point the edit link at its view.
+
+    `Living Room` is fine in the template on the first view, and unknown as
+    an area ID on the card of the second. That is the view to open.
+    """
+    area_registry.async_create("Living Room")
+
+    placeholders = await _areas_reported(
+        hass,
+        issue_registry,
+        [
+            {
+                "path": "first",
+                "cards": [_markdown("{{ area_entities('Living Room') }}")],
+            },
+            {"path": "second", "cards": [{"type": "area", "area": "Living Room"}]},
+        ],
+    )
+
+    assert placeholders
+    assert placeholders["areas"] == "- `Living Room`"
+    assert placeholders["edit"] == "/lovelace/second?edit=1"
+
+
+async def test_a_markdown_card_outside_the_views_is_not_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a card kept at the root for another card to fill in is not read.
+
+    Like decluttering-card's `decluttering_templates`: only drawn where a
+    view uses it, so there is nothing to open and edit.
+    """
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "decluttering_templates": {
+                    "unused": {"card": _markdown("{{ area_entities('Attic') }}")}
+                },
+                "views": [{"cards": []}],
+            },
+        )
+    }
+
+    await repair.async_inspect()
+
+    assert (
+        async_issue_about(issue_registry, "lovelace_unknown_area_references_lovelace")
+        is None
+    )

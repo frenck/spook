@@ -18,6 +18,7 @@ from ....dashboard_extraction import (
     extract_markdown_entities_from_dashboard_node,
     extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
+    views_and_strategy,
 )
 from ....entity_filtering import (
     async_filter_known_entity_ids,
@@ -157,7 +158,13 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
         entity up in any case, so what it names is never miscased: only gone
         or there.
         """
-        template_entities = extract_markdown_entities_from_dashboard_node(config)
+        parts = views_and_strategy(config)
+        template_entities: set[str] = set().union(
+            *map(extract_markdown_entities_from_dashboard_node, parts)
+        )
+        template_not_entity_ids: set[str] = set().union(
+            *map(extract_markdown_not_entity_ids_from_dashboard_node, parts)
+        )
         return (
             async_filter_known_entity_ids(
                 self.hass,
@@ -166,7 +173,7 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
             )
             | _async_miscased_entity_ids(self.hass, references)
             | extract_not_entity_ids_from_dashboard_node(config)
-            | extract_markdown_not_entity_ids_from_dashboard_node(config)
+            | template_not_entity_ids
         )
 
     @override

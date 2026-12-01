@@ -10,6 +10,7 @@ from homeassistant.helpers import area_registry as ar
 from ....dashboard_extraction import (
     extract_areas_from_dashboard_node,
     extract_markdown_areas_from_dashboard_node,
+    views_and_strategy,
 )
 from ....entity_filtering import (
     async_filter_known_area_ids,
@@ -52,9 +53,14 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
         """
         return async_filter_known_area_ids(
             self.hass, area_ids=references, known_area_ids=known_references
-        ) | async_template_areas_not_found(
-            self.hass, set(extract_markdown_areas_from_dashboard_node(config))
+        ) | self._template_areas_not_found(config)
+
+    def _template_areas_not_found(self, config: Any) -> set[str]:
+        """Return the areas the markdown card's templates name that find nothing."""
+        template_areas: set[str] = set().union(
+            *map(extract_markdown_areas_from_dashboard_node, views_and_strategy(config))
         )
+        return async_template_areas_not_found(self.hass, template_areas)
 
     @override
     def _first_view_path(
@@ -65,18 +71,23 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     ) -> int | str:
         """Return the path of the first view holding an area reported.
 
-        The cards' areas and the markdown card's templates, each per view, so
-        a template on the second view opens that one.
+        Each view is asked with the walk that reported it: a card takes an
+        area ID only, and a template a name too. So `Living Room` may be fine
+        in a template on one view and unknown on an area card on the next.
         """
+        unknown_on_cards = unknown_references & set(references_by_view_path)
+        unknown_in_templates = self._template_areas_not_found(config)
+
         views = config.get("views") if isinstance(config, dict) else None
         for view_index, view in enumerate(views if isinstance(views, list) else []):
             if not isinstance(view, dict):
                 continue
 
-            named = extract_areas_from_dashboard_node(
+            if unknown_on_cards & extract_areas_from_dashboard_node(
                 view
-            ) | extract_markdown_areas_from_dashboard_node(view)
-            if unknown_references & named:
+            ) or unknown_in_templates & extract_markdown_areas_from_dashboard_node(
+                view
+            ):
                 return view.get("path") or view_index
 
         return super()._first_view_path(

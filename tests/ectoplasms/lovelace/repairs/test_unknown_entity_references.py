@@ -1268,3 +1268,37 @@ async def test_the_edit_link_opens_the_view_with_the_markdown_card(
         {"sensor.gone", "sensor.gone.state"}
     ]
     assert issues[0]["translation_placeholders"]["edit"] == "/lovelace/climate?edit=1"
+
+
+async def test_a_markdown_card_outside_the_views_is_not_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a card kept at the root for another card to fill in is not read.
+
+    Like decluttering-card's `decluttering_templates`: only drawn where a
+    view uses it, so there is nothing to open and edit.
+    """
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "decluttering_templates": {
+                    "unused": {
+                        "card": _markdown(
+                            "{{ states('sensor.gone') }}"
+                            "{{ states('cover.blind.current_position') }}"
+                        )
+                    }
+                },
+                "views": [{"cards": []}],
+            },
+        )
+    }
+
+    await repair.async_inspect()
+
+    assert (
+        async_issue_about(issue_registry, "lovelace_unknown_entity_references_lovelace")
+        is None
+    )

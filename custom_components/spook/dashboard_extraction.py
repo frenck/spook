@@ -694,6 +694,24 @@ def extract_markdown_areas_from_dashboard_node(node: Any) -> frozenset[str]:
     )
 
 
+def views_and_strategy(config: Any) -> list[Any]:
+    """Return the parts of a dashboard config the repairs read.
+
+    Its views, and the strategy that makes them. Not the rest of the root:
+    a card kept there for another card to fill in, like decluttering-card's
+    `decluttering_templates`, is only drawn where a view uses it, and is
+    read there.
+    """
+    if not isinstance(config, dict):
+        return []
+
+    views = config.get("views")
+    parts: list[Any] = list(views) if isinstance(views, list) else []
+    if isinstance(strategy := config.get("strategy"), dict):
+        parts.append(strategy)
+    return parts
+
+
 # The two kinds of action that call one. `call-service` is the old name for
 # `perform-action`, and the frontend runs both the same way: the action named
 # under `perform_action`, or failing that under `service`. Read exactly like
