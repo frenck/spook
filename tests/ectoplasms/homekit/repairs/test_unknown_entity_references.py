@@ -567,7 +567,8 @@ async def test_a_bridge_with_a_filter_it_cannot_read_does_not_stop_the_rest(
         domain="homekit",
         title="Broken Bridge",
         options={
-            "filter": {"include_domains": ["Not A Domain!"]},
+            # Home Assistant's filter schema refuses an entity ID like this.
+            "filter": {"include_entities": ["not an entity id!"]},
             "entity_config": {"lock.front_door": gone_battery},
         },
     )
