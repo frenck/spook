@@ -10,8 +10,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from homeassistant.components.zone import DOMAIN as ZONE_DOMAIN, ENTITY_ID_HOME
-from homeassistant.const import ATTR_ENTITY_ID, STATE_HOME
+from homeassistant.components.zone import (
+    ATTR_PASSIVE,
+    DOMAIN as ZONE_DOMAIN,
+    ENTITY_ID_HOME,
+)
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    STATE_HOME,
+    STATE_NOT_HOME,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -32,6 +42,9 @@ ATTR_SOURCE: Final = "source"
 ATTR_SOURCE_TYPE: Final = "source_type"
 ATTR_USER_ID: Final = "user_id"
 
+# States that say where someone is not, or that nobody knows.
+_NOT_A_ZONE: Final = frozenset({STATE_NOT_HOME, STATE_UNAVAILABLE, STATE_UNKNOWN})
+
 
 def _zone(state: State) -> JsonObjectType:
     """Return a zone the way a model reads it: by ID and by name."""
@@ -45,13 +58,22 @@ def zone_of(hass: HomeAssistant, state: State) -> State | None:
     reports the name of that zone. So home is looked up by its entity ID,
     and the rest by name, preferring the zones it says it is in: two zones
     can carry the same name.
+
+    Away, unknown and unavailable are never a zone, even when a zone is
+    named like one. A passive zone is never one either: it is only for
+    automations, and never what a person's state says.
     """
     if state.state == STATE_HOME:
         return hass.states.get(ENTITY_ID_HOME)
 
+    if state.state in _NOT_A_ZONE:
+        return None
+
     in_zones = state.attributes.get(ATTR_IN_ZONES) or []
     candidates = [
-        zone for zone in hass.states.async_all(ZONE_DOMAIN) if zone.name == state.state
+        zone
+        for zone in hass.states.async_all(ZONE_DOMAIN)
+        if zone.name == state.state and not zone.attributes.get(ATTR_PASSIVE)
     ]
     return next(
         (zone for zone in candidates if zone.entity_id in in_zones),

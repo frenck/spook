@@ -25,6 +25,7 @@ from ....zone_tools import (
     same_name,
     source,
     stored_id,
+    writing,
 )
 
 if TYPE_CHECKING:
@@ -136,17 +137,20 @@ class SpookTool(AbstractSpookTool):
         if "name" in changes:
             changes["name"] = changes["name"].strip()
 
-        if (refusal := _refusal(hass, entity, changes)) is not None:
-            return error(refusal)
+        # One at a time: the name check and the write belong together, or
+        # two calls at once both find the name free.
+        async with writing(hass):
+            if (refusal := _refusal(hass, entity, changes)) is not None:
+                return error(refusal)
 
-        try:
-            collection = async_get_storage_collection(hass, DOMAIN)
-            before = dict(collection.data[stored_id(entity)])
-            after = await collection.async_update_item(stored_id(entity), changes)
-        except probatio.Invalid as err:
-            return error(f"Home Assistant did not take the change: {err}.")
-        except HomeAssistantError as err:
-            return error(f"The zone could not be changed: {err}")
+            try:
+                collection = async_get_storage_collection(hass, DOMAIN)
+                before = dict(collection.data[stored_id(entity)])
+                after = await collection.async_update_item(stored_id(entity), changes)
+            except probatio.Invalid as err:
+                return error(f"Home Assistant did not take the change: {err}.")
+            except HomeAssistantError as err:
+                return error(f"The zone could not be changed: {err}")
 
         state = hass.states.get(entity.entity_id)
         return ToolResult(

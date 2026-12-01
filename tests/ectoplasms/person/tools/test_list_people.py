@@ -108,6 +108,54 @@ async def test_a_person_away(
 
 
 @pytest.mark.usefixtures("people")
+async def test_a_zone_named_like_away_holds_nobody_away(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a person away is in no zone, even one that is named not_home."""
+    hass.states.async_set(
+        "zone.odd", "0", {"friendly_name": "not_home", "passive": False}
+    )
+    hass.states.async_set(
+        "device_tracker.frenck_phone",
+        "not_home",
+        {"source_type": "gps", "latitude": 50.0, "longitude": 5.0},
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user)
+
+    frenck = result.data["people"][0]
+    assert frenck["state"] == "not_home"
+    assert frenck["zone"] is None
+
+
+@pytest.mark.usefixtures("people")
+async def test_a_passive_zone_of_the_same_name_is_not_where_one_is(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a person is placed in the zone, not in a passive one named alike.
+
+    A passive zone is only for automations: a person's state never names it.
+    """
+    hass.states.async_set(
+        "zone.a_work_passive", "0", {"friendly_name": "Work", "passive": True}
+    )
+    hass.states.async_set(
+        "device_tracker.frenck_phone",
+        "Work",
+        {"source_type": "gps", "latitude": 52.37, "longitude": 4.89},
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["people"][0]["zone"] == {
+        "entity_id": "zone.work",
+        "name": "Work",
+    }
+
+
+@pytest.mark.usefixtures("people")
 async def test_no_user_is_told_nothing(call: CallTool) -> None:
     """Test a request without a signed-in user learns nothing about people.
 

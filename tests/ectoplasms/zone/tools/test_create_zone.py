@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 import probatio
@@ -80,6 +81,26 @@ async def test_a_name_that_is_taken_is_refused(
     assert "zone.work" in result.data["error"]
     assert "spook__update_zone" in result.data["error"]
     assert len(hass.states.async_all("zone")) == 3  # noqa: PLR2004
+
+
+async def test_two_at_once_make_one(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test two requests at once for the same zone add it once."""
+    results = await asyncio.gather(
+        *(
+            call(_NAME, hass_admin_user, name="School", latitude=52.01, longitude=4.36)
+            for _ in range(2)
+        )
+    )
+
+    assert sorted(result.error for result in results) == [False, True]
+    schools = [
+        state
+        for state in hass.states.async_all("zone")
+        if state.name.casefold() == "school"
+    ]
+    assert len(schools) == 1
 
 
 @pytest.mark.parametrize(

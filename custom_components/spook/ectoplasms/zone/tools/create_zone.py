@@ -14,7 +14,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....helper_collections import async_get_storage_collection
 from ....llm_tools import AbstractSpookTool, error
-from ....zone_tools import LATITUDE, LONGITUDE, RADIUS, row, same_name
+from ....zone_tools import LATITUDE, LONGITUDE, RADIUS, row, same_name, writing
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -85,19 +85,22 @@ class SpookTool(AbstractSpookTool):
         if not name:
             return error("A zone needs a name.")
 
-        if (existing := same_name(hass, name)) is not None:
-            return error(
-                f"There is a zone named {name!r} already: {existing}. Use "
-                "spook__update_zone to change it, or pick another name."
-            )
+        # One at a time: the name check and the write belong together, or
+        # two calls at once both find the name free.
+        async with writing(hass):
+            if (existing := same_name(hass, name)) is not None:
+                return error(
+                    f"There is a zone named {name!r} already: {existing}. Use "
+                    "spook__update_zone to change it, or pick another name."
+                )
 
-        try:
-            collection = async_get_storage_collection(hass, DOMAIN)
-            item = await collection.async_create_item({**args, "name": name})
-        except probatio.Invalid as err:
-            return error(f"Home Assistant did not take the zone: {err}.")
-        except HomeAssistantError as err:
-            return error(f"The zone could not be added: {err}")
+            try:
+                collection = async_get_storage_collection(hass, DOMAIN)
+                item = await collection.async_create_item({**args, "name": name})
+            except probatio.Invalid as err:
+                return error(f"Home Assistant did not take the zone: {err}.")
+            except HomeAssistantError as err:
+                return error(f"The zone could not be added: {err}")
 
         entity_id = er.async_get(hass).async_get_entity_id(
             DOMAIN, DOMAIN, item[CONF_ID]

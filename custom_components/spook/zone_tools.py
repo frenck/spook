@@ -10,6 +10,7 @@ none of them imports another.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 import probatio
@@ -28,6 +29,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.util.hass_dict import HassKey
 
 from .llm_tools import error
 from .people_tools import PERSON_DOMAIN, zone_of
@@ -46,6 +48,8 @@ YAML: Final = "yaml"
 
 # The state attribute of a zone with the people in it.
 _ATTR_PERSONS: Final = "persons"
+
+_WRITING: HassKey[asyncio.Lock] = HassKey("spook_zone_writing")
 
 ENTITY_ID_DESCRIPTION = "The zone, by its entity ID, like 'zone.work'."
 
@@ -187,3 +191,13 @@ def same_name(
         ),
         None,
     )
+
+
+def writing(hass: HomeAssistant) -> asyncio.Lock:
+    """Return the lock the zone tools hold while they check a name and write.
+
+    A zone is stored before its entity is there, and the name check reads
+    the entities. Held across both, a second call waits for the first zone
+    to show.
+    """
+    return hass.data.setdefault(_WRITING, asyncio.Lock())
