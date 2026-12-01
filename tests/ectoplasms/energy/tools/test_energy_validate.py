@@ -142,6 +142,7 @@ async def test_validate_is_for_administrators(
 
 
 async def test_a_check_the_recorder_does_not_answer_in_time(
+    hass: HomeAssistant,
     hass_admin_user: MockUser,
     energy: EnergyManager,
     call: CallTool,
@@ -150,8 +151,11 @@ async def test_a_check_the_recorder_does_not_answer_in_time(
     """Test the tool stops waiting for a slow recorder, and says so."""
     _ = energy
     held = asyncio.Event()
+    asked = 0
 
     async def _async_validate(_hass: HomeAssistant) -> None:
+        nonlocal asked
+        asked += 1
         await held.wait()
 
     monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
@@ -161,7 +165,16 @@ async def test_a_check_the_recorder_does_not_answer_in_time(
 
     assert result.error
     assert "did not answer in time" in result.data["error"]
+
+    # Asked again while the first is still running: it waits for that one,
+    # rather than asking the recorder once more.
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.error
+    assert asked == 1
+
     held.set()
+    await hass.async_block_till_done()
 
 
 async def test_a_value_that_is_not_a_number_goes_away_by_itself(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
@@ -12,6 +13,7 @@ from homeassistant.components.energy.validate import async_validate
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util.hass_dict import HassKey
 
 from ....energy_tools import ENERGY_DOMAIN, PASSING_ISSUES
 from ....llm_tools import (
@@ -87,8 +89,18 @@ def _item(
     }
 
 
-def _ignore_outcome(checking: asyncio.Task[Any]) -> None:
-    """Take the outcome of a check nobody waits for anymore, so none is lost."""
+# The check running now, shared by every call. One that was given up on
+# keeps the recorder busy until it is done. A next call waits for that one
+# rather than asking again, so calls against a slow recorder do not pile up.
+_CHECKING: HassKey[asyncio.Task[EnergyPreferencesValidation]] = HassKey(
+    "spook_energy_validate_running"
+)
+
+
+def _done(hass: HomeAssistant, checking: asyncio.Task[Any]) -> None:
+    """Forget the check once it is done, and take its outcome so none is lost."""
+    if hass.data.get(_CHECKING) is checking:
+        del hass.data[_CHECKING]
     if not checking.cancelled():
         checking.exception()
 
@@ -99,14 +111,18 @@ async def _async_validate_in_time(
     """Return the energy dashboard's check, None when the recorder is too slow.
 
     The check asks the recorder, which can be slow to answer. It is waited
-    for a limited time, and left to finish on its own after that.
+    for a limited time, and left to finish on its own after that. Until it
+    has, a next call waits for the same one.
     """
-    checking = hass.async_create_task(
-        async_validate(hass), name="spook_energy_validate"
-    )
+    if (checking := hass.data.get(_CHECKING)) is None:
+        checking = hass.async_create_task(
+            async_validate(hass), name="spook_energy_validate"
+        )
+        hass.data[_CHECKING] = checking
+        checking.add_done_callback(partial(_done, hass))
+
     done, _ = await asyncio.wait({checking}, timeout=RECORDER_ANSWERS_WITHIN)
     if not done:
-        checking.add_done_callback(_ignore_outcome)
         return None
     return checking.result()
 
