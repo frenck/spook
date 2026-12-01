@@ -123,7 +123,6 @@ def test_the_catalog_has_the_first_entries() -> None:
         "mitsubishi_wf_rac",
         "openhasp",
         "ranzenpost",
-        "sungrow",
         "sunlit",
         "unfoldedcircle",
         "unraid_management_agent",
