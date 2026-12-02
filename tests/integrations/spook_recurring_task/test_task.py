@@ -618,6 +618,34 @@ async def test_the_task_keeps_its_device_whatever_the_source_does(
     assert _devices() == task_devices
 
 
+async def test_a_source_renamed_before_its_first_reading_is_saved(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test a rename right after the first reading keeps counting from it.
+
+    The first reading is saved a moment later. A rename in that moment
+    reloads the task, and the new one picks up that save: it is still the
+    same counter, so the count goes on.
+    """
+    registry_entry = entity_registry.async_get_or_create(
+        "sensor", "test", "runtime", suggested_object_id="heat_pump_runtime"
+    )
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    # Done while the source could not tell: it counts from the first reading.
+    hass.states.async_set(_SOURCE, "1200", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    entity_registry.async_update_entity(
+        registry_entry.entity_id, new_entity_id="sensor.compressor_runtime"
+    )
+    hass.states.async_set(
+        "sensor.compressor_runtime", "1300", {ATTR_UNIT_OF_MEASUREMENT: "h"}
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == "400.0"
+
+
 async def test_every_interval_a_second_press_after_a_late_one_skips_nothing(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

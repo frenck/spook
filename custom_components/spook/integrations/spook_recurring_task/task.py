@@ -92,11 +92,17 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         self.repeat = repeat
         # A source given by its registry ID is followed by its entity ID:
         # that is what the state machine knows it by.
+        registry = er.async_get(hass)
         self.source = (
-            er.async_resolve_entity_id(er.async_get(hass), source) or source
-            if source
-            else None
+            er.async_resolve_entity_id(registry, source) or source if source else None
         )
+        # What the source is kept by: its registry ID, which a rename keeps.
+        # A renamed source is the same counter, another source is a
+        # different one. Taken now: a save that lands after a rename still
+        # says which counter it was.
+        self._source_id = self.source
+        if self.source and (source_entry := registry.async_get(self.source)):
+            self._source_id = source_entry.id
         # Days on the calendar are whole days.
         self.interval: float = interval if source else int(interval)
 
@@ -169,15 +175,12 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         return dt_util.as_local(self.last_done).date().toordinal()
 
     def _basis(self) -> dict[str, Any]:
-        """Return what the due position was worked out from.
-
-        The source by its registry ID, which a rename keeps: a renamed source
-        is the same counter, another source is a different one.
-        """
-        source = self.source
-        if source and (entry := er.async_get(self.hass).async_get(source)):
-            source = entry.id
-        return {"interval": self.interval, "repeat": self.repeat, "source": source}
+        """Return what the due position was worked out from."""
+        return {
+            "interval": self.interval,
+            "repeat": self.repeat,
+            "source": self._source_id,
+        }
 
     async def async_load(self) -> None:
         """Pick up where the task was left, and work out when it is due."""
