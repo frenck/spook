@@ -1662,6 +1662,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "persistent-notification-list-notifications",
+      "hash": "3bb03347cd6b11d3",
+      "source": "71d6bbf8a2330a96",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "3e941e7d51e7d54d",
       "source": "49e6c182192889dc",

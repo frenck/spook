@@ -1515,6 +1515,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "persistent-notification-list-notifications",
+      "hash": "4b1394bc48014b1a",
+      "source": "71d6bbf8a2330a96",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "139d1277108c4ca3",
       "source": "49e6c182192889dc",

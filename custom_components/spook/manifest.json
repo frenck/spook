@@ -27,6 +27,7 @@
     "media_player",
     "media_source",
     "mobile_app",
+    "persistent_notification",
     "proximity",
     "remote",
     "scene",

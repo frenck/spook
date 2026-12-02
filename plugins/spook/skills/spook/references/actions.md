@@ -1655,6 +1655,16 @@ Target: `number` entities, or the devices, areas, floors and labels holding them
 
 Documentation: https://spook.boo/number#set-value-to-minimum
 
+## persistent_notification
+
+### `persistent_notification.list`: List notifications
+
+Lists the persistent notifications, oldest first: the ones under Notifications in the sidebar, with their ID, title, message and when they were created.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/persistent-notification#list-notifications
+
 ## person
 
 ### `person.add_device_tracker`: Add a device tracker

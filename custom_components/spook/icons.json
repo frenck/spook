@@ -511,6 +511,9 @@
     "number_min": {
       "service": "mdi:arrow-collapse-down"
     },
+    "persistent_notification_list": {
+      "service": "mdi:bell-badge"
+    },
     "person_add_device_tracker": {
       "service": "mdi:account-plus"
     },

@@ -1673,6 +1673,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "persistent-notification-list-notifications",
+      "hash": "e824d1d512df5f69",
+      "source": "71d6bbf8a2330a96",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "2391ef3d329b8229",
       "source": "49e6c182192889dc",
