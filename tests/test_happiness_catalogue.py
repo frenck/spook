@@ -114,7 +114,7 @@ def test_points_of_each_outside_lens(lens: Lens, points: int) -> None:
     [
         (Part.AUTOMATIONS, 47, 1, 125),
         (Part.DASHBOARDS, 15, 1, 35),
-        (Part.HELPERS, 21, 5, 57),
+        (Part.HELPERS, 22, 5, 60),
     ],
 )
 def test_checks_of_each_part(

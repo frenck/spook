@@ -1500,6 +1500,14 @@
       "title": "Icon file Spook cannot use: {file}",
       "description": "Spook has found a ghost in your icons 👻\n\nEvery SVG file in the `{folder}` folder of your configuration is an icon, used as `{icon}`. Spook cannot turn this one into an icon:\n\n`{folder}/{file}`: {reason}.\n\nUntil it can, `{icon}` shows up as an empty spot, wherever it is used.\n\nAn icon is drawn in one color, filled, with one light layer at most: the see-through paths of a duotone icon, in the same color. So Spook takes the paths from a file and nothing else: no circles, rectangles or text, no strokes, no gradients, no transforms, no clipping, masks or stylesheets. Most drawing programs can turn every shape and stroke into a path, like Object to Path and Stroke to Path in Inkscape, or Outline Stroke and Flatten in Figma. A file name is the icon's name: lower case letters, digits, and hyphens between words.\n\nTo fix this, change or replace the file. Spook notices within a minute. Not meant to be an icon? Move it out of the folder.\n\nSpook 👻 Your homie."
     },
+    "template_never_true_templates": {
+      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper has the following templates in its actions, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger in a `wait_for_trigger` fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the condition never passes, so the action stops right there, and the wait only ends on its timeout, or for a templated `not_to` or `not_from`, ends on any change. To fix this, [edit the template helper]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
+      "title": "Templates that can never pass in template helper: {helper}"
+    },
+    "template_never_true_templates_yaml": {
+      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nThis template entity has the following templates in its triggers, conditions or actions, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the trigger never fires and the condition never passes, so the entity never updates, an action stops right there, and the wait only ends on its timeout. A templated `not_to` or `not_from` fires, or ends a wait, on every change instead.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, make the template render `true` when it should pass, and reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "Templates that can never pass in template entity: {name}"
+    },
     "template_unknown_area_references": {
       "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following areas, which are unknown to Home Assistant:\n\n{areas}\n\n\n\nA template looking up an area that is not there gets nothing, and an action targeting one skips it. Neither tells you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing areas.\n\nSpook 👻 Your homie.",
       "title": "Unknown areas used in template helper: {helper}"
@@ -4410,6 +4418,10 @@
         "name": "Icon files Spook cannot use",
         "description": "Finds SVG files in spook/icons that cannot be drawn as an icon."
       },
+      "template_never_true_templates": {
+        "name": "Templates that can never pass in template entities",
+        "description": "Finds templates in the triggers, conditions and actions of template entities that, the way they are written, can never be true."
+      },
       "template_unknown_area_references": {
         "name": "Unknown referenced areas in templates",
         "description": "Finds templates that use an area that no longer exists."
@@ -5159,6 +5171,13 @@
           "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own."
         }
       },
+      "happiness": {
+        "title": "Happiness",
+        "counts_after": {
+          "name": "Counts after",
+          "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+        }
+      },
       "repairs": {
         "title": "Repairs",
         "unused_custom_integrations": {
@@ -5171,7 +5190,8 @@
         }
       },
       "units": {
-        "days": "days"
+        "days": "days",
+        "hours": "hours"
       },
       "own": {
         "refused": "I could not save that. The field shows what I go by now.",

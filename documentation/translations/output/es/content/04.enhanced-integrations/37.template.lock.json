@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7977160eaaf332e6",
-      "source": "05e3c369b4d8b986",
+      "hash": "4cd575fcd127a477",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "acción",
         "area": "área",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "a412799708ab094e",
-      "source": "18420c803b74f764",
+      "hash": "69ec44d8c8ac4043",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "acción",
         "area": "área",
         "attribute": "atributo",
+        "condition": "condición",
         "device": "dispositivo",
         "entity": "entidad",
         "floor": "planta",
@@ -238,8 +239,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "0e0d4954374b7e25",
-      "source": "dc90d14b2fcc5409",
+      "hash": "820c1f80a16197b0",
+      "source": "d6ce671bec3d8363",
       "glossary": {
         "action": "acción",
         "attribute": "atributo",
@@ -259,6 +260,32 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista",
         "recorder": "registrador"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "906e7537e508979c",
+      "source": "2b624a196f8678e4",
+      "glossary": {
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "condition": "condición",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "templates that can never pass": "plantillas que nunca pueden cumplirse"
       },
       "model": "manual",
       "date": "2026-12-02"

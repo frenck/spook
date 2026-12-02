@@ -36,12 +36,20 @@ CATALOG_PATH: Final = Path(__file__).parent / "catalog"
 
 
 @dataclass(frozen=True, slots=True)
+# One field per thing a check can say, so one more with some new checks.
+# pylint: disable-next=too-many-instance-attributes
 class Check:
-    """One extra check of a rule, on what the device announces."""
+    """One extra check of a rule, on what the device announces.
+
+    Which fields a check has depends on the check, the schema says which.
+    """
 
     check: str
     key: str | None = None
     value: str | None = None
+    separator: str | None = None
+    index: int | None = None
+    shape: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,12 +64,14 @@ class ZeroconfRule:
 
 @dataclass(frozen=True, slots=True)
 class SsdpRule:
-    """An SSDP matcher, as a manifest has it: keys and the values they must have."""
+    """An SSDP matcher, as a manifest has it, plus Spook's own checks."""
 
     match: tuple[tuple[str, str], ...]
 
     #: What the device is, when it is something else than the entry says.
     device: str | None = None
+
+    require: tuple[Check, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,7 +205,9 @@ def _load_entry(file: Path) -> CatalogEntry | None:
         ),
         ssdp=tuple(
             SsdpRule(
-                match=tuple(sorted(rule["match"].items())), device=rule.get("device")
+                match=tuple(sorted(rule["match"].items())),
+                device=rule.get("device"),
+                require=_checks(rule.get("require", ())),
             )
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_SSDP
@@ -256,9 +268,16 @@ def _bluetooth_rule(rule: dict[str, Any]) -> BluetoothRule:
     )
 
 
-def _checks(checks: Iterable[dict[str, str]]) -> tuple[Check, ...]:
+def _checks(checks: Iterable[dict[str, Any]]) -> tuple[Check, ...]:
     """Return the checks of a rule."""
     return tuple(
-        Check(check=check["check"], key=check.get("key"), value=check.get("value"))
+        Check(
+            check=check["check"],
+            key=check.get("key"),
+            value=check.get("value"),
+            separator=check.get("separator"),
+            index=check.get("index"),
+            shape=check.get("shape"),
+        )
         for check in checks
     )

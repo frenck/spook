@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another Wiser on HTTP, a gateway that is no heat hub: upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "wiser-00012345._http._tcp.local.",
+    "hostname": "wiser-00012345.local.",
+    "ip_address": "192.168.1.71",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "The right name in lower case: upstream compares capitals and all",
+    "type": "_http._tcp.local.",
+    "name": "wiserheat05a1b2._http._tcp.local.",
+    "hostname": "wiserheat05a1b2.local.",
+    "ip_address": "192.168.1.72",
+    "port": 80,
+    "properties": {}
+  }
+]

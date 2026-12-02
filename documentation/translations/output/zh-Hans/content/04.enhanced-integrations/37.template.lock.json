@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "de0924c8e828dc97",
-      "source": "05e3c369b4d8b986",
+      "hash": "ea757815fef8a5fc",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "ab4528f7209ca17b",
-      "source": "18420c803b74f764",
+      "hash": "293af680caf68cc2",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "attribute": "属性",
+        "condition": "条件",
         "device": "设备",
         "entity": "实体",
         "floor": "楼层",
@@ -236,8 +237,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "e740b13dcd4bc6d9",
-      "source": "dc90d14b2fcc5409",
+      "hash": "c738a8c3087b8b8f",
+      "source": "d6ce671bec3d8363",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -256,6 +257,31 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "60b181339c2c120d",
+      "source": "2b624a196f8678e4",
+      "glossary": {
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
       "date": "2026-12-02"

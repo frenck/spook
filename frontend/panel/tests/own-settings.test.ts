@@ -92,6 +92,30 @@ describe("the grace of new areas, floors, labels and blueprints", () => {
   });
 });
 
+describe("how long before something costs happiness", () => {
+  it("shows the hours Spook goes by, and saves another number", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const countsAfter = () =>
+      wrapper.find<HTMLInputElement>(
+        '[data-setting="happiness_counts_after_hours"] input',
+      );
+    expect(countsAfter().element.value).toBe("24");
+
+    await countsAfter().setValue("48");
+    await countsAfter().trigger("blur");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      happiness_counts_after_hours: 48,
+    });
+    expect(state.settings.happiness_counts_after_hours).toBe(48);
+  });
+});
+
 describe("the low battery level", () => {
   it("shows the level Spook goes by", async () => {
     const { hass, state } = homeAssistant();

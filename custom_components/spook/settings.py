@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
@@ -104,6 +105,10 @@ UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: Final = "unused_custom_integrations_grace
 #: Days a new area, floor or label, or a blueprint added or edited, is left
 #: alone before the tidiness repairs judge it: time to finish setting it up.
 TIDINESS_GRACE_DAYS: Final = "tidiness_grace_days"
+#: Hours a low battery, an offline Zigbee or Z-Wave device, a waiting restart
+#: or reboot, or an integration that keeps retrying is left alone before it
+#: costs Spook's happiness.
+HAPPINESS_COUNTS_AFTER_HOURS: Final = "happiness_counts_after_hours"
 
 #: Every setting that is a whole number. Adding one here is all it takes to
 #: store it, read it back, change it over the websocket and send it along.
@@ -121,6 +126,11 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
     # repair in between. Up to a month, for who builds the house in stages.
     # Days, not hours: these repairs look once a day.
     TIDINESS_GRACE_DAYS: NumberSetting(default=1, lowest=1, highest=30),
+    # A day, so an evening of a low battery or a device that is off is
+    # somebody who has not got to it yet. Up to a week, for a home that is
+    # looked after on the weekend. Hours: the happiness reads every five
+    # minutes.
+    HAPPINESS_COUNTS_AFTER_HOURS: NumberSetting(default=24, lowest=1, highest=168),
 }
 
 #: A battery at or below this percentage is low, unless somebody set another.
@@ -380,6 +390,11 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def low_battery_level(self) -> int:
         """Return the percentage a battery counts as low at, or below."""
         return self._numbers[LOW_BATTERY_LEVEL]
+
+    @property
+    def happiness_counts_after(self) -> timedelta:
+        """Return how long a finding of a waiting check lasts before it counts."""
+        return timedelta(hours=self._numbers[HAPPINESS_COUNTS_AFTER_HOURS])
 
     @callback
     def number(self, key: str) -> int:

@@ -7,7 +7,6 @@ minute tick of the gathering just as well.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import callback
@@ -16,12 +15,14 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from ...const import DOMAIN
+from ...settings import async_get_settings
 from ..readings import CheckState, Reading
 from .claims import CLAIMS
 from .supervisor import Supervisor, async_supervisor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import timedelta
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
@@ -33,8 +34,8 @@ RESTART_WAITING: Final = "restart_waiting"
 REBOOT_WAITING: Final = "reboot_waiting"
 
 # Every change that needs a restart sets the flag, so the flag alone is
-# ordinary. Only how long it waits is a finding. The day is Spook's.
-_LASTS: Final = timedelta(hours=24)
+# ordinary. Only how long it waits is a finding: a day, or the hours set on
+# the Settings page.
 
 # The restart flag is one finding, under an ID of its own in the lasts.
 RESTART_FLAG: Final = "home_assistant_restart_required"
@@ -67,16 +68,17 @@ def _async_count_issues(
     waiting: _Waiting,
     issues: Issues,
     is_finding: Callable[[ir.IssueEntry], bool],
+    counts_after: timedelta,
     *,
     put_off: bool = False,
 ) -> None:
-    """Count the issues of a kind that were raised a day ago or longer.
+    """Count the issues of a kind that were raised long enough ago.
 
     An issue carries the moment it was first raised, kept when it is raised
     again (`helpers/issue_registry.py:292-297`, `:320-330`), and over a
     restart (`:81-87`, `:508-537`). So it needs no timer of Spook's.
     """
-    waiting_since = dt_util.utcnow() - _LASTS
+    waiting_since = dt_util.utcnow() - counts_after
     for issue in issues.open:
         if is_finding(issue) and issue.created <= waiting_since:
             if put_off:
@@ -115,16 +117,17 @@ def _async_read_restart(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Re
         hass.data[DATA_RESTART_READ] = True
 
     state = system_state.async_get(hass)
+    counts_after = async_get_settings(hass).happiness_counts_after
     waiting = _Waiting()
     if not state.home_assistant_restart_required:
         lasts.async_forget(RESTART_WAITING, RESTART_FLAG)
-    elif lasts.async_has_lasted(RESTART_WAITING, RESTART_FLAG, _LASTS):
+    elif lasts.async_has_lasted(RESTART_WAITING, RESTART_FLAG, counts_after):
         if state.home_assistant_restart_dismissed:
             waiting.ignored += 1
         else:
             waiting.open += 1
 
-    _async_count_issues(waiting, issues, CLAIMS[RESTART_WAITING])
+    _async_count_issues(waiting, issues, CLAIMS[RESTART_WAITING], counts_after)
     return waiting.reading()
 
 
@@ -153,6 +156,7 @@ def _async_read_reboot(hass: HomeAssistant, issues: Issues) -> Reading:
         waiting,
         issues,
         CLAIMS[REBOOT_WAITING],
+        async_get_settings(hass).happiness_counts_after,
         put_off=system_state.async_get(hass).host_reboot_dismissed,
     )
     return waiting.reading()

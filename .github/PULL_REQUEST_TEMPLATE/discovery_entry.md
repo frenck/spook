@@ -41,6 +41,7 @@
 
 - [ ] Every rule matches a fixture in `tests/discovery/fixtures/<domain>/matches.json`: the device as it really announces itself, with an `about` that says where it comes from.
 - [ ] `look_alikes.json` next to it holds at least one announcement that must not match: the closest thing on a network that is not this device.
+- [ ] Every check in `require` has a look-alike of its own, one that passes the rest of its rule and that only this check turns away.
 
 ### The checks
 

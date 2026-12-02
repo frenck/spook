@@ -42,6 +42,10 @@ from custom_components.spook.happiness.sources.mesh import (
     ZWAVE_JS,
     async_read_mesh_devices,
 )
+from custom_components.spook.settings import (
+    HAPPINESS_COUNTS_AFTER_HOURS,
+    async_get_settings,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -256,6 +260,26 @@ async def test_offline_counts_after_a_day(
 
     freezer.tick(timedelta(minutes=1))
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(4, 6))
+
+
+async def test_offline_counts_after_the_hours_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device offline counts after the hours set, not after a day."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 2})
+    zigbee = _Zigbee(hass)
+    first = zigbee.add("00:0d:6f:00:00:00:00:01")
+    second = zigbee.add("00:0d:6f:00:00:00:00:02")
+    first.available = second.available = False
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(timedelta(hours=1, minutes=59))
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, lasts) == FAILED
 
 
 async def test_available_again_starts_over(

@@ -274,6 +274,7 @@ export const homeAssistant = (
       low_battery_level: 20,
       unused_custom_integrations_grace_days: 7,
       tidiness_grace_days: 1,
+      happiness_counts_after_hours: 24,
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,

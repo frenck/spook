@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Matic robot, built from the matcher and the fields upstream's tests/test_config_flow.py announces (port 16320, no TXT keys), not captured",
+    "type": "_matic_hermes._tcp.local.",
+    "name": "matic-c0ffee._matic_hermes._tcp.local.",
+    "hostname": "matic-c0ffee.local.",
+    "ip_address": "192.168.1.60",
+    "port": 16320,
+    "properties": {}
+  }
+]

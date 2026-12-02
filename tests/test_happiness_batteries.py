@@ -65,6 +65,7 @@ from custom_components.spook.happiness.sources.batteries import (
 )
 from custom_components.spook.settings import (
     DEFAULT_LOW_BATTERY_LEVEL,
+    HAPPINESS_COUNTS_AFTER_HOURS,
     LOW_BATTERY_LEVEL,
     async_get_settings,
 )
@@ -258,6 +259,34 @@ async def test_low_is_the_level_somebody_set(
     assert _read(hass, lasts) == PASSED
 
     freezer.tick(A_DAY)
+    assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
+
+
+async def test_low_counts_after_the_hours_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
+) -> None:
+    """Test a low battery counts after the hours set, and a change counts at once."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 48})
+    _batteries_at(hass, entry, "5", "5", "90", "90", "90")
+    lasts = Lasts(hass)
+    _read(hass, lasts)
+
+    # A day is not enough any more.
+    freezer.tick(A_DAY)
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(timedelta(hours=23, minutes=59))
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
+
+    # The timers count from when the batteries were first seen low, not from
+    # the change: longer passes again, shorter fails at once.
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 72})
+    assert _read(hass, lasts) == PASSED
+
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 1})
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
 
 

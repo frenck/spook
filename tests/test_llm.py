@@ -213,6 +213,8 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them() -> None:
         "    or name == 'custom_components.spook.update_tools'\n"
         "    or name == 'custom_components.spook.people_tools'\n"
         "    or name == 'custom_components.spook.zone_tools'\n"
+        "    or name == 'custom_components.spook.helper_writing'\n"
+        "    or name == 'custom_components.spook.helper_flows'\n"
         "    or name == 'custom_components.spook.home_search'\n"
         "    or name == 'custom_components.spook.catalog_search'\n"
         "    or name == 'custom_components.spook.word_search'\n"
@@ -411,6 +413,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_users",
         "spook__why",
         "spook__why_not",
+        "spook__create_helper",
+        "spook__update_helper",
+        "spook__delete_helper",
     }
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")
@@ -422,6 +427,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__ignore_ghost",
         "spook__unignore_ghost",
         "spook__fix_ghost",
+        "spook__create_helper",
+        "spook__update_helper",
+        "spook__delete_helper",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent

@@ -7,7 +7,6 @@ under Spook, the check could not look: it never passes or fails on a guess.
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import ConfigEntryState
@@ -15,6 +14,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
 from ...const import LOGGER
+from ...settings import async_get_settings
 from ..readings import CheckState, Reading, share_reading
 
 if TYPE_CHECKING:
@@ -30,8 +30,7 @@ MESH_DEVICES_OFFLINE: Final = "mesh_devices_offline"
 # ZHA already waits 2 hours for a device on mains and 6 for one on a battery
 # before it calls it unavailable (`zha` 2.4.3, `application/const.py:78-79`).
 # A Z-Wave node can be dead for an evening and come back by itself. The day
-# is Spook's.
-_LASTS: Final = timedelta(hours=24)
+# on top is Spook's, and yours to change on the Settings page.
 
 ZHA: Final = "zha"
 ZWAVE_JS: Final = "zwave_js"
@@ -163,15 +162,17 @@ def _async_read_networks(
 def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading]:
     """Return the share of Zigbee and Z-Wave devices that are not offline.
 
-    A device counts once it has been offline for a day. The device registry
-    ID is the finding: it is the same kind of ID for both networks, is kept
-    over a restart, and is what tells whether the device is disabled.
+    A device counts once it has been offline for a day, or the hours set.
+    The device registry ID is the finding: it is the same kind of ID for both
+    networks, is kept over a restart, and is what tells whether the device
+    is disabled.
     """
     if (networks := _async_read_networks(hass)) is None:
         # Every timer stays: nothing was learned about any device.
         return {MESH_DEVICES_OFFLINE: Reading(CheckState.COULD_NOT_LOOK)}
 
     judged, kept = networks
+    counts_after = async_get_settings(hass).happiness_counts_after
     lasts.async_forget_all_but(MESH_DEVICES_OFFLINE, judged.keys() | kept)
 
     healthy = 0
@@ -179,7 +180,7 @@ def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Read
         if not offline:
             lasts.async_forget(MESH_DEVICES_OFFLINE, device_id)
             healthy += 1
-        elif not lasts.async_has_lasted(MESH_DEVICES_OFFLINE, device_id, _LASTS):
+        elif not lasts.async_has_lasted(MESH_DEVICES_OFFLINE, device_id, counts_after):
             healthy += 1
 
     return {MESH_DEVICES_OFFLINE: share_reading(healthy, len(judged))}

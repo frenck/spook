@@ -18,6 +18,12 @@ export interface SpookSettings {
    * alone by the tidiness repairs. 1 unless set.
    */
   tidiness_grace_days: number;
+  /**
+   * Hours a low battery, an offline Zigbee or Z-Wave device, a waiting
+   * restart or reboot, or an integration that keeps retrying is left alone
+   * before it costs Spook's happiness. 24 unless set.
+   */
+  happiness_counts_after_hours: number;
 }
 
 /** An event with every setting. */
