@@ -61,6 +61,7 @@ from custom_components.spook.happiness.sources.backups import (
     async_read_backups,
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
+from custom_components.spook.settings import BACKUP_LATE_DAYS, async_get_settings
 
 from .happiness_helpers import restart_the_issue_registry, set_up_rules
 
@@ -498,6 +499,33 @@ async def test_custom_days_get_longer_than_daily(hass: HomeAssistant) -> None:
     _completed(manager, timedelta(days=3))
 
     assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == PASSED
+
+
+@pytest.mark.parametrize(
+    ("recurrence", "days", "allowed"),
+    [
+        (ScheduleRecurrence.DAILY, (), timedelta(days=4)),
+        (ScheduleRecurrence.CUSTOM_DAYS, ("mon",), timedelta(days=10)),
+    ],
+)
+async def test_overdue_after_the_days_late_somebody_set(
+    hass: HomeAssistant,
+    recurrence: ScheduleRecurrence,
+    days: tuple[str, ...],
+    allowed: timedelta,
+) -> None:
+    """Test three days late set lets a backup be three days later than its schedule."""
+    async_get_settings(hass).async_set_numbers({BACKUP_LATE_DAYS: 3})
+    manager = await _set_up_backup(hass)
+    _schedule(manager, recurrence, days=days)
+    _read(hass)
+    _time_passes(hass, SETTLED)
+
+    _completed(manager, allowed - timedelta(minutes=1))
+    assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == PASSED
+
+    _completed(manager, allowed + timedelta(minutes=1))
+    assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == FAILED
 
 
 async def test_overdue_waits_25_hours_after_a_start(hass: HomeAssistant) -> None:

@@ -30,6 +30,11 @@ export interface SpookSettings {
    * Spook's happiness after these too. 15 unless set.
    */
   failed_integrations_after_minutes: number;
+  /**
+   * Days the automatic backup can be later than its schedule before it is
+   * overdue and costs Spook's happiness. 1 unless set.
+   */
+  backup_late_days: number;
 }
 
 /** An event with every setting. */

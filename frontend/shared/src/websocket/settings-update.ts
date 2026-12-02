@@ -16,6 +16,7 @@ export const SETTING_LIMITS: Record<
   tidiness_grace_days: { lowest: 1, highest: 30 },
   happiness_counts_after_hours: { lowest: 1, highest: 168 },
   failed_integrations_after_minutes: { lowest: 1, highest: 1440 },
+  backup_late_days: { lowest: 1, highest: 30 },
 };
 
 /** Changes these settings, and resolves with every setting as it is now. */

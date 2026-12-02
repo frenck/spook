@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from ...const import DOMAIN
+from ...settings import async_get_settings
 from ..readings import CheckState, Reading
 from .claims import CLAIMS
 
@@ -68,10 +69,10 @@ _NOT_MADE: Final = "automatic_backup_failed_create"
 # as it is for that long in this run of Home Assistant.
 _SCHEDULE_SETTLED: Final = timedelta(hours=25)
 
-# A day late on a daily schedule. Custom days are days of the week, so a
-# week is the most they leave between two runs, and a day late on that.
-_OVERDUE_DAILY: Final = timedelta(days=2)
-_OVERDUE_CUSTOM_DAYS: Final = timedelta(days=8)
+# The most a schedule leaves between two runs. Custom days are days of the
+# week, so a week. Overdue is later than that, by the days somebody set.
+_DAILY_GAP: Final = timedelta(days=1)
+_CUSTOM_DAYS_GAP: Final = timedelta(days=7)
 
 type _Schedule = tuple[str, tuple[str, ...], time | None, tuple[str, ...]]
 
@@ -155,7 +156,7 @@ def _async_is_overdue(hass: HomeAssistant, manager: BackupManager) -> bool:
     not stop it (`manager.py:1349-1357`).
 
     A location that keeps failing never gets that stamp either, so it ends
-    up overdue too, two days on. A location that is not there leaves the
+    up overdue too. A location that is not there leaves the
     backup completed on the others: that stays the location check's alone.
 
     A running backup is not overdue, it is on its way. Without any completed
@@ -172,10 +173,10 @@ def _async_is_overdue(hass: HomeAssistant, manager: BackupManager) -> bool:
     config = manager.config.data
     last_completed = config.last_completed_automatic_backup or seen_since
 
-    if config.schedule.recurrence == _DAILY:
-        return dt_util.utcnow() - last_completed > _OVERDUE_DAILY
-
-    return dt_util.utcnow() - last_completed > _OVERDUE_CUSTOM_DAYS
+    gap = _DAILY_GAP if config.schedule.recurrence == _DAILY else _CUSTOM_DAYS_GAP
+    return (
+        dt_util.utcnow() - last_completed > gap + async_get_settings(hass).backup_late
+    )
 
 
 def _is_failed_for_a_location(issue: ir.IssueEntry) -> bool:
