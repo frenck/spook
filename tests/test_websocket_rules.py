@@ -356,18 +356,19 @@ def _not_excludable(rules: list[dict[str, Any]]) -> set[str]:
 
 
 @pytest.mark.usefixtures("skip_dependency_setup")
-async def test_every_real_rule_can_be_excluded_from_but_seven(
+async def test_every_real_rule_can_be_excluded_from_but_eight(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     monkeypatch: pytest.MonkeyPatch,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """Test exactly these seven rules have nothing to exclude.
+    """Test exactly these eight rules have nothing to exclude.
 
     Six file one issue under their own name, for all they find. What is
     left to exclude there is a finding, and ignoring works per finding
-    already. The unused custom integrations file one per integration, which
-    is nothing Spook's list holds: ignoring one keeps that one out. A rule
+    already. The unused custom integrations file one per integration, and
+    the icon files Spook cannot use one per file, which is nothing Spook's
+    list holds: ignoring one keeps that one out. A rule
     added later has to say what its issues are filed under, or join this
     list on purpose.
     """
@@ -383,6 +384,7 @@ async def test_every_real_rule_can_be_excluded_from_but_seven(
         "energy_unknown_solar_forecasts",
         "lovelace_missing_resources",
         "orphaned_statistics",
+        "spook_unusable_icon_files",
         "unknown_customized_entities",
         "unknown_icons",
         "unused_custom_integrations",

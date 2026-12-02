@@ -532,7 +532,11 @@ async def async_setup_local_icons(hass: HomeAssistant) -> CALLBACK_TYPE:
             LOGGER.debug("Spook could not read %s", reader.folder, exc_info=True)
 
     stop_looking = async_track_time_interval(
-        hass, _async_look, _LOOK_EVERY, name="Spook local icons"
+        hass,
+        _async_look,
+        _LOOK_EVERY,
+        name="Spook local icons",
+        cancel_on_shutdown=True,
     )
 
     @callback
