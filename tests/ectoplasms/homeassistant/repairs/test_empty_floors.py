@@ -342,6 +342,10 @@ async def test_a_floor_a_yaml_template_entity_uses_is_not_reported(
             areas_strategy(floors_display={"order": ["upstairs"]}),
             id="areas strategy",
         ),
+        pytest.param(
+            on_a_view({"type": "markdown", "content": "{{ floor_areas('upstairs') }}"}),
+            id="markdown",
+        ),
     ],
 )
 async def test_a_floor_a_dashboard_uses_is_not_reported(

@@ -15,6 +15,7 @@ from custom_components.spook.dashboard_extraction import (
     extract_markdown_areas_from_dashboard_node,
     extract_markdown_entities_from_dashboard_node,
     extract_markdown_not_entity_ids_from_dashboard_node,
+    extract_markdown_registry_lookups_from_dashboard_node,
     read_markdown_templates,
 )
 
@@ -681,6 +682,26 @@ def test_card_placeholders_in_markdown_are_nothing_to_look_up() -> None:
     assert extract_markdown_entities_from_dashboard_node(card) == set()
     assert extract_markdown_not_entity_ids_from_dashboard_node(card) == set()
     assert extract_markdown_areas_from_dashboard_node(card) == set()
+
+
+def test_markdown_registry_lookups_by_kind() -> None:
+    """Every area, floor and label lookup of a markdown card, by kind of lookup.
+
+    A floor lookup takes an area too. A card's own placeholder is left out,
+    like it is for the areas.
+    """
+    card = _markdown(
+        "{{ area_entities('Attic') }} {{ floor_name('Loft') }}"
+        " {{ floor_areas('upstairs') }} {{ label_entities('Christmas') }}"
+        " {{ label_entities('[[label]]') }}"
+    )
+
+    assert extract_markdown_registry_lookups_from_dashboard_node(card) == {
+        "areas": {"Attic"},
+        "floors": {"upstairs"},
+        "floors_or_areas": {"Loft"},
+        "labels": {"Christmas"},
+    }
 
 
 def test_floors_and_labels_anywhere_in_a_dashboard() -> None:

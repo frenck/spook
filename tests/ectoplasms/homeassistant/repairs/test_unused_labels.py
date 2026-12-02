@@ -384,6 +384,12 @@ async def test_a_label_a_yaml_template_entity_uses_is_not_reported(
             entities_section({"label_id": "christmas"}), id="entities section"
         ),
         pytest.param(on_a_view(shown_where({"label_id": "christmas"})), id="location"),
+        pytest.param(
+            on_a_view(
+                {"type": "markdown", "content": "{{ label_entities('Christmas') }}"}
+            ),
+            id="markdown",
+        ),
     ],
 )
 async def test_a_label_a_dashboard_uses_is_not_reported(

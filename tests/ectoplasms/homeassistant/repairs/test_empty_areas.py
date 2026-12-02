@@ -14,6 +14,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from homeassistant.components.lovelace.const import ConfigNotFound
 from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
@@ -905,6 +906,10 @@ async def test_an_area_a_yaml_template_entity_uses_is_not_reported(
             on_a_view({"type": "markdown", "content": "{{ area_name('Attic') }}"}),
             id="markdown by name",
         ),
+        pytest.param(
+            on_a_view({"type": "markdown", "content": "{{ floor_name('Attic') }}"}),
+            id="markdown through a floor lookup",
+        ),
     ],
 )
 async def test_an_area_a_dashboard_uses_is_not_reported(
@@ -1265,3 +1270,70 @@ async def test_a_dashboard_changed_in_place_is_read_again(
 
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
     stop()
+
+
+async def test_a_dashboard_that_became_unreadable_is_not_shared_as_read(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a dashboard that went from nothing stored to unreadable is read again.
+
+    Both come back without a configuration, from the very same dashboard,
+    and no save says it changed. Only one of them is a dashboard that went
+    unread.
+    """
+    area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_unreadable_dashboard(hass, ConfigNotFound())
+
+    first = await usage_finding.async_registry_names_everywhere(
+        hass, "area", shared=True
+    )
+
+    # The premise: nothing stored is nothing that went unread.
+    assert first.complete
+
+    dashboard = hass.data["lovelace"].dashboards["lovelace"]
+    with patch.object(
+        dashboard, "async_load", side_effect=HomeAssistantError("Broken YAML")
+    ):
+        second = await usage_finding.async_registry_names_everywhere(
+            hass, "area", shared=True
+        )
+
+    assert not second.complete
+
+
+async def test_an_area_a_helper_started_using_while_the_button_reads_is_kept(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a change made while the button reads keeps the area.
+
+    The helper was read before it was edited to act on the attic. What was
+    read misses that, so the button does not trust it.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    add_template_helper(hass, template_helper_switch({"area_id": "elsewhere"}))
+    helper = hass.config_entries.async_entries("template")[0]
+    # pylint: disable-next=protected-access
+    read = usage_finding._async_read_dashboards  # noqa: SLF001
+
+    async def _edited_while_the_dashboards_load(*args: Any, **kwargs: Any) -> Any:
+        hass.config_entries.async_update_entry(
+            helper, options=template_helper_switch({"area_id": area.id})
+        )
+        async for dashboard in read(*args, **kwargs):
+            yield dashboard
+
+    with patch.object(
+        usage_finding, "_async_read_dashboards", _edited_while_the_dashboards_load
+    ):
+        result = await _flow_for(hass, area.id, "Attic").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert area_registry.async_get_area(area.id) is not None

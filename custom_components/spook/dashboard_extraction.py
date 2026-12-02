@@ -709,6 +709,31 @@ def extract_markdown_areas_from_dashboard_node(node: Any) -> frozenset[str]:
     )
 
 
+@per_dashboard_node
+def extract_markdown_registry_lookups_from_dashboard_node(
+    node: Any,
+) -> dict[str, frozenset[str]]:
+    """Return what the markdown cards in a dashboard node hand each registry lookup.
+
+    By kind of lookup: `areas`, `floors`, `floors_or_areas` and `labels`
+    (`template_reading.registry_lookups_in_reading`). As written, without a
+    card's own placeholder, like `extract_markdown_areas_from_dashboard_node`.
+    For what uses an area, floor or label, where a floor lookup handed an
+    area is the area in use too. The unknown area repair reads only what
+    must be an area.
+    """
+    readings = read_markdown_templates(node)
+    return {
+        kind: frozenset(
+            value
+            for reading in readings
+            for value in registry_lookups_in_reading(reading, kind)
+            if not any(mark in value for mark in FILLED_IN_LATER)
+        )
+        for kind in ("areas", "floors", "floors_or_areas", "labels")
+    }
+
+
 def views_and_strategy(config: Any) -> list[Any]:
     """Return the parts of a dashboard config the repairs read.
 

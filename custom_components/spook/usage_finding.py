@@ -15,7 +15,7 @@ readers too. See `async_registry_names_everywhere`.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final, Literal
@@ -44,7 +44,7 @@ from .dashboard_extraction import (
     extract_entities_from_dashboard_node,
     extract_floors_from_dashboard_node,
     extract_labels_from_dashboard_node,
-    extract_markdown_areas_from_dashboard_node,
+    extract_markdown_registry_lookups_from_dashboard_node,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -363,7 +363,9 @@ class NamedRegistryReferences:
     variable is only found that way. An ID only, like those.
 
     Not `complete` when a dashboard could not be read: what it names is not
-    in here, so nothing can be told unused by this.
+    in here, so nothing can be told unused by this. Nor when something it
+    was read from changed while it was read, see
+    `async_registry_names_everywhere`.
     """
 
     as_written: frozenset[str]
@@ -389,10 +391,12 @@ class NamedRegistryReferences:
         )
 
     def raise_if_incomplete(self) -> None:
-        """Raise `CouldNotLook` when a dashboard could not be read.
+        """Raise `CouldNotLook` when this is not all there is.
 
-        Asked only once something would be said to be unused: that
-        dashboard may well use it.
+        Asked only once something would be said to be unused: what is
+        missing may well use it. Only a repair says why, and for a repair it
+        is always a dashboard that could not be read: what changed while it
+        was read is the fix's worry alone.
         """
         if not self.complete:
             raise CouldNotLook(_A_DASHBOARD_UNREAD)
@@ -531,16 +535,25 @@ def _named_by_view(
         named["entity"] = extract_entities_from_dashboard_node(view)
     if "action" in wanted:
         named["action"] = extract_actions_from_dashboard_node(view)
+    # A markdown card's template can name an area, floor or label too, by
+    # its ID, its name or an alias, the way any other template does.
+    markdown = (
+        extract_markdown_registry_lookups_from_dashboard_node(view)
+        if any(kind in _TEMPLATE_LOOKUPS for kind in wanted)
+        else {}
+    )
     if "area" in wanted:
-        # A markdown card's template can name one too, by its ID, its name
-        # or an alias.
-        named["area"] = extract_areas_from_dashboard_node(
-            view
-        ) | extract_markdown_areas_from_dashboard_node(view)
+        named["area"] = extract_areas_from_dashboard_node(view).union(
+            *(markdown[lookup] for lookup in _TEMPLATE_LOOKUPS["area"])
+        )
     if "floor" in wanted:
-        named["floor"] = extract_floors_from_dashboard_node(view)
+        named["floor"] = extract_floors_from_dashboard_node(view).union(
+            *(markdown[lookup] for lookup in _TEMPLATE_LOOKUPS["floor"])
+        )
     if "label" in wanted:
-        named["label"] = extract_labels_from_dashboard_node(view)
+        named["label"] = extract_labels_from_dashboard_node(view).union(
+            *(markdown[lookup] for lookup in _TEMPLATE_LOOKUPS["label"])
+        )
     return named
 
 
@@ -893,11 +906,26 @@ async def _async_read_from(hass: HomeAssistant) -> dict[Hashable, object]:
 
     A dashboard is the exception: saved, its configuration can be the same
     object, changed. Home Assistant says so, and the last change it said so
-    for is in here too.
+    for is in here too. So is whether it could be read: one with nothing
+    stored and one that will not load both come back without a
+    configuration, and only the second leaves what was read incomplete.
+
+    The dashboards are loaded first, which hands the event loop a turn. All
+    the rest is taken after, in one go, so nothing changes between taking
+    this and comparing it (see `async_registry_names_everywhere`).
     """
-    read_from: dict[Hashable, object] = {
-        "dashboard change": async_last_dashboard_change(hass)
-    }
+    read_from: dict[Hashable, object] = {}
+
+    if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is not None:
+        unreadable: set[str] = set()
+        async for dashboard, url_path, config in async_dashboard_configs(
+            lovelace_data.dashboards, unreadable=unreadable
+        ):
+            read_from[("dashboard", url_path)] = dashboard
+            read_from[("dashboard configuration", url_path)] = config
+            read_from[("dashboard unreadable", url_path)] = url_path in unreadable
+
+    read_from["dashboard change"] = async_last_dashboard_change(hass)
 
     for domain in (automation.DOMAIN, script.DOMAIN):
         if component := hass.data.get(DATA_INSTANCES, {}).get(domain):
@@ -910,13 +938,6 @@ async def _async_read_from(hass: HomeAssistant) -> dict[Hashable, object]:
     for entity_id, sources in async_yaml_template_sources(hass).items():
         for index, source in enumerate(sources):
             read_from[("template", entity_id, index)] = source
-
-    if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is not None:
-        async for dashboard, url_path, config in async_dashboard_configs(
-            lovelace_data.dashboards
-        ):
-            read_from[("dashboard", url_path)] = dashboard
-            read_from[("dashboard configuration", url_path)] = config
 
     return read_from
 
@@ -974,7 +995,16 @@ async def async_registry_names_everywhere(
     the one about to delete something and asking right before.
     """
     if not shared:
-        return (await _async_read_registry_names(hass))[kind]
+        # The event loop moves on while it is read, and something read
+        # early may change before the rest is. What it was read from is
+        # taken before and after: anything changed in between leaves it
+        # incomplete, and nothing is deleted on it. The last look is taken
+        # without a turn of the loop, and so is everything up to the delete.
+        read_from = await _async_read_from(hass)
+        named = (await _async_read_registry_names(hass))[kind]
+        if not _still_holds(read_from, await _async_read_from(hass)):
+            return replace(named, complete=False)
+        return named
 
     # Taken before reading, so whatever changes while it is read is a change
     # the next one to ask sees.
