@@ -44,9 +44,9 @@ if TYPE_CHECKING:
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-# Forever once shipped: people write it in their configuration. Spook's own
-# name in it, so it never meets a set of icons somebody else added. `local:`
-# is taken by one of those already.
+# Forever once shipped: people write it in their configuration. `my:boat`
+# says what it is: your own boat. `local:` is taken by a set of icons from
+# the Marketplace already.
 LOCAL_PREFIX: Final = "my"
 
 # Where the files go, in the configuration folder.
@@ -75,6 +75,18 @@ _SVG_NAMESPACE: Final = "http://www.w3.org/2000/svg"
 # Editors write their notes in `metadata`, and keep clipping and gradients
 # they may never use in `defs`.
 _DRAWS_NOTHING: Final = frozenset({"defs", "desc", "metadata", "title"})
+
+# How deep groups can be nested. Editors nest a few levels at most, and
+# reading a file never runs out of stack because of one.
+_MAX_DEPTH: Final = 32
+
+# What hides part of an element, or draws it differently than its path:
+# none of it survives as path data.
+_HIDES: Final = ("clip-path", "mask", "filter")
+
+# A relative move at the start of path data, with its two numbers.
+_NUMBER: Final = r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
+_RELATIVE_START: Final = re.compile(rf"^m[\s,]*({_NUMBER})[\s,]*({_NUMBER})[\s,]*")
 
 # How often the folder is looked at for changes, without anyone asking.
 _LOOK_EVERY: Final = timedelta(minutes=1)
@@ -141,7 +153,18 @@ def _style(element: ET.Element) -> dict[str, str]:
     """
     style = {
         key: value.strip()
-        for key in ("fill", "fill-opacity", "fill-rule", "opacity", "transform")
+        for key in (
+            "clip-path",
+            "fill",
+            "fill-opacity",
+            "fill-rule",
+            "filter",
+            "mask",
+            "opacity",
+            "stroke",
+            "stroke-width",
+            "transform",
+        )
         if (value := element.get(key)) is not None
     }
     for declaration in (element.get("style") or "").split(";"):
@@ -220,6 +243,13 @@ def _check_presentation(name: str, style: dict[str, str]) -> None:
     if "transform" in style:
         msg = f"a `<{name}>` in it is moved or scaled with a `transform`"
         raise UnusableIconError(msg)
+    for key in _HIDES:
+        if style.get(key, "none") != "none":
+            msg = (
+                f"a `<{name}>` in it uses a `{key}`, and an icon is its paths, "
+                "nothing hidden or changed"
+            )
+            raise UnusableIconError(msg)
     if style.get("fill-rule") == "evenodd":
         msg = (
             "it uses the even-odd fill rule, and Home Assistant fills "
@@ -234,13 +264,43 @@ def _check_presentation(name: str, style: dict[str, str]) -> None:
         raise UnusableIconError(msg)
 
 
-def _paths(element: ET.Element, *, filled: bool) -> Iterator[str]:
+def _is_stroked(style: dict[str, str], *, around: bool) -> bool:
+    """Return whether an element has an outline, its own or the one around it."""
+    if style.get("stroke-width", "").strip() in {"0", "0px"}:
+        return False
+    if (stroke := style.get("stroke")) is None:
+        return around
+    return stroke != "none"
+
+
+def _absolute_start(data: str) -> str:
+    """Return path data that starts with an absolute move.
+
+    The paths are joined into one, and a relative `m` at the start of a
+    later one would then move from where the one before it ended, instead
+    of from the corner. Its first point is absolute anyway, so it is written
+    as `M`, and the pairs after it stay relative lines, as they were.
+    """
+    if not (found := _RELATIVE_START.match(data)):
+        return data
+    rest = data[found.end() :]
+    lines = "l" if rest[:1] and rest[:1] in "0123456789.+-" else ""
+    return f"M{found.group(1)} {found.group(2)}{lines}{rest}"
+
+
+def _paths(
+    element: ET.Element, *, filled: bool, stroked: bool, depth: int = 0
+) -> Iterator[str]:
     """Yield the path data of everything below an element, or say why not.
 
     An icon is filled, in one colour, with the nonzero rule: that is all the
     frontend draws. So everything in it has to be a path drawn that way, as
     it is in the file. Spook does not draw it again for you.
     """
+    if depth > _MAX_DEPTH:
+        msg = f"its groups are nested more than {_MAX_DEPTH} deep"
+        raise UnusableIconError(msg)
+
     for child in element:
         if (name := _local_name(child.tag)) is None or name in _DRAWS_NOTHING:
             continue
@@ -251,9 +311,12 @@ def _paths(element: ET.Element, *, filled: bool) -> Iterator[str]:
         # Without a fill of its own, it has the one around it.
         fill = style.get("fill")
         child_filled = filled if fill is None else fill != "none"
+        child_stroked = _is_stroked(style, around=stroked)
 
         if name == "g":
-            yield from _paths(child, filled=child_filled)
+            yield from _paths(
+                child, filled=child_filled, stroked=child_stroked, depth=depth + 1
+            )
             continue
 
         if name != "path":
@@ -266,6 +329,12 @@ def _paths(element: ET.Element, *, filled: bool) -> Iterator[str]:
                 "and Home Assistant fills icons"
             )
             raise UnusableIconError(msg)
+        if child_stroked:
+            msg = (
+                "a path in it has an outline as well, a `stroke`, and Home "
+                "Assistant only fills icons"
+            )
+            raise UnusableIconError(msg)
 
         data = (child.get("d") or "").strip()
         if not data:
@@ -273,7 +342,7 @@ def _paths(element: ET.Element, *, filled: bool) -> Iterator[str]:
         if not _PATH_DATA.match(data):
             msg = "a path in it holds something other than path data"
             raise UnusableIconError(msg)
-        yield data
+        yield _absolute_start(data)
 
 
 def parse_icon(content: bytes) -> LocalIcon:
@@ -302,7 +371,13 @@ def parse_icon(content: bytes) -> LocalIcon:
     style = _style(svg)
     _check_presentation("svg", style)
 
-    paths = list(_paths(svg, filled=style.get("fill") != "none"))
+    paths = list(
+        _paths(
+            svg,
+            filled=style.get("fill") != "none",
+            stroked=_is_stroked(style, around=False),
+        )
+    )
     if not paths:
         msg = "it draws nothing: there is no `<path>` in it"
         raise UnusableIconError(msg)

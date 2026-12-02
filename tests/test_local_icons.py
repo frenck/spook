@@ -136,6 +136,41 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             ),
         ),
         (
+            _SVG.format('<path stroke="black" stroke-width="4" d="M4 4h8v8z"/>'),
+            (
+                "a path in it has an outline as well, a `stroke`, and Home "
+                "Assistant only fills icons"
+            ),
+        ),
+        (
+            (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+                'stroke="black"><g><path d="M4 4h8v8z"/></g></svg>'
+            ),
+            (
+                "a path in it has an outline as well, a `stroke`, and Home "
+                "Assistant only fills icons"
+            ),
+        ),
+        (
+            _SVG.format('<path clip-path="url(#clip)" d="M0 0h24v24H0z"/>'),
+            (
+                "a `<path>` in it uses a `clip-path`, and an icon is its paths, "
+                "nothing hidden or changed"
+            ),
+        ),
+        (
+            _SVG.format('<g style="mask:url(#mask)"><path d="M0 0z"/></g>'),
+            (
+                "a `<g>` in it uses a `mask`, and an icon is its paths, nothing "
+                "hidden or changed"
+            ),
+        ),
+        (
+            _SVG.format("<g>" * 1100 + '<path d="M0 0z"/>' + "</g>" * 1100),
+            "its groups are nested more than 32 deep",
+        ),
+        (
             _SVG.format('<path d="M0 0&quot; onload=&quot;x"/>'),
             "a path in it holds something other than path data",
         ),
@@ -170,6 +205,40 @@ def test_solid_opacity_is_fine() -> None:
     """An opacity of one, or a hundred percent, is as solid as none."""
     icon = parse_icon(
         _SVG.format('<path opacity="1" fill-opacity="100%" d="M0 0z"/>').encode()
+    )
+
+    assert icon.path == "M0 0z"
+
+
+def test_an_outline_of_nothing_is_fine() -> None:
+    """A stroke that is switched off, or has no width, draws no outline."""
+    icon = parse_icon(
+        _SVG.format(
+            '<path stroke="none" d="M0 0z"/><path stroke="black" stroke-width="0" '
+            'd="M1 1z"/>'
+        ).encode()
+    )
+
+    assert icon.path == "M0 0z M1 1z"
+
+
+def test_joined_paths_keep_their_place() -> None:
+    """A path that starts with a relative move starts from the corner.
+
+    Joined behind another path, it would otherwise move from where that one
+    ended. Its first point becomes absolute, the pairs after it stay lines.
+    """
+    icon = parse_icon(
+        _SVG.format('<path d="M1 1h2z"/><path d="m5 5 2 0 0 2z"/>').encode()
+    )
+
+    assert icon.path == "M1 1h2z M5 5l2 0 0 2z"
+
+
+def test_nesting_up_to_the_limit_is_fine() -> None:
+    """Groups in groups are fine, as deep as an editor goes."""
+    icon = parse_icon(
+        _SVG.format("<g>" * 32 + '<path d="M0 0z"/>' + "</g>" * 32).encode()
     )
 
     assert icon.path == "M0 0z"
