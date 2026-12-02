@@ -551,10 +551,12 @@ def test_a_name_that_is_not_utf8_can_be_stored(tmp_path: Path) -> None:
     folder = tmp_path / "spook" / "icons"
     folder.mkdir(parents=True)
     (folder / os.fsdecode(b"boat\xff.svg")).write_text(_BOAT)
+    # One really called that, to tell apart from it.
+    (folder / "boat\\xff.svg").write_text(_BOAT)
 
     found = LocalIconReader(folder).read()
 
-    assert list(found.unusable) == ["boat\\xff.svg"]
+    assert sorted(found.unusable) == ["boat\\\\xff.svg", "boat\\xff.svg"]
     json.dumps(found.unusable, ensure_ascii=False).encode()
 
 

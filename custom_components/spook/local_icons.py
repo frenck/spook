@@ -751,10 +751,14 @@ def _readable(file_name: str) -> str:
 
     A name that is not UTF-8 on disk comes in with stand-ins for its bytes,
     which no JSON can hold, and it ends up in an issue. Each byte is written
-    out as `\xff` instead: still one name per file, and still no icon name.
+    out as `\xff` instead, and a backslash of its own as two, so a file
+    really called `boat\xff.svg` is not taken for it: still one name per
+    file, and still no icon name.
     """
-    return file_name.encode("utf-8", "surrogateescape").decode(
-        "utf-8", "backslashreplace"
+    return (
+        file_name.replace("\\", "\\\\")
+        .encode("utf-8", "surrogateescape")
+        .decode("utf-8", "backslashreplace")
     )
 
 
