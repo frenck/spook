@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import count
 from typing import TYPE_CHECKING
 
 import pytest
@@ -55,19 +56,35 @@ def allow_unreleased_spook(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Enable custom integrations in Home Assistant tests."""
-    _ = enable_custom_integrations
+def auto_enable_custom_integrations(request: pytest.FixtureRequest) -> None:
+    """Enable custom integrations in Home Assistant tests.
+
+    Only in the tests that start a Home Assistant. Asking for it in every
+    test would start one for a test that only reads a file, and there are
+    thousands of those.
+    """
+    if "hass" in request.fixturenames:
+        request.getfixturevalue("enable_custom_integrations")
+
+
+_STATIC_DIRECTORIES = count()
 
 
 @pytest.fixture(autouse=True)
-def no_built_frontends(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def no_built_frontends(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Keep the frontends built in this checkout out of the tests.
 
     Whether somebody ran `npm run build` before the tests must not change
     what they find. A test about serving them builds its own.
+
+    Each test gets a directory nobody made yet, and a test that builds
+    makes it. Not `tmp_path`: that makes a directory for every test, and
+    almost none of them build anything.
     """
-    monkeypatch.setattr(static_files, "STATIC_PATH", tmp_path / "static")
+    directory = tmp_path_factory.getbasetemp() / f"static-{next(_STATIC_DIRECTORIES)}"
+    monkeypatch.setattr(static_files, "STATIC_PATH", directory)
 
 
 @pytest.fixture

@@ -78,11 +78,6 @@ if TYPE_CHECKING:
     from tests.template_reading_helpers import Template
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations() -> None:
-    """Start no Home Assistant for every test; the one that needs it asks."""
-
-
 def _every_template() -> list[Template]:
     """Return the matrix, the corpus and the hard cases, each template once."""
     seen: set[str] = set()

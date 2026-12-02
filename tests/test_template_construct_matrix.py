@@ -35,15 +35,6 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations() -> None:
-    """Start no Home Assistant for every row.
-
-    The one in `conftest.py` asks for `hass`, and nearly every test here
-    only reads the table. The test that needs one asks for it itself.
-    """
-
-
 def shadowed_in(construct: Construct) -> frozenset[str]:
     """Return the names the configuration around a template gives it."""
     if isinstance(construct.template, dict):

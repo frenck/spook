@@ -75,11 +75,6 @@ if TYPE_CHECKING:
     from tests.template_reading_helpers import Template
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations() -> None:
-    """Start no Home Assistant: nothing here needs one."""
-
-
 @dataclass(frozen=True, slots=True)
 class NotYet:
     """A matrix row the new reader does not get right yet, who will, and its answer."""
