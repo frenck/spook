@@ -584,6 +584,15 @@ def _placeholder_values(entries: Any) -> dict[str, Any]:
     }
 
 
+def _filled_in_key(key: Any, values: dict[str, Any]) -> Any:
+    """Return a mapping key with its placeholders filled in, if it stays text."""
+    if not isinstance(key, str):
+        return key
+
+    filled = _filled_in(key, values)
+    return filled if isinstance(filled, str) else key
+
+
 def _filled_in(node: Any, values: dict[str, Any]) -> Any:
     """Return a copy of a node with its `[[name]]` placeholders filled in.
 
@@ -595,7 +604,12 @@ def _filled_in(node: Any, values: dict[str, Any]) -> Any:
         return [_filled_in(item, values) for item in node]
 
     if isinstance(node, dict):
-        return {key: _filled_in(value, values) for key, value in node.items()}
+        # Keys are filled in too, only where they stay text: the card is
+        # filled in as one JSON text, keys and all.
+        return {
+            _filled_in_key(key, values): _filled_in(value, values)
+            for key, value in node.items()
+        }
 
     if not isinstance(node, str):
         return node

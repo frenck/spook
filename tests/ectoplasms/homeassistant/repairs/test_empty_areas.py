@@ -1599,17 +1599,25 @@ async def test_an_area_a_helper_started_using_while_the_button_reads_is_kept(
         ("Rooms: [[rooms]]", "Rooms: [[rooms]]"),
         ("Shown: [[shown]]", "Shown: true"),
         ("[[room]]_lamp", "attic_lamp"),
+        ({"[[kind]]": "[[room]]"}, {"area_id": "attic"}),
+        ({"[[rooms]]": "[[room]]"}, {"[[rooms]]": "attic"}),
     ],
 )
 def test_a_placeholder_is_filled_in_like_decluttering_card(
-    node: str, expected: Any
+    node: Any, expected: Any
 ) -> None:
     """Test a placeholder is filled in the way decluttering-card fills it in.
 
     A list goes in only as the whole value. Inside a longer string it stays
-    a placeholder, and a boolean reads as JavaScript writes it.
+    a placeholder, and a boolean reads as JavaScript writes it. A key is
+    filled in too, as long as it stays text.
     """
-    values = {"rooms": ["attic", "cellar"], "shown": True, "room": "attic"}
+    values = {
+        "rooms": ["attic", "cellar"],
+        "shown": True,
+        "room": "attic",
+        "kind": "area_id",
+    }
 
     # pylint: disable-next=protected-access
     filled_in = usage_finding._filled_in  # noqa: SLF001
