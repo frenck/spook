@@ -2017,7 +2017,7 @@ Documentation: https://spook.boo/update#get-release-notes
 
 ### `update.install_all`: Install all updates
 
-Installs every update in the target that has one, one at a time. What is up to date, skipped or busy is left alone, and one that fails does not stop the rest. The updates of Home Assistant itself, its operating system and the Supervisor are left out: they restart halfway.
+Installs every update in the target that has one, one at a time. What is up to date, skipped, busy or cannot be installed is left alone, and one that fails does not stop the rest. The updates of Home Assistant itself, its operating system and the Supervisor are left out: they restart halfway.
 
 Response: on request.
 
