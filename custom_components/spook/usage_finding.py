@@ -571,6 +571,12 @@ async def _async_read_dashboards(
     stored at all: only the strategy and its options. The views it makes are
     opened from the first one, so that is where what it names is.
 
+    The rest of the root is read too, which the repairs leave alone. A card
+    template kept there, like button-card's `button_card_templates`, is drawn
+    wherever a view uses it, maybe by its name only. What it names is in use,
+    and a use missed here makes an area, floor or label look like it can go.
+    Put on the first view as well, as no one view holds it.
+
     Given `unreadable`, the URL path of one that would not load goes in it,
     see `async_dashboard_configs`.
     """
@@ -592,6 +598,29 @@ async def _async_read_dashboards(
                     )
             if isinstance(strategy := config.get("strategy"), dict):
                 views.append((0, _named_by_view(strategy, wanted)))
+
+            # A card template is kept under a name of its own choosing, and a
+            # name like `filter` reads as an auto-entities matcher. So each
+            # template is read by itself too, without the name above it.
+            rest_of_root = [
+                value
+                for key, value in config.items()
+                if key not in ("views", "strategy")
+            ]
+            templates = [
+                template
+                for value in rest_of_root
+                if isinstance(value, dict)
+                for template in value.values()
+            ]
+
+            # Put together for this one reading, so not remembered: it would
+            # only pile up with the dashboard until that changes.
+            if rest_of_root:
+                with read_once():
+                    views.append(
+                        (0, _named_by_view([*rest_of_root, *templates], wanted))
+                    )
 
         yield dashboard, url_path, views
 

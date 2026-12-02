@@ -933,6 +933,68 @@ async def test_an_area_a_dashboard_uses_is_not_reported(
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
 
 
+async def test_an_area_a_root_card_template_uses_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an area only a card template at the dashboard root names is left alone.
+
+    The view uses decluttering-card's template by its name only. The area is
+    in the template, kept at the root, and the frontend draws it on the view.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    dashboard = on_a_view({"type": "custom:decluttering-card", "template": "attic"})
+    dashboard["decluttering_templates"] = {
+        "attic": {"card": tapped_to({"area_id": area.id})}
+    }
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_a_root_card_template_placeholder_uses_no_area(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a placeholder in a card template at the root is no area in use.
+
+    Decluttering-card fills `[[area]]` in where a view uses the template, so
+    it names no area ahead of time. Not even one called `[[area]]`.
+    """
+    area = area_registry.async_create("[[area]]")
+    freezer.tick(_AGED)
+    dashboard = on_a_view({"type": "custom:decluttering-card", "template": "room"})
+    dashboard["decluttering_templates"] = {
+        "room": {
+            "card": {
+                "type": "vertical-stack",
+                "cards": [
+                    {"type": "area", "area": "[[area]]"},
+                    tapped_to({"area_id": "[[area]]"}),
+                    {
+                        "type": "markdown",
+                        "content": "{{ area_entities('[[area]]') }}",
+                    },
+                ],
+            }
+        }
+    }
+    set_dashboard(hass, dashboard)
+
+    named = await usage_finding.async_registry_names_everywhere(hass, "area")
+    await SpookRepair(hass).async_inspect()
+
+    assert named.as_written == frozenset()
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+
 @pytest.mark.parametrize(
     "written",
     [

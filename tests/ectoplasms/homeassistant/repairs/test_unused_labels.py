@@ -408,6 +408,51 @@ async def test_a_label_a_dashboard_uses_is_not_reported(
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
 
 
+# A target of the label created as "Party", kept in a card template.
+_PARTY = tapped_to({"label_id": "party"})
+
+
+@pytest.mark.parametrize(
+    ("card", "root"),
+    [
+        (
+            {"type": "custom:button-card", "template": "party_button"},
+            {"button_card_templates": {"party_button": _PARTY}},
+        ),
+        (
+            {"type": "custom:button-card", "template": "filter"},
+            {"button_card_templates": {"filter": _PARTY}},
+        ),
+        (
+            {"type": "custom:decluttering-card", "template": "filter"},
+            {"decluttering_templates": {"filter": {"card": _PARTY}}},
+        ),
+    ],
+)
+async def test_a_label_a_root_card_template_uses_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    card: dict[str, Any],
+    root: dict[str, Any],
+) -> None:
+    """Test a label only a card template at the dashboard root names is left alone.
+
+    The view uses the template by its name only. The target is in the
+    template, kept at the root, and the frontend draws it on the view. Named
+    `filter`, the template is still read: there it is no auto-entities matcher.
+    """
+    label = lr.async_get(hass).async_create("Party")
+    freezer.tick(_AGED)
+    dashboard = on_a_view(card)
+    dashboard.update(root)
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
 async def test_a_label_a_template_names_by_name_is_not_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
