@@ -11,7 +11,7 @@ from . import AbstractSpookTemplateRegistryReferencesRepair
 
 
 class SpookRepair(AbstractSpookTemplateRegistryReferencesRepair):
-    """Spook repair finds unknown floors referenced in template entities."""
+    """Spook repair finds unknown floors in template helpers and template entities."""
 
     repair = "template_unknown_floor_references"
     # Templates look floors up through areas as well, so a renamed area

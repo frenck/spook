@@ -11,7 +11,7 @@ from . import AbstractSpookTemplateRegistryReferencesRepair
 
 
 class SpookRepair(AbstractSpookTemplateRegistryReferencesRepair):
-    """Spook repair finds unknown areas referenced in template entities."""
+    """Spook repair finds unknown areas in template helpers and template entities."""
 
     repair = "template_unknown_area_references"
     inspect_events = {
