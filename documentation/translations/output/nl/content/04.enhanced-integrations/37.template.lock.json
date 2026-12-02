@@ -5,28 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ccbf0120fbd1910b",
-      "source": "469db2196b24427b",
+      "hash": "9233aa5b80d7ebf7",
+      "source": "4395883844f4f104",
       "glossary": {
         "action": "actie",
+        "area": "ruimte",
         "attribute": "attribuut",
         "entity": "entiteit",
+        "floor": "verdieping",
         "helper": "helper",
+        "label": "label",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "276f8333b7aca635",
-      "source": "6d4ca756fe7c9819",
+      "hash": "fe65317b7637ad95",
+      "source": "77e49aa89838dffb",
       "glossary": {
         "action": "actie",
+        "area": "ruimte",
         "attribute": "attribuut",
         "entity": "entiteit",
+        "floor": "verdieping",
         "helper": "helper",
         "integration": "integratie",
+        "label": "label",
         "repair": "reparatie",
         "script": "script",
         "state": "status",
@@ -34,7 +40,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "repairs",
@@ -93,8 +99,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "faef1db8fa74cf5f",
-      "source": "fa33db4ce22982e7",
+      "hash": "bdf9e9bf53219c70",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -109,7 +115,74 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "81c207cb69ad182c",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "367fcd6790160461",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "7afd9f5436fc625e",
+      "source": "6231c245084d311c",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     }
   ]
 }

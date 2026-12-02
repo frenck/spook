@@ -5,28 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d9247fc9705f8278",
-      "source": "469db2196b24427b",
+      "hash": "77454fabc0099c42",
+      "source": "4395883844f4f104",
       "glossary": {
         "action": "Aktion",
+        "area": "Bereich",
         "attribute": "Attribut",
         "entity": "Entität",
+        "floor": "Etage",
         "helper": "Helfer",
+        "label": "Label",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "d064f263a92c66e0",
-      "source": "6d4ca756fe7c9819",
+      "hash": "0dd4c1176de56b67",
+      "source": "77e49aa89838dffb",
       "glossary": {
         "action": "Aktion",
+        "area": "Bereich",
         "attribute": "Attribut",
         "entity": "Entität",
+        "floor": "Etage",
         "helper": "Helfer",
         "integration": "Integration",
+        "label": "Label",
         "repair": "Reparatur",
         "script": "Skript",
         "state": "Zustand",
@@ -34,7 +40,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "repairs",
@@ -93,8 +99,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "1bd0560eda5ca4ef",
-      "source": "fa33db4ce22982e7",
+      "hash": "1102dcf76fe6e1f7",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -109,7 +115,74 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "44dc12e8812371f1",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "72db5e650094be5e",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "e3bb2056d68de3f8",
+      "source": "6231c245084d311c",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     }
   ]
 }

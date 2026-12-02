@@ -5,28 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "098dfdb88290d3d9",
-      "source": "469db2196b24427b",
+      "hash": "ec655b9986e5eb98",
+      "source": "4395883844f4f104",
       "glossary": {
         "action": "acción",
+        "area": "área",
         "attribute": "atributo",
         "entity": "entidad",
+        "floor": "planta",
         "helper": "ayudante",
+        "label": "etiqueta",
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "3cf8f2f3cbb256b1",
-      "source": "6d4ca756fe7c9819",
+      "hash": "311bbaba9a63161a",
+      "source": "77e49aa89838dffb",
       "glossary": {
         "action": "acción",
+        "area": "área",
         "attribute": "atributo",
         "entity": "entidad",
+        "floor": "planta",
         "helper": "ayudante",
         "integration": "integración",
+        "label": "etiqueta",
         "repair": "reparación",
         "script": "script",
         "state": "estado",
@@ -34,7 +40,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "repairs",
@@ -101,8 +107,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "f9f5c66e15c8dff0",
-      "source": "fa33db4ce22982e7",
+      "hash": "9731055d481b7178",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "acción",
         "attribute": "atributo",
@@ -121,7 +127,83 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "381907a8b57d5c51",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "blueprint": "plano",
+        "condition": "condición",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "logs": "registros",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "874887e7e0dee98f",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "condition": "condición",
+        "entity": "entidad",
+        "floor": "planta",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "728a144218ac1e59",
+      "source": "6231c245084d311c",
+      "glossary": {
+        "action": "acción",
+        "attribute": "atributo",
+        "blueprint": "plano",
+        "condition": "condición",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     }
   ]
 }

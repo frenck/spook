@@ -5,28 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d80bc583cc4fc3ff",
-      "source": "469db2196b24427b",
+      "hash": "978d5d8b71992dce",
+      "source": "4395883844f4f104",
       "glossary": {
         "action": "动作",
+        "area": "区域",
         "attribute": "属性",
         "entity": "实体",
+        "floor": "楼层",
         "helper": "辅助元素",
+        "label": "标签",
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
-      "hash": "50a84a73790a49ae",
-      "source": "6d4ca756fe7c9819",
+      "hash": "5b3d0d721fccfe23",
+      "source": "77e49aa89838dffb",
       "glossary": {
         "action": "动作",
+        "area": "区域",
         "attribute": "属性",
         "entity": "实体",
+        "floor": "楼层",
         "helper": "辅助元素",
         "integration": "集成",
+        "label": "标签",
         "repair": "修复",
         "script": "脚本",
         "state": "状态",
@@ -34,7 +40,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "repairs",
@@ -100,8 +106,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "3ebbfa445302bfb1",
-      "source": "fa33db4ce22982e7",
+      "hash": "c152a28a250d015e",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -119,7 +125,83 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "1acda7b4aad7853d",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "b8db0e1b2d67581d",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "b62d44a694a5b8ae",
+      "source": "6231c245084d311c",
+      "glossary": {
+        "action": "动作",
+        "attribute": "属性",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     }
   ]
 }

@@ -602,7 +602,19 @@ def config_to_judge(entity: Any, config: Any) -> Any:
     What is handed out is shared, like the config itself: read it, never
     change it.
     """
-    if getattr(entity, "referenced_blueprint", None) is None:
+    return blueprint_config_to_judge(
+        config,
+        made_from_blueprint=getattr(entity, "referenced_blueprint", None) is not None,
+    )
+
+
+def blueprint_config_to_judge(config: Any, *, made_from_blueprint: bool) -> Any:
+    """Return the part of a config worth judging, told whether a blueprint made it.
+
+    For what says so itself rather than through `referenced_blueprint`, like
+    a template entity from YAML. Read it, never change it.
+    """
+    if not made_from_blueprint:
         return config
     return _blueprint_config_to_judge(config)
 
