@@ -21,7 +21,7 @@
         "st": "urn:hyperhdr.eu:device:basic:1"
       },
       "class": "a",
-      "evidence": "Both values exactly as the manifest has them, a search target and a manufacturer of HyperHDR's own. Home Assistant's hyperion matches Hyperion's, urn:hyperion-project.org:device:basic:1, a different project's"
+      "evidence": "manifest.json:21-26, both values exactly: a search target and a manufacturer of HyperHDR's own. Home Assistant's hyperion matches Hyperion's, urn:hyperion-project.org:device:basic:1, a different project's"
     }
   ]
 }
