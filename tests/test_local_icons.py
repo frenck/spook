@@ -439,14 +439,20 @@ def test_upper_case_style_names_count() -> None:
 
 
 def test_opacity_inherit_takes_the_one_of_the_group() -> None:
-    """Not left out, that is solid: the group's own opacity, once more."""
+    """Not left out, that is solid: the group's own opacity, once more.
+
+    Half of half is a quarter, the same as the path next to it, so the two
+    make one light layer. Read as solid inside the group, it would be half,
+    and two light layers.
+    """
     icon = parse_icon(
         _SVG.format(
-            '<g opacity=".5"><path opacity="inherit" d="M0 0z"/></g><path d="M1 1z"/>'
+            '<g opacity=".5"><path opacity="inherit" d="M0 0z"/></g>'
+            '<path opacity=".25" d="M2 2z"/><path d="M1 1z"/>'
         ).encode()
     )
 
-    assert icon.secondary_path == "M0 0z"
+    assert icon.secondary_path == "M0 0z M2 2z"
 
 
 def test_a_hidden_drawing_draws_nothing() -> None:
