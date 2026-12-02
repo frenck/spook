@@ -3,5 +3,5 @@
     <keywords>window shutter, roller shutter, rolladen, cover, position, 50, half open, half closed</keywords>
     <next-to>window-shutter, window-shutter-open, window-shutter-auto</next-to>
   </metadata>
-  <path d="M3 4H21V8H19V20H17V8H7V20H5V8H3ZM8 10H16V12H8ZM8 13H16V15H8Z"/>
+  <path d="M3 4H21V10H19V20H17V10H7V20H5V10H3ZM8 11H16V13H8ZM8 14H16V16H8Z"/>
 </svg>
