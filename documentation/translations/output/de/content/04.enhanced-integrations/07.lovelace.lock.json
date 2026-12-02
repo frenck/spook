@@ -278,8 +278,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "4bd65a18be85b971",
-      "source": "ce420832312f29c8",
+      "hash": "c26d30d8b47fb592",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Überzählige Kopien aufräumen, die neueste behalten",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -289,8 +289,7 @@
         "Leave them, stop telling me": "So lassen, nichts mehr dazu sagen",
         "dashboard": "Dashboard",
         "label": "Label",
-        "repair": "Reparatur",
-        "script": "Skript"
+        "repair": "Reparatur"
       },
       "model": "manual",
       "date": "2026-12-02"

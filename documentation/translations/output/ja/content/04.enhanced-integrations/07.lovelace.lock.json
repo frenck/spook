@@ -320,8 +320,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "21971216257e65bf",
-      "source": "ce420832312f29c8",
+      "hash": "1339c734684daac1",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "余分なコピーを削除して、最新のものを残す",
         "Let me fix it myself": "自分で直す",
@@ -332,7 +332,6 @@
         "dashboard": "ダッシュボード",
         "label": "ラベル",
         "repair": "修復",
-        "script": "スクリプト",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "string": "文字列",

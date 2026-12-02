@@ -17,10 +17,9 @@ class SpookRepair(AbstractSpookDashboardResourcesRepair):
     throws. The card is then broken in a way that points at the card rather
     than at the resource list.
 
-    Only what loads twice is reported. The browser runs a `module` once per
-    exact URL, so the same `module` URL listed twice is harmless. A classic
-    `js` script runs every time it is listed, so there an exact repeat counts.
-    See `find_duplicates`.
+    Only what loads twice is reported, which takes two different URLs for one
+    file. The same URL listed twice is loaded once, whatever the type. See
+    `find_duplicates`.
     """
 
     repair = "lovelace_duplicate_resources"

@@ -118,20 +118,23 @@ def _reported(
     return issue.translation_placeholders["resources"]
 
 
-async def test_the_same_url_twice_is_reported(
+async def test_the_same_file_twice_is_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Nothing stops this: core hands every resource a fresh random ID.
 
-    A classic script runs every time it is added, so the card registers
-    itself twice and the second attempt throws.
+    One copy with a cache buster and one without are two URLs, so the browser
+    loads both, the card registers itself twice, and the second attempt
+    throws.
     """
-    _set_resources(hass, ["/local/card.js", "/local/card.js", "/local/other.js"], "js")
+    _set_resources(hass, ["/local/card.js", "/local/card.js?v=2", "/local/other.js"])
 
     await SpookRepair(hass).async_inspect()
 
-    assert _reported(issue_registry) == "- `/local/card.js`, listed 2 times"
+    assert _reported(issue_registry) == (
+        "- `/local/card.js`, listed 2 times: `/local/card.js`, `/local/card.js?v=2`"
+    )
 
 
 async def test_a_local_file_behind_two_cache_busters_is_reported(
@@ -175,24 +178,6 @@ async def test_an_external_url_with_a_different_query_is_left_alone(
     await SpookRepair(hass).async_inspect()
 
     assert _reported(issue_registry) is None
-
-
-async def test_an_external_url_repeated_exactly_is_still_reported(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """The same URL twice is never intended, wherever it is served from."""
-    _set_resources(
-        hass,
-        ["https://cdn.example.com/lib.js?v=1", "https://cdn.example.com/lib.js?v=1"],
-        "js",
-    )
-
-    await SpookRepair(hass).async_inspect()
-
-    assert _reported(issue_registry) == (
-        "- `https://cdn.example.com/lib.js?v=1`, listed 2 times"
-    )
 
 
 async def test_it_counts_past_two(
@@ -286,25 +271,6 @@ async def test_storage_resources_are_loaded_before_they_are_read(
     await SpookRepair(hass).async_inspect()
 
     assert "/local/card.js" in (_reported(issue_registry) or "")
-
-
-async def test_an_exact_repeat_is_named_the_way_it_is_listed(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """A local resource is grouped by its path, with the query taken off.
-
-    That key is not what is in the resource list when the URL carries a query,
-    so reporting the key would send somebody looking for a URL that is not
-    there.
-    """
-    _set_resources(hass, ["/local/card.js?v=1", "/local/card.js?v=1"], "js")
-
-    await SpookRepair(hass).async_inspect()
-
-    assert _reported(issue_registry, "/local/card.js", "js") == (
-        "- `/local/card.js?v=1`, listed 2 times"
-    )
 
 
 async def test_each_duplicated_resource_gets_its_own_issue(
@@ -520,17 +486,14 @@ async def test_a_repeat_through_local_community_is_filed_under_hacsfiles(
     _set_resources(
         hass,
         [
-            "/local/community/button-card/button-card.js",
-            "/local/community/button-card/button-card.js",
+            "/local/community/button-card/button-card.js?v=1",
+            "/local/community/button-card/button-card.js?v=2",
         ],
-        "js",
     )
 
     await SpookRepair(hass).async_inspect()
 
-    assert _reported(issue_registry, "/hacsfiles/button-card/button-card.js", "js") == (
-        "- `/local/community/button-card/button-card.js`, listed 2 times"
-    )
+    assert _reported(issue_registry, "/hacsfiles/button-card/button-card.js")
 
 
 @pytest.mark.parametrize(
@@ -638,22 +601,6 @@ async def test_a_card_listed_both_ways_is_named_the_hacs_way(
     )
 
 
-async def test_an_external_url_is_named_with_its_query(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """On somebody else's server the query is part of what is loaded."""
-    url = "https://example.com/card.js?v=1"
-    _set_resources(hass, [url, url], "js")
-
-    await SpookRepair(hass).async_inspect()
-
-    issue = issue_registry.async_get_issue(DOMAIN, _issue_id(url, "js"))
-    assert issue
-    assert issue.translation_placeholders
-    assert issue.translation_placeholders["resource"] == url
-
-
 @pytest.mark.parametrize(
     ("resource_type", "url"),
     [
@@ -663,45 +610,29 @@ async def test_an_external_url_is_named_with_its_query(
         ("module", "https://cdn.example.com/card.js"),
         ("css", "/local/card.css"),
         ("css", "https://cdn.example.com/card.css?v=1"),
+        ("js", "/local/card.js"),
+        ("js", "https://cdn.example.com/lib.js?v=1"),
+        ("html", "/local/card.html"),
+        ("something-new", "/local/card.js"),
     ],
 )
-async def test_an_exact_repeat_that_loads_once_is_left_alone(
+async def test_an_exact_repeat_is_left_alone(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
     resource_type: str,
     url: str,
 ) -> None:
-    """The browser does not load these twice, so nothing breaks.
+    """The same URL twice is loaded once, so nothing breaks.
 
-    A `module` goes through the module map, which is keyed on the exact URL:
-    the second one with the same URL does not run again. A `css` listed twice
-    applies the same rules twice, which changes nothing.
+    The dashboard skips a `js` or `css` URL it already loaded. A `module` is
+    run once per URL by the browser itself. A type the dashboard does not know
+    is never loaded at all.
     """
     _set_resources(hass, [url, url], resource_type)
 
     await SpookRepair(hass).async_inspect()
 
     assert _reported(issue_registry) is None
-
-
-@pytest.mark.parametrize("resource_type", ["js", "html", "something-new"])
-async def test_an_exact_repeat_of_any_other_type_is_reported(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
-    resource_type: str,
-) -> None:
-    """A classic script runs every time it is added.
-
-    So the card registers itself twice, and the second attempt throws. A type
-    Spook knows nothing about is judged the same way, as before.
-    """
-    _set_resources(hass, ["/local/card.js", "/local/card.js"], resource_type)
-
-    await SpookRepair(hass).async_inspect()
-
-    assert _reported(issue_registry, "/local/card.js", resource_type) == (
-        "- `/local/card.js`, listed 2 times"
-    )
 
 
 async def test_two_cache_busters_of_one_stylesheet_are_reported(

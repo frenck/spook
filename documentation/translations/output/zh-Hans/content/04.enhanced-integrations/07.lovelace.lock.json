@@ -319,8 +319,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "484571571142a97c",
-      "source": "ce420832312f29c8",
+      "hash": "93e0b883d210f55d",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "清除多余副本，保留最新的",
         "Let me fix it myself": "让我自己处理",
@@ -331,7 +331,6 @@
         "dashboard": "仪表盘",
         "label": "标签",
         "repair": "修复",
-        "script": "脚本",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
         "string": "字符串",

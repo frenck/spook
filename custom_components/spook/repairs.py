@@ -2912,8 +2912,8 @@ class DuplicateResourceFixFlow(_RemoveOrIgnoreFixFlow):
         await resources.async_get_info()
 
         # The list may have changed since the issue was raised. When what is
-        # left no longer loads anything twice, like an exact repeat of one
-        # `module` URL, the repair would not report it, so this clears nothing.
+        # left no longer loads anything twice, like one URL listed twice, the
+        # repair would not report it, so this clears nothing.
         if key not in find_duplicates(resources.async_items() or []):
             return self.async_create_entry(data={})
 

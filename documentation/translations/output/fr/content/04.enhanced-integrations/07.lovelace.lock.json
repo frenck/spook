@@ -322,8 +322,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "f472888631c5b3d6",
-      "source": "ce420832312f29c8",
+      "hash": "ea1bb0f4ed7ae0ba",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Supprimer les copies superflues, garder la plus récente",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -334,7 +334,6 @@
         "dashboard": "tableau de bord",
         "label": "étiquette",
         "repair": "correction",
-        "script": "script",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "string": "chaîne",

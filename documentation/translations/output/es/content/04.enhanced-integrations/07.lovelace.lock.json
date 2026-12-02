@@ -331,8 +331,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "f33f0c5c4a97bc8d",
-      "source": "ce420832312f29c8",
+      "hash": "be4b118718c8964b",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Limpiar las copias sobrantes y quedarse con la más reciente",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -343,7 +343,6 @@
         "dashboard": "panel de control",
         "label": "etiqueta",
         "repair": "reparación",
-        "script": "script",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "string": "cadena",

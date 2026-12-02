@@ -35,15 +35,6 @@ _HACS_THROUGH_LOCAL_PREFIX = "/local/community/"
 # whether two resources are the same one.
 _SEPARATOR = "|"
 
-# The types the browser loads once per exact URL, however often they are
-# listed. A `module` goes through the module map, which is keyed on the exact
-# URL, so a second `<script type="module">` with the same URL does not run it
-# again. A `css` with the same URL applies the same rules twice, which changes
-# nothing. For these only two different URLs for one thing load it twice.
-# A classic `js` script runs every time it is added, so for that one, and any
-# type not listed here, an exact repeat is already one load too many.
-_LOADED_ONCE_PER_URL = frozenset({"module", "css"})
-
 
 def is_local(url: str) -> bool:
     """Return whether this URL maps to a file Home Assistant serves itself."""
@@ -100,48 +91,29 @@ def shown_name(key: str, urls: list[str]) -> str:
     return target_of(key)
 
 
-def _loads_twice(resource_type: str, urls: list[str]) -> bool:
-    """Return whether the browser ends up loading one of these twice.
-
-    Home Assistant adds a fresh element for every resource, without checking
-    what is already there. Whether that loads the file again is up to the
-    browser, and depends on the type.
-    """
-    if resource_type in _LOADED_ONCE_PER_URL:
-        return len(set(urls)) > 1
-
-    return len(urls) > 1
-
-
 def find_duplicates(items: Iterable[dict]) -> dict[str, list[str]]:
-    """Return every resource listed more than once, by what it points at.
+    """Return every resource the browser ends up loading twice.
 
-    Only the ones that load something twice. An exact repeat of a `module` or
-    a `css` is untidy, but harmless, and not worth a repair.
+    That takes two different URLs for one file. The same URL listed twice is
+    loaded once, whatever the type. The dashboard skips a `js` or `css` URL it
+    already loaded, the browser runs a `module` once per URL, and a type the
+    dashboard does not know is never loaded at all.
+
+    So only a local file can end up here: behind two cache busters, or listed
+    through both `/hacsfiles/` and `/local/community/`. Anything else is keyed
+    on its exact URL, and an exact repeat of it is untidy, but harmless.
     """
-    seen: dict[str, tuple[str, list[str]]] = {}
+    seen: dict[str, list[str]] = {}
     for item in items:
         if item.get("url"):
-            _, urls = seen.setdefault(group_key(item), (item.get("type", ""), []))
-            urls.append(item["url"])
+            seen.setdefault(group_key(item), []).append(item["url"])
 
-    return {
-        key: urls
-        for key, (resource_type, urls) in seen.items()
-        if _loads_twice(resource_type, urls)
-    }
+    return {key: urls for key, urls in seen.items() if len(set(urls)) > 1}
 
 
 def describe(key: str, urls: list[str]) -> str:
     """Return one line naming a duplicated resource."""
-    unique = sorted(set(urls))
-    if len(unique) == 1:
-        # Name it as it appears in the list. For a local resource the target
-        # is the path with the query taken off, so reporting that would send
-        # somebody looking for a URL that is not in there.
-        return f"- `{unique[0]}`, listed {len(urls)} times"
-
-    listed = ", ".join(f"`{url}`" for url in unique)
+    listed = ", ".join(f"`{url}`" for url in sorted(set(urls)))
     return f"- `{shown_name(key, urls)}`, listed {len(urls)} times: {listed}"
 
 

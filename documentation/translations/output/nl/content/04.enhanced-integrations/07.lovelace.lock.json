@@ -279,8 +279,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "de499cc02cd20c9c",
-      "source": "ce420832312f29c8",
+      "hash": "b745658b0bc038fb",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Ruim de extra kopieën op, behoud de recentste",
         "Let me fix it myself": "Ik los het zelf op",
@@ -290,8 +290,7 @@
         "Leave them, stop telling me": "Laat ze staan, zeg er niets meer over",
         "dashboard": "dashboard",
         "label": "label",
-        "repair": "reparatie",
-        "script": "script"
+        "repair": "reparatie"
       },
       "model": "manual",
       "date": "2026-12-02"

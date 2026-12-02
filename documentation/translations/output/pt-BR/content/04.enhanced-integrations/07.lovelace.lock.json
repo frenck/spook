@@ -279,8 +279,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "5d37fa380e0621c0",
-      "source": "ce420832312f29c8",
+      "hash": "cadc0575be880aea",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Limpar as cópias sobrando e ficar com a mais recente",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -291,7 +291,6 @@
         "dashboard": "dashboard",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script",
         "by hand": "à mão",
         "string": "texto"
       },
