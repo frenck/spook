@@ -311,20 +311,21 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "e389fad94bf1d515",
-      "source": "a577b33d4e85f423",
+      "hash": "9ee6ff6ebc24a6a1",
+      "source": "c4caa506835ad97d",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "automation": "Automation",
+        "dashboard": "Dashboard",
         "helper": "Helfer",
         "icon": "Symbol",
         "label": "Label",
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

@@ -192,8 +192,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "2836321cc671ff59",
-      "source": "8ab97f2621bdb7ba",
+      "hash": "12b6b184fd18ece2",
+      "source": "1abc1cd2e0f2a687",
       "glossary": {
         "Save": "保存",
         "Settings": "设置",
@@ -212,7 +212,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "removed-users",

@@ -171,8 +171,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "8686532653878056",
-      "source": "8ab97f2621bdb7ba",
+      "hash": "1f01bd5531176325",
+      "source": "1abc1cd2e0f2a687",
       "glossary": {
         "Save": "Opslaan",
         "Settings": "Instellingen",
@@ -187,7 +187,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "removed-users",

@@ -64,9 +64,10 @@
     },
     {
       "id": "repairs",
-      "hash": "02e1a464f13ced63",
-      "source": "862b995c3748eda3",
+      "hash": "f2cd034d4f4d62e9",
+      "source": "f11e6a757041a143",
       "glossary": {
+        "Settings": "Einstellungen",
         "area": "Bereich",
         "blueprint": "Blueprint",
         "custom integration": "benutzerdefinierte Integration",
@@ -78,7 +79,7 @@
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-area-sensors",
@@ -169,10 +170,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "8823920bc15431aa",
-      "source": "4526c7a38e9a9912",
+      "hash": "a279a1bf7b67f6e6",
+      "source": "1fed23ec388d16ab",
       "glossary": {
         "area": "Bereich",
+        "dashboard": "Dashboard",
         "entity": "Entität",
         "floor": "Etage",
         "helper": "Helfer",
@@ -182,7 +184,7 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "empty-areas",
@@ -263,10 +265,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "2cbe1b1d8654a9e3",
-      "source": "f5b3a6e341dc00a6",
+      "hash": "e98257fcf6465b40",
+      "source": "007d50aa91e91bdf",
       "glossary": {
         "Ignore": "Ignorieren",
+        "Settings": "Einstellungen",
         "automation": "Automation",
         "condition": "Bedingung",
         "custom integration": "benutzerdefinierte Integration",
@@ -277,7 +280,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "use-cases",

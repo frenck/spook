@@ -66,9 +66,10 @@
     },
     {
       "id": "repairs",
-      "hash": "86c30d245ef3bc31",
-      "source": "862b995c3748eda3",
+      "hash": "f01dce41a13de22b",
+      "source": "f11e6a757041a143",
       "glossary": {
+        "Settings": "設定",
         "area": "エリア",
         "blueprint": "ブループリント",
         "custom integration": "カスタム統合",
@@ -81,7 +82,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-area-sensors",
@@ -183,10 +184,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "3d2f2f0f1028718d",
-      "source": "4526c7a38e9a9912",
+      "hash": "d0d55bc7e41658dc",
+      "source": "1fed23ec388d16ab",
       "glossary": {
         "area": "エリア",
+        "dashboard": "ダッシュボード",
         "entity": "エンティティ",
         "floor": "フロア",
         "helper": "ヘルパー",
@@ -201,7 +203,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "empty-areas",
@@ -291,10 +293,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "f5fa4f6c9b6bd7e4",
-      "source": "f5b3a6e341dc00a6",
+      "hash": "a250aebb55b7adbe",
+      "source": "007d50aa91e91bdf",
       "glossary": {
         "Ignore": "無視",
+        "Settings": "設定",
         "automation": "オートメーション",
         "condition": "条件",
         "custom integration": "カスタム統合",
@@ -307,7 +310,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "use-cases",

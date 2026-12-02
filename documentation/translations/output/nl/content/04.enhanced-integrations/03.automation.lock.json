@@ -312,20 +312,21 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "9d14ace025986ecd",
-      "source": "a577b33d4e85f423",
+      "hash": "9d3c92390a419765",
+      "source": "c4caa506835ad97d",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
+        "dashboard": "dashboard",
         "helper": "helper",
         "icon": "icoon",
         "label": "label",
         "repair": "reparatie",
         "template": "template"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

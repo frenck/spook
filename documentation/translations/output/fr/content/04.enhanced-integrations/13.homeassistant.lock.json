@@ -67,9 +67,10 @@
     },
     {
       "id": "repairs",
-      "hash": "c6da989713af04ef",
-      "source": "862b995c3748eda3",
+      "hash": "db5df41d7ed321b6",
+      "source": "f11e6a757041a143",
       "glossary": {
+        "Settings": "Paramètres",
         "area": "pièce",
         "blueprint": "blueprint",
         "custom integration": "intégration personnalisée",
@@ -82,7 +83,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-area-sensors",
@@ -186,10 +187,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "23fb565ce561326d",
-      "source": "4526c7a38e9a9912",
+      "hash": "7a426a28a3bd556b",
+      "source": "1fed23ec388d16ab",
       "glossary": {
         "area": "pièce",
+        "dashboard": "tableau de bord",
         "entity": "entité",
         "floor": "étage",
         "helper": "entrée",
@@ -203,7 +205,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "empty-areas",
@@ -293,10 +295,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "f65aa6bcf9895462",
-      "source": "f5b3a6e341dc00a6",
+      "hash": "f19cb80e56029cd6",
+      "source": "007d50aa91e91bdf",
       "glossary": {
         "Ignore": "Ignorer",
+        "Settings": "Paramètres",
         "automation": "automatisation",
         "condition": "condition",
         "custom integration": "intégration personnalisée",
@@ -306,10 +309,11 @@
         "restart": "redémarrer",
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "use-cases",

@@ -388,12 +388,13 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "c3a649e19e9b9471",
-      "source": "a577b33d4e85f423",
+      "hash": "c788540b4366d3a4",
+      "source": "c4caa506835ad97d",
       "glossary": {
         "action": "azione",
         "area": "area",
         "automation": "automazione",
+        "dashboard": "plancia",
         "helper": "aiutante",
         "icon": "icona",
         "label": "etichetta",
@@ -405,7 +406,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

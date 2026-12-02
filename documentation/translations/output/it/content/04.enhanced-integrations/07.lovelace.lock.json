@@ -196,8 +196,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "876ebdb04d4b5e7e",
-      "source": "8ab97f2621bdb7ba",
+      "hash": "a828d4fbed611e07",
+      "source": "1abc1cd2e0f2a687",
       "glossary": {
         "Save": "Salva",
         "Settings": "Impostazioni",
@@ -216,7 +216,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "removed-users",

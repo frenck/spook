@@ -389,12 +389,13 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "4abb5e1a8fc2fca2",
-      "source": "a577b33d4e85f423",
+      "hash": "d9fc61956a04a901",
+      "source": "c4caa506835ad97d",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
         "helper": "ヘルパー",
         "icon": "アイコン",
         "label": "ラベル",
@@ -406,7 +407,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

@@ -200,11 +200,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "681a93a6c204ecd6",
-      "source": "00fb50b7f41b8752",
+      "hash": "5fba0047c25448c9",
+      "source": "eb056c7923889415",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
+        "dashboard": "Dashboard",
         "helper": "Helfer",
         "icon": "Symbol",
         "label": "Label",
@@ -213,7 +214,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",
