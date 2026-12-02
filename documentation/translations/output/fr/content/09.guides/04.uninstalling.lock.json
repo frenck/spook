@@ -27,13 +27,14 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "4aca361e7bda4f71",
-      "source": "b32630abf7bf1cc8",
+      "hash": "ce112d0128039697",
+      "source": "07fcdf722fbd19a4",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
         "Helpers": "Entrées",
         "action": "action",
+        "attribute": "attribut",
         "automation": "automatisation",
         "blueprint": "blueprint",
         "condition": "condition",

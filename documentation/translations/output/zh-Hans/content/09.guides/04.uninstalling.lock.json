@@ -27,13 +27,14 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "69a8d422290c2e27",
-      "source": "b32630abf7bf1cc8",
+      "hash": "15866d41bb7e4abf",
+      "source": "07fcdf722fbd19a4",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Helpers": "辅助元素",
         "action": "动作",
+        "attribute": "属性",
         "automation": "自动化",
         "blueprint": "蓝图",
         "condition": "条件",

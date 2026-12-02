@@ -5,9 +5,10 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b40273a33c4667a3",
-      "source": "28a90baecdf9d710",
+      "hash": "10c15e4ed08bb382",
+      "source": "e9653641c0dbddaf",
       "glossary": {
+        "attribute": "属性",
         "entity": "实体",
         "helper": "辅助元素",
         "state": "状态"
@@ -17,13 +18,14 @@
     },
     {
       "id": "intro",
-      "hash": "0a6a40b47ea468de",
-      "source": "329bfc696a2fee8b",
+      "hash": "ce733485aa9ed7ba",
+      "source": "debabd5fc6041421",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Helpers": "辅助元素",
         "+ Create helper": "+ 创建辅助元素",
+        "attribute": "属性",
         "cover": "卷帘",
         "dashboard": "仪表盘",
         "device": "设备",
@@ -31,6 +33,7 @@
         "helper": "辅助元素",
         "restart": "重启",
         "state": "状态",
+        "template": "模板",
         "list": "列表"
       },
       "model": "manual",

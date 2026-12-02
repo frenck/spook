@@ -27,13 +27,14 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "5d7536a5a3025bf7",
-      "source": "b32630abf7bf1cc8",
+      "hash": "e3990dc2b1209341",
+      "source": "07fcdf722fbd19a4",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
         "Helpers": "Helfer",
         "action": "Aktion",
+        "attribute": "Attribut",
         "automation": "Automation",
         "blueprint": "Blueprint",
         "condition": "Bedingung",

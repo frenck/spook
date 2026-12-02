@@ -5,9 +5,10 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2388f8779dfbb507",
-      "source": "28a90baecdf9d710",
+      "hash": "fd2bc9e0221b29c0",
+      "source": "e9653641c0dbddaf",
       "glossary": {
+        "attribute": "attributo",
         "entity": "entità",
         "helper": "aiutante",
         "state": "stato"
@@ -17,13 +18,14 @@
     },
     {
       "id": "intro",
-      "hash": "7b5adfd23e542aa3",
-      "source": "329bfc696a2fee8b",
+      "hash": "a4d554f66cbae775",
+      "source": "debabd5fc6041421",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Helpers": "Aiutanti",
         "+ Create helper": "+ Crea aiutante",
+        "attribute": "attributo",
         "cover": "copertura",
         "dashboard": "plancia",
         "device": "dispositivo",
@@ -31,6 +33,7 @@
         "helper": "aiutante",
         "restart": "riavviare",
         "state": "stato",
+        "template": "modello",
         "list": "lista"
       },
       "model": "manual",

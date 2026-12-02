@@ -5,9 +5,10 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "955df42f1ef60c47",
-      "source": "28a90baecdf9d710",
+      "hash": "7f23bf68744ab292",
+      "source": "e9653641c0dbddaf",
       "glossary": {
+        "attribute": "attribut",
         "entity": "entité",
         "helper": "entrée",
         "state": "état"
@@ -17,13 +18,14 @@
     },
     {
       "id": "intro",
-      "hash": "92ed5b37fd921f07",
-      "source": "329bfc696a2fee8b",
+      "hash": "0565b37325e85bb8",
+      "source": "debabd5fc6041421",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
         "Helpers": "Entrées",
         "+ Create helper": "+ Créer une entrée",
+        "attribute": "attribut",
         "cover": "ouverture",
         "dashboard": "tableau de bord",
         "device": "appareil",
@@ -31,6 +33,7 @@
         "helper": "entrée",
         "restart": "redémarrer",
         "state": "état",
+        "template": "modèle",
         "list": "liste"
       },
       "model": "manual",
