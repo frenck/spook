@@ -242,8 +242,15 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         # altogether are skipped, not piled up.
         next_due = self.due + self.interval
         if _reached(position, next_due):
-            missed = math.floor(round((position - next_due) / self.interval, 6)) + 1
-            next_due += missed * self.interval
+            rounds = math.floor((position - next_due) / self.interval) + 1
+            # The division can come out a hair off, either way. The rounded
+            # comparison has the last word: the next due is not reached yet,
+            # and the one before it is.
+            if _reached(position, next_due + rounds * self.interval):
+                rounds += 1
+            elif not _reached(position, next_due + (rounds - 1) * self.interval):
+                rounds -= 1
+            next_due += rounds * self.interval
         return next_due
 
     @callback

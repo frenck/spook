@@ -733,6 +733,29 @@ async def test_every_interval_done_on_a_decimal_round_is_not_due_at_once(
     assert hass.states.get(_REMAINING).state == "2.0"
 
 
+async def test_every_interval_skips_no_round_that_is_not_reached(
+    hass: HomeAssistant,
+) -> None:
+    """Test done just short of a round, that round is still the next one.
+
+    Every 10000, done at 0, then at 29999.999: the round at 20000 was
+    missed, the one at 30000 is not reached yet, by 0.001.
+    """
+    hass.states.async_set(_SOURCE, "0", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await _set_up(
+        hass,
+        **{CONF_INTERVAL: 10000.0, CONF_REPEAT: REPEAT_EVERY, CONF_SOURCE: _SOURCE},
+    )
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "29999.999", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+    await _press_done(hass)
+
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert hass.states.get(_REMAINING).state == "0.001"
+
+
 async def test_a_source_without_a_unit_is_not_saved_on_every_reading(
     hass: HomeAssistant,
 ) -> None:
