@@ -166,6 +166,7 @@ _SPOOK_RULES: Final = {
         "template_unknown_floor_references": WEIGHT_BROKEN,
         "template_unknown_label_references": WEIGHT_BROKEN,
         "template_unknown_service_references": WEIGHT_BROKEN,
+        "template_unknown_state_references": WEIGHT_AMISS,
         "unknown_area_sensors": WEIGHT_BROKEN,
         "unknown_customized_entities": WEIGHT_NOTICED,
         "unknown_engines": WEIGHT_BROKEN,

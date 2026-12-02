@@ -109,6 +109,7 @@ REPAIR_DOCUMENTATION: Final = {
     "template_unknown_floor_references": "template#unknown-referenced-floors",
     "template_unknown_label_references": "template#unknown-referenced-labels",
     "template_unknown_service_references": "template#unknown-referenced-actions",
+    "template_unknown_state_references": "template#unknown-referenced-states",
     "unknown_area_sensors": "homeassistant#unknown-area-sensors",
     "unknown_customized_entities": "homeassistant#unknown-customized-entities",
     "unknown_engines": "assist-pipeline#unknown-engines",

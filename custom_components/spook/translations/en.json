@@ -1552,6 +1552,14 @@
       "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nThis often happens when an action provider was removed, or a script was renamed or deleted.\n\nThis template entity is set up in your YAML configuration. To fix this error, edit it in the `template:` section of your configuration, use existing actions, and reload your template entities.\n\nSpook 👻 Your homie.",
       "title": "Unknown actions used in template entity: {name}"
     },
+    "template_unknown_state_references": {
+      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA template holding an entity to a state it is never in is never true, and a condition in one of its actions checking for one never passes. Neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the template helper]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
+      "title": "Unknown states used in template helper: {helper}"
+    },
+    "template_unknown_state_references_yaml": {
+      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nThis template entity waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA template holding an entity to a state it is never in is never true, a trigger waiting for one never fires, and a condition checking for one never passes. None of them tells you so. States are case-sensitive: `On` is not `on`.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, use a state the entity can be in, and reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "Unknown states used in template entity: {name}"
+    },
     "unknown_area_sensors_temperature": {
       "title": "Unknown temperature sensor for area: {area}",
       "fix_flow": {
@@ -4421,6 +4429,10 @@
       "template_unknown_service_references": {
         "name": "Unknown referenced actions in templates",
         "description": "Finds template helpers and template entities that run an action that does not exist."
+      },
+      "template_unknown_state_references": {
+        "name": "Unknown referenced states in templates",
+        "description": "Finds templates that wait for or check a state their entity is never in."
       },
       "unknown_area_sensors": {
         "name": "Unknown area sensors",

@@ -1592,7 +1592,7 @@ def _as_written(name: str | ComparedState | AttributeValue) -> Any:
     return name
 
 
-def _finding_reference(
+def finding_reference(
     entity_id: str, name: str | ComparedState | AttributeValue
 ) -> str:
     """Return how an unknown attribute or state is written down in an issue.
@@ -1612,12 +1612,88 @@ def _finding_reference(
 
 
 @dataclass(frozen=True, slots=True)
-class _UnknownName:
-    """Something an entity never has, named in an automation or script."""
+class UnknownName:
+    """Something an entity never has, named in a configuration."""
 
     entity_id: str
     name: str | ComparedState | AttributeValue
     suggestion: str | None
+
+
+#: How a state an entity is never in reads in an issue.
+STATE_FINDING_LINE = "- `{name}` for `{entity_id}`"
+
+
+def format_finding(
+    finding: UnknownName, finding_line: str, *, names_attributes: bool = False
+) -> str:
+    """Return how one finding reads in an issue, with its best guess.
+
+    ``finding_line`` has ``{name}`` and ``{entity_id}``. A value of an
+    attribute reads the same whatever the repair, and so does a best guess.
+    """
+    if isinstance(name := finding.name, AttributeValue):
+        line = f"- `{name.attribute}` of `{finding.entity_id}`: `{as_yaml(name.value)}`"
+    else:
+        line = finding_line.format(name=_as_written(name), entity_id=finding.entity_id)
+    if finding.suggestion is not None:
+        line += did_you_mean(_as_written(name), finding.suggestion)
+    elif (
+        names_attributes
+        and isinstance(name, str)
+        and names_the_state(finding.entity_id, name)
+    ):
+        line += f" ({NAMES_THE_STATE_HINT})"
+    return line
+
+
+def awaited_states(unknown: Iterable[UnknownName]) -> dict[str, frozenset[str]]:
+    """Return the states found unknown, by entity, to look again once possible.
+
+    Only the states: an attribute value is not waited on.
+    """
+    awaited: dict[str, set[str]] = defaultdict(set)
+    for finding in unknown:
+        if not isinstance(finding.name, AttributeValue):
+            awaited[finding.entity_id].add(_as_written(finding.name))
+    return {entity_id: frozenset(states) for entity_id, states in awaited.items()}
+
+
+async def async_unknown_states_and_values(
+    hass: HomeAssistant,
+    pairs: Iterable[tuple[str, str | ComparedState | AttributeValue]],
+    *,
+    found_states: Callable[[set[UnknownName]], None] | None = None,
+) -> set[UnknownName]:
+    """Return the (entity ID, state or attribute value) pairs never there.
+
+    ``found_states`` hears the states first, before the attribute values
+    are asked about: one that becomes possible meanwhile is heard then.
+    """
+    states: set[tuple[str, str | ComparedState]] = set()
+    values: set[tuple[str, AttributeValue]] = set()
+    for entity_id, name in pairs:
+        if isinstance(name, AttributeValue):
+            values.add((entity_id, name))
+        else:
+            states.add((entity_id, name))
+
+    unknown = {
+        UnknownName(finding.entity_id, finding.state, finding.suggestion)
+        for finding in await async_unknown_states(hass, states)
+    }
+    if found_states is not None:
+        found_states(unknown)
+
+    unknown.update(
+        UnknownName(
+            finding.entity_id,
+            AttributeValue(finding.attribute, finding.value, as_text=finding.as_text),
+            finding.suggestion,
+        )
+        for finding in await async_unknown_attribute_values(hass, values)
+    )
+    return unknown
 
 
 class AbstractSpookUnknownEntityNamesRepair(
@@ -1652,7 +1728,7 @@ class AbstractSpookUnknownEntityNamesRepair(
     names_attributes: bool = False
 
     _unknown_by_owner: dict[str, set[str]]
-    _unknown_by_reference: dict[str, _UnknownName]
+    _unknown_by_reference: dict[str, UnknownName]
     _inspected_configs: dict[str, Any]
     _named: dict[str, tuple[Any, NamedReferences]]
 
@@ -1671,12 +1747,12 @@ class AbstractSpookUnknownEntityNamesRepair(
     @abstractmethod
     async def _async_unknown(
         self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
-    ) -> set[_UnknownName]:
+    ) -> set[UnknownName]:
         """Return the (entity ID, name) pairs the entity never has."""
 
     async def _async_unknown_this_round(
         self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
-    ) -> set[_UnknownName]:
+    ) -> set[UnknownName]:
         """Return the pairs never there, for the round itself.
 
         The round's own, where what it finds may be remembered for later. A
@@ -1782,10 +1858,10 @@ class AbstractSpookUnknownEntityNamesRepair(
 
         self._inspected_configs = configs
         self._unknown_by_reference = {
-            _finding_reference(*pair): finding for pair, finding in by_pair.items()
+            finding_reference(*pair): finding for pair, finding in by_pair.items()
         }
         self._unknown_by_owner = {
-            owner: {_finding_reference(*pair) for pair in pairs & by_pair.keys()}
+            owner: {finding_reference(*pair) for pair in pairs & by_pair.keys()}
             for owner, pairs in named.items()
         }
 
@@ -1824,7 +1900,7 @@ class AbstractSpookUnknownEntityNamesRepair(
             if isinstance(name := finding.name, AttributeValue):
                 line = f"{name.attribute} of {finding.entity_id}: {as_yaml(name.value)}"
             else:
-                line = _finding_reference(finding.entity_id, name)
+                line = finding_reference(finding.entity_id, name)
             if finding.suggestion is not None:
                 line += did_you_mean(
                     _as_written(name), finding.suggestion, as_code=False
@@ -1834,28 +1910,14 @@ class AbstractSpookUnknownEntityNamesRepair(
 
     def _format_references(self, references: list[str]) -> str:
         """Return the list of findings, each with its entity and best guess."""
-        lines = []
-        for reference in references:
-            finding = self._unknown_by_reference[reference]
-            if isinstance(name := finding.name, AttributeValue):
-                line = (
-                    f"- `{name.attribute}` of `{finding.entity_id}`: "
-                    f"`{as_yaml(name.value)}`"
-                )
-            else:
-                line = self.finding_line.format(
-                    name=_as_written(name), entity_id=finding.entity_id
-                )
-            if finding.suggestion is not None:
-                line += did_you_mean(_as_written(name), finding.suggestion)
-            elif (
-                self.names_attributes
-                and isinstance(name, str)
-                and names_the_state(finding.entity_id, name)
-            ):
-                line += f" ({NAMES_THE_STATE_HINT})"
-            lines.append(line)
-        return "\n".join(lines)
+        return "\n".join(
+            format_finding(
+                self._unknown_by_reference[reference],
+                self.finding_line,
+                names_attributes=self.names_attributes,
+            )
+            for reference in references
+        )
 
 
 class AbstractSpookUnknownAttributesRepair(AbstractSpookUnknownEntityNamesRepair, ABC):
@@ -1872,13 +1934,13 @@ class AbstractSpookUnknownAttributesRepair(AbstractSpookUnknownEntityNamesRepair
 
     async def _async_unknown(
         self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
-    ) -> set[_UnknownName]:
+    ) -> set[UnknownName]:
         """Return the (entity ID, attribute) pairs the entity never had."""
         attributes = {
             (entity_id, name) for entity_id, name in pairs if isinstance(name, str)
         }
         return {
-            _UnknownName(finding.entity_id, finding.attribute, finding.suggestion)
+            UnknownName(finding.entity_id, finding.attribute, finding.suggestion)
             for finding in await async_unknown_attributes(self.hass, attributes)
         }
 
@@ -1893,7 +1955,7 @@ class AbstractSpookUnknownStatesRepair(AbstractSpookUnknownEntityNamesRepair, AB
     """
 
     reference_label = "states"
-    finding_line = "- `{name}` for `{entity_id}`"
+    finding_line = STATE_FINDING_LINE
 
     _states_awaited: dict[str, frozenset[str]]
 
@@ -1922,67 +1984,25 @@ class AbstractSpookUnknownStatesRepair(AbstractSpookUnknownEntityNamesRepair, AB
 
     async def _async_unknown(
         self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
-    ) -> set[_UnknownName]:
+    ) -> set[UnknownName]:
         """Return the (entity ID, state or attribute value) pairs never there."""
-        return await self._async_find_unknown(pairs, found_states=None)
+        return await async_unknown_states_and_values(self.hass, pairs)
 
     async def _async_unknown_this_round(
         self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
-    ) -> set[_UnknownName]:
+    ) -> set[UnknownName]:
         """Return the pairs never there, and wait on the states among them."""
-        return await self._async_find_unknown(pairs, found_states=self._await_states)
+        return await async_unknown_states_and_values(
+            self.hass, pairs, found_states=self._await_states
+        )
 
     @callback
-    def _await_states(self, unknown: set[_UnknownName]) -> None:
+    def _await_states(self, unknown: set[UnknownName]) -> None:
         """Wait on the states this round reported, and on nothing else.
 
         Replaced every round, so what is fixed or gone is no longer waited on.
         """
-        awaited: dict[str, set[str]] = defaultdict(set)
-        for finding in unknown:
-            if not isinstance(finding.name, AttributeValue):
-                awaited[finding.entity_id].add(_as_written(finding.name))
-        self._states_awaited = {
-            entity_id: frozenset(states) for entity_id, states in awaited.items()
-        }
-
-    async def _async_find_unknown(
-        self,
-        pairs: set[tuple[str, str | ComparedState | AttributeValue]],
-        *,
-        found_states: Callable[[set[_UnknownName]], None] | None,
-    ) -> set[_UnknownName]:
-        """Return the (entity ID, state or attribute value) pairs never there.
-
-        ``found_states`` hears the states first, before the attribute values
-        are asked about: one that becomes possible meanwhile is heard then.
-        """
-        states: set[tuple[str, str | ComparedState]] = set()
-        values: set[tuple[str, AttributeValue]] = set()
-        for entity_id, name in pairs:
-            if isinstance(name, AttributeValue):
-                values.add((entity_id, name))
-            else:
-                states.add((entity_id, name))
-
-        unknown = {
-            _UnknownName(finding.entity_id, finding.state, finding.suggestion)
-            for finding in await async_unknown_states(self.hass, states)
-        }
-        if found_states is not None:
-            found_states(unknown)
-
-        unknown.update(
-            _UnknownName(
-                finding.entity_id,
-                AttributeValue(
-                    finding.attribute, finding.value, as_text=finding.as_text
-                ),
-                finding.suggestion,
-            )
-            for finding in await async_unknown_attribute_values(self.hass, values)
-        )
-        return unknown
+        self._states_awaited = awaited_states(unknown)
 
 
 class AbstractSpookSingleShotRepairs(AbstractSpookRepairBase, ABC):

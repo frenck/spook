@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dbdeabd518dbe8f8",
-      "source": "ccec5fff20e16d25",
+      "hash": "6c7568a210972076",
+      "source": "05e3c369b4d8b986",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -16,6 +16,7 @@
         "floor": "フロア",
         "helper": "ヘルパー",
         "label": "ラベル",
+        "state": "状態",
         "template": "テンプレート"
       },
       "model": "manual",
@@ -23,8 +24,8 @@
     },
     {
       "id": "intro",
-      "hash": "604f6046612364eb",
-      "source": "f0343cc810aa4af2",
+      "hash": "dcceb266dd9df7eb",
+      "source": "18420c803b74f764",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -208,8 +209,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "e105e5916d4a4462",
-      "source": "d59702765c38490a",
+      "hash": "7ea68a9c47179fdd",
+      "source": "ab0fca07f482ce60",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -224,6 +225,32 @@
         "logs": "ログ",
         "repair": "修復",
         "restart": "再起動",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "5839b4a40507f5d9",
+      "source": "dc90d14b2fcc5409",
+      "glossary": {
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
         "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",

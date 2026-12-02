@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2e38d73f2cd60698",
-      "source": "ccec5fff20e16d25",
+      "hash": "f1d437cfd036536f",
+      "source": "05e3c369b4d8b986",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -16,6 +16,7 @@
         "floor": "verdieping",
         "helper": "helper",
         "label": "label",
+        "state": "status",
         "template": "template"
       },
       "model": "manual",
@@ -23,8 +24,8 @@
     },
     {
       "id": "intro",
-      "hash": "b9d09ba02c44a77a",
-      "source": "f0343cc810aa4af2",
+      "hash": "1adcaaf5414ff372",
+      "source": "18420c803b74f764",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -188,8 +189,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "b8dc52b7c8cb9041",
-      "source": "d59702765c38490a",
+      "hash": "1ae572f9c96ea424",
+      "source": "ab0fca07f482ce60",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -204,6 +205,29 @@
         "logs": "logboeken",
         "repair": "reparatie",
         "restart": "herstarten",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "25ba3117c1e0a706",
+      "source": "dc90d14b2fcc5409",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
         "state": "status",
         "template": "template",
         "trigger": "trigger"

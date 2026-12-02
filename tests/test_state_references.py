@@ -811,11 +811,11 @@ def test_a_value_compared_as_text_is_written_down_apart() -> None:
     Each can have another best guess, and which one the issue shows must not
     depend on the order a set happens to give.
     """
-    # pylint: disable-next=import-outside-toplevel,protected-access
-    from custom_components.spook.repairs import _finding_reference  # noqa: PLC0415
+    # pylint: disable-next=import-outside-toplevel
+    from custom_components.spook.repairs import finding_reference  # noqa: PLC0415
 
-    core = _finding_reference("climate.hall", AttributeValue("hvac_action", "TRUE"))
-    spook = _finding_reference(
+    core = finding_reference("climate.hall", AttributeValue("hvac_action", "TRUE"))
+    spook = finding_reference(
         "climate.hall", AttributeValue("hvac_action", "TRUE", as_text=True)
     )
 
