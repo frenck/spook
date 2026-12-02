@@ -1,0 +1,35 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "enocean_ble",
+  "repository": "Superkikim/enocean-ble",
+  "name": "EnOcean BLE Switches",
+  "device": "EnOcean PTM 215B or PTM 216B switch",
+  "reviewed": {
+    "ref": "2026.5.0",
+    "manifest_sha256": "ddb000be1536190f3c45a7e2a87b32ec441230760ff9710ffc30e7c106c191eb",
+    "config_flow_sha256": "036b4d22c71e56e1b58c8a82252900e4be65791a6018c3d0f1dc2861e3690116",
+    "other_files_sha256": {
+      "const.py": "b51bc077538db8ddac15529436893d4c0302eaf40d55b758b1191cd89b16386a"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches EnOcean's company ID 986. config_flow.py:89-137 aborts unless the address starts with E2:15: (const.py:13), then starts commissioning"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 986
+      },
+      "require": [
+        {
+          "check": "address_starts_with",
+          "value": "E2:15:"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:91 and 116-117: the address in capitals has to start with E2:15:, the static address range of EnOcean's PTM 215B and 216B; other EnOcean devices share the company ID"
+    }
+  ]
+}

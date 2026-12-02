@@ -1,0 +1,22 @@
+[
+  {
+    "about": "A Madoka in the same room",
+    "protocol": "bluetooth",
+    "name": "BRC1H",
+    "address": "AA:BB:CC:B0:10:01",
+    "connectable": true,
+    "rssi": -60,
+    "manufacturer_data": {},
+    "service_uuids": ["2141e110-213a-11e6-b67b-9e71128cae77"]
+  },
+  {
+    "about": "A Madoka right at upstream's floor, which it still takes",
+    "protocol": "bluetooth",
+    "name": "BRC1H",
+    "address": "AA:BB:CC:B0:10:02",
+    "connectable": true,
+    "rssi": -90,
+    "manufacturer_data": {},
+    "service_uuids": ["2141e110-213a-11e6-b67b-9e71128cae77"]
+  }
+]

@@ -4,9 +4,11 @@ Pure functions: an announcement and a rule go in, yes or no comes out.
 Matching works the way Home Assistant matches a manifest, so a rule copied
 from a manifest means here what it means there. For zeroconf, names and
 property values in lower case and with wildcards. For SSDP, every value
-exactly as written, the keys in any case. An app names its integration
-itself, so its service matches exactly. The checks on top are exact, capitals
-and all, except on a host name, which DNS reads without them.
+exactly as written, the keys in any case. For Bluetooth, Home Assistant's
+own matcher. An app names its integration itself, so its service matches
+exactly. The checks on top are exact, capitals and all, except on a host
+name, which DNS reads without them, and on a Bluetooth name and address,
+which a flow reads in capitals.
 """
 
 from __future__ import annotations
@@ -20,16 +22,20 @@ from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_UDN
 from .schema import (
     ADDRESS_IPV4,
     CHECK_ADDRESS,
+    CHECK_ADDRESS_STARTS_WITH,
     CHECK_APP_SLUG,
     CHECK_CONFIG_PRESENT,
     CHECK_FIELD_SHAPE,
     CHECK_HOSTNAME_STARTS_WITH,
+    CHECK_NAME_ENDS_WITH_ADDRESS,
     CHECK_NAME_EQUALS,
     CHECK_NAME_STARTS_WITH,
     CHECK_PROPERTY_EQUALS,
     CHECK_PROPERTY_PART,
     CHECK_PROPERTY_PRESENT,
     CHECK_PROPERTY_SHAPE,
+    CHECK_RSSI_AT_LEAST,
+    CHECK_SERVICE_DATA_BYTE,
     SHAPE_DIGITS,
     SHAPE_MAC,
     SSDP_PRIMARY_KEYS,
@@ -202,9 +208,19 @@ def bluetooth_rule_matches(
     """Return whether an advertisement passes a rule.
 
     Asked of Home Assistant's own Bluetooth matcher, the one it asks for a
-    manifest, so a rule means here exactly what it means there.
+    manifest, so a rule means here exactly what it means there. Then of the
+    rule's checks.
     """
-    return _ble_device_matches(rule.matcher, info)
+    return _ble_device_matches(rule.matcher, info) and bluetooth_checks_pass(rule, info)
+
+
+def bluetooth_checks_pass(rule: BluetoothRule, info: BluetoothServiceInfoBleak) -> bool:
+    """Return whether an advertisement passes the checks of a rule.
+
+    Only the checks: for an advertisement Home Assistant's Bluetooth matched
+    to the rule already.
+    """
+    return all(_bluetooth_check_passes(check, info) for check in rule.require)
 
 
 def bluetooth_entry_matches(
@@ -403,6 +419,74 @@ def _ssdp_check_passes(check: Check, info: SsdpServiceInfo) -> bool:
         return False
 
     return _has_shape(info.upnp.get(check.key), check.shape)
+
+
+def _bluetooth_check_passes(check: Check, info: BluetoothServiceInfoBleak) -> bool:
+    """Return whether an advertisement passes one of a rule's checks."""
+    # The schema knows no other check. One it lets through some day without
+    # Spook knowing it should never let a device through.
+    if (passes := _BLUETOOTH_CHECKS.get(check.check)) is None:
+        return False
+
+    return passes(check, info)
+
+
+def _address_starts_with(check: Check, info: BluetoothServiceInfoBleak) -> bool:
+    """Return whether the address starts with the value, in any case."""
+    return isinstance(check.value, str) and info.address.upper().startswith(check.value)
+
+
+def _name_ends_with_address(_check: Check, info: BluetoothServiceInfoBleak) -> bool:
+    """Return whether the name ends with the device's own address.
+
+    The address without its colons, in any case. A proxy can pair a name it
+    heard before with another address, and such a name carries the address
+    of another device. Only a real address counts: some systems hand out a
+    made-up one, and a name never ends with that.
+    """
+    address = info.address.upper()
+    if not _is_mac(address) or ":" not in address:
+        return False
+
+    return (info.name or "").upper().endswith(address.replace(":", ""))
+
+
+def _service_data_byte(check: Check, info: BluetoothServiceInfoBleak) -> bool:
+    """Return whether the service data of a UUID has one of the values at the index.
+
+    And is at least `min_length` bytes long, so a flow that reads a few bytes
+    more finds them there.
+    """
+    if check.uuid is None or check.index is None:
+        return False
+
+    data = info.service_data.get(check.uuid)
+    if data is None or len(data) <= check.index:
+        return False
+
+    if check.min_length is not None and len(data) < check.min_length:
+        return False
+
+    return data[check.index] in check.values
+
+
+def _rssi_at_least(check: Check, info: BluetoothServiceInfoBleak) -> bool:
+    """Return whether the signal is at least the value, in dBm."""
+    return (
+        isinstance(check.value, int)
+        and info.rssi is not None
+        and info.rssi >= check.value
+    )
+
+
+_BLUETOOTH_CHECKS: Final[
+    dict[str, Callable[[Check, BluetoothServiceInfoBleak], bool]]
+] = {
+    CHECK_ADDRESS_STARTS_WITH: _address_starts_with,
+    CHECK_NAME_ENDS_WITH_ADDRESS: _name_ends_with_address,
+    CHECK_SERVICE_DATA_BYTE: _service_data_byte,
+    CHECK_RSSI_AT_LEAST: _rssi_at_least,
+}
 
 
 # The plain ASCII ones. What Python calls a digit also takes the digits of

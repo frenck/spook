@@ -140,7 +140,9 @@ def test_the_catalog_has_the_first_entries() -> None:
         "cala",
         "cameraui",
         "cdwx8",
+        "chihiros",
         "daikin_br",
+        "daikin_madoka",
         "danfoss_eco",
         "dars_remote_id",
         "davis_weatherlink_live",
@@ -153,10 +155,12 @@ def test_the_catalog_has_the_first_entries() -> None:
         "enecess",
         "energomera_ble",
         "energyme",
+        "enocean_ble",
         "espruino",
         "evakool",
         "fcast",
         "fellow_stagg_ekg_pro",
+        "festool_connected",
         "fp_smart_connect",
         "freeds",
         "furby_connect",
@@ -388,6 +392,14 @@ def test_every_check_has_a_look_alike_only_it_turns_away(file: Path) -> None:
             entry.ssdp,
             ssdp_rule_matches,
             [ssdp_info(each) for each in fixtures(entry.domain, "look_alikes", "ssdp")],
+        ),
+        (
+            entry.bluetooth,
+            bluetooth_rule_matches,
+            [
+                bluetooth_info(each)
+                for each in fixtures(entry.domain, "look_alikes", "bluetooth")
+            ],
         ),
         (
             entry.apps,
@@ -745,7 +757,10 @@ def _bluetooth_rule(entry: dict[str, Any]) -> dict[str, Any]:
         lambda entry: _bluetooth_match(entry).update(address="AA:BB:CC:DD:EE:FF"),
         lambda entry: _bluetooth_rule(entry).update({"class": "b"}),
         lambda entry: _bluetooth_rule(entry).update(
-            require=[{"check": "name_equals", "value": "Meshtastic"}]
+            require=[{"check": "rssi_at_least", "value": -90}]
+        ),
+        lambda entry: _bluetooth_rule(entry).update(
+            {"class": "b", "require": [{"check": "name_equals", "value": "Mesh"}]}
         ),
     ],
     ids=[
@@ -757,8 +772,9 @@ def _bluetooth_rule(entry: dict[str, Any]) -> dict[str, Any]:
         "a byte that is not one",
         "a UUID in capitals, which never matches",
         "an address, which a rule for every such device never has",
-        "a checked Bluetooth rule",
-        "a check on a Bluetooth rule",
+        "a checked Bluetooth rule without checks",
+        "checks on an exact Bluetooth rule",
+        "a zeroconf check on a Bluetooth rule",
     ],
 )
 def test_the_schema_turns_away_a_bluetooth_rule(change: Any) -> None:
@@ -771,12 +787,12 @@ def test_the_schema_turns_away_a_bluetooth_rule(change: Any) -> None:
 
 
 def _checked_rule(protocol: str, check: dict[str, Any]) -> dict[str, Any]:
-    """Return a checked zeroconf or SSDP rule with one check."""
-    match: dict[str, str] = (
-        {"type": "_thing._tcp.local."}
-        if protocol == "zeroconf"
-        else {"manufacturer": "Thing Maker"}
-    )
+    """Return a checked rule of a protocol, with one check."""
+    match: dict[str, Any] = {
+        "zeroconf": {"type": "_thing._tcp.local."},
+        "ssdp": {"manufacturer": "Thing Maker"},
+        "bluetooth": {"manufacturer_id": 986},
+    }[protocol]
     return {
         "protocol": protocol,
         "match": match,
@@ -800,6 +816,29 @@ def _checked_rule(protocol: str, check: dict[str, Any]) -> dict[str, Any]:
         ("zeroconf", {"check": "address", "value": "ipv4"}),
         ("ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "mac"}),
         ("ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "digits"}),
+        ("bluetooth", {"check": "address_starts_with", "value": "E2:15:"}),
+        ("bluetooth", {"check": "address_starts_with", "value": "E2:15:00"}),
+        ("bluetooth", {"check": "name_ends_with_address"}),
+        (
+            "bluetooth",
+            {
+                "check": "service_data_byte",
+                "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+                "index": 0,
+                "values": [1, 6],
+                "min_length": 2,
+            },
+        ),
+        (
+            "bluetooth",
+            {
+                "check": "service_data_byte",
+                "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+                "index": 3,
+                "values": [255],
+            },
+        ),
+        ("bluetooth", {"check": "rssi_at_least", "value": -90}),
     ],
 )
 def test_the_schema_takes_a_check(protocol: str, check: dict[str, Any]) -> None:
@@ -836,6 +875,44 @@ def test_the_schema_takes_a_check(protocol: str, check: dict[str, Any]) -> None:
         ("ssdp", {"check": "property_shape", "key": "sn", "shape": "mac"}),
         ("ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "hex"}),
         ("ssdp", {"check": "field_shape", "shape": "mac"}),
+        ("bluetooth", {"check": "address_starts_with", "value": "e2:15:"}),
+        ("bluetooth", {"check": "address_starts_with", "value": "E215"}),
+        ("bluetooth", {"check": "address_starts_with", "value": ""}),
+        ("bluetooth", {"check": "name_ends_with_address", "value": "DY"}),
+        (
+            "bluetooth",
+            {"check": "service_data_byte", "uuid": "fe39", "index": 0, "values": [1]},
+        ),
+        (
+            "bluetooth",
+            {
+                "check": "service_data_byte",
+                "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+                "index": 0,
+                "values": [],
+            },
+        ),
+        (
+            "bluetooth",
+            {
+                "check": "service_data_byte",
+                "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+                "index": 0,
+                "values": [256],
+            },
+        ),
+        (
+            "bluetooth",
+            {
+                "check": "service_data_byte",
+                "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+                "values": [1],
+            },
+        ),
+        ("bluetooth", {"check": "rssi_at_least", "value": "-90"}),
+        ("bluetooth", {"check": "rssi_at_least", "value": -200}),
+        ("bluetooth", {"check": "manufacturer_data_byte", "index": 12, "values": [48]}),
+        ("zeroconf", {"check": "rssi_at_least", "value": -90}),
     ],
     ids=[
         "a prefix that is empty",
@@ -852,6 +929,18 @@ def test_the_schema_takes_a_check(protocol: str, check: dict[str, Any]) -> None:
         "a zeroconf check on an SSDP rule",
         "a shape Spook does not know",
         "a field check without its field",
+        "an address prefix in lower case, which Home Assistant never hands over",
+        "an address prefix without its colons",
+        "an address prefix that is empty",
+        "a value on a check that takes none",
+        "a short UUID, which Home Assistant never hands over",
+        "service data with no value to have",
+        "a byte that is not one",
+        "service data without its index",
+        "a signal as text",
+        "a signal no radio hears",
+        "a check on manufacturer data, which nothing needed yet",
+        "a Bluetooth check on a zeroconf rule",
     ],
 )
 def test_the_schema_turns_away_a_check(protocol: str, check: dict[str, Any]) -> None:

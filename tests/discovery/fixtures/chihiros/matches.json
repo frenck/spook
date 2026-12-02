@@ -1,0 +1,398 @@
+[
+  {
+    "about": "A DYNCRGP device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNCRGPC0FFEE000001",
+    "address": "C0:FF:EE:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNCRGB device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNCRGBC0FFEE000002",
+    "address": "C0:FF:EE:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYDOSE device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYDOSEC0FFEE000003",
+    "address": "C0:FF:EE:00:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNA2 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNA2C0FFEE000004",
+    "address": "C0:FF:EE:00:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNA2N device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNA2NC0FFEE000005",
+    "address": "C0:FF:EE:00:00:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWRGB device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWRGBC0FFEE000006",
+    "address": "C0:FF:EE:00:00:06",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNT90 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNT90C0FFEE000007",
+    "address": "C0:FF:EE:00:00:07",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW30 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNW30C0FFEE000008",
+    "address": "C0:FF:EE:00:00:08",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW45 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNW45C0FFEE000009",
+    "address": "C0:FF:EE:00:00:09",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW60 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNW60C0FFEE00000A",
+    "address": "C0:FF:EE:00:00:0A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW90 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNW90C0FFEE00000B",
+    "address": "C0:FF:EE:00:00:0B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW12P device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNW12PC0FFEE00000C",
+    "address": "C0:FF:EE:00:00:0C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNWRGB device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNWRGBC0FFEE00000D",
+    "address": "C0:FF:EE:00:00:0D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO30 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWPRO30C0FFEE00000E",
+    "address": "C0:FF:EE:00:00:0E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO45 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWPRO45C0FFEE00000F",
+    "address": "C0:FF:EE:00:00:0F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO60 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWPRO60C0FFEE000010",
+    "address": "C0:FF:EE:00:00:10",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO80 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWPRO80C0FFEE000011",
+    "address": "C0:FF:EE:00:00:11",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO90 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWPRO90C0FFEE000012",
+    "address": "C0:FF:EE:00:00:12",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPR120 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYWPR120C0FFEE000013",
+    "address": "C0:FF:EE:00:00:13",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSILN device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSILNC0FFEE000014",
+    "address": "C0:FF:EE:00:00:14",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL30 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSL30C0FFEE000015",
+    "address": "C0:FF:EE:00:00:15",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL45 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSL45C0FFEE000016",
+    "address": "C0:FF:EE:00:00:16",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL60 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSL60C0FFEE000017",
+    "address": "C0:FF:EE:00:00:17",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL90 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSL90C0FFEE000018",
+    "address": "C0:FF:EE:00:00:18",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL120 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSL120C0FFEE000019",
+    "address": "C0:FF:EE:00:00:19",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL12 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSL12C0FFEE00001A",
+    "address": "C0:FF:EE:00:00:1A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYVVD3 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYVVD3C0FFEE00001B",
+    "address": "C0:FF:EE:00:00:1B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU550 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU550C0FFEE00001C",
+    "address": "C0:FF:EE:00:00:1C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU600 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU600C0FFEE00001D",
+    "address": "C0:FF:EE:00:00:1D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU700 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU700C0FFEE00001E",
+    "address": "C0:FF:EE:00:00:1E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU800 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU800C0FFEE00001F",
+    "address": "C0:FF:EE:00:00:1F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU920 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU920C0FFEE000020",
+    "address": "C0:FF:EE:00:00:20",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU1000 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU1000C0FFEE000021",
+    "address": "C0:FF:EE:00:00:21",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU1200 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU1200C0FFEE000022",
+    "address": "C0:FF:EE:00:00:22",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU1500 device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYU1500C0FFEE000023",
+    "address": "C0:FF:EE:00:00:23",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSEA device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSEAC0FFEE000024",
+    "address": "C0:FF:EE:00:00:24",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYDD device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYDDC0FFEE000025",
+    "address": "C0:FF:EE:00:00:25",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSSD device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYSSDC0FFEE000026",
+    "address": "C0:FF:EE:00:00:26",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYZSD device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYZSDC0FFEE000027",
+    "address": "C0:FF:EE:00:00:27",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYCOM device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYCOMC0FFEE000028",
+    "address": "C0:FF:EE:00:00:28",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYLED device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYLEDC0FFEE000029",
+    "address": "C0:FF:EE:00:00:29",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNLED device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYNLEDC0FFEE00002A",
+    "address": "C0:FF:EE:00:00:2A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYONE device, its own address at the end of its name (models.py:108-123)",
+    "protocol": "bluetooth",
+    "name": "DYONEC0FFEE00002B",
+    "address": "C0:FF:EE:00:00:2B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A dosing pump, its name in lower case: upstream reads names in capitals",
+    "protocol": "bluetooth",
+    "name": "DYDOSEa1b2c3d4e5f6",
+    "address": "A1:B2:C3:D4:E5:F6",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A PTM 215B, in EnOcean's static address range",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "E2:15:00:01:02:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "986": "5d0000000110ab"
+    },
+    "service_uuids": []
+  }
+]

@@ -49,6 +49,13 @@ CHECK_ADDRESS: Final = "address"
 # The checks an SSDP rule can add, on a field of the device's description.
 CHECK_FIELD_SHAPE: Final = "field_shape"
 
+# The checks a Bluetooth rule can add. They run once Home Assistant's own
+# Bluetooth matched the advertisement, on what it advertised.
+CHECK_ADDRESS_STARTS_WITH: Final = "address_starts_with"
+CHECK_NAME_ENDS_WITH_ADDRESS: Final = "name_ends_with_address"
+CHECK_SERVICE_DATA_BYTE: Final = "service_data_byte"
+CHECK_RSSI_AT_LEAST: Final = "rssi_at_least"
+
 # What a value can be made of, for the shape checks. A closed list instead of
 # a pattern: a pattern is a program, and one written badly can keep Home
 # Assistant busy for seconds on a single announcement. `digits` is one or
@@ -315,15 +322,73 @@ _BLUETOOTH_MATCH = probatio.Any(
     ),
 )
 
-# No checks for Bluetooth yet: both entries that use it are exact on their
-# matcher. A check comes with the first entry that needs one.
-_BLUETOOTH_RULE = probatio.Schema(
-    {
-        probatio.Required("protocol"): PROTOCOL_BLUETOOTH,
-        probatio.Required("match"): _BLUETOOTH_MATCH,
-        probatio.Required("class"): CLASS_EXACT,
-        probatio.Optional("evidence"): _TEXT,
-    }
+_BLUETOOTH_BYTE = probatio.All(int, probatio.Range(min=0, max=0xFF))
+
+_BLUETOOTH_CHECK = probatio.Any(
+    # The start of the address, the way Home Assistant writes one: capitals,
+    # with colons, like `E2:15:`.
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_ADDRESS_STARTS_WITH,
+            probatio.Required("value"): probatio.All(
+                str, probatio.Match(r"^([0-9A-F]{2}:){1,5}([0-9A-F]{2})?$")
+            ),
+        }
+    ),
+    # The name ends with the device's own address, without its colons, in
+    # any case. A name copied over to another device does not.
+    probatio.Schema({probatio.Required("check"): CHECK_NAME_ENDS_WITH_ADDRESS}),
+    # The service data of a UUID has one of the values at an index, and is
+    # at least `min_length` bytes long.
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_SERVICE_DATA_BYTE,
+            probatio.Required("uuid"): _BLUETOOTH_UUID,
+            probatio.Required("index"): probatio.All(
+                int, probatio.Range(min=0, max=0xFF)
+            ),
+            probatio.Required("values"): probatio.All(
+                [_BLUETOOTH_BYTE], probatio.Length(min=1)
+            ),
+            probatio.Optional("min_length"): probatio.All(
+                int, probatio.Range(min=1, max=0xFF)
+            ),
+        }
+    ),
+    # A signal at least this strong, in dBm, like a flow that takes a weak
+    # one for a neighbour's device.
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_RSSI_AT_LEAST,
+            probatio.Required("value"): probatio.All(
+                int, probatio.Range(min=-127, max=20)
+            ),
+        }
+    ),
+)
+
+# Exact on Home Assistant's matcher alone, or exact with Spook's checks on
+# top of it.
+_BLUETOOTH_RULE = probatio.Any(
+    probatio.Schema(
+        {
+            probatio.Required("protocol"): PROTOCOL_BLUETOOTH,
+            probatio.Required("match"): _BLUETOOTH_MATCH,
+            probatio.Required("class"): CLASS_EXACT,
+            probatio.Optional("evidence"): _TEXT,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("protocol"): PROTOCOL_BLUETOOTH,
+            probatio.Required("match"): _BLUETOOTH_MATCH,
+            probatio.Required("require"): probatio.All(
+                [_BLUETOOTH_CHECK], probatio.Length(min=1)
+            ),
+            probatio.Required("class"): CLASS_CHECKED,
+            probatio.Optional("evidence"): _TEXT,
+        }
+    ),
 )
 
 _APPS_CHECK = probatio.Any(

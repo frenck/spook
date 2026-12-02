@@ -14,6 +14,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from custom_components.spook.discovery.entries import (
     AppsRule,
+    BluetoothRule,
     Check,
     DhcpRule,
     SsdpRule,
@@ -21,12 +22,15 @@ from custom_components.spook.discovery.entries import (
 )
 from custom_components.spook.discovery.matching import (
     apps_rule_matches,
+    bluetooth_checks_pass,
     dhcp_claimed_by,
     dhcp_rule_matches,
     ssdp_rule_matches,
     zeroconf_claimed_by,
     zeroconf_rule_matches,
 )
+
+from .helpers import bluetooth_info
 
 
 def _info(
@@ -325,6 +329,125 @@ def test_an_ssdp_check_reads_the_description_the_way_a_flow_does() -> None:
     assert not ssdp_rule_matches(unknown, info)
     assert not ssdp_rule_matches(rule, in_other_capitals)
     assert not ssdp_rule_matches(rule, as_a_header)
+
+
+FE39 = "0000fe39-0000-1000-8000-00805f9b34fb"
+
+
+def _advertisement(
+    name: str = "DYDOSEA1B2C3D4E5F6",
+    address: str = "A1:B2:C3:D4:E5:F6",
+    service_data: dict[str, str] | None = None,
+    rssi: int = -60,
+) -> Any:
+    """Return an advertisement, as Home Assistant's Bluetooth hands it over."""
+    return bluetooth_info(
+        {
+            "name": name,
+            "address": address,
+            "connectable": True,
+            "service_data": service_data or {},
+            "rssi": rssi,
+        }
+    )
+
+
+_BATTERY = Check("service_data_byte", uuid=FE39, index=0, values=(1, 6), min_length=2)
+
+
+@pytest.mark.parametrize(
+    ("check", "advertisement", "passes"),
+    [
+        (
+            Check("address_starts_with", value="E2:15:"),
+            _advertisement(address="E2:15:00:01:02:03"),
+            True,
+        ),
+        (
+            Check("address_starts_with", value="E2:15:"),
+            _advertisement(address="e2:15:00:01:02:03"),
+            True,
+        ),
+        (
+            Check("address_starts_with", value="E2:15:"),
+            _advertisement(address="E3:15:00:01:02:03"),
+            False,
+        ),
+        (Check("name_ends_with_address"), _advertisement(), True),
+        (
+            Check("name_ends_with_address"),
+            _advertisement(name="DYDOSEa1b2c3d4e5f6"),
+            True,
+        ),
+        (
+            Check("name_ends_with_address"),
+            _advertisement(address="11:22:33:44:55:66"),
+            False,
+        ),
+        (Check("name_ends_with_address"), _advertisement(name="DYDOSE"), False),
+        (
+            Check("name_ends_with_address"),
+            _advertisement(name="DYDOSEA1B2C3D4E5F6X"),
+            False,
+        ),
+        (
+            Check("name_ends_with_address"),
+            _advertisement(
+                name="DYDOSE0A1B2C3D4E5F",
+                address="0A1B2C3D-4E5F-0000-0000-00000A1B2C3D",
+            ),
+            False,
+        ),
+        (_BATTERY, _advertisement(service_data={FE39: "0650"}), True),
+        (_BATTERY, _advertisement(service_data={FE39: "0164"}), True),
+        (_BATTERY, _advertisement(service_data={FE39: "0250"}), False),
+        (_BATTERY, _advertisement(service_data={FE39: "06"}), False),
+        (_BATTERY, _advertisement(service_data={}), False),
+        (
+            _BATTERY,
+            _advertisement(
+                service_data={"0000fe2c-0000-1000-8000-00805f9b34fb": "0650"}
+            ),
+            False,
+        ),
+        (
+            Check("service_data_byte", uuid=FE39, index=3, values=(255,)),
+            _advertisement(service_data={FE39: "0650"}),
+            False,
+        ),
+        (Check("rssi_at_least", value=-90), _advertisement(rssi=-90), True),
+        (Check("rssi_at_least", value=-90), _advertisement(rssi=-91), False),
+        (Check("manufacturer_data_byte", value=1), _advertisement(), False),
+    ],
+    ids=[
+        "an address in the range",
+        "an address in lower case, read in capitals like upstream does",
+        "an address outside the range",
+        "a name that ends with the device's own address",
+        "a name with the address in lower case, read in capitals like upstream does",
+        "a name that carries another device's address",
+        "a name without an address",
+        "a name with the address inside, not at the end",
+        "a made-up address, the kind some systems hand out",
+        "service data with one of the values at the index",
+        "service data with the other value",
+        "service data with another value",
+        "service data shorter than the flow reads",
+        "no service data",
+        "service data of another UUID",
+        "service data that ends before the index",
+        "a signal right at the value",
+        "a signal just under it",
+        "a check Spook does not know",
+    ],
+)
+def test_the_bluetooth_checks(
+    check: Check, advertisement: Any, *, passes: bool
+) -> None:
+    """Each check passes what upstream takes and turns away its look-alike."""
+    rule = BluetoothRule(match=(), require=(check,))
+
+    assert bluetooth_checks_pass(rule, advertisement) is passes
 
 
 def test_claimed_by_reports_who() -> None:

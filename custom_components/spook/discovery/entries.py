@@ -46,10 +46,13 @@ class Check:
 
     check: str
     key: str | None = None
-    value: str | None = None
+    value: str | int | None = None
     separator: str | None = None
     index: int | None = None
     shape: str | None = None
+    uuid: str | None = None
+    values: tuple[int, ...] = ()
+    min_length: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +86,7 @@ class BluetoothRule:
     """
 
     match: tuple[tuple[str, Any], ...]
+    require: tuple[Check, ...] = ()
 
     @property
     def matcher(self) -> BluetoothCallbackMatcher:
@@ -264,7 +268,8 @@ def _bluetooth_rule(rule: dict[str, Any]) -> BluetoothRule:
                 (key, tuple(value) if isinstance(value, list) else value)
                 for key, value in rule["match"].items()
             )
-        )
+        ),
+        require=_checks(rule.get("require", ())),
     )
 
 
@@ -278,6 +283,9 @@ def _checks(checks: Iterable[dict[str, Any]]) -> tuple[Check, ...]:
             separator=check.get("separator"),
             index=check.get("index"),
             shape=check.get("shape"),
+            uuid=check.get("uuid"),
+            values=tuple(check.get("values", ())),
+            min_length=check.get("min_length"),
         )
         for check in checks
     )
