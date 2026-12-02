@@ -46,6 +46,113 @@
       "keywords": ["party", "hat", "done", "success", "yay"]
     },
     {
+      "name": "air-conditioner-indoor-cool",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "indoor unit",
+        "cooling",
+        "climate",
+        "hvac",
+        "cool",
+        "cold",
+        "snowflake",
+        "mode"
+      ]
+    },
+    {
+      "name": "air-conditioner-indoor-dry",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "indoor unit",
+        "cooling",
+        "climate",
+        "hvac",
+        "dry",
+        "dehumidify",
+        "humidity",
+        "mode"
+      ]
+    },
+    {
+      "name": "air-conditioner-indoor-fan",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "indoor unit",
+        "cooling",
+        "climate",
+        "hvac",
+        "fan",
+        "fan only",
+        "ventilation",
+        "mode"
+      ]
+    },
+    {
+      "name": "air-conditioner-indoor-heat",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "indoor unit",
+        "cooling",
+        "climate",
+        "hvac",
+        "heat",
+        "heating",
+        "warm",
+        "mode"
+      ]
+    },
+    {
+      "name": "air-conditioner-indoor-off",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "indoor unit",
+        "cooling",
+        "climate",
+        "hvac",
+        "off"
+      ]
+    },
+    {
+      "name": "air-conditioner-indoor",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "indoor unit",
+        "cooling",
+        "climate",
+        "hvac"
+      ]
+    },
+    {
       "name": "air-conditioner-off",
       "keywords": [
         "air conditioner",
@@ -55,6 +162,36 @@
         "climate",
         "hvac",
         "off"
+      ]
+    },
+    {
+      "name": "air-conditioner-outdoor",
+      "keywords": [
+        "air conditioner",
+        "airco",
+        "ac",
+        "split",
+        "mini split",
+        "wall unit",
+        "outdoor unit",
+        "cooling",
+        "climate",
+        "hvac",
+        "condenser",
+        "compressor"
+      ]
+    },
+    {
+      "name": "air-vent",
+      "keywords": [
+        "air vent",
+        "vent",
+        "grille",
+        "register",
+        "louver",
+        "air outlet",
+        "air inlet",
+        "ventilation"
       ]
     },
     {
@@ -298,6 +435,18 @@
       ]
     },
     {
+      "name": "fan-speed-4",
+      "keywords": ["fan speed 4", "fan", "speed", "4"]
+    },
+    {
+      "name": "fan-speed-5",
+      "keywords": ["fan speed 5", "fan", "speed", "5"]
+    },
+    {
+      "name": "fan-speed-6",
+      "keywords": ["fan speed 6", "fan", "speed", "6"]
+    },
+    {
       "name": "floor-lamp-arc-off",
       "keywords": [
         "arc floor lamp",
@@ -448,6 +597,17 @@
       ]
     },
     {
+      "name": "panel-heater",
+      "keywords": [
+        "panel heater",
+        "convector heater",
+        "electric heater",
+        "heater",
+        "heating",
+        "radiator"
+      ]
+    },
+    {
       "name": "pantry",
       "keywords": [
         "pantry",
@@ -462,6 +622,17 @@
         "kitchen",
         "area",
         "room"
+      ]
+    },
+    {
+      "name": "pedestal-fan",
+      "keywords": [
+        "pedestal fan",
+        "stand fan",
+        "floor fan",
+        "fan",
+        "cooling",
+        "ventilation"
       ]
     },
     {
@@ -894,6 +1065,10 @@
       ]
     },
     {
+      "name": "tower-fan",
+      "keywords": ["tower fan", "fan", "column fan", "cooling", "ventilation"]
+    },
+    {
       "name": "under-cabinet-light-off",
       "keywords": [
         "under cabinet light",
@@ -927,6 +1102,20 @@
         "wall light",
         "bathroom",
         "off"
+      ]
+    },
+    {
+      "name": "ventilation-unit",
+      "keywords": [
+        "ventilation unit",
+        "mechanical ventilation",
+        "heat recovery",
+        "mvhr",
+        "hrv",
+        "erv",
+        "air handling unit",
+        "ducts",
+        "fresh air"
       ]
     },
     {
