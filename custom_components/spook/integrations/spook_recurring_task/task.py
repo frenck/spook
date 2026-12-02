@@ -109,7 +109,8 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             return None
         if self.due is None:
             return self.last_done is None
-        return position >= self.due
+        # Rounded the same way as what remains: due when that reads 0.
+        return round(position - self.due, 6) >= 0
 
     @property
     def next_due(self) -> datetime | None:

@@ -694,6 +694,23 @@ async def test_a_source_in_a_unit_with_no_way_back_cannot_tell(
     assert hass.states.get(_DUE).state == STATE_UNKNOWN
 
 
+async def test_a_source_is_due_on_the_exact_reading(hass: HomeAssistant) -> None:
+    """Test due turns on when remaining reads 0, decimals and all.
+
+    Done at 0.14, every 1, is due at 1.1400000000000001 in floating point.
+    A reading of 1.14 is due all the same.
+    """
+    hass.states.async_set(_SOURCE, "0.14", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await _set_up(hass, **{CONF_INTERVAL: 1.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "1.14", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == "0.0"
+    assert hass.states.get(_DUE).state == STATE_ON
+
+
 async def test_a_source_without_a_unit_is_not_saved_on_every_reading(
     hass: HomeAssistant,
 ) -> None:
