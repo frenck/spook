@@ -479,6 +479,15 @@ def test_a_folder_that_cannot_be_looked_at_says_so(
         LocalIconReader(folder).read()
 
 
+def test_a_path_with_neither_fill_nor_outline_is_left_out() -> None:
+    """The way Material icons keep their size: a box nobody sees."""
+    icon = parse_icon(
+        _SVG.format('<path d="M0 0h24v24H0z" fill="none"/><path d="M1 1z"/>').encode()
+    )
+
+    assert icon.path == "M1 1z"
+
+
 def test_a_solid_icon_has_no_light_layer() -> None:
     """Without a see-through path, there is nothing to draw lighter."""
     assert parse_icon(_BOAT.encode()).secondary_path is None

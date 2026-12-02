@@ -486,7 +486,13 @@ def _is_path_data(data: str) -> bool:
 
 
 def _path_data(path: ET.Element, paint: _Paint) -> str | None:
-    """Return the data of one path, None for an empty one, or say why not."""
+    """Return the data of one path, None for one that draws nothing, or why not.
+
+    A path with neither a fill nor an outline is an editor's helper, like
+    the box Material icons come with to keep their size. Nobody sees it.
+    """
+    if not paint.filled and not paint.stroked:
+        return None
     if not paint.filled:
         msg = (
             "a path in it is not filled, so it is drawn with a stroke, "
