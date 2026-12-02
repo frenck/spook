@@ -103,7 +103,7 @@ async def _forecast_entry(
         MockModule(
             "spook_forecast",
             async_setup_entry=AsyncMock(return_value=None),
-            async_unload_entry=AsyncMock(return_value=True),
+            async_unload_entry=AsyncMock(return_value=None),
         ),
     )
     mock_platform(hass, "spook_forecast.config_flow")
