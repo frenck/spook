@@ -190,6 +190,16 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             ),
         ),
         (
+            _SVG.format(
+                '<path style="fill-opacity: 0.5 !important; fill-opacity: 1" '
+                'd="M0 0z"/>'
+            ),
+            (
+                "a `<path>` in it is see-through, and Home Assistant draws icons "
+                "in one solid color"
+            ),
+        ),
+        (
             _SVG.format('<g visibility="hidden"><path d="M0 0z"/></g>'),
             (
                 "a `<g>` in it is hidden with `visibility`, and something inside "

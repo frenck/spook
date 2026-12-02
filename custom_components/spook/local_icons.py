@@ -173,11 +173,21 @@ def _style(element: ET.Element) -> dict[str, str]:
         )
         if (value := element.get(key)) is not None
     }
+    important: set[str] = set()
     for declaration in (element.get("style") or "").split(";"):
         key, colon, value = declaration.partition(":")
-        if colon:
-            # `!important` changes what wins, not what the value is.
-            style[key.strip()] = _IMPORTANT.sub("", value).strip()
+        if not colon:
+            continue
+
+        # A later declaration wins, unless an earlier one is `!important`
+        # and it is not. The marker says what wins, not what the value is.
+        key = key.strip()
+        is_important = _IMPORTANT.search(value) is not None
+        if key in important and not is_important:
+            continue
+        if is_important:
+            important.add(key)
+        style[key] = _IMPORTANT.sub("", value).strip()
     return style
 
 
