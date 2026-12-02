@@ -763,6 +763,60 @@
     "automation_run_unknown_trigger": {
       "message": "{entity_id} has no trigger {trigger}. Its enabled triggers are: {triggers}."
     },
+    "backup_all_apps_and_apps": {
+      "message": "Give Include all apps or Include apps, not both: all apps already includes the ones you named."
+    },
+    "backup_apps_and_folders_need_supervisor": {
+      "message": "Apps and folders only go in a backup with a Supervisor, like on Home Assistant Operating System. This Home Assistant backs up itself: its settings and, if you want, its database."
+    },
+    "backup_busy": {
+      "message": "A backup is being made, uploaded or restored right now ({state}). One at a time: try again once it is done."
+    },
+    "backup_busy_stopped_after_failures": {
+      "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Nothing is deleted yet, and these could not be deleted from every location: {failures}. Try again once it is done."
+    },
+    "backup_busy_stopped_deleting": {
+      "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Already deleted: {deleted}. Try the rest again once it is done."
+    },
+    "backup_busy_stopped_deleting_with_failures": {
+      "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Already deleted: {deleted}. These could not be deleted from every location: {failures}. Try the rest again once it is done."
+    },
+    "backup_create_failed": {
+      "message": "The backup could not be made: {error}"
+    },
+    "backup_delete_failed": {
+      "message": "Not every backup could be deleted from every location: {failures}. Everything else is deleted."
+    },
+    "backup_incomplete": {
+      "message": "The backup {backup_id} was made, but without: {missing}. Those could not be backed up, the backup page shows why."
+    },
+    "backup_location_unknown": {
+      "message": "There is no backup location {locations} in this Home Assistant. The locations there are: {available}."
+    },
+    "backup_locations_not_available": {
+      "message": "None of the locations the automatic backups go to is available right now: {locations}. Their integrations may be starting, or not set up anymore. Give the locations to use instead."
+    },
+    "backup_no_encryption_key": {
+      "message": "There is no encryption key to encrypt the backup with. Home Assistant makes one when you set up automatic backups, under Settings > System > Backups. Set those up, or turn Encrypted off for a backup without encryption."
+    },
+    "backup_no_location": {
+      "message": "There is no backup location on this machine right now. Give the locations to store the backup in."
+    },
+    "backup_not_ready": {
+      "message": "The backups of Home Assistant are not ready yet. Try again once Home Assistant has started."
+    },
+    "backup_not_stored": {
+      "message": "The backup {backup_id} was made, but could not be stored in: {locations}. The backup page shows why."
+    },
+    "backup_purge_locations_not_listed": {
+      "message": "Nothing was deleted. These locations could not be asked for their backups: {locations}. A backup kept only there would be missed when counting the newest to keep, so a newer one could be deleted. Try again once they are back."
+    },
+    "backup_purge_without_a_rule": {
+      "message": "Say which backups to delete: give Keep, Older than, or both."
+    },
+    "backup_starting": {
+      "message": "Home Assistant is still starting, and backups wait until it is done. Try again in a minute."
+    },
     "blueprint_backup_failed": {
       "message": "Could not put a copy of {path} aside: {error}. Nothing has been written."
     },
@@ -2996,6 +3050,76 @@
         "ip_address": {
           "name": "IP address",
           "description": "The IP addresses to unban. An address that is not banned is skipped; the response says which ones were unbanned."
+        }
+      }
+    },
+    "backup_list": {
+      "name": "List backups",
+      "description": "Lists every backup, newest first, the way the backup page shows them: where each is stored, whether it is encrypted, whether it was made automatically, and what it holds."
+    },
+    "backup_delete": {
+      "name": "Delete backups",
+      "description": "Deletes backups from every location they are stored in, like the delete on the backup page. A backup that does not exist is skipped.",
+      "fields": {
+        "backup_id": {
+          "name": "Backup ID",
+          "description": "The IDs of the backups to delete. The List backups action gives them."
+        }
+      }
+    },
+    "backup_purge": {
+      "name": "Purge backups",
+      "description": "Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Give Keep, Older than, or both. Unlike the backup settings, it deletes backups made by hand too.",
+      "fields": {
+        "keep": {
+          "name": "Keep",
+          "description": "How many of the newest backups to keep, whatever their age. Left out, the newest one stays."
+        },
+        "older_than": {
+          "name": "Older than",
+          "description": "Only delete backups older than this. The newest backup always stays, however old. With Keep too, a backup is only deleted when it is both older than this and not one of the newest to keep."
+        },
+        "automatic": {
+          "name": "Automatic backups",
+          "description": "On: only the backups made with the automatic backup settings. Off: only the ones made otherwise, like by hand. Leave it out for all backups."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Decide what to delete, but delete nothing. The response says what would have been deleted."
+        }
+      }
+    },
+    "backup_create_manual": {
+      "name": "Create manual backup",
+      "description": "Makes a backup with what you choose in it and where it goes, what the backup page calls a manual backup. Waits until the backup is done.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The name of the backup. Leave it out for the name Home Assistant gives it."
+        },
+        "locations": {
+          "name": "Locations",
+          "description": "Where to store the backup, by the ID of each location, like backup.local or cloud.cloud. Leave it out for the locations of the automatic backup settings, or this machine if those are not set up."
+        },
+        "include_database": {
+          "name": "Include database",
+          "description": "The history of Home Assistant, its database."
+        },
+        "include_all_apps": {
+          "name": "Include all apps",
+          "description": "Every app installed. Only with a Supervisor, like on Home Assistant Operating System."
+        },
+        "include_apps": {
+          "name": "Include apps",
+          "description": "The apps to include, by their slug, like core_mosquitto. Only with a Supervisor."
+        },
+        "include_folders": {
+          "name": "Include folders",
+          "description": "The folders to include. Only with a Supervisor."
+        },
+        "encrypted": {
+          "name": "Encrypted",
+          "description": "Encrypt the backup with the encryption key of the automatic backup settings, as the backup page does. Left out, it is encrypted when there is a key, and not when there is none yet. On, it refuses without a key. A location set to store backups unencrypted gets its copy unencrypted."
         }
       }
     },

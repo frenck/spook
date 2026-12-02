@@ -193,6 +193,52 @@
       "date": "2026-11-25"
     },
     {
+      "id": "backup-list-backups",
+      "hash": "8b81a6909873bb08",
+      "source": "36194f8e7e29fd60",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-delete-backups",
+      "hash": "1e0eef2b99303eed",
+      "source": "9c9c55aac2ac7b3c",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-purge-backups",
+      "hash": "973bc11747b3c203",
+      "source": "887b5364c38b72d9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-create-manual-backup",
+      "hash": "06d5255470487770",
+      "source": "1a99de5cdffbcbd2",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "blueprint-import-blueprint",
       "hash": "976cd5ec73f470c3",
       "source": "10965e29fe0627be",

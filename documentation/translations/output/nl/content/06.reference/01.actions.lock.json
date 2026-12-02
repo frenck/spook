@@ -178,6 +178,47 @@
       "date": "2026-11-25"
     },
     {
+      "id": "backup-list-backups",
+      "hash": "8c2629a1284bf2a2",
+      "source": "36194f8e7e29fd60",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-delete-backups",
+      "hash": "c15baf9b30e8e40a",
+      "source": "9c9c55aac2ac7b3c",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-purge-backups",
+      "hash": "6570fcc91d45700d",
+      "source": "887b5364c38b72d9",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-create-manual-backup",
+      "hash": "425e133dfc7f3c2e",
+      "source": "1a99de5cdffbcbd2",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "blueprint-import-blueprint",
       "hash": "3f6537c3634060ae",
       "source": "10965e29fe0627be",

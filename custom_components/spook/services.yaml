@@ -1952,6 +1952,146 @@ http_unban_ip:
         text:
           multiple: true
 
+backup_list:
+  name: List backups 👻
+  description: >-
+    Lists every backup, newest first, the way the backup page shows them:
+    where each is stored, whether it is encrypted, whether it was made
+    automatically, and what it holds.
+
+backup_delete:
+  name: Delete backups 👻
+  description: >-
+    Deletes backups from every location they are stored in, like the delete
+    on the backup page. A backup that does not exist is skipped.
+  fields:
+    backup_id:
+      name: Backup ID
+      description: >-
+        The IDs of the backups to delete. The List backups action gives
+        them.
+      required: true
+      example: "a1b2c3d4"
+      selector:
+        text:
+          multiple: true
+
+backup_purge:
+  name: Purge backups 👻
+  description: >-
+    Deletes old backups by a rule: keep a number of the newest, delete the
+    ones older than a while, or both. Give Keep, Older than, or both. Unlike
+    the backup settings, it deletes backups made by hand too.
+  fields:
+    keep:
+      name: Keep
+      description: >-
+        How many of the newest backups to keep, whatever their age. Left
+        out, the newest one stays.
+      example: 5
+      selector:
+        number:
+          min: 1
+          mode: box
+    older_than:
+      name: Older than
+      description: >-
+        Only delete backups older than this. The newest backup always stays,
+        however old. With Keep too, a backup is only deleted when it is both
+        older than this and not one of the newest to keep.
+      selector:
+        duration:
+          enable_day: true
+    automatic:
+      name: Automatic backups
+      description: >-
+        On: only the backups made with the automatic backup settings. Off:
+        only the ones made otherwise, like by hand. Leave it out for all
+        backups.
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: >-
+        Decide what to delete, but delete nothing. The response says what
+        would have been deleted.
+      default: false
+      selector:
+        boolean:
+
+backup_create_manual:
+  name: Create manual backup 👻
+  description: >-
+    Makes a backup with what you choose in it and where it goes, what the
+    backup page calls a manual backup. Waits until the backup is done.
+  fields:
+    name:
+      name: Name
+      description: >-
+        The name of the backup. Leave it out for the name Home Assistant
+        gives it.
+      example: "Before the big update"
+      selector:
+        text:
+    locations:
+      name: Locations
+      description: >-
+        Where to store the backup, by the ID of each location, like
+        backup.local or cloud.cloud. Leave it out for the locations of the
+        automatic backup settings, or this machine if those are not set up.
+      example: "backup.local"
+      selector:
+        text:
+          multiple: true
+    include_database:
+      name: Include database
+      description: The history of Home Assistant, its database.
+      default: true
+      selector:
+        boolean:
+    include_all_apps:
+      name: Include all apps
+      description: >-
+        Every app installed. Only with a Supervisor, like on Home Assistant
+        Operating System.
+      default: false
+      selector:
+        boolean:
+    include_apps:
+      name: Include apps
+      description: >-
+        The apps to include, by their slug, like core_mosquitto. Only with a
+        Supervisor.
+      example: "core_mosquitto"
+      selector:
+        text:
+          multiple: true
+    include_folders:
+      name: Include folders
+      description: The folders to include. Only with a Supervisor.
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Share
+              value: share
+            - label: Local apps
+              value: addons/local
+            - label: SSL
+              value: ssl
+            - label: Media
+              value: media
+    encrypted:
+      name: Encrypted
+      description: >-
+        Encrypt the backup with the encryption key of the automatic backup
+        settings, as the backup page does. Left out, it is encrypted when there
+        is a key, and not when there is none yet. On, it refuses without a
+        key. A location set to store backups unencrypted gets its copy
+        unencrypted.
+      selector:
+        boolean:
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-

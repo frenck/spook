@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....backup_tools import BACKUP_DOMAIN, AbstractSpookBackupTool, busy, status
+from ....backup_tools import AbstractSpookBackupTool, busy, status
+from ....backups import BACKUP_DOMAIN
 from ....llm_tools import error
 
 if TYPE_CHECKING:

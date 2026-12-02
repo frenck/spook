@@ -9,12 +9,15 @@ backups, and starting one.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.backup import async_get_manager
+from homeassistant.components.backup.manager import AgentBackupStatus, ManagerBackup
 from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook import llm as spook_llm, llm_tools
 from custom_components.spook.const import DOMAIN
@@ -38,6 +41,29 @@ ENCRYPTION_KEY = "hunter2"
 
 # The location on this machine, as the backup integration names its own.
 LOCAL = "backup.local"
+
+
+def backup(backup_id: str, days_ago: float, **fields: object) -> ManagerBackup:
+    """Return a backup as the manager lists it, made so many days ago."""
+    return ManagerBackup(
+        **{
+            "agents": {LOCAL: AgentBackupStatus(protected=True, size=50 * 1024 * 1024)},
+            "addons": [],
+            "backup_id": backup_id,
+            "date": (dt_util.utcnow() - timedelta(days=days_ago)).isoformat(),
+            "database_included": True,
+            "extra_metadata": {},
+            "failed_addons": [],
+            "failed_agent_ids": [],
+            "failed_folders": [],
+            "folders": [],
+            "homeassistant_included": True,
+            "homeassistant_version": "2026.11.3",
+            "name": f"Backup {backup_id}",
+            "with_automatic_settings": True,
+            **fields,
+        }
+    )
 
 
 def llm_context(user: MockUser | None) -> LLMContext:
