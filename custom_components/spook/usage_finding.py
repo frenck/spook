@@ -39,6 +39,7 @@ from .action_extraction import (
 )
 from .configuration_cache import read_once, reading_dashboard, reading_for
 from .dashboard_extraction import (
+    cards_of_type,
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_entities_from_dashboard_node,
@@ -557,6 +558,111 @@ def _named_by_view(
     return named
 
 
+# Decluttering-card draws a card kept under this key at the dashboard root,
+# with every `[[name]]` in it filled in from the card's variables, or else the
+# defaults of the template. A picture elements row keeps an `element` instead.
+_DECLUTTERING_CARD = "custom:decluttering-card"
+_DECLUTTERING_TEMPLATES = "decluttering_templates"
+_DECLUTTERING_DRAWS = ("card", "element")
+
+
+def _placeholder_values(entries: Any) -> dict[str, Any]:
+    """Return the values decluttering-card fills its placeholders with.
+
+    Written as a list of one-key mappings, or now and then as one mapping.
+    """
+    if isinstance(entries, dict):
+        entries = [entries]
+    if not isinstance(entries, list):
+        return {}
+
+    return {
+        str(name): value
+        for entry in entries
+        if isinstance(entry, dict)
+        for name, value in entry.items()
+    }
+
+
+def _filled_in(node: Any, values: dict[str, Any]) -> Any:
+    """Return a copy of a node with its `[[name]]` placeholders filled in.
+
+    A string that is nothing but the placeholder takes the value as it is, a
+    list of entities for example, the way decluttering-card does it. One that
+    stays unfilled keeps its placeholder, and is left alone by the readers.
+    """
+    if isinstance(node, list):
+        return [_filled_in(item, values) for item in node]
+
+    if isinstance(node, dict):
+        return {key: _filled_in(value, values) for key, value in node.items()}
+
+    if not isinstance(node, str):
+        return node
+
+    if node.startswith("[[") and node.endswith("]]") and node[2:-2] in values:
+        return values[node[2:-2]]
+
+    for name, value in values.items():
+        node = node.replace(f"[[{name}]]", str(value))
+    return node
+
+
+def _decluttering_cards_drawn(
+    node: Any, templates: Any, filling_in: frozenset[str] = frozenset()
+) -> list[Any]:
+    """Return the decluttering cards in a node as the frontend draws them.
+
+    The template filled in, and so are the decluttering cards in there. Not
+    one that is already being filled in further up: a template that draws
+    itself would never end.
+    """
+    if not isinstance(templates, dict):
+        return []
+
+    drawn: list[Any] = []
+    for card in cards_of_type(node, _DECLUTTERING_CARD):
+        name = card.get("template")
+        if not isinstance(name, str) or name in filling_in:
+            continue
+
+        template = templates.get(name)
+        if not isinstance(template, dict):
+            continue
+
+        values = {
+            **_placeholder_values(template.get("default")),
+            **_placeholder_values(card.get("variables")),
+        }
+        for key in _DECLUTTERING_DRAWS:
+            if key in template:
+                filled = _filled_in(template[key], values)
+                drawn.append(filled)
+                drawn.extend(
+                    _decluttering_cards_drawn(filled, templates, filling_in | {name})
+                )
+
+    return drawn
+
+
+def _named_by_view_with_what_it_draws(
+    view: Any, templates: Any, wanted: tuple[ReferenceType, ...]
+) -> dict[ReferenceType, set[str]]:
+    """Return what one view names, the decluttering cards on it filled in.
+
+    The template on its own holds `[[room]]`, the card on the view holds
+    `room: attic`, and neither names the attic. Only drawn together do they.
+    """
+    named = _named_by_view(view, wanted)
+    if not (drawn := _decluttering_cards_drawn(view, templates)):
+        return named
+
+    # Put together for this one reading, like the root below.
+    with read_once():
+        also_named = _named_by_view(drawn, wanted)
+    return {kind: found | also_named[kind] for kind, found in named.items()}
+
+
 async def _async_read_dashboards(
     hass: HomeAssistant,
     wanted: tuple[ReferenceType, ...],
@@ -577,6 +683,9 @@ async def _async_read_dashboards(
     and a use missed here makes an area, floor or label look like it can go.
     Put on the first view as well, as no one view holds it.
 
+    A decluttering card is read once more on its view, its template filled
+    in with its variables, see `_named_by_view_with_what_it_draws`.
+
     Given `unreadable`, the URL path of one that would not load goes in it,
     see `async_dashboard_configs`.
     """
@@ -590,11 +699,15 @@ async def _async_read_dashboards(
             continue
 
         views: list[tuple[int | str, dict[ReferenceType, set[str]]]] = []
+        templates = config.get(_DECLUTTERING_TEMPLATES)
         with reading_dashboard(dashboard):
             for view_index, view in enumerate(config.get("views") or []):
                 if isinstance(view, dict):
                     views.append(
-                        (view.get("path") or view_index, _named_by_view(view, wanted))
+                        (
+                            view.get("path") or view_index,
+                            _named_by_view_with_what_it_draws(view, templates, wanted),
+                        )
                     )
             if isinstance(strategy := config.get("strategy"), dict):
                 views.append((0, _named_by_view(strategy, wanted)))
