@@ -10,7 +10,7 @@ workflows:
         - 'actions/dependency-review-action@v5.0.1'
     '.github/workflows/discovery-catalog.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.1'
     '.github/workflows/documentation.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/deploy-pages@v5.0.1'
@@ -34,7 +34,7 @@ workflows:
         - 'ludeeus/action-require-labels@2.0.0'
     '.github/workflows/pylint.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.1'
     '.github/workflows/release-drafter.yaml':
         - 'release-drafter/release-drafter@v7.11.0'
     '.github/workflows/release.yaml':
@@ -45,23 +45,23 @@ workflows:
         - 'sigstore/gh-action-sigstore-python@v3.5.0'
     '.github/workflows/ruff.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.1'
     '.github/workflows/scorecard.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.5'
         - 'ossf/scorecard-action@v2.6.0'
     '.github/workflows/tests-ha-dev.yml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.1'
     '.github/workflows/tests.yml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.1'
         - 'codecov/codecov-action@v7.1.1'
     '.github/workflows/translations.yaml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/zizmor.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v10.4.0'
+        - 'astral-sh/setup-uv@v10.4.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -115,9 +115,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'astral-sh/setup-uv@v10.4.0':
-        ref: 'v10.4.0'
-        commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
+    'astral-sh/setup-uv@v10.4.1':
+        ref: 'v10.4.1'
+        commit: 'sha1-2a39bcff78b189a5800d31cfcf0205c7a3e8381e'
         owner_id: 115962839
         repo_id: 846733598
     'codecov/codecov-action@v7.1.1':
