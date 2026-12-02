@@ -16,6 +16,10 @@ class SpookRepair(AbstractSpookDashboardResourcesRepair):
     both, the card tries to register itself twice, and the second attempt
     throws. The card is then broken in a way that points at the card rather
     than at the resource list.
+
+    Only what loads twice is reported, which takes two different URLs for one
+    file. The same URL listed twice is loaded once, whatever the type. See
+    `find_duplicates`.
     """
 
     repair = "lovelace_duplicate_resources"

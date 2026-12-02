@@ -219,7 +219,11 @@ class _FakeResources:
 
 
 class _DuplicateResource(_Haunting):
-    """A resource listed twice; one copy less takes the finding away."""
+    """A file listed under two URLs; one copy less takes the finding away.
+
+    Two cache busters, because the same URL listed twice is loaded once and
+    not reported.
+    """
 
     repair_class = duplicate_resources.SpookRepair
 
@@ -236,21 +240,25 @@ class _DuplicateResource(_Haunting):
         )
 
     async def haunt(self, name: str) -> str:
-        """List a resource twice."""
-        url = f"/local/{name.lower()}.js"
-        self._add(url)
-        self._add(url)
-        return f"module|{url}"
+        """List a file twice, under two cache busters."""
+        path = f"/local/{name.lower()}.js"
+        self._add(f"{path}?v=1")
+        self._add(f"{path}?v=2")
+        return f"module|{path}"
 
     async def take_away(self, owner: str) -> None:
         """Remove one of the copies."""
-        url = owner.removeprefix("module|")
-        copy = next(item for item in self.resources.items if item["url"] == url)
+        path = owner.removeprefix("module|")
+        copy = next(
+            item for item in self.resources.items if item["url"].startswith(f"{path}?")
+        )
         self.resources.items.remove(copy)
 
     async def bring_back(self, owner: str) -> None:
-        """List it twice again."""
-        self._add(owner.removeprefix("module|"))
+        """List it under a second cache buster again."""
+        path = owner.removeprefix("module|")
+        listed = {item["url"] for item in self.resources.items}
+        self._add(f"{path}?v=1" if f"{path}?v=1" not in listed else f"{path}?v=2")
 
 
 class _PublicWwwFiles(_Haunting):

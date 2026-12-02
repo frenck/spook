@@ -323,8 +323,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "97dca22ed39adb8f",
-      "source": "80540a67972bea89",
+      "hash": "1c5c9d782fed7ab1",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Ripulisci le copie di troppo e tieni la più recente",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -341,7 +341,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",

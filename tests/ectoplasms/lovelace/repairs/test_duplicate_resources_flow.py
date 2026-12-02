@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import collection, issue_registry as ir
+import pytest
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.repairs import (
@@ -342,4 +343,41 @@ async def test_it_stops_when_somebody_takes_the_kept_copy_away(
 
     # v=1 cleared, v=3 taken by the other client, and v=2 left alone rather
     # than cleared on the strength of a list that no longer described anything.
+    assert _urls(resources) == ["/local/card.js?v=2"]
+
+
+@pytest.mark.parametrize("resource_type", ["module", "css", "js"])
+async def test_removing_leaves_a_repeat_the_repair_no_longer_reports(
+    hass: HomeAssistant,
+    resource_type: str,
+) -> None:
+    """The list can change after the issue was raised.
+
+    What is left here is one URL listed twice, which is loaded once. The
+    repair would not report that, so the flow does not clear it.
+    """
+    resources = _FakeStorageResources(
+        ["/local/card.js?v=2", "/local/card.js?v=2"], resource_type=resource_type
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    result = await _flow(
+        hass, _key("/local/card.js", resource_type)
+    ).async_step_remove()
+
+    assert result["type"] == "create_entry"
+    assert _urls(resources) == ["/local/card.js?v=2", "/local/card.js?v=2"]
+
+
+async def test_removing_clears_exact_repeats_along_with_the_other_version(
+    hass: HomeAssistant,
+) -> None:
+    """A reported group is cleared down to one, repeats included."""
+    resources = _FakeStorageResources(
+        ["/local/card.js?v=1", "/local/card.js?v=1", "/local/card.js?v=2"]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/local/card.js")).async_step_remove()
+
     assert _urls(resources) == ["/local/card.js?v=2"]

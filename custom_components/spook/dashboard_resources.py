@@ -92,25 +92,28 @@ def shown_name(key: str, urls: list[str]) -> str:
 
 
 def find_duplicates(items: Iterable[dict]) -> dict[str, list[str]]:
-    """Return every resource listed more than once, by what it points at."""
+    """Return every resource the browser ends up loading twice.
+
+    That takes two different URLs for one file. The same URL listed twice is
+    loaded once, whatever the type. The dashboard skips a `js` or `css` URL it
+    already loaded, the browser runs a `module` once per URL, and a type the
+    dashboard does not know is never loaded at all.
+
+    So only a local file can end up here: behind two cache busters, or listed
+    through both `/hacsfiles/` and `/local/community/`. Anything else is keyed
+    on its exact URL, and an exact repeat of it is untidy, but harmless.
+    """
     seen: dict[str, list[str]] = {}
     for item in items:
         if item.get("url"):
             seen.setdefault(group_key(item), []).append(item["url"])
 
-    return {key: urls for key, urls in seen.items() if len(urls) > 1}
+    return {key: urls for key, urls in seen.items() if len(set(urls)) > 1}
 
 
 def describe(key: str, urls: list[str]) -> str:
     """Return one line naming a duplicated resource."""
-    unique = sorted(set(urls))
-    if len(unique) == 1:
-        # Name it as it appears in the list. For a local resource the target
-        # is the path with the query taken off, so reporting that would send
-        # somebody looking for a URL that is not in there.
-        return f"- `{unique[0]}`, listed {len(urls)} times"
-
-    listed = ", ".join(f"`{url}`" for url in unique)
+    listed = ", ".join(f"`{url}`" for url in sorted(set(urls)))
     return f"- `{shown_name(key, urls)}`, listed {len(urls)} times: {listed}"
 
 

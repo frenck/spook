@@ -320,8 +320,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "caddf251df6f93fd",
-      "source": "80540a67972bea89",
+      "hash": "1339c734684daac1",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "余分なコピーを削除して、最新のものを残す",
         "Let me fix it myself": "自分で直す",
@@ -338,7 +338,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",
