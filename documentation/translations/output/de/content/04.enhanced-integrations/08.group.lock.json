@@ -140,8 +140,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "0298fb3ecf176125",
-      "source": "0258d5c996e04c57",
+      "hash": "8171cf1b5b5f3407",
+      "source": "737564e3e46633fd",
       "glossary": {
         "Remove the deleted members": "Entferne diese Mitglieder",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -159,7 +159,7 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     }
   ]
 }
