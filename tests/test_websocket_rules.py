@@ -526,7 +526,7 @@ async def test_every_real_rule_says_what_keeps_things_out_of_it(
     assert {kind for rule in rules.values() for kind in rule["excluded_by"]} <= set(
         EXCLUSION_KINDS
     )
-    # A dashboard on the list reaches the nine rules that file per dashboard.
+    # A dashboard on the list reaches the ten rules that file per dashboard.
     assert {
         rule_id for rule_id, rule in rules.items() if "dashboard" in rule["excluded_by"]
     } == {
@@ -534,6 +534,7 @@ async def test_every_real_rule_says_what_keeps_things_out_of_it(
         for reference in (
             "area",
             "attribute",
+            "device",
             "entity",
             "service",
             "state",
