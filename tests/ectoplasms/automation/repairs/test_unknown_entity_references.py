@@ -11,6 +11,8 @@ silently.
 # pylint: disable=protected-access,too-few-public-methods,wrong-import-order
 from __future__ import annotations
 
+import logging
+
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 from types import SimpleNamespace
@@ -2375,6 +2377,7 @@ async def test_a_scene_skips_a_state_for_a_missing_entity(
     await hass.async_block_till_done()
     before = hass.states.async_all()
     caplog.clear()
+    caplog.set_level(logging.WARNING)
 
     await hass.services.async_call(
         "scene", "apply", {"entities": {"light.ghost": {"state": "on"}}}, blocking=True

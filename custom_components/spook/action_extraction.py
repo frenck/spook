@@ -154,7 +154,8 @@ async def async_extract_entities_from_action_config(
         await _extract_entities_from_target(hass, config, known_services, shadowed)
     )
 
-    # A scene action names the entities it sets by the keys of `entities`.
+    # `scene.apply` and `scene.create` name the entities they set by the keys
+    # of `entities`.
     # Below a key that holds values, an action is only data, whatever its
     # shape.
     if not _in_values:
