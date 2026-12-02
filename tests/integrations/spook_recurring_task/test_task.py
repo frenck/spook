@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -20,6 +21,7 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.integrations.spook_recurring_task.const import (
@@ -640,3 +642,20 @@ async def test_a_source_in_a_unit_with_no_way_back_cannot_tell(
 
     assert hass.states.get(_REMAINING).state == STATE_UNAVAILABLE
     assert hass.states.get(_DUE).state == STATE_UNKNOWN
+
+
+async def test_a_source_without_a_unit_is_not_saved_on_every_reading(
+    hass: HomeAssistant,
+) -> None:
+    """Test a counter without a unit only reaches the disk when it is done."""
+    hass.states.async_set(_SOURCE, "10")
+    await _set_up(hass, **{CONF_INTERVAL: 5.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    with patch.object(Store, "async_delay_save") as delay_save:
+        for reading in ("11", "12", "13"):
+            hass.states.async_set(_SOURCE, reading)
+            await hass.async_block_till_done()
+
+    delay_save.assert_not_called()
+    assert hass.states.get(_REMAINING).state == "2.0"

@@ -333,8 +333,10 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             return
 
         if self.unit is None:
-            self.unit = unit
-            self._store.async_delay_save(self._data, 0)
+            # A counter without a unit has nothing to keep here.
+            if unit is not None:
+                self.unit = unit
+                self._store.async_delay_save(self._data, 0)
         elif unit != self.unit:
             # Hours shown as minutes now, say. Converted back, the count goes
             # on. A unit without a way back is a task that cannot tell.
