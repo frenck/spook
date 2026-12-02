@@ -804,6 +804,7 @@
     'devices': list([
     ]),
     'entities': list([
+      'sensor.outdoor_temperature',
     ]),
     'floors': list([
     ]),
@@ -815,7 +816,7 @@
     ]),
     'limited_functions': list([
     ]),
-    'loaded': False,
+    'loaded': True,
     'not_entity_ids': list([
     ]),
     'services': list([
