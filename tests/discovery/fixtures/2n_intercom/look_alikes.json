@@ -1,0 +1,28 @@
+[
+  {
+    "about": "A 2N device with its part number as serial number, as rebranded units have: upstream turns it away",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:2ac3e1a5-0000-1000-8000-7c1eb3000001::upnp:rootdevice",
+    "ssdp_st": "upnp:rootdevice",
+    "ssdp_location": "http://192.168.1.121/ssdp_server/description.xml",
+    "ssdp_udn": "uuid:2ac3e1a5-0000-1000-8000-7c1eb3000001",
+    "ssdp_server": "2N",
+    "ssdp_headers": {
+      "ST": "upnp:rootdevice",
+      "USN": "uuid:2ac3e1a5-0000-1000-8000-7c1eb3000001::upnp:rootdevice",
+      "LOCATION": "http://192.168.1.121/ssdp_server/description.xml",
+      "SERVER": "2N",
+      "_udn": "uuid:2ac3e1a5-0000-1000-8000-7c1eb3000001"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:Basic:1",
+      "friendlyName": "2N IP Verso",
+      "manufacturer": "2N, part of Axis group",
+      "manufacturerURL": "https://www.2n.com",
+      "modelName": "2N IP Verso",
+      "serialNumber": "54-0123-4567",
+      "presentationURL": "http://192.168.1.121",
+      "UDN": "uuid:2ac3e1a5-0000-1000-8000-7c1eb3000001"
+    }
+  }
+]

@@ -35,10 +35,30 @@ CLASS_EXACT: Final = "a"
 CLASS_CHECKED: Final = "b"
 
 # The checks a zeroconf rule can add to its matcher. Each one only reads the
-# announcement, it never asks the device anything.
+# announcement, it never asks the device anything. Exact, unlike the matcher:
+# capitals count, except in a host name, where DNS ignores them.
 CHECK_NAME_EQUALS: Final = "name_equals"
+CHECK_NAME_STARTS_WITH: Final = "name_starts_with"
 CHECK_PROPERTY_EQUALS: Final = "property_equals"
 CHECK_PROPERTY_PRESENT: Final = "property_present"
+CHECK_PROPERTY_PART: Final = "property_part"
+CHECK_PROPERTY_SHAPE: Final = "property_shape"
+CHECK_HOSTNAME_STARTS_WITH: Final = "hostname_starts_with"
+CHECK_ADDRESS: Final = "address"
+
+# The checks an SSDP rule can add, on a field of the device's description.
+CHECK_FIELD_SHAPE: Final = "field_shape"
+
+# What a value can be made of, for the shape checks. A closed list instead of
+# a pattern: a pattern is a program, and one written badly can keep Home
+# Assistant busy for seconds on a single announcement. `digits` is one or
+# more of 0 to 9, a `mac` twelve hex digits, bare or in six pairs with `:` or
+# `-` between them.
+SHAPE_DIGITS: Final = "digits"
+SHAPE_MAC: Final = "mac"
+
+# What the address check asks of the address Home Assistant hands the flow.
+ADDRESS_IPV4: Final = "ipv4"
 
 # The checks an apps rule can add. They read the message an app left with
 # the Supervisor, never ask the app anything. The values of its config are
@@ -62,10 +82,18 @@ SSDP_PRIMARY_KEYS: Final = (
 # does Spook. A pattern with a capital in it can never match.
 _LOWER_CASE_PATTERN = probatio.All(str, probatio.Match(r"^[^A-Z]+$"))
 
+_SHAPE = probatio.In([SHAPE_DIGITS, SHAPE_MAC])
+
 _ZEROCONF_CHECK = probatio.Any(
     probatio.Schema(
         {
             probatio.Required("check"): CHECK_NAME_EQUALS,
+            probatio.Required("value"): _TEXT,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_NAME_STARTS_WITH,
             probatio.Required("value"): _TEXT,
         }
     ),
@@ -80,6 +108,39 @@ _ZEROCONF_CHECK = probatio.Any(
         {
             probatio.Required("check"): CHECK_PROPERTY_PRESENT,
             probatio.Required("key"): _TEXT,
+        }
+    ),
+    # The value split on a separator: the part at an index has to be there,
+    # and be more than spaces.
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_PROPERTY_PART,
+            probatio.Required("key"): _TEXT,
+            probatio.Required("separator"): _TEXT,
+            probatio.Required("index"): probatio.All(int, probatio.Range(min=0)),
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_PROPERTY_SHAPE,
+            probatio.Required("key"): _TEXT,
+            probatio.Required("shape"): _SHAPE,
+        }
+    ),
+    # Home Assistant hands a host name over as the device announced it, DNS
+    # ignores capitals in it, so Spook does too.
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_HOSTNAME_STARTS_WITH,
+            probatio.Required("value"): probatio.All(
+                _TEXT, probatio.Match(r"^[^A-Z]+$")
+            ),
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("check"): CHECK_ADDRESS,
+            probatio.Required("value"): ADDRESS_IPV4,
         }
     ),
 )
@@ -163,17 +224,40 @@ _SSDP_MATCH = probatio.All(
     ),
 )
 
-# Exact on its matcher, or it is not in the catalog. SSDP has no checks of
-# its own yet: a rule that needs one is a new check here first. `device` is
-# for a rule that finds something else than the entry's other rules do.
-_SSDP_RULE = probatio.Schema(
+# The shape of a field of the device's description, by its key exactly as
+# written: a flow reads the description as a plain mapping.
+_SSDP_CHECK = probatio.Schema(
     {
-        probatio.Required("protocol"): PROTOCOL_SSDP,
-        probatio.Required("match"): _SSDP_MATCH,
-        probatio.Required("class"): CLASS_EXACT,
-        probatio.Optional("device"): _TEXT,
-        probatio.Optional("evidence"): _TEXT,
+        probatio.Required("check"): CHECK_FIELD_SHAPE,
+        probatio.Required("key"): _TEXT,
+        probatio.Required("shape"): _SHAPE,
     }
+)
+
+# Exact on its matcher, or exact with its checks. `device` is for a rule that
+# finds something else than the entry's other rules do.
+_SSDP_RULE = probatio.Any(
+    probatio.Schema(
+        {
+            probatio.Required("protocol"): PROTOCOL_SSDP,
+            probatio.Required("match"): _SSDP_MATCH,
+            probatio.Required("class"): CLASS_EXACT,
+            probatio.Optional("device"): _TEXT,
+            probatio.Optional("evidence"): _TEXT,
+        }
+    ),
+    probatio.Schema(
+        {
+            probatio.Required("protocol"): PROTOCOL_SSDP,
+            probatio.Required("match"): _SSDP_MATCH,
+            probatio.Required("require"): probatio.All(
+                [_SSDP_CHECK], probatio.Length(min=1)
+            ),
+            probatio.Required("class"): CLASS_CHECKED,
+            probatio.Optional("device"): _TEXT,
+            probatio.Optional("evidence"): _TEXT,
+        }
+    ),
 )
 
 # Home Assistant's own matcher for Bluetooth, the one a manifest has, matched

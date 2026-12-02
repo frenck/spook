@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "2n_intercom",
+  "repository": "mastalir1980/ha-2N-intercom",
+  "name": "2N Intercom",
+  "device": "2N IP intercom",
+  "reviewed": {
+    "ref": "v1.6.0",
+    "manifest_sha256": "e15642d29f1fc0f1a1f2c14ab8e2f2f9635cb6f9177f5a58d838c34a24096a6d",
+    "config_flow_sha256": "a90b26551805fa7fdb447e3d7274d03d08a252dac283bfd93008e3cce44e424c",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14-18 has one SSDP rule, the manufacturer 2N, part of Axis group. config_flow.py:459-493 aborts unless the description's serialNumber is a MAC address (471-476, with config_flow.py:118-126 taking out : and -) and there is a host in presentationURL or the location, then takes the intercom by that MAC"
+  },
+  "rules": [
+    {
+      "protocol": "ssdp",
+      "match": {
+        "manufacturer": "2N, part of Axis group"
+      },
+      "require": [
+        {
+          "check": "field_shape",
+          "key": "serialNumber",
+          "shape": "mac"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:474-476: serialNumber without : and - has to be twelve hex digits. Spook's mac is that, bare or in six pairs, so nothing upstream turns away gets through. The host of config_flow.py:478-493 is always there: Home Assistant's SSDP reads the description from the location it then hands over"
+    }
+  ]
+}

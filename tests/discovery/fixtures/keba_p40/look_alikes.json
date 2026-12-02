@@ -1,0 +1,14 @@
+[
+  {
+    "about": "The same service type with a serial number that is not digits only: upstream turns it away",
+    "type": "_rest-P40-keba-wallbox._tcp.local.",
+    "name": "KeContact P40._rest-P40-keba-wallbox._tcp.local.",
+    "hostname": "p40.local.",
+    "ip_address": "192.168.1.91",
+    "port": 8443,
+    "properties": {
+      "serialnumber": "P40-1234",
+      "alias": "P40"
+    }
+  }
+]

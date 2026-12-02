@@ -1,0 +1,40 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "wattpilot_flex",
+  "repository": "JimboHamez/ha_wattpilot_flex",
+  "name": "Wattpilot Flex",
+  "device": "Fronius Wattpilot charger",
+  "reviewed": {
+    "ref": "v1.1.0",
+    "manifest_sha256": "6ec7dfb55e3291a2598069d2867c14635dcdd3388e04d9bf1c5eab91d09e7496",
+    "config_flow_sha256": "b6a84971afff43e6597b3ead4e03e388ce518c64ebf3ff68e333531aaa5cf7cd",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14-16 has one rule, _http._tcp with the TXT value devicefamily wattpilot. config_flow.py:102-137 aborts without a serial (107-109) and without an IPv4 address among the announced ones (116-123), then takes the charger by its serial"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "properties": {
+          "devicefamily": "wattpilot"
+        }
+      },
+      "require": [
+        {
+          "check": "property_shape",
+          "key": "serial",
+          "shape": "digits"
+        },
+        {
+          "check": "address",
+          "value": "ipv4"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:107-109 wants a serial that is not empty; Spook asks for digits, stricter, the way a Wattpilot announces it (upstream's tests/test_config_flow.py, a real Wattpilot Flex advertisement: serial 91111999). config_flow.py:116-123 wants an IPv4 address; Spook asks for the address Home Assistant hands over to be one, which it is whenever the charger announced one that is not link-local"
+    }
+  ]
+}

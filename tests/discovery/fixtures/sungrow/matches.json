@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A WiNet-S dongle on an SG3.6RS inverter",
+    "type": "_http._tcp.local.",
+    "name": "WiNet-WebServer._http._tcp.local.",
+    "hostname": "espressif.local.",
+    "ip_address": "192.168.1.80",
+    "port": 80,
+    "properties": {
+      "inverter": "1;9732;A2340512345;1;516;SG3.6RS;1;1;"
+    }
+  }
+]

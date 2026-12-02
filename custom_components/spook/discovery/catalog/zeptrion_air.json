@@ -1,0 +1,50 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "zeptrion_air",
+  "repository": "polar-gith/ha-zeptrion-air-integration",
+  "name": "Zeptrion Air",
+  "device": "Feller zeptrion Air push button",
+  "reviewed": {
+    "ref": "v2026.11.31",
+    "manifest_sha256": "8a592dda7d3f7218b3c01f7633b9e9da784f81027fd18018231baa94c58ecaa2",
+    "config_flow_sha256": "366e8fc287cd037aea18b1cc91ec8bda03994e7c8a7b0abf159ca310707868c1",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:32-38 has two rules: the service type _zapp._tcp alone, and _http._tcp named zapp-*. config_flow.py:120-127 aborts both unless the host name starts with zapp-, in any case, and then takes the device by the serial after that prefix"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_zapp._tcp.local."
+      },
+      "require": [
+        {
+          "check": "hostname_starts_with",
+          "value": "zapp-"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:123-127: the host name, lowered, has to start with zapp-, whatever the service type. A service type of the zApp's own, the host name zapp-<serial> (upstream's tests/test_config_flow.py)"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "zapp-*"
+      },
+      "require": [
+        {
+          "check": "hostname_starts_with",
+          "value": "zapp-"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:123-127: the same host name check on the zApp's web server. A name that starts with zapp- on a host with another name is not a zApp to upstream"
+    }
+  ],
+  "left_out": [
+    "dhcp: manifest.json:20-24 is a host name alone, zapp-*. A DHCP rule needs the maker's whole MAC block"
+  ]
+}

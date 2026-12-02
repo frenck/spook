@@ -1,0 +1,39 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sungrow",
+  "repository": "KRoperUK/sungrow-hass",
+  "name": "Sungrow iSolarCloud",
+  "device": "Sungrow inverter with a WiNet-S dongle",
+  "reviewed": {
+    "ref": "v6.8.2",
+    "manifest_sha256": "4257761c3f5373989eba5d3264e943ede754128590ba019ec03da82fe122511f",
+    "config_flow_sha256": "e85a888cdb7a17651ed0e3c1ac30ebfa7ad09f66c17b079b1a61cfabf97dfccd",
+    "other_files_sha256": {
+      "_config_flow/zeroconf.py": "fc086e85c0841030b67b8698fa046c22959e567bccfdeb5ccd63678bfca6169f",
+      "_config_flow/_helpers.py": "7d2656f68c98037a9628db0f0609e77846c308303691c859205ea71426740c85"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:28-33 has one rule, _http._tcp named winet-webserver*. config_flow.py:50 and 80 mix in the zeroconf step from _config_flow/zeroconf.py:40-75, which reads the serial from the TXT value inverter with _config_flow/_helpers.py:140-154 and aborts at _config_flow/zeroconf.py:49-50 when there is none"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "winet-webserver*"
+      },
+      "require": [
+        {
+          "check": "property_part",
+          "key": "inverter",
+          "separator": ";",
+          "index": 2
+        }
+      ],
+      "class": "b",
+      "evidence": "_config_flow/_helpers.py:151-152: the serial is the third field of inverter split on ;, stripped, and it has to be there and not empty, or _config_flow/zeroconf.py:49-50 aborts. A WiNet-S dongle announces itself as WiNet-WebServer with that value (upstream's tests/test_config_flow.py: 1;9732;A2340512345;1;516;SG3.6RS;1;1;)"
+    }
+  ]
+}

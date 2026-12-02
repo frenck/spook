@@ -5,27 +5,38 @@ Matching works the way Home Assistant matches a manifest, so a rule copied
 from a manifest means here what it means there. For zeroconf, names and
 property values in lower case and with wildcards. For SSDP, every value
 exactly as written, the keys in any case. An app names its integration
-itself, so its service matches exactly. The checks on top are exact.
+itself, so its service matches exactly. The checks on top are exact, capitals
+and all, except on a host name, which DNS reads without them.
 """
 
 from __future__ import annotations
 
 from fnmatch import fnmatchcase
-from typing import TYPE_CHECKING, Any
+from ipaddress import IPv4Address
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_UDN
 
 from .schema import (
+    ADDRESS_IPV4,
+    CHECK_ADDRESS,
     CHECK_APP_SLUG,
     CHECK_CONFIG_PRESENT,
+    CHECK_FIELD_SHAPE,
+    CHECK_HOSTNAME_STARTS_WITH,
     CHECK_NAME_EQUALS,
+    CHECK_NAME_STARTS_WITH,
     CHECK_PROPERTY_EQUALS,
+    CHECK_PROPERTY_PART,
     CHECK_PROPERTY_PRESENT,
+    CHECK_PROPERTY_SHAPE,
+    SHAPE_DIGITS,
+    SHAPE_MAC,
     SSDP_PRIMARY_KEYS,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
     from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -97,8 +108,12 @@ def ssdp_udn(info: SsdpServiceInfo) -> str | None:
 
 
 def ssdp_rule_matches(rule: SsdpRule, info: SsdpServiceInfo) -> bool:
-    """Return whether an SSDP announcement passes a rule."""
-    return _ssdp_matcher_matches(dict(rule.match), _ssdp_fields(info))
+    """Return whether an SSDP announcement passes a rule: its matcher and its checks."""
+    fields = _ssdp_fields(info)
+    if not _ssdp_matcher_matches(dict(rule.match), fields):
+        return False
+
+    return all(_ssdp_check_passes(check, info) for check in rule.require)
 
 
 def ssdp_entry_matches(entry: CatalogEntry, info: SsdpServiceInfo) -> bool:
@@ -299,15 +314,136 @@ def _properties_match(patterns: Mapping[str, str], info: ZeroconfServiceInfo) ->
 
 def _check_passes(check: Check, info: ZeroconfServiceInfo) -> bool:
     """Return whether an announcement passes one of a rule's checks."""
-    if check.check == CHECK_NAME_EQUALS:
-        return info.name == check.value
-
-    if check.check == CHECK_PROPERTY_EQUALS:
-        return check.key is not None and info.properties.get(check.key) == check.value
-
-    if check.check == CHECK_PROPERTY_PRESENT:
-        return check.key is not None and check.key in info.properties
-
     # The schema knows no other check. One it lets through some day without
     # Spook knowing it should never let a device through.
+    if (passes := _ZEROCONF_CHECKS.get(check.check)) is None:
+        return False
+
+    return passes(check, info)
+
+
+def _name_equals(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether the name is exactly the value."""
+    return info.name == check.value
+
+
+def _name_starts_with(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether the name starts with the value, capitals and all."""
+    return check.value is not None and info.name.startswith(check.value)
+
+
+def _property_equals(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether a property is there and is exactly the value."""
+    return check.key is not None and info.properties.get(check.key) == check.value
+
+
+def _property_present(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether a property is there, with or without a value."""
+    return check.key is not None and check.key in info.properties
+
+
+def _property_part(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether a property, split on the separator, has more than spaces at the index."""
+    if check.key is None or check.separator is None or check.index is None:
+        return False
+
+    if (value := info.properties.get(check.key)) is None:
+        return False
+
+    parts = value.split(check.separator)
+    return check.index < len(parts) and bool(parts[check.index].strip())
+
+
+def _property_shape(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether a property is there and has the shape."""
+    return check.key is not None and _has_shape(
+        info.properties.get(check.key), check.shape
+    )
+
+
+def _hostname_starts_with(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether the host name starts with the value, in any case."""
+    return check.value is not None and info.hostname.lower().startswith(check.value)
+
+
+def _address(check: Check, info: ZeroconfServiceInfo) -> bool:
+    """Return whether the address Home Assistant hands the flow is of the family.
+
+    The one address a flow gets as `host`. Home Assistant picks the first of
+    the addresses the device announced that is not link-local, IPv4 ones
+    first. So a flow that wants any IPv4 address of them, and one that wants
+    `host` to be IPv4, both turn away no announcement this lets through.
+    """
+    return check.value == ADDRESS_IPV4 and isinstance(info.ip_address, IPv4Address)
+
+
+_ZEROCONF_CHECKS: Final[dict[str, Callable[[Check, ZeroconfServiceInfo], bool]]] = {
+    CHECK_NAME_EQUALS: _name_equals,
+    CHECK_NAME_STARTS_WITH: _name_starts_with,
+    CHECK_PROPERTY_EQUALS: _property_equals,
+    CHECK_PROPERTY_PRESENT: _property_present,
+    CHECK_PROPERTY_PART: _property_part,
+    CHECK_PROPERTY_SHAPE: _property_shape,
+    CHECK_HOSTNAME_STARTS_WITH: _hostname_starts_with,
+    CHECK_ADDRESS: _address,
+}
+
+
+def _ssdp_check_passes(check: Check, info: SsdpServiceInfo) -> bool:
+    """Return whether an SSDP announcement passes one of a rule's checks.
+
+    On a field of the device's description, by its exact key. Not the way the
+    matcher reads keys: a flow reads the description as Home Assistant hands
+    it over, a plain mapping, so a field in other capitals or a header of the
+    same name is nothing to it.
+    """
+    # The schema knows no other check. One it lets through some day without
+    # Spook knowing it should never let a device through.
+    if check.check != CHECK_FIELD_SHAPE or check.key is None:
+        return False
+
+    return _has_shape(info.upnp.get(check.key), check.shape)
+
+
+# The plain ASCII ones. What Python calls a digit also takes the digits of
+# other scripts, which no serial number has.
+_DIGITS: Final = frozenset("0123456789")
+_HEX_DIGITS: Final = frozenset("0123456789abcdefABCDEF")
+
+# Twelve hex digits, written bare or in pairs.
+_MAC_LENGTH: Final = 12
+
+
+def _has_shape(value: Any, shape: str | None) -> bool:
+    """Return whether a value is text of a shape."""
+    if not isinstance(value, str) or not value:
+        return False
+
+    if shape == SHAPE_DIGITS:
+        return all(character in _DIGITS for character in value)
+
+    if shape == SHAPE_MAC:
+        return _is_mac(value)
+
+    # The schema knows no other shape, and one it does not know fits nothing.
     return False
+
+
+def _is_mac(value: str) -> bool:
+    """Return whether a value is a MAC address: bare, or in pairs with `:` or `-`."""
+    for separator in (":", "-"):
+        if separator in value:
+            # Written in pairs, it is the bare digits with the separator put
+            # back between every two, and nothing else.
+            digits = value.replace(separator, "")
+            pairs = separator.join(
+                digits[start : start + 2] for start in range(0, len(digits), 2)
+            )
+            return value == pairs and _is_bare_mac(digits)
+
+    return _is_bare_mac(value)
+
+
+def _is_bare_mac(value: str) -> bool:
+    """Return whether a value is twelve hex digits."""
+    return len(value) == _MAC_LENGTH and all(digit in _HEX_DIGITS for digit in value)

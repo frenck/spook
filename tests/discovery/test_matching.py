@@ -9,18 +9,21 @@ import pytest
 
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
+from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from custom_components.spook.discovery.entries import (
     AppsRule,
     Check,
     DhcpRule,
+    SsdpRule,
     ZeroconfRule,
 )
 from custom_components.spook.discovery.matching import (
     apps_rule_matches,
     dhcp_claimed_by,
     dhcp_rule_matches,
+    ssdp_rule_matches,
     zeroconf_claimed_by,
     zeroconf_rule_matches,
 )
@@ -29,15 +32,16 @@ from custom_components.spook.discovery.matching import (
 def _info(
     name: str = "Radio._thing._tcp.local.",
     service_type: str = "_thing._tcp.local.",
-    properties: dict[str, str] | None = None,
+    properties: dict[str, str | None] | None = None,
+    hostname: str = "radio.local.",
+    address: str = "192.168.1.10",
 ) -> ZeroconfServiceInfo:
     """Return an announcement."""
-    address = ip_address("192.168.1.10")
     return ZeroconfServiceInfo(
-        ip_address=address,
-        ip_addresses=[address],
+        ip_address=ip_address(address),
+        ip_addresses=[ip_address(address)],
         port=80,
-        hostname="radio.local.",
+        hostname=hostname,
         type=service_type,
         name=name,
         properties=properties or {},
@@ -132,6 +136,195 @@ def test_checks_are_exact(
     """The checks on top of the matcher do not do wildcards or case."""
     info = _info(name=name or "Radio._thing._tcp.local.", properties=properties)
     assert zeroconf_rule_matches(_rule(require=(check,)), info) is passes
+
+
+@pytest.mark.parametrize(
+    ("check", "info", "passes"),
+    [
+        (
+            Check("name_starts_with", value="Radio"),
+            _info(name="Radio-1._thing._tcp.local."),
+            True,
+        ),
+        (
+            Check("name_starts_with", value="Radio"),
+            _info(name="radio-1._thing._tcp.local."),
+            False,
+        ),
+        (
+            Check("property_part", key="id", separator=";", index=2),
+            _info(properties={"id": "1;2;SERIAL;4"}),
+            True,
+        ),
+        (
+            Check("property_part", key="id", separator=";", index=2),
+            _info(properties={"id": "1;2;SERIAL"}),
+            True,
+        ),
+        (
+            Check("property_part", key="id", separator=";", index=2),
+            _info(properties={"id": "1;2; ;4"}),
+            False,
+        ),
+        (
+            Check("property_part", key="id", separator=";", index=2),
+            _info(properties={"id": "1;2"}),
+            False,
+        ),
+        (
+            Check("property_part", key="id", separator=";", index=2),
+            _info(properties={"id": None}),
+            False,
+        ),
+        (
+            Check("property_part", key="id", separator=";", index=2),
+            _info(),
+            False,
+        ),
+        (
+            Check("property_shape", key="serial", shape="digits"),
+            _info(properties={"serial": "0123456789"}),
+            True,
+        ),
+        (
+            Check("property_shape", key="serial", shape="digits"),
+            _info(properties={"serial": "12a4"}),
+            False,
+        ),
+        (
+            Check("property_shape", key="serial", shape="digits"),
+            _info(properties={"serial": "١٢٣"}),
+            False,
+        ),
+        (
+            Check("property_shape", key="serial", shape="digits"),
+            _info(properties={"serial": "1234 "}),
+            False,
+        ),
+        (
+            Check("property_shape", key="serial", shape="digits"),
+            _info(properties={"serial": ""}),
+            False,
+        ),
+        (
+            Check("property_shape", key="serial", shape="digits"),
+            _info(properties={"serial": None}),
+            False,
+        ),
+        (
+            Check("property_shape", key="serial", shape="pattern"),
+            _info(properties={"serial": "1234"}),
+            False,
+        ),
+        (
+            Check("hostname_starts_with", value="radio-"),
+            _info(hostname="Radio-1.local."),
+            True,
+        ),
+        (
+            Check("hostname_starts_with", value="radio-"),
+            _info(hostname="tv-radio-1.local."),
+            False,
+        ),
+        (Check("address", value="ipv4"), _info(), True),
+        (Check("address", value="ipv4"), _info(address="fd00::10"), False),
+        (Check("address", value="ipv6"), _info(address="fd00::10"), False),
+    ],
+    ids=[
+        "name starts with",
+        "name starts with is exact about case",
+        "property part",
+        "property part, the last one",
+        "property part of only spaces",
+        "property part that is not there",
+        "property part of a property without a value",
+        "property part of a property that is not there",
+        "digits",
+        "digits and a letter",
+        "digits of another script",
+        "digits and a space",
+        "digits, but none",
+        "digits of a property without a value",
+        "a shape Spook does not know fits nothing",
+        "host name starts with, in any case",
+        "host name with the value inside, not in front",
+        "an IPv4 address",
+        "an IPv6 address",
+        "an address family Spook does not know",
+    ],
+)
+def test_the_checks_on_what_a_matcher_cannot_say(
+    check: Check, info: ZeroconfServiceInfo, *, passes: bool
+) -> None:
+    """Each check passes what upstream takes and turns away its look-alike."""
+    assert zeroconf_rule_matches(_rule(require=(check,)), info) is passes
+
+
+def _ssdp(upnp: dict[str, Any]) -> SsdpServiceInfo:
+    """Return an SSDP announcement of a thing, with its description."""
+    return SsdpServiceInfo(
+        ssdp_usn="uuid:thing::upnp:rootdevice",
+        ssdp_st="upnp:rootdevice",
+        ssdp_headers={"ST": "upnp:rootdevice"},
+        upnp={"manufacturer": "Thing Maker", **upnp},
+    )
+
+
+@pytest.mark.parametrize(
+    ("serial", "passes"),
+    [
+        ("7C1EB3000000", True),
+        ("7c1eb3000000", True),
+        ("7C:1E:B3:00:00:00", True),
+        ("7c-1e-b3-00-00-00", True),
+        ("7C1EB300000", False),
+        ("7C1EB30000000", False),
+        ("7C1EB300000G", False),
+        ("7C:1E:B3-00:00:00", False),
+        ("7C1:EB3:000:000", False),
+        ("7C:1E:B3:00:00:00:00", False),
+        ("54-0123-4567", False),
+        ("", False),
+        (None, False),
+        ({"value": "7C1EB3000000"}, False),
+    ],
+)
+def test_a_mac_is_twelve_hex_digits_bare_or_in_pairs(
+    serial: Any, *, passes: bool
+) -> None:
+    """Every MAC address this lets through is twelve hex digits without its separators."""
+    rule = SsdpRule(
+        match=(("manufacturer", "Thing Maker"),),
+        require=(Check("field_shape", key="serialNumber", shape="mac"),),
+    )
+    upnp = {} if serial is None else {"serialNumber": serial}
+
+    assert ssdp_rule_matches(rule, _ssdp(upnp)) is passes
+
+
+def test_an_ssdp_check_reads_the_description_the_way_a_flow_does() -> None:
+    """By the exact key, in the description only: that is all a flow reads."""
+    check = Check("field_shape", key="serialNumber", shape="mac")
+    rule = SsdpRule(match=(("manufacturer", "Thing Maker"),), require=(check,))
+    other = SsdpRule(match=(("manufacturer", "Other Maker"),), require=(check,))
+    unknown = SsdpRule(
+        match=(("manufacturer", "Thing Maker"),),
+        require=(Check("field_equals", key="serialNumber", value="x"),),
+    )
+    in_other_capitals = _ssdp({"SerialNumber": "7C1EB3000000"})
+    as_a_header = SsdpServiceInfo(
+        ssdp_usn="uuid:thing::upnp:rootdevice",
+        ssdp_st="upnp:rootdevice",
+        ssdp_headers={"ST": "upnp:rootdevice", "serialNumber": "7C1EB3000000"},
+        upnp={"manufacturer": "Thing Maker"},
+    )
+    info = _ssdp({"serialNumber": "7C1EB3000000"})
+
+    assert ssdp_rule_matches(rule, info)
+    assert not ssdp_rule_matches(other, info)
+    assert not ssdp_rule_matches(unknown, info)
+    assert not ssdp_rule_matches(rule, in_other_capitals)
+    assert not ssdp_rule_matches(rule, as_a_header)
 
 
 def test_claimed_by_reports_who() -> None:

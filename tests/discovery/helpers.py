@@ -26,11 +26,17 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def zeroconf_info(fixture: dict[str, Any]) -> ZeroconfServiceInfo:
-    """Return a fixture as the service info Home Assistant's zeroconf builds."""
+    """Return a fixture as the service info Home Assistant's zeroconf builds.
+
+    `ip_address` is the one Home Assistant hands the flow, `ip_addresses` all
+    the device announced, when there is more than that one.
+    """
     address = ip_address(fixture["ip_address"])
     return ZeroconfServiceInfo(
         ip_address=address,
-        ip_addresses=[address],
+        ip_addresses=[
+            ip_address(each) for each in fixture.get("ip_addresses", [address])
+        ],
         port=fixture["port"],
         hostname=fixture["hostname"],
         type=fixture["type"],
