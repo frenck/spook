@@ -234,6 +234,10 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         if next_due <= position:
             missed = math.floor((position - next_due) / self.interval) + 1
             next_due += missed * self.interval
+            # Readings with decimals can make the division come out a hair
+            # short, and the next round land on the reading at done.
+            if next_due <= position:
+                next_due += self.interval
         return next_due
 
     @callback

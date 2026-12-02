@@ -548,6 +548,29 @@ async def test_every_interval_a_second_press_after_a_late_one_skips_nothing(
     assert _next_due(hass) == _local(2027, 4, 7)
 
 
+async def test_every_interval_skipping_rounds_of_a_source_is_never_due_at_once(
+    hass: HomeAssistant,
+) -> None:
+    """Test readings with decimals do not land the next round on the press.
+
+    Done at 0.1, due at 1.1, done again at 4.1: the rounds missed in between
+    come to a hair under 2 in floating point. Without care, the next round
+    lands on 4.1 itself, and the task is due again right away.
+    """
+    hass.states.async_set(_SOURCE, "0.1", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await _set_up(
+        hass, **{CONF_INTERVAL: 1.0, CONF_REPEAT: REPEAT_EVERY, CONF_SOURCE: _SOURCE}
+    )
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "4.1", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+    await _press_done(hass)
+
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert hass.states.get(_REMAINING).state == "1.0"
+
+
 async def test_a_source_given_by_its_registry_id_is_followed(
     hass: HomeAssistant, entity_registry: er.EntityRegistry
 ) -> None:

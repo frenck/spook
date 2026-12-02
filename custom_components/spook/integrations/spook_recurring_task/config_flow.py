@@ -32,8 +32,12 @@ from .const import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+# The max keeps a due day on the calendar Python knows, which ends in the
+# year 9999. 100000 is still some 270 years.
 _INTERVAL_SELECTOR = selector.NumberSelector(
-    selector.NumberSelectorConfig(min=1, step=1, mode=selector.NumberSelectorMode.BOX)
+    selector.NumberSelectorConfig(
+        min=1, max=100000, step=1, mode=selector.NumberSelectorMode.BOX
+    )
 )
 _REPEAT_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
