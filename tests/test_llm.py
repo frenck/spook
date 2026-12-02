@@ -1099,6 +1099,54 @@ async def test_find_usages_of_an_area_floor_or_label_everywhere(
     }
 
 
+async def test_find_usages_in_a_card_template_at_the_dashboard_root(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a card template at the dashboard root is found, on the first view.
+
+    A view uses button-card's template by its name only, and the label is in
+    the template. No one view holds the template, so the first one is shown.
+    """
+    lr.async_get(hass).async_create("Party")
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "lovelace": _Dashboard(
+                "lovelace",
+                {
+                    "button_card_templates": {
+                        "party_button": {
+                            "tap_action": {
+                                "action": "perform-action",
+                                "perform_action": "light.turn_on",
+                                "target": {"label_id": "party"},
+                            }
+                        }
+                    },
+                    "views": [
+                        {"path": "start", "cards": []},
+                        {
+                            "path": "upstairs",
+                            "cards": [
+                                {
+                                    "type": "custom:button-card",
+                                    "template": "party_button",
+                                }
+                            ],
+                        },
+                    ],
+                },
+            )
+        }
+    )
+
+    result = await _call(hass, "spook__find_usages", hass_admin_user, reference="party")
+
+    assert [
+        (usage["kind"], usage["id"], usage["matched_as"], usage["edit_url"])
+        for usage in result.data["usages"]
+    ] == [("dashboard", "lovelace", "label", "/lovelace/0?edit=1")]
+
+
 async def test_find_usages_of_an_action(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

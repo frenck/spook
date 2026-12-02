@@ -408,6 +408,29 @@ async def test_a_label_a_dashboard_uses_is_not_reported(
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
 
 
+async def test_a_label_a_root_card_template_uses_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a label only a card template at the dashboard root names is left alone.
+
+    The view uses button-card's template by its name only. The target is in
+    the template, kept at the root, and the frontend draws it on the view.
+    """
+    label = lr.async_get(hass).async_create("Party")
+    freezer.tick(_AGED)
+    dashboard = on_a_view({"type": "custom:button-card", "template": "party_button"})
+    dashboard["button_card_templates"] = {
+        "party_button": tapped_to({"label_id": label.label_id})
+    }
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
 async def test_a_label_a_template_names_by_name_is_not_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
