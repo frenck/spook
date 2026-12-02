@@ -38,6 +38,9 @@ if TYPE_CHECKING:
 # The address the test client knocks from.
 CLIENT = "127.0.0.1"
 
+# An address Home Assistant bans while Spook is busy with the file.
+NEWCOMER = "198.51.100.23"
+
 # What follows an address in the file, the way Home Assistant writes it.
 BANNED_AT = "\n  banned_at: '2026-11-20T08:00:00+00:00'\n"
 
@@ -273,6 +276,105 @@ async def test_unbans_a_ban_only_in_the_file(
 
     assert response == {"unbanned": ["203.0.113.7"]}
     assert await _async_bans_after_restart(hass) == set()
+
+
+def _ban_like_home_assistant(manager: IpBanManager, address: str) -> None:
+    """Ban an address the way Home Assistant does: in memory, then in the file."""
+    ban = manager.ip_bans_lookup[ip_address(address)] = IpBan(address)
+    manager._add_ban(ban)  # noqa: SLF001  # pylint: disable=protected-access
+
+
+async def test_a_ban_added_during_the_rewrite_stays_in_the_file(
+    hass: HomeAssistant,
+    banned: TestClient,
+    ban_file: Path,
+    hass_admin_user: MockUser,
+) -> None:
+    """Home Assistant bans an address while Spook rewrites the file.
+
+    Its append lands after Spook read the file and before Spook replaced it.
+    Left at that, the ban is gone from the file, and the address gets in
+    again after a restart.
+    """
+    _ = banned
+    manager = ban_manager(hass)
+    write = bans.write_utf8_file_atomic
+
+    def _write_after_a_ban(path: str, data: str) -> None:
+        _ban_like_home_assistant(manager, NEWCOMER)
+        write(path, data)
+
+    with patch.object(bans, "write_utf8_file_atomic", _write_after_a_ban):
+        response = await async_call(
+            hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7"
+        )
+
+    assert response == {"unbanned": ["203.0.113.7"]}
+    assert ip_address(NEWCOMER) in manager.ip_bans_lookup
+    assert NEWCOMER in ban_file.read_text()  # noqa: ASYNC240
+    assert await _async_bans_after_restart(hass) == {"2001:db8::1", NEWCOMER}
+
+
+async def test_a_ban_added_after_the_rewrite_is_written_once(
+    hass: HomeAssistant,
+    banned: TestClient,
+    ban_file: Path,
+    hass_admin_user: MockUser,
+) -> None:
+    """Its own append made it into the new file, so Spook adds nothing."""
+    _ = banned
+    manager = ban_manager(hass)
+    write = bans.write_utf8_file_atomic
+
+    def _ban_after_the_write(path: str, data: str) -> None:
+        write(path, data)
+        _ban_like_home_assistant(manager, NEWCOMER)
+
+    with patch.object(bans, "write_utf8_file_atomic", _ban_after_the_write):
+        await async_call(hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7")
+
+    assert ban_file.read_text().count(NEWCOMER) == 1  # noqa: ASYNC240
+    assert await _async_bans_after_restart(hass) == {"2001:db8::1", NEWCOMER}
+
+
+async def test_a_file_with_every_ban_is_written_once(
+    hass: HomeAssistant,
+    banned: TestClient,
+    ban_file: Path,
+    hass_admin_user: MockUser,
+) -> None:
+    """Nothing went missing, so the rewrite is the last word."""
+    _ = banned
+    write = bans.write_utf8_file_atomic
+    written: list[str] = []
+
+    def _write_and_note(path: str, data: str) -> None:
+        write(path, data)
+        written.append(data)
+
+    with patch.object(bans, "write_utf8_file_atomic", _write_and_note):
+        await async_call(hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7")
+
+    assert len(written) == 1
+    assert ban_file.read_text() == written[0]  # noqa: ASYNC240
+
+
+async def test_a_failed_restore_still_lifts_the_ban(
+    hass: HomeAssistant,
+    banned: TestClient,
+    hass_admin_user: MockUser,
+) -> None:
+    """Putting back a ban that went missing fails like the rewrite does."""
+    _ = banned
+
+    with (
+        patch.object(bans, "_restore_bans", side_effect=OSError("disk full")),
+        pytest.raises(HomeAssistantError) as raised,
+    ):
+        await async_call(hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7")
+
+    assert raised.value.translation_key == "http_unban_not_saved"
+    assert ip_address("203.0.113.7") not in ban_manager(hass).ip_bans_lookup
 
 
 async def test_a_failed_write_still_lifts_the_ban(

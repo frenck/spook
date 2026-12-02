@@ -63,8 +63,8 @@
     },
     {
       "id": "unban-ip-address",
-      "hash": "1512ba7e666c32c6",
-      "source": "ca42e195727f4695",
+      "hash": "81333d190e017989",
+      "source": "5ef0e8a1d5c6b2df",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -79,6 +79,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"

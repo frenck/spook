@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 from ipaddress import IPv4Address, IPv6Address, ip_address
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.http.ban import (
+    ATTR_BANNED_AT,
     IP_BANS_FILE,
     KEY_BAN_MANAGER,
     KEY_FAILED_LOGIN_ATTEMPTS,
@@ -21,6 +23,7 @@ from ...const import DOMAIN
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from datetime import datetime
 
     from aiohttp.web import Application
 
@@ -82,9 +85,25 @@ async def async_forget_bans(
     lock = hass.data.setdefault(_DATA_FILE_LOCK, asyncio.Lock())
     async with lock:
         try:
-            return await hass.async_add_executor_job(
+            forgotten = await hass.async_add_executor_job(
                 _forget_bans, ban_manager.path, addresses
             )
+            if forgotten:
+                # Home Assistant puts a new ban in memory first, and appends
+                # it to the file a moment later, without asking anybody. One
+                # that lands between reading the file and replacing it is
+                # gone from the file. So every ban in memory right now goes
+                # back in, if the file lacks it. A ban added after this point
+                # appends to the new file itself. One added before, whose own
+                # append is still on its way, can end up in the file twice:
+                # Home Assistant loads that with a warning, and keeps one.
+                banned = {
+                    address: ban.banned_at
+                    for address, ban in ban_manager.ip_bans_lookup.items()
+                }
+                await hass.async_add_executor_job(
+                    _restore_bans, ban_manager.path, banned
+                )
         except (OSError, HomeAssistantError) as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -94,6 +113,8 @@ async def async_forget_bans(
                     "error": str(err),
                 },
             ) from err
+
+    return forgotten
 
 
 def _parse(key: Any) -> IPAddress | None:
@@ -140,3 +161,35 @@ def _forget_bans(path: str, addresses: set[IPAddress]) -> set[IPAddress]:
         )
 
     return forgotten
+
+
+def _restore_bans(path: str, banned: dict[IPAddress, datetime]) -> None:
+    """Append the bans the file lacks, the way Home Assistant appends one.
+
+    The file is read again first, so a ban that made it in already is not
+    written twice. A file that has everything is not touched.
+
+    This runs in the executor.
+    """
+    try:
+        bans = yaml_util.load_yaml_dict(path)
+    except FileNotFoundError:
+        bans = {}
+
+    in_file = {_parse(key) for key in bans}
+    missing = [address for address in banned if address not in in_file]
+    if not missing:
+        return
+
+    with Path(path).open("a", encoding="utf8") as out:
+        # In a single write call, like Home Assistant, so it does not
+        # interleave with an append of its own.
+        out.write(
+            "".join(
+                "\n"
+                + yaml_util.dump(
+                    {str(address): {ATTR_BANNED_AT: banned[address].isoformat()}}
+                )
+                for address in missing
+            )
+        )
