@@ -9,6 +9,8 @@ for a helper with a config flow of its own.
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
@@ -21,6 +23,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.spook import llm as spook_llm, llm_tools
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.homeassistant.tools import create_helper
 from custom_components.spook.ectoplasms.input_boolean.services import create, delete
 from custom_components.spook.helper_collections import async_get_storage_collection
 from custom_components.spook.helper_flows import FlowFinished, async_walk_flow
@@ -663,3 +666,17 @@ async def test_delete_removes_what_was_looked_up(
     assert "away" not in collection.data
     assert "other" in collection.data
     assert registry.async_get("input_boolean.away") is not None
+
+
+def test_the_create_tool_names_every_helper_of_spook() -> None:
+    """Every helper Spook ships is named, or a model never knows to make it."""
+    integrations = Path(create_helper.__file__).parents[3] / "integrations"
+    helpers = {
+        manifest.parent.name
+        for manifest in integrations.glob("spook_*/manifest.json")
+        if json.loads(manifest.read_text())["integration_type"] == "helper"
+    }
+
+    assert helpers
+    for helper in helpers:
+        assert helper in create_helper.SpookTool.description
