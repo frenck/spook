@@ -6219,6 +6219,11 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+      '9d2b7e4f1a3c5e7b9d1f3a5c7e9b1d3f',
+    ]),
     'states': list([
       'binary_sensor.front_door: on',
     ]),
@@ -13620,6 +13625,8 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
