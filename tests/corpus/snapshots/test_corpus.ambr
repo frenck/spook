@@ -9834,8 +9834,6 @@
     ]),
     'devices': list([
     ]),
-    'devices': list([
-    ]),
     'entities': list([
       'binary_sensor.front_door',
       'climate.living_room',
