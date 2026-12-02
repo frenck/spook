@@ -195,6 +195,19 @@
       ]
     },
     {
+      "name": "apparent-power",
+      "keywords": [
+        "apparent power",
+        "apparent_power",
+        "va",
+        "volt ampere",
+        "electricity",
+        "energy",
+        "schijnbaar vermogen",
+        "scheinleistung"
+      ]
+    },
+    {
       "name": "bollard-light-off",
       "keywords": [
         "bollard light",
@@ -348,6 +361,19 @@
       ]
     },
     {
+      "name": "chlorine",
+      "keywords": [
+        "chlorine",
+        "free chlorine",
+        "cl",
+        "pool",
+        "water quality",
+        "swimming pool",
+        "chloor",
+        "chlor"
+      ]
+    },
+    {
       "name": "coach-lamp-off",
       "keywords": [
         "coach lamp",
@@ -411,6 +437,21 @@
         "closed",
         "deurcontact",
         "fensterkontakt"
+      ]
+    },
+    {
+      "name": "decibel",
+      "keywords": [
+        "decibel",
+        "db",
+        "sound level",
+        "sound pressure",
+        "sound_pressure",
+        "noise",
+        "loudness",
+        "volume",
+        "geluid",
+        "laerm"
       ]
     },
     {
@@ -574,6 +615,101 @@
       ]
     },
     {
+      "name": "molecule-n2o",
+      "keywords": [
+        "nitrous oxide",
+        "laughing gas",
+        "n2o",
+        "nitrous_oxide",
+        "air quality",
+        "lachgas",
+        "distikstofoxide",
+        "molecule"
+      ]
+    },
+    {
+      "name": "molecule-no",
+      "keywords": [
+        "nitrogen monoxide",
+        "nitric oxide",
+        "no",
+        "nitrogen_monoxide",
+        "air quality",
+        "pollution",
+        "stikstofmonoxide",
+        "stickstoffmonoxid",
+        "molecule"
+      ]
+    },
+    {
+      "name": "molecule-no2",
+      "keywords": [
+        "nitrogen dioxide",
+        "no2",
+        "nitrogen_dioxide",
+        "air quality",
+        "pollution",
+        "traffic",
+        "stikstofdioxide",
+        "stickstoffdioxid",
+        "molecule"
+      ]
+    },
+    {
+      "name": "molecule-nox",
+      "keywords": [
+        "nitrogen oxides",
+        "nox",
+        "nox index",
+        "air quality",
+        "pollution",
+        "stikstofoxiden",
+        "stickoxide",
+        "molecule"
+      ]
+    },
+    {
+      "name": "molecule-o3",
+      "keywords": [
+        "ozone",
+        "o3",
+        "air quality",
+        "pollution",
+        "smog",
+        "ozon",
+        "molecule"
+      ]
+    },
+    {
+      "name": "molecule-so2",
+      "keywords": [
+        "sulphur dioxide",
+        "sulfur dioxide",
+        "so2",
+        "sulphur_dioxide",
+        "air quality",
+        "pollution",
+        "zwaveldioxide",
+        "schwefeldioxid",
+        "molecule"
+      ]
+    },
+    {
+      "name": "molecule-voc",
+      "keywords": [
+        "volatile organic compounds",
+        "voc",
+        "tvoc",
+        "volatile_organic_compounds",
+        "volatile_organic_compounds_parts",
+        "air quality",
+        "indoor air",
+        "vluchtige organische stoffen",
+        "fluechtige organische verbindungen",
+        "molecule"
+      ]
+    },
+    {
       "name": "mop",
       "keywords": [
         "mop",
@@ -584,6 +720,19 @@
         "floor",
         "dweil",
         "wischmopp"
+      ]
+    },
+    {
+      "name": "orp",
+      "keywords": [
+        "orp",
+        "oxidation reduction potential",
+        "redox",
+        "redox potential",
+        "pool",
+        "water quality",
+        "swimming pool",
+        "millivolt"
       ]
     },
     {
@@ -688,6 +837,50 @@
       ]
     },
     {
+      "name": "pm1",
+      "keywords": [
+        "particulate matter",
+        "pm1",
+        "pm 1",
+        "fine dust",
+        "particulate",
+        "particles",
+        "feinstaub",
+        "fijnstof",
+        "air quality"
+      ]
+    },
+    {
+      "name": "pm10",
+      "keywords": [
+        "particulate matter",
+        "pm10",
+        "pm 10",
+        "fine dust",
+        "coarse dust",
+        "particulate",
+        "particles",
+        "feinstaub",
+        "fijnstof",
+        "air quality"
+      ]
+    },
+    {
+      "name": "pm2-5",
+      "keywords": [
+        "particulate matter",
+        "pm25",
+        "pm2.5",
+        "pm 2.5",
+        "fine dust",
+        "particulate",
+        "particles",
+        "feinstaub",
+        "fijnstof",
+        "air quality"
+      ]
+    },
+    {
       "name": "pool-off",
       "keywords": [
         "pool",
@@ -714,6 +907,19 @@
         "area",
         "room",
         "outdoor"
+      ]
+    },
+    {
+      "name": "power-factor",
+      "keywords": [
+        "power factor",
+        "power_factor",
+        "pf",
+        "cos phi",
+        "electricity",
+        "energy",
+        "arbeidsfactor",
+        "leistungsfaktor"
       ]
     },
     {
@@ -799,6 +1005,17 @@
       ]
     },
     {
+      "name": "radon",
+      "keywords": [
+        "radon",
+        "rn",
+        "radioactive gas",
+        "air quality",
+        "basement",
+        "radioactivity"
+      ]
+    },
+    {
       "name": "rain-barrel",
       "keywords": [
         "rain barrel",
@@ -809,6 +1026,19 @@
         "regentonne",
         "garden",
         "water"
+      ]
+    },
+    {
+      "name": "reactive-power",
+      "keywords": [
+        "reactive power",
+        "reactive_power",
+        "var",
+        "volt ampere reactive",
+        "electricity",
+        "energy",
+        "blindvermogen",
+        "blindleistung"
       ]
     },
     {
@@ -986,6 +1216,33 @@
       ]
     },
     {
+      "name": "soil-moisture",
+      "keywords": [
+        "soil moisture",
+        "moisture",
+        "soil",
+        "plant",
+        "garden",
+        "watering",
+        "bodemvocht",
+        "bodenfeuchte",
+        "irrigation"
+      ]
+    },
+    {
+      "name": "soil-temperature",
+      "keywords": [
+        "soil temperature",
+        "temperature",
+        "soil",
+        "ground",
+        "plant",
+        "garden",
+        "bodemtemperatuur",
+        "bodentemperatur"
+      ]
+    },
+    {
       "name": "soundbar-off",
       "keywords": [
         "soundbar",
@@ -1050,6 +1307,19 @@
         "kitchen",
         "cooking",
         "off"
+      ]
+    },
+    {
+      "name": "tds",
+      "keywords": [
+        "tds",
+        "total dissolved solids",
+        "water quality",
+        "drinking water",
+        "ppm",
+        "reverse osmosis",
+        "aquarium",
+        "pool"
       ]
     },
     {
