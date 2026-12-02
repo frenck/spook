@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, datetime
 import math
 from typing import TYPE_CHECKING, Any
@@ -31,26 +32,39 @@ if TYPE_CHECKING:
 STORAGE_VERSION = 1
 
 
-_STORES: HassKey[dict[str, Store[dict[str, Any]]]] = HassKey(DOMAIN)
+@dataclass(slots=True)
+class _Kept:
+    """What one task knows, kept across reloads.
+
+    In memory, next to the Store that has it on disk. A reload starts from
+    what is kept here, not from the disk: a save still on its way does not
+    make it count from an older state.
+    """
+
+    store: Store[dict[str, Any]]
+    data: dict[str, Any] | None = None
 
 
-def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
-    """Return where one task keeps what it knows.
+_KEPT: HassKey[dict[str, _Kept]] = HassKey(DOMAIN)
+
+
+def _kept(hass: HomeAssistant, entry_id: str) -> _Kept:
+    """Return what one task keeps.
 
     One Store per task, kept across reloads. A removal of the helper then
     goes through the same Store as a save that is still on its way, and
     waits for it: the file stays gone.
     """
-    stores = hass.data.setdefault(_STORES, {})
-    if (store := stores.get(entry_id)) is None:
-        store = stores[entry_id] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
-    return store
+    kept = hass.data.setdefault(_KEPT, {})
+    if entry_id not in kept:
+        kept[entry_id] = _Kept(Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}"))
+    return kept[entry_id]
 
 
 async def async_remove_store(hass: HomeAssistant, entry_id: str) -> None:
     """Forget a task that was deleted."""
-    await _store(hass, entry_id).async_remove()
-    hass.data[_STORES].pop(entry_id)
+    await _kept(hass, entry_id).store.async_remove()
+    hass.data[_KEPT].pop(entry_id)
 
 
 def _reached(position: float, target: float) -> bool:
@@ -87,7 +101,8 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
     ) -> None:
         """Initialize the task."""
         self.hass = hass
-        self._store = _store(hass, entry_id)
+        self._kept = _kept(hass, entry_id)
+        self._store = self._kept.store
 
         self.repeat = repeat
         # A source given by its registry ID is followed by its entity ID:
@@ -184,7 +199,8 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
 
     async def async_load(self) -> None:
         """Pick up where the task was left, and work out when it is due."""
-        data = await self._store.async_load() or {}
+        if (data := self._kept.data) is None:
+            data = await self._store.async_load() or {}
 
         if last_done := data.get("last_done"):
             self.last_done = dt_util.parse_datetime(last_done)
@@ -365,7 +381,7 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             # A counter without a unit has nothing to keep here.
             if unit is not None:
                 self.unit = unit
-                self._store.async_delay_save(self._data, 0)
+                self._async_save_soon()
         elif unit != self.unit:
             # Hours shown as minutes now, say. Converted back, the count goes
             # on. A unit without a way back is a task that cannot tell.
@@ -384,11 +400,18 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         if self.due is None:
             self.due = reading + (self.interval if self.last_done else 0)
             self.done_reading = reading if self.last_done else None
-            self._store.async_delay_save(self._data, 0)
+            self._async_save_soon()
 
     async def _async_save(self) -> None:
         """Write what the task knows to disk."""
-        await self._store.async_save(self._data())
+        self._kept.data = self._data()
+        await self._store.async_save(self._kept.data)
+
+    @callback
+    def _async_save_soon(self) -> None:
+        """Keep what the task knows, and write it to disk a moment later."""
+        self._kept.data = self._data()
+        self._store.async_delay_save(self._data, 0)
 
     @callback
     def _data(self) -> dict[str, Any]:

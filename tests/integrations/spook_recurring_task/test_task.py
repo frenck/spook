@@ -428,6 +428,46 @@ async def test_removing_the_task_during_a_save_forgets_it(
     assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
 
 
+async def test_reloading_the_task_during_a_save_keeps_the_count(
+    hass: HomeAssistant,
+) -> None:
+    """Test a reload while a save is on its way picks up where it was."""
+    entry = await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    write_started = asyncio.Event()
+    release_write = asyncio.Event()
+    # The disk under every Store. Private, but the one place to hold a write.
+    file_io = storage._FileStoreIO  # noqa: SLF001  # pylint: disable=protected-access
+    write = file_io.async_write
+
+    async def _slow_write(io: Any, *args: Any) -> None:
+        write_started.set()
+        await release_write.wait()
+        await write(io, *args)
+
+    with patch.object(file_io, "async_write", _slow_write):
+        # Done while the source could not tell: it counts from this reading.
+        hass.states.async_set(_SOURCE, "1200", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+        async_fire_time_changed(hass)
+        await write_started.wait()
+        hass.states.async_set(_SOURCE, "1250", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+
+        reload = hass.async_create_task(
+            hass.config_entries.async_reload(entry.entry_id)
+        )
+        # Let the reload get as far as it gets while the write waits.
+        for _ in range(20):
+            await asyncio.sleep(0)
+        release_write.set()
+        assert await reload
+        await hass.async_block_till_done()
+
+    hass.states.async_set(_SOURCE, "1300", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+    assert hass.states.get(_REMAINING).state == "400.0"
+
+
 async def test_a_source_counts_instead_of_the_calendar(
     hass: HomeAssistant,
 ) -> None:
