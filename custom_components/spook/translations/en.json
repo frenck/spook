@@ -955,6 +955,21 @@
     "maximum_not_above_minimum": {
       "message": "The maximum ({maximum}) has to be above the minimum ({minimum})."
     },
+    "mobile_app_ask_duplicate_answers": {
+      "message": "Cannot ask with the same answer twice: there would be no telling which button was tapped. Give every answer its own text."
+    },
+    "mobile_app_ask_no_push": {
+      "message": "Cannot ask {device_id}: its companion app cannot receive notifications from Home Assistant. Turn notifications on in the app, and try again."
+    },
+    "mobile_app_ask_not_a_mobile_app": {
+      "message": "Cannot ask {device_id}: it is not a phone or tablet with the Home Assistant companion app."
+    },
+    "mobile_app_ask_reserved_data": {
+      "message": "Cannot ask with {keys} in the notification data: Spook sets those itself, to find the answer and to take the question away again."
+    },
+    "mobile_app_ask_unknown_device": {
+      "message": "Cannot ask {device_id}: there is no such device."
+    },
     "no_max_value": {
       "message": "Entity {entity_id} has no max value."
     },
@@ -3903,6 +3918,36 @@
         "duration": {
           "name": "Duration",
           "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "mobile_app_ask": {
+      "name": "Ask",
+      "description": "Sends a notification with buttons to phones with the companion app, waits for somebody to tap one, and answers with what they tapped.",
+      "fields": {
+        "device_id": {
+          "name": "Devices",
+          "description": "The phones to ask. The first answer counts, and the question is taken away from the others."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The title of the notification."
+        },
+        "message": {
+          "name": "Message",
+          "description": "The question."
+        },
+        "answers": {
+          "name": "Answers",
+          "description": "The buttons to choose from, one to three. Android shows three at most, so that is the limit on every phone."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "How long to wait for an answer, up to a day. When it is up, the question is taken away from every phone, and the answer is empty."
+        },
+        "data": {
+          "name": "Data",
+          "description": "Extra notification data for the app, like priority, ttl, channel, image or push. Spook sets actions and tag itself."
         }
       }
     },

@@ -1499,6 +1499,17 @@
       "date": "2026-11-29"
     },
     {
+      "id": "mobile-app-ask",
+      "hash": "2fa8ea76a1628f70",
+      "source": "182791bb958ea6ba",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "23f6c52873ae5117",
       "source": "35485b249f9d26f2",

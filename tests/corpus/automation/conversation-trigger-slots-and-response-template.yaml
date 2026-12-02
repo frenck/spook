@@ -2,9 +2,8 @@ source: https://www.home-assistant.io/docs/automation/trigger/#sentence-trigger
 note: >-
   Sentence trigger with a wildcard slot, answered through a templated
   set_conversation_response that looks up a sensor. The slot name is not an
-  area. The harness does not set up conversation, so Home Assistant marks the
-  automation unavailable and only the trigger and condition readers run; in a
-  house the response template reads a real entity.
+  area. The response template reads a sensor this house does not have, and
+  that is reported.
 expect:
   triggers:
     find: [conversation]

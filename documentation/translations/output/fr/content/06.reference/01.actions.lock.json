@@ -1505,6 +1505,17 @@
       "date": "2026-11-29"
     },
     {
+      "id": "mobile-app-ask",
+      "hash": "28478f5656f3691e",
+      "source": "182791bb958ea6ba",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "bca2da1aa7a11914",
       "source": "35485b249f9d26f2",

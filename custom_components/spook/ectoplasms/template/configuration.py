@@ -17,7 +17,7 @@ from homeassistant.helpers.script_variables import ScriptVariables
 from homeassistant.helpers.template import Template
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Container, Iterable
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -72,6 +72,16 @@ def forget_options_of_all_but(entries: Iterable[ConfigEntry]) -> None:
     """
     for gone in set(_OPTIONS_TO_READ) - set(entries):
         del _OPTIONS_TO_READ[gone]
+
+
+def still_named[RememberedT](
+    remembered: dict[str, RememberedT], named: Container[str]
+) -> dict[str, RememberedT]:
+    """Return what was remembered, for only what is still around to name it.
+
+    Whatever is gone is forgotten.
+    """
+    return {key: value for key, value in remembered.items() if key in named}
 
 
 def as_written(value: Any) -> Any:

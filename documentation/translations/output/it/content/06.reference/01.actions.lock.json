@@ -1513,6 +1513,17 @@
       "date": "2026-11-29"
     },
     {
+      "id": "mobile-app-ask",
+      "hash": "cf06417eeb881186",
+      "source": "182791bb958ea6ba",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "1b372ce725334e1f",
       "source": "35485b249f9d26f2",

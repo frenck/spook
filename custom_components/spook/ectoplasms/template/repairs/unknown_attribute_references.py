@@ -34,6 +34,7 @@ from ..configuration import (
     EVENT_TEMPLATE_RELOADED,
     YamlTemplateEntity,
     async_get_yaml_template_entities,
+    still_named,
 )
 
 if TYPE_CHECKING:
@@ -218,17 +219,8 @@ class SpookRepair(AbstractSpookRepair):
                 self._pairs_in(self._references_in_yaml(template_entity)),
             )
 
-        # Whatever is gone is forgotten.
-        self._named = {
-            entry_id: remembered
-            for entry_id, remembered in self._named.items()
-            if entry_id in named
-        }
-        self._named_in_yaml = {
-            entity_id: remembered
-            for entity_id, remembered in self._named_in_yaml.items()
-            if entity_id in named_in_yaml
-        }
+        self._named = still_named(self._named, named)
+        self._named_in_yaml = still_named(self._named_in_yaml, named_in_yaml)
 
         unknown = await async_unknown_attributes(
             self.hass,

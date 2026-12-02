@@ -1497,6 +1497,17 @@
       "date": "2026-11-29"
     },
     {
+      "id": "mobile-app-ask",
+      "hash": "333e1680dc3c3397",
+      "source": "182791bb958ea6ba",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "3d1a806face55070",
       "source": "35485b249f9d26f2",

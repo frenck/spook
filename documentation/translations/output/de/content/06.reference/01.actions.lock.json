@@ -1363,6 +1363,16 @@
       "date": "2026-11-29"
     },
     {
+      "id": "mobile-app-ask",
+      "hash": "5d554347facab615",
+      "source": "182791bb958ea6ba",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "783e3891cf935f2f",
       "source": "35485b249f9d26f2",
