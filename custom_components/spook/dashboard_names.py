@@ -15,7 +15,9 @@ back as a group, reported only when every entity in it is found wanting.
 Never judged: custom cards and everything inside them, which can mean
 anything by any key, anything with a template or a placeholder in it, and
 any condition whose entity the frontend works out in a way Spook cannot
-follow for sure.
+follow for sure. One template is read: that of Home Assistant's markdown
+card, for the attributes and states it pairs with an entity, all three
+written out in full.
 """
 
 from __future__ import annotations
@@ -28,13 +30,21 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import valid_entity_id
 
 from .configuration_cache import per_dashboard_node
-from .dashboard_extraction import javascript_number, javascript_trim
+from .dashboard_extraction import (
+    javascript_number,
+    javascript_trim,
+    read_markdown_card,
+)
 from .reference_extraction import (
     _attribute_reference,
     _is_literal_attribute,
     _state_reference,
 )
-from .template_reading import ComparedState
+from .template_reading import (
+    ComparedState,
+    attribute_pairs_in_reading,
+    state_pairs_in_reading,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -475,6 +485,27 @@ def _collect(
         _add_own_entity_names(found, node, node_type, own_entity)
 
     _add_listed_attributes(found, node, node_type)
+    _add_markdown_names(found, node)
+
+
+def _add_markdown_names(found: _Found, node: dict[str, Any]) -> None:
+    """Collect what the template of a markdown card pairs with its entities.
+
+    Home Assistant renders it, and an attribute the entity never has comes
+    out as nothing, a state it is never in as false, both without a word.
+    Each pair is a group of its own: the template names one entity for it.
+    """
+    if (reading := read_markdown_card(node)) is None:
+        return
+
+    for pair in attribute_pairs_in_reading(reading):
+        found.add(_ATTRIBUTES, [pair])
+
+    for entity_id, state in state_pairs_in_reading(reading):
+        # Only a state held to be that one state is left in the reading,
+        # and that is plain text.
+        if isinstance(state, str):
+            found.add(_STATES, [(entity_id, state)])
 
 
 def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:

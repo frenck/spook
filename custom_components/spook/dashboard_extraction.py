@@ -613,45 +613,60 @@ _MARKDOWN_CONTENT = "content"
 _MARKDOWN_VARIABLES = frozenset({"config", "user"})
 
 
-def _walk_markdown(node: Any, templates: list[str]) -> None:
-    """Recursively collect the templates of the markdown cards in a node.
+def _walk_markdown(node: Any, cards: list[dict[str, Any]]) -> None:
+    """Recursively collect the markdown cards in a node.
 
     Wherever the card sits: a stack, a conditional card, or a card a custom
     card holds and hands to the frontend to draw.
     """
     if isinstance(node, list):
         for item in node:
-            _walk_markdown(item, templates)
+            _walk_markdown(item, cards)
         return
 
     if not isinstance(node, dict):
         return
 
-    if (
-        node.get("type") == _MARKDOWN_CARD
-        and isinstance(content := node.get(_MARKDOWN_CONTENT), str)
-        and is_template_string(content)
-    ):
-        templates.append(content)
+    if node.get("type") == _MARKDOWN_CARD:
+        cards.append(node)
 
     for child in _worth_descending_into(node):
-        _walk_markdown(child, templates)
+        _walk_markdown(child, cards)
+
+
+@per_dashboard_node
+def read_markdown_card(card: Any) -> TemplateReading | None:
+    """Return what one markdown card's template looks up, read once.
+
+    Only the literals it looks up, typed whole, and the attributes and states
+    it pairs with them (`template_reading.whole_literal_lookups`). Nothing on
+    a dashboard gives the template's names a value, and a value worked out
+    while it renders is not known until then. `None` for anything that is
+    no markdown card with a template.
+
+    Remembered per card: the repairs about entities, areas, attributes and
+    states all read the same one.
+    """
+    if not isinstance(card, dict) or card.get("type") != _MARKDOWN_CARD:
+        return None
+    if not isinstance(content := card.get(_MARKDOWN_CONTENT), str):
+        return None
+    if not is_template_string(content):
+        return None
+
+    return whole_literal_lookups(read_template(content, _MARKDOWN_VARIABLES))
 
 
 @per_dashboard_node
 def read_markdown_templates(node: Any) -> tuple[TemplateReading, ...]:
-    """Return what the markdown cards in a dashboard node look up, read once.
+    """Return what the markdown cards in a dashboard node look up.
 
-    Only the literals each template looks up, typed whole
-    (`template_reading.whole_literal_lookups`). Nothing on a dashboard gives
-    the template's names a value, and a value worked out while it renders is
-    not known until then.
+    One reading per card that has a template, see `read_markdown_card`.
     """
-    templates: list[str] = []
-    _walk_markdown(node, templates)
+    cards: list[dict[str, Any]] = []
+    _walk_markdown(node, cards)
     return tuple(
-        whole_literal_lookups(read_template(template, _MARKDOWN_VARIABLES))
-        for template in templates
+        reading for card in cards if (reading := read_markdown_card(card)) is not None
     )
 
 

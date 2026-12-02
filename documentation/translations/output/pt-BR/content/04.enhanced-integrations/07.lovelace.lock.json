@@ -96,8 +96,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "00d5b363ef737975",
-      "source": "b7052112b1797649",
+      "hash": "004a24b9ab0dbcb5",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "Salvar",
         "attribute": "atributo",
@@ -107,15 +107,16 @@
         "entity": "entidade",
         "label": "etiqueta",
         "repair": "reparo",
-        "state": "estado"
+        "state": "estado",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "d5f29bf469b4cad4",
-      "source": "a3af8c70eb585406",
+      "hash": "03e6bb97b484f3d7",
+      "source": "e0dfc901927901c6",
       "glossary": {
         "Save": "Salvar",
         "attribute": "atributo",
@@ -131,7 +132,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-actions",

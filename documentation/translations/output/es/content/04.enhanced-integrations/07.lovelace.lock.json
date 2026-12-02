@@ -108,8 +108,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "0dff309e4cc14b86",
-      "source": "b7052112b1797649",
+      "hash": "85db1fc966e97213",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "Guardar",
         "attribute": "atributo",
@@ -120,17 +120,18 @@
         "label": "etiqueta",
         "repair": "reparación",
         "state": "estado",
+        "template": "plantilla",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "c26c4ed4726f1893",
-      "source": "a3af8c70eb585406",
+      "hash": "7fe5b2941169d0b7",
+      "source": "e0dfc901927901c6",
       "glossary": {
         "Save": "Guardar",
         "attribute": "atributo",
@@ -152,7 +153,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-actions",

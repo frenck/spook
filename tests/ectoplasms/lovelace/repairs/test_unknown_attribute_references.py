@@ -527,3 +527,70 @@ async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
     outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
 
     assert outcome is LookOutcome.FINE
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ state_attr('light.kitchen', 'Brightness') }}",
+        "{{ states.light.kitchen.attributes.Brightness }}",
+        "{{ is_state_attr('light.kitchen', 'Brightness', 255) }}",
+    ],
+    ids=["state-attr", "states-object", "is-state-attr"],
+)
+async def test_an_attribute_in_a_markdown_template_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
+) -> None:
+    """Test a markdown card's template reading an attribute the entity never had.
+
+    Home Assistant renders it as nothing, without a word.
+    """
+    _kitchen_light(hass)
+
+    assert (
+        await _attributes_found(
+            hass, issue_registry, {"type": "markdown", "content": content}
+        )
+        == FOUND
+    )
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ state_attr('light.kitchen', 'brightness') }}",
+        "{{ state_attr('light.kitchen', 'Bright' ~ 'ness') }}",
+        "{{ state_attr(config.entity, 'Brightness') }}",
+        "No template, Brightness of light.kitchen",
+    ],
+    ids=["known", "worked-out", "config", "plain"],
+)
+async def test_what_a_markdown_template_is_sure_of_is_all_that_is_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
+) -> None:
+    """Test only an attribute written whole, of an entity written whole, is judged."""
+    _kitchen_light(hass)
+
+    assert (
+        await _attributes_found(
+            hass, issue_registry, {"type": "markdown", "content": content}
+        )
+        is None
+    )
+
+
+async def test_a_markdown_card_inside_a_custom_card_is_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a custom card's insides stay its own business, a markdown card too."""
+    _kitchen_light(hass)
+
+    card = {
+        "type": "custom:some-card",
+        "card": {
+            "type": "markdown",
+            "content": "{{ state_attr('light.kitchen', 'Brightness') }}",
+        },
+    }
+
+    assert await _attributes_found(hass, issue_registry, card) is None

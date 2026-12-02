@@ -10612,6 +10612,7 @@
     'areas': list([
     ]),
     'attributes': list([
+      'climate.living_room: current_temperature',
     ]),
     'devices': list([
     ]),
@@ -10626,6 +10627,7 @@
     'services': list([
     ]),
     'states': list([
+      'binary_sensor.front_door: on',
     ]),
     'themes': list([
     ]),
@@ -11070,6 +11072,7 @@
     ]),
     'states': list([
       'binary_sensor.show_holiday_section: on',
+      'input_boolean.test_environment: on',
     ]),
     'themes': list([
     ]),

@@ -5147,21 +5147,69 @@ def whole_literal_lookups(reading: TemplateReading) -> TemplateReading:
     Jinja folds from several, `'sensor.' 'gone'`: neither is typed anywhere
     as it is looked up. Nor the text of a `raw` block, which nothing on a
     dashboard renders again. Nor what is compared, handed on or written out:
-    only a lookup is sure to find nothing. And no names, pairs or anything
-    else: none of it is a literal looked up.
+    only a lookup is sure to find nothing. And no names: nothing gives them
+    a value.
+
+    The attributes and states it pairs with such an entity stay, when they
+    are written whole too (`_is_pair_written_whole`). A state only where it
+    is held to be that one state, `is_state('light.porch', 'on')`: a guard
+    like `!= 'none'`, or a list, works fine naming a state that never
+    happens.
 
     The views read the result the way they read any other reading.
     """
+    # The pairs of one comparison share its list. Asked once per list, not
+    # once per pair, or a guard of a thousand states is gone through a
+    # thousand times.
+    one_state_lists: dict[int, bool] = {}
     return TemplateReading(
         findings=tuple(
-            finding
-            for finding in reading.findings
-            if finding.how is How.LOOKED_UP
-            and not finding.in_raw
-            and _is_written_whole(finding)
+            finding for finding in reading.findings if _is_looked_up_whole(finding)
+        ),
+        attributes=tuple(
+            pair for pair in reading.attributes if _is_pair_written_whole(pair)
+        ),
+        states=tuple(
+            pair
+            for pair in reading.states
+            if _is_pair_written_whole(pair)
+            and not pair.negative
+            and _names_one_state(pair.listed, one_state_lists)
         ),
         unread=reading.unread,
     )
+
+
+def _is_looked_up_whole(finding: Finding) -> bool:
+    """Return whether a finding is a lookup of a literal written whole."""
+    return (
+        finding.how is How.LOOKED_UP
+        and not finding.in_raw
+        and _is_written_whole(finding)
+    )
+
+
+def _names_one_state(listed: tuple[str, ...], asked: dict[int, bool]) -> bool:
+    """Return whether a comparison names one state, asked once per list."""
+    if (answer := asked.get(id(listed))) is None:
+        answer = asked[id(listed)] = len(set(listed)) == 1
+    return answer
+
+
+def _is_pair_written_whole(pair: Pair) -> bool:
+    """Return whether both halves of a pair are written whole.
+
+    The entity as a lookup of a literal. The other half as one literal, or
+    spelled out as a name after an entity that is too:
+    `states.climate.hall.attributes.temperature`. Without a span after any
+    other entity it may as well be worked out, `'temp' ~ 'erature'`, and
+    the reading does not say which.
+    """
+    if pair.named or not _is_looked_up_whole(pair.entity):
+        return False
+    if pair.span is None:
+        return pair.entity.lookup == _STATES_OBJECT.lookup
+    return not pair.span.folded
 
 
 def _is_written_whole(finding: Finding) -> bool:

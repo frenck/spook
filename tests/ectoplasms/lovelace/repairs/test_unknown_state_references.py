@@ -1,3 +1,4 @@
+# pylint: disable=duplicate-code  # Mirrors test_unknown_attribute_references by design.
 """Tests for the Lovelace unknown state references repair."""
 
 # pylint: disable=protected-access,wrong-import-order
@@ -826,3 +827,55 @@ async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
     outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
 
     assert outcome is LookOutcome.FINE
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ is_state('light.kitchen', 'On') }}",
+        "{% if states('light.kitchen') == 'On' %}Lit{% endif %}",
+        "{{ is_state('Light.Kitchen', 'On') }}",
+    ],
+    ids=["is-state", "equal", "entity-any-case"],
+)
+async def test_a_state_in_a_markdown_template_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
+) -> None:
+    """Test a markdown card's template holding an entity to a state it is never in.
+
+    Home Assistant renders it false, without a word.
+    """
+    _kitchen_light(hass)
+
+    assert (
+        await _states_found(
+            hass, issue_registry, {"type": "markdown", "content": content}
+        )
+        == "- `On` for `light.kitchen` (did you mean `on`?)"
+    )
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ is_state('light.kitchen', 'on') }}",
+        "{{ states('light.kitchen') != 'On' }}",
+        "{{ states('light.kitchen') in ['On', 'on'] }}",
+        "{{ is_state('light.' ~ 'kitchen', 'On') }}",
+        "{{ is_state(config.entity, 'On') }}",
+        "{% raw %}{{ is_state('light.kitchen', 'On') }}{% endraw %}",
+    ],
+    ids=["known", "guard", "list", "worked-out", "config", "raw"],
+)
+async def test_what_a_markdown_template_is_sure_of_is_all_that_is_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
+) -> None:
+    """Test only one state, held to be just that, of a literal entity is judged."""
+    _kitchen_light(hass)
+
+    assert (
+        await _states_found(
+            hass, issue_registry, {"type": "markdown", "content": content}
+        )
+        is None
+    )

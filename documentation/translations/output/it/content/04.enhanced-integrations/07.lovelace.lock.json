@@ -106,8 +106,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "3e678f103b5ff900",
-      "source": "b7052112b1797649",
+      "hash": "bdb1d3d27d5a48dc",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "Salva",
         "attribute": "attributo",
@@ -118,16 +118,17 @@
         "label": "etichetta",
         "repair": "riparazione",
         "state": "stato",
+        "template": "modello",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "99d1e31f00239f8c",
-      "source": "a3af8c70eb585406",
+      "hash": "affbb0a1e97bfb13",
+      "source": "e0dfc901927901c6",
       "glossary": {
         "Save": "Salva",
         "attribute": "attributo",
@@ -147,7 +148,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-actions",

@@ -2696,7 +2696,10 @@ def test_anything_but_a_literal_looked_up_whole_is_dropped(template: str) -> Non
 
 
 def test_only_the_findings_of_a_whole_literal_lookup_are_left() -> None:
-    """Names, what is written, pairs and the rest go: none is a literal looked up."""
+    """Names, what is written and the rest go: none is a literal looked up.
+
+    The pairs of such a literal stay, see the pair tests below.
+    """
     reading = whole_literal_lookups(
         read_template(
             "{{ is_state('light.a', 'on') }} {{ state_attr('light.a', 'x') }}"
@@ -2705,8 +2708,95 @@ def test_only_the_findings_of_a_whole_literal_lookup_are_left() -> None:
         )
     )
 
-    assert reading == TemplateReading(findings=reading.findings)
+    assert reading == TemplateReading(
+        findings=reading.findings,
+        attributes=reading.attributes,
+        states=reading.states,
+    )
     assert {finding.value for finding in reading.findings} == {"light.a"}
+    assert attribute_pairs_in_reading(reading) == {("light.a", "x")}
+    assert state_pairs_in_reading(reading) == {("light.a", "on")}
+
+
+@pytest.mark.parametrize(
+    ("template", "attributes"),
+    [
+        (
+            "{{ state_attr('climate.hall', 'temprature') }}",
+            {("climate.hall", "temprature")},
+        ),
+        (
+            "{{ states.climate.hall.attributes.temprature }}",
+            {("climate.hall", "temprature")},
+        ),
+        (
+            "{{ is_state_attr('Climate.Hall', 'temprature', 20) }}",
+            {("climate.hall", "temprature")},
+        ),
+        ("{{ states['climate.hall'].attributes.temprature }}", set()),
+        ("{{ state_attr('climate.hall', 'temp' ~ 'rature') }}", set()),
+        ("{{ state_attr('climate.hall', 'temp' 'rature') }}", set()),
+        ("{{ state_attr('climate.' ~ 'hall', 'temprature') }}", set()),
+        ("{{ state_attr(config.entity, 'temprature') }}", set()),
+        ("{% raw %}{{ state_attr('climate.hall', 'x') }}{% endraw %}", set()),
+    ],
+    ids=[
+        "state-attr",
+        "states-object",
+        "is-state-attr",
+        "subscript-then-name",
+        "worked-out-attribute",
+        "folded-attribute",
+        "worked-out-entity",
+        "config",
+        "raw",
+    ],
+)
+def test_attributes_of_a_whole_literal_lookup_are_left(
+    template: str, attributes: set[tuple[str, str]]
+) -> None:
+    """An attribute is left when it and its entity are both written whole.
+
+    Spelled out as a name only after `states.`: after any other entity a
+    missing span may as well mean worked out.
+    """
+    reading = whole_literal_lookups(read_template(template, _CARD_VARIABLES))
+
+    assert attribute_pairs_in_reading(reading) == attributes
+
+
+@pytest.mark.parametrize(
+    ("template", "states"),
+    [
+        ("{{ is_state('light.porch', 'On') }}", {("light.porch", "On")}),
+        ("{{ states('light.porch') == 'On' }}", {("light.porch", "On")}),
+        ("{{ states('light.porch') in ['On'] }}", {("light.porch", "On")}),
+        ("{{ states('light.porch') != 'none' }}", set()),
+        ("{{ states('light.porch') in ['on', 'home'] }}", set()),
+        ("{{ is_state('light.' ~ 'porch', 'on') }}", set()),
+        ("{{ is_state(config.entity, 'on') }}", set()),
+    ],
+    ids=[
+        "is-state",
+        "equal",
+        "list-of-one",
+        "guard",
+        "list",
+        "worked-out-entity",
+        "config",
+    ],
+)
+def test_states_of_a_whole_literal_lookup_are_left(
+    template: str, states: set[tuple[str, str]]
+) -> None:
+    """A state is left only where it is held to be that one state.
+
+    A list of one state holds it to that state, like `==`. A guard, or a
+    list of several, works fine naming a state that never happens.
+    """
+    reading = whole_literal_lookups(read_template(template, _CARD_VARIABLES))
+
+    assert state_pairs_in_reading(reading) == states
 
 
 def test_an_unread_template_stays_unread() -> None:
