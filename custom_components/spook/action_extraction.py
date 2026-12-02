@@ -40,6 +40,7 @@ from .reference_extraction import (
 )
 from .removal_evidence import is_registry_id_shaped
 from .template_reading import (
+    TEMPLATE_ENTITY_DATA_KEYS,
     async_entity_ids_in_configuration,
     is_template_string,
     not_entity_ids_in_configuration,
@@ -653,8 +654,16 @@ def _collect_not_entity_ids(
     for key, value in config.items():
         if key in payload_keys:
             continue
+        # A template entity's attributes are values too, whatever they are
+        # called, also all the way down.
         _collect_not_entity_ids(
-            hass, value, shadowed, found, in_values=in_values or key in VALUE_KEYS
+            hass,
+            value,
+            shadowed,
+            found,
+            in_values=in_values
+            or key in VALUE_KEYS
+            or key in TEMPLATE_ENTITY_DATA_KEYS,
         )
 
 

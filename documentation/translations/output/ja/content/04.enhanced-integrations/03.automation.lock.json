@@ -502,8 +502,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "fdd95be0a84dc7f6",
-      "source": "ccbba10780605d06",
+      "hash": "b210769682d10f73",
+      "source": "413dda64a470d1ae",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -520,7 +520,8 @@
         "template": "テンプレート",
         "trigger": "トリガー",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法"
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-02"

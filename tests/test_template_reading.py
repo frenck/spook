@@ -1262,6 +1262,14 @@ def test_what_a_state_trigger_or_condition_compares_as_text_is_not_a_template(
             id="a state trigger's shape deep in a payload",
         ),
         pytest.param(
+            {"attributes": {"condition": "state", "state": NEVER_RENDERED}},
+            id="a template entity's attributes shaped like a state condition",
+        ),
+        pytest.param(
+            {"sensor": [{"attributes": {"trigger": "state", "to": NEVER_RENDERED}}]},
+            id="a template entity's attributes shaped like a state trigger",
+        ),
+        pytest.param(
             {
                 "trigger": "spook.state_changed",
                 "options": {"to": ["on"], "for": NEVER_RENDERED},

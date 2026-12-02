@@ -677,6 +677,11 @@ NO_ENTITY_ID = "{{ states('nodot') }}"
             {"nodot"},
             id="a state condition's shape deep in the items of a repeat",
         ),
+        pytest.param(
+            {"attributes": {"condition": "state", "state": NO_ENTITY_ID}},
+            {"nodot"},
+            id="a template entity's attributes shaped like a state condition",
+        ),
     ],
 )
 async def test_what_a_state_trigger_compares_as_text_is_not_read(
@@ -688,3 +693,32 @@ async def test_what_a_state_trigger_compares_as_text_is_not_read(
     anywhere in somebody's data, however deep, is that somebody's own.
     """
     assert extract_not_entity_ids_from_config(hass, config) == expected
+
+
+async def test_a_template_entity_s_attributes_are_no_action(
+    hass: HomeAssistant,
+) -> None:
+    """Test attributes shaped like an action hand nothing over as its data.
+
+    A template entity's attributes are named as the user likes. One called
+    `action` next to one called `data` is still only an attribute.
+    """
+    assert await async_setup_component(hass, "homeassistant", {})
+
+    assert (
+        extract_not_entity_ids_from_config(
+            hass,
+            {
+                "state": "1",
+                "attributes": {
+                    "action": "homeassistant.update_entity",
+                    "data": {"entity_id": "nodot"},
+                },
+            },
+        )
+        == set()
+    )
+    assert extract_not_entity_ids_from_config(
+        hass,
+        {"action": "homeassistant.update_entity", "data": {"entity_id": "nodot"}},
+    ) == {"nodot"}

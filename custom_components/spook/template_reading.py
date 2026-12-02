@@ -6054,9 +6054,17 @@ _ENTITY_ID_KEY = "entity_id"
 # of sight, like what is handed to a macro.
 _STOP = "stop"
 _RESPONSE_VARIABLE = "response_variable"
+# The keys of a template entity whose own keys are somebody's choice: the
+# `attributes`, each one a template named as the user likes. A legacy
+# `attribute_templates` is validated into these, and its `variables` are a
+# variable block already. An attribute called `state` next to one called
+# `condition` is still only an attribute.
+TEMPLATE_ENTITY_DATA_KEYS = frozenset({"attributes"})
+
 # Keys that hold somebody's own values, all the way down: data, variables,
-# and the items a repeat goes over. Never a trigger or a condition.
-_DATA_KEYS = _PAYLOAD_KEYS | _VARIABLE_BLOCKS | {"for_each"}
+# the items a repeat goes over, and the attributes of a template entity.
+# Never a trigger or a condition.
+_DATA_KEYS = _PAYLOAD_KEYS | _VARIABLE_BLOCKS | TEMPLATE_ENTITY_DATA_KEYS | {"for_each"}
 
 
 @per_configuration

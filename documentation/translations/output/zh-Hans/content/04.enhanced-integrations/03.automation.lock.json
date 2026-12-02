@@ -499,8 +499,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "cf1f3f99fd865cb0",
-      "source": "ccbba10780605d06",
+      "hash": "cd5905ddd42d5b2f",
+      "source": "413dda64a470d1ae",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -517,7 +517,8 @@
         "template": "模板",
         "trigger": "触发条件",
         "how to fix it": "怎么修复",
-        "how Spook checks this": "Spook 怎么检查"
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-12-02"

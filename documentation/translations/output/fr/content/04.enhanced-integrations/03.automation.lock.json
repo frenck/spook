@@ -500,8 +500,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "b61dd75aca1cdefd",
-      "source": "ccbba10780605d06",
+      "hash": "1d1d4f8a31a0db08",
+      "source": "413dda64a470d1ae",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -519,6 +519,7 @@
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste",
         "number": "nombre"
       },
       "model": "manual",
