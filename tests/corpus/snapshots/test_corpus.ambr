@@ -5024,6 +5024,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5037,6 +5039,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -12677,6 +12681,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -12689,6 +12695,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
