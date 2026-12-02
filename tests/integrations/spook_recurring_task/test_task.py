@@ -1,0 +1,529 @@
+"""Tests for the recurring task helper."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_UNIT_OF_MEASUREMENT,
+    CONF_NAME,
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
+
+from custom_components.spook.integrations.spook_recurring_task.const import (
+    ATTR_LAST_DONE,
+    CONF_INTERVAL,
+    CONF_LAST_DONE,
+    CONF_REPEAT,
+    CONF_SOURCE,
+    DOMAIN,
+    REPEAT_AFTER_DONE,
+    REPEAT_EVERY,
+)
+
+if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er
+
+_DUE = "binary_sensor.air_filter_due"
+_NEXT_DUE = "sensor.air_filter_next_due"
+_REMAINING = "sensor.air_filter_remaining"
+_DONE = "button.air_filter_done"
+_SOURCE = "sensor.heat_pump_runtime"
+
+
+@pytest.fixture(autouse=True)
+async def _amsterdam(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Live in a time zone with summer time, on a known day.
+
+    Wednesday 24 March 2027, ten in the morning. The clocks go forward in
+    the night to Sunday 28 March.
+    """
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(_local(2027, 3, 24, 10))
+
+
+def _local(year: int, month: int, day: int, hour: int = 0) -> datetime:
+    """Return a moment on the wall clock of the home."""
+    return datetime(year, month, day, hour, tzinfo=dt_util.get_default_time_zone())
+
+
+async def _set_up(hass: HomeAssistant, **options: Any) -> MockConfigEntry:
+    """Set a task up for real: the air filter, every 90 days after done."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Air filter",
+        options={
+            CONF_NAME: "Air filter",
+            CONF_INTERVAL: 90.0,
+            CONF_REPEAT: REPEAT_AFTER_DONE,
+            **options,
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def _press_done(hass: HomeAssistant) -> None:
+    """Press the done button."""
+    await hass.services.async_call(
+        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: _DONE}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+
+async def _move_to(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: datetime
+) -> None:
+    """Let the clock run to a moment, firing what was waiting for it."""
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await hass.async_block_till_done()
+
+
+def _next_due(hass: HomeAssistant) -> datetime:
+    """Return the moment the next due sensor holds."""
+    return dt_util.parse_datetime(hass.states.get(_NEXT_DUE).state)
+
+
+async def test_a_new_task_is_due_right_away(hass: HomeAssistant) -> None:
+    """Test a task never done is due now, not one interval from now.
+
+    Nobody knows when the filter was changed last. Due now asks for it to be
+    done, and a press of done sets the count going. Counting from the day the
+    helper was made would claim a filter changed that never was.
+    """
+    await _set_up(hass)
+
+    assert hass.states.get(_DUE).state == STATE_ON
+    assert _next_due(hass) == _local(2027, 3, 24)
+    assert hass.states.get(_NEXT_DUE).attributes[ATTR_LAST_DONE] is None
+
+
+async def test_done_counts_from_today(hass: HomeAssistant) -> None:
+    """Test a press of done makes it due again, one interval later."""
+    await _set_up(hass)
+
+    await _press_done(hass)
+
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert _next_due(hass) == _local(2027, 6, 22)
+    assert hass.states.get(_NEXT_DUE).attributes[ATTR_LAST_DONE] == dt_util.utcnow()
+
+
+async def test_due_at_midnight_of_the_due_day(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test it turns due at midnight, local time, and not a second earlier."""
+    await _set_up(hass, **{CONF_INTERVAL: 2.0})
+    await _press_done(hass)
+    assert _next_due(hass) == _local(2027, 3, 26)
+
+    await _move_to(hass, freezer, _local(2027, 3, 26) - timedelta(seconds=1))
+    assert hass.states.get(_DUE).state == STATE_OFF
+
+    await _move_to(hass, freezer, _local(2027, 3, 26))
+    assert hass.states.get(_DUE).state == STATE_ON
+
+
+async def test_every_seven_days_keeps_midnight_across_summer_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a week over the night the clocks change is still due at midnight.
+
+    Seven times 24 hours from Wednesday midnight lands on Wednesday 01:00
+    after the clocks go forward. Counting days on the calendar does not.
+    """
+    await _set_up(hass, **{CONF_INTERVAL: 7.0})
+    await _press_done(hass)
+
+    assert _next_due(hass) == _local(2027, 3, 31)
+    # Midnight in summer time: 22:00 UTC, where the week before it was 23:00.
+    assert _next_due(hass) == datetime(2027, 3, 30, 22, tzinfo=UTC)
+
+    await _move_to(hass, freezer, _local(2027, 3, 31) - timedelta(seconds=1))
+    assert hass.states.get(_DUE).state == STATE_OFF
+    await _move_to(hass, freezer, _local(2027, 3, 31))
+    assert hass.states.get(_DUE).state == STATE_ON
+
+
+async def test_after_done_counts_from_when_it_was_done(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test done three days late moves the next time three days along too."""
+    await _set_up(hass, **{CONF_INTERVAL: 7.0})
+    await _press_done(hass)
+
+    await _move_to(hass, freezer, _local(2027, 4, 3, 9))
+    await _press_done(hass)
+
+    assert _next_due(hass) == _local(2027, 4, 10)
+
+
+async def test_every_interval_keeps_the_rhythm(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test done late, the next time stays where it would have been."""
+    await _set_up(hass, **{CONF_INTERVAL: 7.0, CONF_REPEAT: REPEAT_EVERY})
+    await _press_done(hass)
+    assert _next_due(hass) == _local(2027, 3, 31)
+
+    # Three days late.
+    await _move_to(hass, freezer, _local(2027, 4, 3, 9))
+    await _press_done(hass)
+    assert _next_due(hass) == _local(2027, 4, 7)
+
+    # A day early counts for that round.
+    await _move_to(hass, freezer, _local(2027, 4, 6, 9))
+    await _press_done(hass)
+    assert _next_due(hass) == _local(2027, 4, 14)
+
+
+async def test_every_interval_does_not_skip_a_round_on_a_second_press(
+    hass: HomeAssistant,
+) -> None:
+    """Test pressing done twice does not push the task two rounds along."""
+    await _set_up(hass, **{CONF_INTERVAL: 7.0, CONF_REPEAT: REPEAT_EVERY})
+    await _press_done(hass)
+    await _press_done(hass)
+
+    assert _next_due(hass) == _local(2027, 3, 31)
+
+
+async def test_every_interval_skips_rounds_missed_altogether(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test three weeks late makes it due on the next day of the rhythm."""
+    await _set_up(hass, **{CONF_INTERVAL: 7.0, CONF_REPEAT: REPEAT_EVERY})
+    await _press_done(hass)
+
+    await _move_to(hass, freezer, _local(2027, 4, 20, 9))
+    await _press_done(hass)
+
+    assert _next_due(hass) == _local(2027, 4, 21)
+
+
+async def test_it_comes_back_after_a_restart(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test the last done and next due come back from what was kept.
+
+    The Store, not restored states: a press of done is on disk at once.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Air filter",
+        options={
+            CONF_NAME: "Air filter",
+            CONF_INTERVAL: 90.0,
+            CONF_REPEAT: REPEAT_AFTER_DONE,
+        },
+    )
+    done = _local(2027, 3, 1, 18)
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}",
+        "data": {
+            "basis": {"interval": 90, "repeat": REPEAT_AFTER_DONE, "source": None},
+            "done_reading": None,
+            "due": _local(2027, 5, 30).date().toordinal(),
+            "last_done": done.isoformat(),
+        },
+    }
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert _next_due(hass) == _local(2027, 5, 30)
+    assert hass.states.get(_NEXT_DUE).attributes[ATTR_LAST_DONE] == done
+
+
+async def test_done_is_on_disk_at_once(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test a press of done is written right away, not at the next save."""
+    entry = await _set_up(hass)
+    await _press_done(hass)
+
+    data = hass_storage[f"{DOMAIN}.{entry.entry_id}"]["data"]
+    assert data["due"] == _local(2027, 6, 22).date().toordinal()
+    assert dt_util.parse_datetime(data["last_done"]) == dt_util.utcnow()
+
+
+async def test_it_survives_a_reload(hass: HomeAssistant) -> None:
+    """Test a reload keeps the last done and the next due."""
+    entry = await _set_up(hass)
+    await _press_done(hass)
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert _next_due(hass) == _local(2027, 6, 22)
+
+
+async def test_a_new_interval_counts_from_the_last_done(hass: HomeAssistant) -> None:
+    """Test changing the interval moves the next due, from when it was done."""
+    entry = await _set_up(hass)
+    await _press_done(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_INTERVAL: 30.0, CONF_REPEAT: REPEAT_AFTER_DONE}
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert _next_due(hass) == _local(2027, 4, 23)
+    assert hass.states.get(_NEXT_DUE).attributes[ATTR_LAST_DONE] is not None
+
+
+async def test_the_options_take_a_day_it_was_done_on(hass: HomeAssistant) -> None:
+    """Test forgot to press done: the day given counts, and leaves the options.
+
+    It is a moment, not a setting. Kept in the options, it would be applied
+    again on every reload, over the presses of done in between.
+    """
+    entry = await _set_up(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            CONF_INTERVAL: 90.0,
+            CONF_REPEAT: REPEAT_AFTER_DONE,
+            CONF_LAST_DONE: "2027-03-20",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert CONF_LAST_DONE not in entry.options
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert _next_due(hass) == _local(2027, 6, 18)
+    assert hass.states.get(_NEXT_DUE).attributes[ATTR_LAST_DONE] == _local(2027, 3, 20)
+
+    # A press of done after that is not undone by a reload.
+    await _press_done(hass)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _next_due(hass) == _local(2027, 6, 22)
+
+
+async def test_the_flow_creates_a_task(hass: HomeAssistant) -> None:
+    """Test the config flow, with the day it was last done."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Air filter",
+            CONF_INTERVAL: 90,
+            CONF_REPEAT: REPEAT_AFTER_DONE,
+            CONF_LAST_DONE: "2027-01-01",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Air filter"
+    entry = hass.config_entries.async_get_entry(result["result"].entry_id)
+    assert CONF_LAST_DONE not in entry.options
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert _next_due(hass) == _local(2027, 4, 1)
+    assert hass.states.get(_DONE) is not None
+
+
+async def test_the_flow_refuses_a_day_yet_to_come(hass: HomeAssistant) -> None:
+    """Test a last done tomorrow is an error, not a task due in 91 days."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Air filter",
+            CONF_INTERVAL: 90,
+            CONF_REPEAT: REPEAT_AFTER_DONE,
+            CONF_LAST_DONE: "2027-03-25",
+        },
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "last_done_in_the_future"}
+
+
+async def test_removing_the_task_forgets_it(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test a deleted helper leaves nothing behind on disk."""
+    entry = await _set_up(hass)
+    await _press_done(hass)
+    assert f"{DOMAIN}.{entry.entry_id}" in hass_storage
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
+
+
+async def test_a_source_counts_instead_of_the_calendar(
+    hass: HomeAssistant,
+) -> None:
+    """Test hours of runtime: due once the source counted the interval."""
+    hass.states.async_set(_SOURCE, "1200", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+
+    assert hass.states.get(_NEXT_DUE) is None
+    assert hass.states.get(_DUE).state == STATE_ON
+
+    await _press_done(hass)
+    state = hass.states.get(_REMAINING)
+    assert state.state == "500.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == "h"
+    assert hass.states.get(_DUE).state == STATE_OFF
+
+    hass.states.async_set(_SOURCE, "1699.5", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+    assert hass.states.get(_REMAINING).state == "0.5"
+    assert hass.states.get(_DUE).state == STATE_OFF
+
+    hass.states.async_set(_SOURCE, "1750", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+    assert hass.states.get(_REMAINING).state == "-50.0"
+    assert hass.states.get(_DUE).state == STATE_ON
+
+
+async def test_a_source_away_cannot_tell(hass: HomeAssistant) -> None:
+    """Test an unavailable source makes the task unknown, not done or due."""
+    hass.states.async_set(_SOURCE, "1200")
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == STATE_UNAVAILABLE
+    assert hass.states.get(_DUE).state == STATE_UNKNOWN
+
+
+async def test_done_while_the_source_is_away_counts_from_its_return(
+    hass: HomeAssistant,
+) -> None:
+    """Test a press of done without a reading counts from the next one."""
+    hass.states.async_set(_SOURCE, STATE_UNAVAILABLE)
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "1200")
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == "500.0"
+    assert hass.states.get(_DUE).state == STATE_OFF
+
+
+async def test_a_source_keeps_counting_across_a_reload(hass: HomeAssistant) -> None:
+    """Test the reading at done is kept, so a reload counts on from it."""
+    hass.states.async_set(_SOURCE, "1200")
+    entry = await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+    hass.states.async_set(_SOURCE, "1300")
+    await hass.async_block_till_done()
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == "400.0"
+
+
+async def test_a_new_interval_counts_from_the_reading_at_done(
+    hass: HomeAssistant,
+) -> None:
+    """Test changing the interval of a source task counts from the done reading."""
+    hass.states.async_set(_SOURCE, "1200")
+    entry = await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+    hass.states.async_set(_SOURCE, "1300")
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_INTERVAL: 250.0, CONF_REPEAT: REPEAT_AFTER_DONE, CONF_SOURCE: _SOURCE},
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == "150.0"
+
+
+async def test_switching_to_a_source_leaves_no_sensor_behind(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test the next due sensor goes when a source takes over, and comes back."""
+    hass.states.async_set(_SOURCE, "1200")
+    entry = await _set_up(hass)
+    await _press_done(hass)
+    assert entity_registry.async_get(_NEXT_DUE) is not None
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_INTERVAL: 500.0, CONF_REPEAT: REPEAT_AFTER_DONE, CONF_SOURCE: _SOURCE},
+    )
+    await hass.async_block_till_done()
+
+    assert entity_registry.async_get(_NEXT_DUE) is None
+    assert hass.states.get(_NEXT_DUE) is None
+    # Another counter: it counts from the first reading it finds.
+    assert hass.states.get(_REMAINING).state == "500.0"
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_INTERVAL: 90.0, CONF_REPEAT: REPEAT_AFTER_DONE}
+    )
+    await hass.async_block_till_done()
+
+    assert entity_registry.async_get(_REMAINING) is None
+    assert _next_due(hass) == _local(2027, 6, 22)
+
+
+async def test_it_follows_a_renamed_source(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test a renamed source is the same counter: the count goes on."""
+    registry_entry = entity_registry.async_get_or_create(
+        "sensor", "test", "runtime", suggested_object_id="heat_pump_runtime"
+    )
+    hass.states.async_set(_SOURCE, "1200")
+    entry = await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    entity_registry.async_update_entity(
+        registry_entry.entity_id, new_entity_id="sensor.compressor_runtime"
+    )
+    hass.states.async_set("sensor.compressor_runtime", "1300")
+    await hass.async_block_till_done()
+
+    assert entry.options[CONF_SOURCE] == "sensor.compressor_runtime"
+    assert hass.states.get(_REMAINING).state == "400.0"

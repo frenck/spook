@@ -1,0 +1,312 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+import math
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.core import CALLBACK_TYPE, Event, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import (
+    EventStateChangedData,
+    async_track_point_in_utc_time,
+    async_track_state_change_event,
+)
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN, REPEAT_AFTER_DONE
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant, State
+
+STORAGE_VERSION = 1
+
+
+def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    """Return where one task keeps what it knows."""
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+
+
+async def async_remove_store(hass: HomeAssistant, entry_id: str) -> None:
+    """Forget a task that was deleted."""
+    await _store(hass, entry_id).async_remove()
+
+
+class RecurringTask:  # pylint: disable=too-many-instance-attributes
+    """One task: when it was last done, and when it is due again.
+
+    Counts days on the calendar, or, with a source, whatever the source
+    counts, like hours of runtime. Either way, a moment is a position on a
+    line that only goes up: a day, or a reading of the source. Due is a
+    position on that same line, and the task is due once it is reached.
+
+    A Store keeps it, not the entities: three entities share one task, and a
+    press of done is on disk right away, not at the next save of restored
+    states. It survives a reload and a change of options the same way.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        *,
+        interval: float,
+        repeat: str,
+        source: str | None,
+    ) -> None:
+        """Initialize the task."""
+        self.hass = hass
+        self._store = _store(hass, entry_id)
+
+        self.repeat = repeat
+        self.source = source
+        # Days on the calendar are whole days.
+        self.interval: float = interval if source else int(interval)
+
+        self.last_done: datetime | None = None
+        # The reading of the source when it was done, to count from again
+        # after the interval changes.
+        self.done_reading: float | None = None
+        # None: due as soon as there is a position to compare it with.
+        self.due: float | None = None
+
+        # What the source says right now. Not kept: a source that is not
+        # there after a restart is a task that cannot tell.
+        self.reading: float | None = None
+        self.unit: str | None = None
+        self.device_class: str | None = None
+
+        self._listeners: list[CALLBACK_TYPE] = []
+        self._unsubscribes: list[CALLBACK_TYPE] = []
+        self._unsubscribe_due_timer: CALLBACK_TYPE | None = None
+
+    @property
+    def counts_days(self) -> bool:
+        """Return whether this task counts days, rather than a source."""
+        return self.source is None
+
+    @property
+    def is_due(self) -> bool | None:
+        """Return whether the task is due, or None if it cannot tell."""
+        if (position := self._position()) is None:
+            return None
+        if self.due is None:
+            return self.last_done is None
+        return position >= self.due
+
+    @property
+    def next_due(self) -> datetime | None:
+        """Return the moment a task that counts days is due: midnight, local.
+
+        Counting whole days on the calendar and turning only the day into a
+        moment is what keeps "every 7 days" at midnight, even across the
+        night the clocks change.
+        """
+        if not self.counts_days or self.due is None:
+            return None
+        return dt_util.start_of_local_day(date.fromordinal(int(self.due)))
+
+    @property
+    def remaining(self) -> float | None:
+        """Return how much the source still has to count, below 0 if overdue."""
+        if self.counts_days or self.due is None or self.reading is None:
+            return None
+        # Readings with decimals make floats with leftovers, like 41.99999999.
+        return round(self.due - self.reading, 6)
+
+    def _position(self) -> float | None:
+        """Return where the task stands now: today, or the reading."""
+        if self.counts_days:
+            return dt_util.now().date().toordinal()
+        return self.reading
+
+    def _basis(self) -> dict[str, Any]:
+        """Return what the due position was worked out from.
+
+        The source by its registry ID, which a rename keeps: a renamed source
+        is the same counter, another source is a different one.
+        """
+        source = self.source
+        if source and (entry := er.async_get(self.hass).async_get(source)):
+            source = entry.id
+        return {"interval": self.interval, "repeat": self.repeat, "source": source}
+
+    async def async_load(self) -> None:
+        """Pick up where the task was left, and work out when it is due."""
+        data = await self._store.async_load() or {}
+
+        if last_done := data.get("last_done"):
+            self.last_done = dt_util.parse_datetime(last_done)
+
+        basis = data.get("basis") or {}
+        if basis.get("source") == self._basis()["source"]:
+            self.done_reading = data.get("done_reading")
+
+        if basis == self._basis():
+            self.due = data.get("due")
+            return
+
+        # New, or the options changed: count from the last time it was done,
+        # with the interval as it is now.
+        self.due = None
+        if self.counts_days:
+            today = dt_util.now().date().toordinal()
+            if self.last_done is None:
+                self.due = today
+            else:
+                done_on = dt_util.as_local(self.last_done).date().toordinal()
+                self.due = done_on + self.interval
+        elif self.last_done is not None and self.done_reading is not None:
+            self.due = self.done_reading + self.interval
+        await self._async_save()
+
+    async def async_done(self) -> None:
+        """Mark the task done, now."""
+        position = self._position()
+        self.due = None if position is None else self._next_due(position)
+        self.last_done = dt_util.utcnow()
+        self.done_reading = self.reading
+        await self._async_save()
+        self._async_update()
+
+    async def async_done_on(self, day: date) -> None:
+        """Mark the task done on a day gone by: forgot to press done.
+
+        Counts from that day, whatever the repeat. A task with a source
+        counts from the reading now: what it said on that day is not known.
+        """
+        self.last_done = dt_util.start_of_local_day(day)
+        if self.counts_days:
+            self.due = day.toordinal() + self.interval
+        else:
+            self.done_reading = self.reading
+            self.due = None if self.reading is None else self.reading + self.interval
+        await self._async_save()
+        self._async_update()
+
+    def _next_due(self, position: float) -> float:
+        """Return the next due position, for a task done at ``position``."""
+        if (
+            self.repeat == REPEAT_AFTER_DONE
+            or self.last_done is None
+            or self.due is None
+        ):
+            return position + self.interval
+
+        # Keeping the rhythm. Done ahead of a round that is not even close,
+        # like a second press: that round stays.
+        if self.due - position >= self.interval:
+            return self.due
+
+        # Done for the round that was due, early or late. Rounds missed
+        # altogether are skipped, not piled up.
+        next_due = self.due + self.interval
+        if next_due <= position:
+            missed = math.floor((position - next_due) / self.interval) + 1
+            next_due += missed * self.interval
+        return next_due
+
+    @callback
+    def async_start(self) -> None:
+        """Start following the source, and the clock."""
+        if self.source:
+            self._async_read(self.hass.states.get(self.source))
+            self._unsubscribes.append(
+                async_track_state_change_event(
+                    self.hass, self.source, self._async_source_changed
+                )
+            )
+        self._async_schedule_due()
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop following anything."""
+        while self._unsubscribes:
+            self._unsubscribes.pop()()
+        if self._unsubscribe_due_timer:
+            self._unsubscribe_due_timer()
+            self._unsubscribe_due_timer = None
+
+    @callback
+    def async_add_listener(self, update: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """Call ``update`` on every change, until the returned call."""
+        self._listeners.append(update)
+
+        @callback
+        def _remove() -> None:
+            self._listeners.remove(update)
+
+        return _remove
+
+    @callback
+    def _async_update(self) -> None:
+        """Tell the entities, and set the clock for the next due."""
+        self._async_schedule_due()
+        for update in list(self._listeners):
+            update()
+
+    @callback
+    def _async_schedule_due(self) -> None:
+        """Wake up at the moment a task that counts days becomes due."""
+        if self._unsubscribe_due_timer:
+            self._unsubscribe_due_timer()
+            self._unsubscribe_due_timer = None
+
+        if (next_due := self.next_due) is None or next_due <= dt_util.now():
+            return
+
+        @callback
+        def _async_became_due(_: datetime) -> None:
+            self._unsubscribe_due_timer = None
+            self._async_update()
+
+        self._unsubscribe_due_timer = async_track_point_in_utc_time(
+            self.hass, _async_became_due, dt_util.as_utc(next_due)
+        )
+
+    @callback
+    def _async_source_changed(self, event: Event[EventStateChangedData]) -> None:
+        """Take in a new reading of the source."""
+        self._async_read(event.data["new_state"])
+        self._async_update()
+
+    @callback
+    def _async_read(self, state: State | None) -> None:
+        """Take in what the source says, if it is a number."""
+        self.reading = None
+        if state is None:
+            return
+
+        self.unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        self.device_class = state.attributes.get(ATTR_DEVICE_CLASS)
+        try:
+            reading = float(state.state)
+        except ValueError:
+            return
+        if not math.isfinite(reading):
+            return
+        self.reading = reading
+
+        # Done while the source could not tell, or never done at all: count
+        # from the first reading there is.
+        if self.due is None:
+            self.due = reading + (self.interval if self.last_done else 0)
+            self.done_reading = reading if self.last_done else None
+            self._store.async_delay_save(self._data, 0)
+
+    async def _async_save(self) -> None:
+        """Write what the task knows to disk."""
+        await self._store.async_save(self._data())
+
+    @callback
+    def _data(self) -> dict[str, Any]:
+        """Return what the task knows, the way it is kept."""
+        return {
+            "basis": self._basis(),
+            "done_reading": self.done_reading,
+            "due": self.due,
+            "last_done": self.last_done.isoformat() if self.last_done else None,
+        }

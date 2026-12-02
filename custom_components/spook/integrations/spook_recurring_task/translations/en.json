@@ -1,0 +1,95 @@
+{
+  "config": {
+    "error": {
+      "last_done_in_the_future": "That day has yet to come. Pick today, or a day gone by."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "interval": "Interval",
+          "last_done": "Last done",
+          "name": "Name",
+          "repeat": "Repeat",
+          "source": "Count with"
+        },
+        "data_description": {
+          "interval": "How many days between two times. With a sensor to count with, how much that sensor counts in between, in its own unit, like 500 hours.",
+          "last_done": "The day you did it last, if you know. Leave it empty, and the task is due right away: do it, and press done.",
+          "name": "What to do, like \"Change the air filter\".",
+          "repeat": "Start counting again when it is done, or keep a steady rhythm.",
+          "source": "A sensor that counts up, like the total hours a heat pump has run. Counts that instead of days on the calendar. Optional."
+        },
+        "description": "One task that comes back, like changing the air filter every 90 days. You get a sensor that says when it is due, and a button to press when it is done.",
+        "title": "Recurring task 👻"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "due": {
+        "name": "Due",
+        "state": {
+          "off": "Not due",
+          "on": "Due"
+        }
+      }
+    },
+    "button": {
+      "done": {
+        "name": "Done"
+      }
+    },
+    "sensor": {
+      "next_due": {
+        "name": "Next due",
+        "state_attributes": {
+          "last_done": {
+            "name": "Last done"
+          }
+        }
+      },
+      "remaining": {
+        "name": "Remaining",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Source"
+          },
+          "last_done": {
+            "name": "Last done"
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "last_done_in_the_future": "That day has yet to come. Pick today, or a day gone by."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "interval": "Interval",
+          "last_done": "Done on",
+          "repeat": "Repeat",
+          "source": "Count with"
+        },
+        "data_description": {
+          "interval": "How many days between two times. With a sensor to count with, how much that sensor counts in between, in its own unit, like 500 hours.",
+          "last_done": "Did it, and forgot to press done? Pick the day, and the task counts from there. Leave it empty to keep what the task knows.",
+          "repeat": "Start counting again when it is done, or keep a steady rhythm.",
+          "source": "A sensor that counts up, like the total hours a heat pump has run. Counts that instead of days on the calendar. Optional."
+        },
+        "title": "Recurring task 👻"
+      }
+    }
+  },
+  "selector": {
+    "repeat": {
+      "options": {
+        "after_done": "After done: the next time is one interval after it was done",
+        "every": "Every interval: done late, the next time stays where it would have been"
+      }
+    }
+  },
+  "title": "Recurring task 👻"
+}

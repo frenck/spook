@@ -21,6 +21,7 @@ BRAND_DIRECTORIES = [
             "spook_calibration",
             "spook_inverse",
             "spook_read_only",
+            "spook_recurring_task",
             "spook_time_in_state",
         )
     ),
