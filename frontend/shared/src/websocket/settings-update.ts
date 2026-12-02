@@ -6,9 +6,14 @@ import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
 import type { SpookSettings, SpookSettingsEvent } from "./settings-subscribe";
 
-/** The lowest and highest level a battery can be set to count as low at. */
-export const LOW_BATTERY_LEVEL_MIN = 1;
-export const LOW_BATTERY_LEVEL_MAX = 99;
+/** What each setting can be, the lowest and the highest, like Spook has it. */
+export const SETTING_LIMITS: Record<
+  keyof SpookSettings,
+  { lowest: number; highest: number }
+> = {
+  low_battery_level: { lowest: 1, highest: 99 },
+  unused_custom_integrations_grace_days: { lowest: 1, highest: 365 },
+};
 
 /** Changes these settings, and resolves with every setting as it is now. */
 export const updateSpookSettings = (

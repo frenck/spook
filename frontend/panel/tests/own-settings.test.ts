@@ -1,4 +1,8 @@
-import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAVE_AFTER } from "../src/composables/settings";
 import { RETRY_AFTER } from "../src/composables/rules";
@@ -8,6 +12,11 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+
+// Every page goes after its test, before the page is emptied: what the
+// settings keep outside a page counts the pages that are open. Hooks after
+// a test run last registered first.
+enableAutoUnmount(afterEach);
 
 const field = (wrapper: VueWrapper) =>
   wrapper.find<HTMLInputElement>("[data-batteries] input");
@@ -25,10 +34,42 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
     .map(([message]) => message)
     .filter((message) => message.type === "spook/settings/update");
 
+describe("the grace of unused custom integrations", () => {
+  const grace = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>("[data-repairs] input");
+
+  it("shows the days Spook goes by, and saves another number", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(grace(wrapper).element.value).toBe("7");
+
+    // Its unit is read out with it.
+    const unit = grace(wrapper).attributes("aria-describedby");
+    expect(document.getElementById(unit!)?.textContent).toBe(
+      "<component.spook.config_panel.settings_page.units.days>",
+    );
+
+    await grace(wrapper).setValue("30");
+    await grace(wrapper).trigger("blur");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      {
+        type: "spook/settings/update",
+        unused_custom_integrations_grace_days: 30,
+      },
+    ]);
+    expect(state.settings.unused_custom_integrations_grace_days).toBe(30);
+    expect(grace(wrapper).element.value).toBe("30");
+  });
+});
+
 describe("the low battery level", () => {
   it("shows the level Spook goes by", async () => {
     const { hass, state } = homeAssistant();
-    state.settings = { low_battery_level: 25 };
+    state.settings = { ...state.settings, low_battery_level: 25 };
 
     const { wrapper } = await mountPanel(hass, "/settings");
 
@@ -193,7 +234,7 @@ describe("the low battery level", () => {
 
   it("keeps a newer change of another administrator over its own answer", async () => {
     vi.useFakeTimers();
-    const { hass, callWS, changeSettings } = homeAssistant();
+    const { hass, callWS, changeSettings, state } = homeAssistant();
     const answers = callWS.getMockImplementation()!;
     callWS.mockImplementation(async (message) => {
       if (message.type !== "spook/settings/update") {
@@ -202,7 +243,7 @@ describe("the low battery level", () => {
       // Home Assistant sends the answer and a newer event in one go, and
       // the event is handled first.
       changeSettings({ low_battery_level: 45 });
-      return { settings: { low_battery_level: 35 } };
+      return { settings: { ...state.settings, low_battery_level: 35 } };
     });
     const { wrapper } = await mountPanel(hass, "/settings");
 
@@ -211,6 +252,216 @@ describe("the low battery level", () => {
     await flushPromises();
 
     expect(field(wrapper).element.value).toBe("45");
+  });
+
+  it("keeps an edit waiting while Spook reloads, and saves it once back", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, settingsUnloaded } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 typed, and Spook goes before it is saved.
+    await type(wrapper, "35");
+    settingsUnloaded();
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Away" };
+    await flushPromises();
+
+    // The field stays, under the word that Spook is away, with 35 in it.
+    expect(wrapper.find("[data-own-settings] [data-problem]").exists()).toBe(
+      true,
+    );
+    expect(field(wrapper).element.value).toBe("35");
+
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(state.settings.low_battery_level).toBe(35);
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 35,
+    });
+  });
+
+  it("compares a save in line with what it saved, also once the page went", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // 35 on its way, 20 typed back, and the page goes.
+    const release = holdSettingsUpdates();
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await type(wrapper, "20");
+    wrapper.unmount();
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", low_battery_level: 35 },
+      { type: "spook/settings/update", low_battery_level: 20 },
+    ]);
+    expect(state.settings.low_battery_level).toBe(20);
+  });
+
+  it("follows another administrator who puts the level back meanwhile", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, changeSettings, state } = homeAssistant();
+    const answers = callWS.getMockImplementation()!;
+    let first = true;
+    callWS.mockImplementation(async (message) => {
+      if (message.type !== "spook/settings/update" || !first) {
+        return answers(message);
+      }
+      first = false;
+      // 35 is saved, and before the answer arrives another administrator
+      // puts back 20, the level this save started from.
+      changeSettings({ low_battery_level: 35 });
+      changeSettings({ low_battery_level: 20 });
+      return { settings: { ...state.settings, low_battery_level: 35 } };
+    });
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(field(wrapper).element.value).toBe("20");
+
+    // And 35 again is a change once more, and saved.
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(state.settings.low_battery_level).toBe(35);
+  });
+
+  it("lets a page opened again set back what a save before it is setting", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const first = await mountPanel(hass, "/settings");
+
+    // 35 is on its way when the page goes, and the page opened again still
+    // shows 20: that is what Spook held when it opened.
+    const release = holdSettingsUpdates();
+    await type(first.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    first.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    expect(field(again.wrapper).element.value).toBe("20");
+    await type(again.wrapper, "40");
+    await type(again.wrapper, "20");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    // 20 is meant: once 35 landed, it is a change, and saved after it.
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 20,
+    });
+    expect(state.settings.low_battery_level).toBe(20);
+    expect(field(again.wrapper).element.value).toBe("20");
+  });
+
+  it("sets back what a save before it sets, also with both pages gone", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates } = homeAssistant();
+    const first = await mountPanel(hass, "/settings");
+
+    // 35 is on its way when the page goes. Opened again, 40 and back to 20,
+    // and that page goes too, before 35 landed.
+    const release = holdSettingsUpdates();
+    await type(first.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    first.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    await type(again.wrapper, "40");
+    await type(again.wrapper, "20");
+    again.wrapper.unmount();
+    release();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 20,
+    });
+    expect(state.settings.low_battery_level).toBe(20);
+  });
+
+  it("keeps what a visit after it heard over the answer of a save before", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, changeSettings } = homeAssistant();
+    const answers = callWS.getMockImplementation()!;
+    // The first save is answered only when the test says so, with 35, and
+    // without an event: Spook took 35, and 45 after it.
+    let answerFirst!: () => void;
+    let first = true;
+    callWS.mockImplementation(async (message) => {
+      if (message.type !== "spook/settings/update" || !first) {
+        return answers(message);
+      }
+      first = false;
+      await new Promise<void>((resolve) => {
+        answerFirst = resolve;
+      });
+      return { settings: { ...state.settings, low_battery_level: 35 } };
+    });
+    const visit = await mountPanel(hass, "/settings");
+
+    // 35 is on its way when the page goes. Opened again, it hears another
+    // administrator set 45, and only then the answer to 35 arrives.
+    await type(visit.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    visit.wrapper.unmount();
+
+    const again = await mountPanel(hass, "/settings");
+    changeSettings({ low_battery_level: 45 });
+    await flushPromises();
+    answerFirst();
+    await flushPromises();
+
+    // 35 typed now is a change from 45, and saved.
+    await type(again.wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 35,
+    });
+    expect(updates(callWS)).toHaveLength(2);
+  });
+
+  it("counts a save made while the page does not listen", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, settingsUnloaded } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // The subscription is gone and waits to try again; a save of 35 goes
+    // through meanwhile, and 20 is typed back right after.
+    settingsUnloaded();
+    await flushPromises();
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(state.settings.low_battery_level).toBe(35);
+
+    await type(wrapper, "20");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 20,
+    });
+    expect(state.settings.low_battery_level).toBe(20);
   });
 
   it("starts over after a reconnect", async () => {
@@ -256,7 +507,7 @@ describe("the low battery level", () => {
     await flushPromises();
 
     expect(document.body.textContent).toContain(
-      "<component.spook.config_panel.settings_page.batteries.refused>",
+      "<component.spook.config_panel.settings_page.own.refused>",
     );
     expect(field(wrapper).element.value).toBe("20");
   });
@@ -296,15 +547,15 @@ describe("the low battery level", () => {
 
     settingsUnloaded();
     await flushPromises();
-    expect(wrapper.find("[data-batteries] [data-problem]").text()).toContain(
-      "settings_page.batteries.problems.not_loaded",
+    expect(wrapper.find("[data-own-settings] [data-problem]").text()).toContain(
+      "settings_page.own.problems.not_loaded",
     );
 
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
     await flushPromises();
 
     expect(followsSettings()).toBe(true);
-    expect(wrapper.find("[data-batteries] [data-problem]").exists()).toBe(
+    expect(wrapper.find("[data-own-settings] [data-problem]").exists()).toBe(
       false,
     );
     expect(field(wrapper).element.value).toBe("20");

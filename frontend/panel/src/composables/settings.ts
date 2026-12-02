@@ -27,6 +27,25 @@ export const SAVE_AFTER = 800;
 // it waits for that one.
 let line: Promise<void> = Promise.resolve();
 
+// What Spook holds, as far as any page knows. Outside any page: a page
+// that went still has saves in line, and they compare with the newest word,
+// also one another visit to the page heard.
+//
+// Every event is that word. The answer to a save is only while no page
+// listens: one that listens hears the event of that very save, before its
+// answer, and maybe a newer one after it, which the answer must not undo.
+// A page that is open but does not listen, like while Spook reloads, hears
+// neither, and the answer is all there is.
+const known: Partial<SpookSettings> = {};
+
+// How many pages have a subscription that delivers right now.
+let listening = 0;
+
+/** What Spook holds of one setting, by the newest word any page had. */
+export const lastKnown = <Key extends keyof SpookSettings>(
+  key: Key,
+): SpookSettings[Key] | undefined => known[key];
+
 /** Runs a save once every save before it is done, also one that failed. */
 export const inLine = (save: () => Promise<void>): Promise<void> => {
   line = line.then(save, save);
@@ -50,8 +69,18 @@ export const useSpookSettings = () => {
   // Assistant sends both in one go, and the event is handled first.
   let events = 0;
 
+  // Whether this page counts as listening.
+  let listens = false;
+  const listen = (now: boolean) => {
+    if (now !== listens) {
+      listens = now;
+      listening += now ? 1 : -1;
+    }
+  };
+
   /** Let go of the subscription there is, if any. */
   const drop = () => {
+    listen(false);
     generation++;
     const ending = unsubscribe;
     unsubscribe = undefined;
@@ -92,12 +121,15 @@ export const useSpookSettings = () => {
         return;
       }
 
+      listen(true);
       events++;
       settings.value = event.settings;
+      Object.assign(known, event.settings);
       problem.value = undefined;
     }).catch((error: unknown) => {
       if (current === generation) {
         unsubscribe = undefined;
+        listen(false);
         problem.value = problemOf(error);
         if (problem.value !== "failed") {
           retryLater();
@@ -143,10 +175,26 @@ export const useSpookSettings = () => {
       if (events === asked) {
         settings.value = answer.settings;
       }
+      if (listening === 0) {
+        Object.assign(known, answer.settings);
+      }
     } finally {
       busy.value = false;
     }
   };
 
-  return { settings, problem, busy, update };
+  /**
+   * What Spook holds, and how many events told it so far: read at the very
+   * moment, not at the next render, which a save that just finished cannot
+   * wait for. An answer and a newer event arrive together.
+   */
+  const heard = (): {
+    settings: SpookSettings | undefined;
+    events: number;
+  } => ({
+    settings: settings.value,
+    events,
+  });
+
+  return { settings, problem, busy, update, heard };
 };

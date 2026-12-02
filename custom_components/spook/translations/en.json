@@ -5090,8 +5090,20 @@
         "level": {
           "name": "Low at",
           "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own."
-        },
-        "refused": "I could not save that level. The field shows the level I go by now.",
+        }
+      },
+      "repairs": {
+        "title": "Repairs",
+        "unused_custom_integrations": {
+          "name": "Unused custom integrations after",
+          "description": "A custom integration nothing uses gets this many days after its install, before I point it out."
+        }
+      },
+      "units": {
+        "days": "days"
+      },
+      "own": {
+        "refused": "I could not save that. The field shows what I go by now.",
         "problems": {
           "not_set_up": "Home Assistant is still starting. I show my settings once it runs.",
           "not_loaded": "Spook is not loaded right now. I show my settings again once it is back.",
