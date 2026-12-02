@@ -224,7 +224,7 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
         self, change: ConfigEntryChange, entry: ConfigEntry
     ) -> None:
         """Settle the timers of the entry now, and work it out again soon."""
-        async_config_entry_changed(self._lasts, change, entry)
+        async_config_entry_changed(self.hass, self._lasts, change, entry)
         self._debouncer.async_schedule_call()
 
     @callback

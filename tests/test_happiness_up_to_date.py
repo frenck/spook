@@ -76,6 +76,10 @@ from custom_components.spook.happiness.sources.waiting import (
     RESTART_WAITING,
     async_read_waiting,
 )
+from custom_components.spook.settings import (
+    HAPPINESS_COUNTS_AFTER_HOURS,
+    async_get_settings,
+)
 
 from .happiness_helpers import (
     raise_issue,
@@ -631,6 +635,22 @@ async def test_a_restart_waiting_counts_after_a_day(
     assert _read(hass, lasts)[RESTART_WAITING] == FAILED
 
 
+async def test_a_restart_waiting_counts_after_the_hours_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the restart flag counts after the hours set, not after a day."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 3})
+    lasts = Lasts(hass)
+    system_state.async_set_home_assistant_restart_required(hass, "update")
+    assert _read(hass, lasts)[RESTART_WAITING] == PASSED
+
+    freezer.tick(timedelta(hours=2, minutes=59))
+    assert _read(hass, lasts)[RESTART_WAITING] == PASSED
+
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, lasts)[RESTART_WAITING] == FAILED
+
+
 async def test_a_restart_put_off_is_ignored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -743,6 +763,21 @@ async def test_a_download_waiting_counts_after_a_day(
     assert RESTART_WAITING not in hass_storage.get(STORAGE_KEY, {}).get("data", {})
 
 
+async def test_a_download_waiting_counts_after_the_hours_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a marketplace issue counts after the hours set since it was raised."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 3})
+    lasts = Lasts(hass)
+    _raise_marketplace_restart(hass)
+
+    freezer.tick(timedelta(hours=2, minutes=59))
+    assert _read(hass, lasts)[RESTART_WAITING] == PASSED
+
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, lasts)[RESTART_WAITING] == FAILED
+
+
 async def test_a_download_raised_again_keeps_when_it_was_first_raised(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -840,6 +875,21 @@ async def test_a_reboot_waiting_counts_after_a_day(
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
     freezer.tick(timedelta(hours=23, minutes=59))
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
+
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, Lasts(hass))[REBOOT_WAITING] == FAILED
+
+
+async def test_a_reboot_waiting_counts_after_the_hours_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reboot is a finding once it waited the hours set."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 3})
+    with_supervisor(hass)
+    _ask_for_a_reboot(hass)
+
+    freezer.tick(timedelta(hours=2, minutes=59))
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == PASSED
 
     freezer.tick(timedelta(minutes=1))

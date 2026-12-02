@@ -8,7 +8,6 @@ its own.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import timedelta
 import math
 from typing import TYPE_CHECKING, Final
 
@@ -26,10 +25,6 @@ if TYPE_CHECKING:
     from ..readings import Reading
 
 LOW_BATTERIES: Final = "low_batteries"
-
-# A battery low for an evening is somebody who has not got to it yet. The
-# day is Spook's.
-_LASTS: Final = timedelta(hours=24)
 
 # The device classes Home Assistant's own battery conditions read
 # (`components/battery/condition.py:17-29`).
@@ -165,14 +160,16 @@ def _async_is_low(
 def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading]:
     """Return the share of battery devices whose battery is not low.
 
-    A device counts once its battery has been low for a day. One that cannot
-    say right now, unavailable or unknown, is not judged and keeps its
-    timer. One that is not low any more, charges itself, or is gone starts
-    over.
+    A device counts once its battery has been low for a day, or the hours
+    set. One that cannot say right now, unavailable or unknown, is not
+    judged and keeps its timer. One that is not low any more, charges
+    itself, or is gone starts over.
     """
     devices = _async_battery_devices(hass)
     lasts.async_forget_all_but(LOW_BATTERIES, devices)
-    low_at = async_get_settings(hass).low_battery_level
+    settings = async_get_settings(hass)
+    low_at = settings.low_battery_level
+    counts_after = settings.happiness_counts_after
 
     healthy = 0
     total = 0
@@ -184,7 +181,7 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
         if not low:
             lasts.async_forget(LOW_BATTERIES, device_id)
             healthy += 1
-        elif not lasts.async_has_lasted(LOW_BATTERIES, device_id, _LASTS):
+        elif not lasts.async_has_lasted(LOW_BATTERIES, device_id, counts_after):
             healthy += 1
 
     return {LOW_BATTERIES: share_reading(healthy, total)}
