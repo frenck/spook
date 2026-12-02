@@ -7,7 +7,8 @@ their names and descriptions in the house's language and in English, the
 integration they come from, and their fields. The classic triggers and
 conditions, like `state` or `time`, and the building blocks of a script,
 like `delay`, Home Assistant only describes in its frontend. Those come
-from a short list kept by hand.
+from a short list kept by hand. So do the helpers, Home Assistant's and
+Spook's, found by the needs each one answers: `helper_needs`.
 
 The words are matched by the engine the home search runs on, in
 `word_search`, with words of its own: `catalog_search_words`.
@@ -50,11 +51,13 @@ from .catalog_search_words import (
     CLASSICS,
     CONDITION,
     DOMAIN_KINDS,
+    HELPER,
     ITEM_KINDS,
     NUMBER_WORDS,
     TRIGGER,
     Classic,
 )
+from .helper_needs import HELPER_EQUIVALENTS, HELPERS
 from .word_matching import forms, words
 from .word_search import (
     DETAILS,
@@ -78,7 +81,7 @@ if TYPE_CHECKING:
 DATA_CATALOG_SEARCH: HassKey[CatalogSearch] = HassKey("spook_catalog_search")
 
 # What the search finds, in the order a tie is settled in.
-KINDS: Final = (ACTION, TRIGGER, CONDITION)
+KINDS: Final = (ACTION, TRIGGER, CONDITION, HELPER)
 
 _ENGLISH = "en"
 
@@ -116,7 +119,7 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s")
 _VOCABULARY = Vocabulary.from_tables(
     synonyms=CATALOG_SYNONYMS,
     generic=CATALOG_GENERIC,
-    equivalents=CATALOG_EQUIVALENTS,
+    equivalents=(*CATALOG_EQUIVALENTS, *HELPER_EQUIVALENTS),
     filler=CATALOG_FILLER,
 )
 
@@ -136,7 +139,7 @@ class Field:
 # Everything the search looks at, or shows, in one place.
 # pylint: disable-next=too-many-instance-attributes
 class CatalogItem:
-    """An action, trigger or condition Home Assistant can do in this house."""
+    """An action, trigger, condition or helper Home Assistant has in this house."""
 
     #: One of KINDS.
     kind: str
@@ -159,6 +162,8 @@ class CatalogItem:
     response: str | None = None
     #: A step of a script, written as a key: `delay`, `repeat`.
     building_block: bool = False
+    #: The kinds of entity a helper makes, like `sensor` or `switch`.
+    makes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -442,6 +447,25 @@ class _Reader:
         return classic.needs in self._source.components
 
 
+def _helpers() -> Iterator[CatalogItem]:
+    """Yield the helpers there are, Home Assistant's and Spook's.
+
+    Every one of them can be made in any house, so all of them, from the
+    list of needs kept by hand. Found by what people need them for.
+    """
+    for helper in HELPERS:
+        yield CatalogItem(
+            kind=HELPER,
+            id=helper.domain,
+            domain=helper.domain,
+            integration=helper.made_by,
+            name=helper.name,
+            description=helper.why,
+            other_words=(*helper.needs, *helper.words),
+            makes=helper.makes,
+        )
+
+
 def read_items(source: CatalogSource) -> list[CatalogItem]:
     """Return every item of a catalog source. Plain work, off the event loop."""
     reader = _Reader(source)
@@ -452,6 +476,7 @@ def read_items(source: CatalogSource) -> list[CatalogItem]:
             CONDITION, "conditions", source.conditions, source.condition_domains
         ),
         *reader.classics(),
+        *_helpers(),
     ]
 
 
@@ -498,11 +523,12 @@ def _kinds(item: CatalogItem) -> dict[str, str]:
 
     An action is an action, and of its integration: `light.turn_on` is a
     light action. What its target takes counts too, and the kinds of thing
-    that domain covers: an action on a cover opens a garage door.
+    that domain covers: an action on a cover opens a garage door. A helper
+    is of the kinds of entity it makes: an inverse is about a switch.
     """
     kinds = {item.kind: item.kind}
     kinds.update((kind, kind) for kind in ITEM_KINDS.get((item.kind, item.id), ()))
-    domains = [item.domain]
+    domains = [item.domain, *item.makes]
     if item.target is not None:
         summary = target_summary(item.target)
         domains.extend(summary.get("domains", []))
@@ -604,6 +630,17 @@ def _cleaned(query: str) -> str:
     return " ".join(without or kept)
 
 
+def _of_integration(item: CatalogItem, wanted: str) -> bool:
+    """Return whether an item is of an integration, by domain or name, case aside.
+
+    A helper by its domain only: its integration is who makes it, and
+    "Home Assistant" is not an integration that has any one helper.
+    """
+    if item.kind == HELPER:
+        return wanted == item.domain
+    return wanted in (item.domain, item.integration.casefold())
+
+
 class CatalogIndex:
     """Everything Home Assistant can do in the house, ready to be searched."""
 
@@ -624,9 +661,7 @@ class CatalogIndex:
     def has_integration(self, integration: str) -> bool:
         """Return whether an integration, by domain or name, has any item."""
         wanted = integration.strip().casefold()
-        return any(
-            wanted in (item.domain, item.integration.casefold()) for item in self.items
-        )
+        return any(_of_integration(item, wanted) for item in self.items)
 
     def _asked_words(self, queries: Sequence[str]) -> frozenset[str]:
         """Return every word the queries ask for, the way the search reads it.
@@ -681,7 +716,7 @@ class CatalogIndex:
             entry
             for entry in self._index.entries
             if kind in (None, entry.thing.kind)
-            and wanted in (None, entry.thing.domain, entry.thing.integration.casefold())
+            and (wanted is None or _of_integration(entry.thing, wanted))
         ]
         hits, _ = query.hits(candidates)
         wanted = _wanted_kinds(queries)

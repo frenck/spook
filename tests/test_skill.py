@@ -156,6 +156,21 @@ def test_every_trigger_and_condition_is_in_the_references(kind: str) -> None:
     assert {f"spook.{key}" for key in described} == _headings(f"{kind}.md")
 
 
+def test_every_helper_is_in_the_references() -> None:
+    """Every helper Spook ships has an entry, with its documentation."""
+    helpers = {
+        path.parent.name
+        for path in (SPOOK / "integrations").glob("*/manifest.json")
+        if json.loads(path.read_text(encoding="utf-8")).get("integration_type")
+        == "helper"
+    }
+    text = (REFERENCES / "helpers.md").read_text(encoding="utf-8")
+
+    assert helpers
+    assert helpers == set(re.findall(r"^### `([a-z_]+)`", text, re.MULTILINE))
+    assert text.count("Documentation: https://spook.boo/") == len(helpers)
+
+
 def test_every_repair_is_in_the_references() -> None:
     """Every repair Spook has a translation for has a line."""
     issues = json.loads(

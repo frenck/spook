@@ -733,6 +733,73 @@ CASES: list[Case] = [
         "climate.set_temperature",
         3,
     ),
+    # Helpers, found by the need they answer. Every helper Spook ships has
+    # a question here.
+    _case(
+        "helper",
+        "en",
+        ["my temperature sensor reads two degrees too high"],
+        "helper:spook_calibration",
+        3,
+    ),
+    _case("helper", "nl", ["sensor kalibreren"], "helper:spook_calibration", 3),
+    _case("helper", "de", ["Sensor kalibrieren"], "helper:spook_calibration", 3),
+    _case(
+        "helper",
+        "en",
+        ["how long has the door been open"],
+        "helper:spook_time_in_state",
+        3,
+    ),
+    _case("helper", "en", ["invert a binary sensor"], "helper:spook_inverse", 3),
+    _case("helper", "nl", ["schakelaar omkeren"], "helper:spook_inverse", 3),
+    _case(
+        "helper",
+        "en",
+        ["attribute as a sensor"],
+        "helper:spook_attribute_as_sensor",
+        3,
+    ),
+    _case(
+        "helper",
+        "en",
+        ["read only copy of a lock"],
+        "helper:spook_read_only",
+        3,
+    ),
+    _case(
+        "helper",
+        "en",
+        ["average of several temperature sensors"],
+        "helper:min_max",
+        3,
+    ),
+    _case("helper", "en", ["energy from power"], "helper:integration", 3),
+    # People name the device, not what it measures, and ask for a count in
+    # more ways than "count".
+    _case("helper", "en", ["hygrometer reads too low"], "helper:spook_calibration", 3),
+    _case(
+        "helper",
+        "en",
+        ["my smart plug measures too much power"],
+        "helper:spook_calibration",
+        3,
+    ),
+    _case(
+        "helper",
+        "en",
+        ["how many times did the washing machine run"],
+        "helper:history_stats",
+        3,
+    ),
+    _case(
+        "helper",
+        "en",
+        ["how often was the front door opened"],
+        "helper:counter",
+        3,
+    ),
+    _case("helper", "nl", ["hoe vaak ging de deurbel"], "helper:counter", 3),
     *NATURAL,
 ]
 

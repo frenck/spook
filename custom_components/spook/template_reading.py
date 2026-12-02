@@ -1439,7 +1439,7 @@ def _check_spans(
     claims: Mapping[int, int],
 ) -> None:
     """Raise when a string literal has no span, or a string token two owners."""
-    for node in _every_node(tree):
+    for node in every_node(tree):
         if (
             isinstance(node, nodes.Const)
             and isinstance(node.value, str)
@@ -1467,7 +1467,7 @@ def _in_source_order(tree: nodes.Node) -> Iterator[nodes.Node]:
         stack.extend(reversed(list(node.iter_child_nodes())))
 
 
-def _every_node(tree: nodes.Node) -> Iterator[nodes.Node]:
+def every_node(tree: nodes.Node) -> Iterator[nodes.Node]:
     """Yield every node of a tree, without recursion.
 
     `Node.find_all` recurses, and a chain of 2000 `or` is 2000 levels deep.
@@ -1651,7 +1651,7 @@ def _constant_truth(node: nodes.Node) -> bool | None:
     never runs. Decided by the right side, the left still runs and has to
     be read, so that is not decided here.
     """
-    if all(isinstance(part, _CONSTANT_TEST_PARTS) for part in _every_node(node)):
+    if all(isinstance(part, _CONSTANT_TEST_PARTS) for part in every_node(node)):
         try:
             return bool(node.as_const())  # type: ignore[attr-defined]
         except nodes.Impossible:
@@ -1896,7 +1896,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _collect_scoped_macros(self, tree: nodes.Template) -> None:
         """Note the macros defined in a scope of their own, like a `with`.
 
-        One walk with a stack of its own, like `_every_node`: a long chain
+        One walk with a stack of its own, like `every_node`: a long chain
         of `or` inside a loop would be too deep to recurse into.
         """
         stack: list[tuple[nodes.Node, bool]] = [(tree, False)]
@@ -1913,7 +1913,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         And how many nodes it has, which is what following its names may
         cost, and the names it asks whether they are there.
         """
-        for node in _every_node(tree):
+        for node in every_node(tree):
             self._follows_left += _FOLLOWS_PER_NODE
             if (
                 isinstance(node, nodes.Name) and node.ctx in ("store", "param")
@@ -4672,7 +4672,7 @@ def _is_literal(node: nodes.Node) -> bool:
     """Return whether an expression is made of literals alone."""
     return not any(
         isinstance(part, (nodes.Name, nodes.Call, nodes.Filter, nodes.Getattr))
-        for part in _every_node(node)
+        for part in every_node(node)
     )
 
 
@@ -4791,7 +4791,7 @@ def _folded(node: nodes.Node) -> str | None:
     """Return the text literals joined with `~` or `+` make, or `None`."""
     if not isinstance(node, (nodes.Concat, nodes.Add)):
         return None
-    parts = list(_every_node(node))
+    parts = list(every_node(node))
     if not all(
         isinstance(part, (nodes.Concat, nodes.Add, nodes.Const)) for part in parts
     ):
@@ -5188,6 +5188,22 @@ def read_template(
     except TemplateError as error:
         _say_once(template, Unread.SYNTAX, str(error))
         return TemplateReading(unread=Unread.SYNTAX)
+
+
+def template_tree(template: str) -> nodes.Template | None:
+    """Return the syntax tree of a template, parsed the way the reader parses it.
+
+    For whoever looks at the shape of a template, like what it works out,
+    rather than at what it names. None for one that cannot be read: one an
+    extension rewrites first, one too deep, or one that does not parse.
+    """
+    environment = _environment()
+    try:
+        if environment.preprocess(template) != template:
+            return None
+        return environment.parse(template)
+    except RecursionError, TemplateError:
+        return None
 
 
 def _say_once(template: str, unread: Unread, detail: str) -> None:

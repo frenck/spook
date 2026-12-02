@@ -213,7 +213,7 @@ def test_every_literal_is_placed() -> None:
             continue
 
         tree, spans = parsed
-        for node in template_reading._every_node(tree):  # noqa: SLF001
+        for node in template_reading.every_node(tree):
             if not isinstance(node, nodes.Const) or not isinstance(node.value, str):
                 continue
             literals += 1
@@ -257,7 +257,7 @@ def test_a_literal_rewritten_by_its_span_changes_nothing_else() -> None:
             continue
 
         tree, spans = parsed
-        for node in template_reading._every_node(tree):  # noqa: SLF001
+        for node in template_reading.every_node(tree):
             if not isinstance(node, nodes.Const) or not isinstance(node.value, str):
                 continue
             span = spans[id(node)]
