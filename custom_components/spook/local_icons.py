@@ -783,20 +783,28 @@ class LocalIconReader:
                 changed, None, f"it cannot be read: {err.strerror}", again=True
             )
 
-    def _svg_files(self) -> Iterator[tuple[Path, tuple[int, int, int, int]]]:
+    def _svg_files(
+        self,
+    ) -> Iterator[tuple[Path, tuple[int, int, int, int] | OSError]]:
         """Yield the SVG files in the folder by name, with when they changed.
 
         Hidden files, other files and folders are passed over: an editor's
         backup or a picture next to the icons is none of Spook's business.
+        One that is there but cannot be looked at comes with why: it is not
+        gone, and its icon and its issue are not either.
         """
         for file in sorted(self.folder.iterdir()):
             if file.name.startswith(".") or file.suffix.lower() != ".svg":
                 continue
             try:
-                if not file.is_file():
-                    continue
                 status = file.stat()
-            except OSError:
+            except FileNotFoundError:
+                # Gone since the folder was listed, or a link to nothing.
+                continue
+            except OSError as err:
+                yield file, err
+                continue
+            if not stat.S_ISREG(status.st_mode):
                 continue
             yield (
                 file,
@@ -825,7 +833,19 @@ class LocalIconReader:
         for file, changed in self._svg_files():
             name = _readable(file.name)
             read = self._read.get(name)
-            if read is None or read.again or read.changed != changed:
+            if isinstance(changed, OSError):
+                # As it was the last time, or said so: read again next time.
+                read = (
+                    _Read(read.changed, read.icon, read.reason, again=True)
+                    if read is not None
+                    else _Read(
+                        (0, 0, 0, 0),
+                        None,
+                        f"it cannot be read: {changed.strerror}",
+                        again=True,
+                    )
+                )
+            elif read is None or read.again or read.changed != changed:
                 read = self._read_file(file, changed)
             seen[name] = read
 

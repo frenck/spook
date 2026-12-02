@@ -818,6 +818,31 @@ def test_a_file_that_could_not_be_read_is_read_again(
     assert reader.read().icons["boat"].path == "M2 20h20l-3-6H5z"
 
 
+def test_a_file_that_cannot_be_looked_at_is_not_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its icon stays as it was, and a new one says it could not be read."""
+    _write(tmp_path, {"boat.svg": _BOAT, "sail.svg": _SAIL})
+    reader = LocalIconReader(tmp_path)
+    assert set(reader.read().icons) == {"boat", "sail"}
+    (tmp_path / "ball.svg").write_text(_CIRCLE)
+    real_stat = Path.stat
+
+    def _stat(self: Path, *args: object, **kwargs: object) -> object:
+        if self.parent == tmp_path and self.name != tmp_path.name:
+            raise PermissionError(13, "Permission denied")
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", _stat)
+    found = reader.read()
+
+    assert set(found.icons) == {"boat", "sail"}
+    assert found.unusable == {"ball.svg": "it cannot be read: Permission denied"}
+
+    monkeypatch.setattr(Path, "stat", real_stat)
+    assert reader.read().icons["boat"].path == "M2 20h20l-3-6H5z"
+
+
 async def test_a_folder_that_cannot_be_read_does_not_stop_spook(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
