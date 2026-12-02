@@ -8,10 +8,8 @@ from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
 
 from homeassistant.components.backup.manager import (
-    AgentBackupStatus,
     CreateBackupEvent,
     CreateBackupState,
-    ManagerBackup,
 )
 from homeassistant.components.backup.agent import BackupAgentUnreachableError
 from homeassistant.components.backup.models import AddonInfo, Folder
@@ -20,7 +18,12 @@ from homeassistant.util import dt as dt_util
 from custom_components.spook.llm_tools import MAX_LIMIT
 import probatio
 import pytest
-from tests.ectoplasms.backup.conftest import BACKUP_TOOLS, LOCAL, offered
+from tests.ectoplasms.backup.conftest import (
+    BACKUP_TOOLS,
+    LOCAL,
+    backup as _backup,
+    offered,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -31,29 +34,6 @@ if TYPE_CHECKING:
     from tests.ectoplasms.backup.conftest import CallTool
 
 _NAME = "spook__list_backups"
-
-
-def _backup(backup_id: str, days_ago: float, **fields: object) -> ManagerBackup:
-    """Return a backup as the manager lists it, made so many days ago."""
-    return ManagerBackup(
-        **{
-            "agents": {LOCAL: AgentBackupStatus(protected=True, size=50 * 1024 * 1024)},
-            "addons": [],
-            "backup_id": backup_id,
-            "date": (dt_util.utcnow() - timedelta(days=days_ago)).isoformat(),
-            "database_included": True,
-            "extra_metadata": {},
-            "failed_addons": [],
-            "failed_agent_ids": [],
-            "failed_folders": [],
-            "folders": [],
-            "homeassistant_included": True,
-            "homeassistant_version": "2026.11.3",
-            "name": f"Backup {backup_id}",
-            "with_automatic_settings": True,
-            **fields,
-        }
-    )
 
 
 @pytest.fixture

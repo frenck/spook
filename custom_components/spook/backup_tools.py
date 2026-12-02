@@ -1,20 +1,17 @@
 """Spook - Your homie. What the tools about backups share.
 
-The backup integration's manager makes, keeps and lists the backups, on a
-Home Assistant Operating System too: there it hands the work to the
-Supervisor, and stays the one to ask. These tools ask it what its panel
-asks it. Kept here rather than in one of the tools, so none of them
-imports another.
+What only the tools need: the state of the backups in words a model
+reads, and the backup manager or why there is none. What the actions need
+too lives in `backups.py`. Kept here rather than in one of the tools, so
+none of them imports another.
 """
 
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, override
 
-from homeassistant.core import callback
-from homeassistant.exceptions import HomeAssistantError
-
+from .backups import BLOCKED, IDLE, async_get_backup_manager
 from .llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -25,30 +22,10 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext, ToolResult
     from homeassistant.util.json import JsonObjectType
 
-BACKUP_DOMAIN: Final = "backup"
-
-# By value: importing the backup integration needs its libraries, and those
-# are only there once it is set up. Every tool module is imported when Spook
-# sets up, whether the backup integration is there or not.
-IDLE: Final = "idle"
-BLOCKED: Final = "blocked"
-
 
 def _iso(when: datetime | None) -> str | None:
     """Return a moment the way a model reads it best, None for never."""
     return None if when is None else when.isoformat()
-
-
-@callback
-def _async_manager(hass: HomeAssistant) -> BackupManager | None:
-    """Return the backup manager, or None when there is none."""
-    # pylint: disable-next=import-outside-toplevel
-    from homeassistant.components.backup import async_get_manager  # noqa: PLC0415
-
-    try:
-        return async_get_manager(hass)
-    except HomeAssistantError:
-        return None
 
 
 def _last_automatic_backup_failed(manager: BackupManager) -> bool | None:
@@ -118,7 +95,7 @@ class AbstractSpookBackupTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Get the backup manager, then run."""
-        if (manager := _async_manager(hass)) is None:
+        if (manager := async_get_backup_manager(hass)) is None:
             return error(
                 "The backup integration of Home Assistant is not available "
                 "right now. Try again once Home Assistant has started."

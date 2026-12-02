@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/52.backup.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/52.backup.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "30bd2bcf2536f9b8",
+      "source": "52ab6c8bd7c645a0",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "993caa236b9e8b60",
+      "source": "25c0746731121042",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "b2d40a11d1f8aae8",
+      "source": "29357ee65d6ce060",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-backups",
+      "hash": "f4993d6ec6b2f2e6",
+      "source": "dee4c90d1dbe8b3c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "delete-backups",
+      "hash": "df65c0ddce2f6236",
+      "source": "1fbd3e253a3da7ef",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "purge-backups",
+      "hash": "b5beb79cca309f3d",
+      "source": "6f75049cbec79d9f",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "create-manual-backup",
+      "hash": "8d088f386c66dfdb",
+      "source": "bddea316b1195154",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

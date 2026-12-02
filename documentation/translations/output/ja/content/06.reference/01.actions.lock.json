@@ -193,6 +193,52 @@
       "date": "2026-11-25"
     },
     {
+      "id": "backup-list-backups",
+      "hash": "4460e0bc268b264f",
+      "source": "36194f8e7e29fd60",
+      "glossary": {
+        "action": "アクション",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-delete-backups",
+      "hash": "e6dba6f59b84ebce",
+      "source": "9c9c55aac2ac7b3c",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-purge-backups",
+      "hash": "18b439d650a97d60",
+      "source": "887b5364c38b72d9",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-create-manual-backup",
+      "hash": "549a6f72ce9747a5",
+      "source": "1a99de5cdffbcbd2",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "blueprint-import-blueprint",
       "hash": "9c1bed4c65e00f34",
       "source": "10965e29fe0627be",

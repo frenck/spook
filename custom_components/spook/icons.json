@@ -109,6 +109,18 @@
     "automation_turn_on_for": {
       "service": "mdi:timer-play"
     },
+    "backup_create_manual": {
+      "service": "mdi:cloud-upload"
+    },
+    "backup_delete": {
+      "service": "mdi:archive-remove"
+    },
+    "backup_list": {
+      "service": "mdi:archive-search"
+    },
+    "backup_purge": {
+      "service": "mdi:delete-sweep"
+    },
     "blueprint_import": {
       "service": "mdi:file-import"
     },

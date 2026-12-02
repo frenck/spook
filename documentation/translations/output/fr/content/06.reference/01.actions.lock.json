@@ -193,6 +193,52 @@
       "date": "2026-11-25"
     },
     {
+      "id": "backup-list-backups",
+      "hash": "81bbba8e123576da",
+      "source": "36194f8e7e29fd60",
+      "glossary": {
+        "action": "action",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-delete-backups",
+      "hash": "2c19761b4b475ca8",
+      "source": "9c9c55aac2ac7b3c",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-purge-backups",
+      "hash": "7dfe8cc5477c04c2",
+      "source": "887b5364c38b72d9",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-create-manual-backup",
+      "hash": "ce252939a14e07bb",
+      "source": "1a99de5cdffbcbd2",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "blueprint-import-blueprint",
       "hash": "9216a3dd4da665f0",
       "source": "10965e29fe0627be",

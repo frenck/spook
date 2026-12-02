@@ -47,6 +47,61 @@ Data:
 
 Documentation: https://spook.boo/automation#turn-on-for
 
+## backup
+
+### `backup.create_manual`: Create manual backup
+
+Makes a backup with what you choose in it and where it goes, what the backup page calls a manual backup. Waits until the backup is done.
+
+Response: on request.
+
+Data:
+
+- `name` (optional, text): The name of the backup. Leave it out for the name Home Assistant gives it. Example: `Before the big update`.
+- `locations` (optional, text, one or a list): Where to store the backup, by the ID of each location, like backup.local or cloud.cloud. Leave it out for the locations of the automatic backup settings, or this machine if those are not set up. Example: `backup.local`.
+- `include_database` (optional, boolean): The history of Home Assistant, its database. Default: `true`.
+- `include_all_apps` (optional, boolean): Every app installed. Only with a Supervisor, like on Home Assistant Operating System. Default: `false`.
+- `include_apps` (optional, text, one or a list): The apps to include, by their slug, like core_mosquitto. Only with a Supervisor. Example: `core_mosquitto`.
+- `include_folders` (optional, list, each one of `share`, `addons/local`, `ssl`, `media`): The folders to include. Only with a Supervisor.
+- `encrypted` (optional, boolean): Encrypt the backup with the encryption key of the automatic backup settings, as the backup page does. Left out, it is encrypted when there is a key, and not when there is none yet. On, it refuses without a key. A location set to store backups unencrypted gets its copy unencrypted.
+
+Documentation: https://spook.boo/backup#create-manual-backup
+
+### `backup.delete`: Delete backups
+
+Deletes backups from every location they are stored in, like the delete on the backup page. A backup that does not exist is skipped.
+
+Response: on request.
+
+Data:
+
+- `backup_id` (required, text, one or a list): The IDs of the backups to delete. The List backups action gives them. Example: `a1b2c3d4`.
+
+Documentation: https://spook.boo/backup#delete-backups
+
+### `backup.list`: List backups
+
+Lists every backup, newest first, the way the backup page shows them: where each is stored, whether it is encrypted, whether it was made automatically, and what it holds.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/backup#list-backups
+
+### `backup.purge`: Purge backups
+
+Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Unlike the backup settings, it deletes backups made by hand too.
+
+Response: on request.
+
+Data:
+
+- `keep` (optional, number): How many of the newest backups to keep, whatever their age. Left out, the newest one stays. Example: `5`.
+- `older_than` (optional, duration): Only delete backups older than this. The newest backup always stays, however old. With Keep too, a backup is only deleted when it is both older than this and not one of the newest to keep.
+- `automatic` (optional, boolean): On: only the backups made with the automatic backup settings. Off: only the ones made otherwise, like by hand. Leave it out for all backups.
+- `dry_run` (optional, boolean): Decide what to delete, but delete nothing. The response says what would have been deleted. Default: `false`.
+
+Documentation: https://spook.boo/backup#purge-backups
+
 ## blueprint
 
 ### `blueprint.import`: Import blueprint
