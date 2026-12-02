@@ -5,7 +5,7 @@ state trigger, nor the `state` of a state condition. It compares the text
 itself with the state, so a template in there never matches anything.
 """
 
-# pylint: disable=wrong-import-order
+# pylint: disable=wrong-import-order,duplicate-code  # Mirrors test_never_true_templates by design.
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
