@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "cf8bd18bdff2c2d0",
-      "source": "05e3c369b4d8b986",
+      "hash": "f8c0531f15e62ced",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "4724bc5a959111ef",
-      "source": "18420c803b74f764",
+      "hash": "aa747025eb468687",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "attribute": "attribut",
+        "condition": "condition",
         "device": "appareil",
         "entity": "entité",
         "floor": "étage",
@@ -237,8 +238,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "b80410bfd49afad4",
-      "source": "dc90d14b2fcc5409",
+      "hash": "67b0e64fbe10c0fd",
+      "source": "d6ce671bec3d8363",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -257,6 +258,31 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "23a7d95d32632264",
+      "source": "2b624a196f8678e4",
+      "glossary": {
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "entity": "entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
       "date": "2026-12-02"

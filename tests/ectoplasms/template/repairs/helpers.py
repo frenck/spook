@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.setup import async_setup_component
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -66,3 +68,22 @@ def add_switch_helper(
     )
     entry.add_to_hass(hass)
     return entry
+
+
+def add_button_helper(
+    hass: HomeAssistant, press: list[dict[str, Any]] | dict[str, Any]
+) -> MockConfigEntry:
+    """Add a template button helper with actions, the way the UI stores one."""
+    entry = MockConfigEntry(
+        domain="template",
+        title="Haunted button",
+        options={"name": "Haunted button", "template_type": "button", "press": press},
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def async_setup_yaml(hass: HomeAssistant, *sections: dict[str, Any]) -> None:
+    """Set up template entities the way `template:` in YAML does."""
+    assert await async_setup_component(hass, "template", {"template": list(sections)})
+    await hass.async_block_till_done()
