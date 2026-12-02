@@ -20,7 +20,9 @@ from custom_components.spook.ectoplasms.spook.websocket.local_icons_list import 
     SpookWebSocketCommand,
 )
 from custom_components.spook.local_icons import (
+    DATA_LOCAL_ICONS,
     MAX_FILE_SIZE,
+    LocalIcons,
     LocalIconReader,
     UnusableIconError,
     async_follow_local_icons,
@@ -393,6 +395,22 @@ def test_only_what_changed_is_read_again(
     os.utime(tmp_path / "boat.svg", ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
     assert reader.read().icons["boat"].path == "M12 2v10h6z"
     assert len(parsed) == 1
+
+
+async def test_a_folder_that_cannot_be_read_does_not_stop_spook(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A folder Spook may not list leaves the set empty, and Spook loading."""
+
+    def _no_access(_self: LocalIconReader) -> LocalIcons:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(LocalIconReader, "read", _no_access)
+
+    unload = await async_setup_local_icons(hass)
+
+    assert not hass.data[DATA_LOCAL_ICONS].current.icons
+    unload()
 
 
 async def test_a_change_is_announced(hass: HomeAssistant, tmp_path: Path) -> None:

@@ -567,14 +567,19 @@ async def async_setup_local_icons(hass: HomeAssistant) -> CALLBACK_TYPE:
     """
     reader = LocalIconReader(Path(hass.config.path(LOCAL_ICONS_FOLDER)))
     hass.data[DATA_LOCAL_ICONS] = reader
-    await reader.async_read(hass)
 
-    async def _async_look(_: datetime) -> None:
-        """Look at the folder again."""
+    async def _async_look(_: datetime | None = None) -> None:
+        """Look at the folder, and shrug when it cannot be read.
+
+        A folder Spook may not list is no reason to stop loading. The
+        repair says it could not look, and the next minute tries again.
+        """
         try:
             await reader.async_read(hass)
         except OSError:
             LOGGER.debug("Spook could not read %s", reader.folder, exc_info=True)
+
+    await _async_look()
 
     stop_looking = async_track_time_interval(
         hass,
