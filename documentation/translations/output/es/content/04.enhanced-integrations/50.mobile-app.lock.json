@@ -1,0 +1,84 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/50.mobile-app.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/50.mobile-app.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f81970316120e4b2",
+      "source": "7671f47ef29a5405",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "ab34043c433109c0",
+      "source": "10b9a0a7b3db91dc",
+      "glossary": {
+        "action": "acción",
+        "blueprint": "plano",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "61c235deeb12e926",
+      "source": "339a33561f6e4dfa",
+      "glossary": {
+        "action": "acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "ask",
+      "hash": "a0765d34bf18c4b4",
+      "source": "79bf31593ee421cb",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Devices": "Dispositivos",
+        "Title": "Título",
+        "Timeout": "Tiempo de espera",
+        "Response variable": "Variable de respuesta",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Description": "Descripción",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

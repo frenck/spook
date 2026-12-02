@@ -469,6 +469,9 @@
     "media_player_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "mobile_app_ask": {
+      "service": "mdi:message-question"
+    },
     "number_decrement": {
       "service": "mdi:minus-box"
     },

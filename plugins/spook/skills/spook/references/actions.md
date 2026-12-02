@@ -1477,6 +1477,25 @@ Data:
 
 Documentation: https://spook.boo/media-player#turn-on-for
 
+## mobile_app
+
+### `mobile_app.ask`: Ask
+
+Sends a notification with buttons to phones with the companion app, waits for somebody to tap one, and answers with what they tapped.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `device_id` (required, device, one or a list): The phones to ask. The first answer counts, and the question is taken away from the others.
+- `title` (optional, text): The title of the notification. Example: `Garage`.
+- `message` (required, text): The question. Example: `The garage door is still open. Close it?`.
+- `answers` (required, text, one or a list): The buttons to choose from, one to three. Android shows three at most, so that is the limit on every phone. Example: `["Close it", "Leave it"]`.
+- `timeout` (optional, duration): How long to wait for an answer, up to a day. When it is up, the question is taken away from every phone, and the answer is empty. Default: `{'hours': 0, 'minutes': 10, 'seconds': 0}`.
+- `data` (optional, object): Extra notification data for the app, like priority, ttl, channel, image or push. Spook sets actions and tag itself. Example: `{"priority": "high", "ttl": 0}`.
+
+Documentation: https://spook.boo/mobile-app#ask
+
 ## number
 
 ### `number.decrement`: Decrease value

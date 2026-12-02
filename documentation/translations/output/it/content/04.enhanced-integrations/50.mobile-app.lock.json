@@ -1,0 +1,86 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/50.mobile-app.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/50.mobile-app.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "606ac748cf66c8c9",
+      "source": "7671f47ef29a5405",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "b881a2840323cf17",
+      "source": "10b9a0a7b3db91dc",
+      "glossary": {
+        "action": "azione",
+        "blueprint": "progetto",
+        "integration": "integrazione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "217ec88149a80bcb",
+      "source": "339a33561f6e4dfa",
+      "glossary": {
+        "action": "azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "ask",
+      "hash": "9a8ad8a3270a8a5b",
+      "source": "79bf31593ee421cb",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Devices": "Dispositivi",
+        "Title": "Titolo",
+        "Timeout": "Tempo massimo",
+        "Response variable": "Variabile di risposta",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "Description": "Descrizione",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no targets": "nessun destinatario",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "boolean": "booleano",
+        "time period": "periodo di tempo",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

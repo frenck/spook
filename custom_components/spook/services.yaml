@@ -3754,6 +3754,65 @@ media_player_turn_off_for:
       selector:
         duration:
 
+mobile_app_ask:
+  name: Ask 👻
+  description: >-
+    Sends a notification with buttons to phones with the Home Assistant
+    companion app, waits for somebody to tap one, and answers with what they
+    tapped. The run waits until then, or until the time is up.
+  fields:
+    device_id:
+      name: Devices
+      description: >-
+        The phones to ask. The first answer counts, and the question is taken
+        away from the others.
+      required: true
+      selector:
+        device:
+          multiple: true
+          filter:
+            integration: mobile_app
+    title:
+      name: Title
+      description: The title of the notification.
+      example: Garage
+      selector:
+        text:
+    message:
+      name: Message
+      description: The question.
+      required: true
+      example: The garage door is still open. Close it?
+      selector:
+        text:
+    answers:
+      name: Answers
+      description: >-
+        The buttons to choose from, one to three. Android shows three at most.
+      required: true
+      example: '["Close it", "Leave it"]'
+      selector:
+        text:
+          multiple: true
+    timeout:
+      name: Timeout
+      description: >-
+        How long to wait for an answer. Up to a day.
+      default:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      selector:
+        duration:
+    data:
+      name: Data
+      description: >-
+        Extra notification data for the app, like `priority`, `ttl`, `channel`,
+        `image` or `push`. Spook sets `actions` and `tag` itself.
+      example: '{"priority": "high", "ttl": 0}'
+      selector:
+        object:
+
 fan_turn_on_for:
   name: Turn on for 👻
   description: >-

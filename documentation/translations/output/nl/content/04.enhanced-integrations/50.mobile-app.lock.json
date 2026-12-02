@@ -1,0 +1,66 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/50.mobile-app.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/50.mobile-app.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "bc3322aef2c33f55",
+      "source": "7671f47ef29a5405",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "afc85415818eabe1",
+      "source": "10b9a0a7b3db91dc",
+      "glossary": {
+        "action": "actie",
+        "blueprint": "blueprint",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "677e7e3d1744b7c0",
+      "source": "339a33561f6e4dfa",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "ask",
+      "hash": "1adb1b40b667daf8",
+      "source": "79bf31593ee421cb",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Devices": "Apparaten",
+        "Title": "Titel",
+        "Timeout": "Time-out",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}
