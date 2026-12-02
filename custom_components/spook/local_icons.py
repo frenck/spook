@@ -25,6 +25,7 @@ from datetime import timedelta
 import math
 from pathlib import Path
 import re
+import stat
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree as ET
 from xml.parsers import expat
@@ -114,6 +115,8 @@ _HIDES: Final = ("clip-path", "mask", "filter")
 
 # A relative move at the start of path data, with its two numbers.
 _NUMBER: Final = r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
+_ARC_NUMBER: Final = re.compile(rf"[\s,]*{_NUMBER}")
+_ARC_FLAG: Final = re.compile(r"[\s,]*[01]")
 _RELATIVE_START: Final = re.compile(rf"^m[\s,]*({_NUMBER})[\s,]*({_NUMBER})[\s,]*")
 
 # How often the folder is looked at for changes, without anyone asking.
@@ -145,6 +148,8 @@ class _Paint:
     fill_opacity: float = 1.0
     # Every `opacity` around it, multiplied: a group fades all it holds.
     opacity: float = 1.0
+    # Its own `opacity`, for a child that inherits it on purpose.
+    own_opacity: float = 1.0
     # An outline is its paint and its width, each with its own way down:
     # a group can set one, and a path in it the other.
     stroke: str = "none"
@@ -242,7 +247,8 @@ def _style(element: ET.Element) -> dict[str, str]:
 
         # A later declaration wins, unless an earlier one is `!important`
         # and it is not. The marker says what wins, not what the value is.
-        key = key.strip()
+        # Property names in CSS are case-insensitive, `FILL` is `fill`.
+        key = key.strip().lower()
         is_important = _IMPORTANT.search(value) is not None
         if key in important and not is_important:
             continue
@@ -252,7 +258,12 @@ def _style(element: ET.Element) -> dict[str, str]:
 
     # `inherit` says to take what is around it, which is what leaving it out
     # does too. Read as a value, it would be a color or a width nobody wrote.
-    return {key: value for key, value in style.items() if value.lower() != "inherit"}
+    # Not for `opacity`: left out, that is solid. `_paint` handles that one.
+    return {
+        key: value
+        for key, value in style.items()
+        if key == "opacity" or value.lower() != "inherit"
+    }
 
 
 def _numbers(value: str) -> list[float] | None:
@@ -428,6 +439,25 @@ def _absolute_start(data: str) -> str:
     return f"M{found.group(1)} {found.group(2)}{lines}{rest}"
 
 
+def _is_arc_data(numbers: str) -> bool:
+    """Return whether the numbers of an arc come in whole arcs.
+
+    An arc takes seven: two radii, a rotation, two flags and where it ends.
+    A flag is a single `0` or `1`, and may be written right against what
+    follows it, like `a1 1 0 011 1`, so they are read one at a time.
+    """
+    rest = numbers
+    arcs = 0
+    while rest.strip(" \t\n\r,"):
+        for kind in ("number", "number", "number", "flag", "flag", "number", "number"):
+            found = (_ARC_FLAG if kind == "flag" else _ARC_NUMBER).match(rest)
+            if not found:
+                return False
+            rest = rest[found.end() :]
+        arcs += 1
+    return arcs > 0
+
+
 def _is_path_data(data: str) -> bool:
     """Return whether path data draws what it says, as far as it can be told.
 
@@ -443,7 +473,7 @@ def _is_path_data(data: str) -> bool:
     for command, numbers in zip(commands, arguments, strict=True):
         count = len(re.findall(_NUMBER, numbers))
         if command in "Aa":
-            if not count:
+            if not _is_arc_data(numbers):
                 return False
             continue
         needs = _COMMAND_NUMBERS[command.lower()]
@@ -481,6 +511,11 @@ def _path_data(path: ET.Element, paint: _Paint) -> str | None:
 
 def _paint(style: dict[str, str], around: _Paint) -> _Paint:
     """Return how an element is drawn, with what it has from around it."""
+    own_opacity = (
+        around.own_opacity
+        if style.get("opacity", "").lower() == "inherit"
+        else _opacity(style.get("opacity"))
+    )
     return _Paint(
         fill=style.get("fill", around.fill),
         fill_opacity=(
@@ -488,7 +523,8 @@ def _paint(style: dict[str, str], around: _Paint) -> _Paint:
             if "fill-opacity" in style
             else around.fill_opacity
         ),
-        opacity=around.opacity * _opacity(style.get("opacity")),
+        opacity=around.opacity * own_opacity,
+        own_opacity=own_opacity,
         stroke=style.get("stroke", around.stroke),
         stroke_width=style.get("stroke-width", around.stroke_width),
     )
@@ -643,6 +679,9 @@ def parse_icon(content: bytes) -> LocalIcon:
     view_box = _view_box(svg)
     style = _style(svg)
     _check_presentation("svg", style)
+    if style.get("display") == "none":
+        msg = "it draws nothing: all of it is hidden, with `display` set to none"
+        raise UnusableIconError(msg)
 
     layers = list(_paths(svg, _paint(style, _Paint())))
     if not layers:
@@ -705,17 +744,23 @@ class LocalIconReader:
             try:
                 if not file.is_file():
                     continue
-                stat = file.stat()
+                status = file.stat()
             except OSError:
                 continue
-            yield file, (stat.st_mtime_ns, stat.st_size)
+            yield file, (status.st_mtime_ns, status.st_size)
 
     def read(self) -> LocalIcons:
         """Read the folder, every file that changed since the last time.
 
         In the executor: it touches the disk.
         """
-        if not self.folder.is_dir():
+        # Only a folder that is not there is no set. One that cannot be
+        # looked at, for a moment, is said so: its issues stay as they are.
+        try:
+            folder = self.folder.stat()
+        except FileNotFoundError, NotADirectoryError:
+            folder = None
+        if folder is None or not stat.S_ISDIR(folder.st_mode):
             self._read.clear()
             return LocalIcons()
 

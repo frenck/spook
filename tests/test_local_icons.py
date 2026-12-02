@@ -411,6 +411,74 @@ def test_inherit_takes_what_is_around_it() -> None:
     assert icon.secondary_path == "M0 0z"
 
 
+@pytest.mark.parametrize(
+    ("data", "fine"),
+    [
+        ("M0 0a1 1 0 011 1z", True),
+        ("M0 0A1 1 0 0 1 2 2 1 1 0 1 0 4 4z", True),
+        ("M0 0A1", False),
+        ("M0 0A1 1 0 2 1 2 2z", False),
+        ("M0 0A1 1 0 0 1 2 2 1z", False),
+    ],
+)
+def test_an_arc_needs_whole_arguments(data: str, fine: bool) -> None:  # noqa: FBT001
+    """Seven numbers an arc, with flags that are a single `0` or `1`."""
+    content = _SVG.format(f'<path d="{data}"/>')
+    if fine:
+        assert parse_icon(content.encode()).path == data
+    else:
+        assert _reason(content) == "a path in it holds something other than path data"
+
+
+def test_upper_case_style_names_count() -> None:
+    """CSS does not care how a property name is written, so neither does Spook."""
+    assert _reason(_SVG.format('<path style="FILL:none;STROKE:black" d="M0 0z"/>')) == (
+        "a path in it is not filled, so it is drawn with a stroke, and Home "
+        "Assistant fills icons"
+    )
+
+
+def test_opacity_inherit_takes_the_one_of_the_group() -> None:
+    """Not left out, that is solid: the group's own opacity, once more."""
+    icon = parse_icon(
+        _SVG.format(
+            '<g opacity=".5"><path opacity="inherit" d="M0 0z"/></g><path d="M1 1z"/>'
+        ).encode()
+    )
+
+    assert icon.secondary_path == "M0 0z"
+
+
+def test_a_hidden_drawing_draws_nothing() -> None:
+    """With the whole of it hidden, there is nothing to make an icon of."""
+    assert (
+        _reason(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+            'display="none"><path d="M0 0h24v24z"/></svg>'
+        )
+        == "it draws nothing: all of it is hidden, with `display` set to none"
+    )
+
+
+def test_a_folder_that_cannot_be_looked_at_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not the same as no folder: the issues about its files stay."""
+    folder = tmp_path / "spook" / "icons"
+    folder.mkdir(parents=True)
+    real_stat = Path.stat
+
+    def _stat(self: Path, *args: object, **kwargs: object) -> object:
+        if self == folder:
+            raise PermissionError(13, "Permission denied")
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", _stat)
+
+    with pytest.raises(PermissionError):
+        LocalIconReader(folder).read()
+
+
 def test_a_solid_icon_has_no_light_layer() -> None:
     """Without a see-through path, there is nothing to draw lighter."""
     assert parse_icon(_BOAT.encode()).secondary_path is None
