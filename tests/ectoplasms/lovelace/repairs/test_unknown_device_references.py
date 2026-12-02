@@ -833,8 +833,16 @@ async def test_a_draft_markdown_card_is_checked_for_devices(
     assert found == {"devices": [_GHOST]}
 
 
+@pytest.mark.parametrize(
+    "root",
+    [
+        {"views": [{"path": "home", "cards": []}]},
+        {"strategy": {"type": "original-states"}},
+    ],
+    ids=["views", "strategy"],
+)
 async def test_a_draft_dashboard_reads_only_its_views_for_markdown_devices(
-    hass: HomeAssistant,
+    hass: HomeAssistant, root: dict[str, Any]
 ) -> None:
     """Test a card kept at the root of a draft dashboard is not judged there.
 
@@ -846,10 +854,22 @@ async def test_a_draft_dashboard_reads_only_its_views_for_markdown_devices(
     found = await async_check_draft(
         hass,
         "dashboard",
-        {
-            "decluttering_templates": {"hall": {"card": template}},
-            "views": [{"path": "home", "cards": []}],
-        },
+        {"decluttering_templates": {"hall": {"card": template}}, **root},
     )
 
     assert "devices" not in found
+
+
+async def test_a_draft_card_with_a_views_option_is_read_whole(
+    hass: HomeAssistant,
+) -> None:
+    """Test a custom card with options named like a dashboard's is still a card."""
+    template = _markdown(f"{{{{ device_attr('{_GHOST}', 'name') }}}}")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"type": "custom:mine", "views": [], "cards": [template]},
+    )
+
+    assert found == {"devices": [_GHOST]}

@@ -339,8 +339,10 @@ def _extract_draft_markdown_device_ids(config: dict[str, Any]) -> set[str]:
 
     For a whole dashboard, only from its views and strategy, like the repair:
     a card kept at the root for another card to fill in is not drawn there.
+    A dashboard root has no `type`, so a card with options of those names,
+    or a view, is read whole.
     """
-    if "views" not in config:
+    if "type" in config or ("views" not in config and "strategy" not in config):
         return extract_markdown_devices_from_dashboard_node(config)
 
     return set().union(
