@@ -60,6 +60,24 @@ const { settings, problem, update, heard } = useSpookSettings();
       </PanelCard>
 
       <PanelCard
+        :title="t('settings_page.integrations.title')"
+        icon="i-mdi-puzzle-outline"
+        data-integrations
+      >
+        <SettingNumberRow
+          setting="failed_integrations_after_minutes"
+          :saved="settings.failed_integrations_after_minutes"
+          :name="t('settings_page.integrations.failed_after.name')"
+          :description="
+            t('settings_page.integrations.failed_after.description')
+          "
+          :unit="t('settings_page.units.minutes')"
+          :update="update"
+          :heard="heard"
+        />
+      </PanelCard>
+
+      <PanelCard
         :title="t('settings_page.repairs.title')"
         icon="i-mdi-wrench-outline"
         data-repairs

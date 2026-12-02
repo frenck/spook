@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import (
@@ -18,6 +17,7 @@ from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import timedelta
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -40,12 +40,13 @@ class _EntryCheck:
 
 # Neither heals itself. Home Assistant sets a setup error when the entry
 # raised or returned that it failed (`config_entries.py:1062-1066`), and a
-# migration error needs a restart (`:1012`). The quarter of an hour is for a
-# home where somebody is still setting the integration up.
+# migration error needs a restart (`:1012`). The quarter of an hour, or the
+# minutes set on the Settings page, is for a home where somebody is still
+# setting the integration up.
 _SETUP_FAILED: Final = _EntryCheck(
     "integration_setup_failed",
     frozenset({ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR}),
-    lambda _settings: timedelta(minutes=15),
+    lambda settings: settings.failed_integrations_after,
 )
 
 # Home Assistant tries again on its own, with a wait that doubles up to ten

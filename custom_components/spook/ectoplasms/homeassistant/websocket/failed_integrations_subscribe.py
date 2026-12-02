@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Final, override
 
 from homeassistant.components import websocket_api
@@ -23,7 +22,7 @@ from homeassistant.util.hass_dict import HassKey
 from ....const import DOMAIN
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
 from ....happiness.sources.config_entries import ENTRY_CHECKS
-from ....settings import async_get_settings
+from ....settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -35,14 +34,12 @@ if TYPE_CHECKING:
 
     from ....happiness.lasts import Lasts
 
-# A dashboard says so after a quarter of an hour, where Spook's happiness
-# waits a day before an entry that keeps retrying costs it points. Home
-# Assistant waits ten minutes at most between attempts
-# (`config_entries.py:152`), so by then it tried and failed several times.
-# A device that is slow to answer after a start loads well inside it. And
-# somebody wondering why a lamp does not answer wants to know today, not
-# tomorrow. Never later than the happiness counts it.
-SHOWN_AFTER: Final = timedelta(minutes=15)
+# A dashboard says so after a quarter of an hour, or the minutes set on the
+# Settings page, where Spook's happiness waits a day before an entry that
+# keeps retrying costs it points. A device that is slow to answer after a
+# start loads well inside it. And somebody wondering why a lamp does not
+# answer wants to know today, not tomorrow. Never later than the happiness
+# counts it.
 
 # The states that are trouble, with the check of Spook's happiness that
 # judges them. Its timers are the ones that say since when, kept over a
@@ -164,6 +161,9 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
                 self._async_send,
                 event_filter=_is_reauth_issue,
             ),
+            async_dispatcher_connect(
+                self._hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
+            ),
             self._async_stop_due,
             _async_end_with_spook(self._hass, entry, self._async_spook_went),
         ]
@@ -193,6 +193,16 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
     def _async_started(self, _: HomeAssistant) -> None:
         """Send the first list, now that Home Assistant has started."""
         self._started = True
+        self._async_send()
+
+    @callback
+    def _async_settings_changed(self) -> None:
+        """Judge every row again by the wait that is set now.
+
+        A row that is shown stays while its entry is in trouble, but not past
+        a longer wait: the card shows what a dashboard opened now would.
+        """
+        self._shown = {}
         self._async_send()
 
     @callback
@@ -266,7 +276,8 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
         if check.lasts is None:
             return _row(entry, None, only_entry=only_entry), None
 
-        wait = min(check.lasts(async_get_settings(self._hass)), SHOWN_AFTER)
+        settings = async_get_settings(self._hass)
+        wait = min(check.lasts(settings), settings.failed_integrations_after)
 
         # Asked the way the happiness asks, so the first sighting is noted
         # here when it has not been yet: the same timer.

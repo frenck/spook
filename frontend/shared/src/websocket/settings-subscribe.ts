@@ -24,6 +24,12 @@ export interface SpookSettings {
    * before it costs Spook's happiness. 24 unless set.
    */
   happiness_counts_after_hours: number;
+  /**
+   * Minutes an integration that failed to set up, or keeps retrying, is left
+   * alone before it shows on the failed integrations card. A failed one costs
+   * Spook's happiness after these too. 15 unless set.
+   */
+  failed_integrations_after_minutes: number;
 }
 
 /** An event with every setting. */

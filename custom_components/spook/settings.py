@@ -109,6 +109,10 @@ TIDINESS_GRACE_DAYS: Final = "tidiness_grace_days"
 #: or reboot, or an integration that keeps retrying is left alone before it
 #: costs Spook's happiness.
 HAPPINESS_COUNTS_AFTER_HOURS: Final = "happiness_counts_after_hours"
+#: Minutes an integration that failed to set up, or one that keeps retrying,
+#: is left alone before it shows on the failed integrations card. A failed
+#: one costs Spook's happiness after these minutes too.
+FAILED_INTEGRATIONS_AFTER_MINUTES: Final = "failed_integrations_after_minutes"
 
 #: Every setting that is a whole number. Adding one here is all it takes to
 #: store it, read it back, change it over the websocket and send it along.
@@ -131,6 +135,13 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
     # looked after on the weekend. Hours: the happiness reads every five
     # minutes.
     HAPPINESS_COUNTS_AFTER_HOURS: NumberSetting(default=24, lowest=1, highest=168),
+    # A quarter of an hour: Home Assistant waits ten minutes at most between
+    # attempts (`config_entries.py:152`), so by then it tried and failed
+    # several times, and somebody still setting one up had the time. Up to a
+    # day, for a home that does not need to know before tomorrow.
+    FAILED_INTEGRATIONS_AFTER_MINUTES: NumberSetting(
+        default=15, lowest=1, highest=1440
+    ),
 }
 
 #: A battery at or below this percentage is low, unless somebody set another.
@@ -395,6 +406,11 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def happiness_counts_after(self) -> timedelta:
         """Return how long a finding of a waiting check lasts before it counts."""
         return timedelta(hours=self._numbers[HAPPINESS_COUNTS_AFTER_HOURS])
+
+    @property
+    def failed_integrations_after(self) -> timedelta:
+        """Return how long an integration in trouble waits before it shows."""
+        return timedelta(minutes=self._numbers[FAILED_INTEGRATIONS_AFTER_MINUTES])
 
     @callback
     def number(self, key: str) -> int:

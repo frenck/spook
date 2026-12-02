@@ -5223,6 +5223,13 @@
           "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
         }
       },
+      "integrations": {
+        "title": "Integrations",
+        "failed_after": {
+          "name": "Failed after",
+          "description": "An integration that failed to set up, or keeps retrying, gets up to this many minutes before it shows on my failed integrations card. One that failed costs my happiness after these minutes too."
+        }
+      },
       "repairs": {
         "title": "Repairs",
         "unused_custom_integrations": {
@@ -5236,7 +5243,8 @@
       },
       "units": {
         "days": "days",
-        "hours": "hours"
+        "hours": "hours",
+        "minutes": "minutes"
       },
       "own": {
         "refused": "I could not save that. The field shows what I go by now.",

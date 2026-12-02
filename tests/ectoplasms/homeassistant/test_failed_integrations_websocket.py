@@ -38,6 +38,10 @@ from custom_components.spook.happiness.lasts import (
     STORAGE_VERSION,
 )
 from custom_components.spook.repairs import RepairSetupState
+from custom_components.spook.settings import (
+    FAILED_INTEGRATIONS_AFTER_MINUTES,
+    async_get_settings,
+)
 
 from ...happiness_helpers import pass_time
 
@@ -352,6 +356,89 @@ async def test_a_setup_error_shows_with_its_reason(
     assert row["error_reason_translation_domain"] == FLAKY
     assert row["error_reason_translation_key"] == "wrong_firmware"
     assert row["error_reason_translation_placeholders"] == {"version": "1.2"}
+
+
+async def test_a_setup_error_shows_after_the_minutes_somebody_set(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+    flaky: _Flaky,
+) -> None:
+    """Test a setup error waits the minutes set, not a quarter of an hour."""
+    await set_up_spook()
+    async_get_settings(hass).async_set_numbers({FAILED_INTEGRATIONS_AFTER_MINUTES: 30})
+    flaky.fails_with = ConfigEntryError("Wrong password")
+    entry = await _flaky_entry(hass)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    await pass_time(hass, freezer, timedelta(minutes=29))
+    assert await _nothing_sent(client)
+
+    await pass_time(hass, freezer, timedelta(minutes=1))
+    assert entry.entry_id in _entries(await _next_event(client, msg_id))
+
+
+@pytest.mark.usefixtures("flaky")
+async def test_fewer_minutes_set_shows_a_retry_at_once(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a retry that waited longer than the minutes set now shows at once."""
+    await set_up_spook()
+    entry = await _flaky_entry(hass)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    await pass_time(hass, freezer, timedelta(minutes=5))
+    assert await _nothing_sent(client)
+
+    async_get_settings(hass).async_set_numbers({FAILED_INTEGRATIONS_AFTER_MINUTES: 3})
+    await hass.async_block_till_done()
+
+    # Sent on the change itself, before the answer to a ping: no timer that
+    # runs out later.
+    await client.send_json_auto_id({"type": "ping"})
+    assert entry.entry_id in _entries(await _next_event(client, msg_id))
+    assert (await client.receive_json())["type"] == "pong"
+
+
+async def test_more_minutes_set_takes_a_row_off_again(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+    flaky: _Flaky,
+) -> None:
+    """Test a row shown goes when the wait set is longer than its age now."""
+    await set_up_spook()
+    flaky.fails_with = ConfigEntryError("Wrong password")
+    entry = await _flaky_entry(hass)
+
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    await pass_time(hass, freezer, timedelta(minutes=20))
+    assert entry.entry_id in _entries(await _next_event(client, msg_id))
+
+    async_get_settings(hass).async_set_numbers({FAILED_INTEGRATIONS_AFTER_MINUTES: 60})
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "ping"})
+    assert await _next_event(client, msg_id) == {"entries": []}
+    assert (await client.receive_json())["type"] == "pong"
+
+    await pass_time(hass, freezer, timedelta(minutes=40))
+    assert entry.entry_id in _entries(await _next_event(client, msg_id))
 
 
 async def test_a_failed_unload_shows_at_once_without_since(
