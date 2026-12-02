@@ -4,7 +4,15 @@
             "already_spooked": "Spook već opseda ovo mesto 👻\n\nJedan duh po kući je sasvim dovoljan. Spook-a možete pronaći pod [Uređaji i servisi](/config/integrations/integration/spook).",
             "enabled_existing": "Spook je ponovo budan 👻\n\nDajte mu trenutak da se osvrne oko sebe. Sve što pronađe biće prikazano pod [Popravke](/config/repairs).",
             "enable_failed": "Spook ne želi da se probudi 👻\n\nPokušajte da ga sami ponovo uključite pod [Uređaji i servisi](/config/integrations/integration/spook).",
-            "kept_sleeping": "Spook ostaje da spava 👻\n\nNedostaje vam? Možete ga probuditi bilo kada pod [Uređaji i servisi](/config/integrations/integration/spook)."
+            "kept_sleeping": "Spook ostaje da spava 👻\n\nNedostaje vam? Možete ga probuditi bilo kada pod [Uređaji i servisi](/config/integrations/integration/spook).",
+            "not_needed": "Ovde više nema šta da se podešava: nešto drugo već pokriva ovaj uređaj.",
+            "handed_off": "Podešavanje za {name} preuzima odavde.",
+            "not_accepted": "{name} je instaliran, ali nije prihvatio ovaj uređaj: {reason}\n\nSpook ga više neće predlagati za ovaj uređaj dok se Home Assistant ponovo ne pokrene.",
+            "restart_required": "{name} je instaliran. Ponovo pokrenite Home Assistant da biste počeli da ga koristite. Nakon ponovnog pokretanja, Home Assistant će sam pronaći uređaj.",
+            "install_failed": "Marketplace nije instalirao {name}: {error}",
+            "start_failed": "{name} je instaliran, ali njegovo podešavanje nije pokrenuto: {error}",
+            "set_up": "{name} je instaliran i sam se podesio za ovaj uređaj.",
+            "ended_on_its_own": "{name} je instaliran. Njegovo podešavanje se završilo samo od sebe pre nego što je moglo da se prikaže. Pronađite {name} pod **Podešavanja** > **Uređaji i servisi** da biste ga podesili."
         },
         "step": {
             "user": {
@@ -18,10 +26,33 @@
                     "keep_sleeping": "Pustite ga da spava"
                 },
                 "title": "Spook spava 👻"
+            },
+            "explain": {
+                "title": "Pronađeno: {device}",
+                "description": "Uređaj u blizini se oglašava: **{device}**. Home Assistant nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz Marketplace-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. Home Assistant je ne pregleda, a Spook je samo proverio da li je namenjena ovom uređaju. Pogledajte [njeno spremište]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem Marketplace-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
+                "submit": "Instaliraj"
+            },
+            "accept_marketplace_warning": {
+                "title": "Prvo otvorite Marketplace",
+                "description": "Marketplace traži od svih da pročitaju njegovo upozorenje pre nego što se bilo šta instalira iz njega, a niko ovde to još nije uradio. Spook na to ne odgovara umesto vas.\n\n\n[Otvorite {name} u Marketplace-u]({marketplace_url}), pročitajte upozorenje i instalirajte ga tamo. Zatim se vratite ovde i izaberite **Nastavi**.",
+                "submit": "Nastavi"
+            },
+            "install_in_marketplace": {
+                "title": "Instalirajte {name} u Marketplace-u",
+                "description": "Spook ne može da instalira {name} odavde.\n\n[Otvorite ga u Marketplace-u]({marketplace_url}) i instalirajte ga tamo. Zatim se vratite ovde i izaberite **Nastavi**.",
+                "submit": "Nastavi"
             }
         },
         "create_entry": {
             "spooked": "Spook lebdi okolo 👻\n\nDajte mu trenutak da se osvrne oko sebe. Sve što pronađe biće prikazano pod [Popravke](/config/repairs).\n\nDodatne akcije, pokretači i uslovi čekaju na vas u editorima automatizacija i skripti. Radoznali ste šta još Spook može da uradi? Sve imate u [dokumentaciji]({documentation_url}).\n\nUživate u Spook-u? 👻 ⭐ na [GitHub-u]({repository_url}) pomaže drugima da saznaju da je Spook zapravo sjajan. [Sponzorisanjem Frenck-a]({sponsor_url}) pomažete duhu da opstane, a njegov besplatni dvonedeljni [bilten]({newsletter_url}) nahraniće i vašu radoznalu dušu."
+        },
+        "error": {
+            "not_installed": "{name} još nije instaliran. Prvo ga instalirajte u Marketplace-u, a zatim izaberite Nastavi."
+        },
+        "flow_title": "{device}",
+        "progress": {
+            "install": "Instaliranje {name} iz Marketplace-a. Ovo može potrajati minut.",
+            "start": "Pokretanje podešavanja za {name}."
         }
     },
     "entity": {
@@ -519,10 +550,10 @@
             "message": "Navedite ciljnu vrednost postepene promene: unesite osvetljenost, temperaturu boje ili oba."
         },
         "fade_off_color_temperature_only": {
-            "message": "Nije moguće postepeno menjati temperaturu boje za {entity_id}: svetlo je isključeno, a promena temperature boje bi ga uključila na proizvoljnoj osvetljenosti. Zadajte i ciljnu osvetljenost do koje treba da se pojača."
+            "message": "Nije moguće postepeno promeniti {entity_id}: isključeno je, a promena njegove temperature boje bi ga uključila na bilo kojoj osvetljenosti koju odabere. Zadajte i osvetljenost do koje treba postepeno da se pojača."
         },
         "fade_unavailable": {
-            "message": "Nije moguće postepeno menjati osvetljenost za {entity_id}: svetlo je nedostupno, ne postoji ili ne prijavljuje da li je uključeno ili isključeno."
+            "message": "Nije moguće postepeno promeniti {entity_id}: nedostupno je, ne postoji ili ne javlja da li je uključeno ili isključeno."
         },
         "hold_cannot_switch": {
             "message": "Nije moguće zadržati stanje za {entity_id}: ne može biti istovremeno i uključeno i isključeno."
@@ -553,6 +584,21 @@
         },
         "scene_snapshot_unknown": {
             "message": "Ne postoji snimak stanja sačuvan kao {snapshot_id}."
+        },
+        "fade_volume_everything": {
+            "message": "Nije moguće postepeno promeniti jačinu zvuka svakog medija plejera odjednom, niti zaustaviti svaku postepenu promenu jačine zvuka: navedite medija plejere, prostorije, uređaje, spratove ili oznake."
+        },
+        "fade_volume_not_a_media_player": {
+            "message": "Nije moguće postepeno promeniti jačinu zvuka za {entity_id}: samo medija plejeri imaju jačinu zvuka koja se može postepeno menjati."
+        },
+        "fade_volume_not_supported": {
+            "message": "Nije moguće postepeno promeniti jačinu zvuka za {entity_id}: ne može mu se podesiti nivo jačine zvuka."
+        },
+        "fade_volume_unavailable": {
+            "message": "Nije moguće postepeno promeniti jačinu zvuka za {entity_id}: nedostupan je ili ne postoji."
+        },
+        "fade_volume_unknown": {
+            "message": "Nije moguće postepeno promeniti jačinu zvuka za {entity_id}: ne javlja kolika mu je jačina zvuka, što mnogi plejeri ne rade dok su isključeni. Spook ga neće uključiti zbog ovoga."
         }
     },
     "issues": {
@@ -1112,6 +1158,22 @@
         "lovelace_public_www_files": {
             "title": "Datoteke koje svako može da preuzme: {folder}",
             "description": "Spook je pronašao duha u vašem `www` direktorijumu 👻\n\nHome Assistant poslužuje sve iz `www` direktorijuma na adresi `/local/`, bez traženja prijave. Direktorijum `{folder}` sadrži sledeći broj datoteka koje nisu kôd kontrolne table i ka kojima Spook nije pronašao nikakvu vezu: {count}\n\n{files}\n\nSpook je proverio vaše kontrolne table i teme, slike entiteta i druge atribute stanja, automatizacije i skripte, kao i podešavanja vaših integracija i pomoćnika. Nešto van toga možda i dalje koristi ove datoteke.\n\nOvo se obično dešava jer neka integracija ovde čuva datoteke kako bi ih prikazala na kontrolnoj tabli, poput snimaka sa kamera ili pregleda 3D štampe. Svako ko može da pristupi vašem Home Assistant-u i zna ili pogodi naziv datoteke, može je preuzeti.\n\nDa biste ovo rešili, saznajte koja integracija upisuje podatke u ovaj direktorijum i da li može da čuva datoteke na drugom mestu. Da li se datoteke koriste negde gde Spook nije tražio ili je u redu da budu javne? Zanemarite ovu popravku i Spook neće dirati ovaj direktorijum.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "automation_unknown_template_functions": {
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima šablone koji pozivaju sledeće funkcije, koje Home Assistant nema:\n\n{functions}\n\n\n\nJinja se zaustavlja kod takvog poziva svaki put kada dođe do njega, tako da pokretač, uslov ili korak u kome se nalazi svaki put ne uspe. Obično je u pitanju greška u kucanju, kao što je `state()` umesto `states()`, ili funkcija iz drugog jezika šablona ili iz integracije koja više nije instalirana. Da biste ovo popravili, [uredite automatizaciju]({edit}) i upotrebite funkciju koju Home Assistant ima, ili instalirajte integraciju koja je dodaje.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate funkcije šablona korišćene u: {automation}"
+        },
+        "script_unknown_template_functions": {
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta ima šablone koji pozivaju sledeće funkcije, koje Home Assistant nema:\n\n{functions}\n\n\n\nJinja se zaustavlja kod takvog poziva svaki put kada dođe do njega, tako da korak u kome se nalazi svaki put ne uspe. Obično je u pitanju greška u kucanju, kao što je `state()` umesto `states()`, ili funkcija iz drugog jezika šablona ili iz integracije koja više nije instalirana. Da biste ovo popravili, [uredite skriptu]({edit}) i upotrebite funkciju koju Home Assistant ima, ili instalirajte integraciju koja je dodaje.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate funkcije šablona korišćene u: {script}"
+        },
+        "unused_custom_integrations": {
+            "title": "Nekorišćena prilagođena integracija: {integration}",
+            "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nInstalirali ste je iz Marketplace-a. Više vam nije potrebna? Uklonite je na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).\n\nI dalje planirate da je koristite? Ignorišite ovu popravku i Spook će ostaviti ovu integraciju na miru.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "unused_custom_integrations_by_hand": {
+            "title": "Nekorišćena prilagođena integracija: {integration}",
+            "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nNalazi se u fascikli `{folder}` vaše konfiguracije. Više vam nije potrebna? Uklonite tu fasciklu i ponovo pokrenite Home Assistant.\n\nI dalje planirate da je koristite? Ignorišite ovu popravku i Spook će ostaviti ovu integraciju na miru.\n\nSpook 👻 Vaš pomoćnik."
         }
     },
     "services": {
@@ -3354,6 +3416,28 @@
                     "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
+        },
+        "media_player_fade_volume": {
+            "name": "Postepeno promeni jačinu zvuka",
+            "description": "Postepeno menja jačinu zvuka medija plejera sa trenutne na željenu vrednost, u koracima, tokom minuta ili sati.",
+            "fields": {
+                "volume_level": {
+                    "name": "Jačina zvuka",
+                    "description": "Krajnja jačina zvuka, od 0 za nečujno do 1 za punu jačinu zvuka."
+                },
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo traje postepena promena. Ako neko drugi promeni jačinu zvuka ili isključi plejer, postepena promena se tu zaustavlja."
+                },
+                "interval": {
+                    "name": "Interval",
+                    "description": "Najkraće vreme između dva koraka, u sekundama. Koraci su ravnomerno raspoređeni tokom celog trajanja."
+                }
+            }
+        },
+        "media_player_stop_fade_volume": {
+            "name": "Zaustavi postepenu promenu jačine zvuka",
+            "description": "Zaustavlja postepene promene jačine zvuka koje su u toku na medija plejerima, ostavljajući svaki na trenutnom nivou."
         }
     },
     "conditions": {
@@ -3803,7 +3887,8 @@
                 "overview": "Pregled",
                 "repairs": "Popravke",
                 "rules": "Pravila",
-                "exclusions": "Izuzeci"
+                "exclusions": "Izuzeci",
+                "timeline": "Vremenska linija"
             }
         },
         "severity": {
@@ -3841,7 +3926,11 @@
             "ignored_title": "Ignorisano",
             "ignored_text": "Tražili ste da ove stavke ne diram. Ostaće tako dok ne promenite odluku.",
             "ignored_toast": "Ignorisano: {title}",
-            "failed": "To nije uspelo. Pokušajte ponovo za trenutak."
+            "failed": "To nije uspelo. Pokušajte ponovo za trenutak.",
+            "keep_out": "Izostavi „{name}“",
+            "kept_out": "Izostavljeno. Nestaje nakon moje sledeće provere.",
+            "kept_out_toast": "Izostavljeno: {name}",
+            "www_root": "datoteke direktno u www"
         },
         "automation_actions_feature": {
             "run": "Pokreni",
@@ -4067,7 +4156,7 @@
             },
             "script_unknown_icons": {
                 "name": "Nepoznate ikone u skriptama",
-                "description": "Pronalazi skripte koje imaju ili dodeljuju ikonu koju Home Assistant nema."
+                "description": "Pronalazi skripte koje sadrže ili dodeljuju ikonu koju Home Assistant ne prepoznaje."
             },
             "script_unknown_label_references": {
                 "name": "Nepoznate referencirane oznake u skriptama",
@@ -4079,7 +4168,7 @@
             },
             "script_unknown_state_references": {
                 "name": "Nepoznata referencirana stanja u skriptama",
-                "description": "Pronalazi skripte koje čekaju ili proveravaju stanje u kojem njihov entitet nikada nije."
+                "description": "Pronаlazi skripte koje čekaju na stanje ili proveravaju stanje u kojem se njihov entitet nikada ne nalazi."
             },
             "script_unknown_trigger_references": {
                 "name": "Nepoznati referencirani pokretači u skriptama",
@@ -4128,6 +4217,18 @@
             "unused_labels": {
                 "name": "Nekorišćene oznake",
                 "description": "Pronalazi oznake koje nisu dodeljene ničemu i koje ništa ne koristi."
+            },
+            "automation_unknown_template_functions": {
+                "name": "Nepoznate funkcije šablona u automatizacijama",
+                "description": "Pronalazi šablone u automatizacijama koji pozivaju funkciju koju Home Assistant nema."
+            },
+            "script_unknown_template_functions": {
+                "name": "Nepoznate funkcije šablona u skriptama",
+                "description": "Pronalazi šablone u skriptama koji pozivaju funkciju koju Home Assistant ne podržava."
+            },
+            "unused_custom_integrations": {
+                "name": "Nekorišćene prilagođene integracije",
+                "description": "Pronalazi prilagođene integracije koje su instalirane, ali ih ništa ne koristi."
             }
         },
         "action_buttons_feature": {
@@ -4217,7 +4318,7 @@
             "editor": {
                 "title": {
                     "name": "Naslov",
-                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                    "description": "Iznad liste. Ako ostane prazno, neće biti ništa prikazano."
                 },
                 "issues": {
                     "name": "Popravke",
@@ -4263,7 +4364,7 @@
             "editor": {
                 "title": {
                     "name": "Naslov",
-                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                    "description": "Iznad liste. Ako ostane prazno, neće biti ništa prikazano."
                 },
                 "show_empty": {
                     "name": "Prikaži i kada ništa nije na čekanju",
@@ -4289,15 +4390,15 @@
                 "restart": "Ponovo učitano, ponovo pokrenite Home Assistant da biste završili",
                 "refused": "Ponovno učitavanje nije uspelo"
             },
-            "empty": "Svaka integracija je podešena.",
+            "empty": "Sve integracije su podešene.",
             "failed": "Integracije nisu mogle da se učitaju.",
             "editor": {
                 "title": {
                     "name": "Naslov",
-                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                    "description": "Iznad liste. Ako ostane prazno, neće biti ništa prikazano."
                 },
                 "show_empty": {
-                    "name": "Prikaži i kada je sve u redu",
+                    "name": "Ostaje prikazano kada je sve u redu",
                     "description": "Kada je isključeno, kartica se uopšte ne prikazuje dok je svaka integracija podešena."
                 }
             }
@@ -4319,7 +4420,7 @@
                 },
                 "state": {
                     "name": "Stanje je",
-                    "description": "Važi dok je entitet u jednom od ovih stanja, onako kako ih Home Assistant čuva: na primer on, off, open, home."
+                    "description": "Važi dok je entitet u jednom od ovih stanja koja Home Assistant čuva, kao što su: uključeno, isključeno, otvoreno, kod kuće."
                 },
                 "state_not": {
                     "name": "Stanje nije",
@@ -4335,7 +4436,7 @@
                 },
                 "icon": {
                     "name": "Ikona",
-                    "description": "Ikona dok pravilo važi. Uobičajena ako ostane prazno."
+                    "description": "Ikona koja se prikazuje dok je pravilo aktivno. Ako se ostavi prazno, koristi se uobičajena ikona."
                 },
                 "color": {
                     "name": "Boja",
@@ -4343,7 +4444,7 @@
                 },
                 "text": {
                     "name": "Tekst",
-                    "description": "Prikazuje se umesto stanja dok pravilo važi, na primer Otvoreno ili Pretoplo."
+                    "description": "Prikazuje se umesto stanja dok je pravilo aktivno, na primer „Otvoreno“ ili „Previše toplo“."
                 }
             }
         },
@@ -4354,10 +4455,10 @@
                 "not_looked_yet": "Još nije provereno",
                 "fine": "Provereno, sve je u redu",
                 "nothing_to_look_at": "Nema ništa za proveru",
-                "could_not_look": "Provera nije uspela",
+                "could_not_look": "Nije bilo moguće proveriti",
                 "failed": "Provera nije uspela",
                 "looked": "Provereno",
-                "failed_to_set_up": "Podešavanje nije uspelo, pa se ne proverava"
+                "failed_to_set_up": "Nije podešeno, pa se ne proverava."
             },
             "not_running": "neuspešno",
             "look_again": "Proveri ponovo odmah",
@@ -4387,7 +4488,7 @@
             "editor": {
                 "title": {
                     "name": "Naslov",
-                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                    "description": "Iznad liste. Ako ostane prazno, neće biti ništa prikazano."
                 },
                 "threshold": {
                     "name": "Niska na",
@@ -4417,7 +4518,7 @@
             "editor": {
                 "title": {
                     "name": "Naslov",
-                    "description": "Iznad liste. Bez naslova ako ostane prazno."
+                    "description": "Iznad liste. Ako ostane prazno, neće biti ništa prikazano."
                 },
                 "unavailable_for": {
                     "name": "Odsutan najmanje",
@@ -4492,7 +4593,32 @@
                 "pick_kind": "Koja vrsta stavke?",
                 "search": "Pretraga…",
                 "every_entity": "Svaki drugi entitet",
-                "nothing_left": "Nema više ničega za izostavljanje"
+                "nothing_left": "Nema više ničega za izostavljanje",
+                "reaches": "Obuhvata {count} mojih pravila"
+            },
+            "reaches": "obuhvata {count} mojih pravila",
+            "kept_out_by": "izostavljeno putem: {kinds}",
+            "kind_names": {
+                "floor": "sprat",
+                "area": "prostorija",
+                "device": "uređaj",
+                "entity": "entitet",
+                "dashboard": "kontrolna tabla",
+                "config_entry": "unos integracije",
+                "blueprint": "nacrt",
+                "assist_pipeline": "Assist tok",
+                "label": "oznaka",
+                "notify_service": "servis obaveštenja",
+                "dashboard_resource": "resurs kontrolne table",
+                "www_folder": "fascikla u www"
+            },
+            "entity_names": {
+                "alert": "upozorenje",
+                "automation": "automatizacija",
+                "group": "grupa",
+                "person": "osoba",
+                "scene": "scena",
+                "script": "skripta"
             }
         },
         "timer_adjust_feature": {
@@ -4519,9 +4645,274 @@
             "editor": {
                 "title": {
                     "name": "Naslov",
-                    "description": "Iznad kartice. Bez naslova ako ostane prazno."
+                    "description": "Iznad kartice. Ako ostane prazno, neće biti ništa prikazano."
                 }
             }
+        },
+        "happiness": {
+            "hero": {
+                "number": "Zadovoljan sam vašim domom {number} posto",
+                "mood": {
+                    "over_the_moon": "Vaš dom teško da može biti bolji. Nastavljam da lebdim okolo i javiću vam kada se to promeni.",
+                    "happy": "Vaš dom je u dobrom stanju. Nekoliko sitnica bi mi ulepšalo dan.",
+                    "okay": "Vaš dom funkcioniše. Nekoliko stvari ispod bi me razveselilo.",
+                    "uneasy": "Neke stvari u vašem domu zahtevaju vašu pažnju. Kartice ispod pokazuju gde.",
+                    "spooked": "Malo sam se uplašio. Kartice ispod pokazuju šta me proganja i odakle da počnem."
+                },
+                "capped": "Sve ukupno iznosi {total}. Zadržavam na {number} dok ova provera ne prođe: {check}.",
+                "looking": "Daću vam broj čim svaka provera obavi svoj prvi pregled i dom se ustali nakon pokretanja.",
+                "no_score": {
+                    "title": "Još uvek nemam šta da ocenim",
+                    "text": "Nijedna od mojih provera se trenutno ne računa u vašem domu. Kartice ispod objašnjavaju zašto."
+                },
+                "learn_more": "Kako računam broj"
+            },
+            "confidence": {
+                "based_on": "Na osnovu {counted} od {checks} provera",
+                "off": "isključeno: {count}",
+                "could_not_look": "nije bilo moguće proveriti: {count}",
+                "findings_ignored": "ignorisani nalazi: {count}"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant se još uvek pokreće. Pokazaću svoje zadovoljstvo čim proradi.",
+                "not_loaded": "Spook trenutno nije učitan. Ponovo ću pokazati svoje zadovoljstvo čim se vrati.",
+                "failed": "Nisam mogao da pitam Home Assistant za svoje zadovoljstvo. Ponovo učitajte ovu stranicu da biste pokušali ponovo."
+            },
+            "lenses": {
+                "title": "Kako vidim vaš dom",
+                "passing": "{passed} od {counted} provera prolazi",
+                "nothing_counts": "Nijedna provera se ovde trenutno ne računa",
+                "description": {
+                    "configuration": "Da li vaše automatizacije, skripte, kontrolne table i pomoćnici upućuju na stvari koje postoje.",
+                    "reliable": "Da li sve što bi trebalo da radi, zaista i radi.",
+                    "up_to_date": "Da li su Home Assistant i okruženje na kome radi dovoljno ažurni.",
+                    "recoverable": "Da li bi rezervna kopija mogla da vrati vaš dom.",
+                    "secure": "Da li Home Assistant ili Supervisor kažu da nešto nije bezbedno.",
+                    "system": "Da li je uređaj na kojem radi Home Assistant ispravan."
+                },
+                "parts": {
+                    "automations": "Automatizacije i skripte",
+                    "dashboards": "Kontrolne table",
+                    "helpers": "Pomoćnici i entiteti"
+                },
+                "groups": {
+                    "failing": "Za pregledati",
+                    "left_out": "Izostavljeno",
+                    "passing": "Prolazi",
+                    "not_applying": "Nije za vaš dom"
+                },
+                "kept": "zadržava {percent} posto",
+                "learn_more": "Pročitajte više o ovoj proveri"
+            },
+            "states": {
+                "passed": "Prolazi",
+                "failed": "Ne prolazi",
+                "off": "Isključeno",
+                "ignored": "Ignorisano",
+                "could_not_look": "Nije bilo moguće proveriti",
+                "nothing_to_look_at": "Nije za vaš dom"
+            },
+            "cheer": {
+                "title": "Šta bi me najviše razveselilo",
+                "empty": "Ništa me trenutno ne proganja.",
+                "gain": "+{gain}",
+                "gain_title": "Koliko ovo dodaje broju kada prođe",
+                "show_all": "Prikaži sve: {count}",
+                "show_fewer": "Prikaži manje"
+            },
+            "noticed": {
+                "title": "Stvari koje sam primetio",
+                "text": "Vredi pogledati, i nikada se ne računa u broj."
+            },
+            "ways": {
+                "issues": "Prikaži probleme",
+                "rule": "Prikaži pravilo",
+                "repairs": "Otvori popravke",
+                "backups": "Otvori rezervne kopije",
+                "updates": "Otvori ažuriranja",
+                "integrations": "Otvori integracije",
+                "devices": "Otvori uređaje",
+                "settings": "Otvori podešavanja"
+            },
+            "timeline": {
+                "title": "Kako se kretalo moje zadovoljstvo",
+                "chart": "Moje zadovoljstvo tokom vremena",
+                "moves": "Šta ga je pokrenulo",
+                "empty": "Još uvek se ništa nije pomerilo. Od sada beležim svaku promenu i razlog za nju.",
+                "learn_more": "Kako vremenska linija funkcioniše",
+                "no_number": "Ništa",
+                "show_all": "Prikaži sve: {count}",
+                "show_fewer": "Prikaži manje",
+                "reasons": {
+                    "started": "Počeo sam da pratim",
+                    "model": "Način na koji računam broj se promenio: verzija {version}",
+                    "failed": "{check} ne prolazi",
+                    "passed": "{check} prolazi",
+                    "worse": "{check} ne prolazi sa još većim odstupanjem",
+                    "better": "{check} ne prolazi sa manjim odstupanjem",
+                    "switched_off": "Isključili ste proveru {check}",
+                    "switched_on": "Uključili ste proveru {check}",
+                    "ignored": "Ignorisali ste ono što je provera {check} pronašla",
+                    "could_not_look": "Nisam mogao da proverim {check}",
+                    "nothing_to_look_at": "Provera {check} se više ne odnosi na vaš dom",
+                    "added": "Provera {check} je nova u načinu na koji računam broj",
+                    "removed": "Provera {check} više nije deo načina na koji računam broj",
+                    "moved": "Provera {check} se pomerila",
+                    "now_apply": "Provere koje se sada odnose na vaš dom i prolaze: {count}",
+                    "no_longer_apply": "Provere koje su prolazile, a više se ne odnose na vaš dom: {count}",
+                    "number": "Broj se pomerio"
+                },
+                "model_versions": {
+                    "1": "Prva verzija."
+                },
+                "model_learn_more": "Svaka verzija"
+            },
+            "checks": {
+                "automations_not_loading": {
+                    "name": "Automatizacije koje se ne učitavaju",
+                    "description": "Home Assistant nije mogao da učita automatizaciju."
+                },
+                "scripts_not_loading": {
+                    "name": "Skripte koje se ne učitavaju",
+                    "description": "Home Assistant nije mogao da učita skriptu."
+                },
+                "integration_setup_failed": {
+                    "name": "Integracije čije podešavanje nije uspelo",
+                    "description": "Podešavanje integracije ili migracija njenih podešavanja nisu uspeli."
+                },
+                "integration_needs_reauth": {
+                    "name": "Integracije koje zahtevaju prijavu",
+                    "description": "Integracija traži da se ponovo prijavite."
+                },
+                "integration_missing": {
+                    "name": "Integracije čiji je kod nestao",
+                    "description": "Kod integracije koju ste podesili je nestao."
+                },
+                "repairs_from_integrations": {
+                    "name": "Popravke koje prijavljuju integracije",
+                    "description": "Bilo koja druga popravka koju integracija označi kao grešku ili kritičnu. Ne odnosi se na Spook-ove popravke, one koje su već uračunate u drugu proveru, niti one koje navode u kojoj verziji prestaju da rade."
+                },
+                "mesh_devices_offline": {
+                    "name": "Zigbee i Z-Wave uređaji van mreže",
+                    "description": "Zigbee (ZHA) ili Z-Wave uređaji koji su van mreže ili ne rade. Prikazan je njihov udeo u ukupnom broju uređaja."
+                },
+                "integration_retrying": {
+                    "name": "Integracije koje i dalje pokušavaju ponovo",
+                    "description": "Integracija i dalje pokušava ponovo da se podesi."
+                },
+                "integration_failed_unload": {
+                    "name": "Integracije čije uklanjanje nije uspelo",
+                    "description": "Uklanjanje integracije nije uspelo."
+                },
+                "low_batteries": {
+                    "name": "Slabe baterije",
+                    "description": "Uređaj koji sam javlja da mu je baterija slaba. Uređaj koji to sam ne javlja smatra se slabim na 20 posto ili niže. Udeo od svih uređaja na baterije. Telefoni, usisivači, kosilice i ono što se samo puni su izostavljeni."
+                },
+                "home_assistant_age": {
+                    "name": "Zastarelost Home Assistant-a",
+                    "description": "Koliko meseci Home Assistant zaostaje za najnovijom verzijom."
+                },
+                "unsupported_versions": {
+                    "name": "Nepodržane verzije",
+                    "description": "Supervisor označava verziju Home Assistant-a, operativnog sistema ili samog Supervisor-a kao nepodržanu."
+                },
+                "firmware_rejected": {
+                    "name": "Firmver koji integracija odbacuje",
+                    "description": "Integracija odbacuje firmver ili server jer je zastareo: Shelly, Matter, Z-Wave JS ili ESPHome Bluetooth proksi."
+                },
+                "restart_waiting": {
+                    "name": "Čeka se ponovno pokretanje",
+                    "description": "Čeka se ponovno pokretanje Home Assistant-a."
+                },
+                "reboot_waiting": {
+                    "name": "Čeka se ponovno pokretanje",
+                    "description": "Čeka se ponovno pokretanje uređaja."
+                },
+                "automatic_backup_on": {
+                    "name": "Automatske rezervne kopije su uključene",
+                    "description": "Postoji raspored i određena lokacija za čuvanje rezervnih kopija."
+                },
+                "automatic_backup_works": {
+                    "name": "Automatsko pravljenje rezervnih kopija funkcioniše",
+                    "description": "Kreirano je, sa svim aplikacijama i fasciklama u njemu, i nije isteklo."
+                },
+                "backup_reached_every_location": {
+                    "name": "Rezervna kopija je uspešno poslata na sve lokacije",
+                    "description": "Najnovija automatska rezervna kopija uspešno je poslata na sve predviđene lokacije."
+                },
+                "backup_leaves_machine": {
+                    "name": "Kopija se prenosi van ovog uređaja",
+                    "description": "Nisu sve lokacije sačuvane na disku ovog uređaja."
+                },
+                "leaked_password": {
+                    "name": "Kompromitovana lozinka u aplikaciji",
+                    "description": "Aplikacija koristi lozinku koja je kompromitovana u nekom od poznatih curenja podataka."
+                },
+                "docker_exposed": {
+                    "name": "Docker bez zaštitnog zida",
+                    "description": "Supervisor nije uspeo da postavi zaštitni zid ispred Docker-a."
+                },
+                "apps_unprotected": {
+                    "name": "Aplikacije bez zaštite",
+                    "description": "Aplikacije rade bez zaštite koju pruža AppArmor."
+                },
+                "thread_default_passphrase": {
+                    "name": "Thread mreža koristi podrazumevanu lozinku",
+                    "description": "Thread mreža koristi podrazumevanu lozinku ili ključ."
+                },
+                "outdated_encryption": {
+                    "name": "Zastarela podešavanja šifrovanja",
+                    "description": "Home Assistant koristi zastarela podešavanja za šifrovanje veza."
+                },
+                "supervisor_unhealthy": {
+                    "name": "Supervisor nije ispravan",
+                    "description": "Supervisor označava sistem kao nestabilan iz bilo kog razloga koji nije obuhvaćen kategorijom „Bezbednost“."
+                },
+                "low_disk_space": {
+                    "name": "Malo slobodnog prostora na disku",
+                    "description": "Ponestaje prostora na disku."
+                },
+                "storage_corruption": {
+                    "name": "Nečitljive datoteke sa podacima",
+                    "description": "Home Assistant ne može da pročita jednu od datoteka sa podacima."
+                },
+                "disk_wearing_out": {
+                    "name": "Disk je dotrajao",
+                    "description": "Disk je pri kraju radnog veka."
+                },
+                "database": {
+                    "name": "Problemi sa bazom podataka",
+                    "description": "Snimač prijavljuje problem sa bazom podataka."
+                },
+                "under_voltage": {
+                    "name": "Prenizak napon",
+                    "description": "Raspberry Pi je zabeležio nedovoljno napajanje."
+                },
+                "app_failed_to_start": {
+                    "name": "Pokretanje aplikacije nije uspelo",
+                    "description": "Pokretanje aplikacije nije uspelo."
+                },
+                "deprecated_installation": {
+                    "name": "Instalacija ili hardver više nisu podržani",
+                    "description": "Home Assistant više ne podržava način na koji je instaliran, niti hardver na kom radi."
+                },
+                "time_not_synchronised": {
+                    "name": "Vreme nije sinhronizovano",
+                    "description": "Sistemsko vreme nije sinhronizovano."
+                }
+            }
+        },
+        "spook_dashboard": {
+            "repairs": "Popravke",
+            "failed_integrations": "Neuspešne integracije",
+            "unavailable_devices": "Nedostupni uređaji",
+            "batteries": "Baterije",
+            "held_automations": "Zadržane automatizacije"
+        },
+        "rule_filter": {
+            "only": "Samo: {name}",
+            "all_rules": "Prikaži sva pravila",
+            "all_repairs": "Prikaži sve popravke"
         }
     },
     "preview_features": {
@@ -4534,6 +4925,11 @@
         "panel": {
             "name": "Spook panel",
             "description": "Sopstvena stranica integracije Spook u Home Assistant-u, koja se još uvek razvija: pregled onoga što je Spook pronašao i njegovih popravki, koje možete zanemariti ili vratiti. Otvorite je preko zupčanika na kartici integracije Spook u **Podešavanja** > **Uređaji i usluge**. Samo za administratore."
+        },
+        "discovery": {
+            "name": "Spook pronalazi uređaje iz Marketplace-a",
+            "description": "Spook osluškuje uređaje na vašoj mreži i putem Bluetooth-a kojima je potrebna prilagođena integracija sa Marketplace-a i prikazuje ih kao otkrivene u odeljku **Podešavanja** > **Uređaji i usluge**. Spook prepoznaje samo uređaje sa sopstvene pregledane liste i ništa se ne instalira dok ne izaberete **Instaliraj**.",
+            "disable_confirmation": "Spook prestaje da osluškuje i uklanja uređaje koje je pronašao. Integracije koje ste instalirali ostaju instalirane."
         }
     }
 }
