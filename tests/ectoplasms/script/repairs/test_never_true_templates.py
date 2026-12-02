@@ -150,3 +150,84 @@ async def test_a_draft_is_checked_for_templates_that_never_pass(
         "script",
         {"sequence": [{"wait_template": QUOTED}, _template_condition(FINE)]},
     ) == {"templates": [QUOTED]}
+
+
+# A state trigger or condition takes its states as text, and never renders a
+# template there.
+WANTED = "{{ states('input_select.mode') }}"
+
+
+async def test_templates_where_a_state_is_compared_as_text_are_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a template as the state of a trigger or condition is reported."""
+    assert await _found(
+        hass,
+        issue_registry,
+        [
+            {
+                "wait_for_trigger": [
+                    {"trigger": "state", "entity_id": "light.hall", "to": WANTED}
+                ],
+                "timeout": 1,
+            },
+            {"condition": "state", "entity_id": "light.hall", "state": [WANTED]},
+            {
+                "if": [
+                    {
+                        "condition": "state",
+                        "entity_id": "light.hall",
+                        "attribute": "effect",
+                        "state": "{{ 'rainbow' }}",
+                    }
+                ],
+                "then": [],
+            },
+        ],
+    ) == {f"to: {WANTED}", f"state: {WANTED}", "state: {{ 'rainbow' }}"}
+
+
+@pytest.mark.parametrize(
+    "sequence",
+    [
+        [
+            {
+                "condition": "state",
+                "entity_id": "light.hall",
+                "state": "on",
+                "for": "{{ 5 }}",
+            }
+        ],
+        [{"condition": "state", "entity_id": "light.hall", "state": "input_text.x"}],
+        [
+            {
+                "condition": "state",
+                "entity_id": "light.hall",
+                "state": WANTED,
+                "enabled": False,
+            }
+        ],
+    ],
+)
+async def test_states_that_are_no_template_are_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, sequence: list[Any]
+) -> None:
+    """Test a rendered `for`, an input helper and a disabled step are left alone."""
+    assert await _found(hass, issue_registry, sequence) is None
+
+
+async def test_a_draft_is_checked_for_templates_compared_as_text(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft script is asked about these like a saved one."""
+    hass.states.async_set("input_select.mode", "on")
+    hass.states.async_set("light.hall", "on")
+    assert await draft_checking.async_check_draft(
+        hass,
+        "script",
+        {
+            "sequence": [
+                {"condition": "state", "entity_id": "light.hall", "state": WANTED}
+            ]
+        },
+    ) == {"templates": [f"state: {WANTED}"]}

@@ -280,8 +280,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "21661e0efaa98a5e",
-      "source": "3de48595e096da8e",
+      "hash": "3c020e3fa9b7eda3",
+      "source": "cdc9b6fc293b8f3a",
       "glossary": {
         "automation": "automatisering",
         "condition": "voorwaarde",
@@ -293,7 +293,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

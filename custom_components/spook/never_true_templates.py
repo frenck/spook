@@ -32,6 +32,13 @@ from homeassistant.helpers.template import (
 from .configuration_cache import CACHE_SIZE
 from .reference_extraction import without_disabled_steps, without_never_rendered
 
+# Both delimiters, like the state readers ask for before they skip a value as
+# a template. What they skip, this reports, and the other way around.
+from .template_reading import (
+    is_template_string as is_written_as_template,
+    values_compared_as_text,
+)
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -418,12 +425,27 @@ def _template_text(value: Any) -> str | None:
     return str(value)
 
 
+def _templates_compared_as_text(config: Any) -> list[str]:
+    """Return the templates a trigger or condition compares as text, with their key.
+
+    Home Assistant never renders these, so nothing ever is that text. With
+    a `not_` in front, nothing is ever left out.
+    """
+    return [
+        f"{key}: {value}"
+        for key, value in values_compared_as_text(config)
+        if isinstance(value, str) and is_written_as_template(value)
+    ]
+
+
 class _Collector:
     """Walks an automation or a script for the templates that have to pass."""
 
     def __init__(self) -> None:
         """Start with nothing found."""
         self.found: list[tuple[TemplateRole, str]] = []
+        # Templates where Home Assistant takes text, so they never render.
+        self.compared_as_text: list[str] = []
 
     def _add(self, role: TemplateRole, value: Any) -> None:
         if (text := _template_text(value)) is not None:
@@ -439,6 +461,7 @@ class _Collector:
                 continue
             if trigger.get("trigger", trigger.get("platform")) == "template":
                 self._add(TemplateRole.TRIGGER, trigger.get("value_template"))
+            self.compared_as_text.extend(_templates_compared_as_text(trigger))
 
     def conditions(self, conditions: Any, *, ends_a_loop: bool = False) -> None:
         """Collect template conditions, written out or as shorthand.
@@ -475,6 +498,8 @@ class _Collector:
         elif as_step and isinstance(kind, str) and is_template_string(kind):
             # The shorthand for a condition step: `condition: "{{ ... }}"`.
             self._add(TemplateRole.CONDITION, kind)
+
+        self.compared_as_text.extend(_templates_compared_as_text(config))
 
         for key in ("conditions", "and", "or", "not"):
             if key in config:
@@ -529,6 +554,11 @@ def never_true_templates(hass: HomeAssistant, domain: str, config: Any) -> set[s
     The triggers, conditions and actions of an automation, or the `sequence`
     of a script, read as written. Disabled ones are left out: they never
     render. Each template is returned on one line.
+
+    Also a template where a state trigger or condition takes the state it
+    waits for, as text. That one is never rendered at all, so it never
+    matches. It is returned with its key in front, like `to: {{ ... }}`, as
+    the template alone does not say where it is.
     """
     if not isinstance(config, dict):
         return set()
@@ -544,8 +574,9 @@ def never_true_templates(hass: HomeAssistant, domain: str, config: Any) -> set[s
         collector.conditions(running.get("conditions", running.get("condition")))
         collector.actions(running.get("actions", running.get("action")))
 
-    return {
+    never_passing = {
         _one_line(template_str)
         for role, template_str in collector.found
         if never_passes(hass, role, template_str)
     }
+    return never_passing | {_one_line(found) for found in collector.compared_as_text}

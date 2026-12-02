@@ -43,6 +43,7 @@ from .template_reading import (
     async_entity_ids_in_configuration,
     is_template_string,
     not_entity_ids_in_configuration,
+    without_values_compared_as_text,
 )
 
 if TYPE_CHECKING:
@@ -644,6 +645,8 @@ def _collect_not_entity_ids(
     # Below a key that holds values, nothing is an action, whatever its shape.
     if not in_values:
         found.update(_not_entity_ids_in_data(hass, config))
+        # Never rendered, so no template, whatever it looks like.
+        config = without_values_compared_as_text(config)
 
     # Somebody's own event is whatever the sender puts there.
     payload_keys = event_payload_keys_to_leave_alone(config)

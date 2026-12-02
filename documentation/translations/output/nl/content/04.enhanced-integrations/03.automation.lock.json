@@ -410,13 +410,17 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "0a61d1106c6136f5",
-      "source": "ddde558b08404b8a",
+      "hash": "9ffc0e81d9e405fa",
+      "source": "ccbba10780605d06",
       "glossary": {
         "action": "actie",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
         "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
@@ -425,7 +429,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

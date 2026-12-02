@@ -12,6 +12,10 @@ expect:
   states:
     not_find:
       - media_player.kitchen_radio: "{{ station }}"
+  templates:
+    find:
+      # Never rendered: the condition compares this text with the attribute.
+      - "state: {{ station }}"
 ---
 alias: Tune the kitchen radio
 fields:

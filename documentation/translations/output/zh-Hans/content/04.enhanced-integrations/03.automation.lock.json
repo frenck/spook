@@ -499,13 +499,17 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "d65c1a7022a68a79",
-      "source": "ddde558b08404b8a",
+      "hash": "cf1f3f99fd865cb0",
+      "source": "ccbba10780605d06",
       "glossary": {
         "action": "动作",
+        "attribute": "属性",
         "automation": "自动化",
         "blueprint": "蓝图",
         "condition": "条件",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
         "issue": "问题",
         "label": "标签",
         "repair": "修复",
@@ -516,7 +520,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

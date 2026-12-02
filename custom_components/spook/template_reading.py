@@ -5966,6 +5966,79 @@ def is_template_string(value: str) -> bool:
     )
 
 
+# Where Home Assistant takes text and never renders it: the states a state
+# trigger, Spook's own included, waits for, and the ones a state condition
+# passes on. `helpers/event.py` `process_state_match` and the state condition
+# compare the text itself with the state, or the attribute. Only these: other
+# triggers and conditions with a key of the same name are not this, and the
+# `for` next to them is rendered.
+_STATE_TRIGGER_KEYS = ("from", "not_from", "to", "not_to")
+_STATE_CONDITION_KEYS = ("state",)
+_SPOOK_STATE_CHANGED = "spook.state_changed"
+
+
+def _compared_as_text(
+    config: dict[str, Any],
+) -> tuple[dict[str, Any], tuple[str, ...]] | None:
+    """Return where a trigger or condition keeps what it compares as text.
+
+    The mapping that holds those values, and their keys: the trigger or
+    condition itself, or the `options` of Spook's own state trigger.
+    """
+    if config.get("condition") == "state":
+        return config, _STATE_CONDITION_KEYS
+
+    # `trigger` is also the list of triggers itself, in old style configs.
+    kind = config.get("trigger", config.get("platform"))
+    if "condition" in config or not isinstance(kind, str):
+        return None
+    if kind == "state":
+        return config, _STATE_TRIGGER_KEYS
+    if kind == _SPOOK_STATE_CHANGED and isinstance(
+        options := config.get("options"), dict
+    ):
+        return options, _STATE_TRIGGER_KEYS
+    return None
+
+
+def values_compared_as_text(config: Any) -> list[tuple[str, Any]]:
+    """Return what a trigger or condition compares as text, by its key.
+
+    One for every item of a list. Home Assistant never renders any of it,
+    so a template in there is never one: it is text nothing ever is.
+    """
+    if not isinstance(config, dict) or (found := _compared_as_text(config)) is None:
+        return []
+
+    holder, keys = found
+    return [
+        (key, value)
+        for key in keys
+        if key in holder
+        for value in (holder[key] if isinstance(holder[key], list) else [holder[key]])
+    ]
+
+
+def without_values_compared_as_text(config: dict[str, Any]) -> dict[str, Any]:
+    """Return a trigger or condition without what it compares as text.
+
+    The very same mapping when there is nothing of that in it. Only for a
+    trigger, a condition or a step: under a payload, a key like `to` or
+    `state` is somebody's own data.
+    """
+    if (found := _compared_as_text(config)) is None:
+        return config
+
+    holder, keys = found
+    if not any(key in holder for key in keys):
+        return config
+
+    kept = {key: value for key, value in holder.items() if key not in keys}
+    if holder is config:
+        return kept
+    return {**config, "options": kept}
+
+
 # Where a configuration gives its templates a value, and where it does not:
 # what is handed to an action, or fired with an event, belongs to whatever
 # gets it.
@@ -5981,6 +6054,8 @@ _ENTITY_ID_KEY = "entity_id"
 # of sight, like what is handed to a macro.
 _STOP = "stop"
 _RESPONSE_VARIABLE = "response_variable"
+# The items a repeat goes over: values, never a trigger or a condition.
+_FOR_EACH = "for_each"
 
 
 @per_configuration
@@ -6049,6 +6124,18 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             reference = key == _ENTITY_ID_KEY or collecting.handed_out
             collecting.found.append((node, reference))
     elif isinstance(node, dict):
+        # Never rendered, so no template, whatever it looks like. Only in a
+        # trigger, a condition or a step: in data, a variable or the items
+        # a repeat goes over, `to` and `state` are somebody's own.
+        if not (
+            collecting.in_payload
+            or collecting.in_variables
+            or key in _PAYLOAD_KEYS
+            or key in _VARIABLE_BLOCKS
+            or key == _FOR_EACH
+        ):
+            node = without_values_compared_as_text(node)
+
         # The values of a variable block are the variables, by name.
         inside = replace(
             collecting,

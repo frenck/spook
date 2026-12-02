@@ -1145,6 +1145,114 @@ def test_a_variable_under_the_data_of_an_event_is_not_handed_out() -> None:
     ]
 
 
+# Home Assistant compares these as text, and never renders them.
+NEVER_RENDERED = "{{ states('sensor.gone') }}"
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param(
+            {"trigger": "state", "entity_id": "light.a", "to": NEVER_RENDERED},
+            id="to",
+        ),
+        pytest.param(
+            {"platform": "state", "entity_id": "light.a", "from": [NEVER_RENDERED]},
+            id="from, old style",
+        ),
+        pytest.param(
+            {"triggers": [{"trigger": "state", "not_to": NEVER_RENDERED}]},
+            id="not_to, in a group",
+        ),
+        pytest.param(
+            {
+                "wait_for_trigger": [
+                    {"trigger": "state", "attribute": "a", "not_from": NEVER_RENDERED}
+                ]
+            },
+            id="not_from, wait for trigger",
+        ),
+        pytest.param(
+            {"trigger": "spook.state_changed", "options": {"to": [NEVER_RENDERED]}},
+            id="Spook's state trigger",
+        ),
+        pytest.param(
+            {"condition": "state", "entity_id": "light.a", "state": NEVER_RENDERED},
+            id="state condition",
+        ),
+        pytest.param(
+            {"if": [{"condition": "state", "state": ["on", NEVER_RENDERED]}]},
+            id="state condition in an if",
+        ),
+    ],
+)
+def test_what_a_state_trigger_or_condition_compares_as_text_is_not_a_template(
+    config: dict[str, Any],
+) -> None:
+    """Test the states a state trigger or condition takes are not read."""
+    assert not templates_in_configuration(config)
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param(
+            {
+                "trigger": "state",
+                "entity_id": "light.a",
+                "to": "on",
+                "for": NEVER_RENDERED,
+            },
+            id="for",
+        ),
+        pytest.param(
+            {"condition": "template", "value_template": NEVER_RENDERED},
+            id="template condition",
+        ),
+        pytest.param(
+            {"action": "notify.notify", "data": {"to": NEVER_RENDERED}},
+            id="to in a payload",
+        ),
+        pytest.param(
+            {
+                "event": "haunt",
+                "event_data": {"condition": "state", "state": NEVER_RENDERED},
+            },
+            id="a state condition's shape in a payload",
+        ),
+        pytest.param(
+            {"variables": {"wanted": {"trigger": "state", "to": NEVER_RENDERED}}},
+            id="a state trigger's shape in a variable",
+        ),
+        pytest.param(
+            {
+                "repeat": {
+                    "for_each": [{"condition": "state", "state": NEVER_RENDERED}],
+                    "sequence": [],
+                }
+            },
+            id="a state condition's shape in the items of a repeat",
+        ),
+        pytest.param(
+            {
+                "trigger": "spook.state_changed",
+                "options": {"to": ["on"], "for": NEVER_RENDERED},
+            },
+            id="for of Spook's state trigger",
+        ),
+        pytest.param(
+            {"trigger": "device", "domain": "climate", "to": NEVER_RENDERED},
+            id="another trigger with a to",
+        ),
+    ],
+)
+def test_templates_next_to_what_is_compared_as_text_are_read(
+    config: dict[str, Any],
+) -> None:
+    """Test rendered templates, and data, with the same keys are still read."""
+    assert templates_in_configuration(config) == [(NEVER_RENDERED, False)]
+
+
 def test_loops_inside_loops_are_not_walked_again_and_again(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

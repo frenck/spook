@@ -310,8 +310,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "1d2f0ec9723c169c",
-      "source": "3de48595e096da8e",
+      "hash": "14382afb6fa3ef5d",
+      "source": "cdc9b6fc293b8f3a",
       "glossary": {
         "automation": "自动化",
         "condition": "条件",
@@ -325,7 +325,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

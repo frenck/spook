@@ -500,13 +500,17 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "42c11849f11646e4",
-      "source": "ddde558b08404b8a",
+      "hash": "0f87a9b5ef26dd13",
+      "source": "ccbba10780605d06",
       "glossary": {
         "action": "acción",
+        "attribute": "atributo",
         "automation": "automatización",
         "blueprint": "plano",
         "condition": "condición",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparación",
@@ -519,7 +523,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",
