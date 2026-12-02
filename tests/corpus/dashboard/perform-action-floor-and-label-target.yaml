@@ -1,9 +1,7 @@
 source: https://www.home-assistant.io/dashboards/actions/#perform-action
 note: >-
-  Button performing an action on a floor and a label target. The floor is read
-  as one; neither ID is an area or entity.
-out_of_scope: >-
-  Labels on a dashboard have no repair.
+  Button performing an action on a floor and a label target. The floor and the
+  label are each read as one; neither ID is an area or entity.
 expect:
   services:
     find: [light.turn_off]
@@ -11,6 +9,8 @@ expect:
     not_find: [upstairs, night_lights]
   floors:
     find: [upstairs]
+  labels:
+    find: [night_lights]
 ---
 type: button
 name: Upstairs off

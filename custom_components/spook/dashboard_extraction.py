@@ -754,6 +754,16 @@ def extract_markdown_floors_from_dashboard_node(node: Any) -> frozenset[str]:
 
 
 @per_dashboard_node
+def extract_markdown_labels_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand the label lookups.
+
+    `label_areas`, `label_devices`, `label_entities` and the others that
+    want a label. As written: a label ID or a name.
+    """
+    return extract_markdown_registry_lookups_from_dashboard_node(node)["labels"]
+
+
+@per_dashboard_node
 def extract_markdown_devices_from_dashboard_node(node: Any) -> frozenset[str]:
     """Return the device IDs the markdown cards in a dashboard node look up.
 
@@ -1192,6 +1202,19 @@ def extract_targeted_floors_from_dashboard_node(node: Any) -> set[str]:
     floors: set[str] = set()
     _walk_targets(node, _FLOOR_ID_KEY, floors)
     return floors
+
+
+@per_dashboard_node
+def extract_targeted_labels_from_dashboard_node(node: Any) -> set[str]:
+    """Return the labels targeted anywhere in a dashboard node.
+
+    Only where the frontend reads a target, unlike
+    `extract_labels_from_dashboard_node`, which takes a `label_id` wherever
+    it sits, for finding what uses a label.
+    """
+    labels: set[str] = set()
+    _walk_targets(node, _LABEL_ID_KEY, labels)
+    return labels
 
 
 # A navigate action sends the browser to its `navigation_path`. Read off the

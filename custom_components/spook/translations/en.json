@@ -1387,6 +1387,10 @@
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard uses the following icons, which do not exist in the Material Design Icons that come with Home Assistant (version {version}):\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, [edit the dashboard]({edit}) and replace these with icons that exist. The icon of the dashboard in the sidebar is changed in the settings of your dashboards.\n\nSpook 👻 Your homie.",
       "title": "Unknown icons used in dashboard: {dashboard}"
     },
+    "lovelace_unknown_label_references": {
+      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nWhat targets a label Home Assistant does not know reaches nothing with it: an action does nothing there, a card shows nothing of it. This often happens when a label was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing labels, or pick a label that exists.\n\nSpook 👻 Your homie.",
+      "title": "Unknown labels used in dashboard: {dashboard}"
+    },
     "lovelace_unknown_service_references": {
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard performs the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nA button or card using one of these does nothing when tapped. This often happens when a script was renamed or removed, or an integration was removed. To fix this error, [edit the dashboard]({edit}) and remove or replace these non-existing actions.\n\nSpook 👻 Your homie.",
       "title": "Unknown actions used in dashboard: {dashboard}"
@@ -4502,6 +4506,10 @@
       "lovelace_unknown_icons": {
         "name": "Unknown icons in dashboards",
         "description": "Finds dashboards that use an icon Home Assistant does not have."
+      },
+      "lovelace_unknown_label_references": {
+        "name": "Unknown referenced labels in dashboards",
+        "description": "Finds dashboards that target a label that no longer exists."
       },
       "lovelace_unknown_service_references": {
         "name": "Unknown actions in dashboards",

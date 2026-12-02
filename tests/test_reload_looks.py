@@ -61,6 +61,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "lovelace.repairs.unknown_device_references",
     "lovelace.repairs.unknown_floor_references",
     "lovelace.repairs.unknown_icons",
+    "lovelace.repairs.unknown_label_references",
     "lovelace.repairs.unknown_service_references",
     "lovelace.repairs.unknown_theme_references",
     "lovelace.repairs.unknown_user_references",
