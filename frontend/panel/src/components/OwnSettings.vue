@@ -44,6 +44,22 @@ const { settings, problem, update, heard } = useSpookSettings();
       </PanelCard>
 
       <PanelCard
+        :title="t('settings_page.happiness.title')"
+        icon="i-mdi-heart-pulse"
+        data-happiness
+      >
+        <SettingNumberRow
+          setting="happiness_counts_after_hours"
+          :saved="settings.happiness_counts_after_hours"
+          :name="t('settings_page.happiness.counts_after.name')"
+          :description="t('settings_page.happiness.counts_after.description')"
+          :unit="t('settings_page.units.hours')"
+          :update="update"
+          :heard="heard"
+        />
+      </PanelCard>
+
+      <PanelCard
         :title="t('settings_page.repairs.title')"
         icon="i-mdi-wrench-outline"
         data-repairs

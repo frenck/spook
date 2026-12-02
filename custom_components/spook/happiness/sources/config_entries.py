@@ -13,9 +13,12 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 
+from ...settings import Settings, async_get_settings
 from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -24,11 +27,15 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class _EntryCheck:
-    """A check that fails on config entries in one of a few states."""
+    """A check that fails on config entries in one of a few states.
+
+    Its lasts is read from the settings at every look, so a change there
+    counts at the next one. None for a check that counts at once.
+    """
 
     key: str
     failing: frozenset[ConfigEntryState]
-    lasts: timedelta | None
+    lasts: Callable[[Settings], timedelta] | None
 
 
 # Neither heals itself. Home Assistant sets a setup error when the entry
@@ -38,16 +45,17 @@ class _EntryCheck:
 _SETUP_FAILED: Final = _EntryCheck(
     "integration_setup_failed",
     frozenset({ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR}),
-    timedelta(minutes=15),
+    lambda _settings: timedelta(minutes=15),
 )
 
 # Home Assistant tries again on its own, with a wait that doubles up to ten
 # minutes (`config_entries.py:827-847`, `:152`). A device that is off for an
-# evening is ordinary, so it takes a day. The day is Spook's.
+# evening is ordinary, so it takes a day, or the hours set on the Settings
+# page.
 _RETRYING: Final = _EntryCheck(
     "integration_retrying",
     frozenset({ConfigEntryState.SETUP_RETRY}),
-    timedelta(hours=24),
+    lambda settings: settings.happiness_counts_after,
 )
 
 # Set only when an unload raised or is not supported at all
@@ -86,7 +94,9 @@ def _is_judged(entry: ConfigEntry) -> bool:
 
 
 @callback
-def _async_counts(lasts: Lasts, check: _EntryCheck, entry: ConfigEntry) -> bool:
+def _async_counts(
+    settings: Settings, lasts: Lasts, check: _EntryCheck, entry: ConfigEntry
+) -> bool:
     """Return whether an entry is a finding of this check that counts now.
 
     Notes the first sighting of one in a failing state, and forgets it in any
@@ -97,7 +107,7 @@ def _async_counts(lasts: Lasts, check: _EntryCheck, entry: ConfigEntry) -> bool:
         if check.lasts is None:
             return True
 
-        return lasts.async_has_lasted(check.key, entry.entry_id, check.lasts)
+        return lasts.async_has_lasted(check.key, entry.entry_id, check.lasts(settings))
 
     if check.lasts is not None and entry.state not in _PASSING_THROUGH:
         lasts.async_forget(check.key, entry.entry_id)
@@ -107,13 +117,14 @@ def _async_counts(lasts: Lasts, check: _EntryCheck, entry: ConfigEntry) -> bool:
 
 @callback
 def async_config_entry_changed(
-    lasts: Lasts, change: ConfigEntryChange, entry: ConfigEntry
+    hass: HomeAssistant, lasts: Lasts, change: ConfigEntryChange, entry: ConfigEntry
 ) -> None:
     """Note or settle the timers of one config entry, the moment it changes.
 
     Reading the home waits for things to be quiet. An entry that loads and
     fails again inside that wait has still loaded, and starts over.
     """
+    settings = async_get_settings(hass)
     for check in ENTRY_CHECKS:
         if check.lasts is None:
             continue
@@ -122,7 +133,7 @@ def async_config_entry_changed(
             lasts.async_forget(check.key, entry.entry_id)
             continue
 
-        _async_counts(lasts, check, entry)
+        _async_counts(settings, lasts, check, entry)
 
 
 @callback
@@ -137,6 +148,7 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
         entry for entry in hass.config_entries.async_entries() if _is_judged(entry)
     ]
     judged = {entry.entry_id for entry in entries}
+    settings = async_get_settings(hass)
 
     readings: dict[str, Reading] = {}
     for check in ENTRY_CHECKS:
@@ -148,7 +160,9 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
             readings[check.key] = Reading(CheckState.NOTHING_TO_LOOK_AT)
             continue
 
-        failing = [entry for entry in entries if _async_counts(lasts, check, entry)]
+        failing = [
+            entry for entry in entries if _async_counts(settings, lasts, check, entry)
+        ]
         readings[check.key] = Reading(
             CheckState.FAILED if failing else CheckState.PASSED
         )

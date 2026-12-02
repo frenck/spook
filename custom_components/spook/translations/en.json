@@ -5139,6 +5139,13 @@
           "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own."
         }
       },
+      "happiness": {
+        "title": "Happiness",
+        "counts_after": {
+          "name": "Counts after",
+          "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+        }
+      },
       "repairs": {
         "title": "Repairs",
         "unused_custom_integrations": {
@@ -5151,7 +5158,8 @@
         }
       },
       "units": {
-        "days": "days"
+        "days": "days",
+        "hours": "hours"
       },
       "own": {
         "refused": "I could not save that. The field shows what I go by now.",

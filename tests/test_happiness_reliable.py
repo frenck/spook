@@ -55,6 +55,10 @@ from custom_components.spook.happiness.sources.integration_issues import (
     async_read_integration_issues,
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
+from custom_components.spook.settings import (
+    HAPPINESS_COUNTS_AFTER_HOURS,
+    async_get_settings,
+)
 
 from .happiness_helpers import (
     StandInRepairManager,
@@ -143,7 +147,7 @@ def _follow_entries(hass: HomeAssistant, lasts: Lasts) -> CALLBACK_TYPE:
 
     @callback
     def _changed(change: Any, entry: ConfigEntry) -> None:
-        async_config_entry_changed(lasts, change, entry)
+        async_config_entry_changed(hass, lasts, change, entry)
 
     return async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _changed)
 
@@ -322,6 +326,23 @@ async def test_retrying_counts_after_a_day_of_attempts(
     await _pass_hours(hass, freezer, 0.5)
     assert flaky.read_while_setting_up
     assert all(reading[RETRYING] == PASSED for reading in flaky.read_while_setting_up)
+    assert _read(hass, lasts)[RETRYING] == FAILED
+
+
+async def test_retrying_counts_after_the_hours_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
+) -> None:
+    """Test an entry that keeps retrying counts after the hours set."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 2})
+    lasts = flaky.lasts = Lasts(hass)
+    _follow_entries(hass, lasts)
+    entry = await _flaky_entry(hass)
+
+    await _pass_hours(hass, freezer, 1.5)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert _read(hass, lasts)[RETRYING] == PASSED
+
+    await _pass_hours(hass, freezer, 0.5)
     assert _read(hass, lasts)[RETRYING] == FAILED
 
 
