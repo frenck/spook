@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.core import State
 from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
@@ -20,6 +21,8 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 import pytest
+
+from custom_components.spook.ectoplasms.update.services import install_all
 
 from .conftest import HOME_ASSISTANT_ITSELF, add_home_assistant_itself, async_call
 
@@ -321,17 +324,13 @@ async def test_an_update_without_its_versions_is_left_alone(
     }
 
 
-async def test_an_app_of_the_supervisor_is_installed(
-    hass: HomeAssistant,
-    hass_admin_user: MockUser,
-    house: dict[str, MockUpdateEntity],
-) -> None:
+def test_an_app_of_the_supervisor_is_installed(hass: HomeAssistant) -> None:
     """Only Home Assistant itself is left out, not everything of the Supervisor."""
-    _ = house
-    er.async_get(hass).async_get_or_create(
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
         "update", "hassio", "core_mosquitto_version_latest", suggested_object_id="mqtt"
     )
-    hass.states.async_set(
+    state = State(
         "update.mqtt",
         "on",
         {
@@ -341,13 +340,64 @@ async def test_an_app_of_the_supervisor_is_installed(
         },
     )
 
-    response = await async_call(
-        hass, "install_all", hass_admin_user, entity_id="update.mqtt"
+    assert install_all._reason_to_skip(registry, state) is None  # noqa: SLF001  # pylint: disable=protected-access
+
+
+async def test_a_state_without_its_entity_is_left_alone(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    house: dict[str, MockUpdateEntity],
+) -> None:
+    """Restored after a restart, before its integration is back.
+
+    Home Assistant's own install passes over it without a word, so it would
+    have been told as installed.
+    """
+    _ = house
+    hass.states.async_set(
+        "update.restored",
+        "on",
+        {
+            "installed_version": "1.0.0",
+            "latest_version": "2.0.0",
+            "supported_features": 1,
+        },
     )
 
-    assert response is not None
-    assert response["skipped"] == []
-    assert [row["entity_id"] for row in response["installed"]] == ["update.mqtt"]  # type: ignore[index,union-attr]
+    response = await async_call(
+        hass, "install_all", hass_admin_user, entity_id="update.restored"
+    )
+
+    assert response == {
+        "installed": [],
+        "failed": [],
+        "skipped": [{"entity_id": "update.restored", "reason": "unavailable"}],
+    }
+
+
+async def test_an_entity_gone_before_its_state_says_so_is_left_alone(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    house: dict[str, MockUpdateEntity],
+) -> None:
+    """Unavailable, with its state still from before.
+
+    Home Assistant's own install passes over an unavailable entity without
+    a word, so it would have been told as installed.
+    """
+    # pylint: disable-next=protected-access
+    house["firmware"]._attr_available = False  # noqa: SLF001
+
+    response = await async_call(
+        hass, "install_all", hass_admin_user, entity_id="update.firmware"
+    )
+
+    assert response == {
+        "installed": [],
+        "failed": [],
+        "skipped": [{"entity_id": "update.firmware", "reason": "unavailable"}],
+    }
+    assert _installs(house) == {}
 
 
 async def test_everything(

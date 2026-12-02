@@ -28,7 +28,7 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 from ....const import DOMAIN, LOGGER
 from ....services import AbstractSpookAdminService
-from ....updates import features
+from ....updates import async_get_update_entity, features
 from ..targeting import async_update_entity_ids
 
 if TYPE_CHECKING:
@@ -148,6 +148,14 @@ class SpookService(AbstractSpookAdminService):
 
             if (reason := _reason_to_skip(registry, state)) is not None:
                 skipped.append({"entity_id": entity_id, "reason": reason})
+                continue
+
+            # The state can outlive the entity: restored after a restart,
+            # before its integration is back. Home Assistant's install then
+            # passes over it without a word, and this would call it done.
+            entity = async_get_update_entity(self.hass, entity_id)
+            if entity is None or not entity.available:
+                skipped.append({"entity_id": entity_id, "reason": REASON_UNAVAILABLE})
                 continue
 
             with_backup = backup and UpdateEntityFeature.BACKUP in features(state)
