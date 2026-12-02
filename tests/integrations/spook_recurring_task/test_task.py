@@ -711,6 +711,28 @@ async def test_a_source_is_due_on_the_exact_reading(hass: HomeAssistant) -> None
     assert hass.states.get(_DUE).state == STATE_ON
 
 
+async def test_every_interval_done_on_a_decimal_round_is_not_due_at_once(
+    hass: HomeAssistant,
+) -> None:
+    """Test done on the reading a round is due, the next round is a full one.
+
+    Done at 0.14, every 2, the round after 2.14 is at 4.140000000000001 in
+    floating point. Done at 4.14 is done for that round, not ahead of it.
+    """
+    hass.states.async_set(_SOURCE, "0.14", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await _set_up(
+        hass, **{CONF_INTERVAL: 2.0, CONF_REPEAT: REPEAT_EVERY, CONF_SOURCE: _SOURCE}
+    )
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "4.14", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+    await hass.async_block_till_done()
+    await _press_done(hass)
+
+    assert hass.states.get(_DUE).state == STATE_OFF
+    assert hass.states.get(_REMAINING).state == "2.0"
+
+
 async def test_a_source_without_a_unit_is_not_saved_on_every_reading(
     hass: HomeAssistant,
 ) -> None:

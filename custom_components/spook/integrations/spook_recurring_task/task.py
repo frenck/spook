@@ -40,6 +40,16 @@ async def async_remove_store(hass: HomeAssistant, entry_id: str) -> None:
     await _store(hass, entry_id).async_remove()
 
 
+def _reached(position: float, target: float) -> bool:
+    """Return whether ``position`` reached ``target``.
+
+    Readings with decimals make floats with leftovers: done at 0.14, every
+    1, is due at 1.1400000000000001. Rounded the same way as what remains,
+    a task is due the moment that reads 0, and not a hair later.
+    """
+    return round(position - target, 6) >= 0
+
+
 class RecurringTask:  # pylint: disable=too-many-instance-attributes
     """One task: when it was last done, and when it is due again.
 
@@ -109,8 +119,7 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             return None
         if self.due is None:
             return self.last_done is None
-        # Rounded the same way as what remains: due when that reads 0.
-        return round(position - self.due, 6) >= 0
+        return _reached(position, self.due)
 
     @property
     def next_due(self) -> datetime | None:
@@ -226,19 +235,15 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             return self.due
 
         # Done ahead of a round that is not even close: that round stays.
-        if self.due - position >= self.interval:
+        if _reached(self.due - self.interval, position):
             return self.due
 
         # Done for the round that was due, early or late. Rounds missed
         # altogether are skipped, not piled up.
         next_due = self.due + self.interval
-        if next_due <= position:
-            missed = math.floor((position - next_due) / self.interval) + 1
+        if _reached(position, next_due):
+            missed = math.floor(round((position - next_due) / self.interval, 6)) + 1
             next_due += missed * self.interval
-            # Readings with decimals can make the division come out a hair
-            # short, and the next round land on the reading at done.
-            if next_due <= position:
-                next_due += self.interval
         return next_due
 
     @callback
