@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "eed5341c0f4b4a79",
-      "source": "8e0e22e21727bfe9",
+      "hash": "9d610fc08d2eec61",
+      "source": "660924f4790d972c",
       "glossary": {
         "Helpers": "Ayudantes",
         "Settings": "Configuración",
@@ -57,7 +57,7 @@
         "how spook checks this": "cómo lo comprueba Spook"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }

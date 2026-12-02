@@ -125,12 +125,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "ad3b20682cd916ff",
-      "source": "4fa7abbe38081835",
+      "hash": "ef48b1b19c14daaa",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Supprimer l'entrée",
         "Let me fix it myself": "Laissez-moi le corriger",
         "Keep it, stop telling me": "Gardez-le et arrêtez de me le demander",
+        "cover": "ouverture",
         "entity": "entité",
         "helper": "entrée",
         "integration": "intégration",
@@ -142,7 +143,25 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "e2a05ac8e6ee7545",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entité",
+        "helper": "entrée",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

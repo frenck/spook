@@ -37,8 +37,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "9a8a8337c82c0063",
-      "source": "62bf641bf47f8c53",
+      "hash": "78dabdf00f04e429",
+      "source": "759131ee2a4dd82c",
       "glossary": {
         "Let me fix it myself": "让我自己处理",
         "Helpers": "辅助元素",
@@ -55,7 +55,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }

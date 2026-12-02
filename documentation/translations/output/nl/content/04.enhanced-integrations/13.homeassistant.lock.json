@@ -117,12 +117,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "8802e03e3102e796",
-      "source": "4fa7abbe38081835",
+      "hash": "bb6e8df5c69cf8d6",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Verwijder deze helper",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
+        "cover": "bedekking",
         "entity": "entiteit",
         "helper": "helper",
         "integration": "integratie",
@@ -131,7 +132,23 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "8d33809e4e20843f",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entiteit",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

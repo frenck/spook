@@ -52,6 +52,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "automation.repairs.wrong_domain_targets",
     "homeassistant.repairs.empty_areas",
     "homeassistant.repairs.empty_floors",
+    "homeassistant.repairs.unknown_yaml_helper_sources",
     "homeassistant.repairs.unused_blueprints",
     "homeassistant.repairs.unused_labels",
     "lovelace.repairs.unknown_area_references",

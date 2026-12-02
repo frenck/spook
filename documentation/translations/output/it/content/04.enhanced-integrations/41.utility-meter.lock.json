@@ -37,8 +37,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "bc530009276fe3d3",
-      "source": "62bf641bf47f8c53",
+      "hash": "cefe38994ea0aa60",
+      "source": "759131ee2a4dd82c",
       "glossary": {
         "Let me fix it myself": "Lo sistemo da solo",
         "Helpers": "Aiutanti",
@@ -56,7 +56,7 @@
         "made in the UI": "creato nell'interfaccia"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }

@@ -117,12 +117,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "552afe0396f5ffcd",
-      "source": "4fa7abbe38081835",
+      "hash": "9e4d648534affbd4",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Remover este auxiliar",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "cover": "cobertura",
         "entity": "entidade",
         "helper": "helper",
         "integration": "integração",
@@ -131,7 +132,23 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "8f3258d4501c6568",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

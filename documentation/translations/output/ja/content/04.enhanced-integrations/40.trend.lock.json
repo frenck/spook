@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "93cc91bf4390c19f",
-      "source": "8e0e22e21727bfe9",
+      "hash": "6de9c2b7820fe2e1",
+      "source": "660924f4790d972c",
       "glossary": {
         "Helpers": "ヘルパー",
         "Settings": "設定",
@@ -57,7 +57,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }

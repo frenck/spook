@@ -124,12 +124,13 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "a75ff973f144a7c7",
-      "source": "4fa7abbe38081835",
+      "hash": "8477263298ef1185",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "このヘルパーを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
+        "cover": "カバー",
         "entity": "エンティティ",
         "helper": "ヘルパー",
         "integration": "統合",
@@ -140,7 +141,25 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "09f5f15a054bb274",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "restart": "再起動",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

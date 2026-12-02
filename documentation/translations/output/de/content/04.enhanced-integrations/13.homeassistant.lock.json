@@ -117,8 +117,8 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "764580154aa2308f",
-      "source": "4fa7abbe38081835",
+      "hash": "fc6cde88804bcfbf",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Entferne diesen Helfer",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -131,7 +131,23 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "c50e1cc44e9acc69",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "Entität",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "restart": "neu starten"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",

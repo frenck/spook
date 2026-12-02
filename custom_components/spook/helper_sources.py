@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import group
@@ -15,6 +16,8 @@ if TYPE_CHECKING:
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity import Entity
+    from homeassistant.helpers.entity_platform import EntityPlatform
 
 # In one place because two things ask it and they must not drift: the repair
 # that reports a helper's missing sources, and the fix that acts on them. A
@@ -47,6 +50,105 @@ SOURCE_OPTION_KEYS: dict[str, tuple[str, ...]] = {
     "trend": ("entity_id",),
     "utility_meter": ("source",),
 }
+
+
+# Helpers set up in YAML have no config entry to read, so the running entity
+# is all there is to ask. By integration and the entity domain it sets up,
+# the attributes holding the source entity IDs, a dot going one level down.
+# Mostly private: Home Assistant has no public way to ask a helper what it
+# runs on. Read quietly, so an attribute Home Assistant renamed reads as no
+# sources rather than an error or a false report; the tests set every one of
+# these up for real, so that rename fails a test here first.
+#
+# Deliberately excluded: ``group`` (covered by the group unknown members
+# repair, YAML included) and ``switch_as_x`` (no YAML).
+YAML_SOURCE_ATTRIBUTES: dict[tuple[str, str], tuple[str, ...]] = {
+    # Each observation, minus the template ones, which have no entity.
+    ("bayesian", "binary_sensor"): ("_observations.entity_id",),
+    ("compensation", "sensor"): ("_source_entity_id",),
+    ("derivative", "sensor"): ("_sensor_source_id",),
+    ("filter", "sensor"): ("_entity",),
+    ("generic_hygrostat", "humidifier"): ("_sensor_entity_id", "_switch_entity_id"),
+    ("generic_thermostat", "climate"): ("heater_entity_id", "sensor_entity_id"),
+    ("history_stats", "sensor"): ("coordinator._history_stats.entity_id",),
+    ("integration", "sensor"): ("_sensor_source_id",),
+    ("min_max", "sensor"): ("_entity_ids",),
+    # Indoor temperature, outdoor temperature and indoor humidity, by role.
+    ("mold_indicator", "sensor"): ("_entities",),
+    ("statistics", "sensor"): ("_source_entity_id",),
+    ("threshold", "binary_sensor"): ("_entity_id",),
+    ("trend", "binary_sensor"): ("_entity_id",),
+    # Not its tariff select, which is a helper of its own making.
+    ("utility_meter", "sensor"): ("_sensor_source_id",),
+}
+
+
+def _entity_ids_at(value: Any, path: list[str]) -> Iterator[str]:
+    """Yield the entity IDs found down this attribute path.
+
+    A list on the way is followed item by item. At the end, a string is an
+    entity ID, and so is every string in a list or a mapping. Anything else
+    is nothing.
+    """
+    if isinstance(value, (list, tuple)) and path:
+        for item in value:
+            yield from _entity_ids_at(item, path)
+        return
+
+    if path:
+        yield from _entity_ids_at(getattr(value, path[0], None), path[1:])
+        return
+
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        yield from (item for item in value.values() if isinstance(item, str))
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        yield from (item for item in value if isinstance(item, str))
+
+
+def yaml_helper_sources(platform: EntityPlatform, entity: Entity) -> set[str]:
+    """Return the source entity IDs a helper set up in YAML runs on."""
+    paths = YAML_SOURCE_ATTRIBUTES.get((platform.platform_name, platform.domain), ())
+    return {
+        entity_id
+        for path in paths
+        for entity_id in _entity_ids_at(entity, path.split("."))
+    }
+
+
+def async_yaml_helpers(
+    hass: HomeAssistant,
+) -> Iterator[tuple[EntityPlatform, Entity]]:
+    """Yield every helper entity set up in YAML, with its platform.
+
+    One made in the UI has a config entry, and is the business of the
+    repair that reads those. Taken as a snapshot, like the groups.
+    """
+    platforms = hass.data.get(DATA_ENTITY_PLATFORM, {})
+    for integration, domain in YAML_SOURCE_ATTRIBUTES:
+        for platform in list(platforms.get(integration) or []):
+            if platform.domain != domain or platform.config_entry is not None:
+                continue
+
+            yield from (
+                (platform, entity) for entity in list(platform.entities.values())
+            )
+
+
+def async_unknown_yaml_helper_sources(
+    hass: HomeAssistant,
+    sources: Iterable[str],
+    *,
+    known_entity_ids: set[str] | None = None,
+) -> set[str]:
+    """Return which sources of a helper set up in YAML are gone.
+
+    YAML only holds entity IDs, so these are named as they are written.
+    """
+    return _async_unknown(
+        hass, sources, as_written=True, known_entity_ids=known_entity_ids
+    )
 
 
 def _source_values(entry: ConfigEntry) -> set[str]:

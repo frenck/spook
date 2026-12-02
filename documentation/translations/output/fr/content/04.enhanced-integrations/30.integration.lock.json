@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "b3d13f377b67e383",
-      "source": "437e26bac83563b3",
+      "hash": "0fb11b5cba15dba3",
+      "source": "d3d2027ebb72964a",
       "glossary": {
         "Let me fix it myself": "Laissez-moi le corriger",
         "Remove this helper": "Supprimer l'entrée",
@@ -56,7 +56,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     }
   ]
 }
