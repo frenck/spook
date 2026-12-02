@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "896e915d56bfbd0f",
-      "source": "4395883844f4f104",
+      "hash": "a1a69e88c1bd7193",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "ação",
         "area": "área",
         "attribute": "atributo",
+        "device": "dispositivo",
         "entity": "entidade",
         "floor": "andar",
         "helper": "helper",
@@ -18,16 +19,17 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "76601d8fcb9f11a9",
-      "source": "77e49aa89838dffb",
+      "hash": "9ae1d499af147e18",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "ação",
         "area": "área",
         "attribute": "atributo",
+        "device": "dispositivo",
         "entity": "entidade",
         "floor": "andar",
         "helper": "helper",
@@ -40,7 +42,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -165,8 +167,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "910bbaca91c0bfc7",
-      "source": "6231c245084d311c",
+      "hash": "589159832a4a8129",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -182,7 +184,32 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "e912e23fb112fa44",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "restart": "reiniciar",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

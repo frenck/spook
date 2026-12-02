@@ -160,6 +160,7 @@ _SPOOK_RULES: Final = {
         "proximity_unknown_zone": WEIGHT_BROKEN,
         "template_unknown_area_references": WEIGHT_BROKEN,
         "template_unknown_attribute_references": WEIGHT_AMISS,
+        "template_unknown_device_references": WEIGHT_BROKEN,
         "template_unknown_entity_references": WEIGHT_BROKEN,
         "template_unknown_floor_references": WEIGHT_BROKEN,
         "template_unknown_label_references": WEIGHT_BROKEN,

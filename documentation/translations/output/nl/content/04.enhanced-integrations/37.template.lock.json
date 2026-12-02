@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9233aa5b80d7ebf7",
-      "source": "4395883844f4f104",
+      "hash": "2e38d73f2cd60698",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
+        "device": "apparaat",
         "entity": "entiteit",
         "floor": "verdieping",
         "helper": "helper",
@@ -18,16 +19,17 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "fe65317b7637ad95",
-      "source": "77e49aa89838dffb",
+      "hash": "b9d09ba02c44a77a",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
+        "device": "apparaat",
         "entity": "entiteit",
         "floor": "verdieping",
         "helper": "helper",
@@ -40,7 +42,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -165,8 +167,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "7afd9f5436fc625e",
-      "source": "6231c245084d311c",
+      "hash": "d6b0528aeaeeebb8",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -182,7 +184,32 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "b8dc52b7c8cb9041",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "fe3aa2f5449ddf26",
-      "source": "4395883844f4f104",
+      "hash": "818c96d6d1d983ea",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "attribute": "attribut",
+        "device": "appareil",
         "entity": "entité",
         "floor": "étage",
         "helper": "entrée",
@@ -18,16 +19,17 @@
         "template": "modèle"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "be9aeda8a062e2c0",
-      "source": "77e49aa89838dffb",
+      "hash": "eab99e9ddd3e296f",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "attribute": "attribut",
+        "device": "appareil",
         "entity": "entité",
         "floor": "étage",
         "helper": "entrée",
@@ -40,7 +42,7 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -182,8 +184,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "7d62eec153631b5b",
-      "source": "6231c245084d311c",
+      "hash": "666b10d51781d7d6",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -202,7 +204,35 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "44ca09ee3b9a57fc",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "action",
+        "attribute": "attribut",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "device": "appareil",
+        "entity": "entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

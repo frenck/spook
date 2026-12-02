@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ec655b9986e5eb98",
-      "source": "4395883844f4f104",
+      "hash": "cfb4e4c9c19b9119",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "acción",
         "area": "área",
         "attribute": "atributo",
+        "device": "dispositivo",
         "entity": "entidad",
         "floor": "planta",
         "helper": "ayudante",
@@ -18,16 +19,17 @@
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "311bbaba9a63161a",
-      "source": "77e49aa89838dffb",
+      "hash": "64745a203dae9185",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "acción",
         "area": "área",
         "attribute": "atributo",
+        "device": "dispositivo",
         "entity": "entidad",
         "floor": "planta",
         "helper": "ayudante",
@@ -40,7 +42,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -183,8 +185,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "728a144218ac1e59",
-      "source": "6231c245084d311c",
+      "hash": "00e2a3d8762663de",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "acción",
         "attribute": "atributo",
@@ -203,7 +205,35 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "9b250003ce75ce48",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "acción",
+        "attribute": "atributo",
+        "blueprint": "plano",
+        "condition": "condición",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "logs": "registros",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

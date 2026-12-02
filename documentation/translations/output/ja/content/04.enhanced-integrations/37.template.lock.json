@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5109625c1dea0e35",
-      "source": "4395883844f4f104",
+      "hash": "dbdeabd518dbe8f8",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "attribute": "属性",
+        "device": "デバイス",
         "entity": "エンティティ",
         "floor": "フロア",
         "helper": "ヘルパー",
@@ -18,16 +19,17 @@
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "4afa9252b0dfe96b",
-      "source": "77e49aa89838dffb",
+      "hash": "604f6046612364eb",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "attribute": "属性",
+        "device": "デバイス",
         "entity": "エンティティ",
         "floor": "フロア",
         "helper": "ヘルパー",
@@ -40,7 +42,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -182,8 +184,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "0d6018be0ca2bdb0",
-      "source": "6231c245084d311c",
+      "hash": "1abf11690187bd40",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -202,7 +204,35 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "e105e5916d4a4462",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "アクション",
+        "attribute": "属性",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "integration": "統合",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "restart": "再起動",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

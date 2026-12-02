@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "978d5d8b71992dce",
-      "source": "4395883844f4f104",
+      "hash": "aca4579a1eeb472a",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "attribute": "属性",
+        "device": "设备",
         "entity": "实体",
         "floor": "楼层",
         "helper": "辅助元素",
@@ -18,16 +19,17 @@
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "5b3d0d721fccfe23",
-      "source": "77e49aa89838dffb",
+      "hash": "55cd8ce60ccadc6a",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "attribute": "属性",
+        "device": "设备",
         "entity": "实体",
         "floor": "楼层",
         "helper": "辅助元素",
@@ -40,7 +42,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -181,8 +183,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "b62d44a694a5b8ae",
-      "source": "6231c245084d311c",
+      "hash": "920ef8200e3ccfa8",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -201,7 +203,35 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "0aa8132543291473",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "动作",
+        "attribute": "属性",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "device": "设备",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "restart": "重启",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

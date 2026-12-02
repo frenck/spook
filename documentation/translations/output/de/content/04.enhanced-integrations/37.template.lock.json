@@ -5,12 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "77454fabc0099c42",
-      "source": "4395883844f4f104",
+      "hash": "8911624b31c48aec",
+      "source": "ccec5fff20e16d25",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "attribute": "Attribut",
+        "device": "Gerät",
         "entity": "Entität",
         "floor": "Etage",
         "helper": "Helfer",
@@ -18,16 +19,17 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "0dd4c1176de56b67",
-      "source": "77e49aa89838dffb",
+      "hash": "d1d389c869dd798e",
+      "source": "f0343cc810aa4af2",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "attribute": "Attribut",
+        "device": "Gerät",
         "entity": "Entität",
         "floor": "Etage",
         "helper": "Helfer",
@@ -40,7 +42,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -165,8 +167,8 @@
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "e3bb2056d68de3f8",
-      "source": "6231c245084d311c",
+      "hash": "ec18b78796333c86",
+      "source": "73b09b81a076dfd2",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -182,7 +184,32 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "29f987bfd509f2ae",
+      "source": "d59702765c38490a",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }
