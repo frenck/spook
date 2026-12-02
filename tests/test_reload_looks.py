@@ -46,6 +46,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "automation.repairs.unknown_label_references",
     "automation.repairs.unknown_service_references",
     "automation.repairs.unknown_template_functions",
+    "automation.repairs.unknown_template_variables",
     "automation.repairs.unknown_trigger_id_references",
     "automation.repairs.unknown_trigger_references",
     "automation.repairs.unknown_user_references",

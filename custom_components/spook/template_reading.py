@@ -338,7 +338,8 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     run on each item, where what they hand back is gone through. `read_deep` are the members it reads two steps deep
     of a bare name it gives no value, as written: `states.sensor.x`,
     `states['sensor.x'].state`. Like `called`, only where the template
-    gets to.
+    gets to. `read` are the bare names it reads, not calls, the same way:
+    `{{ sensor.x }}`, `x != off`.
 
     `used_as_numbers` are the states it uses as a number as they are, text
     and all: `states('sensor.temperature') > 20`. Like `called`, only where
@@ -367,6 +368,7 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     attributes: tuple[Pair, ...] = ()
     states: tuple[Pair, ...] = ()
     called: tuple[str, ...] = ()
+    read: tuple[str, ...] = ()
     filtered: tuple[str, ...] = ()
     tested: tuple[str, ...] = ()
     read_deep: tuple[str, ...] = ()
@@ -938,6 +940,10 @@ _SCOPES = (nodes.With, nodes.For, nodes.Macro, nodes.CallBlock, nodes.FilterBloc
 # `caller` in a macro, `loop` in a recursive loop, `super` in a block. None
 # of them is in the environment, and calling them there is fine.
 _GIVEN_BY_JINJA = frozenset({_CALLER, "loop", "super"})
+# And the names Jinja gives that are only read: the template itself, and
+# what a macro is handed on top of its parameters. Not told apart by where
+# they are written: that may miss a name, never report one that is there.
+_READ_FROM_JINJA = frozenset({"kwargs", "self", "varargs"})
 
 # Where a call is read from: the top of the template, the body of a macro by
 # its name, the default of one of its parameters, or the body of the call
@@ -1792,6 +1798,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The names called that nothing in the template gives a value, where,
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
+        self._read: dict[tuple[_Context, str], None] = {}
+        # The names that are called, by identity: read, but not as a value.
+        self._callees: set[int] = set()
         self._filtered: dict[tuple[_Context, str], None] = {}
         self._tested: dict[tuple[_Context, str], None] = {}
         self._read_deep: dict[tuple[_Context, str], None] = {}
@@ -1821,6 +1830,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 dict.fromkeys(
                     name
                     for context, name in self._called
+                    if context in reached and name not in self._guarded
+                )
+            ),
+            read=tuple(
+                dict.fromkeys(
+                    name
+                    for context, name in self._read
                     if context in reached and name not in self._guarded
                 )
             ),
@@ -2221,6 +2237,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     self._uses_at(part, env)
                     if isinstance(part, nodes.Call):
                         self._note_call(part, env)
+                    self._read_at(part, env)
             finally:
                 self._context = context
 
@@ -2245,6 +2262,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._numbers_at(node, env)
         self._compared_with_numbers_at(node, env)
         self._uses_at(node, env)
+        self._read_at(node, env)
 
         if isinstance(node, nodes.Call):
             return self._call(node, env)
@@ -2315,6 +2333,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         that called the macro the reader is in.
         """
         callee = node.node
+        self._callees.add(id(callee))
         if (as_function := _as_function_of(callee)) is not None:
             if macro := self._macro_named(as_function):
                 self._runs_macro(macro, node)
@@ -2341,6 +2360,31 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and not self._may_be_own(name, env)
         ):
             self._called.setdefault((self._context, name))
+
+    def _read_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Note a bare name read right here, not called: `{{ x }}`, `x != off`.
+
+        Like a call, only what the template never gives a value, and what
+        neither Jinja nor the configuration gives one where it is read.
+        `true`, `none` and the like are no names: Jinja reads them as
+        constants.
+        """
+        if (
+            not isinstance(node, nodes.Name)
+            or node.ctx != "load"
+            or id(node) in self._callees
+        ):
+            return
+
+        name = node.name
+        if (
+            name in self._local
+            or name in _GIVEN_BY_JINJA
+            or name in _READ_FROM_JINJA
+            or self._may_be_own(name, env)
+        ):
+            return
+        self._read.setdefault((self._context, name))
 
     def _macro_given(self, value: nodes.Node) -> str | None:
         """Return the macro a `set` hands another name, if it hands one.
@@ -5892,6 +5936,24 @@ def called_names_in_template(
     return called_names_in_reading(read_template(template, shadowed))
 
 
+def read_names_in_reading(reading: TemplateReading, **_given: Any) -> frozenset[str]:
+    """Return the bare names a template reading reads without giving them a value.
+
+    Not those it calls: see `called_names_in_reading`.
+    """
+    return frozenset(reading.read)
+
+
+def read_names_in_template(
+    template: str, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the bare names a template reads without giving them a value.
+
+    A name in `shadowed` is the configuration's, and so never counted.
+    """
+    return read_names_in_reading(read_template(template, shadowed))
+
+
 class FunctionUse(StrEnum):
     """How a template uses one of the functions of its environment."""
 
@@ -6549,6 +6611,17 @@ def called_names_in_configuration(
     ask: that changes while it runs, what a template says does not.
     """
     return _in_configuration(config, shadowed, called_names_in_reading)
+
+
+def read_names_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return the bare names the templates of a configuration read without giving them a value.
+
+    Whether Home Assistant's environment has them is for the caller to
+    ask, like for `called_names_in_configuration`.
+    """
+    return _in_configuration(config, shadowed, read_names_in_reading)
 
 
 def functions_used_in_configuration(

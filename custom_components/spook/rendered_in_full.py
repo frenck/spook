@@ -160,6 +160,41 @@ def rendered_in_full(config: Any) -> Any:
     return kept
 
 
+def _without_waits_for_triggers(config: Any) -> Any:
+    """Return a part of a configuration without the triggers its steps wait for.
+
+    A payload is kept whole: its keys are somebody's own.
+    """
+    if isinstance(config, list):
+        return [_without_waits_for_triggers(item) for item in config]
+    if not isinstance(config, dict):
+        return config
+
+    return {
+        key: value if key in VALUE_KEYS else _without_waits_for_triggers(value)
+        for key, value in config.items()
+        if key != _WAIT_FOR_TRIGGER
+    }
+
+
+@per_configuration
+def rendered_in_full_while_running(config: Any) -> Any:
+    """Return what a run of an automation or a script renders in full, but the triggers.
+
+    Like `rendered_in_full`, without any trigger: those of the automation,
+    and those a `wait_for_trigger` waits for. A trigger renders its
+    templates with names of its own, like `value_json` for MQTT or `state`
+    for a numeric state, and those of the automation without what a run is
+    given.
+    """
+    kept = rendered_in_full(config)
+    if not isinstance(kept, dict):
+        return kept
+    return _without_waits_for_triggers(
+        {key: value for key, value in kept.items() if key not in _TRIGGER_KEYS}
+    )
+
+
 # What a trigger renders in the limited environment, by its platform: the
 # event trigger its `event_type`, `event_data` and `context`
 # (homeassistant/triggers/event.py), the time trigger its `at`
