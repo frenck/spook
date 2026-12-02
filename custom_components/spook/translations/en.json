@@ -1030,6 +1030,9 @@
     "media_source_not_local": {
       "message": "{media_content_id} is not in My media, the local media of Home Assistant. Give a media source ID that starts with media-source://media_source/."
     },
+    "media_source_read_failed": {
+      "message": "The folder {folder} in My media could not be read: {error}. Nothing is listed, rather than a list that misses its files."
+    },
     "media_source_not_ready": {
       "message": "The media of Home Assistant is not ready yet. Try again once Home Assistant has started."
     },

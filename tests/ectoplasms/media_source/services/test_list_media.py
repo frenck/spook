@@ -120,6 +120,61 @@ async def test_a_hidden_file_is_not_listed(
     assert names(response) == ["shown.jpg"]
 
 
+async def test_a_name_the_media_source_refuses_is_not_listed(
+    hass: HomeAssistant, media: Path, hass_admin_user: MockUser
+) -> None:
+    """A name with `~` or `..` has no ID the media source takes.
+
+    Listed, it would stop a delete of everything listed with it.
+    """
+    put(media, "clip~1.jpg")
+    put(media, "take..two.jpg")
+    put(media / "old~stuff", "inside.jpg")
+    put(media, "shown.jpg")
+
+    response = await async_call(hass, "list_media", hass_admin_user, recursive=True)
+
+    assert names(response) == ["shown.jpg"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every folder")
+@pytest.mark.parametrize(
+    ("unreadable", "listed", "folder"),
+    [
+        ("", "", "local"),
+        ("front", "", "local/front"),
+        ("front/2026", "front", "local/front/2026"),
+    ],
+)
+async def test_a_folder_it_may_not_read_is_an_error(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    media: Path,
+    hass_admin_user: MockUser,
+    unreadable: str,
+    listed: str,
+    folder: str,
+) -> None:
+    """Not a list that is short without a word: the folder is named."""
+    put(media / "front" / "2026", "one.jpg")
+    locked = media / unreadable
+    locked.chmod(0)
+
+    try:
+        with pytest.raises(HomeAssistantError) as error:
+            await async_call(
+                hass,
+                "list_media",
+                hass_admin_user,
+                media_content_id=media_id(f"local/{listed}".rstrip("/")),
+                recursive=True,
+            )
+    finally:
+        locked.chmod(0o755)
+
+    assert error.value.translation_key == "media_source_read_failed"
+    assert error.value.translation_placeholders["folder"] == folder
+
+
 async def test_links(
     hass: HomeAssistant, media: Path, hass_admin_user: MockUser
 ) -> None:

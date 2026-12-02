@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
 import mimetypes
+from pathlib import Path
 from stat import S_ISREG
 from typing import TYPE_CHECKING
 
@@ -19,17 +20,15 @@ from homeassistant.components.media_source import (
     generate_media_source_id,
 )
 from homeassistant.core import SupportsResponse
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, raise_if_invalid_path
 
 from ....const import DOMAIN
 from ....services import AbstractSpookService
 from ..local_media import async_resolve, get_local_source
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from homeassistant.components.media_source.local_source import LocalSource
     from homeassistant.core import ServiceCall, ServiceResponse
     from homeassistant.util.json import JsonObjectType
@@ -86,6 +85,15 @@ def _media_file(
     if not mime_type or mime_type.split("/")[0] not in MEDIA_MIME_TYPES:
         return None
 
+    # Home Assistant's media source refuses a path with `~` or `..` in it,
+    # also inside a name. An ID for it could not be deleted, and would stop
+    # a delete of the others too.
+    relative = path.relative_to(folder.base).as_posix()
+    try:
+        raise_if_invalid_path(relative)
+    except ValueError:
+        return None
+
     try:
         stat = path.stat()
     except OSError:
@@ -100,7 +108,6 @@ def _media_file(
     if modified_before is not None and stat.st_mtime >= modified_before:
         return None
 
-    relative = path.relative_to(folder.base).as_posix()
     return _MediaFile(
         media_content_id=generate_media_source_id(
             MEDIA_SOURCE_DOMAIN, f"{folder.media_dir}/{relative}"
@@ -112,6 +119,11 @@ def _media_file(
         media_class=MEDIA_CLASS_MAP.get(mime_type.split("/")[0], MediaClass.DIRECTORY),
         mime_type=mime_type,
     )
+
+
+def _raise(err: OSError) -> None:
+    """Raise what reading a folder ran into, instead of passing over it."""
+    raise err
 
 
 def _list_media(
@@ -139,19 +151,40 @@ def _list_media(
                 translation_placeholders={"media_content_id": folder.media_content_id},
             )
 
-        for directory, folder_names, file_names in folder.path.walk():
-            folder_names[:] = (
-                [name for name in folder_names if not name.startswith(".")]
-                if recursive
-                else []
+        # A folder it may not read would otherwise look empty, and a list
+        # that is short without a word is worse than an error.
+        try:
+            for directory, folder_names, file_names in folder.path.walk(
+                on_error=_raise
+            ):
+                folder_names[:] = (
+                    [name for name in folder_names if not name.startswith(".")]
+                    if recursive
+                    else []
+                )
+
+                for name in file_names:
+                    if name.startswith("."):
+                        continue
+
+                    if media_file := _media_file(
+                        folder, directory / name, modified_before
+                    ):
+                        files.append(media_file)
+        except OSError as err:
+            relative = (
+                Path(err.filename or folder.path).relative_to(folder.base).as_posix()
             )
-
-            for name in file_names:
-                if name.startswith("."):
-                    continue
-
-                if media_file := _media_file(folder, directory / name, modified_before):
-                    files.append(media_file)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="media_source_read_failed",
+                translation_placeholders={
+                    "folder": folder.media_dir
+                    if relative == "."
+                    else f"{folder.media_dir}/{relative}",
+                    "error": err.strerror or type(err).__name__,
+                },
+            ) from err
 
     files.sort(
         key=lambda media_file: (media_file.modified, media_file.media_content_id)
