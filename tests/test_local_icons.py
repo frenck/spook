@@ -263,6 +263,33 @@ def test_what_is_no_icon_says_why(content: str | bytes, reason: str) -> None:
     assert _reason(content) == reason
 
 
+@pytest.mark.parametrize(
+    "fill",
+    [
+        "transparent",
+        "#0003",
+        "#00000033",
+        "rgba(0, 0, 0, 0.2)",
+        "rgb(0 0 0 / 20%)",
+        "hsla(0, 0%, 0%, .5)",
+    ],
+)
+def test_a_see_through_fill_color_says_so(fill: str) -> None:
+    """A color with transparency of its own comes out solid as an icon."""
+    assert _reason(_SVG.format(f'<path fill="{fill}" d="M0 0z"/>')) == (
+        "a `<path>` in it is see-through, and Home Assistant draws icons in one "
+        "solid color"
+    )
+
+
+@pytest.mark.parametrize(
+    "fill", ["black", "currentColor", "#000", "#000f", "#000000ff", "rgba(0,0,0,1)"]
+)
+def test_a_solid_fill_color_is_fine(fill: str) -> None:
+    """Any solid color is fine: Home Assistant picks the color anyway."""
+    assert parse_icon(_SVG.format(f'<path fill="{fill}" d="M0 0z"/>').encode())
+
+
 def test_solid_opacity_is_fine() -> None:
     """An opacity of one, or a hundred percent, is as solid as none."""
     icon = parse_icon(

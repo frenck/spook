@@ -96,6 +96,13 @@ _COMMAND_NUMBERS: Final = {
 }
 _COMMAND: Final = re.compile(r"[MmZzLlHhVvCcSsQqTtAa]")
 
+# The alpha of a color function: the fourth value of `rgba(...)` or
+# `hsla(...)`, or what follows the slash in `rgb(0 0 0 / 50%)`.
+_COLOR_ALPHA: Final = re.compile(
+    r"^(?:rgb|hsl)a?\((?:[^,/)]*,){3}\s*([^,/)]+)\)$"
+    r"|^(?:rgb|hsl)a?\([^/)]*/\s*([^/)]+)\)$"
+)
+
 # How deep groups can be nested. Editors nest a few levels at most, and
 # reading a file never runs out of stack because of one.
 _MAX_DEPTH: Final = 32
@@ -243,26 +250,53 @@ def _view_box(svg: ET.Element) -> str:
     raise UnusableIconError(msg)
 
 
+def _is_less_than_solid(value: str) -> bool:
+    """Return whether an opacity, a fraction or a percentage, is below solid."""
+    value = value.strip()
+    solid = 1.0
+    if value.endswith("%"):
+        value = value.removesuffix("%")
+        solid = 100.0
+
+    try:
+        return float(value) < solid
+    except ValueError:
+        return False
+
+
+def _is_see_through_color(color: str) -> bool:
+    """Return whether a fill color has transparency of its own.
+
+    Like `transparent`, `#0003`, `#00000033`, `rgba(0, 0, 0, 0.2)` or
+    `rgb(0 0 0 / 20%)`. The color itself is not used: Home Assistant draws
+    an icon in the color around it.
+    """
+    color = color.strip().lower()
+    if color == "transparent":
+        return True
+
+    if color.startswith("#"):
+        if len(color) == 5:  # noqa: PLR2004
+            return color[4] != "f"
+        if len(color) == 9:  # noqa: PLR2004
+            return color[7:] != "ff"
+        return False
+
+    if found := _COLOR_ALPHA.search(color):
+        return _is_less_than_solid(found.group(1) or found.group(2))
+    return False
+
+
 def _is_see_through(style: dict[str, str]) -> bool:
     """Return whether an element is drawn less than solid."""
-    for key in ("opacity", "fill-opacity"):
-        if (value := style.get(key)) is None:
-            continue
+    if any(
+        _is_less_than_solid(value)
+        for key in ("opacity", "fill-opacity")
+        if (value := style.get(key)) is not None
+    ):
+        return True
 
-        # Written as a fraction, `0.2`, or as a percentage, `20%`.
-        value = value.strip()
-        solid = 1.0
-        if value.endswith("%"):
-            value = value.removesuffix("%")
-            solid = 100.0
-
-        try:
-            if float(value) < solid:
-                return True
-        except ValueError:
-            continue
-
-    return False
+    return _is_see_through_color(style.get("fill", ""))
 
 
 def _check_presentation(name: str, style: dict[str, str]) -> None:
