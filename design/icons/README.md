@@ -53,6 +53,8 @@ A number in a name is a position the way Home Assistant counts it for a cover: h
 
 On a thing that fills, like a tank, the number is how full it is, the way `battery-50` counts. Full is the plain name, empty is the `-outline`, like `battery-outline`: `water-tank` and `water-tank-outline`.
 
+On a fan, the number is a step of its speed: `fan-speed-4` goes on after Material Design Icons' `fan-speed-1` to `fan-speed-3`.
+
 ## What stays out
 
 - Brands and logos, and the shape of one company's product. A pendant light is a thing, a lamp by its product name is not.
