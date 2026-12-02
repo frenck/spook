@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8911624b31c48aec",
-      "source": "ccec5fff20e16d25",
+      "hash": "2e7898ce2fc581e5",
+      "source": "05e3c369b4d8b986",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -16,6 +16,7 @@
         "floor": "Etage",
         "helper": "Helfer",
         "label": "Label",
+        "state": "Zustand",
         "template": "Template"
       },
       "model": "manual",
@@ -23,8 +24,8 @@
     },
     {
       "id": "intro",
-      "hash": "d1d389c869dd798e",
-      "source": "f0343cc810aa4af2",
+      "hash": "acd856f7cef5ea9e",
+      "source": "18420c803b74f764",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -188,8 +189,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "29f987bfd509f2ae",
-      "source": "d59702765c38490a",
+      "hash": "224211fc133e7f29",
+      "source": "ab0fca07f482ce60",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -204,6 +205,29 @@
         "logs": "Protokolle",
         "repair": "Reparatur",
         "restart": "neu starten",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "10821f424cd18a97",
+      "source": "dc90d14b2fcc5409",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"

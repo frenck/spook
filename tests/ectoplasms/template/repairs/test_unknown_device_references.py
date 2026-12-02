@@ -6,12 +6,16 @@
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook.ectoplasms.template.repairs.unknown_device_references import (
     SpookRepair,
+)
+from tests.ectoplasms.template.repairs.helpers import (
+    add_sensor_helper,
+    add_switch_helper,
 )
 from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 from tests.repair_helpers import async_issue_about
@@ -31,39 +35,6 @@ ALSO_GONE = "fedcba9876543210fedcba9876543210"
 def _lookup(device_id: str = GONE) -> str:
     """Return a template that looks a device up."""
     return f"{{{{ device_entities('{device_id}') | count }}}}"
-
-
-def _sensor(hass: HomeAssistant, state: str, **options: Any) -> MockConfigEntry:
-    """Add a template sensor helper, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted",
-        options={
-            "name": "Haunted",
-            "template_type": "sensor",
-            "state": state,
-            **options,
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
-
-
-def _switch(hass: HomeAssistant, turn_on: list[dict[str, Any]]) -> MockConfigEntry:
-    """Add a template switch helper with actions, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted switch",
-        options={
-            "name": "Haunted switch",
-            "template_type": "switch",
-            "value_template": "{{ true }}",
-            "turn_on": turn_on,
-            "turn_off": [],
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
 
 
 def _light_device(hass: HomeAssistant, device_registry: dr.DeviceRegistry) -> str:
@@ -95,7 +66,7 @@ async def test_template_helper_is_reported(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test a template helper looking up a device that is not there."""
-    entry = _sensor(hass, _lookup())
+    entry = add_sensor_helper(hass, _lookup())
 
     await SpookRepair(hass).async_inspect()
 
@@ -119,7 +90,7 @@ async def test_actions_of_a_helper_are_read(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test the targets, device actions and templates of a helper are read."""
-    entry = _switch(
+    entry = add_switch_helper(
         hass,
         [
             {"action": "light.turn_on", "target": {"device_id": GONE}},
@@ -152,7 +123,7 @@ async def test_helper_linked_to_a_removed_device(
     works. Only the link to its device is gone, without a word.
     """
     device_id = _light_device(hass, device_registry)
-    entry = _sensor(hass, "{{ 1 }}", device_id=device_id)
+    entry = add_sensor_helper(hass, "{{ 1 }}", device_id=device_id)
     device_registry.async_remove_device(device_id)
 
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -177,7 +148,7 @@ async def test_helper_linked_to_a_device_that_is_there(
 ) -> None:
     """Test a helper linked to a device that exists is left alone."""
     device_id = _light_device(hass, device_registry)
-    entry = _sensor(hass, _lookup(device_id), device_id=device_id)
+    entry = add_sensor_helper(hass, _lookup(device_id), device_id=device_id)
 
     await SpookRepair(hass).async_inspect()
 
@@ -196,7 +167,7 @@ async def test_helper_linked_to_a_split_device(
     double up.
     """
     split_device(hass, device_registry)
-    entry = _sensor(hass, _lookup(OLD_DEVICE_ID), device_id=OLD_DEVICE_ID)
+    entry = add_sensor_helper(hass, _lookup(OLD_DEVICE_ID), device_id=OLD_DEVICE_ID)
 
     await SpookRepair(hass).async_inspect()
 
@@ -208,7 +179,7 @@ async def test_disabled_steps_of_a_helper_are_not_reported(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test what only a disabled step of a helper names is left out."""
-    entry = _switch(
+    entry = add_switch_helper(
         hass,
         [
             {
@@ -230,7 +201,7 @@ async def test_issue_goes_once_fixed(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test the issue about a helper is cleared once it names no such device."""
-    entry = _sensor(hass, _lookup())
+    entry = add_sensor_helper(hass, _lookup())
 
     inspecting = SpookRepair(hass)
     await inspecting._async_inspect_with_cleanup()

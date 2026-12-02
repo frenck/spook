@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "84a0df474c77ffc5",
-      "source": "ccec5fff20e16d25",
+      "hash": "2615647074db99b6",
+      "source": "05e3c369b4d8b986",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -16,6 +16,7 @@
         "floor": "piano",
         "helper": "aiutante",
         "label": "etichetta",
+        "state": "stato",
         "template": "modello"
       },
       "model": "manual",
@@ -23,8 +24,8 @@
     },
     {
       "id": "intro",
-      "hash": "5bf4d9e6fcdd3603",
-      "source": "f0343cc810aa4af2",
+      "hash": "c1405785b99f5de5",
+      "source": "18420c803b74f764",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -209,8 +210,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "54db3ed1b598c9b6",
-      "source": "d59702765c38490a",
+      "hash": "1eabeeb6536779ef",
+      "source": "ab0fca07f482ce60",
       "glossary": {
         "action": "azione",
         "attribute": "attributo",
@@ -225,6 +226,32 @@
         "logs": "registri",
         "repair": "riparazione",
         "restart": "riavviare",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "3fda7513637d8591",
+      "source": "dc90d14b2fcc5409",
+      "glossary": {
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "entity": "entità",
+        "helper": "aiutante",
+        "icon": "icona",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
         "state": "stato",
         "template": "modello",
         "trigger": "attivazione",

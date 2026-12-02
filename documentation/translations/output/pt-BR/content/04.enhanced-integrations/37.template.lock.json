@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a1a69e88c1bd7193",
-      "source": "ccec5fff20e16d25",
+      "hash": "203c26eec689798a",
+      "source": "05e3c369b4d8b986",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -16,6 +16,7 @@
         "floor": "andar",
         "helper": "helper",
         "label": "etiqueta",
+        "state": "estado",
         "template": "template"
       },
       "model": "manual",
@@ -23,8 +24,8 @@
     },
     {
       "id": "intro",
-      "hash": "9ae1d499af147e18",
-      "source": "f0343cc810aa4af2",
+      "hash": "0c323654cb52fe3c",
+      "source": "18420c803b74f764",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -188,8 +189,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "e912e23fb112fa44",
-      "source": "d59702765c38490a",
+      "hash": "b25d78ce6a0852e8",
+      "source": "ab0fca07f482ce60",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -204,6 +205,29 @@
         "logs": "logs",
         "repair": "reparo",
         "restart": "reiniciar",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "68c13df5a08feb6b",
+      "source": "dc90d14b2fcc5409",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
         "state": "estado",
         "template": "template",
         "trigger": "gatilho"

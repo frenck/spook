@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "cfb4e4c9c19b9119",
-      "source": "ccec5fff20e16d25",
+      "hash": "7977160eaaf332e6",
+      "source": "05e3c369b4d8b986",
       "glossary": {
         "action": "acción",
         "area": "área",
@@ -16,6 +16,7 @@
         "floor": "planta",
         "helper": "ayudante",
         "label": "etiqueta",
+        "state": "estado",
         "template": "plantilla"
       },
       "model": "manual",
@@ -23,8 +24,8 @@
     },
     {
       "id": "intro",
-      "hash": "64745a203dae9185",
-      "source": "f0343cc810aa4af2",
+      "hash": "a412799708ab094e",
+      "source": "18420c803b74f764",
       "glossary": {
         "action": "acción",
         "area": "área",
@@ -209,8 +210,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "9b250003ce75ce48",
-      "source": "d59702765c38490a",
+      "hash": "9f4a2b9f2fc4726b",
+      "source": "ab0fca07f482ce60",
       "glossary": {
         "action": "acción",
         "attribute": "atributo",
@@ -231,6 +232,33 @@
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "0e0d4954374b7e25",
+      "source": "dc90d14b2fcc5409",
+      "glossary": {
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "condition": "condición",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista",
+        "recorder": "registrador"
       },
       "model": "manual",
       "date": "2026-12-02"

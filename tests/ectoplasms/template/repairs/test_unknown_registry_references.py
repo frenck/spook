@@ -6,44 +6,20 @@
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from pytest_homeassistant.common import MockConfigEntry
 
+from tests.ectoplasms.template.repairs.helpers import (
+    add_sensor_helper,
+    add_switch_helper,
+)
 from tests.ectoplasms.template.repairs.registry_kinds import KINDS, Kind
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er, issue_registry as ir
-
-
-def _sensor(hass: HomeAssistant, state: str) -> MockConfigEntry:
-    """Add a template sensor helper, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted",
-        options={"name": "Haunted", "template_type": "sensor", "state": state},
-    )
-    entry.add_to_hass(hass)
-    return entry
-
-
-def _switch(hass: HomeAssistant, turn_on: list[dict[str, Any]]) -> MockConfigEntry:
-    """Add a template switch helper with actions, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted switch",
-        options={
-            "name": "Haunted switch",
-            "template_type": "switch",
-            "value_template": "{{ true }}",
-            "turn_on": turn_on,
-            "turn_off": [],
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
 
 
 def _issue(
@@ -60,7 +36,7 @@ async def test_template_helper_is_reported(
     kind: Kind,
 ) -> None:
     """Test a template helper looking up one that is not there."""
-    entry = _sensor(hass, kind.lookup())
+    entry = add_sensor_helper(hass, kind.lookup())
 
     await kind.repair(hass).async_inspect()
 
@@ -88,7 +64,7 @@ async def test_names_the_entities_the_helper_registered(
     kind: Kind,
 ) -> None:
     """Test the issue names the helper by what it registered, when it did."""
-    entry = _sensor(hass, kind.lookup())
+    entry = add_sensor_helper(hass, kind.lookup())
     entity_registry.async_get_or_create(
         "sensor",
         "template",
@@ -112,7 +88,7 @@ async def test_actions_of_a_helper_are_read(
     kind: Kind,
 ) -> None:
     """Test the targets and templates in the actions of a helper are read."""
-    entry = _switch(
+    entry = add_switch_helper(
         hass,
         [
             {"action": "light.turn_on", "target": {kind.target: "gone"}},
@@ -135,7 +111,7 @@ async def test_disabled_steps_of_a_helper_are_not_reported(
     kind: Kind,
 ) -> None:
     """Test what only a disabled step of a helper names is left out."""
-    entry = _switch(
+    entry = add_switch_helper(
         hass,
         [
             {
@@ -162,7 +138,7 @@ async def test_issue_goes_once_it_exists(
     kind: Kind,
 ) -> None:
     """Test the issue about a helper is cleared once what it names is there."""
-    entry = _sensor(hass, kind.lookup())
+    entry = add_sensor_helper(hass, kind.lookup())
 
     inspecting = kind.repair(hass)
     await inspecting._async_inspect_with_cleanup()
@@ -181,7 +157,7 @@ async def test_changed_helper_is_read_again(
     kind: Kind,
 ) -> None:
     """Test a helper given new options is read for what it says now."""
-    entry = _sensor(hass, kind.lookup())
+    entry = add_sensor_helper(hass, kind.lookup())
 
     inspecting = kind.repair(hass)
     await inspecting._async_inspect_with_cleanup()
