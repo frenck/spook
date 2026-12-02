@@ -2974,6 +2974,18 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
 
         return replacing
 
+    @callback
+    def _another_group(self, entry_entity: er.RegistryEntry) -> bool:
+        """Return whether the group under this entity ID is not the one shown.
+
+        The group can be renamed while the dialog is open, and another one
+        made in the UI can take its entity ID, members and all. That one is
+        nobody's to change from here. An issue raised before Spook wrote the
+        config entry down says nothing, and is taken at its word.
+        """
+        offered = (self.data or {}).get("group_config_entry_id")
+        return bool(offered) and entry_entity.config_entry_id != offered
+
     async def async_step_replace(
         self,
         _: dict[str, str] | None = None,
@@ -2984,6 +2996,9 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
         if entry_entity is None or entry_entity.config_entry_id is None:
             # A YAML group; its members live in configuration.yaml.
             return self.async_abort(reason="not_editable")
+
+        if self._another_group(entry_entity):
+            return self.async_abort(reason="renamed_changed")
 
         # Like removing: the group is gone with its config entry, and so is
         # the issue on the next inspection.
@@ -3050,6 +3065,9 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
         if entry_entity is None or entry_entity.config_entry_id is None:
             # A YAML group; its members live in configuration.yaml.
             return self.async_abort(reason="not_editable")
+
+        if self._another_group(entry_entity):
+            return self.async_abort(reason="changed")
 
         # If the config entry itself is already gone, there is nothing left
         # to prune; the group's own entity is gone too, so the issue clears

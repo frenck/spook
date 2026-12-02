@@ -173,9 +173,12 @@ class SpookRepair(AbstractSpookRepair):
                 if (
                     registry_entry is not None
                     and registry_entry.config_entry_id is not None
-                    and (renamed := _renamed_pairs(self.hass, unknown_entities))
                 ):
-                    data["group_renamed_entity_ids"] = renamed
+                    # Which group this is, for the fix to change no other
+                    # that ends up under the same entity ID.
+                    data["group_config_entry_id"] = registry_entry.config_entry_id
+                    if renamed := _renamed_pairs(self.hass, unknown_entities):
+                        data["group_renamed_entity_ids"] = renamed
 
                 self.async_create_issue(
                     issue_id=entity.entity_id,

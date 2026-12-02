@@ -729,3 +729,45 @@ async def test_a_rename_beats_an_older_deletion_under_the_same_id(
     assert removed["type"] is FlowResultType.ABORT
     assert removed["reason"] == "changed"
     assert entry.options["entities"] == ["light.gone"]
+
+
+async def test_another_group_under_the_same_id_is_left_alone(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the fix only ever changes the group the issue is about.
+
+    The group is renamed while the dialog is open, and another group made
+    in the UI takes its entity ID, with the same members. Neither button
+    touches that one.
+    """
+    async_delete_entity(hass, "light.gone")
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.old", "light.gone"])
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+
+    entity_registry.async_update_entity(group, new_entity_id="light.living_before")
+    other = MockConfigEntry(
+        domain="group",
+        options={"entities": ["light.old", "light.gone"], "group_type": "light"},
+    )
+    other.add_to_hass(hass)
+    taken = entity_registry.async_get_or_create(
+        "light",
+        "group",
+        "other",
+        config_entry=other,
+        suggested_object_id=group.split(".", 1)[1],
+    )
+    assert taken.entity_id == group
+
+    replaced = await flow.async_step_replace()
+    removed = await flow.async_step_remove()
+
+    assert replaced["type"] is FlowResultType.ABORT
+    assert replaced["reason"] == "renamed_changed"
+    assert removed["type"] is FlowResultType.ABORT
+    assert removed["reason"] == "changed"
+    assert other.options["entities"] == ["light.old", "light.gone"]
+    assert entry.options["entities"] == ["light.old", "light.gone"]
