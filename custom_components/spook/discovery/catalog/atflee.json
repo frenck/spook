@@ -4,7 +4,7 @@
   "domain": "atflee",
   "repository": "eigger/hass-atflee",
   "name": "Atflee",
-  "device": "Atflee iGripX grip trainer",
+  "device": "Atflee iGripX body composition scale",
   "reviewed": {
     "ref": "0.8.1",
     "manifest_sha256": "ced3247d224fa32a016f113b64d5e187955217d0d887052e8acfc3f5a1265e59",
