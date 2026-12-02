@@ -63,6 +63,7 @@ REPAIR_DOCUMENTATION: Final = {
     "lovelace_unknown_attribute_references": "lovelace#unknown-referenced-attributes",
     "lovelace_unknown_device_references": "lovelace#unknown-referenced-devices",
     "lovelace_unknown_entity_references": "lovelace#unknown-referenced-entities",
+    "lovelace_unknown_floor_references": "lovelace#unknown-referenced-floors",
     "lovelace_unknown_icons": "lovelace#unknown-icons",
     "lovelace_unknown_service_references": "lovelace#unknown-actions",
     "lovelace_unknown_theme_references": "lovelace#unknown-themes",

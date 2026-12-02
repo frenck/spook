@@ -27,7 +27,9 @@ from .dashboard_extraction import (
     extract_devices_from_dashboard_node,
     extract_entities_from_dashboard_node,
     extract_markdown_devices_from_dashboard_node,
+    extract_markdown_floors_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
+    extract_targeted_floors_from_dashboard_node,
     is_view_node,
     views_and_strategy,
 )
@@ -86,10 +88,12 @@ from .entity_filtering import (
     async_filter_known_area_ids,
     async_filter_known_device_ids,
     async_filter_known_entity_ids,
+    async_filter_known_floor_ids,
     async_filter_known_services,
     async_get_all_entity_ids,
     async_get_deleted_entities,
     async_get_rename_suggestion_cache,
+    async_template_floors_not_found,
 )
 from .entity_suggestions import (
     async_is_said_to_be_no_entity_id,
@@ -103,6 +107,7 @@ from .user_references import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import ModuleType
 
     from homeassistant.core import HomeAssistant
@@ -336,8 +341,10 @@ def _extract_draft_user_ids(config: dict[str, Any]) -> set[str]:
     return extract_user_ids_from_dashboard_node(config)
 
 
-def _extract_draft_markdown_device_ids(config: dict[str, Any]) -> set[str]:
-    """Return the devices a draft's markdown card templates look up.
+def _extract_draft_markdown_lookups(
+    config: dict[str, Any], extract: Callable[[Any], frozenset[str]]
+) -> set[str]:
+    """Return what a draft's markdown card templates look up, by one reader.
 
     For a whole dashboard, only from its views and strategy, like the repair:
     a card kept at the root for another card to fill in is not drawn there.
@@ -345,11 +352,9 @@ def _extract_draft_markdown_device_ids(config: dict[str, Any]) -> set[str]:
     or a view, is read whole.
     """
     if "type" in config or ("views" not in config and "strategy" not in config):
-        return extract_markdown_devices_from_dashboard_node(config)
+        return set(extract(config))
 
-    return set().union(
-        *map(extract_markdown_devices_from_dashboard_node, views_and_strategy(config))
-    )
+    return set().union(*map(extract, views_and_strategy(config)))
 
 
 async def _async_check_dashboard(
@@ -378,7 +383,19 @@ async def _async_check_dashboard(
             hass, config, extract_devices_from_dashboard_node(config)
         )
         | async_filter_known_device_ids(
-            hass, device_ids=_extract_draft_markdown_device_ids(config)
+            hass,
+            device_ids=_extract_draft_markdown_lookups(
+                config, extract_markdown_devices_from_dashboard_node
+            ),
+        ),
+        "floors": async_filter_known_floor_ids(
+            hass, floor_ids=extract_targeted_floors_from_dashboard_node(config)
+        )
+        | async_template_floors_not_found(
+            hass,
+            _extract_draft_markdown_lookups(
+                config, extract_markdown_floors_from_dashboard_node
+            ),
         ),
         "services": async_filter_known_services(
             hass, services=extract_actions_from_dashboard_node(config)

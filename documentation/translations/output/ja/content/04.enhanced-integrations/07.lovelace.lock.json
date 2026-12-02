@@ -5,17 +5,18 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "10594890072a0782",
-      "source": "5141098421dbacac",
+      "hash": "dc13fa8f0cc79747",
+      "source": "9728a38d2b0b0808",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "floor": "フロア",
         "icon": "アイコン"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -95,6 +96,29 @@
         "device": "デバイス",
         "integration": "統合",
         "integration entry": "統合エントリ",
+        "label": "ラベル",
+        "repair": "修復",
+        "template": "テンプレート",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "b871298c63ab7ec2",
+      "source": "57fa1e3f846856e8",
+      "glossary": {
+        "Save": "保存",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
         "label": "ラベル",
         "repair": "修復",
         "template": "テンプレート",

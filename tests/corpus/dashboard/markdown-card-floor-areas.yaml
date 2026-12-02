@@ -1,0 +1,19 @@
+source: https://www.home-assistant.io/docs/configuration/templating/#floors
+note: >-
+  A markdown card listing the areas on a floor, and the floor an area is on.
+  `floor_areas` wants a floor, by its ID, name or alias, so what it is handed
+  is read as written. The house is empty, so it is reported. `floor_name`
+  takes the name of an area too, so what it is handed may be an area, and is
+  no floor of the dashboard.
+expect:
+  floors:
+    find: [Upstairs]
+    not_find: [Kitchen]
+---
+type: markdown
+title: Upstairs
+content: >-
+  {% for area in floor_areas('Upstairs') %}
+  - {{ area_name(area) }}
+  {% endfor %}
+  The kitchen is on {{ floor_name('Kitchen') }}.

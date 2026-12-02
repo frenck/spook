@@ -1379,6 +1379,10 @@
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing entities.\n\nSpook 👻 Your homie.",
       "title": "Unknown entities used in: {dashboard}"
     },
+    "lovelace_unknown_floor_references": {
+      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nWhat targets a floor Home Assistant does not know reaches nothing on it: an action does nothing there, a card shows nothing of it. This often happens when a floor was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing floors, or pick a floor that exists.\n\nSpook 👻 Your homie.",
+      "title": "Unknown floors used in dashboard: {dashboard}"
+    },
     "lovelace_unknown_icons": {
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard uses the following icons, which do not exist in the Material Design Icons that come with Home Assistant (version {version}):\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, [edit the dashboard]({edit}) and replace these with icons that exist. The icon of the dashboard in the sidebar is changed in the settings of your dashboards.\n\nSpook 👻 Your homie.",
       "title": "Unknown icons used in dashboard: {dashboard}"
@@ -4490,6 +4494,10 @@
       "lovelace_unknown_entity_references": {
         "name": "Unknown referenced entities in dashboards",
         "description": "Finds cards that use an entity that no longer exists."
+      },
+      "lovelace_unknown_floor_references": {
+        "name": "Unknown referenced floors in dashboards",
+        "description": "Finds dashboards that target a floor that no longer exists."
       },
       "lovelace_unknown_icons": {
         "name": "Unknown icons in dashboards",

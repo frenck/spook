@@ -1,9 +1,8 @@
 source: https://www.home-assistant.io/dashboards/logbook/
 note: >-
   Logbook card with a target that mixes entity, area, floor and device. The
-  entity, the area and the device are read; the frontend resolves the whole
-  target to entities and shows what happened to those. Floor IDs are not
-  dashboard references Spook reports.
+  entity, the area, the floor and the device are read; the frontend resolves
+  the whole target to entities and shows what happened to those.
 expect:
   entities:
     find: [binary_sensor.front_door]
@@ -11,6 +10,8 @@ expect:
     find: [hallway]
   devices:
     find: [0a1b2c3d4e5f60718293a4b5c6d7e8f9]
+  floors:
+    find: [ground_floor]
 ---
 type: logbook
 target:

@@ -5,17 +5,18 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ef6becd678719aea",
-      "source": "5141098421dbacac",
+      "hash": "129eb1a2491b3da1",
+      "source": "9728a38d2b0b0808",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "floor": "verdieping",
         "icon": "icoon"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -88,6 +89,26 @@
         "device": "apparaat",
         "integration": "integratie",
         "integration entry": "integratie-instantie",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "0f5587b0774301a2",
+      "source": "57fa1e3f846856e8",
+      "glossary": {
+        "Save": "Opslaan",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
         "label": "label",
         "repair": "reparatie",
         "template": "template"

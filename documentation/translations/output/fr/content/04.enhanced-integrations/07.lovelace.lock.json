@@ -5,17 +5,18 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5f37906badbdf68b",
-      "source": "5141098421dbacac",
+      "hash": "7ac3dd9e1af3674d",
+      "source": "9728a38d2b0b0808",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "floor": "étage",
         "icon": "icône"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -95,6 +96,29 @@
         "device": "appareil",
         "integration": "intégration",
         "integration entry": "entrée d'intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "template": "modèle",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "6b7b60e7b32426fd",
+      "source": "57fa1e3f846856e8",
+      "glossary": {
+        "Save": "Enregistrer",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "floor": "étage",
         "label": "étiquette",
         "repair": "correction",
         "template": "modèle",
