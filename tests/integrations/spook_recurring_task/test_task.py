@@ -564,3 +564,56 @@ async def test_a_source_given_by_its_registry_id_is_followed(
 
     assert hass.states.get(_REMAINING).state == "400.0"
     assert hass.states.get(_DUE).state == STATE_OFF
+
+
+async def test_midnight_moves_with_the_time_zone(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a new time zone moves both the next due and the moment it fires."""
+    await _set_up(hass, **{CONF_INTERVAL: 2.0})
+    await _press_done(hass)
+    assert _next_due(hass) == _local(2027, 3, 26)
+
+    await hass.config.async_update(time_zone="Asia/Tokyo")
+    await hass.async_block_till_done()
+    tokyo_midnight = _local(2027, 3, 26)
+
+    assert _next_due(hass) == tokyo_midnight
+    await _move_to(hass, freezer, tokyo_midnight - timedelta(seconds=1))
+    assert hass.states.get(_DUE).state == STATE_OFF
+    await _move_to(hass, freezer, tokyo_midnight)
+    assert hass.states.get(_DUE).state == STATE_ON
+
+
+async def test_a_source_shown_in_another_unit_keeps_counting(
+    hass: HomeAssistant,
+) -> None:
+    """Test hours shown as minutes are converted back to the unit counted in."""
+    duration = {ATTR_UNIT_OF_MEASUREMENT: "h", "device_class": "duration"}
+    hass.states.async_set(_SOURCE, "1200", duration)
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    hass.states.async_set(
+        _SOURCE, "78000", {**duration, ATTR_UNIT_OF_MEASUREMENT: "min"}
+    )
+    await hass.async_block_till_done()
+
+    state = hass.states.get(_REMAINING)
+    assert state.state == "400.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == "h"
+
+
+async def test_a_source_in_a_unit_with_no_way_back_cannot_tell(
+    hass: HomeAssistant,
+) -> None:
+    """Test a reading in a unit that cannot be converted is no reading at all."""
+    hass.states.async_set(_SOURCE, "1200", {ATTR_UNIT_OF_MEASUREMENT: "cycles"})
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "1300", {ATTR_UNIT_OF_MEASUREMENT: "washes"})
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == STATE_UNAVAILABLE
+    assert hass.states.get(_DUE).state == STATE_UNKNOWN

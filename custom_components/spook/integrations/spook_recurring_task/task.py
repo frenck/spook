@@ -6,7 +6,12 @@ from datetime import date, datetime
 import math
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.components.sensor import UNIT_CONVERTERS
+from homeassistant.const import (
+    ATTR_DEVICE_CLASS,
+    ATTR_UNIT_OF_MEASUREMENT,
+    EVENT_CORE_CONFIG_UPDATE,
+)
 from homeassistant.core import CALLBACK_TYPE, Event, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
@@ -79,10 +84,13 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         # None: due as soon as there is a position to compare it with.
         self.due: float | None = None
 
+        # The unit the task counts in: the one the source had when the task
+        # first read it. Readings in another unit are converted to it.
+        self.unit: str | None = None
+
         # What the source says right now. Not kept: a source that is not
         # there after a restart is a task that cannot tell.
         self.reading: float | None = None
-        self.unit: str | None = None
         self.device_class: str | None = None
 
         self._listeners: list[CALLBACK_TYPE] = []
@@ -158,6 +166,7 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         basis = data.get("basis") or {}
         if basis.get("source") == self._basis()["source"]:
             self.done_reading = data.get("done_reading")
+            self.unit = data.get("unit")
 
         if basis == self._basis():
             self.due = data.get("due")
@@ -237,6 +246,13 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
                     self.hass, self.source, self._async_source_changed
                 )
             )
+        else:
+            # Midnight moves with the time zone of the home.
+            self._unsubscribes.append(
+                self.hass.bus.async_listen(
+                    EVENT_CORE_CONFIG_UPDATE, self._async_core_config_updated
+                )
+            )
         self._async_schedule_due()
 
     @callback
@@ -265,6 +281,11 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         self._async_schedule_due()
         for update in list(self._listeners):
             update()
+
+    @callback
+    def _async_core_config_updated(self, _: Event) -> None:
+        """Move midnight along with a new time zone."""
+        self._async_update()
 
     @callback
     def _async_schedule_due(self) -> None:
@@ -298,7 +319,7 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         if state is None:
             return
 
-        self.unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
         self.device_class = state.attributes.get(ATTR_DEVICE_CLASS)
         try:
             reading = float(state.state)
@@ -306,6 +327,21 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             return
         if not math.isfinite(reading):
             return
+
+        if self.unit is None:
+            self.unit = unit
+            self._store.async_delay_save(self._data, 0)
+        elif unit != self.unit:
+            # Hours shown as minutes now, say. Converted back, the count goes
+            # on. A unit without a way back is a task that cannot tell.
+            converter = UNIT_CONVERTERS.get(self.device_class)
+            if (
+                converter is None
+                or unit not in converter.VALID_UNITS
+                or self.unit not in converter.VALID_UNITS
+            ):
+                return
+            reading = converter.convert(reading, unit, self.unit)
         self.reading = reading
 
         # Done while the source could not tell, or never done at all: count
@@ -327,4 +363,5 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
             "done_reading": self.done_reading,
             "due": self.due,
             "last_done": self.last_done.isoformat() if self.last_done else None,
+            "unit": self.unit,
         }
