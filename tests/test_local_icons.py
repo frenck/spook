@@ -123,18 +123,32 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             ),
         ),
         (
-            _SVG.format('<path opacity="0.2" d="M0 0z"/><path d="M1 1z"/>'),
+            _SVG.format('<g style="fill-opacity:50%"><path d="M0 0z"/></g>'),
             (
-                "a `<path>` in it is see-through, and Home Assistant draws icons "
-                "in one solid color"
+                "every path in it is see-through, and Home Assistant draws a "
+                "see-through layer only on top of a solid one"
             ),
         ),
         (
-            _SVG.format('<g style="fill-opacity:50%"><path d="M0 0z"/></g>'),
-            (
-                "a `<g>` in it is see-through, and Home Assistant draws icons in "
-                "one solid color"
+            _SVG.format(
+                '<path opacity="0.2" d="M0 0z"/><path opacity="0.6" d="M1 1z"/>'
+                '<path d="M2 2z"/>'
             ),
+            (
+                "its paths are see-through in more than one way, and Home "
+                "Assistant draws icons with one solid layer and one light one"
+            ),
+        ),
+        (
+            _SVG.format('<path fill="red" opacity="0.2" d="M0 0z"/><path d="M1 1z"/>'),
+            (
+                "its solid and see-through paths have different colors, and Home "
+                "Assistant draws both layers of an icon in one color"
+            ),
+        ),
+        (
+            _SVG.format('<path fill="transparent" d="M0 0z"/>'),
+            "it draws nothing: every path in it is fully see-through",
         ),
         (
             _SVG.format('<path stroke="black" stroke-width="4" d="M4 4h8v8z"/>'),
@@ -185,8 +199,8 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
         (
             _SVG.format('<path style="fill-opacity: 0.5 !important" d="M0 0z"/>'),
             (
-                "a `<path>` in it is see-through, and Home Assistant draws icons "
-                "in one solid color"
+                "every path in it is see-through, and Home Assistant draws a "
+                "see-through layer only on top of a solid one"
             ),
         ),
         (
@@ -195,8 +209,8 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
                 'd="M0 0z"/>'
             ),
             (
-                "a `<path>` in it is see-through, and Home Assistant draws icons "
-                "in one solid color"
+                "every path in it is see-through, and Home Assistant draws a "
+                "see-through layer only on top of a solid one"
             ),
         ),
         (
@@ -305,7 +319,6 @@ def test_what_is_no_icon_says_why(content: str | bytes, reason: str) -> None:
 @pytest.mark.parametrize(
     "fill",
     [
-        "transparent",
         "#0003",
         "#00000033",
         "rgba(0, 0, 0, 0.2)",
@@ -313,12 +326,55 @@ def test_what_is_no_icon_says_why(content: str | bytes, reason: str) -> None:
         "hsla(0, 0%, 0%, .5)",
     ],
 )
-def test_a_see_through_fill_color_says_so(fill: str) -> None:
-    """A color with transparency of its own comes out solid as an icon."""
+def test_a_see_through_fill_color_counts(fill: str) -> None:
+    """A color with transparency of its own is a light layer, like opacity."""
     assert _reason(_SVG.format(f'<path fill="{fill}" d="M0 0z"/>')) == (
-        "a `<path>` in it is see-through, and Home Assistant draws icons in one "
-        "solid color"
+        "every path in it is see-through, and Home Assistant draws a see-through "
+        "layer only on top of a solid one"
     )
+
+
+def test_a_duotone_icon_has_two_layers() -> None:
+    """The way Phosphor draws one: the light layer first, the same color."""
+    icon = parse_icon(
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" '
+        b'fill="currentColor"><path d="M0 0h256v256z" opacity="0.2"/>'
+        b'<path d="M8 8h240v240z"/><g fill-opacity=".2"><path d="M1 1z"/></g>'
+        b"</svg>"
+    )
+
+    assert icon.path == "M8 8h240v240z"
+    assert icon.secondary_path == "M0 0h256v256z M1 1z"
+
+
+def test_one_color_written_two_ways_is_one_color() -> None:
+    """Editors write black their own way, and leave the alpha in the color."""
+    icon = parse_icon(
+        _SVG.format(
+            '<path fill="#00000033" d="M0 0z"/><path fill="#000" d="M1 1z"/>'
+            '<path d="M2 2z"/>'
+        ).encode()
+    )
+
+    assert icon.path == "M1 1z M2 2z"
+    assert icon.secondary_path == "M0 0z"
+
+
+def test_a_solid_icon_has_no_light_layer() -> None:
+    """Without a see-through path, there is nothing to draw lighter."""
+    assert parse_icon(_BOAT.encode()).secondary_path is None
+
+
+def test_a_path_nobody_can_see_is_left_out() -> None:
+    """Fully see-through, it draws nothing, in the file or as an icon."""
+    icon = parse_icon(
+        _SVG.format(
+            '<path opacity="0" fill="red" d="M0 0z"/><path d="M1 1z"/>'
+        ).encode()
+    )
+
+    assert icon.path == "M1 1z"
+    assert icon.secondary_path is None
 
 
 @pytest.mark.parametrize(
@@ -582,7 +638,12 @@ async def test_the_command_hands_out_path_data_only(
     await hass.async_add_executor_job(
         _write,
         tmp_path / "spook" / "icons",
-        {"sail.svg": _SAIL, "boat.svg": _BOAT, "ball.svg": _CIRCLE},
+        {
+            "sail.svg": _SAIL,
+            "boat.svg": _BOAT,
+            "ball.svg": _CIRCLE,
+            "duo.svg": _SVG.format('<path opacity=".2" d="M0 0z"/><path d="M1 1z"/>'),
+        },
     )
     unload = await async_setup_local_icons(hass)
 
@@ -594,6 +655,12 @@ async def test_the_command_hands_out_path_data_only(
         {
             "icons": [
                 {"name": "boat", "path": "M2 20h20l-3-6H5z", "viewBox": "0 0 24 24"},
+                {
+                    "name": "duo",
+                    "path": "M1 1z",
+                    "viewBox": "0 0 24 24",
+                    "secondaryPath": "M0 0z",
+                },
                 {"name": "sail", "path": "M12 2v10h6z", "viewBox": "0 0 24 24"},
             ]
         },

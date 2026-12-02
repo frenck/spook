@@ -97,12 +97,12 @@ _COMMAND_NUMBERS: Final = {
 }
 _COMMAND: Final = re.compile(r"[MmZzLlHhVvCcSsQqTtAa]")
 
-# The alpha of a color function: the fourth value of `rgba(...)` or
-# `hsla(...)`, or what follows the slash in `rgb(0 0 0 / 50%)`.
-_COLOR_ALPHA: Final = re.compile(
-    r"^(?:rgb|hsl)a?\((?:[^,/)]*,){3}\s*([^,/)]+)\)$"
-    r"|^(?:rgb|hsl)a?\([^/)]*/\s*([^/)]+)\)$"
-)
+# A color function, like `rgba(0, 0, 0, 0.2)` or `rgb(0 0 0 / 20%)`.
+_COLOR_FUNCTION: Final = re.compile(r"^(rgb|hsl)a?\((.*)\)$")
+
+# How close two opacities can be and still be one layer. Editors round what
+# they write, not always the same way.
+_SAME_OPACITY: Final = 0.01
 
 # How deep groups can be nested. Editors nest a few levels at most, and
 # reading a file never runs out of stack because of one.
@@ -131,6 +131,35 @@ class LocalIcon:
 
     path: str
     view_box: str
+
+    # The light layer of a duotone icon, drawn by Home Assistant at half
+    # strength, in the same color.
+    secondary_path: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _Paint:
+    """How an element is drawn: what it has of its own, and from around it."""
+
+    fill: str = "black"
+    fill_opacity: float = 1.0
+    # Every `opacity` around it, multiplied: a group fades all it holds.
+    opacity: float = 1.0
+    stroked: bool = False
+
+    @property
+    def filled(self) -> bool:
+        """Return whether it is filled at all."""
+        return self.fill != "none"
+
+
+@dataclass(frozen=True, slots=True)
+class _Layer:
+    """The data of one path, the color it is filled with, and how solid."""
+
+    data: str
+    color: str
+    opacity: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,62 +287,61 @@ def _view_box(svg: ET.Element) -> str:
     raise UnusableIconError(msg)
 
 
-def _is_less_than_solid(value: str) -> bool:
-    """Return whether an opacity, a fraction or a percentage, is below solid."""
+def _opacity(value: str | None) -> float:
+    """Return an opacity, a fraction or a percentage, from nothing to solid.
+
+    Anything that is not a number is solid, like it is in a browser.
+    """
+    if value is None:
+        return 1.0
+
     value = value.strip()
-    solid = 1.0
+    scale = 1.0
     if value.endswith("%"):
         value = value.removesuffix("%")
-        solid = 100.0
+        scale = 100.0
 
     try:
-        return float(value) < solid
+        opacity = float(value) / scale
     except ValueError:
-        return False
+        return 1.0
+    if not math.isfinite(opacity):
+        return 1.0
+    return min(max(opacity, 0.0), 1.0)
 
 
-def _is_see_through_color(color: str) -> bool:
-    """Return whether a fill color has transparency of its own.
+def _color(fill: str) -> tuple[str, float]:
+    """Return a fill color without its transparency, and that transparency.
 
-    Like `transparent`, `#0003`, `#00000033`, `rgba(0, 0, 0, 0.2)` or
-    `rgb(0 0 0 / 20%)`. The color itself is not used: Home Assistant draws
-    an icon in the color around it.
+    Like `#0003`, `#00000033`, `rgba(0, 0, 0, 0.2)` or `rgb(0 0 0 / 20%)`.
+    Written the same way for the same color, as far as editors differ: the
+    default, `black`, is `#000000` too.
     """
-    color = color.strip().lower()
+    color = fill.strip().lower()
+    alpha = 1.0
     if color == "transparent":
-        return True
-
-    if color.startswith("#"):
-        if len(color) == 5:  # noqa: PLR2004
-            return color[4] != "f"
-        if len(color) == 9:  # noqa: PLR2004
-            return color[7:] != "ff"
-        return False
-
-    if found := _COLOR_ALPHA.search(color):
-        return _is_less_than_solid(found.group(1) or found.group(2))
-    return False
-
-
-def _is_see_through(style: dict[str, str]) -> bool:
-    """Return whether an element is drawn less than solid."""
-    if any(
-        _is_less_than_solid(value)
-        for key in ("opacity", "fill-opacity")
-        if (value := style.get(key)) is not None
-    ):
-        return True
-
-    return _is_see_through_color(style.get("fill", ""))
+        alpha = 0.0
+    elif color == "black":
+        color = "#000000"
+    elif color.startswith("#"):
+        if len(color) in {4, 5}:
+            color = "#" + "".join(digit * 2 for digit in color[1:])
+        if len(color) == 9 and re.fullmatch(r"[0-9a-f]{2}", color[7:]):  # noqa: PLR2004
+            color, alpha = color[:7], int(color[7:], 16) / 255
+    elif found := _COLOR_FUNCTION.match(color):
+        values = [value for value in re.split(r"[\s,/]+", found.group(2)) if value]
+        if len(values) > 3:  # noqa: PLR2004
+            alpha = _opacity(values[3])
+        color = f"{found.group(1)}({' '.join(values[:3])})"
+    return color, alpha
 
 
 def _check_presentation(name: str, style: dict[str, str]) -> None:
     """Say why an element cannot be drawn as it is in the file, if it cannot.
 
-    Moving it with a transform would need its path data to be rewritten, the
-    even-odd rule fills holes the nonzero rule leaves solid, and a
-    see-through layer, like the light one of a duotone icon, comes out as
-    solid as the rest and covers what is under it.
+    Moving it with a transform would need its path data to be rewritten, and
+    the even-odd rule fills holes the nonzero rule leaves solid. How solid
+    it is, is for `_icon` to judge, with the rest of the file.
     """
     if "transform" in style:
         msg = f"a `<{name}>` in it is moved or scaled with a `transform`"
@@ -343,12 +371,6 @@ def _check_presentation(name: str, style: dict[str, str]) -> None:
         msg = (
             f"a `<{name}>` in it is filled with a gradient or a pattern, and "
             "Home Assistant draws icons in one solid color"
-        )
-        raise UnusableIconError(msg)
-    if _is_see_through(style):
-        msg = (
-            f"a `<{name}>` in it is see-through, and Home Assistant draws "
-            "icons in one solid color"
         )
         raise UnusableIconError(msg)
 
@@ -404,15 +426,15 @@ def _is_path_data(data: str) -> bool:
     return True
 
 
-def _path_data(path: ET.Element, *, filled: bool, stroked: bool) -> str | None:
+def _path_data(path: ET.Element, paint: _Paint) -> str | None:
     """Return the data of one path, None for an empty one, or say why not."""
-    if not filled:
+    if not paint.filled:
         msg = (
             "a path in it is not filled, so it is drawn with a stroke, "
             "and Home Assistant fills icons"
         )
         raise UnusableIconError(msg)
-    if stroked:
+    if paint.stroked:
         msg = (
             "a path in it has an outline as well, a `stroke`, and Home "
             "Assistant only fills icons"
@@ -428,14 +450,26 @@ def _path_data(path: ET.Element, *, filled: bool, stroked: bool) -> str | None:
     return _absolute_start(data)
 
 
-def _paths(
-    element: ET.Element, *, filled: bool, stroked: bool, depth: int = 0
-) -> Iterator[str]:
-    """Yield the path data of everything below an element, or say why not.
+def _paint(style: dict[str, str], around: _Paint) -> _Paint:
+    """Return how an element is drawn, with what it has from around it."""
+    return _Paint(
+        fill=style.get("fill", around.fill),
+        fill_opacity=(
+            _opacity(style["fill-opacity"])
+            if "fill-opacity" in style
+            else around.fill_opacity
+        ),
+        opacity=around.opacity * _opacity(style.get("opacity")),
+        stroked=_is_stroked(style, around=around.stroked),
+    )
 
-    An icon is filled, in one colour, with the nonzero rule: that is all the
-    frontend draws. So everything in it has to be a path drawn that way, as
-    it is in the file. Spook does not draw it again for you.
+
+def _paths(element: ET.Element, paint: _Paint, depth: int = 0) -> Iterator[_Layer]:
+    """Yield every path below an element, with how it is drawn, or say why not.
+
+    An icon is filled, with the nonzero rule: that is all the frontend
+    draws. So everything in it has to be a path drawn that way, as it is in
+    the file. Spook does not draw it again for you.
     """
     if depth > _MAX_DEPTH:
         msg = f"its groups are nested more than {_MAX_DEPTH} deep"
@@ -455,22 +489,70 @@ def _paths(
         _check_presentation(name, style)
 
         # Without a fill of its own, it has the one around it.
-        fill = style.get("fill")
-        child_filled = filled if fill is None else fill != "none"
-        child_stroked = _is_stroked(style, around=stroked)
+        child_paint = _paint(style, paint)
 
         if name == "g":
-            yield from _paths(
-                child, filled=child_filled, stroked=child_stroked, depth=depth + 1
-            )
+            yield from _paths(child, child_paint, depth + 1)
             continue
 
         if name != "path":
             msg = f"it holds a `<{name}>`, and only `<path>` can be used"
             raise UnusableIconError(msg)
 
-        if data := _path_data(child, filled=child_filled, stroked=child_stroked):
-            yield data
+        if data := _path_data(child, child_paint):
+            color, alpha = _color(child_paint.fill)
+            yield _Layer(
+                data,
+                color,
+                child_paint.opacity * child_paint.fill_opacity * alpha,
+            )
+
+
+def _icon(layers: list[_Layer], view_box: str) -> LocalIcon:
+    """Return the icon the paths make: one solid layer, and maybe a light one.
+
+    That is what Home Assistant draws: a duotone icon, like the ones of
+    Phosphor, has its light layer drawn at half strength, in the same color,
+    over the solid one. However see-through the light layer is in the file.
+    """
+    # A path nobody can see is drawn by nobody, like a hidden one.
+    shown = [layer for layer in layers if layer.opacity > 0]
+    if not shown:
+        msg = "it draws nothing: every path in it is fully see-through"
+        raise UnusableIconError(msg)
+
+    solid = [layer for layer in shown if layer.opacity >= 1]
+    light = [layer for layer in shown if layer.opacity < 1]
+    if not solid:
+        msg = (
+            "every path in it is see-through, and Home Assistant draws a "
+            "see-through layer only on top of a solid one"
+        )
+        raise UnusableIconError(msg)
+
+    if light:
+        opacities = sorted({layer.opacity for layer in light})
+        if opacities[-1] - opacities[0] > _SAME_OPACITY:
+            msg = (
+                "its paths are see-through in more than one way, and Home "
+                "Assistant draws icons with one solid layer and one light one"
+            )
+            raise UnusableIconError(msg)
+
+        # One color, so the light layer only looks lighter. In two, it was
+        # drawn to look different, and that does not survive.
+        if len({layer.color for layer in shown}) > 1:
+            msg = (
+                "its solid and see-through paths have different colors, and "
+                "Home Assistant draws both layers of an icon in one color"
+            )
+            raise UnusableIconError(msg)
+
+    return LocalIcon(
+        path=" ".join(layer.data for layer in solid),
+        view_box=view_box,
+        secondary_path=" ".join(layer.data for layer in light) or None,
+    )
 
 
 def _refuse_entities(content: bytes) -> None:
@@ -532,18 +614,12 @@ def parse_icon(content: bytes) -> LocalIcon:
     style = _style(svg)
     _check_presentation("svg", style)
 
-    paths = list(
-        _paths(
-            svg,
-            filled=style.get("fill") != "none",
-            stroked=_is_stroked(style, around=False),
-        )
-    )
-    if not paths:
+    layers = list(_paths(svg, _paint(style, _Paint())))
+    if not layers:
         msg = "it draws nothing: there is no `<path>` in it"
         raise UnusableIconError(msg)
 
-    return LocalIcon(path=" ".join(paths), view_box=view_box)
+    return _icon(layers, view_box)
 
 
 @dataclass(slots=True)

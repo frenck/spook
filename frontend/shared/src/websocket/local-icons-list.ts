@@ -10,6 +10,11 @@ export interface LocalIcon {
   name: string;
   /** The path data of the drawing, every path in the file in one. */
   path: string;
+  /**
+   * The light layer of a duotone icon: its see-through paths, which Home
+   * Assistant draws at half strength. Only there when the file has one.
+   */
+  secondaryPath?: string;
   /** What the path is drawn in, from the file. */
   viewBox: string;
 }

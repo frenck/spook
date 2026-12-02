@@ -38,7 +38,17 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             msg["id"],
             {
                 "icons": [
-                    {"name": name, "path": icon.path, "viewBox": icon.view_box}
+                    {
+                        "name": name,
+                        "path": icon.path,
+                        "viewBox": icon.view_box,
+                        # Only for a duotone icon, like the frontend has it.
+                        **(
+                            {"secondaryPath": icon.secondary_path}
+                            if icon.secondary_path
+                            else {}
+                        ),
+                    }
                     for name, icon in sorted(found.icons.items())
                 ]
             },

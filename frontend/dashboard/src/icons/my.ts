@@ -62,8 +62,10 @@ export default defineIconSet({
       load: () =>
         localIcons().then(({ icons }) => {
           const paths: IconPaths = {};
-          for (const { name, path, viewBox } of icons) {
-            paths[name] = { path, viewBox };
+          for (const { name, path, secondaryPath, viewBox } of icons) {
+            paths[name] = secondaryPath
+              ? { path, secondaryPath, viewBox }
+              : { path, viewBox };
           }
           return { default: paths };
         }),

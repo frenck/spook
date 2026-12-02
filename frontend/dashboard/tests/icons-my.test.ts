@@ -5,6 +5,12 @@ const ICONS = {
   icons: [
     { name: "boat", path: "M2 20h20l-3-6H5z", viewBox: "0 0 24 24" },
     { name: "shed", path: "M0 0h48v32z", viewBox: "0 0 48 32" },
+    {
+      name: "duo",
+      path: "M1 1z",
+      secondaryPath: "M0 0z",
+      viewBox: "0 0 24 24",
+    },
   ],
 };
 
@@ -41,6 +47,17 @@ describe("the my: icons", () => {
     });
   });
 
+  it("draws the light layer of a duotone icon", async () => {
+    sendMessagePromise.mockResolvedValue(ICONS);
+    const helpers = iconHelpers(await localSet());
+
+    expect(await helpers.getIcon("duo")).toEqual({
+      path: "M1 1z",
+      secondaryPath: "M0 0z",
+      viewBox: "0 0 24 24",
+    });
+  });
+
   it("asks once for the icons and the picker together", async () => {
     sendMessagePromise.mockResolvedValue(ICONS);
     const helpers = iconHelpers(await localSet());
@@ -48,6 +65,7 @@ describe("the my: icons", () => {
     expect(await helpers.getIconList?.()).toEqual([
       { name: "boat" },
       { name: "shed" },
+      { name: "duo" },
     ]);
     await helpers.getIcon("boat");
     await helpers.getIcon("shed");
