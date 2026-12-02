@@ -37,7 +37,8 @@ _MAX_LIMIT = 50
 _NEXT = (
     "Call an action with homeassistant__call_action. A trigger or condition "
     "goes in an automation by its ID, its options next to it. A building "
-    "block is a step of a script, written as its ID: 'delay: 5'."
+    "block is a step of a script, written as its ID: 'delay: 5'. A helper "
+    "is made under Settings > Devices & services > Helpers."
 )
 
 _PARTIAL = (
@@ -109,7 +110,8 @@ class SpookTool(AbstractSpookTool):
         "names and descriptions in the house's language and in English, the "
         "integration and the fields. It also has the classic triggers and "
         "conditions, like state, time or sun, and the building blocks of a "
-        "script, like delay or repeat. Use it over "
+        "script, like delay or repeat, and the helpers of Home Assistant and "
+        "Spook, by the needs they answer. Use it over "
         "homeassistant__search_actions for triggers and conditions, and for "
         "everyday words: the words do not have to be in a name as typed. It "
         "knows plurals, small typos, words typed together or apart, and "
@@ -137,7 +139,7 @@ class SpookTool(AbstractSpookTool):
                 ),
             ): probatio.All([str], probatio.Length(min=1, max=5)),
             probatio.Optional(
-                "kind", description="Only actions, triggers or conditions."
+                "kind", description="Only actions, triggers, conditions or helpers."
             ): probatio.In(KINDS),
             probatio.Optional(
                 "integration",
@@ -191,7 +193,8 @@ class SpookTool(AbstractSpookTool):
         if integration is not None and not index.has_integration(integration):
             return error(
                 f"There is no integration {integration!r} with actions, "
-                "triggers or conditions. Leave the integration out, or use "
+                "triggers, conditions or helpers. Leave the integration out, "
+                "or use "
                 "its domain, like 'light'."
             )
 

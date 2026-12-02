@@ -462,11 +462,84 @@ def render_repairs() -> str:
     )
 
 
+def helper_integrations() -> list[Path]:
+    """Return the folders of the helpers Spook ships, by domain.
+
+    Each is an integration of its own, and says in its manifest that it is a
+    helper.
+    """
+    return sorted(
+        path.parent
+        for path in (SPOOK / "integrations").glob("*/manifest.json")
+        if json.loads(path.read_text(encoding="utf-8")).get("integration_type")
+        == "helper"
+    )
+
+
+def _helper_documentation(domain: str) -> str | None:
+    """Return the documentation of a helper: the page that sets one up."""
+    for path in DOCS.glob("*/*.md"):
+        text = path.read_text(encoding="utf-8")
+        if f"?domain={domain})" in text and (
+            match := re.search(r"^path: (/\S+)$", text, re.MULTILINE)
+        ):
+            return f"{DOCUMENTATION_URL}{match[1]}"
+    return None
+
+
+def _helper_options(steps: dict[str, Any]) -> list[str]:
+    """Return one line per option a helper asks for, over all of its steps.
+
+    The first step first, the way the flow asks them.
+    """
+    options: dict[str, str] = {}
+    for step in {"user": steps["user"], **steps}.values():
+        described = step.get("data_description", {})
+        for key, name in step.get("data", {}).items():
+            line = f"- `{key}`: {_flat(name)}."
+            if key in described:
+                line += f" {_flat(described[key])}"
+            if key not in options or key in described:
+                options[key] = line
+    return list(options.values())
+
+
+def render_helpers() -> str:
+    """Return the reference of every helper Spook ships."""
+    lines: list[str] = []
+    for folder in helper_integrations():
+        domain = folder.name
+        translations = json.loads(
+            (folder / "translations" / "en.json").read_text(encoding="utf-8")
+        )
+        steps = translations["config"]["step"]
+        first = steps["user"]
+
+        lines += [f"### `{domain}`: {translations['title']}", ""]
+        lines += [_flat(first["description"]), ""]
+        if choices := first.get("menu_options"):
+            lines += [f"Kinds: {'; '.join(choices.values())}.", ""]
+        if options := _helper_options(steps):
+            lines += ["Options:", "", *options, ""]
+        if documentation := _helper_documentation(domain):
+            lines += [f"Documentation: {documentation}", ""]
+
+    return _page(
+        "Spook helpers",
+        "Each helper is an integration of its own, made under Settings > "
+        "Devices & services > Helpers, or by starting its config flow by the "
+        "domain below. Every one of them reads a source entity and makes a "
+        "new entity out of it.",
+        lines,
+    )
+
+
 def render() -> dict[str, str]:
     """Return every reference file, by file name."""
     return {
         "actions.md": render_actions(),
         "conditions.md": render_conditions(),
+        "helpers.md": render_helpers(),
         "repairs.md": render_repairs(),
         "triggers.md": render_triggers(),
     }

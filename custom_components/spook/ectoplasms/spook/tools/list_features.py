@@ -11,6 +11,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from ....condition import async_get_conditions
 from ....const import DOMAIN
+from ....helper_needs import HELPERS, SPOOK
 from ....llm_tools import READ_ONLY, AbstractSpookTool, conversation_language
 from ....trigger import async_get_triggers
 
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-_FEATURE_KINDS = ("triggers", "conditions", "actions")
+_FEATURE_KINDS = ("triggers", "conditions", "actions", "helpers")
 
 
 def _first_sentence(text: str) -> str:
@@ -46,26 +47,31 @@ def _registered_action(hass: HomeAssistant, key: str) -> str | None:
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
-    """List the triggers, conditions and actions Spook adds."""
+    """List the triggers, conditions, actions and helpers Spook adds."""
 
     domain = DOMAIN
     name = "spook__list_features"
     title = "List what Spook adds"
     description = (
-        "List the triggers, conditions and actions Spook adds to Home "
-        "Assistant, for writing automations and scripts with them. Triggers "
-        "and conditions are used as 'spook.<name>', actions by their full "
-        "name. Each comes with its name and a one-line description."
+        "List the triggers, conditions, actions and helpers Spook adds to "
+        "Home Assistant. Triggers and conditions are used as 'spook.<name>' "
+        "in automations and scripts, actions by their full name. A helper "
+        "is named by its integration, and made under Settings > Devices & "
+        "services > Helpers. Each comes with its name and a one-line "
+        "description."
     )
     prompt_hint = (
-        "Use spook__list_features for the triggers, conditions and actions Spook adds."
+        "Use spook__list_features for the triggers, conditions, actions and "
+        "helpers Spook adds."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {
             probatio.Optional(
                 "kind",
-                description="Only list 'triggers', 'conditions' or 'actions'.",
+                description=(
+                    "Only list 'triggers', 'conditions', 'actions' or 'helpers'."
+                ),
             ): probatio.In(_FEATURE_KINDS),
         }
     )
@@ -89,6 +95,17 @@ class SpookTool(AbstractSpookTool):
             )
         if "actions" in wanted:
             features["actions"] = await self._async_actions(hass, language)
+        if "helpers" in wanted:
+            # Each an integration of its own, there whenever Spook is.
+            features["helpers"] = [
+                {
+                    "name": helper.domain,
+                    "title": helper.name,
+                    "description": helper.why,
+                }
+                for helper in HELPERS
+                if helper.made_by == SPOOK
+            ]
 
         return ToolResult(data=features)
 

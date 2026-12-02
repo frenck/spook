@@ -5146,6 +5146,22 @@ def read_template(
         return TemplateReading(unread=Unread.SYNTAX)
 
 
+def template_tree(template: str) -> nodes.Template | None:
+    """Return the syntax tree of a template, parsed the way the reader parses it.
+
+    For whoever looks at the shape of a template, like what it works out,
+    rather than at what it names. None for one that cannot be read: one an
+    extension rewrites first, one too deep, or one that does not parse.
+    """
+    environment = _environment()
+    try:
+        if environment.preprocess(template) != template:
+            return None
+        return environment.parse(template)
+    except RecursionError, TemplateError:
+        return None
+
+
 def _say_once(template: str, unread: Unread, detail: str) -> None:
     """Log at debug that a template could not be read, once per template."""
     key = hash(template)

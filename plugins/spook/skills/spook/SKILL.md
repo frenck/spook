@@ -55,6 +55,10 @@ Some take other triggers or conditions as options, like `spook.all_of`, `spook.s
 
 Every trigger and condition, with its options: [references/triggers.md](references/triggers.md) and [references/conditions.md](references/conditions.md).
 
+## Helpers
+
+Spook ships helpers of its own, each an integration: calibration, inverse, time in state, read-only copy and attribute as sensor. Make one under Settings > Devices & services > Helpers. Every helper, with its options: [references/helpers.md](references/helpers.md).
+
 ## Repairs
 
 Spook raises issues under the `spook` domain. The issue ID starts with the kind of repair, followed by what it was found in.

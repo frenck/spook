@@ -21,6 +21,7 @@ from .home_search_synonyms import AREA, DEVICE, ENTITY, FLOOR, LABEL, SYNONYMS
 ACTION = "action"
 TRIGGER = "trigger"
 CONDITION = "condition"
+HELPER = "helper"
 
 # The kinds of the home search that are not a domain or a device class. An
 # action is never one of those, so their synonyms stay out.
@@ -179,7 +180,7 @@ ITEM_KINDS: dict[tuple[str, str], tuple[str, ...]] = {
 }
 
 # Kinds so broad that naming one says next to nothing.
-CATALOG_GENERIC = frozenset({ACTION, TRIGGER, CONDITION})
+CATALOG_GENERIC = frozenset({ACTION, TRIGGER, CONDITION, HELPER})
 
 # What each domain acts on, beyond its own name: an action on a cover opens
 # a garage door as much as a blind. The device classes, as people say them.

@@ -218,6 +218,9 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them() -> None:
         "    or name == 'custom_components.spook.home_search'\n"
         "    or name == 'custom_components.spook.catalog_search'\n"
         "    or name == 'custom_components.spook.word_search'\n"
+        "    or name == 'custom_components.spook.helper_tools'\n"
+        "    or name == 'custom_components.spook.helper_needs'\n"
+        "    or name == 'custom_components.spook.helper_candidates'\n"
         "    or '.tools.' in name and name.startswith('custom_components.spook.')))\n"
     )
     result = subprocess.run(  # noqa: S603
@@ -416,6 +419,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__create_helper",
         "spook__update_helper",
         "spook__delete_helper",
+        "spook__suggest_helper",
+        "spook__helper_candidates",
+        "spook__list_helpers",
     }
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")
