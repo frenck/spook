@@ -439,6 +439,31 @@ describe("the low battery level", () => {
     expect(updates(callWS)).toHaveLength(2);
   });
 
+  it("counts a save made while the page does not listen", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, settingsUnloaded } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // The subscription is gone and waits to try again; a save of 35 goes
+    // through meanwhile, and 20 is typed back right after.
+    settingsUnloaded();
+    await flushPromises();
+    await type(wrapper, "35");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+    expect(state.settings.low_battery_level).toBe(35);
+
+    await type(wrapper, "20");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      low_battery_level: 20,
+    });
+    expect(state.settings.low_battery_level).toBe(20);
+  });
+
   it("starts over after a reconnect", async () => {
     const { hass, followsSettings, settingsUnloaded } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
