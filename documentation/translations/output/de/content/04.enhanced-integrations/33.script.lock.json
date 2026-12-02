@@ -279,8 +279,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "53f01bda41c1f990",
-      "source": "3d2436f621bb1ff6",
+      "hash": "93d4ad359b2d5b22",
+      "source": "d038f26633c11257",
       "glossary": {
         "blueprint": "Blueprint",
         "condition": "Bedingung",
@@ -313,8 +313,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "2c51ea1d03140f99",
-      "source": "96b045aa175d87b3",
+      "hash": "20459dc76d078223",
+      "source": "871e6a6cb73308ce",
       "glossary": {
         "blueprint": "Blueprint",
         "condition": "Bedingung",
@@ -331,8 +331,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "1a42f57d9cf2152c",
-      "source": "3f23f1283b6fab97",
+      "hash": "9ee87ea6bdd1b848",
+      "source": "122198eb8bf8586f",
       "glossary": {
         "blueprint": "Blueprint",
         "condition": "Bedingung",

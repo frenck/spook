@@ -483,8 +483,8 @@
     },
     {
       "id": "unknown-template-functions",
-      "hash": "7c4d34082fbf23e0",
-      "source": "b9141be2a925fe62",
+      "hash": "b0f8850ca6862768",
+      "source": "bc9f4818ed9fbfd9",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -527,8 +527,8 @@
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "1cd9383d1e0e78ed",
-      "source": "ac98751dad56b6ed",
+      "hash": "83ab40f8e3903b66",
+      "source": "104ac73c01d6602a",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -550,8 +550,8 @@
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "eb9ab54a9530e461",
-      "source": "41fce716412ec850",
+      "hash": "b34236ae6929426e",
+      "source": "5963a58a8618c39b",
       "glossary": {
         "action": "azione",
         "automation": "automazione",

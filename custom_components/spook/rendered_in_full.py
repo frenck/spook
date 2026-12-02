@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
+
 from .configuration_cache import per_configuration
 from .reference_extraction import (
     VALUE_KEYS,
@@ -41,9 +43,40 @@ _TRIGGER_VARIABLES = "variables"
 _TRIGGER_DURATION = "for"
 _READ_OF_A_TRIGGER = (_TRIGGER_TEMPLATE, _TRIGGER_VARIABLES, _TRIGGER_DURATION)
 
-# Rendered in a limited environment, wherever they are: the variables only
-# the triggers see, and a templated `enabled` of a trigger or a condition.
-_LIMITED_KEYS = frozenset({"enabled", "trigger_variables"})
+_ENABLED = "enabled"
+# Rendered in a limited environment, wherever they are.
+_VARIABLES_OF_THE_TRIGGERS = "trigger_variables"
+
+# Where conditions are kept. A templated `enabled` of a condition is rendered
+# in the limited environment when the condition is made (`async_from_config`,
+# helpers/condition/__init__.py). Not one of a condition step: its `enabled`
+# is rendered with the run, like that of any other step, and left out when
+# the condition is made (`_async_step_condition`, helpers/script.py).
+_CONDITION_KEYS = frozenset(
+    {"and", "condition", "conditions", "if", "not", "or", "until", "while"}
+)
+
+# From here, the `enabled` of a step is rendered with the run variables, in
+# full (`_async_step`, helpers/script.py, home-assistant/core#187013). Before,
+# it was rendered limited, without them: on those versions it is left out
+# here, and `rendered_limited` does not read it either.
+_STEP_ENABLED_IN_FULL = (2026, 11)
+
+# A branch of a `parallel` written with its own `sequence` becomes a script
+# of its own, handed its `enabled` as it is. A template there is never
+# rendered: the branch always runs (`_async_get_parallel_scripts`,
+# helpers/script.py). A step written straight into the list is wrapped in a
+# branch without one, and keeps its own.
+_PARALLEL = "parallel"
+_SEQUENCE = "sequence"
+
+
+def _step_enabled_rendered_in_full() -> bool:
+    """Return whether this Home Assistant renders the `enabled` of a step in full.
+
+    Can go once Spook requires Home Assistant 2026.11 or later.
+    """
+    return (MAJOR_VERSION, MINOR_VERSION) >= _STEP_ENABLED_IN_FULL
 
 
 def _trigger_templates(triggers: Any) -> list[Any]:
@@ -61,27 +94,47 @@ def _trigger_templates(triggers: Any) -> list[Any]:
     return kept
 
 
-def _without_limited_part(config: Any) -> Any:
+def _parallel_branches(branches: Any) -> list[Any]:
+    """Return the branches of a `parallel`, without an `enabled` that is never rendered."""
+    return [
+        {key: value for key, value in branch.items() if key != _ENABLED}
+        if isinstance(branch, dict) and _SEQUENCE in branch
+        else branch
+        for branch in (branches if isinstance(branches, list) else [branches])
+    ]
+
+
+def _without_limited_part(config: Any, *, enabled_in_full: bool) -> Any:
     """Return a part of a configuration without what renders in a limited environment.
 
-    A payload is kept whole: its keys are somebody's own, and all of it is
-    rendered.
+    `enabled_in_full` tells whether an `enabled` at this level is rendered
+    in full: that of a step is, that of a condition is not. A payload is
+    kept whole: its keys are somebody's own, and all of it is rendered.
     """
     if isinstance(config, list):
-        return [_without_limited_part(item) for item in config]
+        return [
+            _without_limited_part(item, enabled_in_full=enabled_in_full)
+            for item in config
+        ]
     if not isinstance(config, dict):
         return config
 
     kept: dict[Any, Any] = {}
     for key, value in config.items():
-        if key in _LIMITED_KEYS:
+        if key == _VARIABLES_OF_THE_TRIGGERS or (
+            key == _ENABLED and not enabled_in_full
+        ):
             continue
+
         if key in VALUE_KEYS:
             kept[key] = value
         elif key == _WAIT_FOR_TRIGGER:
             kept[key] = _trigger_templates(value)
         else:
-            kept[key] = _without_limited_part(value)
+            part = _parallel_branches(value) if key == _PARALLEL else value
+            kept[key] = _without_limited_part(
+                part, enabled_in_full=enabled_in_full and key not in _CONDITION_KEYS
+            )
     return kept
 
 
@@ -98,7 +151,8 @@ def rendered_in_full(config: Any) -> Any:
         return running
 
     kept = _without_limited_part(
-        {key: value for key, value in running.items() if key not in _TRIGGER_KEYS}
+        {key: value for key, value in running.items() if key not in _TRIGGER_KEYS},
+        enabled_in_full=_step_enabled_rendered_in_full(),
     )
     for key in _TRIGGER_KEYS:
         if key in running:
@@ -118,17 +172,6 @@ _LIMITED_OF_A_TRIGGER = {
     "time": ("at",),
 }
 _PLATFORM_KEYS = ("trigger", "platform")
-_ENABLED = "enabled"
-_VARIABLES_OF_THE_TRIGGERS = "trigger_variables"
-
-# Where conditions are kept. A templated `enabled` of a condition is rendered
-# in the limited environment when the condition is made (`async_from_config`,
-# helpers/condition/__init__.py). Not one of a condition step: its `enabled`
-# is rendered with the run, in full, and left out when the condition is made
-# (`_async_step_condition`, helpers/script.py).
-_CONDITION_KEYS = frozenset(
-    {"and", "condition", "conditions", "if", "not", "or", "until", "while"}
-)
 
 # What Home Assistant hands the variables only the triggers see: the
 # automation itself (`_async_attach_triggers`, components/automation/entity.py).

@@ -255,6 +255,31 @@ async def test_a_condition_step_renders_its_enabled_in_full(
     assert len(runs) == FIRED
 
 
+@pytest.mark.parametrize(("enabled", "ran"), [("on", FIRED), ("off", 0)])
+async def test_a_step_renders_its_enabled_in_full(
+    hass: HomeAssistant, enabled: str, ran: int
+) -> None:
+    """Test a step's `enabled` is rendered with the run, in full.
+
+    From Home Assistant 2026.11. It looks up the home, and is handed the
+    variables of the run: the step runs, or is skipped, without an error.
+    """
+    hass.states.async_set("input_boolean.haunted", enabled)
+    after = async_capture_events(hass, "spook_after")
+    runs = await _set_up(
+        hass,
+        variables={"haunted": "input_boolean.haunted"},
+        actions=[
+            {"event": "spook_ran", "enabled": "{{ is_state(haunted, 'on') }}"},
+            {"event": "spook_after"},
+        ],
+    )
+
+    await _haunt(hass)
+    assert len(runs) == ran
+    assert len(after) == FIRED
+
+
 async def test_a_condition_of_the_automation_keeps_it_from_being_set_up(
     hass: HomeAssistant,
 ) -> None:
