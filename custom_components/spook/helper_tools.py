@@ -21,6 +21,7 @@ from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 from homeassistant.loader import Integration, async_get_integrations
 
 from .catalog_search_words import CATALOG_EQUIVALENTS, CATALOG_FILLER
+from .configuration_cache import read_once
 from .ectoplasms.template.configuration import (
     async_get_yaml_template_entities,
     options_to_read,
@@ -46,7 +47,11 @@ from .helper_sources import (
     min_max_members,
     yaml_helper_sources,
 )
-from .reference_extraction import names_given_to_templates
+from .reference_extraction import (
+    names_given_to_templates,
+    without_disabled_steps,
+    without_never_rendered,
+)
 from .template_reading import (
     async_entity_ids_in_configuration,
     templates_in_configuration,
@@ -385,12 +390,18 @@ async def _async_yaml_helpers(hass: HomeAssistant) -> list[HelperRow]:
 
 
 async def async_list_helpers(hass: HomeAssistant) -> list[HelperRow]:
-    """Return every helper in the house, by domain and entity ID."""
-    rows = [
-        *_ui_helpers(hass),
-        *await _async_config_entry_helpers(hass),
-        *await _async_yaml_helpers(hass),
-    ]
+    """Return every helper in the house, by domain and entity ID.
+
+    Read without remembering: the configurations of template entities and
+    helpers are put together anew for every listing, so remembered, each
+    listing would push out what the repairs remembered.
+    """
+    with read_once():
+        rows = [
+            *_ui_helpers(hass),
+            *await _async_config_entry_helpers(hass),
+            *await _async_yaml_helpers(hass),
+        ]
     return sorted(
         rows, key=lambda row: (row.domain, row.entity_id or "", row.name.casefold())
     )
@@ -405,13 +416,26 @@ class _Place:
     name: str
 
 
-def _templates_to_look_at(hass: HomeAssistant) -> list[tuple[_Place, str, bool]]:
-    """Return every template to look at, where it is, and whether it is a sensor's state.
+@dataclass(frozen=True, slots=True)
+class _Template:
+    """A template to look at, and what the configuration around it says."""
+
+    place: _Place
+    template: str
+    #: Whether it is the state of a sensor that follows every change.
+    sensor_state: bool
+    #: The names the configuration gives its templates, like its variables.
+    names_given: frozenset[str]
+
+
+def _templates_to_look_at(hass: HomeAssistant) -> list[_Template]:
+    """Return every template to look at.
 
     Not the ones a blueprint made: whoever uses one cannot change what it
-    holds, so a suggestion there is one nobody can follow.
+    holds, so a suggestion there is one nobody can follow. Nor the ones
+    never rendered, like an example in a description, or in a disabled step.
     """
-    found: list[tuple[_Place, str, bool]] = []
+    found: list[_Template] = []
     instances = hass.data.get(DATA_INSTANCES, {})
     for kind in ("automation", "script"):
         if (component := instances.get(kind)) is None:
@@ -423,9 +447,11 @@ def _templates_to_look_at(hass: HomeAssistant) -> list[tuple[_Place, str, bool]]
             ):
                 continue
             place = _Place(kind, entity.entity_id, _name(hass, entity.entity_id))
+            names_given = names_given_to_templates(raw_config)
+            rendered = without_never_rendered(without_disabled_steps(raw_config))
             found.extend(
-                (place, template, False)
-                for template, _ in templates_in_configuration(raw_config)
+                _Template(place, template, sensor_state=False, names_given=names_given)
+                for template, _ in templates_in_configuration(rendered)
             )
 
     for template_entity in async_get_yaml_template_entities(hass):
@@ -463,7 +489,7 @@ def _templates_to_look_at(hass: HomeAssistant) -> list[tuple[_Place, str, bool]]
 
 def _template_entity_templates(
     place: _Place, config: dict[str, Any], *, is_sensor: bool
-) -> list[tuple[_Place, str, bool]]:
+) -> list[_Template]:
     """Return the templates of a template entity, its state marked when a sensor's.
 
     Not marked for a sensor that waits for triggers: it takes a sample when
@@ -471,21 +497,36 @@ def _template_entity_templates(
     """
     state = config.get("state")
     follows_every_change = not (config.get("triggers") or config.get("trigger"))
+    names_given = names_given_to_templates(config)
     return [
-        (place, template, is_sensor and follows_every_change and template == state)
-        for template, _ in templates_in_configuration(config)
+        _Template(
+            place,
+            template,
+            sensor_state=is_sensor and follows_every_change and template == state,
+            names_given=names_given,
+        )
+        for template, _ in templates_in_configuration(without_never_rendered(config))
     ]
 
 
-def _shapes(template: str, *, sensor_state: bool) -> list[Shape]:
+def _shapes(template: _Template) -> list[Shape]:
     """Return what a template works out that a helper does better."""
-    shapes = time_in_state_shapes(template)
-    if sensor_state:
-        shapes.extend(
-            shape
-            for shape in (calibration_shape(template), min_max_shape(template))
-            if shape is not None
-        )
+    text, names_given = template.template, template.names_given
+    try:
+        shapes = time_in_state_shapes(text, names_given)
+        if template.sensor_state:
+            shapes.extend(
+                shape
+                for shape in (
+                    calibration_shape(text, names_given),
+                    min_max_shape(text, names_given),
+                )
+                if shape is not None
+            )
+    except RecursionError:
+        # Nested deeper than Python goes, like a sum of a thousand sensors:
+        # no shape a helper takes, and no reason to stop reading the rest.
+        return []
     return shapes
 
 
@@ -497,12 +538,12 @@ class Candidate:
     shape: Shape
 
 
-def find_candidates(templates: list[tuple[_Place, str, bool]]) -> list[Candidate]:
+def find_candidates(templates: list[_Template]) -> list[Candidate]:
     """Return every candidate in these templates. Plain work, for the executor."""
     found: dict[tuple[_Place, Shape], None] = {}
-    for place, template, sensor_state in templates:
-        for shape in _shapes(template, sensor_state=sensor_state):
-            found[place, shape] = None
+    for template in templates:
+        for shape in _shapes(template):
+            found[template.place, shape] = None
     return [Candidate(place, shape) for place, shape in found]
 
 
@@ -513,7 +554,9 @@ async def async_find_candidates(hass: HomeAssistant) -> list[Candidate]:
     reads an entity Home Assistant does not know is a ghost, not a
     candidate, and left out.
     """
-    templates = _templates_to_look_at(hass)
+    # Read without remembering, like the listing of helpers.
+    with read_once():
+        templates = _templates_to_look_at(hass)
     candidates = await hass.async_add_executor_job(find_candidates, templates)
 
     registry = er.async_get(hass)

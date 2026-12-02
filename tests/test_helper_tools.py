@@ -1,11 +1,12 @@
 """Tests for the tools about helpers: suggest, list, and where one fits."""
 
-# pylint: disable=wrong-import-order,redefined-outer-name
+# pylint: disable=wrong-import-order,redefined-outer-name,protected-access
 from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry, MockUser
 
@@ -15,7 +16,12 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import helper_tools, llm as spook_llm, llm_tools
+from custom_components.spook import (
+    configuration_cache,
+    helper_tools,
+    llm as spook_llm,
+    llm_tools,
+)
 from custom_components.spook.catalog_search import CatalogIndex, CatalogItem
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.helper_candidates import (
@@ -390,6 +396,16 @@ def test_time_in_state_shapes(template: str) -> None:
         # Which entity is up to whoever renders it.
         "{{ now() - states[door].last_changed }}",
         "{{ now() - states.binary_sensor.door.last_changed",
+        # `states` is something else in here.
+        (
+            "{% set states = snapshots %}"
+            "{{ now() - states.binary_sensor.door.last_changed }}"
+        ),
+        (
+            "{% for states in snapshots %}"
+            "{{ now() - states.binary_sensor.door.last_changed }}{% endfor %}"
+        ),
+        "{% set now = then %}{{ now() - states.binary_sensor.door.last_changed }}",
     ],
 )
 def test_time_in_state_shapes_skipped(template: str) -> None:
@@ -397,12 +413,30 @@ def test_time_in_state_shapes_skipped(template: str) -> None:
     assert time_in_state_shapes(template) == []
 
 
+def test_time_in_state_shapes_with_states_given() -> None:
+    """Test a configuration that gives `states` a value of its own is left alone."""
+    template = "{{ now() - states.binary_sensor.door.last_changed }}"
+
+    assert time_in_state_shapes(template, frozenset({"states"})) == []
+    assert time_in_state_shapes(template, frozenset({"door"}))
+
+
+def test_time_in_state_shapes_deep() -> None:
+    """Test a template nested deeper than Python recurses is still read."""
+    chain = " + ".join(["1"] * 3000)
+    template = f"{{{{ {chain} + (now() - states.binary_sensor.door.last_changed) }}}}"
+
+    [shape] = time_in_state_shapes(template)
+
+    assert shape.sources == ("binary_sensor.door",)
+
+
 @pytest.mark.parametrize(
     ("template", "factor", "offset"),
     [
         ("{{ states('sensor.temp') | float + 1.5 }}", 1.0, 1.5),
         ("{{ states('sensor.temp') | float(0) - 2 }}", 1.0, -2.0),
-        ("{{ (states('sensor.temp') | float * 1.1 + 0.5) | round(1) }}", 1.1, 0.5),
+        ("{{ states('sensor.temp') | float * 1.1 + 0.5 }}", 1.1, 0.5),
         ("{{ -0.5 + states.sensor.temp.state | float }}", 1.0, -0.5),
         ("{{ float(states('sensor.temp')) / 10 }}", 0.1, 0.0),
         ("  {{ 'sensor.temp' | states | float + 1 }}\n", 1.0, 1.0),
@@ -435,6 +469,14 @@ def test_calibration_shape(template: str, factor: float, offset: float) -> None:
         "{{ states('sensor.temp') | float + states('sensor.other') | float * 2 }}",
         # Not a sensor.
         "{{ states('input_number.temp') | float + 1 }}",
+        # Rounded: the helper has no rounding, so it would show more decimals.
+        "{{ (states('sensor.temp') | float * 1.1 + 0.5) | round(1) }}",
+        "{{ (states('sensor.temp') | float + 0.5) | round(1, 'floor') }}",
+        # No float holds these.
+        "{{ states('sensor.temp') | float + " + "9" * 400 + " }}",
+        "{{ states('sensor.temp') | float * 1e999 }}",
+        # `float` is something else in here.
+        "{% set float = 2 %}{{ states('sensor.temp') | float + 1 }}",
     ],
 )
 def test_calibration_shape_skipped(template: str) -> None:
@@ -451,8 +493,8 @@ _TWO = ("sensor.a", "sensor.b")
         ("{{ states('sensor.a') | float + states('sensor.b') | float }}", "sum", _TWO),
         (
             (
-                "{{ ((states('sensor.a') | float + states('sensor.b') | float"
-                " + states('sensor.c') | float) / 3) | round(1) }}"
+                "{{ (states('sensor.a') | float + states('sensor.b') | float"
+                " + states('sensor.c') | float) / 3 }}"
             ),
             "mean",
             ("sensor.a", "sensor.b", "sensor.c"),
@@ -500,6 +542,8 @@ def test_min_max_shape(template: str, combined: str, sources: tuple[str, ...]) -
         "{{ [states('sensor.a') | float, states('sensor.b') | float] | max(**x) }}",
         # One sensor only.
         "{{ [states('sensor.a') | float] | max }}",
+        # Rounded its own way, which the helper does not follow.
+        "{{ [states('sensor.a') | float, states('sensor.b') | float] | max | round }}",
     ],
 )
 def test_min_max_shape_skipped(template: str) -> None:
@@ -620,6 +664,107 @@ async def test_helper_candidates_in_a_house_without_any(
     assert not result.error
     assert result.data["total"] == 0
     assert "spook__suggest_helper" in result.data["hint"]
+
+
+async def test_helper_candidates_skip_what_is_never_rendered(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an example in a description, a disabled step or a variable is no candidate."""
+    hass.states.async_set("binary_sensor.door", "on")
+    time_since = "{{ now() - states.binary_sensor.door.last_changed }}"
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "described",
+                    "alias": "Described",
+                    "description": f"Works out {time_since}",
+                    "triggers": [{"trigger": "event", "event_type": "check"}],
+                    "actions": [],
+                },
+                {
+                    "id": "disabled",
+                    "alias": "Disabled",
+                    "triggers": [{"trigger": "event", "event_type": "check"}],
+                    "conditions": [
+                        {
+                            "condition": "template",
+                            "value_template": time_since,
+                            "enabled": False,
+                        }
+                    ],
+                    "actions": [],
+                },
+                {
+                    "id": "shadowed",
+                    "alias": "Shadowed",
+                    "variables": {"states": "{{ {} }}"},
+                    "triggers": [{"trigger": "event", "event_type": "check"}],
+                    "conditions": [
+                        {"condition": "template", "value_template": time_since}
+                    ],
+                    "actions": [],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    result = await _call(hass, "spook__helper_candidates", hass_admin_user)
+
+    assert not result.error
+    assert result.data["total"] == 0
+
+
+def test_find_candidates_past_a_template_too_deep() -> None:
+    """Test a template nested deeper than Python recurses leaves the others be."""
+    place = helper_tools._Place("template entity", "sensor.deep", "Deep")  # noqa: SLF001
+    deep_sum = " + ".join(["states('sensor.a') | float"] * 3000)
+    templates = [
+        helper_tools._Template(  # noqa: SLF001
+            place, f"{{{{ {deep_sum} }}}}", sensor_state=True, names_given=frozenset()
+        ),
+        helper_tools._Template(  # noqa: SLF001
+            place,
+            "{{ states('sensor.temp') | float + 1 }}",
+            sensor_state=True,
+            names_given=frozenset(),
+        ),
+    ]
+
+    [candidate] = helper_tools.find_candidates(templates)
+
+    assert candidate.shape.helper == "spook_calibration"
+
+
+async def test_helper_tools_read_without_remembering(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test configurations put together for one listing are not remembered."""
+    remembered: list[bool] = []
+    reading = helper_tools.templates_in_configuration
+
+    def _read(config: Any) -> Any:
+        remembered.append(configuration_cache._REMEMBERING.get())  # noqa: SLF001
+        return reading(config)
+
+    hass.states.async_set("sensor.temp", "21.3")
+    MockConfigEntry(
+        domain="template",
+        title="Temp corrected",
+        options={
+            "template_type": "sensor",
+            "state": "{{ states('sensor.temp') | float * 1.02 }}",
+        },
+    ).add_to_hass(hass)
+
+    with patch.object(helper_tools, "templates_in_configuration", _read):
+        await _call(hass, "spook__helper_candidates", hass_admin_user)
+
+    assert remembered
+    assert not any(remembered)
 
 
 async def test_helper_candidates_from_a_template_helper(

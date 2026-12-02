@@ -327,7 +327,8 @@ HELPERS: tuple[Helper, ...] = (
         ),
         why=(
             "The minimum, maximum, mean, median, sum or range of several "
-            "sensors, skipping the ones that are unavailable."
+            "sensors. All but the sum skip the ones that are unavailable. A "
+            "sum is unknown while any of them is."
         ),
     ),
     Helper(

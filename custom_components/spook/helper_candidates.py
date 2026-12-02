@@ -14,13 +14,14 @@ Plain functions of a template, so the work runs off the event loop.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import TYPE_CHECKING, TypeGuard
 
 from jinja2 import nodes
 
 from homeassistant.core import split_entity_id, valid_entity_id
 
-from .template_reading import template_tree
+from .template_reading import every_node, template_tree
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -40,6 +41,13 @@ _AS_NUMBER = frozenset({"float"})
 # What the min/max helper calls each way of putting sensors together.
 _COMBINED = {"max": "max", "min": "min", "sum": "sum", "average": "mean"}
 
+# The names the shapes are read by. A template, or the configuration around
+# it, that gives one of them a value of its own reads something else under
+# that name, so the template is left alone.
+_READ_BY = frozenset(
+    {"states", "as_timestamp", *_NOW, *_TIME_SINCE, *_AS_NUMBER, *_COMBINED}
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Shape:
@@ -52,6 +60,26 @@ class Shape:
     factor: float | None = None
     offset: float | None = None
     combined: str | None = None
+
+
+def _tree(template: str, names_given: frozenset[str]) -> nodes.Template | None:
+    """Return the tree of a template that leaves the names the shapes need be.
+
+    `names_given` holds the names the configuration around it gives its
+    templates, like its variables and the fields of a script.
+    """
+    if (tree := template_tree(template)) is None:
+        return None
+
+    taken = set(names_given)
+    taken.update(
+        node.name
+        for node in every_node(tree)
+        if isinstance(node, nodes.Name) and node.ctx in ("store", "param")
+    )
+    if taken & _READ_BY:
+        return None
+    return tree
 
 
 def _is_name(node: nodes.Node | None, name: str) -> bool:
@@ -181,25 +209,30 @@ def _time_since_changed(node: nodes.Node) -> str | None:
     return None
 
 
-def time_in_state_shapes(template: str) -> list[Shape]:
+def time_in_state_shapes(
+    template: str, names_given: frozenset[str] = frozenset()
+) -> list[Shape]:
     """Return each entity a template works out the time in its state of."""
-    if (tree := template_tree(template)) is None:
+    if (tree := _tree(template, names_given)) is None:
         return []
 
     found: dict[str, None] = {}
-    for node in tree.find_all((nodes.Sub, nodes.Call, nodes.Filter)):
+    # Not `find_all`: it recurses, and a long chain of `+` is just as deep.
+    for node in every_node(tree):
         if (entity_id := _time_since_changed(node)) is not None:
             found[entity_id] = None
     return [Shape(TIME_IN_STATE, (entity_id,)) for entity_id in found]
 
 
-def _the_expression(template: str) -> nodes.Node | None:
-    """Return the one expression a template is, without rounding around it.
+def _the_expression(template: str, names_given: frozenset[str]) -> nodes.Node | None:
+    """Return the one expression a template is.
 
     `{{ ... }}` and nothing else but whitespace. A template with statements
     or text around its value does more than one thing, and is left alone.
+    So is one rounded: a calibration helper has no rounding, and the min/max
+    helper rounds its own way.
     """
-    if (tree := template_tree(template)) is None or len(tree.body) != 1:
+    if (tree := _tree(template, names_given)) is None or len(tree.body) != 1:
         return None
     if not isinstance(output := tree.body[0], nodes.Output):
         return None
@@ -211,18 +244,7 @@ def _the_expression(template: str) -> nodes.Node | None:
     ]
     if len(expressions) != 1:
         return None
-
-    expression = expressions[0]
-    # Rounding is what the helpers do with a setting of their own.
-    while (
-        isinstance(expression, nodes.Filter)
-        and _no_extras(expression)
-        and expression.name == "round"
-        and expression.node is not None
-        and all(isinstance(argument, nodes.Const) for argument in expression.args)
-    ):
-        expression = expression.node
-    return expression
+    return expressions[0]
 
 
 def _state_of(node: nodes.Node) -> str | None:
@@ -283,16 +305,24 @@ def _calls(node: nodes.Node, names: frozenset[str]) -> TypeGuard[nodes.Call]:
 
 
 def _constant(node: nodes.Node) -> float | None:
-    """Return a number written out, minus signs included."""
+    """Return a number written out, minus signs included.
+
+    None for one no float holds, like an integer of 400 digits or `1e999`.
+    """
     if isinstance(node, nodes.Neg):
         return None if (value := _constant(node.node)) is None else -value
     if (
-        isinstance(node, nodes.Const)
-        and isinstance(node.value, (int, float))
-        and not isinstance(node.value, bool)
+        not isinstance(node, nodes.Const)
+        or not isinstance(node.value, (int, float))
+        or isinstance(node.value, bool)
     ):
-        return float(node.value)
-    return None
+        return None
+
+    try:
+        number = float(node.value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
 
 
 type _Linear = tuple[str, float, float]
@@ -350,9 +380,11 @@ def _linear(node: nodes.Node) -> _Linear | None:
     return None
 
 
-def calibration_shape(template: str) -> Shape | None:
+def calibration_shape(
+    template: str, names_given: frozenset[str] = frozenset()
+) -> Shape | None:
     """Return the calibration a template sensor is, if that is all it is."""
-    if (expression := _the_expression(template)) is None:
+    if (expression := _the_expression(template, names_given)) is None:
         return None
     if (linear := _linear(expression)) is None:
         return None
@@ -435,9 +467,11 @@ def _put_together(expression: nodes.Node) -> tuple[str, list[str | None]] | None
     return None
 
 
-def min_max_shape(template: str) -> Shape | None:
+def min_max_shape(
+    template: str, names_given: frozenset[str] = frozenset()
+) -> Shape | None:
     """Return the min/max helper a template sensor is, if that is all it is."""
-    if (expression := _the_expression(template)) is None:
+    if (expression := _the_expression(template, names_given)) is None:
         return None
     if (put_together := _put_together(expression)) is None:
         return None
