@@ -46,8 +46,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "933009e2b0bfc78f",
-      "source": "dd960ab2b2f335f2",
+      "hash": "8cbb7e76d2da8efe",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Adicionar ação",
         "Response variable": "Variável de resposta",
@@ -65,6 +65,7 @@
         "script": "script",
         "sidebar": "barra lateral",
         "state": "estado",
+        "template": "template",
         "trigger": "gatilho",
         "search for": "pesquise por",
         "string": "texto"

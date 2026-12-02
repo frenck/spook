@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "3380df28cbf5e2f4",
-      "source": "dd960ab2b2f335f2",
+      "hash": "d2a7b04634dc3198",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Añadir acción",
         "Response variable": "Variable de respuesta",
@@ -67,6 +67,7 @@
         "script": "script",
         "sidebar": "panel lateral",
         "state": "estado",
+        "template": "plantilla",
         "trigger": "disparador",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",

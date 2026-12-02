@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "d065367ebd2a95bb",
-      "source": "dd960ab2b2f335f2",
+      "hash": "5dff2b752597367d",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "添加动作",
         "Response variable": "响应变量",
@@ -67,6 +67,7 @@
         "script": "脚本",
         "sidebar": "侧边栏",
         "state": "状态",
+        "template": "模板",
         "trigger": "触发条件",
         "how to use it": "使用方法",
         "technical details": "技术细节",

@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "a1546f7d08f589be",
-      "source": "dd960ab2b2f335f2",
+      "hash": "ea2bbac5c1c02fa2",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Ajouter une action",
         "Response variable": "Variable de réponse",
@@ -67,6 +67,7 @@
         "script": "script",
         "sidebar": "barre latérale",
         "state": "état",
+        "template": "modèle",
         "trigger": "déclencheur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",

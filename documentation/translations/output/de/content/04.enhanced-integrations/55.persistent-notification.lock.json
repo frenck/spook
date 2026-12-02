@@ -46,8 +46,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "b41ad47433b472a4",
-      "source": "dd960ab2b2f335f2",
+      "hash": "a555c527bc43284d",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Response variable": "Antwortvariable",
@@ -65,6 +65,7 @@
         "script": "Skript",
         "sidebar": "Seitenleiste",
         "state": "Zustand",
+        "template": "Template",
         "trigger": "Auslöser"
       },
       "model": "manual",

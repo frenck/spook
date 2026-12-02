@@ -46,8 +46,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "805b705208bb0515",
-      "source": "dd960ab2b2f335f2",
+      "hash": "7c97c3ad4b172ab3",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Response variable": "Antwoord-variabele",
@@ -65,6 +65,7 @@
         "script": "script",
         "sidebar": "zijbalk",
         "state": "status",
+        "template": "template",
         "trigger": "trigger"
       },
       "model": "manual",

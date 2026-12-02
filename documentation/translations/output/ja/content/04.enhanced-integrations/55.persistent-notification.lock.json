@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "ccd4f2f6ff24c132",
-      "source": "dd960ab2b2f335f2",
+      "hash": "d5a9b9bab03c2883",
+      "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -67,6 +67,7 @@
         "script": "スクリプト",
         "sidebar": "サイドバー",
         "state": "状態",
+        "template": "テンプレート",
         "trigger": "トリガー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
