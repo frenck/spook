@@ -1157,6 +1157,38 @@ async def test_an_area_filled_while_the_button_reads_is_kept(
     assert area_registry.async_get_area(area.id) is not None
 
 
+async def test_an_area_renamed_while_the_button_reads_is_kept(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an area renamed to what a template uses while the button reads is kept.
+
+    The registry hands out a new entry for a rename. The one taken before the
+    read still has the old name, which nothing uses.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(
+        hass, on_a_view({"type": "markdown", "content": "{{ area_entities('Loft') }}"})
+    )
+    # pylint: disable-next=protected-access
+    read = usage_finding._async_read_registry_names  # noqa: SLF001
+
+    async def _renamed_while_reading(hass: HomeAssistant) -> Any:
+        area_registry.async_update(area.id, name="Loft")
+        return await read(hass)
+
+    with patch.object(
+        usage_finding, "_async_read_registry_names", _renamed_while_reading
+    ):
+        result = await _flow_for(hass, area.id, "Attic").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert area_registry.async_get_area(area.id) is not None
+
+
 async def test_an_area_is_not_reported_while_a_dashboard_cannot_be_read(
     hass: HomeAssistant,
     area_registry: ar.AreaRegistry,

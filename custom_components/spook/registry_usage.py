@@ -12,6 +12,8 @@ from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    floor_registry as fr,
+    label_registry as lr,
 )
 
 from .reference_extraction import async_collect_mentioned_strings, async_referencing
@@ -20,7 +22,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Container, Sequence
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import floor_registry as fr, label_registry as lr
 
     from .reference_extraction import CoreReferenceKind
     from .usage_finding import ReferenceType
@@ -140,6 +141,21 @@ _IN_USE: dict[ReferenceType, Callable[[HomeAssistant, str, Container[str]], bool
 _ID: dict[ReferenceType, str] = {"area": "id", "floor": "floor_id", "label": "label_id"}
 
 
+def _as_it_is_now(
+    hass: HomeAssistant, kind: ReferenceType, reference: str
+) -> ar.AreaEntry | fr.FloorEntry | lr.LabelEntry | None:
+    """Return an area, floor or label as the registry holds it now.
+
+    A registry hands out a new entry for every change, so one taken before a
+    wait still has the name it had then.
+    """
+    if kind == "area":
+        return ar.async_get(hass).async_get_area(reference)
+    if kind == "floor":
+        return fr.async_get(hass).async_get_floor(reference)
+    return lr.async_get(hass).async_get_label(reference)
+
+
 async def _async_not_used[Entry: (ar.AreaEntry, fr.FloorEntry, lr.LabelEntry)](
     hass: HomeAssistant,
     kind: ReferenceType,
@@ -182,10 +198,13 @@ async def _async_not_used[Entry: (ar.AreaEntry, fr.FloorEntry, lr.LabelEntry)](
 
     named = await async_registry_names_everywhere(hass, kind, shared=shared)
 
+    # Renamed while that was read, or given an alias, it may now go by a name
+    # a template uses. And one removed meanwhile is nothing to report.
     unused = [
         entry
         for entry in left
-        if not named.names(getattr(entry, id_attribute), normalized_names_of(entry))
+        if (now := _as_it_is_now(hass, kind, getattr(entry, id_attribute))) is not None
+        and not named.names(getattr(entry, id_attribute), normalized_names_of(now))
     ]
 
     # The event loop moved on while that was read: a device may have moved
