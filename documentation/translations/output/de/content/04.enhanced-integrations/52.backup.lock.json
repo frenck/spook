@@ -39,8 +39,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "f4993d6ec6b2f2e6",
-      "source": "dee4c90d1dbe8b3c",
+      "hash": "40cd1b2550d9b6d6",
+      "source": "5c914caf5977266d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Response variable": "Antwortvariable",
@@ -59,8 +59,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "df65c0ddce2f6236",
-      "source": "1fbd3e253a3da7ef",
+      "hash": "dbd53851b559080c",
+      "source": "71ae37e638635caa",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",
@@ -79,8 +79,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "b5beb79cca309f3d",
-      "source": "6f75049cbec79d9f",
+      "hash": "0ca30680d1f3a09c",
+      "source": "6fa34a0b61eb654e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",
@@ -99,8 +99,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "8d088f386c66dfdb",
-      "source": "bddea316b1195154",
+      "hash": "5ffadad8b7e886ae",
+      "source": "f6e84b548ae4e8a4",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",

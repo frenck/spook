@@ -22,7 +22,7 @@ import voluptuous as vol
 
 from tests.ectoplasms.backup.conftest import backup
 
-from .conftest import async_call, list_backups
+from .conftest import async_call, list_backups, start_restoring
 
 if TYPE_CHECKING:
     from unittest.mock import AsyncMock
@@ -228,6 +228,58 @@ async def test_dry_run_deletes_nothing(
     }
     assert _ids(response, "kept") == ["hand_1", "auto_2", "hand_30", "auto_40"]
     deleting.assert_not_awaited()
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+async def test_refused_when_a_restore_starts_while_listing(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+    dry_run: bool,  # noqa: FBT001
+) -> None:
+    """Listing takes a while, and a restore can start in the meantime.
+
+    A dry run deletes nothing, and would not notice it otherwise.
+    """
+    get_backups = list_backups(manager, backup("old_50", 50), backup("old_90", 90))
+    listing = get_backups.return_value
+
+    async def _list() -> object:
+        start_restoring(manager)
+        return listing
+
+    get_backups.side_effect = _list
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _purge(hass, hass_admin_user, keep=1, dry_run=dry_run)
+
+    assert raised.value.translation_key == "backup_busy"
+    assert raised.value.translation_placeholders == {"state": "restore_backup"}
+    deleting.assert_not_awaited()
+
+
+async def test_stops_when_a_restore_starts_between_deletes(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+) -> None:
+    """The oldest is gone, the rest stays, and the error says so."""
+    list_backups(manager, backup("new", 1), backup("old_50", 50), backup("old_90", 90))
+
+    async def _delete(_: str) -> dict[str, Exception]:
+        start_restoring(manager)
+        return {}
+
+    deleting.side_effect = _delete
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _purge(hass, hass_admin_user, keep=1)
+
+    assert raised.value.translation_key == "backup_busy_stopped_deleting"
+    assert raised.value.translation_placeholders == {"deleted": "old_90"}
+    deleting.assert_awaited_once_with("old_90")
 
 
 @pytest.mark.usefixtures("listed")

@@ -97,6 +97,10 @@ class SpookService(AbstractSpookAdminService):
 
         backups, errors = await manager.async_get_backups()
 
+        # Listing asks every location, and that takes a while. A backup can
+        # start to be made or restored in the meantime.
+        raise_if_busy(manager)
+
         # A backup kept only in a location that could not be listed is
         # missing from the count. The newest to keep could be that one, and
         # then an older one counts as the newest, while the rule deletes

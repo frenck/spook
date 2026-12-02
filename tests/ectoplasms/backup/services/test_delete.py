@@ -13,7 +13,7 @@ import voluptuous as vol
 
 from tests.ectoplasms.backup.conftest import backup
 
-from .conftest import async_call, list_backups
+from .conftest import async_call, list_backups, start_restoring
 
 if TYPE_CHECKING:
     from unittest.mock import AsyncMock
@@ -40,7 +40,11 @@ async def test_deletes_each_from_every_location(
         backup_id=["old", "gone", "older", "old"],
     )
 
-    assert response == {"deleted": ["old", "older"], "not_found": ["gone"]}
+    assert response == {
+        "deleted": ["old", "older"],
+        "not_found": ["gone"],
+        "not_listed": [],
+    }
     # No locations named: the manager asks every location it has.
     assert deleting.await_args_list == [call("old"), call("gone"), call("older")]
 
@@ -56,7 +60,7 @@ async def test_one_backup_id_will_do(
 
     response = await async_call(hass, "delete", hass_admin_user, backup_id="old")
 
-    assert response == {"deleted": ["old"], "not_found": []}
+    assert response == {"deleted": ["old"], "not_found": [], "not_listed": []}
     deleting.assert_awaited_once_with("old")
 
 
@@ -102,6 +106,73 @@ async def test_a_failing_location_is_raised_after_the_rest(
         )
     }
     assert deleting.await_count == 2  # noqa: PLR2004
+
+
+async def test_not_listed_is_not_not_found(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+) -> None:
+    """A location missing from the list could have it: not known to be gone."""
+    get_backups = list_backups(manager, backup("old", 9))
+    get_backups.return_value = (
+        get_backups.return_value[0],
+        {"cloud.cloud": BackupAgentUnreachableError()},
+    )
+
+    response = await async_call(
+        hass, "delete", hass_admin_user, backup_id=["old", "in_the_cloud"]
+    )
+
+    assert response == {
+        "deleted": ["old"],
+        "not_found": [],
+        "not_listed": ["in_the_cloud"],
+    }
+    assert deleting.await_count == 2  # noqa: PLR2004
+
+
+async def test_refused_while_restoring(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+) -> None:
+    """A restore reads the backup it restores: nothing is deleted under it."""
+    start_restoring(manager)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass, "delete", hass_admin_user, return_response=False, backup_id="old"
+        )
+
+    assert raised.value.translation_key == "backup_busy"
+    assert raised.value.translation_placeholders == {"state": "restore_backup"}
+    deleting.assert_not_awaited()
+
+
+async def test_stops_when_a_restore_starts_between_deletes(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+) -> None:
+    """The rest stays, and the error says what is already gone."""
+    list_backups(manager, backup("first", 9), backup("second", 20))
+
+    async def _delete(_: str) -> dict[str, Exception]:
+        start_restoring(manager)
+        return {}
+
+    deleting.side_effect = _delete
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "delete", hass_admin_user, backup_id=["first", "second"])
+
+    assert raised.value.translation_key == "backup_busy_stopped_deleting"
+    assert raised.value.translation_placeholders == {"deleted": "first"}
+    deleting.assert_awaited_once_with("first")
 
 
 @pytest.mark.usefixtures("manager")

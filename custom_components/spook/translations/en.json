@@ -772,11 +772,17 @@
     "backup_busy": {
       "message": "A backup is being made, uploaded or restored right now ({state}). One at a time: try again once it is done."
     },
+    "backup_busy_stopped_deleting": {
+      "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Already deleted: {deleted}. Try the rest again once it is done."
+    },
     "backup_create_failed": {
       "message": "The backup could not be made: {error}"
     },
     "backup_delete_failed": {
       "message": "Not every backup could be deleted from every location: {failures}. Everything else is deleted."
+    },
+    "backup_incomplete": {
+      "message": "The backup {backup_id} was made, but without: {missing}. Those could not be backed up, the backup page shows why."
     },
     "backup_location_unknown": {
       "message": "There is no backup location {locations} in this Home Assistant. The locations there are: {available}."
@@ -3057,7 +3063,7 @@
     },
     "backup_purge": {
       "name": "Purge backups",
-      "description": "Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Unlike the backup settings, it deletes backups made by hand too.",
+      "description": "Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Give Keep, Older than, or both. Unlike the backup settings, it deletes backups made by hand too.",
       "fields": {
         "keep": {
           "name": "Keep",

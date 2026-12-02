@@ -41,8 +41,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "c7dffb349e0a0eb4",
-      "source": "dee4c90d1dbe8b3c",
+      "hash": "727b199195c3f1aa",
+      "source": "5c914caf5977266d",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -78,8 +78,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "7e4e8aca9989a82b",
-      "source": "1fbd3e253a3da7ef",
+      "hash": "e0b0a05a15db8750",
+      "source": "71ae37e638635caa",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -116,8 +116,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "a8bf817c943a338a",
-      "source": "6f75049cbec79d9f",
+      "hash": "7b60d28e33f41fad",
+      "source": "6fa34a0b61eb654e",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -156,8 +156,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "eaa36290849dac87",
-      "source": "bddea316b1195154",
+      "hash": "7062cfb866f92c63",
+      "source": "f6e84b548ae4e8a4",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",

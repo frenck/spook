@@ -89,7 +89,7 @@ Documentation: https://spook.boo/backup#list-backups
 
 ### `backup.purge`: Purge backups
 
-Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Unlike the backup settings, it deletes backups made by hand too.
+Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Give Keep, Older than, or both. Unlike the backup settings, it deletes backups made by hand too.
 
 Response: on request.
 

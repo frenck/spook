@@ -60,6 +60,24 @@ def location_errors(errors: dict[str, Exception]) -> str:
     )
 
 
+def _raise_if_busy_while_deleting(manager: BackupManager, deleted: list[str]) -> None:
+    """Refuse to delete on while a backup is made or restored.
+
+    A restore reads the backup it restores, and it can start while another
+    backup is being deleted. Once some are gone, the error says which.
+    """
+    if not deleted:
+        raise_if_busy(manager)
+        return
+
+    if str(manager.state) != IDLE:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="backup_busy_stopped_deleting",
+            translation_placeholders={"deleted": ", ".join(deleted)},
+        )
+
+
 async def async_delete_backups(
     manager: BackupManager, backup_ids: Iterable[str]
 ) -> None:
@@ -67,12 +85,17 @@ async def async_delete_backups(
 
     A location that does not have the backup is fine. One that fails does
     not stop the rest: everything that can go, goes, and then the error
-    names what is left behind, and where.
+    names what is left behind, and where. A backup being made or restored
+    does stop the rest, checked before each one.
     """
     failed: dict[str, dict[str, Exception]] = {}
+    deleted: list[str] = []
     for backup_id in backup_ids:
+        _raise_if_busy_while_deleting(manager, deleted)
         if errors := await manager.async_delete_backup(backup_id):
             failed[backup_id] = errors
+        else:
+            deleted.append(backup_id)
 
     if failed:
         raise HomeAssistantError(

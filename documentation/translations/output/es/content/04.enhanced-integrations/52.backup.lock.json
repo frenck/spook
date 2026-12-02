@@ -42,8 +42,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "67e8354384c0f125",
-      "source": "dee4c90d1dbe8b3c",
+      "hash": "3629d125050c65d7",
+      "source": "5c914caf5977266d",
       "glossary": {
         "Add action": "Añadir acción",
         "Response variable": "Variable de respuesta",
@@ -78,8 +78,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "764ba9f2099b5d5d",
-      "source": "1fbd3e253a3da7ef",
+      "hash": "1ecfe1f54b143e00",
+      "source": "71ae37e638635caa",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",
@@ -115,8 +115,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "09277dfb31f80309",
-      "source": "6f75049cbec79d9f",
+      "hash": "02ba57912c3d9eed",
+      "source": "6fa34a0b61eb654e",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",
@@ -155,8 +155,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "29fa3bf72ad8580e",
-      "source": "bddea316b1195154",
+      "hash": "487ba8a218eb601b",
+      "source": "f6e84b548ae4e8a4",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",

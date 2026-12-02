@@ -47,12 +47,14 @@ class SpookService(AbstractSpookAdminService):
         # Only to tell what was there, which asks every location for its
         # list. The delete asks every location anyway, as the backup page
         # does, also one that could not be listed just now.
-        backups, _ = await manager.async_get_backups()
+        backups, errors = await manager.async_get_backups()
         await async_delete_backups(manager, backup_ids)
 
+        # Missing from a list with a location missing is not known to be
+        # nowhere: it could be in that location.
+        missing = [backup_id for backup_id in backup_ids if backup_id not in backups]
         return {
             "deleted": [backup_id for backup_id in backup_ids if backup_id in backups],
-            "not_found": [
-                backup_id for backup_id in backup_ids if backup_id not in backups
-            ],
+            "not_found": [] if errors else missing,
+            "not_listed": missing if errors else [],
         }

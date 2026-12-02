@@ -24,6 +24,11 @@ if TYPE_CHECKING:
 # integration's `Folder`: importing it needs the integration's libraries.
 FOLDERS: Final = ("share", "addons/local", "ssl", "media")
 
+# The Supervisor's location on this machine. Not one of the manager's local
+# locations: those are Home Assistant's own, which is off with a Supervisor.
+# The backup page and the manager itself know it by this ID, too.
+SUPERVISOR_LOCAL: Final = "hassio.local"
+
 
 def _default_locations(manager: BackupManager) -> list[str]:
     """Return where a backup goes when the action does not say.
@@ -31,7 +36,8 @@ def _default_locations(manager: BackupManager) -> list[str]:
     Where the automatic backups go, once they are set up: the places the
     user picked for their backups. Leaving out one that is not there right
     now, as the automatic backup does. Otherwise the first location on this
-    machine, as Home Assistant's own `backup.create` does.
+    machine, as Home Assistant's own `backup.create` does, or the
+    Supervisor's, as the backup page picks on Home Assistant Operating System.
     """
     config = manager.config.data
     if config.automatic_backups_configured and config.create_backup.agent_ids:
@@ -50,13 +56,16 @@ def _default_locations(manager: BackupManager) -> list[str]:
             },
         )
 
-    if (local := next(iter(manager.local_backup_agents), None)) is None:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="backup_no_location",
-        )
+    if (local := next(iter(manager.local_backup_agents), None)) is not None:
+        return [local]
 
-    return [local]
+    if SUPERVISOR_LOCAL in manager.backup_agents:
+        return [SUPERVISOR_LOCAL]
+
+    raise HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="backup_no_location",
+    )
 
 
 class SpookService(AbstractSpookAdminService):
@@ -150,6 +159,22 @@ class SpookService(AbstractSpookAdminService):
                 translation_placeholders={
                     "backup_id": known.backup_id,
                     "locations": ", ".join(known.failed_agent_ids),
+                },
+            )
+
+        # With a Supervisor, an app or folder that could not be backed up
+        # leaves it out, and the backup is made all the same. Not a backup
+        # to update on.
+        if known is not None and (known.failed_addons or known.failed_folders):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="backup_incomplete",
+                translation_placeholders={
+                    "backup_id": known.backup_id,
+                    "missing": ", ".join(
+                        [addon.name or addon.slug for addon in known.failed_addons]
+                        + [str(folder) for folder in known.failed_folders]
+                    ),
                 },
             )
 

@@ -4,16 +4,21 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
-from homeassistant.components.backup.agent import BackupAgentUnreachableError
+from homeassistant.components.backup.agent import (
+    BackupAgent,
+    BackupAgentUnreachableError,
+)
 from homeassistant.components.backup.manager import (
+    AddonErrorData,
     BlockedEvent,
     CreateBackupEvent,
     CreateBackupState,
     NewBackup,
 )
 from homeassistant.components.backup.models import (
+    AddonInfo,
     AgentBackup,
     BackupManagerError,
     Folder,
@@ -31,6 +36,8 @@ from tests.ectoplasms.backup.conftest import ENCRYPTION_KEY, LOCAL, backup
 from .conftest import async_call
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.components.backup.manager import BackupManager
@@ -44,10 +51,13 @@ def creating(manager: BackupManager) -> AsyncMock:
     """Stand in for making a backup, which would write one to disk.
 
     Like the manager, it keeps track of the backup it made, with the
-    locations it could not be stored in. The job ID is not the backup ID:
-    with a Supervisor, it is not.
+    locations it could not be stored in, and the apps and folders it could
+    not back up. The job ID is not the backup ID: with a Supervisor, it is
+    not.
     """
     failed: dict[str, Exception] = {}
+    failed_apps: dict[str, AddonErrorData] = {}
+    failed_folders: dict[Folder, list[tuple[str, str]]] = {}
 
     async def _create(**_: Any) -> NewBackup:
         manager.known_backups.add(
@@ -65,19 +75,31 @@ def creating(manager: BackupManager) -> AsyncMock:
                 size=1024,
             ),
             failed,
-            {},
-            {},
+            failed_apps,
+            failed_folders,
             [],
         )
         return NewBackup(backup_job_id="job-1")
 
     create_backup = AsyncMock(side_effect=_create)
     create_backup.failed = failed
+    create_backup.failed_apps = failed_apps
+    create_backup.failed_folders = failed_folders
     manager.async_create_backup = create_backup
     manager.async_get_backup = AsyncMock(
         return_value=(backup(_NEW, 0, name="Before the big update"), {})
     )
     return create_backup
+
+
+@pytest.fixture
+def supervisor() -> Iterator[None]:
+    """Have a Supervisor, as on Home Assistant Operating System."""
+    with patch(
+        "custom_components.spook.ectoplasms.backup.services.create_manual.is_hassio",
+        return_value=True,
+    ):
+        yield
 
 
 def _made_with(creating: AsyncMock) -> dict[str, Any]:
@@ -188,6 +210,28 @@ async def test_no_location_on_this_machine(
 
     assert raised.value.translation_key == "backup_no_location"
     creating.assert_not_awaited()
+
+
+async def test_the_supervisor_location_on_this_machine(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    creating: AsyncMock,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On Home Assistant Operating System, the Supervisor keeps them here.
+
+    Home Assistant's own location is off there, and the Supervisor's is not
+    one the manager counts as local.
+    """
+    supervisor_local = Mock(spec=BackupAgent, domain="hassio", unique_id="local")
+    supervisor_local.name = "local"
+    monkeypatch.setattr(manager, "local_backup_agents", {})
+    monkeypatch.setattr(manager, "backup_agents", {"hassio.local": supervisor_local})
+
+    await async_call(hass, "create_manual", hass_admin_user)
+
+    assert _made_with(creating)["agent_ids"] == ["hassio.local"]
 
 
 @pytest.mark.usefixtures("automatic_backups")
@@ -440,6 +484,61 @@ async def test_a_backup_not_stored_everywhere(
     assert raised.value.translation_placeholders == {
         "backup_id": _NEW,
         "locations": "backup.local",
+    }
+
+
+@pytest.mark.usefixtures("supervisor")
+async def test_a_backup_without_an_app(
+    hass: HomeAssistant, creating: AsyncMock, hass_admin_user: MockUser
+) -> None:
+    """An app that could not be backed up: by its name, or its slug without one."""
+    error = [("backup_failed", "Could not back it up")]
+    creating.failed_apps["core_mosquitto"] = AddonErrorData(
+        addon=AddonInfo(name="Mosquitto broker", slug="core_mosquitto", version="6.5"),
+        errors=error,
+    )
+    creating.failed_apps["local_thing"] = AddonErrorData(
+        addon=AddonInfo(name=None, slug="local_thing", version="1.0"),  # type: ignore[arg-type]
+        errors=error,
+    )
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass,
+            "create_manual",
+            hass_admin_user,
+            encrypted=False,
+            include_all_apps=True,
+        )
+
+    assert raised.value.translation_key == "backup_incomplete"
+    assert raised.value.translation_placeholders == {
+        "backup_id": _NEW,
+        "missing": "Mosquitto broker, local_thing",
+    }
+
+
+@pytest.mark.usefixtures("supervisor")
+async def test_a_backup_without_a_folder(
+    hass: HomeAssistant, creating: AsyncMock, hass_admin_user: MockUser
+) -> None:
+    """A folder that could not be backed up, by its value."""
+    creating.failed_folders[Folder.SHARE] = [("backup_failed", "No space")]
+    creating.failed_folders[Folder.ADDONS] = [("backup_failed", "No space")]
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass,
+            "create_manual",
+            hass_admin_user,
+            encrypted=False,
+            include_folders=["share", "addons/local"],
+        )
+
+    assert raised.value.translation_key == "backup_incomplete"
+    assert raised.value.translation_placeholders == {
+        "backup_id": _NEW,
+        "missing": "share, addons/local",
     }
 
 

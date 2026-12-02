@@ -10,6 +10,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock
 
+from homeassistant.components.backup.manager import (
+    RestoreBackupEvent,
+    RestoreBackupState,
+)
 from homeassistant.core import Context
 import pytest
 
@@ -42,6 +46,15 @@ def list_backups(manager: BackupManager, *backups: ManagerBackup) -> AsyncMock:
     )
     manager.async_get_backups = get_backups
     return get_backups
+
+
+def start_restoring(manager: BackupManager) -> None:
+    """Have the manager start to restore a backup, as from the backup page."""
+    manager.async_on_backup_event(
+        RestoreBackupEvent(
+            reason=None, stage=None, state=RestoreBackupState.IN_PROGRESS
+        )
+    )
 
 
 @pytest.fixture

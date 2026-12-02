@@ -1980,8 +1980,8 @@ backup_purge:
   name: Purge backups 👻
   description: >-
     Deletes old backups by a rule: keep a number of the newest, delete the
-    ones older than a while, or both. Unlike the backup settings, it deletes
-    backups made by hand too.
+    ones older than a while, or both. Give Keep, Older than, or both. Unlike
+    the backup settings, it deletes backups made by hand too.
   fields:
     keep:
       name: Keep
