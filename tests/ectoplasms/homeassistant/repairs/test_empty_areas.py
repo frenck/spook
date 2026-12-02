@@ -1590,3 +1590,28 @@ async def test_an_area_a_helper_started_using_while_the_button_reads_is_kept(
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "changed"
     assert area_registry.async_get_area(area.id) is not None
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        ("[[rooms]]", ["attic", "cellar"]),
+        ("Rooms: [[rooms]]", "Rooms: [[rooms]]"),
+        ("Shown: [[shown]]", "Shown: true"),
+        ("[[room]]_lamp", "attic_lamp"),
+    ],
+)
+def test_a_placeholder_is_filled_in_like_decluttering_card(
+    node: str, expected: Any
+) -> None:
+    """Test a placeholder is filled in the way decluttering-card fills it in.
+
+    A list goes in only as the whole value. Inside a longer string it stays
+    a placeholder, and a boolean reads as JavaScript writes it.
+    """
+    values = {"rooms": ["attic", "cellar"], "shown": True, "room": "attic"}
+
+    # pylint: disable-next=protected-access
+    filled_in = usage_finding._filled_in  # noqa: SLF001
+
+    assert filled_in(node, values) == expected

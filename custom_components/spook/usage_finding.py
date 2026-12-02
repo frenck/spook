@@ -603,8 +603,13 @@ def _filled_in(node: Any, values: dict[str, Any]) -> Any:
     if node.startswith("[[") and node.endswith("]]") and node[2:-2] in values:
         return values[node[2:-2]]
 
+    # Inside a longer string, decluttering-card fills in what reads as text in
+    # JavaScript. A list or mapping goes in only as the whole value, above.
     for name, value in values.items():
-        node = node.replace(f"[[{name}]]", str(value))
+        if isinstance(value, bool):
+            node = node.replace(f"[[{name}]]", "true" if value else "false")
+        elif not isinstance(value, (dict, list)):
+            node = node.replace(f"[[{name}]]", str(value))
     return node
 
 
