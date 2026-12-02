@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A CT002 meter, its name built from the matcher and hmjs's MST-TPM_xxxx, not captured",
+    "protocol": "bluetooth",
+    "name": "MST-TPM_A1B2",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Venus E 3.0 battery, its name built from the matcher and hmjs's MST_VNSE3_xxxx, not captured",
+    "protocol": "bluetooth",
+    "name": "MST_VNSE3_C3D4",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sonoff",
+  "repository": "AlexxIT/SonoffLAN",
+  "name": "Sonoff",
+  "device": "Sonoff or other eWeLink device in LAN mode",
+  "reviewed": {
+    "ref": "v3.13.3",
+    "manifest_sha256": "267d50af672bac36c8d0c8938edc7fc0e6930794f6c85483f8ae7cf975d7ffba",
+    "config_flow_sha256": "624c176427a90520612b5defecc6092e4ab7d60f7567004bfd1b456a2a9d0581",
+    "other_files_sha256": {
+      "core/ewelink/local.py": "5312c595941b57e67f3f438c6f7a2628daa9f65a67d0ebecac72916a157affcd"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json has no discovery matcher. The integration browses _ewelink._tcp itself, core/ewelink/local.py:64-67, keeps only names that start with ewelink in any case, core/ewelink/local.py:87-92, and indexes the TXT keys id and type, core/ewelink/local.py:135-142, inside the try of core/ewelink/local.py:97-130 that drops an announcement without them. The person lands on config_flow.py:25-84, the user step: the eWeLink account name, with an optional password and region"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ewelink._tcp.local.",
+        "name": "ewelink*"
+      },
+      "require": [
+        { "check": "property_present", "key": "id" },
+        { "check": "property_present", "key": "type" }
+      ],
+      "class": "b",
+      "evidence": "core/ewelink/local.py:65-66 browses this type, core/ewelink/local.py:89 turns away every name that does not start with ewelink, ignoring case, as the name pattern does, and core/ewelink/local.py:139-141 indexes id and type, so Spook asks for both. eWeLink's own service type: a real Sonoff announces eWeLink_100149d906._ewelink._tcp.local. on port 8081 (AlexxIT/SonoffLAN issue 839, a debug log). The name pattern leaves out Sonoff's iHost and Zigbee bridge, which upstream skips too. No integration of Home Assistant takes this type or speaks eWeLink's LAN protocol"
+    }
+  ]
+}

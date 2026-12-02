@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "jura",
+  "repository": "AlexxIT/Jura",
+  "name": "JURA Coffee Machines",
+  "device": "JURA coffee machine with the Smart Connect dongle",
+  "reviewed": {
+    "ref": "v1.2.2",
+    "manifest_sha256": "734a3ae7c0a9567785c6d772d2a8027d486c177ff58717f8b227524c32e2f630",
+    "config_flow_sha256": "d750c7189c7bc4b56fe04918d4b455bf4a3b47c463d187ba6e269b15105d897d",
+    "other_files_sha256": {
+      "__init__.py": "8257fd0413a03b1f784cf37b5a7373d5f397778c31de5e0894eed1f865750684",
+      "core/device.py": "7d27da799c6701b8b270334f66e81e95a442d452b8bfec55a18fadf20295d5a1"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:1-19 has no matcher, so Home Assistant never starts the flow itself. The user step, config_flow.py:9-23, lists only the Bluetooth devices named exactly TT214H BlueFrog and lets the person pick one; nothing is asked of the machine before the entry is made. Setup then waits for an advertisement with company ID 171 from that address, __init__.py:52-58, and reads the machine model from that company's data, __init__.py:30 and core/device.py:328-331"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TT214H BlueFrog",
+        "manufacturer_id": 171,
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "config_flow.py:13-14 picks devices by this exact name, and __init__.py:52-58 and __init__.py:30 need company ID 171 to set the machine up. Two real advertisements in AlexxIT/Jura issues 12 and 52 (debug logs from a Z6 and an E8) show the JURA Smart Connect dongle as TT214H BlueFrog with company ID 171. The dongle sends 172 instead when the machine has a PIN, which the README says the integration does not support, so Spook asks for 171 as setup does. No integration of Home Assistant takes this name or company ID"
+    }
+  ],
+  "left_out": [
+    "The advertised service UUIDs 00001523 and 00001623 (seen in issue 52): short Nordic-style UUIDs other devices use too, and the flow does not read them.",
+    "The 128-bit UUIDs 5a4015xx-ab2e-2548-c435-08c300000710 in core/client.py: GATT characteristics read after connecting, not advertised.",
+    "Company ID 172: a dongle with a PIN set, which the integration cannot set up (README, issue 52)."
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "Another dryer whose name only shares a few letters",
+    "protocol": "bluetooth",
+    "name": "SECO-123456",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

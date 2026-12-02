@@ -1,0 +1,15 @@
+[
+  {
+    "about": "A Yandex Station 3, built from the announcement Marker284/yandex-station-extended documents (docs/devices/station-3.md): service prefix YandexIOReceiver-, port 1961, deviceId, platform orion and cluster; not a capture",
+    "type": "_yandexio._tcp.local.",
+    "name": "YandexIOReceiver-L00BN1200A1B2C._yandexio._tcp.local.",
+    "hostname": "yandex-station-3-L00BN1200A1B2C.local.",
+    "ip_address": "192.168.1.70",
+    "port": 1961,
+    "properties": {
+      "deviceId": "L00BN1200A1B2C",
+      "platform": "orion",
+      "cluster": "yes"
+    }
+  }
+]

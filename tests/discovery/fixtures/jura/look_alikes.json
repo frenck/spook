@@ -1,0 +1,38 @@
+[
+  {
+    "about": "The same dongle with a PIN set, which sends company ID 172 and the integration cannot set up (AlexxIT/Jura issue 52)",
+    "protocol": "bluetooth",
+    "name": "TT214H BlueFrog",
+    "address": "FD:52:84:8D:19:8B",
+    "connectable": true,
+    "manufacturer_data": {
+      "172": "2a0508030000000000000000000001c041b6280000000000000000"
+    },
+    "service_uuids": [
+      "00001523-0000-1000-8000-00805f9b34fb",
+      "00001623-0000-1000-8000-00805f9b34fb"
+    ]
+  },
+  {
+    "about": "Another device with company ID 171 under another name",
+    "protocol": "bluetooth",
+    "name": "ISGZ Sensor",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "171": "2a050803853b661e"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "The dongle heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "TT214H BlueFrog",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {
+      "171": "2a050803853b661e0500473c833a01c001b2280000000000000000"
+    },
+    "service_uuids": []
+  }
+]
