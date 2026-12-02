@@ -84,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "abd360ca437b1f77",
-      "source": "79ebdd42c589b273",
+      "hash": "bda5fbdbf31f43b0",
+      "source": "fbe297436ad6bef6",
       "glossary": {
         "Save": "Enregistrer",
         "action": "action",
@@ -97,12 +97,13 @@
         "integration entry": "entrée d'intégration",
         "label": "étiquette",
         "repair": "correction",
+        "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",

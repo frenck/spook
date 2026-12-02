@@ -207,3 +207,17 @@ async def test_a_state_the_entity_is_never_in_is_false(
     )
 
     assert rendered == "True/False/False"
+
+
+@pytest.mark.usefixtures("hass")
+async def test_a_device_that_does_not_exist_renders_nothing(
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test a lookup of a device that is not there renders, without an error."""
+    rendered = await _async_render_like_the_markdown_card(
+        hass_ws_client,
+        "{{ device_attr('0a1b2c3d4e5f60718293a4b5c6d7e8f9', 'name') }}"
+        "/{{ device_entities('0a1b2c3d4e5f60718293a4b5c6d7e8f9') | count }}",
+    )
+
+    assert rendered == "None/0"

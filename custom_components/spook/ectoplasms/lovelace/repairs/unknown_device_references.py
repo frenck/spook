@@ -11,6 +11,8 @@ from homeassistant.helpers import device_registry as dr
 from ....dashboard_extraction import (
     extract_devices_from_dashboard_node,
     extract_devices_the_browser_looks_up,
+    extract_markdown_devices_from_dashboard_node,
+    views_and_strategy,
 )
 from ....entity_filtering import (
     async_filter_known_device_ids,
@@ -74,9 +76,22 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     def _unknown_references(
         self, references: set[str], known_references: set[str], config: Any
     ) -> set[str]:
-        """Return the devices that do not resolve where they are targeted."""
+        """Return the devices that do not resolve where they are targeted.
+
+        And those the markdown card's templates look up that no device has.
+        The ID a device was split from counts as known, like it does in an
+        automation: `device_attr` and `device_name` still find the device by
+        it (`DeviceRegistry.async_get`).
+        """
+        template_devices: set[str] = set().union(
+            *map(
+                extract_markdown_devices_from_dashboard_node, views_and_strategy(config)
+            )
+        )
         return async_unknown_dashboard_device_ids(
             self.hass, config, references, known_references
+        ) | async_filter_known_device_ids(
+            self.hass, device_ids=template_devices, known_device_ids=known_references
         )
 
     @override
@@ -102,9 +117,12 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
             if not isinstance(view, dict):
                 continue
 
-            if unknown_anywhere & extract_devices_from_dashboard_node(
+            named_anywhere = extract_devices_from_dashboard_node(
                 view
-            ) or unknown_in_the_browser & extract_devices_the_browser_looks_up(view):
+            ) | extract_markdown_devices_from_dashboard_node(view)
+            if unknown_anywhere & named_anywhere or (
+                unknown_in_the_browser & extract_devices_the_browser_looks_up(view)
+            ):
                 return view.get("path") or view_index
 
         # A strategy dashboard has no views stored; its views open from the first.

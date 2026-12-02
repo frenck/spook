@@ -26,8 +26,10 @@ from .dashboard_extraction import (
     extract_areas_from_dashboard_node,
     extract_devices_from_dashboard_node,
     extract_entities_from_dashboard_node,
+    extract_markdown_devices_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     is_view_node,
+    views_and_strategy,
 )
 from .ectoplasms.automation.repairs import (
     limited_template_functions as automation_limited_functions,
@@ -81,6 +83,7 @@ from .ectoplasms.script.repairs import (
 )
 from .entity_filtering import (
     async_filter_known_area_ids,
+    async_filter_known_device_ids,
     async_filter_known_entity_ids,
     async_filter_known_services,
     async_get_all_entity_ids,
@@ -331,6 +334,22 @@ def _extract_draft_user_ids(config: dict[str, Any]) -> set[str]:
     return extract_user_ids_from_dashboard_node(config)
 
 
+def _extract_draft_markdown_device_ids(config: dict[str, Any]) -> set[str]:
+    """Return the devices a draft's markdown card templates look up.
+
+    For a whole dashboard, only from its views and strategy, like the repair:
+    a card kept at the root for another card to fill in is not drawn there.
+    A dashboard root has no `type`, so a card with options of those names,
+    or a view, is read whole.
+    """
+    if "type" in config or ("views" not in config and "strategy" not in config):
+        return extract_markdown_devices_from_dashboard_node(config)
+
+    return set().union(
+        *map(extract_markdown_devices_from_dashboard_node, views_and_strategy(config))
+    )
+
+
 async def _async_check_dashboard(
     hass: HomeAssistant, config: dict[str, Any]
 ) -> dict[str, list[str]]:
@@ -355,6 +374,9 @@ async def _async_check_dashboard(
         ),
         "devices": async_unknown_dashboard_device_ids(
             hass, config, extract_devices_from_dashboard_node(config)
+        )
+        | async_filter_known_device_ids(
+            hass, device_ids=_extract_draft_markdown_device_ids(config)
         ),
         "services": async_filter_known_services(
             hass, services=extract_actions_from_dashboard_node(config)

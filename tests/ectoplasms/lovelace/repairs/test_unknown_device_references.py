@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from custom_components.spook.dashboard_extraction import (
     extract_devices_from_dashboard_node,
 )
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
     SpookRepair,
 )
@@ -716,3 +717,159 @@ def test_only_a_device_coming_or_going_is_worth_a_look(
         repair._device_registry_event_worth_a_look(event_data)  # noqa: SLF001
         is worth_a_look
     )
+
+
+async def _devices_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, views: list[dict[str, Any]]
+) -> dict[str, str] | None:
+    """Inspect a dashboard with these views, and return the issue's placeholders."""
+    repair = SpookRepair(hass)
+    repair._dashboards = {"lovelace": _dashboard("lovelace", {"views": views})}  # noqa: SLF001
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_device_references_lovelace"
+    )
+    return issue.translation_placeholders if issue else None
+
+
+def _markdown(content: str) -> dict[str, Any]:
+    """Return a markdown card with this template."""
+    return {"type": "markdown", "content": content}
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        f"{{{{ device_attr('{_GHOST}', 'name') }}}}",
+        f"{{{{ device_entities('{_GHOST}') | count }}}}",
+        f"{{{{ is_device_attr('{_GHOST}', 'model', 'X') }}}}",
+        f"{{{{ device_name('{_GHOST}') }}}}",
+    ],
+    ids=["device-attr", "device-entities", "is-device-attr", "device-name"],
+)
+async def test_a_missing_device_in_a_markdown_card_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
+) -> None:
+    """Test a device the markdown card's template looks up, gone, is reported.
+
+    On the view that holds the card, nested in a stack.
+    """
+    placeholders = await _devices_reported(
+        hass,
+        issue_registry,
+        [
+            {"path": "home", "cards": []},
+            {
+                "path": "hall",
+                "cards": [{"type": "vertical-stack", "cards": [_markdown(content)]}],
+            },
+        ],
+    )
+
+    assert placeholders
+    assert placeholders["devices"] == f"- `{_GHOST}`"
+    assert placeholders["edit"] == "/lovelace/hall?edit=1"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ device_attr(config.device, 'name') }}",
+        f"{{{{ device_attr('{_GHOST[:16]}' ~ '{_GHOST[16:]}', 'name') }}}}",
+        "{{ device_attr('[[device]]', 'name') }}",
+        "{{ device_name('Hallway sensor') }}",
+        f"{{% raw %}}{{{{ device_attr('{_GHOST}', 'name') }}}}{{% endraw %}}",
+        f"No template, just {_GHOST}",
+    ],
+    ids=["config", "worked-out", "placeholder", "name", "raw", "plain"],
+)
+async def test_what_a_markdown_card_is_not_sure_of_is_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
+) -> None:
+    """Test only a device ID typed whole into a lookup is judged.
+
+    `device_name` takes an entity ID too: a value without the shape of a
+    device ID is no device ID there.
+    """
+    assert (
+        await _devices_reported(hass, issue_registry, [{"cards": [_markdown(content)]}])
+        is None
+    )
+
+
+async def test_a_known_or_split_device_in_a_markdown_card_is_fine(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a device that is there, or the ID it was split from, is not reported."""
+    known = _known_device(hass, device_registry, "hallway")
+    split = _known_device(hass, device_registry, "split")
+    simulate_composite_split(device_registry, split, _PRE_SPLIT)
+
+    content = (
+        f"{{{{ device_attr('{known.id}', 'name') }}}}"
+        f"{{{{ device_attr('{_PRE_SPLIT}', 'name') }}}}"
+    )
+
+    assert (
+        await _devices_reported(hass, issue_registry, [{"cards": [_markdown(content)]}])
+        is None
+    )
+
+
+async def test_a_draft_markdown_card_is_checked_for_devices(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft markdown card gets the same answer as the repair."""
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        _markdown(f"{{{{ device_attr('{_GHOST}', 'name') }}}}"),
+    )
+
+    assert found == {"devices": [_GHOST]}
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        {"views": [{"path": "home", "cards": []}]},
+        {"strategy": {"type": "original-states"}},
+    ],
+    ids=["views", "strategy"],
+)
+async def test_a_draft_dashboard_reads_only_its_views_for_markdown_devices(
+    hass: HomeAssistant, root: dict[str, Any]
+) -> None:
+    """Test a card kept at the root of a draft dashboard is not judged there.
+
+    Like decluttering-card's `decluttering_templates`: only drawn, and read,
+    where a view uses it.
+    """
+    template = _markdown(f"{{{{ device_attr('{_GHOST}', 'name') }}}}")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"decluttering_templates": {"hall": {"card": template}}, **root},
+    )
+
+    assert "devices" not in found
+
+
+async def test_a_draft_card_with_a_views_option_is_read_whole(
+    hass: HomeAssistant,
+) -> None:
+    """Test a custom card with options named like a dashboard's is still a card."""
+    template = _markdown(f"{{{{ device_attr('{_GHOST}', 'name') }}}}")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"type": "custom:mine", "views": [], "cards": [template]},
+    )
+
+    assert found == {"devices": [_GHOST]}

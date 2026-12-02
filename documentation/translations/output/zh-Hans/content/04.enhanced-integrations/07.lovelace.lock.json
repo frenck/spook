@@ -83,8 +83,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "54aa5ca88883298a",
-      "source": "79ebdd42c589b273",
+      "hash": "3c73bd8ae59eef39",
+      "source": "fbe297436ad6bef6",
       "glossary": {
         "Save": "保存",
         "action": "动作",
@@ -96,12 +96,13 @@
         "integration entry": "集成条目",
         "label": "标签",
         "repair": "修复",
+        "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",
