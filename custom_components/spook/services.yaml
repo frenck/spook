@@ -2121,6 +2121,53 @@ update_get_release_notes:
     entity:
       domain: update
 
+media_source_list_media:
+  name: List media 👻
+  description: >-
+    Lists the media files in a folder of My media, the local media of Home
+    Assistant, oldest first: with their size, when they last changed, and
+    what kind of media they are.
+  fields:
+    media_content_id:
+      name: Folder
+      description: >-
+        The folder to list, by its media source ID. Leave it out for the
+        top of My media.
+      example: "media-source://media_source/local/snapshots"
+      selector:
+        text:
+    recursive:
+      name: Recursive
+      description: >-
+        Also list the files in the folders inside it, all the way down.
+      default: false
+      selector:
+        boolean:
+    older_than:
+      name: Older than
+      description: >-
+        Only list the files that last changed longer ago than this.
+      selector:
+        duration:
+          enable_day: true
+
+media_source_delete_media:
+  name: Delete media 👻
+  description: >-
+    Deletes files from My media, the local media of Home Assistant, like
+    the delete in the media browser. A file that is not there is skipped.
+  fields:
+    media_content_id:
+      name: File
+      description: >-
+        The files to delete, by their media source ID. The List media action
+        gives them.
+      required: true
+      example: "media-source://media_source/local/snapshots/front_door.jpg"
+      selector:
+        text:
+          multiple: true
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-

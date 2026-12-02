@@ -1566,6 +1566,34 @@ Data:
 
 Documentation: https://spook.boo/media-player#turn-on-for
 
+## media_source
+
+### `media_source.delete_media`: Delete media
+
+Deletes files from My media, the local media of Home Assistant, like the delete in the media browser. A file that is not there is skipped.
+
+Response: on request.
+
+Data:
+
+- `media_content_id` (required, text, one or a list): The files to delete, by their media source ID. The List media action gives them. Example: `media-source://media_source/local/snapshots/front_door.jpg`.
+
+Documentation: https://spook.boo/media-source#delete-media
+
+### `media_source.list_media`: List media
+
+Lists the media files in a folder of My media, the local media of Home Assistant, oldest first: with their size, when they last changed, and what kind of media they are.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `media_content_id` (optional, text): The folder to list, by its media source ID. Leave it out for the top of My media. Example: `media-source://media_source/local/snapshots`.
+- `recursive` (optional, boolean): Also list the files in the folders inside it, all the way down. Default: `false`.
+- `older_than` (optional, duration): Only list the files that last changed longer ago than this.
+
+Documentation: https://spook.boo/media-source#list-media
+
 ## mobile_app
 
 ### `mobile_app.ask`: Ask
