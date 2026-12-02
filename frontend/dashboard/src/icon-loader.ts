@@ -124,7 +124,7 @@ export const iconHelpers = (set: IconSetDefinition): CustomIconHelpers => {
       const icon = paths[name];
       return typeof icon === "string"
         ? { path: icon, viewBox: set.viewBox }
-        : { viewBox: set.viewBox, ...icon };
+        : { ...icon, viewBox: icon.viewBox ?? set.viewBox };
     },
     getIconList: set.list,
   };

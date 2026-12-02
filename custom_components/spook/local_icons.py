@@ -79,6 +79,11 @@ _SVG_NAMESPACE: Final = "http://www.w3.org/2000/svg"
 # they may never use in `defs`.
 _DRAWS_NOTHING: Final = frozenset({"defs", "desc", "metadata", "title"})
 
+# The keywords Spook reads in a style, written in any case.
+_KEYWORDS: Final = frozenset(
+    {"none", "inherit", "hidden", "collapse", "visible", "evenodd", "nonzero"}
+)
+
 # What a style can add to a value to win over others.
 _IMPORTANT: Final = re.compile(r"\s*!\s*important\s*$", re.IGNORECASE)
 
@@ -163,7 +168,12 @@ class _Paint:
     @property
     def stroked(self) -> bool:
         """Return whether it has an outline anyone can see."""
-        return self.stroke != "none" and self.stroke_width not in {"0", "0px"}
+        if self.stroke == "none":
+            return False
+        try:
+            return float(self.stroke_width.removesuffix("px")) != 0
+        except ValueError:
+            return True
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,6 +266,13 @@ def _style(element: ET.Element) -> dict[str, str]:
             important.add(key)
         style[key] = _IMPORTANT.sub("", value).strip()
 
+    # Keywords are case-insensitive too, `NONE` is `none`. Not a whole value
+    # in lower case: what `url(#Fade)` points at has to match its case.
+    style = {
+        key: value.lower() if value.lower() in _KEYWORDS else value
+        for key, value in style.items()
+    }
+
     # `inherit` says to take what is around it, which is what leaving it out
     # does too. Read as a value, it would be a color or a width nobody wrote.
     # Not for `opacity`: left out, that is solid. `_paint` handles that one.
@@ -291,6 +308,14 @@ def _length(value: str | None) -> float | None:
     return length if math.isfinite(length) else None
 
 
+def _coordinate(number: float) -> str:
+    """Return a number the way it was written, without a needless `.0`.
+
+    Not in exponent form: `1234567` as `1.23457e+06` would move the drawing.
+    """
+    return f"{number:.15g}"
+
+
 def _view_box(svg: ET.Element) -> str:
     """Return what to draw the paths in: the `viewBox`, or the size."""
     if (view_box := svg.get("viewBox")) is not None:
@@ -298,12 +323,12 @@ def _view_box(svg: ET.Element) -> str:
         if numbers is None or len(numbers) != 4 or numbers[2] <= 0 or numbers[3] <= 0:  # noqa: PLR2004
             msg = f"its `viewBox` is not four numbers with a size: `{view_box}`"
             raise UnusableIconError(msg)
-        return " ".join(f"{number:g}" for number in numbers)
+        return " ".join(_coordinate(number) for number in numbers)
 
     width = _length(svg.get("width"))
     height = _length(svg.get("height"))
     if width and height and width > 0 and height > 0:
-        return f"0 0 {width:g} {height:g}"
+        return f"0 0 {_coordinate(width)} {_coordinate(height)}"
 
     msg = "it has no `viewBox`, nor a `width` and `height` in pixels"
     raise UnusableIconError(msg)
@@ -476,6 +501,10 @@ def _is_path_data(data: str) -> bool:
             if not _is_arc_data(numbers):
                 return False
             continue
+        # What is not a number is only there to separate them. An `e` with
+        # nothing after it, left behind by a broken exponent, is not.
+        if re.sub(_NUMBER, "", numbers).strip(" \t\n\r,"):
+            return False
         needs = _COMMAND_NUMBERS[command.lower()]
         if needs == 0:
             if count:
@@ -701,7 +730,9 @@ def parse_icon(content: bytes) -> LocalIcon:
 class _Read:
     """A file as it was read: when it was changed, and what it turned out to be."""
 
-    changed: tuple[int, int]
+    # Its size, when it changed, and which file it is: a file put in place
+    # with an old date and the same size is still read again.
+    changed: tuple[int, int, int, int]
     icon: LocalIcon | None
     reason: str | None
 
@@ -720,17 +751,27 @@ class LocalIconReader:
         self._read: dict[str, _Read] = {}
         self._lock = asyncio.Lock()
 
-    def _read_file(self, file: Path, changed: tuple[int, int]) -> _Read:
+    def _read_file(self, file: Path, changed: tuple[int, int, int, int]) -> _Read:
         """Read one file, or say why it cannot be an icon."""
-        if changed[1] > MAX_FILE_SIZE:
+        size = changed[0]
+        if size > MAX_FILE_SIZE:
             reason = (
-                f"it is {changed[1] / 1024:.0f} KB, and an icon can be "
+                f"it is {size / 1024:.0f} KB, and an icon can be "
                 f"{MAX_FILE_SIZE // 1024} KB at most"
             )
             return _Read(changed, None, reason)
 
         try:
-            return _Read(changed, parse_icon(file.read_bytes()), None)
+            # It may have grown since it was looked at: never more than this.
+            with file.open("rb") as handle:
+                content = handle.read(MAX_FILE_SIZE + 1)
+            if len(content) > MAX_FILE_SIZE:
+                reason = (
+                    f"it is over {MAX_FILE_SIZE // 1024} KB, and an icon can "
+                    f"be {MAX_FILE_SIZE // 1024} KB at most"
+                )
+                return _Read(changed, None, reason)
+            return _Read(changed, parse_icon(content), None)
         except UnusableIconError as err:
             return _Read(changed, None, str(err))
         except OSError as err:
@@ -738,7 +779,7 @@ class LocalIconReader:
                 changed, None, f"it cannot be read: {err.strerror}", again=True
             )
 
-    def _svg_files(self) -> Iterator[tuple[Path, tuple[int, int]]]:
+    def _svg_files(self) -> Iterator[tuple[Path, tuple[int, int, int, int]]]:
         """Yield the SVG files in the folder by name, with when they changed.
 
         Hidden files, other files and folders are passed over: an editor's
@@ -753,7 +794,10 @@ class LocalIconReader:
                 status = file.stat()
             except OSError:
                 continue
-            yield file, (status.st_mtime_ns, status.st_size)
+            yield (
+                file,
+                (status.st_size, status.st_mtime_ns, status.st_ctime_ns, status.st_ino),
+            )
 
     def read(self) -> LocalIcons:
         """Read the folder, every file that changed since the last time.
@@ -818,7 +862,7 @@ def _readable(file_name: str) -> str:
 
 def _why_not(name: str, read: _Read, icons: dict[str, LocalIcon]) -> str | None:
     """Say why a file read cannot join the icons found so far, if it cannot."""
-    if not _NAME.match(name):
+    if not _NAME.fullmatch(name):
         return _bad_name(name)
     if read.icon is None:
         return read.reason or "it cannot be read"
@@ -864,7 +908,6 @@ async def async_setup_local_icons(hass: HomeAssistant) -> CALLBACK_TYPE:
     Returns what stops that, for when Spook unloads.
     """
     reader = LocalIconReader(Path(hass.config.path(LOCAL_ICONS_FOLDER)))
-    hass.data[DATA_LOCAL_ICONS] = reader
 
     async def _async_look(_: datetime | None = None) -> None:
         """Look at the folder, and shrug when it cannot be read.
@@ -879,6 +922,8 @@ async def async_setup_local_icons(hass: HomeAssistant) -> CALLBACK_TYPE:
 
     await _async_look()
 
+    # Only now: a setup cancelled during the first look leaves nothing behind.
+    hass.data[DATA_LOCAL_ICONS] = reader
     stop_looking = async_track_time_interval(
         hass,
         _async_look,

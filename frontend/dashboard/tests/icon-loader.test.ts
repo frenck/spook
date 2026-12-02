@@ -92,6 +92,22 @@ describe("iconHelpers", () => {
     expect(await helpers.getIcon("ghost")).toEqual({ path: "M2 2Z" });
   });
 
+  it("keeps the view box of the set for an icon without one", async () => {
+    const helpers = iconHelpers(
+      defineIconSet({
+        prefix: "test",
+        viewBox: "0 0 256 256",
+        list: async () => [],
+        chunks: [chunk("", { boat: { path: "M1 1Z", viewBox: undefined } })],
+      }),
+    );
+
+    expect(await helpers.getIcon("boat")).toEqual({
+      path: "M1 1Z",
+      viewBox: "0 0 256 256",
+    });
+  });
+
   it("draws nothing for a name it does not have, and says so once", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const helpers = iconHelpers(

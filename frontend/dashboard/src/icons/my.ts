@@ -32,15 +32,36 @@ declare global {
 
 let asking: Promise<LocalIcons> | undefined;
 
+// While Spook reloads, its commands answer `not_loaded`. An icon on the page
+// asks once and does not ask again, so the asking waits it out a little.
+const RELOAD_TRIES = 5;
+const RELOAD_WAIT = 2000;
+
+const isReloading = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === "not_loaded";
+
+const fetchWhileReloading = async (
+  conn: HassConnection["conn"],
+): Promise<LocalIcons> => {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await fetchLocalIcons({
+        callWS: (message) => conn.sendMessagePromise(message),
+      });
+    } catch (error) {
+      if (!isReloading(error) || tries >= RELOAD_TRIES) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, RELOAD_WAIT));
+    }
+  }
+};
+
 const localIcons = (): Promise<LocalIcons> => {
   if (!asking) {
     const connection = window.hassConnection;
     asking = connection
-      ? connection.then(({ conn }) =>
-          fetchLocalIcons({
-            callWS: (message) => conn.sendMessagePromise(message),
-          }),
-        )
+      ? connection.then(({ conn }) => fetchWhileReloading(conn))
       : Promise.reject(new Error("There is no connection to Home Assistant"));
 
     // Forgotten when it fails, like a chunk: Spook may be reloading, and the

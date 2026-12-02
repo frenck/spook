@@ -72,14 +72,41 @@ describe("the my: icons", () => {
     expect(sendMessagePromise).toHaveBeenCalledTimes(1);
   });
 
-  it("asks again after a failure, like while Spook reloads", async () => {
+  it("waits out a reload of Spook, for the icon that asked", async () => {
+    vi.useFakeTimers();
     sendMessagePromise
       .mockRejectedValueOnce({ code: "not_loaded", message: "reloading" })
       .mockResolvedValue(ICONS);
     const helpers = iconHelpers(await localSet());
 
-    await expect(helpers.getIcon("boat")).rejects.toMatchObject({
+    const icon = helpers.getIcon("boat");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await icon).path).toBe("M2 20h20l-3-6H5z");
+    vi.useRealTimers();
+  });
+
+  it("gives up on a reload that takes too long", async () => {
+    vi.useFakeTimers();
+    sendMessagePromise.mockRejectedValue({ code: "not_loaded" });
+    const helpers = iconHelpers(await localSet());
+
+    const icon = expect(helpers.getIcon("boat")).rejects.toMatchObject({
       code: "not_loaded",
+    });
+    await vi.advanceTimersByTimeAsync(8000);
+    await icon;
+    expect(sendMessagePromise).toHaveBeenCalledTimes(5);
+    vi.useRealTimers();
+  });
+
+  it("asks again after a failure", async () => {
+    sendMessagePromise
+      .mockRejectedValueOnce({ code: "unknown_error", message: "oops" })
+      .mockResolvedValue(ICONS);
+    const helpers = iconHelpers(await localSet());
+
+    await expect(helpers.getIcon("boat")).rejects.toMatchObject({
+      code: "unknown_error",
     });
     expect((await helpers.getIcon("boat")).path).toBe("M2 20h20l-3-6H5z");
   });

@@ -488,6 +488,83 @@ def test_a_path_with_neither_fill_nor_outline_is_left_out() -> None:
     assert icon.path == "M1 1z"
 
 
+@pytest.mark.parametrize("width", ["0.0", "0px", "0e0", ".0"])
+def test_an_outline_of_no_width_written_any_way_is_none(width: str) -> None:
+    """Zero is zero, however it is written."""
+    icon = parse_icon(
+        _SVG.format(f'<path stroke="black" stroke-width="{width}" d="M0 0z"/>').encode()
+    )
+
+    assert icon.path == "M0 0z"
+
+
+def test_keywords_count_in_any_case() -> None:
+    """`display:NONE` hides a path in a browser, so it is left out here too."""
+    icon = parse_icon(
+        _SVG.format('<path style="display:NONE" d="M0 0z"/><path d="M1 1z"/>').encode()
+    )
+
+    assert icon.path == "M1 1z"
+
+
+def test_a_big_view_box_keeps_every_digit() -> None:
+    """Not `1.23457e+06`: that would move the drawing."""
+    icon = parse_icon(
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="1234567 0 24 24">'
+        b'<path d="M1234567 0h24v24z"/></svg>'
+    )
+
+    assert icon.view_box == "1234567 0 24 24"
+
+
+def test_a_broken_exponent_is_no_path_data() -> None:
+    """An `e` with nothing after it stops a browser drawing the rest."""
+    assert _reason(_SVG.format('<path d="M0 0e"/><path d="M1 1z"/>')) == (
+        "a path in it holds something other than path data"
+    )
+
+
+@pytest.mark.parametrize("name", ["boat\n", "Boat"])
+def test_the_whole_name_has_to_fit(tmp_path: Path, name: str) -> None:
+    """Not only how it starts: a line break before `.svg` is no name."""
+    (tmp_path / f"{name}.svg").write_text(_BOAT)
+
+    found = LocalIconReader(tmp_path).read()
+
+    assert not found.icons
+    assert list(found.unusable) == [f"{name}.svg"]
+
+
+def test_a_file_grown_since_it_was_looked_at_is_too_big(tmp_path: Path) -> None:
+    """The size is checked on what is read, not only on what the folder said."""
+    _write(tmp_path, {"boat.svg": _BOAT})
+    reader = LocalIconReader(tmp_path)
+    file = tmp_path / "boat.svg"
+
+    read = reader._read_file(file, (0, 0, 0, 0))  # noqa: SLF001
+    assert read.icon is not None
+
+    file.write_text(_SVG.format(f'<path d="M0 0z"/><!-- {"x" * 16384} -->'))
+    read = reader._read_file(file, (0, 0, 0, 0))  # noqa: SLF001
+    assert read.reason == "it is over 16 KB, and an icon can be 16 KB at most"
+
+
+def test_a_file_put_in_place_with_an_old_date_is_read_again(tmp_path: Path) -> None:
+    """Same size, same date, another file: the cache does not fool itself."""
+    _write(tmp_path, {"boat.svg": _BOAT})
+    reader = LocalIconReader(tmp_path)
+    file = tmp_path / "boat.svg"
+    before = file.stat()
+    assert reader.read().icons["boat"].path == "M2 20h20l-3-6H5z"
+
+    other = tmp_path / "other.tmp"
+    other.write_text(_BOAT.replace("M2 20h20l-3-6H5z", "M2 20h20l-3-6H6z"))
+    os.utime(other, ns=(before.st_atime_ns, before.st_mtime_ns))
+    other.replace(file)
+
+    assert reader.read().icons["boat"].path == "M2 20h20l-3-6H6z"
+
+
 def test_a_solid_icon_has_no_light_layer() -> None:
     """Without a see-through path, there is nothing to draw lighter."""
     assert parse_icon(_BOAT.encode()).secondary_path is None
@@ -716,17 +793,17 @@ def test_a_file_that_could_not_be_read_is_read_again(
     """A file Spook could not read is tried again, even when it did not change."""
     _write(tmp_path, {"boat.svg": _BOAT})
     reader = LocalIconReader(tmp_path)
-    real = Path.read_bytes
+    real = Path.open
 
-    def _no_access(_self: Path) -> bytes:
+    def _no_access(_self: Path, *_args: object, **_kwargs: object) -> object:
         raise PermissionError(13, "Permission denied")
 
-    monkeypatch.setattr(Path, "read_bytes", _no_access)
+    monkeypatch.setattr(Path, "open", _no_access)
     assert reader.read().unusable == {
         "boat.svg": "it cannot be read: Permission denied"
     }
 
-    monkeypatch.setattr(Path, "read_bytes", real)
+    monkeypatch.setattr(Path, "open", real)
     assert reader.read().icons["boat"].path == "M2 20h20l-3-6H5z"
 
 
