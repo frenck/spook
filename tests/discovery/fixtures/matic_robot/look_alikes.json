@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A generic gRPC service on a host named robot, as upstream's tests/test_config_flow.py uses next to the real type; not Matic's own type",
+    "type": "_grpc._tcp.local.",
+    "name": "robot._grpc._tcp.local.",
+    "hostname": "robot.local.",
+    "ip_address": "192.168.1.61",
+    "port": 16320,
+    "properties": {}
+  }
+]

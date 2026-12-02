@@ -185,6 +185,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "lightwave_smart",
         "luke_roberts",
         "masterbuilt_ble",
+        "matic_robot",
         "meshtastic",
         "mitsubishi_wf_rac",
         "ml_localservice",
@@ -206,6 +207,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "ranzenpost",
         "ravlight",
         "renpho_food_scale",
+        "salt_sentry",
         "salter",
         "sleepytroll",
         "so_diffuser_ble",
@@ -554,6 +556,16 @@ def test_the_schema_takes_a_hash_for_another_cited_file() -> None:
     }
 
 
+def test_the_schema_takes_an_underscore_inside_a_service_name() -> None:
+    """Home Assistant browses those too, like `_philipstv_rpc._tcp.local.`."""
+    entry = _valid()
+    entry["rules"][0]["match"]["type"] = "_matic_hermes._tcp.local."
+
+    assert CATALOG_ENTRY(entry)["rules"][0]["match"]["type"] == (
+        "_matic_hermes._tcp.local."
+    )
+
+
 @pytest.mark.parametrize(
     ("change", "where"),
     [
@@ -564,6 +576,12 @@ def test_the_schema_takes_a_hash_for_another_cited_file() -> None:
         (lambda entry: entry["rules"][1].pop("require"), "rules"),
         (lambda entry: entry["rules"][1]["match"].update(name="Meshtastic*"), "rules"),
         (lambda entry: entry["rules"][0].update(protocol="usb"), "rules"),
+        (
+            lambda entry: entry["rules"][0]["match"].update(
+                type="__meshtastic._tcp.local."
+            ),
+            "rules",
+        ),
         (lambda entry: entry.update(schema_version=2), "schema_version"),
         (lambda entry: entry["reviewed"].pop("evidence"), "reviewed"),
         (lambda entry: entry["reviewed"].update(manifest_sha256="abc"), "reviewed"),
@@ -650,6 +668,7 @@ def test_the_schema_takes_a_hash_for_another_cited_file() -> None:
         "class b without checks",
         "a name pattern that can never match",
         "a protocol Spook does not listen to",
+        "a service name that starts with two underscores",
         "a schema version from the future",
         "a review without evidence",
         "a hash that is not one",

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Salt Sentry, built from the matcher and the TXT key id upstream's tests/test_zeroconf.py announces, not captured",
+    "type": "_salt_sentry._tcp.local.",
+    "name": "saltsentry-e4f61f._salt_sentry._tcp.local.",
+    "hostname": "saltsentry-e4f61f.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {
+      "id": "e4f61f"
+    }
+  }
+]

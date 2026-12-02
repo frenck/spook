@@ -100,7 +100,7 @@
                     "properties": {
                       "type": {
                         "type": "string",
-                        "pattern": "^_[A-Za-z0-9-]+\\._(tcp|udp)\\.local\\.$"
+                        "pattern": "^_[A-Za-z0-9-][A-Za-z0-9_-]*\\._(tcp|udp)\\.local\\.$"
                       },
                       "name": {
                         "type": "string",
@@ -151,7 +151,7 @@
                     "properties": {
                       "type": {
                         "type": "string",
-                        "pattern": "^_[A-Za-z0-9-]+\\._(tcp|udp)\\.local\\.$"
+                        "pattern": "^_[A-Za-z0-9-][A-Za-z0-9_-]*\\._(tcp|udp)\\.local\\.$"
                       },
                       "name": {
                         "type": "string",
