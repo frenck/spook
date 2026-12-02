@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+from http import HTTPStatus
 from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -559,6 +560,30 @@ async def test_a_phone_that_cannot_be_reached_fails_and_clears_the_rest(
     assert _clears(aioclient_mock, ANNE) == [question["data"]["tag"]]
 
     assert not _listening(hass), "it still listens for a tap"
+
+
+async def test_a_push_turned_down_is_only_logged_by_the_mobile_app(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    phones: dict[str, str],
+) -> None:
+    """Test a push the push service turns down does not fail the action.
+
+    The mobile app logs that, and does not raise, for any notification. So
+    to Spook, Bob's phone got the question, and just never answers.
+    """
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{PUSH}/{ANNE}", json={})
+    aioclient_mock.post(
+        f"{PUSH}/{BOB}", status=HTTPStatus.INTERNAL_SERVER_ERROR, json={}
+    )
+
+    task = await _start_asking(hass, device_id=[phones[ANNE], phones[BOB]], **QUESTION)
+    assert not task.done(), "a push turned down failed the action"
+    assert len(_questions(aioclient_mock, BOB)) == 1, "Bob was never asked"
+
+    _tap(hass, _button(aioclient_mock, ANNE, "Close it"))
+    assert (await task)["answer"] == "Close it"
 
 
 @pytest.mark.parametrize(
