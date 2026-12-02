@@ -97,9 +97,15 @@ async def test_platforms_do_not_wait_on_the_import_thread(
         for platform in platforms:
             assert await async_setup_component(hass, platform, {})
 
-        # Somebody else's slow import, holding the only import thread.
+        # Somebody else's slow import, holding the only import thread for as
+        # long as the platforms set up. Not longer: Spook loads its tools for
+        # assistants on that thread after the platforms, and waiting for that
+        # only makes this test slow.
         hass.async_add_import_executor_job(release.wait, IMPORT_THREAD_HELD_FOR)
-        await forward(entry, platforms)
+        try:
+            await forward(entry, platforms)
+        finally:
+            release.set()
 
     monkeypatch.setattr(
         hass.config_entries,
@@ -108,11 +114,8 @@ async def test_platforms_do_not_wait_on_the_import_thread(
     )
 
     caplog.set_level(logging.ERROR)
-    try:
-        entry = await _async_set_up_spook(hass)
-        domains = _spook_entity_domains(hass, entry)
-    finally:
-        release.set()
+    entry = await _async_set_up_spook(hass)
+    domains = _spook_entity_domains(hass, entry)
     await hass.async_block_till_done()
 
     assert _platform_timeouts(caplog) == []

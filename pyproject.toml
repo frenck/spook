@@ -125,6 +125,8 @@ asyncio_mode = "auto"
 
 [tool.coverage.run]
 branch = true
+# Python's own monitoring hooks: the same numbers, measured in a third less time.
+core = "sysmon"
 source = ["custom_components/spook"]
 
 [tool.coverage.report]
