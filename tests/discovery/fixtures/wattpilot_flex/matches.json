@@ -1,0 +1,17 @@
+[
+  {
+    "about": "A Wattpilot Flex charger",
+    "type": "_http._tcp.local.",
+    "name": "Wattpilot-91111999._http._tcp.local.",
+    "hostname": "Wattpilot-91111999.local.",
+    "ip_address": "192.168.1.110",
+    "port": 80,
+    "properties": {
+      "serial": "91111999",
+      "friendly_name": "Wattpilot_91111999",
+      "manufacturer": "fronius",
+      "devicefamily": "wattpilot",
+      "devicetype": "wattpilot_flex"
+    }
+  }
+]

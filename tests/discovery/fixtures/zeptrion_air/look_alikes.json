@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Something on the zApp's service type on a host that is no zApp: upstream turns it away",
+    "type": "_zapp._tcp.local.",
+    "name": "zapp-bridge._zapp._tcp.local.",
+    "hostname": "homebridge.local.",
+    "ip_address": "192.168.1.101",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A web server named like a zApp on a host that is no zApp: upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "zapp-config._http._tcp.local.",
+    "hostname": "esp-1a2b3c.local.",
+    "ip_address": "192.168.1.102",
+    "port": 80,
+    "properties": {}
+  }
+]

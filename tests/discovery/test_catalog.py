@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import importlib.util
 import json
 import logging
@@ -20,6 +21,7 @@ from homeassistant.generated.zeroconf import ZEROCONF
 from custom_components.spook.discovery.entries import (
     CATALOG_PATH,
     CatalogEntry,
+    Check,
     DhcpRule,
     load_catalog,
 )
@@ -114,6 +116,7 @@ def test_every_entry_points_at_the_generated_schema() -> None:
 def test_the_catalog_has_the_first_entries() -> None:
     """Every entry loads, nothing left out."""
     assert set(load_catalog()) == {
+        "2n_intercom",
         "ab_ble_gateway",
         "acit",
         "acova_timerprog",
@@ -174,6 +177,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "junghome_ble",
         "kathrein_wallbox",
         "keba_keenergy",
+        "keba_p40",
         "kef_connector",
         "kube",
         "lego_power",
@@ -210,6 +214,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "splashme",
         "sproutlink",
         "stagg_ekg_plus",
+        "sungrow",
         "sunlit",
         "svago",
         "svs_subwoofer",
@@ -237,14 +242,17 @@ def test_the_catalog_has_the_first_entries() -> None:
         "volcano_hybrid",
         "votronic_ble",
         "warp_charger",
+        "wattpilot_flex",
         "welock_ble",
         "winkhaus_doorclient",
+        "wiser",
         "wyze_floor_lamp",
         "xiaomi_home",
         "yeelock",
         "yi_hack",
         "z2m_tracker",
         "zendure_restapi",
+        "zeptrion_air",
     }
 
 
@@ -337,6 +345,50 @@ def test_no_ssdp_look_alike_matches(file: Path) -> None:
     assert look_alikes or not entry.ssdp, f"{file.name} has no SSDP look-alike"
     for fixture in look_alikes:
         assert not ssdp_entry_matches(entry, ssdp_info(fixture)), fixture["about"]
+
+
+def _without(rule: Any, index: int) -> Any:
+    """Return a rule with one of its checks taken out."""
+    return replace(rule, require=rule.require[:index] + rule.require[index + 1 :])
+
+
+@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+def test_every_check_has_a_look_alike_only_it_turns_away(file: Path) -> None:
+    """A check nothing fails on could sit in an entry and do nothing, unnoticed.
+
+    So for every check there is a look-alike that passes the rest of its
+    rule and only fails on that check.
+    """
+    entry = _entry(file.stem)
+    protocols: list[tuple[Any, Any, list[Any]]] = [
+        (
+            entry.zeroconf,
+            zeroconf_rule_matches,
+            [zeroconf_info(each) for each in fixtures(entry.domain, "look_alikes")],
+        ),
+        (
+            entry.ssdp,
+            ssdp_rule_matches,
+            [ssdp_info(each) for each in fixtures(entry.domain, "look_alikes", "ssdp")],
+        ),
+        (
+            entry.apps,
+            lambda rule, message: apps_rule_matches(rule, *message),
+            [
+                app_message(each)
+                for each in fixtures(entry.domain, "look_alikes", "apps")
+            ],
+        ),
+    ]
+
+    for rules, rule_matches, look_alikes in protocols:
+        for rule in rules:
+            for index, check in enumerate(rule.require):
+                without = _without(rule, index)
+                assert any(
+                    rule_matches(without, info) and not rule_matches(rule, info)
+                    for info in look_alikes
+                ), f"{file.name}: no look-alike only the check {check} turns away"
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
@@ -683,6 +735,111 @@ def test_the_schema_turns_away_a_bluetooth_rule(change: Any) -> None:
         CATALOG_ENTRY(entry)
 
 
+def _checked_rule(protocol: str, check: dict[str, Any]) -> dict[str, Any]:
+    """Return a checked zeroconf or SSDP rule with one check."""
+    match: dict[str, str] = (
+        {"type": "_thing._tcp.local."}
+        if protocol == "zeroconf"
+        else {"manufacturer": "Thing Maker"}
+    )
+    return {
+        "protocol": protocol,
+        "match": match,
+        "require": [check],
+        "class": "b",
+        "evidence": "config_flow.py:1, the flow checks the same",
+    }
+
+
+@pytest.mark.parametrize(
+    ("protocol", "check"),
+    [
+        ("zeroconf", {"check": "name_starts_with", "value": "WiserHeat"}),
+        (
+            "zeroconf",
+            {"check": "property_part", "key": "id", "separator": ";", "index": 0},
+        ),
+        ("zeroconf", {"check": "property_shape", "key": "sn", "shape": "digits"}),
+        ("zeroconf", {"check": "property_shape", "key": "mac", "shape": "mac"}),
+        ("zeroconf", {"check": "hostname_starts_with", "value": "zapp-"}),
+        ("zeroconf", {"check": "address", "value": "ipv4"}),
+        ("ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "mac"}),
+        ("ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "digits"}),
+    ],
+)
+def test_the_schema_takes_a_check(protocol: str, check: dict[str, Any]) -> None:
+    """Every check of the closed list, on the protocol it is for."""
+    entry = _valid()
+    entry["rules"] = [_checked_rule(protocol, check)]
+
+    CATALOG_ENTRY(entry)
+
+
+@pytest.mark.parametrize(
+    ("protocol", "check"),
+    [
+        ("zeroconf", {"check": "name_starts_with", "value": ""}),
+        ("zeroconf", {"check": "property_part", "key": "id", "separator": ";"}),
+        (
+            "zeroconf",
+            {"check": "property_part", "key": "id", "separator": ";", "index": -1},
+        ),
+        (
+            "zeroconf",
+            {"check": "property_part", "key": "id", "separator": "", "index": 0},
+        ),
+        ("zeroconf", {"check": "property_shape", "key": "sn", "shape": "[0-9]+"}),
+        (
+            "zeroconf",
+            {"check": "property_shape", "key": "sn", "shape": "digits", "length": 8},
+        ),
+        ("zeroconf", {"check": "property_shape", "key": "sn"}),
+        ("zeroconf", {"check": "hostname_starts_with", "value": "ZAPP-"}),
+        ("zeroconf", {"check": "address", "value": "ipv6"}),
+        ("zeroconf", {"check": "address", "value": "ipv4", "not": True}),
+        ("zeroconf", {"check": "field_shape", "key": "sn", "shape": "mac"}),
+        ("ssdp", {"check": "property_shape", "key": "sn", "shape": "mac"}),
+        ("ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "hex"}),
+        ("ssdp", {"check": "field_shape", "shape": "mac"}),
+    ],
+    ids=[
+        "a prefix that is empty",
+        "a part without its index",
+        "a part counted from the end",
+        "a part without a separator",
+        "a pattern instead of a shape",
+        "a length nothing needed yet",
+        "a shape check without its shape",
+        "a host name prefix with a capital, which can never match",
+        "an address family nothing needed yet",
+        "a check turned around, which nothing needed yet",
+        "an SSDP check on a zeroconf rule",
+        "a zeroconf check on an SSDP rule",
+        "a shape Spook does not know",
+        "a field check without its field",
+    ],
+)
+def test_the_schema_turns_away_a_check(protocol: str, check: dict[str, Any]) -> None:
+    """A check outside the closed list, or missing what it needs, is an error."""
+    entry = _valid()
+    entry["rules"] = [_checked_rule(protocol, check)]
+
+    with pytest.raises(probatio.Invalid):
+        CATALOG_ENTRY(entry)
+
+
+def test_the_schema_turns_away_checks_on_an_exact_ssdp_rule() -> None:
+    """Class (a) is exact on its matcher alone, so it has no checks."""
+    entry = _valid()
+    rule = _checked_rule(
+        "ssdp", {"check": "field_shape", "key": "serialNumber", "shape": "mac"}
+    )
+    entry["rules"] = [{**rule, "class": "a"}]
+
+    with pytest.raises(probatio.Invalid):
+        CATALOG_ENTRY(entry)
+
+
 def _dhcp_rule(**changes: Any) -> dict[str, Any]:
     """Return a DHCP rule the schema takes, with what a test changes in it."""
     rule: dict[str, Any] = {
@@ -840,6 +997,16 @@ def test_an_ssdp_rule_loads_next_to_a_zeroconf_one() -> None:
     # The zeroconf rule finds the loom daemon, the SSDP one the CCU itself.
     assert entry.device == "OpenCCU loom daemon"
     assert [rule.device for rule in entry.ssdp] == ["OpenCCU"]
+
+
+def test_checks_load_with_all_they_say() -> None:
+    """A check reaches matching with every field the schema let through."""
+    assert _entry("sungrow").zeroconf[0].require == (
+        Check(check="property_part", key="inverter", separator=";", index=2),
+    )
+    assert _entry("2n_intercom").ssdp[0].require == (
+        Check(check="field_shape", key="serialNumber", shape="mac"),
+    )
 
 
 def test_a_bluetooth_rule_hands_out_a_matcher_of_its_own() -> None:

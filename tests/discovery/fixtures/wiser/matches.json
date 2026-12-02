@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Wiser heat hub, which announces its own name on plain HTTP",
+    "type": "_http._tcp.local.",
+    "name": "WiserHeat05A1B2._http._tcp.local.",
+    "hostname": "WiserHeat05A1B2.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {}
+  }
+]

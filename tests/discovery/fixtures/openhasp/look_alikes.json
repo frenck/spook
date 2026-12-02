@@ -41,5 +41,181 @@
     "ip_address": "192.168.1.60",
     "port": 23,
     "properties": {}
+  },
+  {
+    "about": "The same announcement without node, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without node_t, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without hwid, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without pages, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without power, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without light, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without dim, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "event": "[]"
+    }
+  },
+  {
+    "about": "The same announcement without input, which the integration's flow indexes",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
   }
 ]

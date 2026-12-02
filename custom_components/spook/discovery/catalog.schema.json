@@ -201,6 +201,23 @@
                           "type": "object",
                           "properties": {
                             "check": {
+                              "const": "name_starts_with"
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "value"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
                               "const": "property_equals"
                             },
                             "key": {
@@ -234,6 +251,91 @@
                             "check",
                             "key"
                           ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "property_part"
+                            },
+                            "key": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "separator": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "key",
+                            "separator",
+                            "index"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "property_shape"
+                            },
+                            "key": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "shape": {
+                              "enum": [
+                                "digits",
+                                "mac"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "key",
+                            "shape"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "hostname_starts_with"
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^A-Z]+$"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "value"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "address"
+                            },
+                            "value": {
+                              "const": "ipv4"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "value"
+                          ]
                         }
                       ]
                     },
@@ -258,102 +360,234 @@
             ]
           },
           {
-            "type": "object",
-            "properties": {
-              "protocol": {
-                "const": "ssdp"
-              },
-              "match": {
+            "anyOf": [
+              {
                 "type": "object",
-                "properties": {},
-                "additionalProperties": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "propertyNames": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
-                },
-                "anyOf": [
-                  {
+                "properties": {
+                  "protocol": {
+                    "const": "ssdp"
+                  },
+                  "match": {
                     "type": "object",
-                    "properties": {
-                      "manufacturer": {
-                        "type": "string"
-                      }
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
                     },
-                    "additionalProperties": true,
-                    "required": [
-                      "manufacturer"
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+                    },
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "manufacturer": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "manufacturer"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "st": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "st"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "deviceType": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "deviceType"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "nt": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "nt"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "manufacturerURL": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "manufacturerURL"
+                        ]
+                      }
                     ]
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "st": {
-                        "type": "string"
-                      }
-                    },
-                    "additionalProperties": true,
-                    "required": [
-                      "st"
-                    ]
+                  "class": {
+                    "const": "a"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "deviceType": {
-                        "type": "string"
-                      }
-                    },
-                    "additionalProperties": true,
-                    "required": [
-                      "deviceType"
-                    ]
+                  "device": {
+                    "type": "string",
+                    "minLength": 1
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "nt": {
-                        "type": "string"
-                      }
-                    },
-                    "additionalProperties": true,
-                    "required": [
-                      "nt"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "manufacturerURL": {
-                        "type": "string"
-                      }
-                    },
-                    "additionalProperties": true,
-                    "required": [
-                      "manufacturerURL"
-                    ]
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
                   }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "protocol",
+                  "match",
+                  "class"
                 ]
               },
-              "class": {
-                "const": "a"
-              },
-              "device": {
-                "type": "string",
-                "minLength": 1
-              },
-              "evidence": {
-                "type": "string",
-                "minLength": 1
+              {
+                "type": "object",
+                "properties": {
+                  "protocol": {
+                    "const": "ssdp"
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+                    },
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "manufacturer": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "manufacturer"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "st": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "st"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "deviceType": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "deviceType"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "nt": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "nt"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "manufacturerURL": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "required": [
+                          "manufacturerURL"
+                        ]
+                      }
+                    ]
+                  },
+                  "require": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "check": {
+                          "const": "field_shape"
+                        },
+                        "key": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "shape": {
+                          "enum": [
+                            "digits",
+                            "mac"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "check",
+                        "key",
+                        "shape"
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  "class": {
+                    "const": "b"
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "protocol",
+                  "match",
+                  "require",
+                  "class"
+                ]
               }
-            },
-            "additionalProperties": false,
-            "required": [
-              "protocol",
-              "match",
-              "class"
             ]
           },
           {

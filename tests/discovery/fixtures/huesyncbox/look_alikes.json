@@ -21,5 +21,44 @@
       "bridgeid": "ecb5fafffe1a2b3c",
       "modelid": "BSB002"
     }
+  },
+  {
+    "about": "The same announcement without uniqueid, which the integration's flow indexes",
+    "type": "_huesync._tcp.local.",
+    "name": "HueSyncBox-C42996000000._huesync._tcp.local.",
+    "hostname": "c42996000000.local.",
+    "ip_address": "192.168.1.50",
+    "port": 443,
+    "properties": {
+      "path": "/api",
+      "devicetype": "HSB001",
+      "name": "Living room"
+    }
+  },
+  {
+    "about": "The same announcement without path, which the integration's flow indexes",
+    "type": "_huesync._tcp.local.",
+    "name": "HueSyncBox-C42996000000._huesync._tcp.local.",
+    "hostname": "c42996000000.local.",
+    "ip_address": "192.168.1.50",
+    "port": 443,
+    "properties": {
+      "uniqueid": "C42996000000",
+      "devicetype": "HSB001",
+      "name": "Living room"
+    }
+  },
+  {
+    "about": "The same announcement without name, which the integration's flow indexes",
+    "type": "_huesync._tcp.local.",
+    "name": "HueSyncBox-C42996000000._huesync._tcp.local.",
+    "hostname": "c42996000000.local.",
+    "ip_address": "192.168.1.50",
+    "port": 443,
+    "properties": {
+      "path": "/api",
+      "uniqueid": "C42996000000",
+      "devicetype": "HSB001"
+    }
   }
 ]
