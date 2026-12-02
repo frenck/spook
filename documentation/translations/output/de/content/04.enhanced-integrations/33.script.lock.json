@@ -279,8 +279,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "74124cf00615be31",
-      "source": "3de48595e096da8e",
+      "hash": "ea56316d346c0679",
+      "source": "27137e54a1f42a89",
       "glossary": {
         "automation": "Automation",
         "condition": "Bedingung",
@@ -292,7 +292,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

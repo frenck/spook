@@ -13754,6 +13754,7 @@
     'targets': list([
     ]),
     'templates': list([
+      'state: {{ station }}',
     ]),
     'triggers': list([
     ]),

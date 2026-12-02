@@ -138,6 +138,24 @@ async def test_the_variables_of_a_trigger_are_read(
     assert await _found(hass, issue_registry) == {"is_on", "state"}
 
 
+async def test_what_a_state_trigger_compares_as_text_is_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a template Home Assistant never renders is not read.
+
+    A state trigger or condition compares its states as text. The `for`
+    next to them is rendered, and read.
+    """
+    state_trigger = {"trigger": "state", "entity_id": "light.hall", "to": TYPO}
+    await _set_up(
+        hass,
+        triggers=[state_trigger, {**state_trigger, "for": "{{ is_on() }}"}],
+        conditions=[{"condition": "state", "entity_id": "light.hall", "state": TYPO}],
+    )
+
+    assert await _found(hass, issue_registry) == {"is_on"}
+
+
 async def test_a_disabled_step_is_left_alone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:

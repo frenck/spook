@@ -417,13 +417,17 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "427c29e3dcd7d2e3",
-      "source": "ddde558b08404b8a",
+      "hash": "6a04ae5aff9da1ca",
+      "source": "413dda64a470d1ae",
       "glossary": {
         "action": "ação",
+        "attribute": "atributo",
         "automation": "automação",
         "blueprint": "blueprint",
         "condition": "condição",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
@@ -432,7 +436,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

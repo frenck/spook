@@ -280,8 +280,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "a87c98d9bd836583",
-      "source": "3de48595e096da8e",
+      "hash": "3e6c406a52396518",
+      "source": "27137e54a1f42a89",
       "glossary": {
         "automation": "automação",
         "condition": "condição",
@@ -293,7 +293,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

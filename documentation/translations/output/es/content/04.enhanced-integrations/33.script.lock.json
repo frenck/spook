@@ -314,8 +314,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "3ab10a4b55c43c52",
-      "source": "3de48595e096da8e",
+      "hash": "2cd2ae5eed31fcca",
+      "source": "27137e54a1f42a89",
       "glossary": {
         "automation": "automatización",
         "condition": "condición",
@@ -330,7 +330,7 @@
         "templates that can never pass": "plantillas que nunca pueden cumplirse"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",

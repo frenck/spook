@@ -1250,6 +1250,52 @@ async def _async_unknown_in_automation(hass: HomeAssistant, config: dict) -> set
     return await repair._async_compute_unknown_references(entity)
 
 
+async def test_what_a_state_trigger_compares_as_text_names_no_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template Home Assistant never renders is not read.
+
+    A state trigger or condition compares its states as text. The `for`
+    next to them, a template condition and the data of an action are
+    rendered, and read.
+    """
+    hass.states.async_set("light.hall", "on")
+    config: dict[str, Any] = {
+        "id": "haunted",
+        "triggers": [
+            {
+                "trigger": "state",
+                "entity_id": "light.hall",
+                "to": "{{ states('sensor.never_rendered') }}",
+                "for": "{{ states('sensor.for') | int }}",
+            }
+        ],
+        "conditions": [
+            {
+                "condition": "state",
+                "entity_id": "light.hall",
+                "state": ["on", "{{ states('sensor.never_rendered_either') }}"],
+            },
+            {
+                "condition": "template",
+                "value_template": "{{ is_state('sensor.condition', 'on') }}",
+            },
+        ],
+        "actions": [
+            {
+                "action": "notify.notify",
+                "data": {"message": "x", "to": "{{ states('sensor.payload') }}"},
+            }
+        ],
+    }
+
+    assert await _async_unknown_in_automation(hass, config) == {
+        "sensor.condition",
+        "sensor.for",
+        "sensor.payload",
+    }
+
+
 async def test_text_that_is_never_rendered_names_no_entity(
     hass: HomeAssistant,
 ) -> None:

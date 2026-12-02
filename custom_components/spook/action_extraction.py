@@ -40,9 +40,11 @@ from .reference_extraction import (
 )
 from .removal_evidence import is_registry_id_shaped
 from .template_reading import (
+    TEMPLATE_ENTITY_DATA_KEYS,
     async_entity_ids_in_configuration,
     is_template_string,
     not_entity_ids_in_configuration,
+    without_values_compared_as_text,
 )
 
 if TYPE_CHECKING:
@@ -644,14 +646,24 @@ def _collect_not_entity_ids(
     # Below a key that holds values, nothing is an action, whatever its shape.
     if not in_values:
         found.update(_not_entity_ids_in_data(hass, config))
+        # Never rendered, so no template, whatever it looks like.
+        config = without_values_compared_as_text(config)
 
     # Somebody's own event is whatever the sender puts there.
     payload_keys = event_payload_keys_to_leave_alone(config)
     for key, value in config.items():
         if key in payload_keys:
             continue
+        # A template entity's attributes are values too, whatever they are
+        # called, also all the way down.
         _collect_not_entity_ids(
-            hass, value, shadowed, found, in_values=in_values or key in VALUE_KEYS
+            hass,
+            value,
+            shadowed,
+            found,
+            in_values=in_values
+            or key in VALUE_KEYS
+            or key in TEMPLATE_ENTITY_DATA_KEYS,
         )
 
 

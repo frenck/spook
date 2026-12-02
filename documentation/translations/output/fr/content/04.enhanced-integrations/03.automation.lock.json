@@ -500,13 +500,17 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "14b5c7f7a3cd7773",
-      "source": "ddde558b08404b8a",
+      "hash": "1d1d4f8a31a0db08",
+      "source": "413dda64a470d1ae",
       "glossary": {
         "action": "action",
+        "attribute": "attribut",
         "automation": "automatisation",
         "blueprint": "blueprint",
         "condition": "condition",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "helper": "entrée",
         "issue": "problème",
         "label": "étiquette",
         "repair": "correction",
@@ -515,10 +519,11 @@
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-template-functions",
