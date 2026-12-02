@@ -41,7 +41,7 @@ Start one from the Material Design Icon:
 uv run design/icons/icons.py off heat-pump
 ```
 
-That writes `heat-pump-off.svg`: the icon, the gap cut, the slash added, specks smaller than a quarter of a square unit dropped. A drawing that goes over the edge of the grid is shrunk until it fits, and says so. Then look at it on the contact sheet. A cut that leaves a sliver, or chops a detail into crumbs, gets fixed by hand in the SVG.
+That writes `heat-pump-off.svg`: the icon, the gap cut, the slash added, specks smaller than a quarter of a square unit dropped. A base Material Design Icons never drew starts the same way, from its drawing in this folder: `off pendant-lights` cuts `pendant-lights.svg`, and the twin takes its keywords and neighbours along. A drawing that goes over the edge of the grid is shrunk until it fits, and says so. Then look at it on the contact sheet. A cut that leaves a sliver, or chops a detail into crumbs, gets fixed by hand in the SVG.
 
 ## Badges
 

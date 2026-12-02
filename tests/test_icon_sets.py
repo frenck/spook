@@ -188,6 +188,42 @@ def test_the_lint_takes_a_drawing_on_the_edge(tmp_path: Path) -> None:
     assert _drawing(tmp_path, "test-edge", svg) == ()
 
 
+def test_an_off_twin_starts_from_our_own_base(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A base Material Design Icons never drew is read from this folder."""
+    generator = _generator()
+    monkeypatch.setattr(generator, "HERE", tmp_path)
+    (tmp_path / "test-lamp.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata>'
+        "<keywords>test lamp, light</keywords><next-to>lamp, floor-lamp</next-to>"
+        '</metadata><path d="M4 4H20V20H4Z"/></svg>',
+        encoding="utf-8",
+    )
+
+    path, metadata = generator.off_start("test-lamp")
+
+    assert path == "M4 4H20V20H4Z"
+    # Its own words, with the state, and its neighbours: the base itself is
+    # not a Material Design Icon to stand next to.
+    assert "<keywords>test lamp, light, off</keywords>" in metadata
+    assert "<next-to>lamp, floor-lamp</next-to>" in metadata
+
+
+def test_an_off_twin_starts_from_material_design_icons(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without a drawing by that name, the base is the Material Design Icon."""
+    generator = _generator()
+    monkeypatch.setattr(generator, "HERE", tmp_path)
+
+    path, metadata = generator.off_start("heat-pump")
+
+    assert path == generator.mdi_path("heat-pump")
+    assert "<keywords>heat pump, off</keywords>" in metadata
+    assert "<next-to>heat-pump</next-to>" in metadata
+
+
 def test_names_are_the_moods_of_the_sensor() -> None:
     """Each mood the sensor can be in has an icon, by the same name."""
     names = {
