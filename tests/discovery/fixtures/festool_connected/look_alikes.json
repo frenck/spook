@@ -1,0 +1,39 @@
+[
+  {
+    "about": "Another Festool device under FE39, not a battery family: upstream aborts with not_supported",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:B0:20:03",
+    "connectable": false,
+    "manufacturer_data": {
+      "1103": "0102"
+    },
+    "service_data": {
+      "0000fe39-0000-1000-8000-00805f9b34fb": "0250"
+    },
+    "service_uuids": ["0000fe39-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A battery family byte, but nothing after it: upstream aborts",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:B0:20:04",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_data": {
+      "0000fe39-0000-1000-8000-00805f9b34fb": "06"
+    },
+    "service_uuids": ["0000fe39-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "Company ID 1103 without the FE39 service data: upstream aborts",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:B0:20:05",
+    "connectable": false,
+    "manufacturer_data": {
+      "1103": "0102"
+    },
+    "service_uuids": []
+  }
+]

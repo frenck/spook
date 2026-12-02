@@ -591,126 +591,347 @@
             ]
           },
           {
-            "type": "object",
-            "properties": {
-              "protocol": {
-                "const": "bluetooth"
-              },
-              "match": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "manufacturer_id": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 65535
-                      },
-                      "manufacturer_data_start": {
-                        "type": "array",
-                        "items": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 255
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "protocol": {
+                    "const": "bluetooth"
+                  },
+                  "match": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "manufacturer_id": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 65535
+                          },
+                          "manufacturer_data_start": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "minItems": 1
+                          },
+                          "local_name": {
+                            "type": "string",
+                            "pattern": "^[^*?\\[]{3}"
+                          },
+                          "service_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
                         },
-                        "minItems": 1
+                        "additionalProperties": false,
+                        "required": [
+                          "manufacturer_id"
+                        ]
                       },
-                      "local_name": {
-                        "type": "string",
-                        "pattern": "^[^*?\\[]{3}"
+                      {
+                        "type": "object",
+                        "properties": {
+                          "local_name": {
+                            "type": "string",
+                            "pattern": "^[^*?\\[]{3}"
+                          },
+                          "service_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "local_name"
+                        ]
                       },
-                      "service_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "service_uuid"
+                        ]
                       },
-                      "service_data_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                      },
-                      "connectable": {
-                        "type": "boolean"
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "service_data_uuid"
+                        ]
                       }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                      "manufacturer_id"
                     ]
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "local_name": {
-                        "type": "string",
-                        "pattern": "^[^*?\\[]{3}"
-                      },
-                      "service_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                      },
-                      "service_data_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                      },
-                      "connectable": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                      "local_name"
-                    ]
+                  "class": {
+                    "const": "a"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "service_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                      },
-                      "service_data_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                      },
-                      "connectable": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                      "service_uuid"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "service_data_uuid": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                      },
-                      "connectable": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                      "service_data_uuid"
-                    ]
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
                   }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "protocol",
+                  "match",
+                  "class"
                 ]
               },
-              "class": {
-                "const": "a"
-              },
-              "evidence": {
-                "type": "string",
-                "minLength": 1
+              {
+                "type": "object",
+                "properties": {
+                  "protocol": {
+                    "const": "bluetooth"
+                  },
+                  "match": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "manufacturer_id": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 65535
+                          },
+                          "manufacturer_data_start": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "minItems": 1
+                          },
+                          "local_name": {
+                            "type": "string",
+                            "pattern": "^[^*?\\[]{3}"
+                          },
+                          "service_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "manufacturer_id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "local_name": {
+                            "type": "string",
+                            "pattern": "^[^*?\\[]{3}"
+                          },
+                          "service_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "local_name"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "service_uuid"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service_data_uuid": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "connectable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "service_data_uuid"
+                        ]
+                      }
+                    ]
+                  },
+                  "require": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "address_starts_with"
+                            },
+                            "value": {
+                              "type": "string",
+                              "pattern": "^([0-9A-F]{2}:){1,5}([0-9A-F]{2})?$"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "value"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "name_ends_with_address"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "service_data_byte"
+                            },
+                            "uuid": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "values": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 255
+                              },
+                              "minItems": 1
+                            },
+                            "min_length": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 255
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "uuid",
+                            "index",
+                            "values"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "check": {
+                              "const": "rssi_at_least"
+                            },
+                            "value": {
+                              "type": "integer",
+                              "minimum": -127,
+                              "maximum": 20
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "check",
+                            "value"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  "class": {
+                    "const": "b"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "protocol",
+                  "match",
+                  "require",
+                  "class"
+                ]
               }
-            },
-            "additionalProperties": false,
-            "required": [
-              "protocol",
-              "match",
-              "class"
             ]
           },
           {

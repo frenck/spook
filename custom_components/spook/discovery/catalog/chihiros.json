@@ -1,0 +1,623 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "chihiros",
+  "repository": "SH1FT-W/chihiros",
+  "name": "Chihiros",
+  "device": "Chihiros aquarium light or dosing pump",
+  "reviewed": {
+    "ref": "26.11.2",
+    "manifest_sha256": "c5974528b8b0488ed00f0ec6703e9145b93bab996dc876b99ec6e631a3008dfc",
+    "config_flow_sha256": "05bbd7f5f7c5f5867af59ce7246926ff6d0086eeec45ef0099d7e39e23ea7541",
+    "other_files_sha256": {
+      "models.py": "27f0f70f220d40fa6dd5ebbf396a81a695062415579bb64cabe86f9a21014982"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-177 has 43 local_name prefixes, connectable. config_flow.py:63-72 aborts unless the name starts with one of the model prefixes of models.py:79-80 and 104-105 (every manifest prefix is one), then aborts when the MAC at the end of the name is not the device's own address (models.py:108-123), and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNCRGP*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNCRGB*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYDOSE*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNA2*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNA2N*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWRGB*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNT90*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNW30*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNW45*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNW60*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNW90*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNW12P*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNWRGB*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWPRO30*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWPRO45*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWPRO60*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWPRO80*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWPRO90*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYWPR120*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSILN*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSL30*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSL45*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSL60*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSL90*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSL120*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSL12*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYVVD3*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU550*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU600*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU700*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU800*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU920*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU1000*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU1200*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYU1500*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSEA*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYDD*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYSSD*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYZSD*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYCOM*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYLED*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYNLED*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DYONE*",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "name_ends_with_address"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:66-67 aborts unless models.py:108-123 finds the address in the name; Spook asks for the name to end with it, where upstream lets a name without one through"
+    }
+  ]
+}

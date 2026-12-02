@@ -1,0 +1,57 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "festool_connected",
+  "repository": "tiehfood/ha-festool-connected",
+  "name": "Festool Connected",
+  "device": "Festool Bluetooth battery pack",
+  "reviewed": {
+    "ref": "v1.0.0",
+    "manifest_sha256": "06eec3599503035ddcce496335926a3b01f14f7cd00276b003e833f2675f582e",
+    "config_flow_sha256": "a422e43db09feb5be88c2683e7cf852806ff4e2ce5c26c98c67d1fe9058f506d",
+    "other_files_sha256": {
+      "parser.py": "5ba6bc486b464492a791c3eabecf7ff6d52a32d50d4cd12143041daa16471b11"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-13 matches the FE39 service UUID and company ID 1103. config_flow.py:25-35 aborts unless parser.py:44-59 decodes the advertisement, and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+        "connectable": false
+      },
+      "require": [
+        {
+          "check": "service_data_byte",
+          "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+          "index": 0,
+          "values": [1, 6],
+          "min_length": 2
+        }
+      ],
+      "class": "b",
+      "evidence": "parser.py:44-59: the FE39 service data has to be there, at least two bytes long, and start with a battery family, 0x01 or 0x06 (parser.py:17-19), or the flow aborts with not_supported"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 1103,
+        "connectable": false
+      },
+      "require": [
+        {
+          "check": "service_data_byte",
+          "uuid": "0000fe39-0000-1000-8000-00805f9b34fb",
+          "index": 0,
+          "values": [1, 6],
+          "min_length": 2
+        }
+      ],
+      "class": "b",
+      "evidence": "The same decode as the FE39 rule: company ID 1103 alone is no battery to upstream, the FE39 service data has to be there too"
+    }
+  ]
+}

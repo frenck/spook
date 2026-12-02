@@ -1,0 +1,407 @@
+[
+  {
+    "about": "A DYNCRGP name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNCRGPC0FFEE000001",
+    "address": "C0:FF:EE:00:01:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNCRGB name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNCRGBC0FFEE000002",
+    "address": "C0:FF:EE:00:01:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYDOSE name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYDOSEC0FFEE000003",
+    "address": "C0:FF:EE:00:01:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNA2 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNA2C0FFEE000004",
+    "address": "C0:FF:EE:00:01:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNA2N name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNA2NC0FFEE000005",
+    "address": "C0:FF:EE:00:01:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWRGB name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWRGBC0FFEE000006",
+    "address": "C0:FF:EE:00:01:06",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNT90 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNT90C0FFEE000007",
+    "address": "C0:FF:EE:00:01:07",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW30 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNW30C0FFEE000008",
+    "address": "C0:FF:EE:00:01:08",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW45 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNW45C0FFEE000009",
+    "address": "C0:FF:EE:00:01:09",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW60 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNW60C0FFEE00000A",
+    "address": "C0:FF:EE:00:01:0A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW90 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNW90C0FFEE00000B",
+    "address": "C0:FF:EE:00:01:0B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNW12P name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNW12PC0FFEE00000C",
+    "address": "C0:FF:EE:00:01:0C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNWRGB name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNWRGBC0FFEE00000D",
+    "address": "C0:FF:EE:00:01:0D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO30 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWPRO30C0FFEE00000E",
+    "address": "C0:FF:EE:00:01:0E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO45 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWPRO45C0FFEE00000F",
+    "address": "C0:FF:EE:00:01:0F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO60 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWPRO60C0FFEE000010",
+    "address": "C0:FF:EE:00:01:10",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO80 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWPRO80C0FFEE000011",
+    "address": "C0:FF:EE:00:01:11",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPRO90 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWPRO90C0FFEE000012",
+    "address": "C0:FF:EE:00:01:12",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYWPR120 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYWPR120C0FFEE000013",
+    "address": "C0:FF:EE:00:01:13",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSILN name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSILNC0FFEE000014",
+    "address": "C0:FF:EE:00:01:14",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL30 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSL30C0FFEE000015",
+    "address": "C0:FF:EE:00:01:15",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL45 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSL45C0FFEE000016",
+    "address": "C0:FF:EE:00:01:16",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL60 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSL60C0FFEE000017",
+    "address": "C0:FF:EE:00:01:17",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL90 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSL90C0FFEE000018",
+    "address": "C0:FF:EE:00:01:18",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL120 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSL120C0FFEE000019",
+    "address": "C0:FF:EE:00:01:19",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSL12 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSL12C0FFEE00001A",
+    "address": "C0:FF:EE:00:01:1A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYVVD3 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYVVD3C0FFEE00001B",
+    "address": "C0:FF:EE:00:01:1B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU550 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU550C0FFEE00001C",
+    "address": "C0:FF:EE:00:01:1C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU600 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU600C0FFEE00001D",
+    "address": "C0:FF:EE:00:01:1D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU700 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU700C0FFEE00001E",
+    "address": "C0:FF:EE:00:01:1E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU800 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU800C0FFEE00001F",
+    "address": "C0:FF:EE:00:01:1F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU920 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU920C0FFEE000020",
+    "address": "C0:FF:EE:00:01:20",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU1000 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU1000C0FFEE000021",
+    "address": "C0:FF:EE:00:01:21",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU1200 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU1200C0FFEE000022",
+    "address": "C0:FF:EE:00:01:22",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYU1500 name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYU1500C0FFEE000023",
+    "address": "C0:FF:EE:00:01:23",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSEA name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSEAC0FFEE000024",
+    "address": "C0:FF:EE:00:01:24",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYDD name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYDDC0FFEE000025",
+    "address": "C0:FF:EE:00:01:25",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYSSD name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYSSDC0FFEE000026",
+    "address": "C0:FF:EE:00:01:26",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYZSD name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYZSDC0FFEE000027",
+    "address": "C0:FF:EE:00:01:27",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYCOM name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYCOMC0FFEE000028",
+    "address": "C0:FF:EE:00:01:28",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYLED name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYLEDC0FFEE000029",
+    "address": "C0:FF:EE:00:01:29",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYNLED name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYNLEDC0FFEE00002A",
+    "address": "C0:FF:EE:00:01:2A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DYONE name a proxy paired with another address: upstream aborts with address_mismatch",
+    "protocol": "bluetooth",
+    "name": "DYONEC0FFEE00002B",
+    "address": "C0:FF:EE:00:01:2B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A light with no address in its name: upstream takes it, Spook leaves it to the user (stricter)",
+    "protocol": "bluetooth",
+    "name": "DYNW60",
+    "address": "C0:FF:EE:00:02:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A DY name upstream knows no model of: upstream aborts with not_supported",
+    "protocol": "bluetooth",
+    "name": "DYSON1A2B3C4D5E6F",
+    "address": "1A:2B:3C:4D:5E:6F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

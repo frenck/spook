@@ -3,7 +3,8 @@
 Home Assistant's Bluetooth only looks for the devices of integrations it
 has. This listener asks it for the devices of the catalog as well: one
 callback per rule, with the rule as Home Assistant's own matcher, so its
-Bluetooth does the matching, the same way it does for a manifest.
+Bluetooth does the matching, the same way it does for a manifest. The
+rule's checks, if it has any, come after, here.
 
 Passive only. Spook never asks a scanner to scan actively for a suggestion:
 it hears what Home Assistant hears anyway, and nothing more.
@@ -18,14 +19,14 @@ from homeassistant.components import bluetooth
 from homeassistant.core import callback
 
 from ...const import LOGGER
-from ..matching import bluetooth_entry_matches
+from ..matching import bluetooth_checks_pass, bluetooth_entry_matches
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-    from ..entries import CatalogEntry
+    from ..entries import BluetoothRule, CatalogEntry
 
 
 class BluetoothListener:
@@ -71,7 +72,7 @@ class BluetoothListener:
                 self._unsubscribe.append(
                     bluetooth.async_register_callback(
                         self._hass,
-                        partial(self._async_advertisement, entry),
+                        partial(self._async_rule_advertisement, entry, rule),
                         rule.matcher,
                         bluetooth.BluetoothScanningMode.PASSIVE,
                     )
@@ -124,6 +125,25 @@ class BluetoothListener:
     def heard(self) -> set[str]:
         """Return the addresses of the devices reported, until they go away."""
         return {address for _domain, address in self._heard}
+
+    @callback
+    def _async_rule_advertisement(
+        self,
+        entry: CatalogEntry,
+        rule: BluetoothRule,
+        info: bluetooth.BluetoothServiceInfoBleak,
+        change: bluetooth.BluetoothChange,
+    ) -> None:
+        """Pass on an advertisement Home Assistant matched, if it passes the checks.
+
+        One that does not is not reported, not even again: a device that
+        stops passing them keeps its card until it goes quiet, the same as
+        one that stops matching.
+        """
+        if not bluetooth_checks_pass(rule, info):
+            return
+
+        self._async_advertisement(entry, info, change)
 
     @callback
     def _async_advertisement(

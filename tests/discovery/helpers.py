@@ -103,7 +103,7 @@ def bluetooth_advertisement(fixture: dict[str, Any]) -> Any:
             for uuid, data in fixture.get("service_data", {}).items()
         },
         service_uuids=fixture.get("service_uuids", []),
-        rssi=-60,
+        rssi=fixture.get("rssi", -60),
     )
 
 

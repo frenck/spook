@@ -181,6 +181,64 @@ async def test_a_look_alike_gets_no_card(
     assert bluetooth_discovery.flows() == []
 
 
+THERMOSTAT = fixtures("daikin_madoka", "matches", "bluetooth")[0]
+
+
+@pytest.mark.parametrize(
+    ("domain", "look_alike"),
+    [
+        (domain, fixture)
+        for domain in ("chihiros", "daikin_madoka", "enocean_ble", "festool_connected")
+        for fixture in fixtures(domain, "look_alikes", "bluetooth")[:2]
+    ],
+    ids=lambda value: value["about"] if isinstance(value, dict) else value,
+)
+async def test_a_look_alike_a_check_turns_away_gets_no_card(
+    hass: HomeAssistant,
+    bluetooth_discovery: Discovery,
+    domain: str,
+    look_alike: dict[str, Any],
+) -> None:
+    """Home Assistant's matcher lets it through, Spook's checks do not."""
+    _ = domain
+    await _advertised(hass, look_alike)
+
+    assert bluetooth_discovery.flows() == []
+
+
+async def test_a_device_that_passes_the_checks_gets_a_card(
+    hass: HomeAssistant, bluetooth_discovery: Discovery
+) -> None:
+    """The checks turn away the look-alike, not the device."""
+    await _advertised(hass, THERMOSTAT)
+
+    (flow,) = bluetooth_discovery.flows()
+    assert flow["context"]["unique_id"] == (
+        f"daikin_madoka:{THERMOSTAT['address'].lower()}"
+    )
+
+
+async def test_the_hand_off_gets_an_advertisement_that_passed(
+    hass: HomeAssistant, bluetooth_discovery: Discovery
+) -> None:
+    """A weak one after the card is not what the integration gets: it would abort on it."""
+    await _advertised(hass, THERMOSTAT)
+    # With something else that changed too: Home Assistant's Bluetooth does
+    # not call back for a change of signal alone.
+    await _advertised(
+        hass,
+        {
+            **THERMOSTAT,
+            "rssi": -95,
+            "service_data": {"0000fe2c-0000-1000-8000-00805f9b34fb": "01"},
+        },
+    )
+
+    (device,) = hass.data[DATA_DISCOVERY].present.values()
+    assert device.service_info.rssi == THERMOSTAT["rssi"]
+    assert len(bluetooth_discovery.flows()) == 1
+
+
 async def test_a_device_that_keeps_advertising_gets_one_card(
     hass: HomeAssistant,
     bluetooth_discovery: Discovery,

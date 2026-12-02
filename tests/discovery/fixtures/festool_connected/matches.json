@@ -1,0 +1,28 @@
+[
+  {
+    "about": "A newer battery pack, family 0x06, with its full 16 bytes",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:B0:20:01",
+    "connectable": false,
+    "manufacturer_data": {
+      "1103": "0102"
+    },
+    "service_data": {
+      "0000fe39-0000-1000-8000-00805f9b34fb": "0650000000204e0000393000003000ff"
+    },
+    "service_uuids": ["0000fe39-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "An older battery pack, family 0x01",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:B0:20:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_data": {
+      "0000fe39-0000-1000-8000-00805f9b34fb": "0164"
+    },
+    "service_uuids": ["0000fe39-0000-1000-8000-00805f9b34fb"]
+  }
+]
