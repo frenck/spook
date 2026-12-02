@@ -44,6 +44,12 @@ describe("the grace of unused custom integrations", () => {
     const { wrapper } = await mountPanel(hass, "/settings");
     expect(grace(wrapper).element.value).toBe("7");
 
+    // Its unit is read out with it.
+    const unit = grace(wrapper).attributes("aria-describedby");
+    expect(document.getElementById(unit!)?.textContent).toBe(
+      "<component.spook.config_panel.settings_page.units.days>",
+    );
+
     await grace(wrapper).setValue("30");
     await grace(wrapper).trigger("blur");
     await vi.advanceTimersByTimeAsync(SAVE_AFTER);

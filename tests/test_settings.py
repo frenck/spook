@@ -794,3 +794,25 @@ async def test_a_low_battery_level_that_makes_no_sense_is_the_default(
 
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
     assert not settings.is_enabled("empty_areas")
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"haunting_level": 3},
+        {LOW_BATTERY_LEVEL: 0},
+        {LOW_BATTERY_LEVEL: 100},
+        {LOW_BATTERY_LEVEL: True},
+        {LOW_BATTERY_LEVEL: 30, "haunting_level": 3},
+    ],
+)
+async def test_a_number_that_makes_no_sense_changes_nothing(
+    hass: HomeAssistant, values: dict[str, Any]
+) -> None:
+    """Test an unknown setting or a value out of range is refused, all of it."""
+    settings = async_get_settings(hass)
+
+    with pytest.raises(ValueError, match=r"no setting|whole number"):
+        settings.async_set_numbers(values)
+
+    assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL

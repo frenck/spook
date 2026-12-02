@@ -281,7 +281,7 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     limits = {
         key: (int(lowest), int(highest))
         for key, lowest, highest in re.findall(
-            r"^\s*(\w+): \{ lowest: (\d+), highest: (\d+) \},$", update, re.MULTILINE
+            r"(\w+):\s*\{\s*lowest:\s*(\d+),\s*highest:\s*(\d+),?\s*\}", update
         )
     }
     assert limits == {

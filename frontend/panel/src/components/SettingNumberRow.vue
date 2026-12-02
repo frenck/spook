@@ -39,7 +39,7 @@ const id = computed(() => `spook-setting-${props.setting}`);
 const saving = ref(false);
 
 // What the field shows. Follows Spook, unless an edit is not saved yet.
-const level = ref<number>();
+const draft = ref<number>();
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Counts every edit of the field, and notes the newest one that is saved,
@@ -61,7 +61,7 @@ watch(
   (saved) => {
     held = saved;
     if (settled === edits) {
-      level.value = saved;
+      draft.value = saved;
     }
   },
   { immediate: true },
@@ -77,7 +77,7 @@ const saveEdit = async (edit: number) => {
   // Compared with the newest word of any page: a save of an earlier visit
   // may have landed while this page was gone too, and nothing told it.
   const current = lastKnown(props.setting) ?? held;
-  const wanted = level.value;
+  const wanted = draft.value;
   if (wanted !== undefined && Number.isInteger(wanted) && wanted !== current) {
     saving.value = true;
     const before = props.heard().events;
@@ -118,7 +118,7 @@ const saveEdit = async (edit: number) => {
   // Saved, refused, or nothing to save: the field shows what Spook goes by,
   // unless somebody typed again meanwhile.
   if (edit === edits) {
-    level.value = held;
+    draft.value = held;
   }
 };
 
@@ -133,7 +133,7 @@ const save = (): Promise<void> => {
 
 const changed = (value: number | null | undefined) => {
   edits++;
-  level.value = value ?? undefined;
+  draft.value = value ?? undefined;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => void save(), SAVE_AFTER);
 };
@@ -169,16 +169,18 @@ onScopeDispose(() => {
     <div class="flex shrink-0 items-center gap-2">
       <UInputNumber
         :id="id"
-        :model-value="level"
+        :model-value="draft"
         :min="limits.lowest"
         :max="limits.highest"
         :step="1"
         :format-options="{ maximumFractionDigits: 0 }"
         size="sm"
         class="w-32"
+        :aria-describedby="`${id}-unit`"
         @update:model-value="changed"
       />
-      <span class="min-w-8 text-sm text-muted" aria-hidden="true">{{
+      <!-- Read out with the field, so the number has its unit there too. -->
+      <span :id="`${id}-unit`" class="min-w-8 text-sm text-muted">{{
         unit
       }}</span>
       <UIcon

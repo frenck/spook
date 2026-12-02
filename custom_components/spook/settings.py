@@ -384,8 +384,26 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         """Set whole number settings, and tell who follows them.
 
         Several at once are one write and one signal. A value that already is
-        what it is asked to be is no change, and nobody is told.
+        what it is asked to be is no change, and nobody is told. A key Spook
+        does not have, or a value outside what it can be, raises
+        `ValueError`, and nothing changes.
         """
+        # Checked before anything changes: all of them, or none.
+        for key, value in values.items():
+            if (setting := NUMBER_SETTINGS.get(key)) is None:
+                msg = f"Spook has no setting {key}"
+                raise ValueError(msg)
+            if (
+                not isinstance(value, int)
+                or isinstance(value, bool)
+                or not setting.lowest <= value <= setting.highest
+            ):
+                msg = (
+                    f"{key} is a whole number from {setting.lowest} to "
+                    f"{setting.highest}, not {value!r}"
+                )
+                raise ValueError(msg)
+
         changed = False
         for key, value in values.items():
             if self._numbers[key] != value:
