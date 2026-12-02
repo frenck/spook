@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -12,6 +13,7 @@ from homeassistant.components.blueprint.errors import FailedToLoad
 from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 import pytest
 
 from custom_components.spook.const import DOMAIN
@@ -23,6 +25,7 @@ from custom_components.spook.repairs import (
     UnusedBlueprintFixFlow,
     async_create_fix_flow,
 )
+from custom_components.spook.settings import TIDINESS_GRACE_DAYS, async_get_settings
 from tests.repair_helpers import wire_fix_flow
 
 from tests.repair_helpers import (
@@ -115,6 +118,37 @@ async def test_recently_added_blueprint_is_not_reported(
     await SpookRepair(hass).async_inspect()
 
     assert issue_registry.async_get_issue(DOMAIN, _ISSUE_ID) is None
+
+
+async def test_the_grace_is_the_days_set_and_a_new_one_looks_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a blueprint gets the days set on the Settings page, and at once.
+
+    Its file changed two days ago. With five days set, it is left alone.
+    Set back to one, the repair looks again right away and reports it.
+    """
+    two_days_ago = (dt_util.utcnow() - timedelta(days=2)).timestamp()
+    monkeypatch.setattr(unused_blueprints, "_file_mtime", lambda _path: two_days_ago)
+    settings = async_get_settings(hass)
+    settings.async_set_numbers({TIDINESS_GRACE_DAYS: 5})
+    _install(hass, "automation", {"motion.yaml": _blueprint()})
+
+    repair = SpookRepair(hass)
+    await repair.async_activate()
+    await async_wait_out_the_repair(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, _ISSUE_ID) is None
+
+    settings.async_set_numbers({TIDINESS_GRACE_DAYS: 1})
+    # The repair hears it in a task of its own: let that ask for the look.
+    await hass.async_block_till_done()
+    await async_wait_out_the_repair(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, _ISSUE_ID) is not None
+
+    await repair.async_deactivate()
 
 
 async def test_used_blueprint_is_not_reported(
