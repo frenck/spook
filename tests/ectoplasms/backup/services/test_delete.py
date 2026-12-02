@@ -175,6 +175,64 @@ async def test_stops_when_a_restore_starts_between_deletes(
     deleting.assert_awaited_once_with("first")
 
 
+async def test_a_failure_survives_a_restore_starting(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+) -> None:
+    """The first fails in the cloud, then a restore starts: both are told."""
+    list_backups(manager, backup("first", 9), backup("second", 20))
+
+    async def _delete(_: str) -> dict[str, Exception]:
+        start_restoring(manager)
+        return {"cloud.cloud": BackupAgentUnreachableError()}
+
+    deleting.side_effect = _delete
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "delete", hass_admin_user, backup_id=["first", "second"])
+
+    assert raised.value.translation_key == "backup_busy_stopped_after_failures"
+    assert raised.value.translation_placeholders == {
+        "failures": "first in cloud.cloud (The backup agent is unreachable.)"
+    }
+    deleting.assert_awaited_once_with("first")
+
+
+async def test_deleted_and_failed_survive_a_restore_starting(
+    hass: HomeAssistant,
+    manager: BackupManager,
+    deleting: AsyncMock,
+    hass_admin_user: MockUser,
+) -> None:
+    """One gone, one stuck in the cloud, then a restore: all of it is told."""
+    list_backups(manager, backup("first", 9), backup("second", 20), backup("third", 30))
+    results: list[dict[str, Exception]] = [
+        {},
+        {"cloud.cloud": BackupAgentUnreachableError()},
+    ]
+
+    async def _delete(_: str) -> dict[str, Exception]:
+        if len(results) == 1:
+            start_restoring(manager)
+        return results.pop(0)
+
+    deleting.side_effect = _delete
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass, "delete", hass_admin_user, backup_id=["first", "second", "third"]
+        )
+
+    assert raised.value.translation_key == "backup_busy_stopped_deleting_with_failures"
+    assert raised.value.translation_placeholders == {
+        "deleted": "first",
+        "failures": "second in cloud.cloud (The backup agent is unreachable.)",
+    }
+    assert deleting.await_args_list == [call("first"), call("second")]
+
+
 @pytest.mark.usefixtures("manager")
 async def test_needs_a_backup_id(
     hass: HomeAssistant, hass_admin_user: MockUser

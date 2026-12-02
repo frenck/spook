@@ -39,8 +39,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "89cde97c47500c69",
-      "source": "5c914caf5977266d",
+      "hash": "523506cf041fd7a5",
+      "source": "c7a70552cab8b501",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Response variable": "Antwoord-variabele",
@@ -59,8 +59,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "4a06fa3f949cf228",
-      "source": "71ae37e638635caa",
+      "hash": "2df52581557eb2f3",
+      "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -79,8 +79,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "ba31ad70d06413e6",
-      "source": "6fa34a0b61eb654e",
+      "hash": "1e6749bc98e9fb2d",
+      "source": "7248e5da8088a82a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

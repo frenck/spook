@@ -42,8 +42,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "b90513d6644db9b1",
-      "source": "5c914caf5977266d",
+      "hash": "382e55e86a44a92a",
+      "source": "c7a70552cab8b501",
       "glossary": {
         "Add action": "Ajouter une action",
         "Response variable": "Variable de réponse",
@@ -79,8 +79,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "56e4a11112096d70",
-      "source": "71ae37e638635caa",
+      "hash": "e81c5cf7089c9b55",
+      "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Ajouter une action",
         "Save": "Enregistrer",
@@ -95,6 +95,7 @@
         "script": "script",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
+        "known limitations": "limites connues",
         "example actions in YAML": "exemples d'actions en YAML",
         "action properties": "propriétés de l'action",
         "action data parameters": "paramètres de données de l'action",
@@ -116,8 +117,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "aa3583097c731193",
-      "source": "6fa34a0b61eb654e",
+      "hash": "d8515fc3226a4ccf",
+      "source": "7248e5da8088a82a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Save": "Enregistrer",

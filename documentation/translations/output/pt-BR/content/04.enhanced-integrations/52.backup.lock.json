@@ -40,8 +40,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "4c7c12a79ecc6fd2",
-      "source": "5c914caf5977266d",
+      "hash": "9e2abc84bdeed7b3",
+      "source": "c7a70552cab8b501",
       "glossary": {
         "Add action": "Adicionar ação",
         "Response variable": "Variável de resposta",
@@ -63,8 +63,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "9afed8e3ee8cac4c",
-      "source": "71ae37e638635caa",
+      "hash": "d846bde65ac50931",
+      "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -86,8 +86,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "0b7884b022dedef3",
-      "source": "6fa34a0b61eb654e",
+      "hash": "afb1a6841acee6ef",
+      "source": "7248e5da8088a82a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",

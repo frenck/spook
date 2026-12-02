@@ -772,8 +772,14 @@
     "backup_busy": {
       "message": "A backup is being made, uploaded or restored right now ({state}). One at a time: try again once it is done."
     },
+    "backup_busy_stopped_after_failures": {
+      "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Nothing is deleted yet, and these could not be deleted from every location: {failures}. Try again once it is done."
+    },
     "backup_busy_stopped_deleting": {
       "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Already deleted: {deleted}. Try the rest again once it is done."
+    },
+    "backup_busy_stopped_deleting_with_failures": {
+      "message": "A backup started to be made or restored while deleting, so the rest is not deleted. Already deleted: {deleted}. These could not be deleted from every location: {failures}. Try the rest again once it is done."
     },
     "backup_create_failed": {
       "message": "The backup could not be made: {error}"

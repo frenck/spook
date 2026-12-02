@@ -41,8 +41,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "727b199195c3f1aa",
-      "source": "5c914caf5977266d",
+      "hash": "f8e3a8ff4d6e4aae",
+      "source": "c7a70552cab8b501",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -78,8 +78,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "e0b0a05a15db8750",
-      "source": "71ae37e638635caa",
+      "hash": "ebf3d34120f73b38",
+      "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -94,6 +94,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -116,8 +117,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "7b60d28e33f41fad",
-      "source": "6fa34a0b61eb654e",
+      "hash": "7dda40ec2a67d57f",
+      "source": "7248e5da8088a82a",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",

@@ -41,8 +41,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "7f20f69f2ae2ced3",
-      "source": "5c914caf5977266d",
+      "hash": "11db0179ceb5b53f",
+      "source": "c7a70552cab8b501",
       "glossary": {
         "Add action": "添加动作",
         "Response variable": "响应变量",
@@ -78,8 +78,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "a00e9c4480c1e7be",
-      "source": "71ae37e638635caa",
+      "hash": "f9d37cfca9c70892",
+      "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -94,6 +94,7 @@
         "script": "脚本",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -116,8 +117,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "dcb2024c8185d7a4",
-      "source": "6fa34a0b61eb654e",
+      "hash": "b9ae54920aee16ae",
+      "source": "7248e5da8088a82a",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
