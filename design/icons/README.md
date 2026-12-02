@@ -51,6 +51,8 @@ Like Material Design Icons: an arrow or a clock bottom right, an alert, account,
 
 A number in a name is a position the way Home Assistant counts it for a cover: how far open, in percent. `window-shutter-25` is open a quarter, mostly closed. Fully open and fully closed are Material Design Icons' own: `window-shutter-open` and `window-shutter`.
 
+On a thing that fills, like a tank, the number is how full it is, the way `battery-50` counts. Full is the plain name, empty is the `-outline`, like `battery-outline`: `water-tank` and `water-tank-outline`.
+
 ## What stays out
 
 - Brands and logos, and the shape of one company's product. A pendant light is a thing, a lamp by its product name is not.

@@ -133,6 +133,22 @@
       ]
     },
     {
+      "name": "conservatory",
+      "keywords": [
+        "conservatory",
+        "sunroom",
+        "sun room",
+        "garden room",
+        "orangery",
+        "serre",
+        "wintergarten",
+        "glass",
+        "extension",
+        "area",
+        "room"
+      ]
+    },
+    {
       "name": "contact-sensor-open",
       "keywords": [
         "contact sensor",
@@ -284,6 +300,23 @@
       ]
     },
     {
+      "name": "pantry",
+      "keywords": [
+        "pantry",
+        "larder",
+        "food storage",
+        "provisions",
+        "shelves",
+        "jars",
+        "voorraadkast",
+        "speis",
+        "vorratskammer",
+        "kitchen",
+        "area",
+        "room"
+      ]
+    },
+    {
       "name": "pool-off",
       "keywords": [
         "pool",
@@ -292,6 +325,24 @@
         "filter",
         "outdoor",
         "off"
+      ]
+    },
+    {
+      "name": "porch",
+      "keywords": [
+        "porch",
+        "veranda",
+        "stoop",
+        "stoep",
+        "front porch",
+        "entrance",
+        "entry",
+        "front door",
+        "portico",
+        "vordach",
+        "area",
+        "room",
+        "outdoor"
       ]
     },
     {
@@ -374,6 +425,19 @@
         "aanwezigheidssensor",
         "praesenzmelder",
         "clear"
+      ]
+    },
+    {
+      "name": "rain-barrel",
+      "keywords": [
+        "rain barrel",
+        "water butt",
+        "rainwater",
+        "rain water",
+        "regenton",
+        "regentonne",
+        "garden",
+        "water"
       ]
     },
     {
@@ -498,6 +562,34 @@
       ]
     },
     {
+      "name": "sauna-heater",
+      "keywords": [
+        "sauna heater",
+        "sauna stove",
+        "kiuas",
+        "stones",
+        "steam",
+        "l\u00f6yly",
+        "saunaofen",
+        "saunakachel",
+        "heater"
+      ]
+    },
+    {
+      "name": "sauna",
+      "keywords": [
+        "sauna",
+        "cabin",
+        "steam room",
+        "heat",
+        "wellness",
+        "spa",
+        "saunakabine",
+        "area",
+        "room"
+      ]
+    },
+    {
       "name": "soundbar-off",
       "keywords": [
         "soundbar",
@@ -563,6 +655,91 @@
     {
       "name": "wall-sconce-off",
       "keywords": ["wall sconce", "wall light", "wall lamp", "off"]
+    },
+    {
+      "name": "water-softener",
+      "keywords": [
+        "water softener",
+        "softener",
+        "salt",
+        "brine",
+        "resin",
+        "hard water",
+        "limescale",
+        "waterontharder",
+        "enth\u00e4rtungsanlage",
+        "water"
+      ]
+    },
+    {
+      "name": "water-tank-25",
+      "keywords": [
+        "water tank",
+        "cistern",
+        "rainwater tank",
+        "reservoir",
+        "zisterne",
+        "regenwatertank",
+        "level",
+        "25",
+        "a quarter"
+      ]
+    },
+    {
+      "name": "water-tank-50",
+      "keywords": [
+        "water tank",
+        "cistern",
+        "rainwater tank",
+        "reservoir",
+        "zisterne",
+        "regenwatertank",
+        "level",
+        "50",
+        "half"
+      ]
+    },
+    {
+      "name": "water-tank-75",
+      "keywords": [
+        "water tank",
+        "cistern",
+        "rainwater tank",
+        "reservoir",
+        "zisterne",
+        "regenwatertank",
+        "level",
+        "75",
+        "three quarters"
+      ]
+    },
+    {
+      "name": "water-tank-outline",
+      "keywords": [
+        "water tank",
+        "cistern",
+        "rainwater tank",
+        "reservoir",
+        "zisterne",
+        "regenwatertank",
+        "level",
+        "empty",
+        "0"
+      ]
+    },
+    {
+      "name": "water-tank",
+      "keywords": [
+        "water tank",
+        "cistern",
+        "rainwater tank",
+        "reservoir",
+        "zisterne",
+        "regenwatertank",
+        "level",
+        "full",
+        "100"
+      ]
     },
     {
       "name": "window-broken",
