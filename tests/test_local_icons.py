@@ -360,6 +360,42 @@ def test_one_color_written_two_ways_is_one_color() -> None:
     assert icon.secondary_path == "M0 0z"
 
 
+@pytest.mark.parametrize(
+    "light", ["rgba(0,0,0,0.2)", "rgb(0 0 0 / 20%)", "rgba(0%, 0%, 0%, .2)"]
+)
+def test_black_in_a_color_function_is_black(light: str) -> None:
+    """The light layer in `rgba(...)` is the same black as the default."""
+    icon = parse_icon(
+        _SVG.format(f'<path fill="{light}" d="M0 0z"/><path d="M1 1z"/>').encode()
+    )
+
+    assert icon.secondary_path == "M0 0z"
+
+
+def test_an_outline_without_a_width_from_around_is_none() -> None:
+    """A width of nothing around a path counts, with the paint of its own."""
+    icon = parse_icon(
+        _SVG.format(
+            '<g stroke-width="0"><path stroke="black" d="M4 4h8v8z"/></g>'
+        ).encode()
+    )
+
+    assert icon.path == "M4 4h8v8z"
+
+
+def test_a_width_of_its_own_brings_the_outline_around_it_back() -> None:
+    """A path that sets a width shows the paint of the group around it."""
+    assert _reason(
+        _SVG.format(
+            '<g stroke="black" stroke-width="0"><path stroke-width="2" '
+            'd="M4 4h8v8z"/></g>'
+        )
+    ) == (
+        "a path in it has an outline as well, a `stroke`, and Home Assistant "
+        "only fills icons"
+    )
+
+
 def test_a_solid_icon_has_no_light_layer() -> None:
     """Without a see-through path, there is nothing to draw lighter."""
     assert parse_icon(_BOAT.encode()).secondary_path is None

@@ -145,12 +145,20 @@ class _Paint:
     fill_opacity: float = 1.0
     # Every `opacity` around it, multiplied: a group fades all it holds.
     opacity: float = 1.0
-    stroked: bool = False
+    # An outline is its paint and its width, each with its own way down:
+    # a group can set one, and a path in it the other.
+    stroke: str = "none"
+    stroke_width: str = "1"
 
     @property
     def filled(self) -> bool:
         """Return whether it is filled at all."""
         return self.fill != "none"
+
+    @property
+    def stroked(self) -> bool:
+        """Return whether it has an outline anyone can see."""
+        return self.stroke != "none" and self.stroke_width not in {"0", "0px"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -332,8 +340,35 @@ def _color(fill: str) -> tuple[str, float]:
         values = [value for value in re.split(r"[\s,/]+", found.group(2)) if value]
         if len(values) > 3:  # noqa: PLR2004
             alpha = _opacity(values[3])
-        color = f"{found.group(1)}({' '.join(values[:3])})"
+        channels = _channels(values[:3]) if found.group(1) == "rgb" else None
+        color = (
+            "#" + "".join(f"{channel:02x}" for channel in channels)
+            if channels is not None
+            else f"{found.group(1)}({' '.join(values[:3])})"
+        )
     return color, alpha
+
+
+def _channels(values: list[str]) -> list[int] | None:
+    """Return the red, green and blue of `rgb(...)`, or None if they are not.
+
+    Numbers up to 255, or percentages, like a browser reads them. Written
+    as hex, `rgba(0, 0, 0, 0.2)` is the same black as `#00000033`.
+    """
+    channels: list[int] = []
+    for value in values:
+        try:
+            number = (
+                float(value.removesuffix("%")) * 2.55
+                if value.endswith("%")
+                else float(value)
+            )
+        except ValueError:
+            return None
+        if not math.isfinite(number):
+            return None
+        channels.append(round(min(max(number, 0.0), 255.0)))
+    return channels if len(channels) == 3 else None  # noqa: PLR2004
 
 
 def _check_presentation(name: str, style: dict[str, str]) -> None:
@@ -373,15 +408,6 @@ def _check_presentation(name: str, style: dict[str, str]) -> None:
             "Home Assistant draws icons in one solid color"
         )
         raise UnusableIconError(msg)
-
-
-def _is_stroked(style: dict[str, str], *, around: bool) -> bool:
-    """Return whether an element has an outline, its own or the one around it."""
-    if style.get("stroke-width", "").strip() in {"0", "0px"}:
-        return False
-    if (stroke := style.get("stroke")) is None:
-        return around
-    return stroke != "none"
 
 
 def _absolute_start(data: str) -> str:
@@ -460,7 +486,8 @@ def _paint(style: dict[str, str], around: _Paint) -> _Paint:
             else around.fill_opacity
         ),
         opacity=around.opacity * _opacity(style.get("opacity")),
-        stroked=_is_stroked(style, around=around.stroked),
+        stroke=style.get("stroke", around.stroke),
+        stroke_width=style.get("stroke-width", around.stroke_width),
     )
 
 
