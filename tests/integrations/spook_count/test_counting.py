@@ -800,3 +800,58 @@ async def test_a_count_never_counts_another_count(hass: HomeAssistant) -> None:
 
     assert _count(hass) == "0"
     assert hass.states.get("sensor.other").state == "0"
+
+
+async def _light_group(hass: HomeAssistant, members: list[str]) -> None:
+    """Set up a real light group with the group helper, as light.both."""
+    entry = MockConfigEntry(
+        domain="group",
+        title="Both",
+        options={
+            "group_type": "light",
+            "name": "Both",
+            "entities": members,
+            "hide_members": False,
+            "all": False,
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.both") is not None
+
+
+async def test_an_unavailable_group_is_still_a_group(hass: HomeAssistant) -> None:
+    """Test a group that is unavailable from the start is not counted itself."""
+    hass.states.async_set("light.left", STATE_UNAVAILABLE)
+    hass.states.async_set("light.right", STATE_UNAVAILABLE)
+    await _light_group(hass, ["light.left", "light.right"])
+    assert hass.states.get("light.both").state == STATE_UNAVAILABLE
+
+    await _set_up(hass, **{CONF_DOMAINS: ["light"], CONF_RULE: RULE_UNAVAILABLE})
+
+    assert _members(hass) == ["light.left", "light.right"]
+
+
+async def test_an_unavailable_group_picked_by_hand_keeps_its_members(
+    hass: HomeAssistant,
+) -> None:
+    """Test a group picked by hand stands for its members when unavailable."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_ON)
+    await _light_group(hass, ["light.left", "light.right"])
+    await _set_up(
+        hass,
+        **{
+            CONF_TARGET: {ATTR_ENTITY_ID: ["light.both"]},
+            CONF_RULE: RULE_UNAVAILABLE,
+        },
+    )
+    assert _members(hass) == []
+
+    hass.states.async_set("light.left", STATE_UNAVAILABLE)
+    hass.states.async_set("light.right", STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.both").state == STATE_UNAVAILABLE
+
+    assert _members(hass) == ["light.left", "light.right"]

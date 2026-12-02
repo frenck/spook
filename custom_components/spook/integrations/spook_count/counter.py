@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import voluptuous as vol
+
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
     ATTR_ENTITY_ID,
     ATTR_GROUP_ENTITIES,
+    CONF_ENTITIES,
     ENTITY_MATCH_ALL,
     EVENT_STATE_CHANGED,
     STATE_UNAVAILABLE,
@@ -59,7 +62,9 @@ if TYPE_CHECKING:
     )
 
 
-def group_members(hass: HomeAssistant, state: State | None) -> list[str] | None:
+def group_members(
+    hass: HomeAssistant, entity_id: str, state: State | None
+) -> list[str] | None:
     """Return the members of an entity that is a group, or None.
 
     Core's own list of groups comes first. Not every group is on it yet, so
@@ -67,28 +72,49 @@ def group_members(hass: HomeAssistant, state: State | None) -> list[str] | None:
     in `entity_id` is one too. Other entities put a list there as well, the
     min/max sensor its inputs, and those are no group: they count as
     themselves.
-    """
-    if state is None:
-        return None
 
-    if (entity := get_group_entities(hass).get(state.entity_id)) is not None:
+    An unavailable entity has no attributes. A group of the group integration
+    is still a group then, with the members from its helper's settings.
+    """
+    if (entity := get_group_entities(hass).get(entity_id)) is not None:
         return list(entity.group.member_entity_ids)
 
-    source = entity_sources(hass).get(state.entity_id)
-    if not (
-        state.domain == _GROUP_INTEGRATION
-        or (source is not None and source["domain"] == _GROUP_INTEGRATION)
-        or state.attributes.get(_HUE_GROUP) is True
-    ):
+    source = entity_sources(hass).get(entity_id)
+    of_group_integration = entity_id.startswith(f"{_GROUP_INTEGRATION}.") or (
+        source is not None and source["domain"] == _GROUP_INTEGRATION
+    )
+    attributes = state.attributes if state is not None else {}
+    if not of_group_integration and attributes.get(_HUE_GROUP) is not True:
         return None
 
-    members = state.attributes.get(ATTR_ENTITY_ID)
-    if isinstance(members, str) or not isinstance(
-        members, list | tuple | set | frozenset
-    ):
-        return None
+    members = attributes.get(ATTR_ENTITY_ID)
+    if isinstance(members, list | tuple | set | frozenset):
+        return [member for member in members if isinstance(member, str)]
 
-    return [member for member in members if isinstance(member, str)]
+    if of_group_integration:
+        return _group_helper_members(hass, entity_id)
+    return None
+
+
+def _group_helper_members(hass: HomeAssistant, entity_id: str) -> list[str]:
+    """Return the members a group helper was set up with, read from its entry."""
+    if (
+        not (registry_entry := er.async_get(hass).async_get(entity_id))
+        or not registry_entry.config_entry_id
+        or not (
+            config_entry := hass.config_entries.async_get_entry(
+                registry_entry.config_entry_id
+            )
+        )
+    ):
+        return []
+
+    try:
+        return er.async_validate_entity_ids(
+            er.async_get(hass), config_entry.options.get(CONF_ENTITIES) or []
+        )
+    except vol.Invalid:
+        return []
 
 
 def _group_membership(state: State | None) -> tuple[Any, Any]:
@@ -129,6 +155,9 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         # The groups picked or left out by hand. When their members change,
         # so does the selection.
         self._groups: set[str] = set()
+        # The members each group had when last seen available. An unavailable
+        # group shows none, and still stands for the same members.
+        self._last_members: dict[str, list[str]] = {}
         # Every entity that can count. None when the whole home is the
         # selection: no target and only domains, or `entity_id: all`.
         self._candidates: set[str] | None = None
@@ -268,7 +297,7 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         self._groups = {
             entity_id
             for entity_id in self._picked | self._excluded
-            if group_members(self._hass, self._hass.states.get(entity_id)) is not None
+            if self._async_group_members(entity_id) is not None
         }
 
     @callback
@@ -285,10 +314,28 @@ class Counter:  # pylint: disable=too-many-instance-attributes
             if entity_id in found:
                 continue
             found.add(entity_id)
-            to_visit.extend(
-                group_members(self._hass, self._hass.states.get(entity_id)) or ()
-            )
+            to_visit.extend(self._async_group_members(entity_id) or ())
         return found
+
+    @callback
+    def _async_group_members(
+        self, entity_id: str, state: State | None = None
+    ) -> list[str] | None:
+        """Return the members of a group, the last ones seen when unavailable."""
+        if state is None:
+            state = self._hass.states.get(entity_id)
+
+        members = group_members(self._hass, entity_id, state)
+        if state is not None and state.state == STATE_UNAVAILABLE:
+            if entity_id in self._last_members:
+                return self._last_members[entity_id]
+            return members
+
+        if members is None:
+            self._last_members.pop(entity_id, None)
+        else:
+            self._last_members[entity_id] = members
+        return members
 
     @callback
     def _async_recount(
@@ -321,7 +368,7 @@ class Counter:  # pylint: disable=too-many-instance-attributes
 
         # A group and its members would be counted twice. The members count,
         # the group does not.
-        if group_members(self._hass, state) is not None:
+        if self._async_group_members(entity_id, state) is not None:
             return False
 
         if self._domains and state.domain not in self._domains:
