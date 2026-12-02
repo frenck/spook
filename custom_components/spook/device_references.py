@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
 from .reference_extraction import (
@@ -150,6 +151,31 @@ class SplitDeviceReferencesRepairMixin:  # pylint: disable=too-few-public-method
     """
 
     hass: HomeAssistant
+
+    # What the issue shows of a device the old one was split into.
+    _NAMES_SHOWN = frozenset({"name", "name_by_user"})
+
+    @callback
+    def _device_registry_event_worth_a_look(
+        self,
+        event_data: dr.EventDeviceRegistryUpdatedData,
+    ) -> bool:
+        """Return whether the event is worth looking at again.
+
+        The issue names the devices an old ID was split into. Renaming one
+        of those changes the issue, which the shared filter does not know:
+        for the other device repairs, a name is nothing they show.
+        """
+        if (
+            event_data["action"] == "update"
+            and self._NAMES_SHOWN & set(event_data["changes"])
+            and (device := dr.async_get(self.hass).async_get(event_data["device_id"]))
+            and (old_id := getattr(device, "composite_device_id", None))
+            and old_id in (self._referenced_device_ids or ())
+        ):
+            return True
+
+        return super()._device_registry_event_worth_a_look(event_data)  # type: ignore[misc]
 
     def _splits_of(self, device_id: str) -> list[dr.DeviceEntry]:
         """Return the devices the device by this ID was split into."""

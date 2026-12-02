@@ -362,3 +362,30 @@ async def test_a_split_device_going_away_clears_the_issue(
 
     assert async_issue_about(issue_registry, ISSUE) is None
     await repair.async_deactivate()
+
+
+async def test_renaming_the_new_device_renames_it_in_the_issue(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the issue follows a new name for the device it names."""
+    device = split_device(hass, device_registry)
+    await _set_up(hass, triggers=[_event_trigger(OLD_DEVICE_ID)])
+
+    repair = SpookRepair(hass)
+    await repair.async_activate()
+    await repair.async_inspect()
+
+    device_registry.async_update_device(device.id, name_by_user="Lamp by the sink")
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done()
+
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert (
+        "Lamp by the sink"
+        in (issue.translation_placeholders["split_device_event_triggers"])
+    )
+    await repair.async_deactivate()
