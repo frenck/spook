@@ -119,7 +119,11 @@ from .registry_usage import (
 )
 from .removal_evidence import async_removed_on_purpose
 from .repair_documentation import repair_documentation_url
-from .settings import SIGNAL_RULES_CHANGED, async_get_settings
+from .settings import (
+    SIGNAL_RULES_CHANGED,
+    SIGNAL_SETTINGS_CHANGED,
+    async_get_settings,
+)
 from .state_change_wakes import async_listen_entity_added_or_removed
 from .state_checking import async_listen_for_awaited_states, async_unknown_states
 from .statistics_sources import async_settled_orphaned_statistic_ids
@@ -649,6 +653,12 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
     inspect_config_entry_changed: bool | str = False
     inspect_on_reload: bool | str = False
 
+    #: Look again once this one of Spook's own settings is set to another
+    #: value, by its key in `NUMBER_SETTINGS`, like how long the repair
+    #: waits. At once: whoever changed it wants to see what it does. Not for
+    #: another setting changing: that leaves what this finds as it was.
+    inspect_on_setting: str | None = None
+
     #: Re-run the inspection on this fixed interval, on top of any event
     #: triggers. Needed by repairs whose findings change with the passage of
     #: time alone (e.g. something going stale), not in response to an event.
@@ -1094,6 +1104,8 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 ),
             )
 
+        self._listen_for_its_setting()
+
         if self.inspect_config_entry_changed:
             # What an entry holds decides whether a change is a reason to
             # look again. UPDATED also fires on bare state transitions: an
@@ -1175,6 +1187,29 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             async_call_later(
                 self.hass, self.first_inspection_delay, _async_start_the_clock
             )
+        )
+
+    @callback
+    def _listen_for_its_setting(self) -> None:
+        """Look again once the setting in `inspect_on_setting` changes."""
+        if (key := self.inspect_on_setting) is None:
+            return
+
+        setting = async_get_settings(self.hass).number(key)
+
+        async def _async_settings_changed() -> None:
+            """Look again, if the setting of this repair is what changed."""
+            nonlocal setting
+            if (current := async_get_settings(self.hass).number(key)) == setting:
+                return
+
+            setting = current
+            await self.inspect_debouncer.async_call()
+
+        self._event_subs.add(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_SETTINGS_CHANGED, _async_settings_changed
+            ),
         )
 
     @callback

@@ -59,6 +59,15 @@ const { settings, problem, update, heard } = useSpookSettings();
           :update="update"
           :heard="heard"
         />
+        <SettingNumberRow
+          setting="tidiness_grace_days"
+          :saved="settings.tidiness_grace_days"
+          :name="t('settings_page.repairs.tidiness.name')"
+          :description="t('settings_page.repairs.tidiness.description')"
+          :unit="t('settings_page.units.days')"
+          :update="update"
+          :heard="heard"
+        />
       </PanelCard>
     </template>
   </div>

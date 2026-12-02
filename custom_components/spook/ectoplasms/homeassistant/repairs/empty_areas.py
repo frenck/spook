@@ -16,11 +16,8 @@ from homeassistant.util import dt as dt_util
 from ....const import LOGGER
 from ....registry_usage import async_unused_areas
 from ....repairs import AbstractSpookRepair
+from ....settings import TIDINESS_GRACE_DAYS, async_get_settings
 from ...template.configuration import EVENT_TEMPLATE_RELOADED
-
-# Give a freshly created area time to be filled before nagging about it.
-# Creating an area and assigning devices to it is not instantaneous.
-_MINIMUM_AGE = timedelta(days=1)
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -52,10 +49,12 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = "script"
     # A template helper changed in the UI.
     inspect_config_entry_changed = "template"
-    # Once a day: one younger than `_MINIMUM_AGE` is left alone, and nothing
+    # Once a day: one younger than the tidiness grace is left alone, and nothing
     # that happens to the area says when it is old enough to look at.
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    # Time to finish setting it up, a day unless set on the Settings page.
+    inspect_on_setting = TIDINESS_GRACE_DAYS
     excluded_by_label = "area"
 
     async def async_inspect(self) -> None:
@@ -64,7 +63,10 @@ class SpookRepair(AbstractSpookRepair):
 
         area_registry = ar.async_get(self.hass)
 
-        cutoff = dt_util.utcnow() - _MINIMUM_AGE
+        grace = timedelta(
+            days=async_get_settings(self.hass).number(TIDINESS_GRACE_DAYS)
+        )
+        cutoff = dt_util.utcnow() - grace
         aged: list[ar.AreaEntry] = []
         for area in area_registry.async_list_areas():
             self.possible_issue_ids.add(area.id)

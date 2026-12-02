@@ -101,6 +101,9 @@ class NumberSetting:
 LOW_BATTERY_LEVEL: Final = "low_battery_level"
 #: Days a custom integration nothing uses is left alone after its install.
 UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: Final = "unused_custom_integrations_grace_days"
+#: Days a new area, floor or label, or a blueprint added or edited, is left
+#: alone before the tidiness repairs judge it: time to finish setting it up.
+TIDINESS_GRACE_DAYS: Final = "tidiness_grace_days"
 
 #: Every setting that is a whole number. Adding one here is all it takes to
 #: store it, read it back, change it over the websocket and send it along.
@@ -114,6 +117,10 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
     UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: NumberSetting(
         default=7, lowest=1, highest=365
     ),
+    # A day, so setting something up and filling it in after lunch earns no
+    # repair in between. Up to a month, for who builds the house in stages.
+    # Days, not hours: these repairs look once a day.
+    TIDINESS_GRACE_DAYS: NumberSetting(default=1, lowest=1, highest=30),
 }
 
 #: A battery at or below this percentage is low, unless somebody set another.
