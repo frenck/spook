@@ -146,10 +146,13 @@ _ZEROCONF_CHECK = probatio.Any(
 )
 
 # Home Assistant's own matcher for zeroconf, the one a manifest has.
+# Underscores inside the service name are fine: Home Assistant browses
+# those as well (`_philipstv_rpc._tcp.local.`), zeroconf only rejects
+# them in strict mode, which browsing does not use.
 _ZEROCONF_MATCH = probatio.Schema(
     {
         probatio.Required("type"): probatio.All(
-            str, probatio.Match(r"^_[A-Za-z0-9-]+\._(tcp|udp)\.local\.$")
+            str, probatio.Match(r"^_[A-Za-z0-9-][A-Za-z0-9_-]*\._(tcp|udp)\.local\.$")
         ),
         probatio.Optional("name"): _LOWER_CASE_PATTERN,
         probatio.Optional("properties"): probatio.All(

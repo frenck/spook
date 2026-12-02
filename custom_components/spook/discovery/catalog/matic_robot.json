@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "matic_robot",
+  "repository": "ProspectOre/matic-home-assistant",
+  "name": "Matic (Unofficial)",
+  "device": "Matic robot vacuum",
+  "reviewed": {
+    "ref": "v0.5.6",
+    "manifest_sha256": "dbe4a72fdf58f68c707f468e3739c70fbb8a25316b430f1c97659e1584419e4a",
+    "config_flow_sha256": "3a733b34327dd002d0347577e2a50e0add9996bb477757bf30e74b72ac7f872c",
+    "other_files_sha256": {
+      "client/discovery.py": "62ea2563ea156e2e0c151eab9fe67f5926ad3e54b253b544d62578f3300a70e0"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:31-33 announces only _matic_hermes._tcp. config_flow.py:591-612 aborts only when the robot is already configured (441-453) and otherwise shows the pairing form for every announcement. The TXT key bot_information is optional: client/discovery.py:14-23 returns None for a missing or broken one and config_flow.py:249-271 then falls back to the host name. The certificate probe in config_flow.py:274-341 only picks which address to use and falls back to the advertised one (341), it never turns a robot away"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_matic_hermes._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:32. A service type of Matic's own (the Hermes gRPC service the robot runs, const.py SERVICE_TYPE), announced by the robot's own firmware; the integration's author does not ship that firmware. The step has no condition on the announcement to copy"
+    }
+  ]
+}

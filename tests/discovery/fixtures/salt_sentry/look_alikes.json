@@ -1,0 +1,13 @@
+[
+  {
+    "about": "The same type under a name without the saltsentry- prefix the manifest asks for, so Home Assistant would never hand it to the flow",
+    "type": "_salt_sentry._tcp.local.",
+    "name": "saltmonitor-e4f61f._salt_sentry._tcp.local.",
+    "hostname": "saltmonitor-e4f61f.local.",
+    "ip_address": "192.168.1.71",
+    "port": 80,
+    "properties": {
+      "id": "e4f61f"
+    }
+  }
+]
