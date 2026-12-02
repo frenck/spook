@@ -62,7 +62,13 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         self._store = _store(hass, entry_id)
 
         self.repeat = repeat
-        self.source = source
+        # A source given by its registry ID is followed by its entity ID:
+        # that is what the state machine knows it by.
+        self.source = (
+            er.async_resolve_entity_id(er.async_get(hass), source) or source
+            if source
+            else None
+        )
         # Days on the calendar are whole days.
         self.interval: float = interval if source else int(interval)
 
@@ -122,6 +128,14 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         if self.counts_days:
             return dt_util.now().date().toordinal()
         return self.reading
+
+    def _done_position(self) -> float | None:
+        """Return where the task stood when it was last done."""
+        if not self.counts_days:
+            return self.done_reading
+        if self.last_done is None:
+            return None
+        return dt_util.as_local(self.last_done).date().toordinal()
 
     def _basis(self) -> dict[str, Any]:
         """Return what the due position was worked out from.
@@ -196,8 +210,12 @@ class RecurringTask:  # pylint: disable=too-many-instance-attributes
         ):
             return position + self.interval
 
-        # Keeping the rhythm. Done ahead of a round that is not even close,
-        # like a second press: that round stays.
+        # Keeping the rhythm. Done again on the same day, or at the same
+        # reading: a second press, not the next round done early.
+        if self._done_position() == position:
+            return self.due
+
+        # Done ahead of a round that is not even close: that round stays.
         if self.due - position >= self.interval:
             return self.due
 

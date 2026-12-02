@@ -527,3 +527,40 @@ async def test_it_follows_a_renamed_source(
 
     assert entry.options[CONF_SOURCE] == "sensor.compressor_runtime"
     assert hass.states.get(_REMAINING).state == "400.0"
+
+
+async def test_every_interval_a_second_press_after_a_late_one_skips_nothing(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test done late, then pressed again the same day, stays on the rhythm.
+
+    After a late press the next round is less than an interval away, so the
+    second press would look like that round done early. It is not.
+    """
+    await _set_up(hass, **{CONF_INTERVAL: 7.0, CONF_REPEAT: REPEAT_EVERY})
+    await _press_done(hass)
+
+    await _move_to(hass, freezer, _local(2027, 4, 3, 9))
+    await _press_done(hass)
+    await _move_to(hass, freezer, _local(2027, 4, 3, 18))
+    await _press_done(hass)
+
+    assert _next_due(hass) == _local(2027, 4, 7)
+
+
+async def test_a_source_given_by_its_registry_id_is_followed(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test a source stored as a registry ID is read by its entity ID."""
+    registry_entry = entity_registry.async_get_or_create(
+        "sensor", "test", "runtime", suggested_object_id="heat_pump_runtime"
+    )
+    hass.states.async_set(_SOURCE, "1200")
+    await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: registry_entry.id})
+    await _press_done(hass)
+
+    hass.states.async_set(_SOURCE, "1300")
+    await hass.async_block_till_done()
+
+    assert hass.states.get(_REMAINING).state == "400.0"
+    assert hass.states.get(_DUE).state == STATE_OFF
