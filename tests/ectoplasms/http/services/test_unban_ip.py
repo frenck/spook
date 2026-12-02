@@ -372,16 +372,17 @@ async def test_a_stopped_unban_finishes_its_file_before_the_next_one(
         )
         await writing.wait()
         first.cancel()
+        with suppress(asyncio.CancelledError):
+            await first
+
+        # The call is gone, its write is not: the file is still taken.
+        assert hass.data[bans._DATA_FILE_LOCK].locked()  # noqa: SLF001  # pylint: disable=protected-access
 
         second = hass.async_create_task(
             async_call(hass, "unban_ip", hass_admin_user, ip_address="2001:db8::1")
         )
-        # Unshielded, the second unban is done well within this.
-        await asyncio.sleep(0.2)
         release.set()
         await second
-        with suppress(asyncio.CancelledError):
-            await first
         await hass.async_block_till_done()
 
     assert await _async_bans_after_restart(hass) == set()
