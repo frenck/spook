@@ -4504,6 +4504,10 @@
       'scene.apply',
       'script.remember_lights',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'media_player.living_room_tv: playing',
     ]),
@@ -5525,6 +5529,10 @@
     ]),
     'services': list([
       'select.select_option',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'select.heating_mode: input_select.trigger_mode',
@@ -13286,6 +13294,8 @@
       'scene.create',
       'scene.turn_on',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -13588,6 +13598,8 @@
     ]),
     'services': list([
       'media_player.media_play',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'media_player.kitchen_radio: input_select.Radio_Mode',
