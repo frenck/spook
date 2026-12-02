@@ -7,16 +7,15 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.const import CONF_ENTITY_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....helper_collections import async_get_storage_collection
 from ....helper_writing import (
     ENTITY_ID_DESCRIPTION,
     Helper,
     async_lookup,
     async_used_by,
-    caller,
     writing,
 )
 from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
@@ -26,26 +25,28 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
 
 
-async def _async_delete(
-    hass: HomeAssistant, helper: Helper, llm_context: LLMContext
-) -> str | None:
-    """Delete the helper, and return why that failed, None when it did not.
+async def _async_delete(hass: HomeAssistant, helper: Helper) -> str | None:
+    """Delete the helper that was looked up, and return why not, None if it was.
 
-    A UI helper goes through Spook's own delete action for its domain, a
-    helper with an integration of its own by removing its config entry.
+    By what it is stored as, never by its entity ID: the usages were looked
+    up in between, and an entity ID can move to another helper meanwhile.
+    A UI helper goes from its storage collection, the way Spook's delete
+    action removes it, a helper with an integration of its own by removing
+    its config entry. Both are checked to still be there right before,
+    with nothing awaited in between.
     """
     try:
         if helper.entry is not None:
+            if hass.config_entries.async_get_entry(helper.entry.entry_id) is None:
+                return "it was removed just now"
             await hass.config_entries.async_remove(helper.entry.entry_id)
-        else:
-            await hass.services.async_call(
-                helper.integration,
-                "delete",
-                {CONF_ENTITY_ID: helper.entity_id},
-                blocking=True,
-                context=caller(llm_context),
-            )
-    except (HomeAssistantError, probatio.Invalid) as err:
+            return None
+
+        collection = async_get_storage_collection(hass, helper.integration)
+        if (item_id := helper.item_id) is None or item_id not in collection.data:
+            return "it was removed just now"
+        await collection.async_delete_item(item_id)
+    except HomeAssistantError as err:
         return str(err)
     return None
 
@@ -125,7 +126,7 @@ class SpookTool(AbstractSpookTool):
                     }
                 )
 
-            if (failure := await _async_delete(hass, helper, llm_context)) is not None:
+            if (failure := await _async_delete(hass, helper)) is not None:
                 return error(f"{helper.entity_id} could not be deleted: {failure}")
 
         return ToolResult(data={"action": "deleted", **described, **usages})

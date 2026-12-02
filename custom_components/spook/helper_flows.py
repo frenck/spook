@@ -108,9 +108,17 @@ def _fill(
 
 
 def _needs(
-    result: FlowResult, *, fields: list[dict[str, Any]], missing: list[str]
+    result: FlowResult,
+    *,
+    fields: list[dict[str, Any]],
+    missing: list[str],
+    refused: probatio.Invalid | None = None,
 ) -> ToolResult:
-    """Return the form that could not be filled in, for the model to ask about."""
+    """Return the form that could not be filled in, for the model to ask about.
+
+    A value Home Assistant refused outright, like a number out of range, is
+    handed back with the fields too, so the model can ask for another.
+    """
     needs: dict[str, Any] = {
         "action": "nothing_saved",
         "needs": "fields",
@@ -124,6 +132,12 @@ def _needs(
     }
     if errors := result.get("errors"):
         needs["errors"] = dict(errors)
+    if refused is not None:
+        needs["refused"] = str(refused)
+        if schema_errors := getattr(refused, "schema_errors", None):
+            needs["errors"] = {
+                str(key): str(value) for key, value in schema_errors.items()
+            }
     return ToolResult(data=needs)
 
 
@@ -161,6 +175,12 @@ class _Walk:
     choices: list[str]
     keep_current: bool
     used: set[str] = field(default_factory=set)
+    #: Fields given inside a section that the section does not have.
+    unknown: set[str] = field(default_factory=set)
+
+    def ignored(self) -> list[str]:
+        """Return what the caller gave that no step took."""
+        return sorted((set(self.options) - self.used) | self.unknown)
 
 
 async def _async_menu_step(
@@ -208,7 +228,30 @@ async def _async_step(
         return _needs(result, fields=fields, missing=missing)
 
     walk.used.update(name for name in values if name in walk.options)
+    walk.unknown.update(_unknown_in_sections(fields, walk.options))
     return await manager.async_configure(result["flow_id"], values)
+
+
+def _unknown_in_sections(
+    fields: list[dict[str, Any]], given: Mapping[str, Any]
+) -> list[str]:
+    """Return the fields given inside a section that it does not have.
+
+    The section itself is taken, so without this a misspelled field in it
+    would vanish without a word.
+    """
+    unknown = []
+    for form_field in fields:
+        nested_given = given.get(form_field["name"])
+        if form_field.get("type") != "expandable" or not isinstance(
+            nested_given, Mapping
+        ):
+            continue
+        known = {nested["name"] for nested in form_field["schema"]}
+        unknown.extend(
+            f"{form_field['name']}.{name}" for name in nested_given if name not in known
+        )
+    return unknown
 
 
 async def async_walk_flow(
@@ -225,30 +268,42 @@ async def async_walk_flow(
     A flow that does not finish is closed again, so nothing is left behind.
     """
     walk = _Walk(options, list(menu), keep_current)
+    submitted = 0
 
-    for _ in range(_MAX_STEPS):
+    while True:
         if result["type"] is FlowResultType.CREATE_ENTRY:
-            return FlowFinished(result, sorted(set(options) - walk.used))
+            return FlowFinished(result, walk.ignored())
 
         if result["type"] is FlowResultType.ABORT:
             return error(
                 f"Home Assistant stopped without saving anything: {result['reason']}."
             )
 
+        if submitted == _MAX_STEPS:
+            _abort(manager, result)
+            return error(
+                f"The flow kept asking at step {result.get('step_id')!r} and "
+                "was stopped. Nothing was saved."
+            )
+        submitted += 1
+
         try:
             step = await _async_step(manager, result, walk)
         except probatio.Invalid as err:
-            step = error(f"Home Assistant did not take it: {err}. Nothing was saved.")
+            step = (
+                _needs(result, fields=_fields(result), missing=[], refused=err)
+                if result["type"] is FlowResultType.FORM
+                else error(f"Home Assistant did not take it: {err}. Nothing was saved.")
+            )
         except HomeAssistantError as err:
             step = error(f"The flow failed: {err}. Nothing was saved.")
+        except BaseException:
+            # Cancelled, or something nobody saw coming: the flow would
+            # otherwise stay open until Home Assistant restarts.
+            _abort(manager, result)
+            raise
 
         if isinstance(step, ToolResult):
             _abort(manager, result)
             return step
         result = step
-
-    _abort(manager, result)
-    return error(
-        f"The flow kept asking at step {result.get('step_id')!r} and was "
-        "stopped. Nothing was saved."
-    )

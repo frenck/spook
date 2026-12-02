@@ -8,10 +8,13 @@ for a helper with a config flow of its own.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.core import Context
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
@@ -20,6 +23,7 @@ from custom_components.spook import llm as spook_llm, llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.input_boolean.services import create, delete
 from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.helper_flows import FlowFinished, async_walk_flow
 import pytest
 
 if TYPE_CHECKING:
@@ -35,6 +39,9 @@ _UPDATE = "spook__update_helper"
 _DELETE = "spook__delete_helper"
 
 _TEMPLATE_SENSOR = {"name": "Outside", "state": "{{ 21 }}"}
+
+# The most submissions a flow gets before it is taken as stuck.
+_MAX_STEPS = 10
 
 # A counter with every setting it has, for a rename to leave alone.
 _CUPS = {
@@ -501,3 +508,158 @@ async def test_non_admin_refused(
     assert state is not None
     assert state.name == "Away"
     assert hass.states.get("input_boolean.sneaky") is None
+
+
+async def test_update_date_and_time_checks_its_initial(
+    hass: HomeAssistant, hass_admin_user: MockUser, hass_storage: dict[str, Any]
+) -> None:
+    """An initial value that does not parse is refused, not stored to fail later."""
+    alarm = {"id": "alarm", "name": "Alarm", "has_date": False, "has_time": True}
+    hass_storage["input_datetime"] = {
+        "key": "input_datetime",
+        "version": 1,
+        "data": {"items": [alarm]},
+    }
+    assert await async_setup_component(hass, "input_datetime", {})
+    await hass.async_block_till_done()
+
+    result = await _call(
+        hass,
+        _UPDATE,
+        hass_admin_user,
+        entity_id="input_datetime.alarm",
+        options={"initial": "not a time"},
+    )
+
+    assert result.error
+    assert "Nothing changed" in result.data["error"]
+    assert async_get_storage_collection(hass, "input_datetime").data["alarm"] == alarm
+
+
+async def test_create_hands_back_the_fields_of_a_refused_value(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """A value out of range comes back with the fields, and nothing is made."""
+    result = await _call(
+        hass,
+        _CREATE,
+        hass_admin_user,
+        helper="threshold",
+        options={
+            "name": "Cold",
+            "entity_id": "sensor.outside",
+            "lower": 5,
+            "hysteresis": "lots",
+        },
+    )
+
+    assert not result.error
+    assert result.data["needs"] == "fields"
+    assert "hysteresis" in result.data["errors"]
+    assert result.data["refused"]
+    assert "upper" in {field["name"] for field in result.data["fields"]}
+    assert not hass.config_entries.async_entries("threshold")
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_create_reports_a_misspelled_field_in_a_section(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """A field a section does not have is named as ignored, not lost."""
+    result = await _call(
+        hass,
+        _CREATE,
+        hass_admin_user,
+        helper="template",
+        menu=["sensor"],
+        options={
+            **_TEMPLATE_SENSOR,
+            "additional_options": {"availablity": "{{ true }}"},
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert not result.error, result.data
+    assert result.data["ignored"] == ["additional_options.availablity"]
+
+
+async def test_cancelled_create_leaves_no_flow(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """A call cancelled halfway closes the flow it started."""
+    with (
+        patch.object(
+            hass.config_entries.flow,
+            "async_configure",
+            side_effect=asyncio.CancelledError,
+        ),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await _call(
+            hass,
+            _CREATE,
+            hass_admin_user,
+            helper="template",
+            menu=["sensor"],
+            options=_TEMPLATE_SENSOR,
+        )
+
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_a_flow_that_finishes_on_its_last_step_is_saved() -> None:
+    """The answer to the last submission allowed is read, not taken as stuck."""
+    form = {"type": FlowResultType.FORM, "flow_id": "walk", "step_id": "step"}
+    done = {"type": FlowResultType.CREATE_ENTRY, "flow_id": "walk", "title": "Done"}
+    manager = SimpleNamespace(
+        async_configure=AsyncMock(side_effect=[form] * 9 + [done]),
+        async_abort=lambda _flow_id: None,
+    )
+
+    outcome = await async_walk_flow(
+        manager,  # type: ignore[arg-type]
+        form,  # type: ignore[arg-type]
+        {},
+        [],
+        keep_current=False,
+    )
+
+    assert isinstance(outcome, FlowFinished)
+    assert manager.async_configure.await_count == _MAX_STEPS
+
+
+async def test_delete_removes_what_was_looked_up(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """An entity ID that moves to another helper meanwhile does not take it down.
+
+    The usages are looked up between the lookup and the delete. Here, in
+    that moment, the helper moves away and another takes its entity ID.
+    """
+    collection = async_get_storage_collection(hass, "input_boolean")
+    await collection.async_create_item({"name": "Other"})
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+
+    async def _rename_meanwhile(*_: Any) -> list[dict[str, str]]:
+        registry.async_update_entity(
+            "input_boolean.away", new_entity_id="input_boolean.moved"
+        )
+        registry.async_update_entity(
+            "input_boolean.other", new_entity_id="input_boolean.away"
+        )
+        return []
+
+    with patch(
+        "custom_components.spook.ectoplasms.homeassistant.tools.delete_helper.async_used_by",
+        _rename_meanwhile,
+    ):
+        result = await _call(
+            hass, _DELETE, hass_admin_user, entity_id="input_boolean.away", confirm=True
+        )
+    await hass.async_block_till_done()
+
+    assert not result.error, result.data
+    assert "away" not in collection.data
+    assert "other" in collection.data
+    assert registry.async_get("input_boolean.away") is not None

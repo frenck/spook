@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.components.input_datetime import valid_initial
 from homeassistant.const import CONF_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
@@ -17,8 +18,18 @@ from ....helper_writing import ENTITY_ID_DESCRIPTION, Helper, async_lookup, writ
 from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+
+# What a helper needs that its collection does not check before storing,
+# the same checks Spook's create actions run. A date and time helper with an
+# initial value that does not parse is stored, and then fails to load.
+_CHECKS_THE_COLLECTION_SKIPS: dict[
+    str, tuple[Callable[[dict[str, Any]], dict[str, Any]], ...]
+] = {"input_datetime": (valid_initial,)}
 
 
 async def _async_update_ui_helper(
@@ -38,8 +49,12 @@ async def _async_update_ui_helper(
     try:
         collection = async_get_storage_collection(hass, helper.integration)
         before = dict(collection.data[item_id])
-        merged = {key: value for key, value in before.items() if key != CONF_ID}
-        after = await collection.async_update_item(item_id, merged | options)
+        changed = {
+            key: value for key, value in before.items() if key != CONF_ID
+        } | options
+        for validator in _CHECKS_THE_COLLECTION_SKIPS.get(helper.integration, ()):
+            changed = validator(changed)
+        after = await collection.async_update_item(item_id, changed)
     except probatio.Invalid as err:
         return error(f"Home Assistant did not take the change: {err}. Nothing changed.")
     except (HomeAssistantError, KeyError, ValueError) as err:
