@@ -1015,6 +1015,24 @@
     "maximum_not_above_minimum": {
       "message": "The maximum ({maximum}) has to be above the minimum ({minimum})."
     },
+    "media_source_delete_failed": {
+      "message": "These files could not be deleted: {failures}. The others are deleted, or were not there to begin with."
+    },
+    "media_source_invalid_id": {
+      "message": "{media_content_id} is not a folder or file in My media. It has to be in one of the media folders ({media_dirs}), and cannot lead out of it."
+    },
+    "media_source_not_a_file": {
+      "message": "Nothing is deleted. These are folders, not files: {media_content_ids}. Give the files in them instead."
+    },
+    "media_source_not_a_folder": {
+      "message": "There is no folder {media_content_id} in My media."
+    },
+    "media_source_not_local": {
+      "message": "{media_content_id} is not in My media, the local media of Home Assistant. Give a media source ID that starts with media-source://media_source/."
+    },
+    "media_source_not_ready": {
+      "message": "The media of Home Assistant is not ready yet. Try again once Home Assistant has started."
+    },
     "mobile_app_ask_duplicate_answers": {
       "message": "Cannot ask with the same answer twice: there would be no telling which button was tapped. Give every answer its own text."
     },
@@ -3150,6 +3168,34 @@
     "update_get_release_notes": {
       "name": "Get release notes",
       "description": "Gets the release notes of updates, the ones the update dialog shows, with the installed and latest version, the summary and the link."
+    },
+    "media_source_list_media": {
+      "name": "List media",
+      "description": "Lists the media files in a folder of My media, the local media of Home Assistant, oldest first: with their size, when they last changed, and what kind of media they are.",
+      "fields": {
+        "media_content_id": {
+          "name": "Folder",
+          "description": "The folder to list, by its media source ID. Leave it out for the top of My media."
+        },
+        "recursive": {
+          "name": "Recursive",
+          "description": "Also list the files in the folders inside it, all the way down."
+        },
+        "older_than": {
+          "name": "Older than",
+          "description": "Only list the files that last changed longer ago than this."
+        }
+      }
+    },
+    "media_source_delete_media": {
+      "name": "Delete media",
+      "description": "Deletes files from My media, the local media of Home Assistant, like the delete in the media browser. A file that is not there is skipped.",
+      "fields": {
+        "media_content_id": {
+          "name": "File",
+          "description": "The files to delete, by their media source ID. The List media action gives them."
+        }
+      }
     },
     "recorder_import_statistics": {
       "name": "Import statistics",

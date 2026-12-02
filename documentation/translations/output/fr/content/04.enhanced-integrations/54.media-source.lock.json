@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/54.media-source.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/54.media-source.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cd1abc6c7af8c32b",
+      "source": "fec801d788655dc3",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "9920bcf78551109e",
+      "source": "e08d5d33fb5e61f8",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "integration": "intégration",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "975f8e0863fe6eb8",
+      "source": "1a05fbddddfc096c",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-media",
+      "hash": "0f3b03987d3a9a40",
+      "source": "a7f7db19db940a07",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "integer": "entier",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "delete-media",
+      "hash": "3f52edc6034e9445",
+      "source": "ab8a1b8c5d0f6960",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

@@ -1436,6 +1436,26 @@
       "date": "2026-11-29"
     },
     {
+      "id": "media-source-list-media",
+      "hash": "cc6a044e1d44d6f7",
+      "source": "253f416f44fefa0e",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "media-source-delete-media",
+      "hash": "fcfe8f3ee32df4bf",
+      "source": "9743ca00c15a587d",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "mobile-app-ask",
       "hash": "5d554347facab615",
       "source": "182791bb958ea6ba",

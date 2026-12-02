@@ -1580,6 +1580,29 @@
       "date": "2026-11-29"
     },
     {
+      "id": "media-source-list-media",
+      "hash": "e54fd6aca8e1c31c",
+      "source": "253f416f44fefa0e",
+      "glossary": {
+        "action": "アクション",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "media-source-delete-media",
+      "hash": "24a5b0e8996df343",
+      "source": "9743ca00c15a587d",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "mobile-app-ask",
       "hash": "333e1680dc3c3397",
       "source": "182791bb958ea6ba",

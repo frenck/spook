@@ -490,6 +490,12 @@
     "media_player_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "media_source_delete_media": {
+      "service": "mdi:file-remove"
+    },
+    "media_source_list_media": {
+      "service": "mdi:folder-search"
+    },
     "mobile_app_ask": {
       "service": "mdi:message-question"
     },

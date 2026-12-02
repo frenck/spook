@@ -1438,6 +1438,26 @@
       "date": "2026-11-29"
     },
     {
+      "id": "media-source-list-media",
+      "hash": "f608d0117fd3c254",
+      "source": "253f416f44fefa0e",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "media-source-delete-media",
+      "hash": "6c936755fad2ec30",
+      "source": "9743ca00c15a587d",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "mobile-app-ask",
       "hash": "bb058ff76b47cd6d",
       "source": "182791bb958ea6ba",
