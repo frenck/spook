@@ -315,6 +315,30 @@ async def test_a_ban_added_during_the_rewrite_stays_in_the_file(
     assert await _async_bans_after_restart(hass) == {"2001:db8::1", NEWCOMER}
 
 
+async def test_a_ban_added_during_the_rewrite_next_to_an_unreadable_entry(
+    hass: HomeAssistant,
+    banned: TestClient,
+    hass_admin_user: MockUser,
+) -> None:
+    """The file holds an entry for the address, but one Home Assistant skips.
+
+    That entry does not keep the address banned after a restart, so the new
+    ban still goes back in.
+    """
+    _ = banned
+    manager = ban_manager(hass)
+    write = bans.write_utf8_file_atomic
+
+    def _write_after_a_ban(path: str, data: str) -> None:
+        _ban_like_home_assistant(manager, "192.0.2.1")
+        write(path, data)
+
+    with patch.object(bans, "write_utf8_file_atomic", _write_after_a_ban):
+        await async_call(hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7")
+
+    assert await _async_bans_after_restart(hass) == {"2001:db8::1", "192.0.2.1"}
+
+
 async def test_a_ban_added_after_the_rewrite_is_written_once(
     hass: HomeAssistant,
     banned: TestClient,

@@ -7,11 +7,14 @@ from ipaddress import IPv4Address, IPv6Address, ip_address
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import probatio
+
 from homeassistant.components.http.ban import (
     ATTR_BANNED_AT,
     IP_BANS_FILE,
     KEY_BAN_MANAGER,
     KEY_FAILED_LOGIN_ATTEMPTS,
+    SCHEMA_IP_BAN_ENTRY,
 )
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -163,6 +166,20 @@ def _forget_bans(path: str, addresses: set[IPAddress]) -> set[IPAddress]:
     return forgotten
 
 
+def _holds(value: Any) -> bool:
+    """Return if Home Assistant would load this entry as a ban.
+
+    An entry it skips, like one with a `banned_at` that is not a time, does
+    not keep the address banned after a restart, so it does not count.
+    """
+    try:
+        SCHEMA_IP_BAN_ENTRY(value or {})
+    except probatio.Invalid:
+        return False
+
+    return True
+
+
 def _restore_bans(path: str, banned: dict[IPAddress, datetime]) -> None:
     """Append the bans the file lacks, the way Home Assistant appends one.
 
@@ -176,7 +193,7 @@ def _restore_bans(path: str, banned: dict[IPAddress, datetime]) -> None:
     except FileNotFoundError:
         bans = {}
 
-    in_file = {_parse(key) for key in bans}
+    in_file = {_parse(key) for key, value in bans.items() if _holds(value)}
     missing = [address for address in banned if address not in in_file]
     if not missing:
         return
