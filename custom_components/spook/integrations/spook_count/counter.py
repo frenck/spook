@@ -149,8 +149,8 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         self._states = set(options.get(CONF_STATES) or ())
         self._number: float | None = options.get(CONF_NUMBER)
 
-        # Picked by hand, with the members of the groups among them. These
-        # count even when hidden: someone picked them on purpose.
+        # Picked by hand, and the members of the groups in the selection.
+        # These count even when hidden: someone picked them on purpose.
         self._picked: set[str] = set()
         # The groups picked or left out by hand. When their members change,
         # so does the selection.
@@ -281,18 +281,34 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         )
         self._excluded = self._async_with_group_members(excluded)
 
-        whole_home = ENTITY_MATCH_ALL in self._target.entity_ids
-        if not self._target.has_any_target or whole_home:
-            self._picked = self._async_with_group_members(
-                self._target.entity_ids - {ENTITY_MATCH_ALL}
-            )
-            self._candidates = None
+        whole_home = (
+            not self._target.has_any_target
+            or ENTITY_MATCH_ALL in self._target.entity_ids
+        )
+        if whole_home:
+            self._picked = self._target.entity_ids - {ENTITY_MATCH_ALL}
+            found = {
+                state.entity_id
+                for state in self._hass.states.async_all(self._domains or None)
+                if not self._async_left_out_by_registry(state.entity_id)
+            }
         else:
             selected = async_extract_referenced_entity_ids(
                 self._hass, self._target, expand_group=False
             )
-            self._picked = self._async_with_group_members(selected.referenced)
-            self._candidates = self._picked | selected.indirectly_referenced
+            self._picked = selected.referenced
+            found = selected.indirectly_referenced
+
+        # A group stands for its members, picked by hand or found through an
+        # area, label or domain. Its members count in its place, even when
+        # hidden: a group helper that hides its members still means them.
+        found_groups = {
+            entity_id
+            for entity_id in found
+            if self._async_group_members(entity_id) is not None
+        }
+        self._picked = self._async_with_group_members(self._picked | found_groups)
+        self._candidates = None if whole_home else self._picked | found
 
         self._groups = {
             entity_id

@@ -855,3 +855,34 @@ async def test_an_unavailable_group_picked_by_hand_keeps_its_members(
     assert hass.states.get("light.both").state == STATE_UNAVAILABLE
 
     assert _members(hass) == ["light.left", "light.right"]
+
+
+async def test_a_group_found_through_a_label_counts_its_members(
+    hass: HomeAssistant,
+) -> None:
+    """Test a group with a label stands for its members, and follows them."""
+    label = lr.async_get(hass).async_create("Downstairs")
+    _registered(hass, "light.both", labels={label.label_id})
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_OFF)
+    _group(hass, "light.both", ["light.left", "light.right"])
+    await _set_up(hass, **{CONF_TARGET: {"label_id": [label.label_id]}})
+    assert _members(hass) == ["light.left"]
+
+    hass.states.async_set("light.right", STATE_ON)
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.left", "light.right"]
+
+
+async def test_hidden_members_of_a_group_count_in_a_domain(
+    hass: HomeAssistant,
+) -> None:
+    """Test a group helper that hides its members still counts them."""
+    for entity_id in ("light.left", "light.right"):
+        _registered(hass, entity_id, hidden_by=er.RegistryEntryHider.INTEGRATION)
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_ON)
+    _group(hass, "light.both", ["light.left", "light.right"])
+    await _set_up(hass, **{CONF_DOMAINS: ["light"]})
+
+    assert _members(hass) == ["light.left", "light.right"]
