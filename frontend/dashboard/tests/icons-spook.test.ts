@@ -11,9 +11,10 @@ describe("the spook: icons", () => {
     );
   });
 
-  it("keeps its names to lower case words and hyphens", () => {
+  it("keeps its names to lower case words, numbers and hyphens", () => {
+    // Numbers for positions, like `window-shutter-25`.
     for (const { name } of names.icons) {
-      expect(name).toMatch(/^[a-z]+(-[a-z]+)*$/);
+      expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     }
   });
 
