@@ -77,8 +77,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "dd5e6843b92f67cd",
-      "source": "79ebdd42c589b273",
+      "hash": "e7a880bc12971677",
+      "source": "d3010d35f65ae116",
       "glossary": {
         "Save": "Salvar",
         "action": "ação",
@@ -89,10 +89,11 @@
         "integration": "integração",
         "integration entry": "entrada da integração",
         "label": "etiqueta",
-        "repair": "reparo"
+        "repair": "reparo",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",

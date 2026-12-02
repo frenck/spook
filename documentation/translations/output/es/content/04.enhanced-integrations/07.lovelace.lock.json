@@ -85,8 +85,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "88c26511722df4d0",
-      "source": "79ebdd42c589b273",
+      "hash": "7df5f126e0197d1b",
+      "source": "d3010d35f65ae116",
       "glossary": {
         "Save": "Guardar",
         "action": "acción",
@@ -98,13 +98,14 @@
         "integration entry": "entrada de integración",
         "label": "etiqueta",
         "repair": "reparación",
+        "template": "plantilla",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista",
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",

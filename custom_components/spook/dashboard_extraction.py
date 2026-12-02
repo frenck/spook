@@ -26,6 +26,7 @@ from .entity_filtering import (
 )
 from .reference_extraction import is_pattern_reference
 from .template_reading import (
+    device_ids_in_reading,
     entity_ids_in_reading,
     is_template_string,
     not_entity_ids_in_reading,
@@ -732,6 +733,24 @@ def extract_markdown_registry_lookups_from_dashboard_node(
         )
         for kind in ("areas", "floors", "floors_or_areas", "labels")
     }
+
+
+@per_dashboard_node
+def extract_markdown_devices_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return the device IDs the markdown cards in a dashboard node look up.
+
+    Read the way an automation's templates are: as written where a lookup
+    takes a device ID and nothing else, like `device_attr`, and only in the
+    shape of one where it takes more. A card's own placeholder, like
+    decluttering-card's `[[device]]`, is filled in before the template ever
+    runs, so it is nothing to look up ahead of time.
+    """
+    return frozenset(
+        device_id
+        for reading in read_markdown_templates(node)
+        for device_id in device_ids_in_reading(reading)
+        if not any(mark in device_id for mark in FILLED_IN_LATER)
+    )
 
 
 def views_and_strategy(config: Any) -> list[Any]:

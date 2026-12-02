@@ -77,8 +77,8 @@
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "3238a799ed0e56c9",
-      "source": "79ebdd42c589b273",
+      "hash": "74023c800d9a6307",
+      "source": "d3010d35f65ae116",
       "glossary": {
         "Save": "Opslaan",
         "action": "actie",
@@ -89,10 +89,11 @@
         "integration": "integratie",
         "integration entry": "integratie-instantie",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",
