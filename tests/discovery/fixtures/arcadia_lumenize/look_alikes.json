@@ -1,0 +1,31 @@
+[
+  {
+    "about": "A ThermoBeacon sensor: FFF0 with its own company ID and no Arcadia name, Home Assistant's thermobeacon takes it",
+    "protocol": "bluetooth",
+    "name": "ThermoBeacon",
+    "address": "AA:BB:CC:10:00:03",
+    "connectable": false,
+    "manufacturer_data": {
+      "16": "000000"
+    },
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "Another FFF0 device without the Arcadia name",
+    "protocol": "bluetooth",
+    "name": "BT-LED",
+    "address": "AA:BB:CC:10:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A Lumenize bar heard by a proxy that cannot connect, which the flow turns away",
+    "protocol": "bluetooth",
+    "name": "Arcadia LED",
+    "address": "AA:BB:CC:10:00:05",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  }
+]

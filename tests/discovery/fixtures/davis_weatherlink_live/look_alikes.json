@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A web server named after the device on _http._tcp: not Davis's type",
+    "type": "_http._tcp.local.",
+    "name": "weatherlinklive._http._tcp.local.",
+    "hostname": "weatherlinklive.local.",
+    "ip_address": "10.0.0.11",
+    "port": 80,
+    "properties": {}
+  }
+]

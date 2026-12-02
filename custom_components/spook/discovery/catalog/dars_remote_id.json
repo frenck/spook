@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "dars_remote_id",
+  "repository": "getdars/dars-homeassistant",
+  "name": "D.A.R.S. Drone Remote ID",
+  "device": "D.A.R.S. drone Remote ID receiver",
+  "reviewed": {
+    "ref": "v0.11.0",
+    "manifest_sha256": "059d4829afc56fbb1c71c997215fa689f9d41cc59b43ffcfa49bb3a31aade9be",
+    "config_flow_sha256": "d5bb08d667cbc8134ce99970612dac1280b9b259d1b16308ab854c69d0c251cc",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-13 matches a connectable DARS- name or service FFF1. config_flow.py:87-96 takes every one of them by address and shows the confirm form (98-110). The repository belongs to getdars, the maker of D.A.R.S. (getdars.com); its receivers are a product of their own with an app and a web viewer, not firmware made for this integration"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DARS-*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The maker's own manifest names its receivers DARS- and a suffix, four letters of its brand before the dash; config_flow.py:87-96 takes every match"
+    }
+  ],
+  "left_out": [
+    "bluetooth service_uuid 0000fff1: a generic 16-bit service that many serial modules use, and the flow takes every match"
+  ]
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "about": "A Rusclimate heater, built from the TXT keys the integration's own broadcaster copies from real devices (broadcaster.py:44-52), not captured",
+    "type": "_syncleo._udp.local.",
+    "name": "a4cf12b3c4d5._syncleo._udp.local.",
+    "hostname": "a4cf12b3c4d5.local.",
+    "ip_address": "192.168.1.100",
+    "port": 10200,
+    "properties": {
+      "public": "3f6c0a9e1b2d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6",
+      "curve": "29",
+      "vendor": "rusclimate",
+      "devtype": "15",
+      "firmware": "1.43",
+      "protocol": "3",
+      "macaddr": "a4:cf:12:b3:c4:d5"
+    }
+  }
+]

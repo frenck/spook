@@ -1,0 +1,87 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "universal_bf700_ble_scale",
+  "repository": "william-sy/universal_bf700_ble_scale",
+  "name": "Universal BF700 BLE Scale",
+  "device": "Beurer, Sanitas or SilverCrest BF700 family scale",
+  "reviewed": {
+    "ref": "v0.2.0",
+    "manifest_sha256": "1ec9507706d66b5bd9bfdd92664fe339c31047bfd2e2c637b9d948aedd1e8144",
+    "config_flow_sha256": "4c2970f19900fb2f8798a65ea30eb426e19e565ae040ab94c81968085af7a23c",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-73 matches seventeen names of the Beurer and Sanitas BF700 family of scales. config_flow.py:158-166 takes every one of them by address and shows the confirm form (168-179). The names follow openScale's BeurerSanitasHandler, which knows the same family by name; upstream's README says it has not seen the SBF70's advertised name itself, so a name no scale sends simply never fires"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "SANITAS SBF70*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "SANITAS SBF75*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "SILVERCREST SBF75*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:21-24. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "SilverCrest SBF75*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:25-28. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Beurer BF70*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:29-32. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Beurer BF71*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:33-36. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Beurer BF80*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:37-40. Brand and model together, a scale of the BF700 family the README lists; config_flow.py:158-166 takes every match"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name SBF70* and SBF75*: a bare model code of three letters and two digits, without the brand",
+    "bluetooth local_name BF-700*, BF-800*, BF700*, BF710* and BF800*: bare model codes; BF and digits name products of many makers",
+    "bluetooth local_name Libra-B* and Libra-W*: Libra is a common word for scales of other makers too",
+    "bluetooth local_name AICDSCALE1*: a name of the scale's module maker, not of Beurer or Sanitas, and other scales carry it"
+  ]
+}

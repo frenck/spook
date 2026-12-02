@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "powerroam_ble",
+  "repository": "sky-gambler/ha-ugreen-powerroam-ble",
+  "name": "UGREEN PowerRoam (Bluetooth)",
+  "device": "UGREEN PowerRoam power station",
+  "reviewed": {
+    "ref": "v1.1.0",
+    "manifest_sha256": "52028d6cfc73eac2a06acb0c67f07cc3760a9b5a2f964437dd24ba89d1b63147",
+    "config_flow_sha256": "da52b7617b39347b153fdac8876a3bc57ad5ada18f1deacf0e79828fcb91e11c",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches a connectable name that starts with ugreen gs. config_flow.py:26-34 takes every one by address and config_flow.py:36-45 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "ugreen gs*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-9. PowerRoam models advertise as ugreen gs and the model, tested on a GS1200 (upstream's README)"
+    }
+  ]
+}

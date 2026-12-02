@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "veloretti_ble",
+  "repository": "tieskuh/veloretti-ble-ha",
+  "name": "Veloretti BLE",
+  "device": "Veloretti e-bike",
+  "reviewed": {
+    "ref": "v0.4.3",
+    "manifest_sha256": "0632af8bd9882ca77be91ab95e2ab2881ba7b4cce5aadb2ad21425af141f8fe2",
+    "config_flow_sha256": "b055c8f6813a5975581e7b2f4ffe8422f424981a57c31bbe32a97ab7ac20a414",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-10 matches a connectable name starting with VELORETTI, or a Comodule service UUID. config_flow.py:41-49 takes every one of them by address and shows the confirm card (51-65) without asking the bike anything"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "VELORETTI*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5. The maker's own name at the start. No matcher of Home Assistant's own takes it"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:6-9 matches service UUID 00001554-1212-efde-1523-785feabcd123. Matcher not exact: it belongs to Comodule's telematics module, which other e-bike brands use too (upstream's README), and the flow takes every one of them."
+  ]
+}

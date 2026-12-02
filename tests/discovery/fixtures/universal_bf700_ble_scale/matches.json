@@ -1,0 +1,65 @@
+[
+  {
+    "about": "A SANITAS SBF70 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "SANITAS SBF70",
+    "address": "AA:BB:CC:40:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A SANITAS SBF75 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "SANITAS SBF75",
+    "address": "AA:BB:CC:40:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A SILVERCREST SBF75 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "SILVERCREST SBF75",
+    "address": "AA:BB:CC:40:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A SilverCrest SBF75 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "SilverCrest SBF75",
+    "address": "AA:BB:CC:40:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Beurer BF700 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "Beurer BF700",
+    "address": "AA:BB:CC:40:00:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Beurer BF710 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "Beurer BF710",
+    "address": "AA:BB:CC:40:00:06",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Beurer BF800 scale, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "Beurer BF800",
+    "address": "AA:BB:CC:40:00:07",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

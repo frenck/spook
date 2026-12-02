@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A hub running Pybricks firmware: its own service, no LEGO protocol",
+    "protocol": "bluetooth",
+    "name": "Pybricks Hub",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["c5f50001-8280-46da-89f4-6d8051e4aeef"]
+  },
+  {
+    "about": "A hub heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Technic Hub",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["00001623-1212-efde-1623-785feabcd123"]
+  }
+]

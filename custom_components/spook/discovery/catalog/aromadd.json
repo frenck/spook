@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "aromadd",
+  "repository": "ajachierno/Aromadd",
+  "name": "Aromadd Diffuser",
+  "device": "Aromadd essential oil diffuser",
+  "reviewed": {
+    "ref": "v0.2.6",
+    "manifest_sha256": "694dd1502b4d3b540845893d5e47a65152bbb03006226f97102c045bcff80ceb",
+    "config_flow_sha256": "e37f37c953056b102b48360f3cf15962e1ab5b0b024a2fd245855018db4a3c96",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-11 matches a name starting U5 Pro or Aromadd. config_flow.py:29-39 takes every one of them by address and shows the confirm form (41-54) without asking the diffuser anything"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Aromadd*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-10. Aromadd is the maker's own brand name, seven characters; config_flow.py:29-39 takes every match"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name U5 Pro*: a bare model code, other makers name products U5 Pro too"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "upright_go2",
+  "repository": "nhazdun/HA-Upright-Go-2-BLE",
+  "name": "Upright GO 2",
+  "device": "Upright GO 2 or GO S posture trainer",
+  "reviewed": {
+    "ref": "v2.5.1",
+    "manifest_sha256": "d4f3622e8f8604e82a7128a539b6ec6f293274447aae487937085623489779cc",
+    "config_flow_sha256": "a627745510a13732ba7b848c88fba16db0847e9d2811c9b29794d42702ec2ba4",
+    "other_files_sha256": {
+      "const.py": "d053e4283c6195426a84fb122d5d447bfa810fd38e3aecf15293c26bb3e612c2"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-11 matches the exact names UprightGO2 and UprightGOS. config_flow.py:62-74 aborts unless the name starts with one of them (46-49, const.py:46-49), which an exact match always does, then shows the confirm form at config_flow.py:76-94"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "UprightGO2"
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-7. The exact name of the Upright GO 2, with no wildcard"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "UprightGOS"
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-10. The exact name of the Upright GO S, which const.py:47-49 lists as known"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "about": "Bitfocus Companion with its default install name, port and TXT keys (companion/lib/Service/MdnsAdvertise.ts); the host name, id and versions are made up",
+    "type": "_comp-sat-tcp._tcp.local.",
+    "name": "Companion (studio-pc)._comp-sat-tcp._tcp.local.",
+    "hostname": "studio-pc.local.",
+    "ip_address": "192.168.1.73",
+    "port": 16622,
+    "properties": {
+      "id": "a1b2c3d4e5f6a7b8",
+      "version": "4.1.0",
+      "protocolVersion": "1.7.0"
+    }
+  }
+]

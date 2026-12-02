@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "glowrium",
+  "repository": "kugaevsky/glowrium-ha",
+  "name": "Glowrium",
+  "device": "Glowrium lamp",
+  "reviewed": {
+    "ref": "v0.5.0",
+    "manifest_sha256": "a31b5b574b4777364d6a058b1474bbaa9ab858d1cebe02c2af74208e2d8597c3",
+    "config_flow_sha256": "dc68af20447d72e0d3a1fa0f105233a85df414eb7e940bff9a0c7bcac05c6979",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4 matches names starting Glowrium-. config_flow.py:31-38 takes every one of them by address and shows the confirm form (40-64)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Glowrium-*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4. The lamp advertises Glowrium- with its model and an ID: Glowrium-G7_XXXXXX in upstream's README, Glowrium-G7_1234 in its tests"
+    }
+  ]
+}

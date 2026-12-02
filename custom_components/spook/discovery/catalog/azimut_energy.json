@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "azimut_energy",
+  "repository": "azimut-energy/azimut-ha-integration",
+  "name": "Azimut Energy",
+  "device": "Azimut Energy battery (Azen)",
+  "reviewed": {
+    "ref": "azimut-energy-v1.6.3",
+    "manifest_sha256": "276e18a5d9b513e3a075ab99616cfdc1095bbd7374d5f833dee5fcc4e5e73e7b",
+    "config_flow_sha256": "b89315287f5212664c698ceb25de702382d1bf3fa8bc973b45dcc7af1846b898",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:17-19 announces _azimut-broker._tcp. config_flow.py:56-90 reads the serial from azen-<digits> anywhere in the service name (66, with config_flow.py:31-37), falls back to a TXT serial (68-70) and aborts when both are missing (72-77). Upstream's tests/test_config_flow.py announces Zephyr Azimut Broker on azen-504589"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_azimut-broker._tcp.local.",
+        "name": "*azen-[0-9]*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:17-19. config_flow.py:34 searches the lowercased name for azen- followed by digits, which is what this pattern asks. The TXT serial fallback at config_flow.py:68-70 is not taken: no real announcement carries it, so Spook stays stricter than upstream. A type of Azimut Energy's own, in Azimut Energy's own integration"
+    }
+  ]
+}

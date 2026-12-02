@@ -1,0 +1,26 @@
+[
+  {
+    "about": "A server announcing a later API: upstream aborts with not_supported (config_flow.py:231-232)",
+    "type": "_prusa-connect._tcp.local.",
+    "name": "Prusa Connect._prusa-connect._tcp.local.",
+    "hostname": "workshop.local.",
+    "ip_address": "192.168.1.80",
+    "port": 8080,
+    "properties": {
+      "path": "/",
+      "version": "9.0.0",
+      "api": "v2"
+    }
+  },
+  {
+    "about": "A PrusaLink printer: a printer, not the server, on a type of its own",
+    "type": "_prusalink._tcp.local.",
+    "name": "Prusa MK4._prusalink._tcp.local.",
+    "hostname": "prusa-mk4.local.",
+    "ip_address": "192.168.1.81",
+    "port": 80,
+    "properties": {
+      "path": "/"
+    }
+  }
+]

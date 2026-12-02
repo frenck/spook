@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another Nordic UART device without the WeLock name",
+    "protocol": "bluetooth",
+    "name": "UART Service",
+    "address": "AA:BB:CC:70:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  },
+  {
+    "about": "A lock heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "WeLock-A1B2C3",
+    "address": "AA:BB:CC:70:00:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

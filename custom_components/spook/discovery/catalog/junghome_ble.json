@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "junghome_ble",
+  "repository": "ernetas/junghome-bt-mesh",
+  "name": "JUNG HOME Bluetooth Mesh",
+  "device": "JUNG HOME Gateway",
+  "reviewed": {
+    "ref": "v1.8.2",
+    "manifest_sha256": "2f21e160f34515504e453d0ed905d5f4f4c79721a0c1f2b2f8ba7e95e959547d",
+    "config_flow_sha256": "e2675170723c08f9447c0b96aec196e8cf98e82dc27928def7b4513fc0d4a330",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:22 matches the JUNG HOME Gateway's own service type. config_flow.py:1258-1295 aborts when the TXT manufacturer is there and is not JUNG (config_flow.py:229), or when serial is empty, then prefills the gateway form without sending anything. Upstream's tests/test_config_flow.py gives the announcement's shape as seen on air: version, serial, mac on Albrecht Jung's block 00:22:D1, manufacturer JUNG"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_junghome._tcp.local.",
+        "properties": {
+          "manufacturer": "jung",
+          "serial": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:22. config_flow.py:1271-1277 wants a non-empty serial and a manufacturer of JUNG in any case; Spook asks for the manufacturer the gateway sends, a little narrower than upstream, which also takes one without it. The step also aborts an IPv6 address (1278-1279); Home Assistant hands the IPv4 one when there is one"
+    }
+  ],
+  "left_out": [
+    "bluetooth service_uuid 00001828-0000-1000-8000-00805f9b34fb with manufacturer_id 1319: config_flow.py:1226-1243 aborts unless the Mesh Proxy service data is a Network ID advertisement (first byte 0, nine bytes or more), which Spook cannot read, and keys the card on that Network ID"
+  ]
+}

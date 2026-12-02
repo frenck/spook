@@ -1,0 +1,17 @@
+[
+  {
+    "about": "A ThermoScan 7+ as upstream's docs/irt6575-support.md describes its advertisement: no name, the record service, a second UUID and two manufacturer entries holding the address; the address is made up",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "A4:C1:38:C0:00:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "1": "a4c138c00001",
+      "32769": "a4c138c00001"
+    },
+    "service_uuids": [
+      "aeb23580-80b6-432d-9b5a-57ff6feea94e",
+      "aeb23580-80b6-432d-9b5a-0100c038c1a4"
+    ]
+  }
+]

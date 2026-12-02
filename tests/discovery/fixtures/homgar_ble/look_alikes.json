@@ -1,0 +1,14 @@
+[
+  {
+    "about": "The HomGar marker with a model code the flow does not know, which it turns away; made up",
+    "protocol": "bluetooth",
+    "name": "HG",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": [],
+    "service_data": {
+      "01489191-0000-1000-8000-00805f9b34fb": "78563412"
+    }
+  }
+]

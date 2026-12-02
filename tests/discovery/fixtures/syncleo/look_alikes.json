@@ -1,0 +1,16 @@
+[
+  {
+    "about": "An announcement without macaddr, which the flow turns away",
+    "type": "_syncleo._udp.local.",
+    "name": "a4cf12b3c4d6._syncleo._udp.local.",
+    "hostname": "a4cf12b3c4d6.local.",
+    "ip_address": "192.168.1.101",
+    "port": 10200,
+    "properties": {
+      "vendor": "polaris",
+      "devtype": "2",
+      "firmware": "1.43",
+      "protocol": "3"
+    }
+  }
+]

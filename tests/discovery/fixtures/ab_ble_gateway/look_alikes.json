@@ -1,0 +1,25 @@
+[
+  {
+    "about": "An older April Brother gateway on hardware 3, which the integration's flow turns away",
+    "type": "_xbg._tcp.local.",
+    "name": "XBG-1A2B3C._xbg._tcp.local.",
+    "hostname": "xbg-1a2b3c.local.",
+    "ip_address": "192.168.1.71",
+    "port": 80,
+    "properties": {
+      "hw": "3.1",
+      "mac": "C45BBE1A2B3C"
+    }
+  },
+  {
+    "about": "The same type without a TXT mac, which the flow cannot index",
+    "type": "_xbg._tcp.local.",
+    "name": "XBG-4D5E6F._xbg._tcp.local.",
+    "hostname": "xbg-4d5e6f.local.",
+    "ip_address": "192.168.1.72",
+    "port": 80,
+    "properties": {
+      "hw": "4.0"
+    }
+  }
+]

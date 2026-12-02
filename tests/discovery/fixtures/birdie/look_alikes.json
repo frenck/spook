@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A device named Birdie without Birdie's service, which Spook leaves out; made up",
+    "protocol": "bluetooth",
+    "name": "Birdie Golf",
+    "address": "AA:BB:CC:80:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

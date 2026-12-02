@@ -1,0 +1,39 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "arcadia_lumenize",
+  "repository": "AmyKincaid/ha-arcadia-lumenize",
+  "name": "Arcadia Lumenize",
+  "device": "Arcadia Lumenize LED light bar",
+  "reviewed": {
+    "ref": "v.1.1.1",
+    "manifest_sha256": "562315b9436112c8f0163e8c4110087bd54cef68d5d9de1f0879264c958e4913",
+    "config_flow_sha256": "4e47b78e56fb4d1b69e6f320e5222c712ac7e16b3be8c82e1713579674af4572",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-20 matches a connectable device whose name starts with Arcadia, with the FFF0 service or with company ID 0x5148 and data 00 18 2b. config_flow.py:116-137 turns away what is not connectable (120-121) and any name without arcadia in it (129-131), which the manifest's Arcadia prefix already covers, then shows the confirm form without asking the device anything"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Arcadia*",
+        "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-9. The maker's own name, Arcadia, at the start; the FFF0 service alone is shared, the name makes it exact. config_flow.py:123-131 notes the official Lumenize app accepts only names with Arcadia. Home Assistant's thermobeacon takes FFF0 only with its own company IDs and never by name"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Arcadia*",
+        "manufacturer_id": 20808,
+        "manufacturer_data_start": [0, 24, 43],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:10-19. The same Arcadia name, with the bar's company ID 0x5148 and the start of its data. No matcher of Home Assistant's own uses this company ID"
+    }
+  ]
+}

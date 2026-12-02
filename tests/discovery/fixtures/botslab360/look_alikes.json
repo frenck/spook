@@ -1,0 +1,16 @@
+[
+  {
+    "about": "Another device from Qihu's block with a different host name, the case upstream's own matcher test turns away",
+    "protocol": "dhcp",
+    "ip": "192.168.1.181",
+    "hostname": "360_cleanrobot_other",
+    "macaddress": "B0:59:47:00:00:02"
+  },
+  {
+    "about": "A device that calls itself 360_CleanRobot_X9 without Qihu's block",
+    "protocol": "dhcp",
+    "ip": "192.168.1.182",
+    "hostname": "360_CleanRobot_X9",
+    "macaddress": "00:11:22:33:44:55"
+  }
+]

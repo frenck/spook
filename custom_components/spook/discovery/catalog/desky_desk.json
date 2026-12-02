@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "desky_desk",
+  "repository": "j0rdsta/ha-desky",
+  "name": "Desky Standing Desk",
+  "device": "Desky standing desk",
+  "reviewed": {
+    "ref": "v2.1.0",
+    "manifest_sha256": "231a9cf7a492fb504a12a72e9cf01056771d65cd7c21db1ea5abdfc196231132",
+    "config_flow_sha256": "b9652bd1298328a4ecc4a67f6e2ca408f0487d647a32abdb14584110d9db3ac8",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-11 matches a Desky name or the fe60 service. config_flow.py:63-75 takes every one of them by address and shows the confirm form (77-96)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Desky*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-7. The desk sends Desky in its scan response, observed on an L-BTMEB95 desk through an ESPHome proxy (upstream's docs/protocol.md)"
+    }
+  ],
+  "left_out": [
+    "bluetooth service_uuid 0000fe60: a Bluetooth SIG member UUID of Lierda, the maker of the controller's Bluetooth module, so other products on that module send it too (upstream's docs/protocol.md says so); the Uplift desk integration claims it as well"
+  ]
+}

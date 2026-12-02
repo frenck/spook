@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Motion Mastery chair, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "Motion Mastery",
+    "address": "AA:BB:CC:50:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

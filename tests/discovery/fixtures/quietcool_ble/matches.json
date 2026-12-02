@@ -1,0 +1,22 @@
+[
+  {
+    "about": "A Smart Attic Fan controller, as upstream's tests advertise it",
+    "protocol": "bluetooth",
+    "name": "ATTICFAN_1234",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A revision without a name, only its raw signature",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "24883": "7474696366616e"
+    },
+    "service_uuids": []
+  }
+]

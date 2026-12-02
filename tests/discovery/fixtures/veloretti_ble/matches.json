@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Veloretti Ivy or Ace, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "VELORETTI 1A2B",
+    "address": "AA:BB:CC:60:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00001554-1212-efde-1523-785feabcd123"]
+  }
+]

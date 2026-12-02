@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "stagg_ekg_plus",
+  "repository": "samwiseg0/ha-stagg-ekg-plus",
+  "name": "Fellow Stagg EKG+",
+  "device": "Fellow Stagg EKG+ kettle",
+  "reviewed": {
+    "ref": "v0.8.0",
+    "manifest_sha256": "9e3d1ae0d8d766b859561c9378226d7960c85b99400dfeaabce38fa9b8709dd5",
+    "config_flow_sha256": "f784ca217ea68a7fe6b9a3a0e574f4a9fb33fdbb4905eb2c0c26005226e24962",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-11 matches the standard service 0x1820 or a FELLOW name. config_flow.py:77-85 takes every match by address and config_flow.py:87-102 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "FELLOW*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-10. The kettle advertises FELLOW and the end of its address, like FELLOW46B9 (upstream's README, supported devices; its tests). The Wi-Fi Stagg EKG Pro has its own service and integration. connectable true is Home Assistant's default for a manifest rule without it"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:5-7 matches 0x1820, the Bluetooth SIG's standard Internet Protocol Support service, which any device can advertise and upstream does not turn away."
+  ]
+}

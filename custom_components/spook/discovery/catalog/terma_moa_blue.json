@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "terma_moa_blue",
+  "repository": "johnfromul/terma_moa_blue",
+  "name": "Terma MOA Blue",
+  "device": "Terma MOA Blue heating element",
+  "reviewed": {
+    "ref": "v1.0.23",
+    "manifest_sha256": "0b621e07af0d4584c4a7b5c3c79470d50e833fccaf9d076c9c15bd956aaa96c2",
+    "config_flow_sha256": "47105602599f06c622c2881bf791484576c21d708f506da213b5852e954ad54c",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches a name that starts with MOA Blue. config_flow.py:33-40 takes every match by address and shows the confirm form at config_flow.py:42-60"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "MOA Blue*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. MOA Blue is Terma's own name for its Bluetooth heating element"
+    }
+  ]
+}

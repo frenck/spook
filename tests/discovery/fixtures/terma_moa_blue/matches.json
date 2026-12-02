@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A MOA Blue heating element, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "MOA Blue",
+    "address": "AA:BB:CC:DD:EE:41",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

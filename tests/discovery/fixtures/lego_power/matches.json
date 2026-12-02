@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A City Hub as LEGO's protocol documentation describes it; the manufacturer data is left out",
+    "protocol": "bluetooth",
+    "name": "Smart Hub",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00001623-1212-efde-1623-785feabcd123"]
+  }
+]

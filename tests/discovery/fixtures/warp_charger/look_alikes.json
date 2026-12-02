@@ -1,0 +1,17 @@
+[
+  {
+    "about": "A WARP Energy Manager, same brand and type, which the integration's flow turns away",
+    "type": "_http._tcp.local.",
+    "name": "wem-XyZ1._http._tcp.local.",
+    "hostname": "wem-XyZ1.local.",
+    "ip_address": "192.168.1.181",
+    "port": 80,
+    "properties": {
+      "firmware_version": "2.6.6",
+      "txtvers": "1",
+      "brand": "Tinkerforge",
+      "model": "WARP Energy Manager",
+      "uid": "987654321"
+    }
+  }
+]

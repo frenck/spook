@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A VL-120Bi as upstream's README names it; the four characters are made up",
+    "protocol": "bluetooth",
+    "name": "Ulanzi light(1A2B)",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

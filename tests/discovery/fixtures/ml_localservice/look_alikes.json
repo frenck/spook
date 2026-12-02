@@ -1,0 +1,17 @@
+[
+  {
+    "about": "The same gateway in another mode, md 0, which upstream turns away (its tests do the same)",
+    "type": "_ml-gwconnect._tcp.local.",
+    "name": "Morelinks._ml-gwconnect._tcp.local.",
+    "hostname": "Morelinks.local.",
+    "ip_address": "192.168.1.68",
+    "port": 10009,
+    "properties": {
+      "md": "0",
+      "id": "HTG0M0000J0L00EQ",
+      "pv": "1",
+      "sv": "4.1.6-18",
+      "hv": ""
+    }
+  }
+]

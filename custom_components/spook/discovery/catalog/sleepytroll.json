@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sleepytroll",
+  "repository": "Nafania/sleepytroll-ha",
+  "name": "Sleepytroll",
+  "device": "Sleepytroll Baby Rocker Gen 2",
+  "reviewed": {
+    "ref": "v0.1.14",
+    "manifest_sha256": "39d1c6d541120509961498646853650d79b915ec95e14f70e52ca31bfd261d48",
+    "config_flow_sha256": "20831bd9b6f41b7a8fcc30b94d7c20d9d39a90d9285812266d158e1f30a1a4a1",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:5-18 matches two service UUIDs or a connectable Sleepytroll name. config_flow.py:71-94 aborts unless one of those UUIDs is advertised or the name starts with sleepytroll in any case (39-46), then shows the confirm form at config_flow.py:96-117"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Sleepytroll*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:14-17. Sleepytroll is the rocker's own brand; config_flow.py:45 accepts the name, so the flow never turns it away"
+    }
+  ],
+  "left_out": [
+    "manifest.json:6-9: service UUID 0x1315 is a 16-bit UUID on the Bluetooth base, not one tied to Sleepytroll",
+    "manifest.json:10-13: service UUID 55535343-fe7d-4ae5-8fa9-9fafd205e455 is Microchip's transparent UART service, shared by every product built on that chip"
+  ]
+}

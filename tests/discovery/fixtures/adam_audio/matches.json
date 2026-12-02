@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An ADAM Audio A-Series monitor, its name and host name as upstream's tests/test_config_flow.py announce it; address and port made up",
+    "type": "_oca._udp.local.",
+    "name": "ASeries-41472b._oca._udp.local.",
+    "hostname": "ASeries-41472b.local.",
+    "ip_address": "192.168.1.60",
+    "port": 49494,
+    "properties": {}
+  }
+]

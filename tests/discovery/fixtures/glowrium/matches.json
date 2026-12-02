@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Glowrium lamp, named as upstream's tests name it",
+    "protocol": "bluetooth",
+    "name": "Glowrium-G7_1234",
+    "address": "AA:BB:CC:30:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

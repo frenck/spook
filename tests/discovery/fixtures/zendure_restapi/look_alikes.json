@@ -1,0 +1,26 @@
+[
+  {
+    "about": "An announcement of the type without a Zendure name: upstream would need the device's report to know what it is",
+    "type": "_zendure._tcp.local.",
+    "name": "SolarFlow._zendure._tcp.local.",
+    "hostname": "solarflow.local.",
+    "ip_address": "192.168.1.61",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A HomeWizard P1 meter: Home Assistant's homewizard takes it",
+    "type": "_hwenergy._tcp.local.",
+    "name": "p1meter-0A1B2C._hwenergy._tcp.local.",
+    "hostname": "p1meter-0a1b2c.local.",
+    "ip_address": "192.168.1.62",
+    "port": 80,
+    "properties": {
+      "api_enabled": "1",
+      "path": "/api/v1",
+      "serial": "5c2fafaabbcc",
+      "product_name": "P1 meter",
+      "product_type": "HWE-P1"
+    }
+  }
+]

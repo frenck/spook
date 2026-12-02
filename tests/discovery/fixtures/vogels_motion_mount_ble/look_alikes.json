@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The television on the mount, with no MotionMount service; made up",
+    "protocol": "bluetooth",
+    "name": "[TV] Samsung",
+    "address": "AA:BB:CC:40:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

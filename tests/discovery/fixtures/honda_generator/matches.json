@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A poll model with the Remote Control Service, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "EU2200i",
+    "address": "AA:BB:CC:20:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["066b0001-5d90-4939-a7ba-7b9222f53e81"]
+  },
+  {
+    "about": "An EU3200i with the Generator Data Service, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "EU3200i",
+    "address": "AA:BB:CC:20:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["01b60001-875a-4c56-b8bf-5103cafaeec7"]
+  }
+]

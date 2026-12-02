@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The same name without the service",
+    "protocol": "bluetooth",
+    "name": "Barista",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A machine heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Barista",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["c08b0100-6407-4a30-8aab-ccbbae8b7a4a"]
+  }
+]

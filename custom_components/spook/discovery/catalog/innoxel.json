@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "innoxel",
+  "repository": "prusuino/ha_innoxel_master3",
+  "name": "Innoxel Master 3",
+  "device": "Innoxel Master 3 controller",
+  "reviewed": {
+    "ref": "v1.11.0",
+    "manifest_sha256": "f3d2634796218c4f60ffa5d1bea2797e02792a9387908646a2d467cc664d736b",
+    "config_flow_sha256": "eb98f039057e4a0204dc3c203111acca1ad90a3d2a6ca020dbf5d9c924655986",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13 matches Innoxel's own device type. config_flow.py:54-74 takes every one of them that has a host in its location, which Home Assistant's SSDP always fills, reads the port from presentationURL and shows the user form prefilled"
+  },
+  "rules": [
+    {
+      "protocol": "ssdp",
+      "match": {
+        "deviceType": "urn:schemas-upnp-org:device:InnoxelMaster:1"
+      },
+      "class": "a",
+      "evidence": "manifest.json:13. A device type named after Innoxel's own controller, exactly; config_flow.py:55-57 only needs a host in ssdp_location. The README quotes the manual: the Master 3 has its UPnP port off by default, so the rule only fires once somebody turns it on"
+    }
+  ]
+}

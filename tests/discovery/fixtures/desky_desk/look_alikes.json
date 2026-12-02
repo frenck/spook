@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A desk heard without its scan response, or another product on Lierda's module: the fe60 service and no name (upstream's docs/protocol.md)",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:20:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fe60-0000-1000-8000-00805f9b34fb"]
+  }
+]

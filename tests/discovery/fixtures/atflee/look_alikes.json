@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The same name without the FFB0 service",
+    "protocol": "bluetooth",
+    "name": "iGripX_1234",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "Another ICOMON style device on FFB0 with another name; made up",
+    "protocol": "bluetooth",
+    "name": "MY_SCALE",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000ffb0-0000-1000-8000-00805f9b34fb"]
+  }
+]

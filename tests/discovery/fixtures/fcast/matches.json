@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An FCast receiver with the default instance name and port of FUTO's receiver (crates/receiver-core/src/mdns.rs); the host name and address are made up",
+    "type": "_fcast._tcp.local.",
+    "name": "FCast-livingroom-pc._fcast._tcp.local.",
+    "hostname": "livingroom-pc.local.",
+    "ip_address": "192.168.1.72",
+    "port": 46899,
+    "properties": {}
+  }
+]

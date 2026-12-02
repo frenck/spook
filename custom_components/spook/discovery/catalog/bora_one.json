@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "bora_one",
+  "repository": "anzezupi/ha-bora-one",
+  "name": "BORA One",
+  "device": "BORA cooktop with extractor",
+  "reviewed": {
+    "ref": "v1.0.5",
+    "manifest_sha256": "f63f5760446d1a6905de7c7c706c9ca32117962c835fd477e9db82a31ee6ad02",
+    "config_flow_sha256": "7c7a1f7a8e207b6affc7f869ee04c59ae517077b8df859c38d89882f22e32a81",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-13 matches BORA's service or the exact name X PURE. config_flow.py:79-90 turns away what config_flow.py:36-39 does not accept: that service, or one of the four cooktop names. config_flow.py:129-165 explains pairing in a form and only pairs once the person submits it"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "64cbfe50-126b-17ac-774e-f6fa40487dac",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. BORA's own service, advertised by an X Pure (upstream's tests, tested on a real X Pure per its README; kalsdjf23/ha-bora documents the same service from a different X Pure)"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:9-12 matches the exact name X PURE: a short product name another maker can use. The cooktop advertises BORA's service too, which the rule above takes."
+  ]
+}

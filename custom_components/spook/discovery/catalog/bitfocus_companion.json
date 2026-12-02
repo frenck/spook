@@ -1,0 +1,32 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "bitfocus_companion",
+  "repository": "robot-one-software/hass-bitfocus-companion",
+  "name": "Bitfocus Companion",
+  "device": "Bitfocus Companion",
+  "reviewed": {
+    "ref": "v0.7.1",
+    "manifest_sha256": "ced2d35b14c2362e2a97247c5946970797c980c12136947d147cc09f692fc623",
+    "config_flow_sha256": "4a045a429d19b52c306de95d5e862ac564aabfd3428c06bb3d81bbebaf78509c",
+    "other_files_sha256": {
+      "const.py": "0926c83790c2f026bbcf1994fcbecc19640dc8c99fc6540f8ba369b24997750b"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:21-24 matches Companion's satellite announcements. config_flow.py:159-174 takes every one of them, keyed on the TXT id when there is one, and asks to confirm. Companion itself announces _comp-sat-tcp._tcp on port 16622 with the TXT keys id, version and protocolVersion, and the same under the pre-5.2 type _companion-satellite-tcp (bitfocus/companion companion/lib/Service/MdnsAdvertise.ts); const.py:67 lists both"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_comp-sat-tcp._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:23. The satellite type Bitfocus Companion announces (companion/lib/Service/MdnsAdvertise.ts); the integration's author does not ship Companion"
+    }
+  ],
+  "left_out": [
+    "zeroconf _companion-satellite-tcp._tcp.local.: Companion's pre-5.2 name for the same announcement, longer than DNS-SD allows; current Companion sends _comp-sat-tcp._tcp next to it"
+  ]
+}

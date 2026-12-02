@@ -1,0 +1,39 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "homgar_ble",
+  "repository": "prokrypt/ha-homgar-ble",
+  "name": "HomGar/RainPoint BLE Thermo-Hygrometer",
+  "device": "HomGar HCS701B or BaldrTherm 327 thermo-hygrometer",
+  "reviewed": {
+    "ref": "v0.7.0",
+    "manifest_sha256": "8f38b0502ff00ec7febc35f2965c24a9983df56142146121e3e2c9935ad95170",
+    "config_flow_sha256": "dec12858c40c53e6e64bbcc1d82c85fb433426fd250da795ae76cd3243629197",
+    "other_files_sha256": {
+      "models.py": "1b833d3aced07de43e65eb37fa129bab03418cd25d4bf00d4a5b3df3b0764588"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-13 matches service data under 0x01469191 or 0x01479191. config_flow.py:46-52 turns away what models.py:129-130 does not know, the same two UUIDs (models.py:48-52 builds them from the model code), and config_flow.py:56-68 shows the pair menu or the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_data_uuid": "01469191-0000-1000-8000-00805f9b34fb",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The 32-bit UUID is HomGar's 0x9191 marker with model code 326, the HCS701B, checked against a real one (upstream's PROTOCOL.md)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_data_uuid": "01479191-0000-1000-8000-00805f9b34fb",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. Model code 327, the BaldrTherm, which sends the same payload (a user report in upstream's PROTOCOL.md)"
+    }
+  ]
+}

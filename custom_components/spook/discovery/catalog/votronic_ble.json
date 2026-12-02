@@ -1,0 +1,45 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "votronic_ble",
+  "repository": "rb2602/votronic-ble",
+  "name": "Votronic Bluetooth",
+  "device": "Votronic Bluetooth Connector",
+  "reviewed": {
+    "ref": "v0.2.0",
+    "manifest_sha256": "fd3fc7776f10b76e56f4627a7de60554bf5f5e367ccf978389e710b61ed2e248",
+    "config_flow_sha256": "c9030dce2d1ffef2788c58a42908c760773820bbe894fbdd9da46bfcf36438bf",
+    "other_files_sha256": {
+      "const.py": "e9fbbb7986571feb22ae6b11b8bc849b209c6b401bc9972402cecfcd98ec49a2"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-14 matches a name starting Votronic or votronic, or Votronic's monitoring service. config_flow.py:129-144 turns away what has neither a votronic name nor that service (57-60, const.py:19 and 22) and goes on to the pairing form (189-209), which only connects once somebody presses it"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Votronic*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-7. The maker's brand; config_flow.py:57-60 takes every name that starts with it, in any case"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "votronic*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-10. The same brand in lower case"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "d0cb6aa7-8548-46d0-99f8-2d02611e5270"
+      },
+      "class": "a",
+      "evidence": "manifest.json:11-13. A 128-bit service of Votronic's own, the monitoring service the charger and battery computer values come from (const.py:22, and syssi/esphome-votronic, which the README names as the protocol's source)"
+    }
+  ]
+}

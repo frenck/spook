@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A diffuser that advertises only the bare model code, which Spook leaves out",
+    "protocol": "bluetooth",
+    "name": "U5 Pro",
+    "address": "AA:BB:CC:10:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

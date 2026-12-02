@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Volcano name without Storz & Bickel's company ID, which upstream turns away",
+    "protocol": "bluetooth",
+    "name": "S&B VOLCANO H 123456",
+    "address": "AA:BB:CC:90:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "The Venty service with no VY or VZ name, which upstream turns away",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:90:00:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00000000-5354-4f52-5a26-4249434b454c"]
+  }
+]

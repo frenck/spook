@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A WeLock lock module, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "WeLock-A1B2C3",
+    "address": "AA:BB:CC:70:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  }
+]

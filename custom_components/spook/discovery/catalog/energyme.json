@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "energyme",
+  "repository": "jibrilsharafi/homeassistant-energyme",
+  "name": "EnergyMe",
+  "device": "EnergyMe Home energy monitor",
+  "reviewed": {
+    "ref": "v1.2.0",
+    "manifest_sha256": "fd0b3156327e766526193c74d29ebdb5ef11357657271c2845c124c53a0db773",
+    "config_flow_sha256": "1831bb766a7c75c1acc402656800181544a02f0b0f85a29224a115d79abd57cc",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14-22 matches _http._tcp with vendor energyme. config_flow.py:240-287 turns away anything whose vendor is not energyme in any case (256-258) and otherwise shows the confirm card, without asking the device anything"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "properties": {
+          "vendor": "energyme"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:15-20. The same test as config_flow.py:257, lower case on both sides. The maker's own firmware sets it: jibrilsharafi/EnergyMe-Home source/src/customwifi.cpp registers _http._tcp under the host name energyme with TXT device_id, vendor EnergyMe (constants.h), model, version, path, auth and ssl. No vendor pattern of Home Assistant's own on _http._tcp (synology*, tailwind) overlaps"
+    }
+  ]
+}

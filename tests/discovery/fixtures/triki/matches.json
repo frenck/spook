@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A token as upstream's tests name it",
+    "protocol": "bluetooth",
+    "name": "Triki 0000",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A token with the upper case name of Flopsstuff/triki; the serial is made up",
+    "protocol": "bluetooth",
+    "name": "TRIKI 1234",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

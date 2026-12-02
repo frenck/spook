@@ -1,0 +1,24 @@
+[
+  {
+    "about": "The same controller without serialnumber: upstream's step indexes it and never shows a card",
+    "type": "_keba-device._tcp.local.",
+    "name": "ap4400._keba-device._tcp.local.",
+    "hostname": "ap4400.local.",
+    "ip_address": "192.168.1.90",
+    "port": 0,
+    "properties": {
+      "devicename": "AP 440/H-A"
+    }
+  },
+  {
+    "about": "Another KEBA device on the same type, not an AP 440 (made up)",
+    "type": "_keba-device._tcp.local.",
+    "name": "kecontact-p30._keba-device._tcp.local.",
+    "hostname": "kecontact-p30.local.",
+    "ip_address": "192.168.1.91",
+    "port": 0,
+    "properties": {
+      "serialnumber": "22222222"
+    }
+  }
+]

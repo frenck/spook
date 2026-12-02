@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A CDWX8 remote, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "cddz.remote.cdwx8",
+    "address": "AA:BB:CC:DD:EE:11",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "The same Apple TV's own AirPlay announcement, which Home Assistant's apple_tv takes",
+    "type": "_airplay._tcp.local.",
+    "name": "Living Room._airplay._tcp.local.",
+    "hostname": "Living-Room.local.",
+    "ip_address": "192.168.1.150",
+    "port": 7000,
+    "properties": {
+      "model": "AppleTV14,1"
+    }
+  }
+]

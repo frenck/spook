@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "freeds",
+  "repository": "IvanSanchez/homeassistant-freeds",
+  "name": "FreeDS",
+  "device": "FreeDS solar surplus diverter",
+  "reviewed": {
+    "ref": "v0.14.2",
+    "manifest_sha256": "ae6e28cb57aba05fb8b5aeaf7599279f03af5e3a77a28308d75138a0addc87f8",
+    "config_flow_sha256": "0fbbf16df2c8fe259095202239692a84435807de44f4df785f7b5db980d226eb",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13 announces only _freeds._tcp, FreeDS's own service type. config_flow.py:30-50 skips a host already configured and otherwise shows the host and port form, without asking the device anything. The README shows a screenshot of the discovered device (screenshot-zeroconf.webp)"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_freeds._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:13. A service type of FreeDS's own; Home Assistant has no matcher for it. config_flow.py:30-50 takes every announcement of it"
+    }
+  ]
+}

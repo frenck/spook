@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same gateway's web interface on _http._tcp: not the type the integration listens for",
+    "type": "_http._tcp.local.",
+    "name": "GARDENA-123456._http._tcp.local.",
+    "hostname": "GARDENA-123456.local.",
+    "ip_address": "192.168.1.100",
+    "port": 443,
+    "properties": {}
+  }
+]

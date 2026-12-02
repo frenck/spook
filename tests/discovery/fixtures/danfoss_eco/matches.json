@@ -1,0 +1,83 @@
+[
+  {
+    "about": "A Danfoss Eco, as olefriis/Eco2 shows a real scan",
+    "protocol": "bluetooth",
+    "name": "0;0:04:2F:06:25:A0;eTRV",
+    "address": "00:04:2F:06:25:A0",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 1 made up",
+    "protocol": "bluetooth",
+    "name": "1;0:04:2F:06:25:A1;eTRV",
+    "address": "00:04:2F:06:25:A1",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 2 made up",
+    "protocol": "bluetooth",
+    "name": "2;0:04:2F:06:25:A2;eTRV",
+    "address": "00:04:2F:06:25:A2",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 3 made up",
+    "protocol": "bluetooth",
+    "name": "3;0:04:2F:06:25:A3;eTRV",
+    "address": "00:04:2F:06:25:A3",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 4 made up",
+    "protocol": "bluetooth",
+    "name": "4;0:04:2F:06:25:A4;eTRV",
+    "address": "00:04:2F:06:25:A4",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 5 made up",
+    "protocol": "bluetooth",
+    "name": "5;0:04:2F:06:25:A5;eTRV",
+    "address": "00:04:2F:06:25:A5",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 6 made up",
+    "protocol": "bluetooth",
+    "name": "6;0:04:2F:06:25:A6;eTRV",
+    "address": "00:04:2F:06:25:A6",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco, status 7 made up",
+    "protocol": "bluetooth",
+    "name": "7;0:04:2F:06:25:A7;eTRV",
+    "address": "00:04:2F:06:25:A7",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Danfoss Eco on older firmware, without a status digit; made up after the real scan",
+    "protocol": "bluetooth",
+    "name": "0:04:2F:06:25:B0;eTRV",
+    "address": "00:04:2F:06:25:B0",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

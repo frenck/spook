@@ -1,0 +1,51 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ibepower",
+  "repository": "Ibepower/Ibepower-Homeassistant-Integration",
+  "name": "Ibepower Technologies S.L.",
+  "device": "Ibepower IBEPlug, IBEDiv or IBEMeter",
+  "reviewed": {
+    "ref": "v1.3.4",
+    "manifest_sha256": "007965adf221d56020ae053408b7bd0b3a3082ce4ddd36c2fb488841fbd37831",
+    "config_flow_sha256": "ac00e7ad2a3c26c3d24c03c8abca81df1a5ea20fd681a40d60453ce4d68b816f",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12 announces three types of Ibepower's own. config_flow.py:30-51 names the device by type (33-41), aborts without a TXT mac (47-51), and adds the rest straight away (125-136) without asking the device anything"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ibeplug._tcp.local.",
+        "properties": {
+          "mac": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. config_flow.py:47-51 aborts without a TXT mac, so the matcher asks for one that is not empty. A type of Ibepower's own; the integration is the maker's (Ibepower Technologies S.L., the README's discovery table)"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ibediv._tcp.local.",
+        "properties": {
+          "mac": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. config_flow.py:47-51 aborts without a TXT mac, so the matcher asks for one that is not empty. A type of Ibepower's own; the integration is the maker's (Ibepower Technologies S.L., the README's discovery table)"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ibemeter._tcp.local.",
+        "properties": {
+          "mac": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. config_flow.py:47-51 aborts without a TXT mac, so the matcher asks for one that is not empty. A type of Ibepower's own; the integration is the maker's (Ibepower Technologies S.L., the README's discovery table)"
+    }
+  ]
+}

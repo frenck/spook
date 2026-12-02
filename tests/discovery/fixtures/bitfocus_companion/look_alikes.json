@@ -1,0 +1,15 @@
+[
+  {
+    "about": "Companion's websocket satellite announcement, which the integration does not use",
+    "type": "_comp-sat-ws._tcp.local.",
+    "name": "Companion (studio-pc)._comp-sat-ws._tcp.local.",
+    "hostname": "studio-pc.local.",
+    "ip_address": "192.168.1.73",
+    "port": 16623,
+    "properties": {
+      "id": "a1b2c3d4e5f6a7b8",
+      "version": "4.1.0",
+      "protocolVersion": "1.7.0"
+    }
+  }
+]

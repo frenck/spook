@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "cala",
+  "repository": "cala-systems/cala-home-assistant",
+  "name": "Cala",
+  "device": "Cala heat pump water heater",
+  "reviewed": {
+    "ref": "v0.5.2",
+    "manifest_sha256": "8ca1070aad9766af136c7ca6b12d3b06692a7f54823836ebf5497bf8e4c94f23",
+    "config_flow_sha256": "b698e3e4d5e7e1ddda226487c120d91ef3c30a28753717cfdaa2f922ab818a3a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:22-24 announces _cala._tcp. config_flow.py:104-138 takes every announcement of it: it needs a host (118-119), uses a TXT device_id only when there is one (112-116), and turns away a Home Assistant without MQTT (126-127), which says nothing about the device. Cala Systems' own integration, its README says the water heater announces itself"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_cala._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:22-24. A type of Cala Systems' own, announced by their water heater and read by their own integration (config_flow.py:104-138), which asks nothing more of the announcement"
+    }
+  ]
+}

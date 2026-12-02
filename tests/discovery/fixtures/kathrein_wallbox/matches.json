@@ -1,0 +1,9 @@
+[
+  {
+    "about": "A Kathrein KWB-AC35 wallbox asking for an address, from Kathrein's block, named KWB plus its serial number as the README describes; the serial number and the rest of the MAC are made up",
+    "protocol": "dhcp",
+    "ip": "192.168.1.180",
+    "hostname": "kwbg0r1234567",
+    "macaddress": "00:D0:55:01:23:45"
+  }
+]

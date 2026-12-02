@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another thermometer with the same standard service; made up",
+    "protocol": "bluetooth",
+    "name": "Thermo-T20",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00001809-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "The same name without the service",
+    "protocol": "bluetooth",
+    "name": "Genial-T31",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

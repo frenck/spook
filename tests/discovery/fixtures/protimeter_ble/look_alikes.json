@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another CSR based device with the same command service and a name of its own",
+    "protocol": "bluetooth",
+    "name": "CSR-SENSOR",
+    "address": "AA:BB:CC:DD:EE:22",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00005500-d102-11e1-9b23-00025b00a5a5"]
+  },
+  {
+    "about": "A sensor heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Protimeter_a300c758",
+    "address": "00:22:A3:00:C7:58",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

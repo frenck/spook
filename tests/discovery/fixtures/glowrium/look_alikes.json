@@ -1,0 +1,11 @@
+[
+  {
+    "about": "Another lamp whose name starts alike; made up",
+    "protocol": "bluetooth",
+    "name": "Glowstone-01",
+    "address": "AA:BB:CC:30:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

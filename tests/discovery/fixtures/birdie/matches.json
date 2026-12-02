@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Birdie Pro, as upstream's tests advertise it",
+    "protocol": "bluetooth",
+    "name": "Birdie Pro",
+    "address": "AA:BB:CC:80:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["4c9b9a7b-370d-473b-8109-f4dfeb661012"]
+  },
+  {
+    "about": "A Birdie Pro heard by a passive proxy",
+    "protocol": "bluetooth",
+    "name": "Birdie Pro",
+    "address": "AA:BB:CC:80:00:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["4c9b9a7b-370d-473b-8109-f4dfeb661012"]
+  }
+]

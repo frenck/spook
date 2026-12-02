@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another remote of the same maker with a different model in its name",
+    "protocol": "bluetooth",
+    "name": "cddz.remote.cdwx4",
+    "address": "AA:BB:CC:DD:EE:12",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A longer name that only starts the same: the matcher has no wildcard",
+    "protocol": "bluetooth",
+    "name": "cddz.remote.cdwx8x",
+    "address": "AA:BB:CC:DD:EE:13",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

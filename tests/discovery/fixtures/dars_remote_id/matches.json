@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A D.A.R.S. receiver, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "DARS-C6L-1A2B",
+    "address": "AA:BB:CC:20:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

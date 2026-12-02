@@ -1,0 +1,24 @@
+[
+  {
+    "about": "The same company ID with other data; made up",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "6672": "000e002a1f07021001260101"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A scale heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "ES-SNG01",
+    "address": "AA:BB:CC:DD:EE:04",
+    "connectable": false,
+    "manufacturer_data": {
+      "6672": "000d002a1f07021001260101"
+    },
+    "service_uuids": []
+  }
+]

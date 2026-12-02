@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A generator heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "EU2200i",
+    "address": "AA:BB:CC:20:00:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["066b0001-5d90-4939-a7ba-7b9222f53e81"]
+  },
+  {
+    "about": "Another device with a lookalike UUID that is not Honda's service",
+    "protocol": "bluetooth",
+    "name": "BLE Device",
+    "address": "AA:BB:CC:20:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["066b0002-5d90-4939-a7ba-7b9222f53e81"]
+  }
+]

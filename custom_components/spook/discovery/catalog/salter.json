@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "salter",
+  "repository": "stuartp44/hasalter",
+  "name": "Salter",
+  "device": "Salter Cook Bluetooth kitchen thermometer",
+  "reviewed": {
+    "ref": "v1.1.0",
+    "manifest_sha256": "f95f9041e858435e8094e221ec79eb39af96c58d1c010b0b233f3f847003d831",
+    "config_flow_sha256": "dbcef7ccb8aff999dc3f6f92f57ccf8ef175d1db9783c56bc05a046a57ab3771",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-10 matches the exact name SALTER-BKT together with company ID 46080, both at once. config_flow.py:24-43 takes every match by address and shows the confirm form (45-71)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "SALTER-BKT",
+        "manufacturer_id": 46080,
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-10. The whole name, no wildcard, with Salter's brand in it and the model the README lists (SALTER-BKT); the company ID alone is not registered to anyone, but Home Assistant asks for both at once"
+    }
+  ]
+}

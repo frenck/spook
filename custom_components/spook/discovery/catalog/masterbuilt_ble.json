@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "masterbuilt_ble",
+  "repository": "joeknoll/masterbuilt-ble",
+  "name": "Masterbuilt Grill",
+  "device": "Masterbuilt smoker or grill",
+  "reviewed": {
+    "ref": "v0.1.2",
+    "manifest_sha256": "947bbded12fd0b3ebb9b8eeda106999cfa3c0e0f7280f2d64081744cf1267d6e",
+    "config_flow_sha256": "1915c13695b2b1f7b09df333fb376a10cc5e91403603026dfb274399cc259ea7",
+    "other_files_sha256": {
+      "const.py": "d44e185021c5300b068a3c9b66e70892985f14001866f6819cfd79760ea5154c"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-14 matches FFF0 with company ID 0x4842, or a connectable name starting with Masterbuilt. config_flow.py:53-63 turns away what is_masterbuilt (24-32) does not accept: the FFF0 pair, or a name starting with Masterbuilt (const.py:37). The confirm form follows without asking the grill anything"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Masterbuilt*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:10-13. The maker's own name at the start, the same case-sensitive prefix config_flow.py:32 checks with const.py:37. No matcher of Home Assistant's own takes this name"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:5-9 matches FFF0 with company ID 0x4842. Matcher not exact: FFF0 is a shared 16-bit service (const.py:30-33 says so) and 0x4842 is not a registered company ID."
+  ]
+}

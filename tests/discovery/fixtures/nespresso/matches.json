@@ -1,0 +1,38 @@
+[
+  {
+    "about": "A Barista with its service; the name is left out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:70:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["65241910-0253-11e7-93ae-92361f002671"]
+  },
+  {
+    "about": "A Vertuo Pop, named as upstream's docs/machine-models.md shows it",
+    "protocol": "bluetooth",
+    "name": "CV2_5443B29C51B2",
+    "address": "AA:BB:CC:70:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["06aa1910-f22a-11e3-9daa-0002a5d5c51b"]
+  },
+  {
+    "about": "A Vertuo Creatista, named as upstream's docs/machine-models.md shows it",
+    "protocol": "bluetooth",
+    "name": "Vertuo_CV5_78421CC0B0EE",
+    "address": "AA:BB:CC:70:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["06aa1910-f22a-11e3-9daa-0002a5d5c51b"]
+  },
+  {
+    "about": "A Vertuo Up with its service; the name is left out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:70:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["96600100-526e-4676-a11a-af1eb848165b"]
+  }
+]

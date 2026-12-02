@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Gen 1 Bluetooth only Watchdog: upstream takes it, Spook leaves its three letter prefixes out; the name is made up",
+    "protocol": "bluetooth",
+    "name": "PMD1A2B3C",
+    "address": "AA:BB:CC:A0:00:07",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

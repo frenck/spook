@@ -1,0 +1,35 @@
+[
+  {
+    "about": "A telemetry packet, as upstream's tests carry it from a TM6030; the name is the address, as Home Assistant reports a monitor without one",
+    "protocol": "bluetooth",
+    "name": "AA:BB:CC:DD:EE:01",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": false,
+    "manufacturer_data": {
+      "945": "4f544f54454c450200c00c0000715406180000ff00000000"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A device info packet with the serial and model of upstream's docs/tech-info.md; the last two bytes are its example too",
+    "protocol": "bluetooth",
+    "name": "AA:BB:CC:DD:EE:01",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": false,
+    "manufacturer_data": {
+      "945": "4f544f333238319d7c38010d1210036404021a8e170004"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A status packet as upstream's docs/tech-info.md lays it out; the bytes after the documented ones are made up",
+    "protocol": "bluetooth",
+    "name": "AA:BB:CC:DD:EE:01",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": false,
+    "manufacturer_data": {
+      "945": "4f544f5354415401730073008abc040007b3000000000000"
+    },
+    "service_uuids": []
+  }
+]

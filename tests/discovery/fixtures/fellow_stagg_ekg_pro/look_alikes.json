@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Stagg EKG+ as another Marketplace integration finds it, by service 1820; the name is left out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:60:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00001820-0000-1000-8000-00805f9b34fb"]
+  }
+]

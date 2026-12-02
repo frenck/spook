@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ooler",
+  "repository": "PostLogical/ooler",
+  "name": "Ooler",
+  "device": "Ooler sleep system",
+  "reviewed": {
+    "ref": "2026.4.1",
+    "manifest_sha256": "3413deef8e2fbc2fa44056c46629055e62b6760503516437f4b4a42d079ebcb7",
+    "config_flow_sha256": "70152ba8218572c1ffdf17b746a102e235e981e5f1ed5d1bc0920bb3a35fde5d",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches names starting OOLER-. config_flow.py:34-43 aborts a name that does not start with OOLER, then shows the confirm form (45-65)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "OOLER-*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. The Ooler advertises OOLER- and its serial, OOLER-92106080601 in upstream's tests/conftest.py; the rule is narrower than upstream's own OOLER check"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "thermoworks_bt",
+  "repository": "jamesshannon/thermoworks-ha",
+  "name": "ThermoWorks Bluetooth",
+  "device": "ThermoWorks BlueDOT thermometer",
+  "reviewed": {
+    "ref": "v0.9.2",
+    "manifest_sha256": "e2aaa98911d57a5496d3446dc5bacbec16726848dd4ecbb62e6f720d2557384c",
+    "config_flow_sha256": "2c3bc05c506c1c6d0356ea6560cdde2fd7a9a455f0e39e3b8e974558b150353d",
+    "other_files_sha256": {
+      "ble/parser.py": "88afba82875bdbd225573d5a2b81aede1efad65160ed7b84e9dbb3f17024eeb0",
+      "ble/bluedot.py": "9d21f5edc5dc6d215bd0af0fb5caea71fed79ca162fcd04b33618259deafea82"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches a connectable BlueDOT name. config_flow.py:33-44 turns away what ble/parser.py:54-61 does not take as a BlueDOT: ble/bluedot.py:105-116 wants a name starting BlueDOT, the same as the manifest. config_flow.py:46-63 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "BlueDOT*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The thermometer advertises BlueDOT: Artisan and pyDE1 find it by the same name (artisan-roaster-scope/artisan, src/artisanlib/bluedot.py; jeffsf/pyDE1, thermometer/bluedot.py)"
+    }
+  ]
+}

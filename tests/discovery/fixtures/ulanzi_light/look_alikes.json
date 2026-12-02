@@ -1,0 +1,22 @@
+[
+  {
+    "about": "A device using the unregistered company ID 0xFF0F, without Ulanzi's name",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "65295": "0102"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A light heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Ulanzi light(3C4D)",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

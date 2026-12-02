@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "kathrein_wallbox",
+  "repository": "zomtec/ha-kathrein-wallbox",
+  "name": "Kathrein Wallbox",
+  "device": "Kathrein KWB-AC wallbox",
+  "reviewed": {
+    "ref": "v1.0.3",
+    "manifest_sha256": "037901a914f6b0a452a00bc48b9dd509bd1f9b7e422fea275c6ca21e30218956",
+    "config_flow_sha256": "3926e5b467fcfa930e127b6b87264d39d8fea70db3d5f781f4f3c4ed8fc7ebb4",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:7 matches Kathrein's MAC block together with the host name kwb*. config_flow.py:196-212 takes every wallbox it is handed: it reads the serial number from the host name after the prefix (config_flow.py:44, config_flow.py:200), only talks to the wallbox to follow one that is already set up and moved, and otherwise shows the confirm form (config_flow.py:214-233) before reading it over Modbus. The README says the wallbox asks for an address as KWB followed by its serial number from Kathrein's block 00:D0:55, and Kathrein's Modbus register list in the repository gives the serial number as G0Rxxxxxxx"
+  },
+  "rules": [
+    {
+      "protocol": "dhcp",
+      "match": {
+        "macaddress": "00D055*",
+        "hostname": "kwb*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:7, copied whole. 00:D0:55 is registered to Kathrein-Werke KG (IEEE, via Wireshark's manufacturer list), and the host name KWB plus serial number is the wallbox's own; Kathrein's other products on the block, such as satellite receivers, do not call themselves kwb. Home Assistant has no integration for the block or the name"
+    }
+  ]
+}

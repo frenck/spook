@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another device in upstream's tests, only the battery service",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000180f-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A soother heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Deluxe Soother",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["e2bcfff0-39b2-a193-c63c-8ef1bb786d55"]
+  }
+]

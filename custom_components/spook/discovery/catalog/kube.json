@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "kube",
+  "repository": "frane/ha-kube",
+  "name": "KUBE Gate (AVO, Easy, Key Automation, Levada)",
+  "device": "Key Automation KUBE gate controller",
+  "reviewed": {
+    "ref": "v0.3.15",
+    "manifest_sha256": "d81dc921267e31080f20fcd2e26e533a1c66462641dd40dbb7b5c830346b86e4",
+    "config_flow_sha256": "4f1d2d9e7d13a67a4b35acbe17b2d3a6b2a1d41cf4e970556f9299592668368a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches a name that starts with KUBE. config_flow.py:90-101 takes every one by address and config_flow.py:104-119 shows the setup form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "KUBE*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. The KUBE module in AVO, Easy, Key Automation and Levada gates advertises KUBE and a code, such as KUBEAUW (upstream's README)"
+    }
+  ]
+}

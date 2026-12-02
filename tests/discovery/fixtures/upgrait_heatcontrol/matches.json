@@ -1,0 +1,15 @@
+[
+  {
+    "about": "A UPGRAIT HeatControl, as the maker's tests/components/upgrait_heatcontrol/test_zeroconf.py announces it; address made up",
+    "type": "_upgrait-hc._tcp.local.",
+    "name": "UPGRAIT HeatControl 1000000068971dd6._upgrait-hc._tcp.local.",
+    "hostname": "uhc-1000000068971dd6.local.",
+    "ip_address": "192.168.1.62",
+    "port": 8001,
+    "properties": {
+      "vendor": "UPGRAIT GmbH",
+      "model": "HeatControl",
+      "version": "1609"
+    }
+  }
+]

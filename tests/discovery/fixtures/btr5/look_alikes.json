@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another FiiO receiver; the name is made up from FiiO's line",
+    "protocol": "bluetooth",
+    "name": "FiiO BTR7",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "Another device in upstream's tests",
+    "protocol": "bluetooth",
+    "name": "Desk Lamp",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]
