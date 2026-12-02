@@ -322,8 +322,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "cf03deb6f43e3f0e",
-      "source": "80540a67972bea89",
+      "hash": "f472888631c5b3d6",
+      "source": "ce420832312f29c8",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Supprimer les copies superflues, garder la plus récente",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -334,13 +334,14 @@
         "dashboard": "tableau de bord",
         "label": "étiquette",
         "repair": "correction",
+        "script": "script",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "string": "chaîne",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",

@@ -319,8 +319,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "52ba84c96669ac5f",
-      "source": "80540a67972bea89",
+      "hash": "484571571142a97c",
+      "source": "ce420832312f29c8",
       "glossary": {
         "Clear the extra copies, keep the most recent": "清除多余副本，保留最新的",
         "Let me fix it myself": "让我自己处理",
@@ -331,13 +331,14 @@
         "dashboard": "仪表盘",
         "label": "标签",
         "repair": "修复",
+        "script": "脚本",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
         "string": "字符串",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",

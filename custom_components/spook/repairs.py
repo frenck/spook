@@ -71,7 +71,11 @@ from .attribute_checking import (
 from .attribute_value_checking import as_yaml, async_unknown_attribute_values
 from .configuration_cache import reading_for
 from .const import DOMAIN, LOGGER, YIELD_AFTER
-from .dashboard_resources import is_yaml_managed, redundant_item_ids
+from .dashboard_resources import (
+    find_duplicates,
+    is_yaml_managed,
+    redundant_item_ids,
+)
 from .dismissals import async_get_dismissals
 from .ectoplasms.lovelace.dashboards import async_forget_changed_dashboard
 from .ectoplasms.spook.triggers.state_changed import (
@@ -2906,6 +2910,12 @@ class DuplicateResourceFixFlow(_RemoveOrIgnoreFixFlow):
         # this flow cannot assume the inspection that raised the issue is what
         # loaded it. Reading it cold would clear nothing and still say it did.
         await resources.async_get_info()
+
+        # The list may have changed since the issue was raised. When what is
+        # left no longer loads anything twice, like an exact repeat of one
+        # `module` URL, the repair would not report it, so this clears nothing.
+        if key not in find_duplicates(resources.async_items() or []):
+            return self.async_create_entry(data={})
 
         # Worked out again after every deletion rather than once up front.
         # Each delete awaits, and somebody editing the same resource in that

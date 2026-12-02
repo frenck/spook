@@ -219,7 +219,11 @@ class _FakeResources:
 
 
 class _DuplicateResource(_Haunting):
-    """A resource listed twice; one copy less takes the finding away."""
+    """A resource listed twice; one copy less takes the finding away.
+
+    A classic `js` script, because the browser runs one of those every time
+    it is listed. The same `module` URL twice runs once and is not reported.
+    """
 
     repair_class = duplicate_resources.SpookRepair
 
@@ -232,7 +236,7 @@ class _DuplicateResource(_Haunting):
     def _add(self, url: str) -> None:
         """List a resource once more."""
         self.resources.items.append(
-            {"id": str(len(self.resources.items)), "url": url, "type": "module"}
+            {"id": str(len(self.resources.items)), "url": url, "type": "js"}
         )
 
     async def haunt(self, name: str) -> str:
@@ -240,17 +244,17 @@ class _DuplicateResource(_Haunting):
         url = f"/local/{name.lower()}.js"
         self._add(url)
         self._add(url)
-        return f"module|{url}"
+        return f"js|{url}"
 
     async def take_away(self, owner: str) -> None:
         """Remove one of the copies."""
-        url = owner.removeprefix("module|")
+        url = owner.removeprefix("js|")
         copy = next(item for item in self.resources.items if item["url"] == url)
         self.resources.items.remove(copy)
 
     async def bring_back(self, owner: str) -> None:
         """List it twice again."""
-        self._add(owner.removeprefix("module|"))
+        self._add(owner.removeprefix("js|"))
 
 
 class _PublicWwwFiles(_Haunting):

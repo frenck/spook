@@ -279,8 +279,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "cb57706a2b061016",
-      "source": "80540a67972bea89",
+      "hash": "5d37fa380e0621c0",
+      "source": "ce420832312f29c8",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Limpar as cópias sobrando e ficar com a mais recente",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -291,11 +291,12 @@
         "dashboard": "dashboard",
         "label": "etiqueta",
         "repair": "reparo",
+        "script": "script",
         "by hand": "à mão",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",

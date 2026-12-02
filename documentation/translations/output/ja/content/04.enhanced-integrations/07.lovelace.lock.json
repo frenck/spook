@@ -320,8 +320,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "caddf251df6f93fd",
-      "source": "80540a67972bea89",
+      "hash": "21971216257e65bf",
+      "source": "ce420832312f29c8",
       "glossary": {
         "Clear the extra copies, keep the most recent": "余分なコピーを削除して、最新のものを残す",
         "Let me fix it myself": "自分で直す",
@@ -332,13 +332,14 @@
         "dashboard": "ダッシュボード",
         "label": "ラベル",
         "repair": "修復",
+        "script": "スクリプト",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "string": "文字列",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",

@@ -35,6 +35,15 @@ _HACS_THROUGH_LOCAL_PREFIX = "/local/community/"
 # whether two resources are the same one.
 _SEPARATOR = "|"
 
+# The types the browser loads once per exact URL, however often they are
+# listed. A `module` goes through the module map, which is keyed on the exact
+# URL, so a second `<script type="module">` with the same URL does not run it
+# again. A `css` with the same URL applies the same rules twice, which changes
+# nothing. For these only two different URLs for one thing load it twice.
+# A classic `js` script runs every time it is added, so for that one, and any
+# type not listed here, an exact repeat is already one load too many.
+_LOADED_ONCE_PER_URL = frozenset({"module", "css"})
+
 
 def is_local(url: str) -> bool:
     """Return whether this URL maps to a file Home Assistant serves itself."""
@@ -91,14 +100,36 @@ def shown_name(key: str, urls: list[str]) -> str:
     return target_of(key)
 
 
+def _loads_twice(resource_type: str, urls: list[str]) -> bool:
+    """Return whether the browser ends up loading one of these twice.
+
+    Home Assistant adds a fresh element for every resource, without checking
+    what is already there. Whether that loads the file again is up to the
+    browser, and depends on the type.
+    """
+    if resource_type in _LOADED_ONCE_PER_URL:
+        return len(set(urls)) > 1
+
+    return len(urls) > 1
+
+
 def find_duplicates(items: Iterable[dict]) -> dict[str, list[str]]:
-    """Return every resource listed more than once, by what it points at."""
-    seen: dict[str, list[str]] = {}
+    """Return every resource listed more than once, by what it points at.
+
+    Only the ones that load something twice. An exact repeat of a `module` or
+    a `css` is untidy, but harmless, and not worth a repair.
+    """
+    seen: dict[str, tuple[str, list[str]]] = {}
     for item in items:
         if item.get("url"):
-            seen.setdefault(group_key(item), []).append(item["url"])
+            _, urls = seen.setdefault(group_key(item), (item.get("type", ""), []))
+            urls.append(item["url"])
 
-    return {key: urls for key, urls in seen.items() if len(urls) > 1}
+    return {
+        key: urls
+        for key, (resource_type, urls) in seen.items()
+        if _loads_twice(resource_type, urls)
+    }
 
 
 def describe(key: str, urls: list[str]) -> str:
