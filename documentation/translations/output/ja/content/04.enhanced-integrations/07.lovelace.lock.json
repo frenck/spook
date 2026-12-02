@@ -127,8 +127,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "d0659728ab36c1f9",
-      "source": "e0dfc901927901c6",
+      "hash": "d26542dfa605cb8f",
+      "source": "89ad221c19085471",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -144,10 +144,11 @@
         "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
-        "known limitations": "既知の制限"
+        "known limitations": "既知の制限",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-actions",

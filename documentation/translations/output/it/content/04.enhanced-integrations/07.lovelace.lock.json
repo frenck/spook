@@ -127,8 +127,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "affbb0a1e97bfb13",
-      "source": "e0dfc901927901c6",
+      "hash": "32c5a890e616632b",
+      "source": "89ad221c19085471",
       "glossary": {
         "Save": "Salva",
         "attribute": "attributo",
@@ -145,10 +145,11 @@
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "known limitations": "limiti noti",
+        "list": "lista",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-actions",

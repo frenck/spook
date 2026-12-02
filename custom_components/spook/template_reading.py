@@ -1734,8 +1734,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._in_macro = 0
 
         # The pairs found so far, kept in the order found. How many `not`
-        # stand right in front of an expression, by its `id`, and which `not`
-        # have their outcome compared. And what each binding was found to be
+        # turn an expression around, by its `id`, and which `not` have their
+        # outcome compared. And what each binding was found to be
         # the state of, once per binding and depth.
         self._attribute_pairs: dict[Pair, None] = {}
         self._state_pairs: dict[Pair, None] = {}
@@ -3256,10 +3256,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         reads it before what it turns around. A `not` whose outcome is
         compared or tested is taken as written, without it: what it is held
         to may turn it back, as in `(not is_state(...)) == false`.
+
+        What turns around an `and` or an `or` turns around both sides, the
+        way `not (a and b)` is `not a or not b`. What turns around a ternary
+        turns around both branches, never the test that picks one.
         """
         if isinstance(node, nodes.Not):
             if id(node) not in self._compared_outcomes:
                 self._negations[id(node.node)] = self._negations.get(id(node), 0) + 1
+        elif isinstance(node, (nodes.And, nodes.Or, nodes.CondExpr)):
+            self._negations_handed_on(node)
         elif isinstance(node, nodes.Compare):
             self._outcomes_compared(
                 [node.expr, *(operand.expr for operand in node.ops)]
@@ -3278,6 +3284,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_by_lookup(node, env)
         elif isinstance(node, (nodes.Getattr, nodes.Getitem)):
             self._attribute_read(node, env)
+
+    def _negations_handed_on(self, node: nodes.And | nodes.Or | nodes.CondExpr) -> None:
+        """Hand the turns of an `and`, an `or` or a ternary on to what it is made of.
+
+        Set, not added: only the parent stands right in front of a part, so
+        nothing else counts turns for it. And a part read twice keeps the
+        same count, where adding would turn it back on the second read.
+        """
+        if not (turns := self._negations.get(id(node))):
+            return
+
+        if isinstance(node, nodes.CondExpr):
+            parts = [node.expr1, node.expr2]
+        else:
+            parts = [node.left, node.right]
+        for part in parts:
+            if part is not None:
+                self._negations[id(part)] = turns
 
     def _outcomes_compared(self, operands: Iterable[nodes.Node]) -> None:
         """Note the `not` among what a comparison or a test holds against something."""

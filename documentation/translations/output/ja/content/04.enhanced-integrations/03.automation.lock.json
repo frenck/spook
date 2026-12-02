@@ -238,8 +238,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "93700a216b583664",
-      "source": "21cd6fe298b1bfe0",
+      "hash": "f1499575255d7c00",
+      "source": "72cfdbd265c1136d",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -265,7 +265,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-devices",

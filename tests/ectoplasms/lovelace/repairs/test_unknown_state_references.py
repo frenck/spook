@@ -674,11 +674,13 @@ async def test_state_filter_text_python_reads_as_a_number_is_a_state(
 
 
 @pytest.mark.usefixtures("recorder_mock")
-@pytest.mark.parametrize("operator", ["in", "not in"])
 async def test_state_filter_number_in_a_list_is_a_state(
-    hass: HomeAssistant, issue_registry: ir.IssueRegistry, operator: str
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
-    """Test `"1.0"` in a list is judged: membership compares text, never numbers."""
+    """Test `"1.0"` in a list is judged: membership compares text, never numbers.
+
+    In a list with nothing the light can be in, so the list is reported.
+    """
     await _recorded_kitchen_light(hass)
 
     found = await _states_found(
@@ -687,12 +689,12 @@ async def test_state_filter_number_in_a_list_is_a_state(
         _entity_filter(
             {
                 "entity": "light.kitchen",
-                "state_filter": [{"operator": operator, "value": ["on", "1.0"]}],
+                "state_filter": [{"operator": "in", "value": ["dimmed", "1.0"]}],
             }
         ),
     )
 
-    assert found == "- `1.0` for `light.kitchen`"
+    assert found == "- `1.0` for `light.kitchen`\n- `dimmed` for `light.kitchen`"
 
 
 async def test_dashboard_saved_meanwhile_is_left_for_the_next_round(
@@ -879,3 +881,138 @@ async def test_what_a_markdown_template_is_sure_of_is_all_that_is_read(
         )
         is None
     )
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    "card",
+    [
+        _visible_when(condition="state", entity="light.kitchen", state_not="none"),
+        _visible_when(
+            condition="state", entity="light.kitchen", state_not=["none", "dimmed"]
+        ),
+        _visible_when(
+            condition="not",
+            conditions=[{"condition": "state", "state": "none"}],
+        ),
+        _visible_when(
+            condition="not",
+            conditions=[
+                {
+                    "condition": "or",
+                    "conditions": [{"condition": "state", "state": ["none", "dimmed"]}],
+                }
+            ],
+        ),
+        _entity_filter(
+            {
+                "entity": "light.kitchen",
+                "state_filter": [{"operator": "!=", "value": "none"}],
+            }
+        ),
+        _entity_filter(
+            {
+                "entity": "light.kitchen",
+                "state_filter": [{"operator": "not in", "value": ["none", "dimmed"]}],
+            }
+        ),
+        _entity_filter(
+            {
+                "entity": "light.kitchen",
+                "state_filter": [{"operator": "in", "value": ["on", "dimmed"]}],
+            }
+        ),
+        _entity_filter(
+            "light.kitchen",
+            conditions=[{"condition": "state", "state_not": "none"}],
+        ),
+    ],
+)
+async def test_guards_and_lists_are_fine(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, card: dict[str, Any]
+) -> None:
+    """Test a guard, or a list with a state that can happen, is no mistake.
+
+    The frontend compares `state ?? state_not`, the latter turned around,
+    and a `not` holds when none of its conditions do (`checkStateCondition`
+    and `checkNotCondition` in `src/panels/lovelace/common/validate-condition.ts`).
+    An entity filter's `!=` and `not in` hold the state to not be what they
+    name (`evaluateStateFilter` in `src/panels/lovelace/common/evaluate-filter.ts`).
+    """
+    await _recorded_kitchen_light(hass)
+
+    assert await _states_found(hass, issue_registry, card) is None
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    "card",
+    [
+        _visible_when(
+            condition="not",
+            conditions=[
+                {
+                    "condition": "not",
+                    "conditions": [{"condition": "state", "state": ["home", "open"]}],
+                }
+            ],
+        ),
+        _visible_when(
+            condition="not",
+            conditions=[{"condition": "state", "state_not": ["home", "open"]}],
+        ),
+        _entity_filter(
+            {
+                "entity": "light.kitchen",
+                "state_filter": [{"operator": "in", "value": ["home", "open"]}],
+            }
+        ),
+    ],
+)
+async def test_a_list_that_can_never_match_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, card: dict[str, Any]
+) -> None:
+    """Test a list the state must be in, without a state it can be in, is reported.
+
+    Turned around twice is a list the state must be in again.
+    """
+    await _recorded_kitchen_light(hass)
+
+    found = await _states_found(hass, issue_registry, card)
+
+    assert found == "- `home` for `light.kitchen`\n- `open` for `light.kitchen`"
+
+
+async def test_the_same_slip_compared_two_ways_is_one_finding(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a state is the state, however it was compared, in the issue too."""
+    _kitchen_light(hass)
+
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": dashboard(
+            _visible_when(condition="state", state="On"),
+            _visible_when(condition="state", state_not="On"),
+        )
+    }
+    await repair.async_inspect()
+
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["states"] == (
+        "- `On` for `light.kitchen` (did you mean `on`?)"
+    )
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {
+            "type": "vertical-stack",
+            "cards": [
+                _visible_when(condition="state", state="On"),
+                _visible_when(condition="state", state_not="On"),
+            ],
+        },
+    )
+    assert found == {"states": ["light.kitchen:On (did you mean on?)"]}

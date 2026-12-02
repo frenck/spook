@@ -1,0 +1,39 @@
+source: https://www.home-assistant.io/dashboards/conditional/
+note: >-
+  Cards shown unless the speaker is unavailable: a `state_not`, a state
+  condition inside a `not`, and an entity filter with `not in`. Each holds
+  the state to not be what it names, so a state the entity is never in is a
+  guard here. The issue writes the state as it is, however it was compared.
+expect:
+  entities:
+    find: [media_player.living_room, media_player.kitchen]
+  states:
+    find:
+      - media_player.living_room: unavailable
+      - media_player.kitchen: unavailable
+      - media_player.kitchen: unknown
+---
+type: vertical-stack
+cards:
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: media_player.living_room
+        state_not: unavailable
+    card:
+      type: media-control
+      entity: media_player.living_room
+  - type: tile
+    entity: media_player.living_room
+    visibility:
+      - condition: not
+        conditions:
+          - condition: state
+            entity: media_player.living_room
+            state: unavailable
+  - type: entity-filter
+    entities:
+      - media_player.kitchen
+    state_filter:
+      - operator: not in
+        value: [unavailable, unknown]

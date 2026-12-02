@@ -1259,7 +1259,8 @@ _not_on = {("light.a", _not_one_of("on"))}
             },
         ),
         # A `not` turns around what stands right behind it, a second one
-        # turns it back. In front of a chain it turns around all of it.
+        # turns it back. In front of a chain it turns around all of it, and
+        # in front of an `and` or `or` each side of it.
         ("{{ not is_state('light.a', 'on') }}", _not_on),
         ("{{ not (is_state('light.a', 'on')) }}", _not_on),
         ("{{ not not is_state('light.a', 'on') }}", _ON),
@@ -1268,7 +1269,7 @@ _not_on = {("light.a", _not_one_of("on"))}
         ("{{ not states('light.a') == 'on' }}", _not_on),
         ("{{ not states('light.a') != 'on' }}", _ON),
         ("{{ not (states('light.a') == 'on' == evening) }}", _ON),
-        ("{{ not (is_state('light.a', 'on') and evening) }}", _ON),
+        ("{{ not (is_state('light.a', 'on') and evening) }}", _not_on),
         # A `not` compared once more is taken as written.
         ("{{ (not is_state('light.a', 'on')) == false }}", _ON),
         ("{{ (not states('light.a') == 'on') is false }}", _ON),

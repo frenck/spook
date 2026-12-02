@@ -17,6 +17,8 @@ from pytest_homeassistant.components.recorder.common import (
 )
 
 from homeassistant.components.light import LightEntity
+from homeassistant.helpers import condition, config_validation as cv
+from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.automation.repairs.unknown_state_references import (
@@ -353,4 +355,174 @@ async def test_a_guard_does_not_hide_the_same_state_elsewhere(
             issue_registry, "automation_unknown_state_references_automation.guarded"
         )
         is None
+    )
+
+
+def _kitchen_light_is(state: Any) -> dict[str, Any]:
+    """Return a state condition on the kitchen light."""
+    return {"condition": "state", "entity_id": "light.kitchen", "state": state}
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param(
+            {"condition": "not", "conditions": [_kitchen_light_is("none")]},
+            id="not",
+        ),
+        pytest.param({"not": [_kitchen_light_is("none")]}, id="not:"),
+        pytest.param(
+            {"not": [{"or": [{"and": [_kitchen_light_is("none")]}]}]},
+            id="not around or and and",
+        ),
+    ],
+)
+async def test_a_not_around_a_state_never_there_holds_in_home_assistant(
+    hass: HomeAssistant, config: dict[str, Any]
+) -> None:
+    """Test the premise: a `not` around a state the light is never in always holds.
+
+    Home Assistant's `not` holds when none of its conditions do, so it is a
+    guard, written out or as the shorthand.
+    """
+    give_entity_objects(hass, "light.kitchen", kind=LightEntity)
+    hass.states.async_set("light.kitchen", "off")
+
+    validated = await condition.async_validate_condition_config(
+        hass, cv.CONDITION_SCHEMA(config)
+    )
+    check = await condition.async_from_config(hass, validated)
+
+    assert check(hass) is True
+
+
+async def test_a_not_around_an_and_holds_in_home_assistant(
+    hass: HomeAssistant,
+) -> None:
+    """Test the premise: `not (true and ...)` turns the comparison around."""
+    hass.states.async_set("light.kitchen", "off")
+
+    template = Template("{{ not (true and states('light.kitchen') == 'none') }}", hass)
+
+    assert template.async_render() is True
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        pytest.param(
+            [{"condition": "not", "conditions": [_kitchen_light_is("none")]}],
+            id="not",
+        ),
+        pytest.param([{"not": _kitchen_light_is("none")}], id="not: with one"),
+        pytest.param(
+            [{"not": [{"or": [_kitchen_light_is(["none", "dimmed"])]}]}],
+            id="not around a list",
+        ),
+        pytest.param(
+            [
+                {
+                    "condition": "template",
+                    "value_template": (
+                        "{{ not (true and states('light.kitchen') == 'none') }}"
+                    ),
+                }
+            ],
+            id="template with a not around an and",
+        ),
+        pytest.param(
+            [
+                {
+                    "condition": "template",
+                    "value_template": (
+                        "{{ not (is_state('light.kitchen', 'on')"
+                        " or states('light.kitchen') in ['none', '']) }}"
+                    ),
+                }
+            ],
+            id="template with a not around an or",
+        ),
+    ],
+)
+async def test_a_state_under_a_not_is_a_guard(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    conditions: list[dict[str, Any]],
+) -> None:
+    """Test a state the light is never in, turned around by a `not`, is fine."""
+    await _async_kitchen_light_with_history(hass)
+    await _async_automation(hass, {"conditions": conditions})
+
+    assert await _async_states_reported(hass, issue_registry) is None
+
+
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        pytest.param([{"not": [_kitchen_light_is("On")]}], id="not"),
+        pytest.param(
+            [
+                {
+                    "condition": "template",
+                    "value_template": "{{ not (x and states('light.kitchen') == 'On') }}",
+                }
+            ],
+            id="template",
+        ),
+    ],
+)
+async def test_a_slip_in_case_under_a_not_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    conditions: list[dict[str, Any]],
+) -> None:
+    """Test a guard against `On` is still reported: it never holds back `on`."""
+    give_entity_objects(hass, "light.kitchen", kind=LightEntity)
+    hass.states.async_set("light.kitchen", "off")
+    await _async_automation(hass, {"conditions": conditions})
+
+    assert await _async_states_reported(hass, issue_registry) == (
+        "- `On` for `light.kitchen` (did you mean `on`?)"
+    )
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        pytest.param(
+            [
+                {
+                    "condition": "not",
+                    "conditions": [{"not": [_kitchen_light_is(["home", "open"])]}],
+                }
+            ],
+            id="not twice",
+        ),
+        pytest.param(
+            [
+                {
+                    "condition": "template",
+                    "value_template": (
+                        "{{ not (x and not states('light.kitchen')"
+                        " in ['home', 'open']) }}"
+                    ),
+                }
+            ],
+            id="template with a not twice",
+        ),
+    ],
+)
+async def test_a_list_turned_around_twice_that_can_never_match_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    conditions: list[dict[str, Any]],
+) -> None:
+    """Test a second `not` turns it back into a list the state must be in."""
+    await _async_kitchen_light_with_history(hass)
+    await _async_automation(hass, {"conditions": conditions})
+
+    assert await _async_states_reported(hass, issue_registry) == (
+        "- `home` for `light.kitchen`\n- `open` for `light.kitchen`"
     )

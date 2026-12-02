@@ -90,8 +90,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "eba72ffad0de6ace",
-      "source": "da4da83102c0d1ab",
+      "hash": "21e4a7556d5cc112",
+      "source": "b6fbf8275026a38b",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -110,7 +110,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-devices",

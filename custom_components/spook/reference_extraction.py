@@ -1099,14 +1099,19 @@ def _literal_attribute_values(
 
 
 def _state_values(
-    config: dict[str, Any], keys: tuple[str, ...], *, in_condition: bool = False
+    config: dict[str, Any],
+    keys: tuple[str, ...],
+    *,
+    in_condition: bool = False,
+    negated: bool = False,
 ) -> list[str | ComparedState | AttributeValue]:
     """Return what a state trigger or condition waits for under these keys.
 
     States, or with an `attribute:` written out, values of that attribute.
     One worked out by a template names nothing to check. Each key is a
     comparison of its own: a list under it is one of those states, and
-    `not_from` and `not_to` name what the state must not be.
+    `not_from` and `not_to` name what the state must not be. A condition
+    `negated` by a `not` around it turns that around once more.
     """
     if "attribute" not in config:
         return [
@@ -1114,7 +1119,7 @@ def _state_values(
             for key in keys
             for state in compared_states(
                 _literal_states(config.get(key), in_condition=in_condition),
-                negative=key in _NEGATIVE_STATE_KEYS,
+                negative=(key in _NEGATIVE_STATE_KEYS) != negated,
             )
         ]
 
@@ -1131,12 +1136,16 @@ def _state_values(
 
 
 def _state_reference(
-    config: dict[str, Any],
+    config: dict[str, Any], *, negated: bool = False
 ) -> tuple[Any, list[str | ComparedState | AttributeValue]] | None:
-    """Return the entity IDs and states a state trigger or condition names."""
+    """Return the entity IDs and states a state trigger or condition names.
+
+    `negated` says a condition is under an odd number of `not` conditions.
+    No trigger ever is.
+    """
     if config.get("condition") == "state":
         return config.get("entity_id"), _state_values(
-            config, ("state",), in_condition=True
+            config, ("state",), in_condition=True, negated=negated
         )
 
     trigger = config.get("trigger") or config.get("platform")
@@ -1184,21 +1193,38 @@ def _followed_states(
     ]
 
 
+def _negates(config: dict[str, Any], key: str) -> bool:
+    """Return whether what sits under this key of a condition is turned around.
+
+    A `not` condition holds when none of its conditions do. So by De Morgan,
+    each state condition under it, through any `and` and `or`, is held to
+    not be what it names. Written out, or as the shorthand `not:`.
+    """
+    if config.get("condition") == "not":
+        return key == "conditions"
+    return key == "not" and "condition" not in config
+
+
 def _walk_state_references(
     config: Any,
     found: set[tuple[str, str | ComparedState | AttributeValue]],
     followed: list[tuple[dict[str, Any], str | ComparedState | AttributeValue]],
+    *,
+    negated: bool = False,
 ) -> None:
-    """Recursively collect the states triggers and conditions wait for."""
+    """Recursively collect the states triggers and conditions wait for.
+
+    `negated` says the walk is under an odd number of `not` conditions.
+    """
     if isinstance(config, list):
         for item in config:
-            _walk_state_references(item, found, followed)
+            _walk_state_references(item, found, followed, negated=negated)
         return
 
     if not isinstance(config, dict):
         return
 
-    if (reference := _state_reference(config)) is not None:
+    if (reference := _state_reference(config, negated=negated)) is not None:
         entity_ids, states = reference
         found.update(
             (entity_id, state)
@@ -1211,7 +1237,9 @@ def _walk_state_references(
     for key, value in config.items():
         if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
-        _walk_state_references(value, found, followed)
+        _walk_state_references(
+            value, found, followed, negated=negated != _negates(config, key)
+        )
 
 
 def extract_state_references_from_config(config: Any) -> NamedReferences:
