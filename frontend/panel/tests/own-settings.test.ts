@@ -34,6 +34,19 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
     .map(([message]) => message)
     .filter((message) => message.type === "spook/settings/update");
 
+describe("the settings page", () => {
+  it("names what a setting does, never the key it is stored under", async () => {
+    const { hass, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const text = wrapper.text();
+
+    for (const key of Object.keys(state.settings)) {
+      expect(text).not.toContain(key);
+    }
+    expect(text).not.toContain("dashboard_elements");
+  });
+});
+
 describe("the grace of unused custom integrations", () => {
   const grace = (wrapper: VueWrapper) =>
     wrapper.find<HTMLInputElement>(

@@ -161,9 +161,6 @@ onScopeDispose(() => {
         {{ name }}
       </label>
       <p class="text-[13px]/snug text-muted">{{ description }}</p>
-      <div class="mt-1 font-mono text-[11px] break-all text-dimmed">
-        {{ setting }}
-      </div>
     </div>
 
     <div class="flex shrink-0 items-center gap-2">
