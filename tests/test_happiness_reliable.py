@@ -56,6 +56,7 @@ from custom_components.spook.happiness.sources.integration_issues import (
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
 from custom_components.spook.settings import (
+    FAILED_INTEGRATIONS_AFTER_MINUTES,
     HAPPINESS_COUNTS_AFTER_HOURS,
     async_get_settings,
 )
@@ -276,6 +277,25 @@ async def test_setup_failed_after_a_quarter_of_an_hour(
     assert readings[SETUP_FAILED] == FAILED
     assert readings[RETRYING] == PASSED
     assert readings[FAILED_UNLOAD] == PASSED
+
+
+async def test_setup_failed_after_the_minutes_somebody_set(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
+) -> None:
+    """Test a setup error counts after the minutes set, not a quarter of an hour."""
+    async_get_settings(hass).async_set_numbers({FAILED_INTEGRATIONS_AFTER_MINUTES: 45})
+    flaky.fails_with = ConfigEntryError("Broken")
+    entry = await _flaky_entry(hass)
+    lasts = Lasts(hass)
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert _read(hass, lasts)[SETUP_FAILED] == PASSED
+
+    await pass_time(hass, freezer, timedelta(minutes=44))
+    assert _read(hass, lasts)[SETUP_FAILED] == PASSED
+
+    await pass_time(hass, freezer, timedelta(minutes=1))
+    assert _read(hass, lasts)[SETUP_FAILED] == FAILED
 
 
 async def test_a_migration_error_is_setup_failed(

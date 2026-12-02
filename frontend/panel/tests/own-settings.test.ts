@@ -116,6 +116,30 @@ describe("how long before something costs happiness", () => {
   });
 });
 
+describe("how long before a failed integration shows", () => {
+  it("shows the minutes Spook goes by, and saves another number", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const failedAfter = () =>
+      wrapper.find<HTMLInputElement>(
+        '[data-setting="failed_integrations_after_minutes"] input',
+      );
+    expect(failedAfter().element.value).toBe("15");
+
+    await failedAfter().setValue("60");
+    await failedAfter().trigger("blur");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      failed_integrations_after_minutes: 60,
+    });
+    expect(state.settings.failed_integrations_after_minutes).toBe(60);
+  });
+});
+
 describe("the low battery level", () => {
   it("shows the level Spook goes by", async () => {
     const { hass, state } = homeAssistant();
