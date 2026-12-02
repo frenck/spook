@@ -75,8 +75,9 @@ class SpookService(AbstractSpookAdminService):
         if state is None or state.state == STATE_UNAVAILABLE:
             return row
 
+        # Gone, or unavailable before its state says so.
         entity = async_get_update_entity(self.hass, entity_id)
-        if entity is None:
+        if entity is None or not entity.available:
             return row
 
         row["available"] = True

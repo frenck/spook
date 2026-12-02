@@ -1088,7 +1088,7 @@
       "message": "Say where to: after another item, or the top or bottom."
     },
     "update_install_all_failed": {
-      "message": "Not every update could be installed: {failures}. Everything else that had an update was installed."
+      "message": "Not every update could be installed: {failures}. The other updates still had their turn."
     },
     "update_no_update_entities": {
       "message": "The target has no update entities. Pick the updates, or the areas, devices, floors or labels that hold them."

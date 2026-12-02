@@ -117,6 +117,27 @@ async def test_a_state_without_its_entity(
     assert response["update.restored"]["release_notes"] is None  # type: ignore[index]
 
 
+async def test_unavailable_before_its_state_says_so(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    house: dict[str, MockUpdateEntity],
+) -> None:
+    """An entity that went unavailable is not asked, whatever its state says."""
+    # pylint: disable-next=protected-access
+    house["firmware"]._attr_available = False  # noqa: SLF001
+    house["firmware"].notes_error = AssertionError("asked anyway")
+
+    response = await async_call(
+        hass, "get_release_notes", hass_admin_user, entity_id="update.firmware"
+    )
+
+    assert response is not None
+    assert response["update.firmware"]["available"] is False  # type: ignore[index]
+    assert response["update.firmware"]["latest_version"] == "1.1.0"  # type: ignore[index]
+    assert response["update.firmware"]["release_notes"] is None  # type: ignore[index]
+    assert response["update.firmware"]["error"] is None  # type: ignore[index]
+
+
 @pytest.mark.parametrize(
     ("failure", "error"),
     [

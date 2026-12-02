@@ -89,8 +89,8 @@
     },
     {
       "id": "get-release-notes",
-      "hash": "9d2cdce8cbf16cc6",
-      "source": "c09aa72d2907fc6f",
+      "hash": "b58afc626eb22e14",
+      "source": "9aa88e58c34e205f",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
