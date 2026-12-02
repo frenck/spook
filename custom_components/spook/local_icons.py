@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import timedelta
+import math
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Final
@@ -217,9 +218,14 @@ def _style(element: ET.Element) -> dict[str, str]:
 def _numbers(value: str) -> list[float] | None:
     """Return the numbers in a `viewBox`, or None if it is not only numbers."""
     try:
-        return [float(number) for number in re.split(r"[\s,]+", value.strip())]
+        numbers = [float(number) for number in re.split(r"[\s,]+", value.strip())]
     except ValueError:
         return None
+
+    # Python reads `inf` and `nan` as numbers, a browser does not.
+    if not all(math.isfinite(number) for number in numbers):
+        return None
+    return numbers
 
 
 def _length(value: str | None) -> float | None:
@@ -227,9 +233,11 @@ def _length(value: str | None) -> float | None:
     if value is None:
         return None
     try:
-        return float(value.strip().removesuffix("px"))
+        length = float(value.strip().removesuffix("px"))
     except ValueError:
         return None
+
+    return length if math.isfinite(length) else None
 
 
 def _view_box(svg: ET.Element) -> str:
@@ -327,6 +335,14 @@ def _check_presentation(name: str, style: dict[str, str]) -> None:
         msg = (
             "it uses the even-odd fill rule, and Home Assistant fills "
             "icons with the nonzero rule"
+        )
+        raise UnusableIconError(msg)
+    # A gradient or a pattern can fade to nothing, and which parts it does
+    # is up to the paint, not the path.
+    if style.get("fill", "").strip().lower().startswith("url("):
+        msg = (
+            f"a `<{name}>` in it is filled with a gradient or a pattern, and "
+            "Home Assistant draws icons in one solid color"
         )
         raise UnusableIconError(msg)
     if _is_see_through(style):

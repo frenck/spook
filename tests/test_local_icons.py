@@ -252,6 +252,45 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             "its `viewBox` is not four numbers with a size: `0 0 0 24`",
         ),
         (
+            (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 inf 24">'
+                '<path d="M0 0z"/></svg>'
+            ),
+            "its `viewBox` is not four numbers with a size: `0 0 inf 24`",
+        ),
+        (
+            (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 nan nan">'
+                '<path d="M0 0z"/></svg>'
+            ),
+            "its `viewBox` is not four numbers with a size: `0 0 nan nan`",
+        ),
+        (
+            (
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1e999" height="24">'
+                '<path d="M0 0z"/></svg>'
+            ),
+            "it has no `viewBox`, nor a `width` and `height` in pixels",
+        ),
+        (
+            _SVG.format(
+                '<defs><linearGradient id="fade"><stop offset="0"/>'
+                '<stop offset="1" stop-opacity="0"/></linearGradient></defs>'
+                '<path fill="url(#fade)" d="M0 0z"/>'
+            ),
+            (
+                "a `<path>` in it is filled with a gradient or a pattern, and "
+                "Home Assistant draws icons in one solid color"
+            ),
+        ),
+        (
+            _SVG.format('<g style="fill: URL(#fade) black"><path d="M0 0z"/></g>'),
+            (
+                "a `<g>` in it is filled with a gradient or a pattern, and "
+                "Home Assistant draws icons in one solid color"
+            ),
+        ),
+        (
             _SVG.format("<title>Empty</title>"),
             "it draws nothing: there is no `<path>` in it",
         ),
