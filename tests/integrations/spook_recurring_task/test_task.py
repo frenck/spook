@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -22,6 +23,7 @@ from homeassistant.const import (
 )
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -387,6 +389,41 @@ async def test_removing_the_task_forgets_it(
 
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
+
+    assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
+
+
+async def test_removing_the_task_during_a_save_forgets_it(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test a save still on its way does not bring a deleted task back."""
+    entry = await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+
+    # Hold the next write halfway, the way a slow disk does.
+    write_started = asyncio.Event()
+    release_write = asyncio.Event()
+    # The disk under every Store. Private, but the one place to hold a write.
+    file_io = storage._FileStoreIO  # noqa: SLF001  # pylint: disable=protected-access
+    write = file_io.async_write
+
+    async def _slow_write(io: Any, *args: Any) -> None:
+        write_started.set()
+        await release_write.wait()
+        await write(io, *args)
+
+    with patch.object(file_io, "async_write", _slow_write):
+        # The first reading there is: the task keeps its unit.
+        hass.states.async_set(_SOURCE, "1200", {ATTR_UNIT_OF_MEASUREMENT: "h"})
+        async_fire_time_changed(hass)
+        await write_started.wait()
+
+        removal = hass.async_create_task(
+            hass.config_entries.async_remove(entry.entry_id)
+        )
+        await asyncio.sleep(0)
+        release_write.set()
+        assert await removal
+        await hass.async_block_till_done()
 
     assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
 

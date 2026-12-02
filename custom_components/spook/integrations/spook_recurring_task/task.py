@@ -21,6 +21,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, REPEAT_AFTER_DONE
 
@@ -30,14 +31,26 @@ if TYPE_CHECKING:
 STORAGE_VERSION = 1
 
 
+_STORES: HassKey[dict[str, Store[dict[str, Any]]]] = HassKey(DOMAIN)
+
+
 def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
-    """Return where one task keeps what it knows."""
-    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+    """Return where one task keeps what it knows.
+
+    One Store per task, kept across reloads. A removal of the helper then
+    goes through the same Store as a save that is still on its way, and
+    waits for it: the file stays gone.
+    """
+    stores = hass.data.setdefault(_STORES, {})
+    if (store := stores.get(entry_id)) is None:
+        store = stores[entry_id] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+    return store
 
 
 async def async_remove_store(hass: HomeAssistant, entry_id: str) -> None:
     """Forget a task that was deleted."""
     await _store(hass, entry_id).async_remove()
+    hass.data[_STORES].pop(entry_id)
 
 
 def _reached(position: float, target: float) -> bool:
