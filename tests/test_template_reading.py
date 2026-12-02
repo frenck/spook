@@ -1235,6 +1235,34 @@ def test_what_a_state_trigger_or_condition_compares_as_text_is_not_a_template(
         ),
         pytest.param(
             {
+                "variables": {
+                    "wanted": {
+                        "nested": {"condition": "state", "state": NEVER_RENDERED}
+                    }
+                }
+            },
+            id="a state condition's shape deep in a variable",
+        ),
+        pytest.param(
+            {
+                "repeat": {
+                    "for_each": [
+                        {"x": {"condition": "state", "state": NEVER_RENDERED}}
+                    ],
+                    "sequence": [],
+                }
+            },
+            id="a state condition's shape deep in the items of a repeat",
+        ),
+        pytest.param(
+            {
+                "action": "notify.notify",
+                "data": {"deep": [{"trigger": "state", "to": NEVER_RENDERED}]},
+            },
+            id="a state trigger's shape deep in a payload",
+        ),
+        pytest.param(
+            {
                 "trigger": "spook.state_changed",
                 "options": {"to": ["on"], "for": NEVER_RENDERED},
             },

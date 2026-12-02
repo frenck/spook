@@ -6054,8 +6054,9 @@ _ENTITY_ID_KEY = "entity_id"
 # of sight, like what is handed to a macro.
 _STOP = "stop"
 _RESPONSE_VARIABLE = "response_variable"
-# The items a repeat goes over: values, never a trigger or a condition.
-_FOR_EACH = "for_each"
+# Keys that hold somebody's own values, all the way down: data, variables,
+# and the items a repeat goes over. Never a trigger or a condition.
+_DATA_KEYS = _PAYLOAD_KEYS | _VARIABLE_BLOCKS | {"for_each"}
 
 
 @per_configuration
@@ -6108,6 +6109,9 @@ class _Collecting:
     in_payload: bool = False
     # Inside a variable a script hands out as its response.
     handed_out: bool = False
+    # Anywhere under data, a variable block or the items a repeat goes over,
+    # however deep: somebody's own values, never a trigger or a condition.
+    in_data: bool = False
 
 
 def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
@@ -6124,16 +6128,12 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             reference = key == _ENTITY_ID_KEY or collecting.handed_out
             collecting.found.append((node, reference))
     elif isinstance(node, dict):
+        in_data = collecting.in_data or key in _DATA_KEYS
+
         # Never rendered, so no template, whatever it looks like. Only in a
-        # trigger, a condition or a step: in data, a variable or the items
-        # a repeat goes over, `to` and `state` are somebody's own.
-        if not (
-            collecting.in_payload
-            or collecting.in_variables
-            or key in _PAYLOAD_KEYS
-            or key in _VARIABLE_BLOCKS
-            or key == _FOR_EACH
-        ):
+        # trigger, a condition or a step: in somebody's data, `to` and
+        # `state` are that somebody's own.
+        if not in_data:
             node = without_values_compared_as_text(node)
 
         # The values of a variable block are the variables, by name.
@@ -6141,6 +6141,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             collecting,
             in_variables=key in _VARIABLE_BLOCKS and not collecting.in_payload,
             in_payload=collecting.in_payload or key in _PAYLOAD_KEYS,
+            in_data=in_data,
         )
         for name, value in node.items():
             _collect_templates(value, name, inside)

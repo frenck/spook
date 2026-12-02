@@ -23,6 +23,9 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.spook.action_extraction import (
+    extract_not_entity_ids_from_config,
+)
 from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.automation.repairs import (
     unknown_entity_references as automation_entities,
@@ -617,3 +620,71 @@ async def test_a_template_helper_with_only_good_lookups_is_fine(
         )
         is None
     )
+
+
+# Looks up something that is no entity ID, and is read wherever it is rendered.
+NO_ENTITY_ID = "{{ states('nodot') }}"
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        pytest.param(
+            {
+                "triggers": [
+                    {"trigger": "state", "entity_id": "a.b", "to": NO_ENTITY_ID}
+                ]
+            },
+            set(),
+            id="the to of a state trigger, never rendered",
+        ),
+        pytest.param(
+            {"conditions": [{"condition": "state", "state": [NO_ENTITY_ID]}]},
+            set(),
+            id="the state of a state condition, never rendered",
+        ),
+        pytest.param(
+            {
+                "triggers": [
+                    {"trigger": "state", "entity_id": "a.b", "for": NO_ENTITY_ID}
+                ]
+            },
+            {"nodot"},
+            id="the for of a state trigger",
+        ),
+        pytest.param(
+            {
+                "variables": {
+                    "wanted": {"nested": {"condition": "state", "state": NO_ENTITY_ID}}
+                }
+            },
+            {"nodot"},
+            id="a state condition's shape deep in a variable",
+        ),
+        pytest.param(
+            {
+                "actions": [
+                    {
+                        "repeat": {
+                            "for_each": [
+                                {"x": {"condition": "state", "state": NO_ENTITY_ID}}
+                            ],
+                            "sequence": [],
+                        }
+                    }
+                ]
+            },
+            {"nodot"},
+            id="a state condition's shape deep in the items of a repeat",
+        ),
+    ],
+)
+async def test_what_a_state_trigger_compares_as_text_is_not_read(
+    hass: HomeAssistant, config: dict[str, Any], expected: set[str]
+) -> None:
+    """Test a value Home Assistant never renders is not read, and data still is.
+
+    A state trigger or condition compares its states as text. The same shape
+    anywhere in somebody's data, however deep, is that somebody's own.
+    """
+    assert extract_not_entity_ids_from_config(hass, config) == expected
