@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
     ATTR_ENTITY_ID,
+    ATTR_GROUP_ENTITIES,
+    ENTITY_MATCH_ALL,
     EVENT_STATE_CHANGED,
     STATE_UNAVAILABLE,
 )
@@ -16,6 +18,8 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from homeassistant.helpers.entity import entity_sources
+from homeassistant.helpers.group import get_group_entities
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.target import (
     TargetSelection,
@@ -30,10 +34,16 @@ from .const import (
     CONF_RULE,
     CONF_STATES,
     CONF_TARGET,
+    DOMAIN,
     RULE_ABOVE,
     RULE_STATE,
     RULE_UNAVAILABLE,
 )
+
+# The group integration: old style groups, and the light, cover, switch and
+# other groups of the group helper. Hue's own groups do the same.
+_GROUP_INTEGRATION = "group"
+_HUE_GROUP = "is_hue_group"
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -49,20 +59,46 @@ if TYPE_CHECKING:
     )
 
 
-def group_members(state: State | None) -> list[str] | None:
+def group_members(hass: HomeAssistant, state: State | None) -> list[str] | None:
     """Return the members of an entity that is a group, or None.
 
-    A group is anything that lists its members in `entity_id`: an old style
-    group, and the light, cover, switch and other groups of the group helper.
+    Core's own list of groups comes first. Not every group is on it yet, so
+    an entity of the group integration, or a Hue group, that lists members
+    in `entity_id` is one too. Other entities put a list there as well, the
+    min/max sensor its inputs, and those are no group: they count as
+    themselves.
     """
     if state is None:
         return None
 
+    if (entity := get_group_entities(hass).get(state.entity_id)) is not None:
+        return list(entity.group.member_entity_ids)
+
+    source = entity_sources(hass).get(state.entity_id)
+    if not (
+        state.domain == _GROUP_INTEGRATION
+        or (source is not None and source["domain"] == _GROUP_INTEGRATION)
+        or state.attributes.get(_HUE_GROUP) is True
+    ):
+        return None
+
     members = state.attributes.get(ATTR_ENTITY_ID)
-    if not isinstance(members, list | tuple):
+    if isinstance(members, str) or not isinstance(
+        members, list | tuple | set | frozenset
+    ):
         return None
 
     return [member for member in members if isinstance(member, str)]
+
+
+def _group_membership(state: State | None) -> tuple[Any, Any]:
+    """Return what a group's state says about its members, to spot a change."""
+    if state is None:
+        return (None, None)
+    return (
+        state.attributes.get(ATTR_ENTITY_ID),
+        state.attributes.get(ATTR_GROUP_ENTITIES),
+    )
 
 
 class Counter:  # pylint: disable=too-many-instance-attributes
@@ -77,7 +113,6 @@ class Counter:  # pylint: disable=too-many-instance-attributes
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the counter."""
         self._hass = hass
-        self._entry_id = entry.entry_id
         self._entity_registry = er.async_get(hass)
 
         options = entry.options
@@ -91,8 +126,11 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         # Picked by hand, with the members of the groups among them. These
         # count even when hidden: someone picked them on purpose.
         self._picked: set[str] = set()
-        # Every entity that can count. None when there is no target and the
-        # domains are the whole selection.
+        # The groups picked or left out by hand. When their members change,
+        # so does the selection.
+        self._groups: set[str] = set()
+        # Every entity that can count. None when the whole home is the
+        # selection: no target and only domains, or `entity_id: all`.
         self._candidates: set[str] | None = None
         # Left out on purpose, with "Exclude target". Kept apart, so it holds
         # for the members of a group picked by hand, and for a domain alone.
@@ -157,8 +195,11 @@ class Counter:  # pylint: disable=too-many-instance-attributes
     def _async_in_selection(self, event_data: EventStateChangedData) -> bool:
         """Return if a state change is about the selection at all."""
         entity_id = event_data["entity_id"]
+        if entity_id in self._groups:
+            return True
+
         if self._candidates is None:
-            return entity_id.partition(".")[0] in self._domains
+            return not self._domains or entity_id.partition(".")[0] in self._domains
         return entity_id in self._candidates
 
     @callback
@@ -170,11 +211,11 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         entity_id = event.data["entity_id"]
         new_state = event.data["new_state"]
 
-        # A group picked by hand stands for its members. When those change,
-        # so does the selection.
-        if entity_id in self._picked and group_members(
+        # A group picked or left out by hand stands for its members. When
+        # those change, so does the selection.
+        if entity_id in self._groups and _group_membership(
             event.data["old_state"]
-        ) != group_members(new_state):
+        ) != _group_membership(new_state):
             self._async_resolve()
             self._async_recount(event.context)
             return
@@ -206,20 +247,29 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         device means here what it means to an action. That leaves hidden,
         config and diagnostic entities out, unless picked by hand.
         """
-        self._excluded = async_extract_excluded_entity_ids(
+        excluded = async_extract_excluded_entity_ids(
             self._hass, self._target, expand_group=False
         )
+        self._excluded = self._async_with_group_members(excluded)
 
-        if not self._target.has_any_target:
-            self._picked = set()
+        whole_home = ENTITY_MATCH_ALL in self._target.entity_ids
+        if not self._target.has_any_target or whole_home:
+            self._picked = self._async_with_group_members(
+                self._target.entity_ids - {ENTITY_MATCH_ALL}
+            )
             self._candidates = None
-            return
+        else:
+            selected = async_extract_referenced_entity_ids(
+                self._hass, self._target, expand_group=False
+            )
+            self._picked = self._async_with_group_members(selected.referenced)
+            self._candidates = self._picked | selected.indirectly_referenced
 
-        selected = async_extract_referenced_entity_ids(
-            self._hass, self._target, expand_group=False
-        )
-        self._picked = self._async_with_group_members(selected.referenced)
-        self._candidates = self._picked | selected.indirectly_referenced
+        self._groups = {
+            entity_id
+            for entity_id in self._picked | self._excluded
+            if group_members(self._hass, self._hass.states.get(entity_id)) is not None
+        }
 
     @callback
     def _async_with_group_members(self, entity_ids: Iterable[str]) -> set[str]:
@@ -235,7 +285,9 @@ class Counter:  # pylint: disable=too-many-instance-attributes
             if entity_id in found:
                 continue
             found.add(entity_id)
-            to_visit.extend(group_members(self._hass.states.get(entity_id)) or ())
+            to_visit.extend(
+                group_members(self._hass, self._hass.states.get(entity_id)) or ()
+            )
         return found
 
     @callback
@@ -244,7 +296,9 @@ class Counter:  # pylint: disable=too-many-instance-attributes
     ) -> None:
         """Count the whole selection again."""
         if self._candidates is None:
-            states: Iterable[State | None] = self._hass.states.async_all(self._domains)
+            states: Iterable[State | None] = self._hass.states.async_all(
+                self._domains or None
+            )
         else:
             states = map(self._hass.states.get, self._candidates)
 
@@ -267,7 +321,7 @@ class Counter:  # pylint: disable=too-many-instance-attributes
 
         # A group and its members would be counted twice. The members count,
         # the group does not.
-        if group_members(state) is not None:
+        if group_members(self._hass, state) is not None:
             return False
 
         if self._domains and state.domain not in self._domains:
@@ -290,8 +344,9 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         if not (registry_entry := self._entity_registry.async_get(entity_id)):
             return False
 
-        # Counting itself, the count would chase its own tail.
-        if registry_entry.config_entry_id == self._entry_id:
+        # A count never counts a count, itself or another. Two of them
+        # counting each other would chase each other's tail forever.
+        if registry_entry.platform == DOMAIN:
             return True
 
         # Found through a domain alone, core's target resolution did not get

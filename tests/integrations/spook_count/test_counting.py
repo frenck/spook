@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -10,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
     ATTR_ENTITY_ID,
+    ATTR_GROUP_ENTITIES,
     CONF_NAME,
     EVENT_HOMEASSISTANT_STARTED,
     EVENT_STATE_CHANGED,
@@ -27,6 +29,8 @@ from homeassistant.helpers import (
     floor_registry as fr,
     label_registry as lr,
 )
+from homeassistant.helpers.entity import entity_sources
+from homeassistant.helpers.group import get_group_entities
 
 from custom_components.spook.integrations.spook_count.const import (
     ATTR_ENTITIES,
@@ -89,6 +93,14 @@ def _registered(
     if changes:
         entry = registry.async_update_entity(entity_id, **changes)
     return entry
+
+
+def _group(
+    hass: HomeAssistant, entity_id: str, members: list[str], state: str = STATE_ON
+) -> None:
+    """Set the state of a group of the group helper, with its members."""
+    entity_sources(hass)[entity_id] = {"domain": "group", "custom_component": False}
+    hass.states.async_set(entity_id, state, {ATTR_ENTITY_ID: members})
 
 
 async def test_hand_picked_entities_count_by_state(hass: HomeAssistant) -> None:
@@ -492,9 +504,7 @@ async def test_a_group_next_to_its_members_is_not_counted_twice(
         _registered(hass, entity_id, area_id=area.id)
     hass.states.async_set("light.left", STATE_ON)
     hass.states.async_set("light.right", STATE_ON)
-    hass.states.async_set(
-        "light.both", STATE_ON, {ATTR_ENTITY_ID: ["light.left", "light.right"]}
-    )
+    _group(hass, "light.both", ["light.left", "light.right"])
     await _set_up(hass, **{CONF_TARGET: {"area_id": [area.id]}})
 
     assert _members(hass) == ["light.left", "light.right"]
@@ -503,7 +513,7 @@ async def test_a_group_next_to_its_members_is_not_counted_twice(
 async def test_a_group_counts_its_members_in_a_domain(hass: HomeAssistant) -> None:
     """Test a light group found through a domain is not counted itself."""
     hass.states.async_set("light.left", STATE_ON)
-    hass.states.async_set("light.both", STATE_ON, {ATTR_ENTITY_ID: ["light.left"]})
+    _group(hass, "light.both", ["light.left"])
     await _set_up(hass, **{CONF_DOMAINS: ["light"]})
 
     assert _members(hass) == ["light.left"]
@@ -676,3 +686,117 @@ async def test_a_renamed_excluded_entity_stays_excluded(hass: HomeAssistant) -> 
         "exclude": {ATTR_ENTITY_ID: ["light.overhead"]}
     }
     assert _members(hass) == []
+
+
+async def test_a_list_in_entity_id_alone_is_no_group(hass: HomeAssistant) -> None:
+    """Test a sensor listing its inputs in entity_id, like min/max, counts itself."""
+    hass.states.async_set("sensor.left", "10")
+    hass.states.async_set(
+        "sensor.highest", "30", {ATTR_ENTITY_ID: ["sensor.left", "sensor.right"]}
+    )
+    await _set_up(
+        hass,
+        **{
+            CONF_TARGET: {ATTR_ENTITY_ID: ["sensor.highest"]},
+            CONF_RULE: RULE_ABOVE,
+            CONF_NUMBER: 20,
+        },
+    )
+
+    assert _members(hass) == ["sensor.highest"]
+
+
+async def test_a_group_core_knows_counts_its_members(hass: HomeAssistant) -> None:
+    """Test a group on core's own list, like ZHA's, counts its members once."""
+    get_group_entities(hass)["light.zigbee_group"] = SimpleNamespace(
+        group=SimpleNamespace(member_entity_ids=["light.left", "light.right"])
+    )
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_ON)
+    hass.states.async_set(
+        "light.zigbee_group",
+        STATE_ON,
+        {ATTR_GROUP_ENTITIES: ["light.left", "light.right"]},
+    )
+    await _set_up(hass, **{CONF_DOMAINS: ["light"]})
+    assert _members(hass) == ["light.left", "light.right"]
+
+    get_group_entities(hass).pop("light.zigbee_group")
+
+
+async def test_a_hue_group_counts_its_members(hass: HomeAssistant) -> None:
+    """Test a Hue group, members in a set, stands for its members."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_OFF)
+    hass.states.async_set(
+        "light.hue_room",
+        STATE_ON,
+        {"is_hue_group": True, ATTR_ENTITY_ID: {"light.left", "light.right"}},
+    )
+    await _set_up(hass, **{CONF_TARGET: {ATTR_ENTITY_ID: ["light.hue_room"]}})
+
+    assert _members(hass) == ["light.left"]
+
+
+async def test_an_excluded_group_leaves_its_members_out(hass: HomeAssistant) -> None:
+    """Test excluding a group leaves its members out, and follows them."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_ON)
+    hass.states.async_set("light.desk", STATE_ON)
+    _group(hass, "group.omit", ["light.left"])
+    await _set_up(
+        hass,
+        **{
+            CONF_TARGET: {"exclude": {ATTR_ENTITY_ID: ["group.omit"]}},
+            CONF_DOMAINS: ["light"],
+        },
+    )
+    assert _members(hass) == ["light.desk", "light.right"]
+
+    # A member joins the excluded group.
+    _group(hass, "group.omit", ["light.left", "light.right"])
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.desk"]
+
+
+async def test_everything_counts_with_all(hass: HomeAssistant) -> None:
+    """Test `entity_id: all` is the whole home, with the domain filter kept."""
+    hass.states.async_set("light.desk", STATE_ON)
+    hass.states.async_set("switch.fan", STATE_ON)
+    await _set_up(
+        hass, **{CONF_TARGET: {ATTR_ENTITY_ID: ["all"]}, CONF_DOMAINS: ["light"]}
+    )
+    assert _members(hass) == ["light.desk"]
+
+    hass.states.async_set("light.porch", STATE_ON)
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.desk", "light.porch"]
+
+
+async def test_everything_counts_with_all_and_no_domain(hass: HomeAssistant) -> None:
+    """Test `entity_id: all` with no domain counts every entity."""
+    hass.states.async_set("light.desk", STATE_ON)
+    hass.states.async_set("switch.fan", STATE_ON)
+    await _set_up(hass, **{CONF_TARGET: {ATTR_ENTITY_ID: ["all"]}})
+    assert _members(hass) == ["light.desk", "switch.fan"]
+
+
+async def test_a_count_never_counts_another_count(hass: HomeAssistant) -> None:
+    """Test two counts of sensors leave each other out, so they cannot loop."""
+    hass.states.async_set("sensor.outside", "0")
+    options = {CONF_DOMAINS: ["sensor"], CONF_RULE: RULE_BELOW, CONF_NUMBER: 1}
+    await _set_up(hass, **options)
+    second = MockConfigEntry(
+        domain=DOMAIN,
+        title="Other",
+        options={CONF_NAME: "Other", CONF_STATES: [], **options},
+    )
+    second.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(second.entry_id)
+    await hass.async_block_till_done()
+
+    hass.states.async_set("sensor.outside", "2")
+    await hass.async_block_till_done()
+
+    assert _count(hass) == "0"
+    assert hass.states.get("sensor.other").state == "0"
