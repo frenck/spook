@@ -25,17 +25,6 @@ if TYPE_CHECKING:
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 
 
-@callback
-def async_source_device_id(hass: HomeAssistant, source: str) -> str | None:
-    """Return the device the source entity belongs to, if any."""
-    registry = er.async_get(hass)
-    if not (entity_id := er.async_resolve_entity_id(registry, source)):
-        return None
-    if not (entry := registry.async_get(entity_id)):
-        return None
-    return entry.device_id
-
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: RecurringTaskConfigEntry
 ) -> bool:
@@ -76,6 +65,13 @@ async def async_setup_entry(
             entry, options={**entry.options, CONF_SOURCE: source_entity_id}
         )
 
+    async def _source_removed() -> None:
+        """Leave the entities where they are: on the device of the task.
+
+        Without this, Home Assistant takes them off any device, the way it
+        does for helpers that sit on the device of their source.
+        """
+
     # A source stored as a registry ID that is gone resolves to nothing, and
     # Home Assistant raises on following that. The task still sets up, and
     # waits for a source that may never come.
@@ -85,8 +81,12 @@ async def async_setup_entry(
                 hass,
                 helper_config_entry_id=entry.entry_id,
                 set_source_entity_id_or_uuid=_follow_the_source,
-                source_device_id=async_source_device_id(hass, source),
+                # The task has a device of its own. Without a source device,
+                # Home Assistant does not move the entities along with the
+                # source to another device: only a rename is followed.
+                source_device_id=None,
                 source_entity_id_or_uuid=source,
+                source_entity_removed=_source_removed,
             )
         )
 

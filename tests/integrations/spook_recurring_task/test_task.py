@@ -21,6 +21,7 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -39,7 +40,7 @@ if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers import device_registry as dr
 
 _DUE = "binary_sensor.air_filter_due"
 _NEXT_DUE = "sensor.air_filter_next_due"
@@ -529,6 +530,55 @@ async def test_it_follows_a_renamed_source(
 
     assert entry.options[CONF_SOURCE] == "sensor.compressor_runtime"
     assert hass.states.get(_REMAINING).state == "400.0"
+
+
+async def test_the_task_keeps_its_device_whatever_the_source_does(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test the entities stay on the device of the task.
+
+    Moving the source to another device, or removing it, is no reason to
+    move the task. It is not a part of the heat pump, it is a chore.
+    """
+    source_entry = MockConfigEntry(domain="test")
+    source_entry.add_to_hass(hass)
+    heat_pump = device_registry.async_get_or_create(
+        config_entry_id=source_entry.entry_id, identifiers={("test", "heat_pump")}
+    )
+    other = device_registry.async_get_or_create(
+        config_entry_id=source_entry.entry_id, identifiers={("test", "other")}
+    )
+    registry_entry = entity_registry.async_get_or_create(
+        "sensor",
+        "test",
+        "runtime",
+        suggested_object_id="heat_pump_runtime",
+        device_id=heat_pump.id,
+    )
+    hass.states.async_set(_SOURCE, "1200")
+    entry = await _set_up(hass, **{CONF_INTERVAL: 500.0, CONF_SOURCE: _SOURCE})
+
+    def _devices() -> set[str | None]:
+        return {
+            entity.device_id
+            for entity in er.async_entries_for_config_entry(
+                entity_registry, entry.entry_id
+            )
+        }
+
+    task_devices = _devices()
+    assert len(task_devices) == 1
+    assert heat_pump.id not in task_devices
+
+    entity_registry.async_update_entity(registry_entry.entity_id, device_id=other.id)
+    await hass.async_block_till_done()
+    assert _devices() == task_devices
+
+    entity_registry.async_remove(registry_entry.entity_id)
+    await hass.async_block_till_done()
+    assert _devices() == task_devices
 
 
 async def test_every_interval_a_second_press_after_a_late_one_skips_nothing(
