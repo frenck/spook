@@ -224,7 +224,7 @@ class Counter:  # pylint: disable=too-many-instance-attributes
     def _async_in_selection(self, event_data: EventStateChangedData) -> bool:
         """Return if a state change is about the selection at all."""
         entity_id = event_data["entity_id"]
-        if entity_id in self._groups:
+        if entity_id in self._groups or entity_id in self._excluded:
             return True
 
         if self._candidates is None:
@@ -240,11 +240,7 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         entity_id = event.data["entity_id"]
         new_state = event.data["new_state"]
 
-        # A group picked or left out by hand stands for its members. When
-        # those change, so does the selection.
-        if entity_id in self._groups and _group_membership(
-            event.data["old_state"]
-        ) != _group_membership(new_state):
+        if self._async_changes_selection(entity_id, event):
             self._async_resolve()
             self._async_recount(event.context)
             return
@@ -258,6 +254,32 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         else:
             self.members.discard(entity_id)
         self._async_notify(event.context)
+
+    @callback
+    def _async_changes_selection(
+        self, entity_id: str, event: Event[EventStateChangedData]
+    ) -> bool:
+        """Return if a state change changes the selection, not just the count.
+
+        A group stands for its members. When those change, so does the
+        selection. So it does when an entity turns out to be a group only
+        now: a group helper that reloaded, a Hue group that was unavailable
+        at the start.
+        """
+        new_state = event.data["new_state"]
+        if entity_id in self._groups:
+            return _group_membership(event.data["old_state"]) != _group_membership(
+                new_state
+            )
+
+        if self._async_group_members(entity_id, new_state) is None:
+            return False
+
+        # A group the selection leaves out stays out, it does not get looked
+        # at again on every change.
+        return entity_id in self._excluded or not self._async_left_out_by_registry(
+            entity_id
+        )
 
     @callback
     def _async_registry_changed(self, event: Event[Any]) -> None:

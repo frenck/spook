@@ -802,7 +802,7 @@ async def test_a_count_never_counts_another_count(hass: HomeAssistant) -> None:
     assert hass.states.get("sensor.other").state == "0"
 
 
-async def _light_group(hass: HomeAssistant, members: list[str]) -> None:
+async def _light_group(hass: HomeAssistant, members: list[str]) -> MockConfigEntry:
     """Set up a real light group with the group helper, as light.both."""
     entry = MockConfigEntry(
         domain="group",
@@ -819,6 +819,7 @@ async def _light_group(hass: HomeAssistant, members: list[str]) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("light.both") is not None
+    return entry
 
 
 async def test_an_unavailable_group_is_still_a_group(hass: HomeAssistant) -> None:
@@ -886,3 +887,69 @@ async def test_hidden_members_of_a_group_count_in_a_domain(
     await _set_up(hass, **{CONF_DOMAINS: ["light"]})
 
     assert _members(hass) == ["light.left", "light.right"]
+
+
+async def test_a_reloaded_group_still_counts_its_members(hass: HomeAssistant) -> None:
+    """Test a group picked by hand is followed again after it reloads."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_OFF)
+    group = await _light_group(hass, ["light.left", "light.right"])
+    await _set_up(hass, **{CONF_TARGET: {ATTR_ENTITY_ID: ["light.both"]}})
+    assert _members(hass) == ["light.left"]
+
+    assert await hass.config_entries.async_reload(group.entry_id)
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.left"]
+
+    hass.states.async_set("light.right", STATE_ON)
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.left", "light.right"]
+
+
+async def test_a_hue_group_that_recovers_counts_its_members(
+    hass: HomeAssistant,
+) -> None:
+    """Test a Hue group unavailable at the start is a group once it is back."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_OFF)
+    hass.states.async_set("light.hue_room", STATE_UNAVAILABLE)
+    await _set_up(hass, **{CONF_TARGET: {ATTR_ENTITY_ID: ["light.hue_room"]}})
+    assert _members(hass) == []
+
+    hass.states.async_set(
+        "light.hue_room",
+        STATE_ON,
+        {"is_hue_group": True, ATTR_ENTITY_ID: ["light.left", "light.right"]},
+    )
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.left"]
+
+    hass.states.async_set("light.right", STATE_ON)
+    await hass.async_block_till_done()
+    assert _members(hass) == ["light.left", "light.right"]
+
+
+async def test_an_excluded_group_that_comes_back_stays_excluded(
+    hass: HomeAssistant,
+) -> None:
+    """Test an excluded group helper removed and added again leaves its members out."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.desk", STATE_ON)
+    _group(hass, "light.omit", ["light.left"])
+    await _set_up(
+        hass,
+        **{
+            CONF_TARGET: {"exclude": {ATTR_ENTITY_ID: ["light.omit"]}},
+            CONF_DOMAINS: ["light"],
+        },
+    )
+    assert _members(hass) == ["light.desk"]
+
+    # Removed, the way an unloading entity goes: its source goes with it.
+    entity_sources(hass).pop("light.omit")
+    hass.states.async_remove("light.omit")
+    await hass.async_block_till_done()
+    _group(hass, "light.omit", ["light.left", "light.desk"])
+    await hass.async_block_till_done()
+
+    assert _members(hass) == []
