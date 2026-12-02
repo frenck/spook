@@ -1287,6 +1287,98 @@ def test_templates_next_to_what_is_compared_as_text_are_read(
     assert templates_in_configuration(config) == [(NEVER_RENDERED, False)]
 
 
+# A key Home Assistant renders, and the value next to it.
+KEY = "{{ states('input_text.field') }}"
+VALUE = "{{ states('sensor.value') }}"
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        pytest.param(
+            {"action": "light.turn_on", "data": {KEY: 50}},
+            [(KEY, False)],
+            id="a key of data",
+        ),
+        pytest.param(
+            {"action": "light.turn_on", "data": {KEY: VALUE}},
+            [(KEY, False), (VALUE, False)],
+            id="a key before its value",
+        ),
+        pytest.param(
+            {"action": "notify.notify", "data": {"data": {"deep": [{KEY: 1}]}}},
+            [(KEY, False)],
+            id="a key deep in data",
+        ),
+        pytest.param(
+            {"event": "haunt", "event_data": {KEY: 1}},
+            [(KEY, False)],
+            id="a key of the data of an event",
+        ),
+        pytest.param(
+            {"variables": {"wanted": {KEY: 1}}},
+            [(KEY, False)],
+            id="a key in the value of a variable",
+        ),
+        pytest.param(
+            {"repeat": {"for_each": [{KEY: 1}], "sequence": []}},
+            [(KEY, False)],
+            id="a key of the items of a repeat",
+        ),
+    ],
+)
+def test_a_templated_key_of_data_is_read(
+    config: dict[str, Any], expected: list[tuple[str, bool]]
+) -> None:
+    """Test Home Assistant renders the keys of data, so they are read.
+
+    `template_complex` renders a key the same way as its value, at any
+    depth.
+    """
+    assert templates_in_configuration(config) == expected
+
+
+def test_a_templated_key_in_a_variable_handed_out_is_a_reference() -> None:
+    """Test a key in a variable a script hands out is judged like its values."""
+    config = {
+        "variables": {"reply": {KEY: 1}},
+        "sequence": [{"stop": "Done", "response_variable": "reply"}],
+    }
+
+    assert templates_in_configuration(config) == [(KEY, True)]
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param({"variables": {KEY: 1}}, id="the name of a variable"),
+        pytest.param(
+            {"trigger_variables": {KEY: 1}}, id="the name of a trigger variable"
+        ),
+        pytest.param({"attributes": {KEY: "on"}}, id="the name of an attribute"),
+        pytest.param(
+            {"sensor": [{"attributes": {KEY: "on"}}]},
+            id="the name of an attribute of a template entity",
+        ),
+        pytest.param(
+            {"trigger": "state", "entity_id": "light.a", KEY: "on"},
+            id="a key of a trigger",
+        ),
+        pytest.param(
+            {"condition": "and", "conditions": [{KEY: "on"}]},
+            id="a key of a condition",
+        ),
+        pytest.param(
+            {"action": "light.turn_on", "target": {KEY: "light.a"}},
+            id="a key of a target",
+        ),
+    ],
+)
+def test_a_key_that_is_never_rendered_is_not_read(config: dict[str, Any]) -> None:
+    """Test a key outside data is plain text, whatever it looks like."""
+    assert not templates_in_configuration(config)
+
+
 def test_loops_inside_loops_are_not_walked_again_and_again(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

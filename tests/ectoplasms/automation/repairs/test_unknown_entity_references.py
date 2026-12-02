@@ -870,6 +870,34 @@ async def test_plural_condition_entity_is_reported_unknown(
     }
 
 
+async def test_an_entity_read_only_in_a_templated_key_of_data_is_reported(
+    hass: HomeAssistant,
+) -> None:
+    """A missing entity a templated key of the data reads is reported.
+
+    Home Assistant renders the keys of data like their values, so the
+    template in the key reads `input_text.light_field` all the same.
+    """
+    entity = MockAutomationEntity(
+        raw_config={
+            "actions": [
+                {
+                    "action": "light.turn_on",
+                    "data": {"{{ states('input_text.light_field') }}": 50},
+                }
+            ],
+        },
+        referenced_entities=set(),
+    )
+    repair = SpookRepair(hass)
+    repair._known_entity_ids = set()
+    repair._known_services = async_get_all_services(hass)
+
+    assert await repair._async_compute_unknown_references(entity) == {
+        "input_text.light_field"
+    }
+
+
 async def test_automation_non_dict_returns_empty(hass: HomeAssistant) -> None:
     """A non-dict argument short-circuits to an empty set."""
     assert await extract_entities_from_automation_config(hass, []) == set()

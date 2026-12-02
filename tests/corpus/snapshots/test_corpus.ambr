@@ -4753,6 +4753,7 @@
     'users': list([
     ]),
     'variables': list([
+      'lamp',
     ]),
   })
 # ---

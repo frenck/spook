@@ -6158,8 +6158,9 @@ def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
     """Return each template of a configuration, and whether its output is a reference.
 
     In the order the configuration holds them, every time one comes back.
-    The output is a reference under `entity_id`, and anywhere in a variable
-    a script hands out as its response.
+    A templated key of data counts too, before its value. The output is a
+    reference under `entity_id`, and anywhere in a variable a script hands
+    out as its response.
 
     Remembered per configuration (`per_configuration`): what is handed out
     is shared, so whoever gets it reads it and never changes it.
@@ -6230,6 +6231,11 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
         if not in_data:
             node = without_values_compared_as_text(node)
 
+        # Home Assistant renders the keys of data too, at any depth
+        # (`template_complex`). Not the names of a variable block, nor those
+        # of the attributes of a template entity: those are plain text.
+        keys_rendered = collecting.in_data or key in _PAYLOAD_KEYS or key == "for_each"
+
         # The values of a variable block are the variables, by name.
         inside = replace(
             collecting,
@@ -6238,6 +6244,8 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             in_data=in_data,
         )
         for name, value in node.items():
+            if keys_rendered and isinstance(name, str) and is_template_string(name):
+                collecting.found.append((name, inside.handed_out))
             _collect_templates(value, name, inside)
     elif isinstance(node, (list, tuple)):
         for item in node:
