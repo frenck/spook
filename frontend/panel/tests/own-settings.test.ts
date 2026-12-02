@@ -6,7 +6,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAVE_AFTER } from "../src/composables/settings";
 import { RETRY_AFTER } from "../src/composables/rules";
-import { homeAssistant, mountPanel } from "./home-assistant";
+import { homeAssistant, mountPanel, previewFeature } from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -37,13 +37,21 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
 describe("the settings page", () => {
   it("names what a setting does, never the key it is stored under", async () => {
     const { hass, state } = homeAssistant();
+    state.labs = [previewFeature({ preview_feature: "dashboard_elements" })];
+    const strings = "component.spook.preview_features.dashboard_elements";
+    state.translations = {
+      [`${strings}.name`]: "Spook on your dashboards",
+      [`${strings}.description`]: "Cards and card features from Spook.",
+    };
     const { wrapper } = await mountPanel(hass, "/settings");
     const text = wrapper.text();
 
+    // The row is there, by its name: only its key is not.
+    expect(text).toContain("Spook on your dashboards");
+    expect(text).not.toContain("dashboard_elements");
     for (const key of Object.keys(state.settings)) {
       expect(text).not.toContain(key);
     }
-    expect(text).not.toContain("dashboard_elements");
   });
 });
 
