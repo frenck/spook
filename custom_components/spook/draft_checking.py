@@ -28,8 +28,10 @@ from .dashboard_extraction import (
     extract_entities_from_dashboard_node,
     extract_markdown_devices_from_dashboard_node,
     extract_markdown_floors_from_dashboard_node,
+    extract_markdown_labels_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     extract_targeted_floors_from_dashboard_node,
+    extract_targeted_labels_from_dashboard_node,
     is_view_node,
     views_and_strategy,
 )
@@ -89,11 +91,13 @@ from .entity_filtering import (
     async_filter_known_device_ids,
     async_filter_known_entity_ids,
     async_filter_known_floor_ids,
+    async_filter_known_label_ids,
     async_filter_known_services,
     async_get_all_entity_ids,
     async_get_deleted_entities,
     async_get_rename_suggestion_cache,
     async_template_floors_not_found,
+    async_template_labels_not_found,
 )
 from .entity_suggestions import (
     async_is_said_to_be_no_entity_id,
@@ -395,6 +399,15 @@ async def _async_check_dashboard(
             hass,
             _extract_draft_markdown_lookups(
                 config, extract_markdown_floors_from_dashboard_node
+            ),
+        ),
+        "labels": async_filter_known_label_ids(
+            hass, label_ids=extract_targeted_labels_from_dashboard_node(config)
+        )
+        | async_template_labels_not_found(
+            hass,
+            _extract_draft_markdown_lookups(
+                config, extract_markdown_labels_from_dashboard_node
             ),
         ),
         "services": async_filter_known_services(

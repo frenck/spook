@@ -5,15 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b61d6d9260d497a6",
-      "source": "9728a38d2b0b0808",
+      "hash": "f0236a9219e7798d",
+      "source": "a4a0e3456ef3182f",
       "glossary": {
         "action": "azione",
         "area": "area",
         "dashboard": "plancia",
         "device": "dispositivo",
         "floor": "piano",
-        "icon": "icona"
+        "icon": "icona",
+        "label": "etichetta"
       },
       "model": "manual",
       "date": "2026-12-02"
@@ -119,6 +120,27 @@
         "dashboard": "plancia",
         "device": "dispositivo",
         "floor": "piano",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "template": "modello",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "cad232f3d8fbb0c1",
+      "source": "090b74a35d5b3c94",
+      "glossary": {
+        "Save": "Salva",
+        "action": "azione",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
         "label": "etichetta",
         "repair": "riparazione",
         "template": "modello",

@@ -1,15 +1,14 @@
 source: https://community.home-assistant.io/t/add-target-label-to-entities-just-like-logbook-card/824750/1
 note: >-
-  Logbook card filtered by a label target. Dashboards have no label repair, and
-  a label ID is not an entity or area, so nothing is read.
-out_of_scope: >-
-  The dashboard repairs check entities, areas and actions. Floors and labels
-  on a dashboard have no repair.
+  Logbook card filtered by a label target. The label is read as one; a label
+  ID is not an entity or area.
 expect:
   entities:
     not_find: [doors]
   areas:
     not_find: [doors]
+  labels:
+    find: [doors]
 ---
 type: logbook
 target:

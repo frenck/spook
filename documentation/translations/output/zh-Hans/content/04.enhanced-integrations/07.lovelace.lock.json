@@ -5,15 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f53981b5c9b9e02b",
-      "source": "9728a38d2b0b0808",
+      "hash": "2a2e8a1c927df5ae",
+      "source": "a4a0e3456ef3182f",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "dashboard": "仪表盘",
         "device": "设备",
         "floor": "楼层",
-        "icon": "图标"
+        "icon": "图标",
+        "label": "标签"
       },
       "model": "manual",
       "date": "2026-12-02"
@@ -118,6 +119,27 @@
         "dashboard": "仪表盘",
         "device": "设备",
         "floor": "楼层",
+        "label": "标签",
+        "repair": "修复",
+        "template": "模板",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "bc593134d177f222",
+      "source": "090b74a35d5b3c94",
+      "glossary": {
+        "Save": "保存",
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
         "label": "标签",
         "repair": "修复",
         "template": "模板",

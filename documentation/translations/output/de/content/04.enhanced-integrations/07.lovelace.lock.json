@@ -5,15 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "96a7b5254e48a5cf",
-      "source": "9728a38d2b0b0808",
+      "hash": "419daee2c3b8a94d",
+      "source": "a4a0e3456ef3182f",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "floor": "Etage",
-        "icon": "Symbol"
+        "icon": "Symbol",
+        "label": "Label"
       },
       "model": "manual",
       "date": "2026-12-02"
@@ -109,6 +110,24 @@
         "dashboard": "Dashboard",
         "device": "Gerät",
         "floor": "Etage",
+        "label": "Label",
+        "repair": "Reparatur",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "ecfde2acaa8b836a",
+      "source": "090b74a35d5b3c94",
+      "glossary": {
+        "Save": "Speichern",
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
         "label": "Label",
         "repair": "Reparatur",
         "template": "Template"
