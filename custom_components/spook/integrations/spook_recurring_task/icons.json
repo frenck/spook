@@ -1,0 +1,25 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "due": {
+        "default": "mdi:calendar-check",
+        "state": {
+          "on": "mdi:calendar-alert"
+        }
+      }
+    },
+    "button": {
+      "done": {
+        "default": "mdi:check-circle-outline"
+      }
+    },
+    "sensor": {
+      "next_due": {
+        "default": "mdi:calendar-clock"
+      },
+      "remaining": {
+        "default": "mdi:timer-sand"
+      }
+    }
+  }
+}

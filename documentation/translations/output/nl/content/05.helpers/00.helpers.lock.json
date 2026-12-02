@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d5b31382982a370b",
-      "source": "e9653641c0dbddaf",
+      "hash": "4016f0a5e78d0482",
+      "source": "0f564d4f15dfccc5",
       "glossary": {
         "attribute": "attribuut",
         "entity": "entiteit",
@@ -14,12 +14,12 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "001994d5447de54a",
-      "source": "debabd5fc6041421",
+      "hash": "a1c8f4c104aaa61a",
+      "source": "a6578fb912546010",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -36,7 +36,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     }
   ]
 }

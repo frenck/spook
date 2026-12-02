@@ -10,7 +10,7 @@ description: Spook ajoute des actions, des entrées et des capteurs aux endroits
 hero:
   headline: Le reste de la boîte à outils 🧰
   title: Tapez 👻. Voyez tout.
-  description: Spook ajoute {actions} actions, trois entrées et un capteur pour tout ce qu'il y a chez vous. Pas de liste à retenir. Cherchez le fantôme quand vous ajoutez une action ou une entrée, et vous obtenez exactement ce que Spook apporte. Ça marche aussi dans toutes les langues.
+  description: Spook ajoute {actions} actions, six entrées et un capteur pour tout ce qu'il y a chez vous. Pas de liste à retenir. Cherchez le fantôme quand vous ajoutez une action ou une entrée, et vous obtenez exactement ce que Spook apporte. Ça marche aussi dans toutes les langues.
   screenshot: actions-ghost-search
   alt: La boîte de dialogue Ajouter une action de Home Assistant, avec une recherche sur l'emoji fantôme, qui liste les actions de Spook comme Mettre en veille, Augmenter la température et Augmenter la position.
 
@@ -46,6 +46,12 @@ sections:
       - title: Temps dans l'état
         description: Depuis quand la porte est fermée. Contrairement à « dernière modification », un redémarrage ne le remet pas à zéro.
         icon: i-mdi-timer-sand
+      - title: Attribut en capteur
+        description: La consigne d'un thermostat, sortie de ses attributs et placée dans un capteur avec des statistiques à long terme.
+        icon: i-mdi-format-list-bulleted-type
+      - title: Tâche récurrente
+        description: Changez le filtre tous les 90 jours. À faire, prochaine échéance, et un bouton à presser quand c'est fait.
+        icon: i-mdi-calendar-refresh
 
 more:
   title: Fouillez la boîte à outils
@@ -59,7 +65,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Entrées
-      description: Inverser, étalonnage et temps dans l'état, expliqués.
+      description: Inverser, étalonnage, copie en lecture seule, temps dans l'état, attribut en capteur et tâche récurrente, expliqués.
       icon: i-mdi-tools
       to: /helpers
     - title: Les intégrations
