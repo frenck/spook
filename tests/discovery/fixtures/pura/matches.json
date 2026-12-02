@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Pura Car diffuser that is on, built from the UUID the integration listens for, not captured",
+    "protocol": "bluetooth",
+    "name": "Pura Car",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["effc7a09-9889-44b0-a80b-1ee079591945"]
+  }
+]

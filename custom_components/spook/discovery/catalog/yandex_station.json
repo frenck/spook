@@ -1,0 +1,32 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "yandex_station",
+  "repository": "AlexxIT/YandexStation",
+  "name": "Yandex.Station",
+  "device": "Yandex smart speaker with Alice",
+  "reviewed": {
+    "ref": "v3.22.3",
+    "manifest_sha256": "78ecf75edb275d2fa36ec1ee94c2c466ba3432cd7f2744341d378e3146860088",
+    "config_flow_sha256": "9904f2d5d65efe8c20da9105ecf64253929ecd297c3b35257260e7ca1c16488d",
+    "other_files_sha256": {
+      "__init__.py": "0faf93f1723e53aa6436faff6e60811379bfc2de0d220fcad485e5b402f993bf",
+      "core/yandex_glagol.py": "0d28a863d97f22c48c19abca4562302b8ee4d124ce6e8002b4163a3ae69c0135"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json has no discovery matcher. The integration browses _yandexio._tcp itself, core/yandex_glagol.py:262-312, started from __init__.py:219-243, and reads the speaker's deviceId and platform from the TXT record to talk to it locally. The person lands on config_flow.py:59-103, the user step: a Yandex account login by QR code, cookies or token, which brings in every speaker of that account, config_flow.py:120-138"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": { "type": "_yandexio._tcp.local." },
+      "require": [
+        { "check": "property_present", "key": "deviceId" },
+        { "check": "property_present", "key": "platform" }
+      ],
+      "class": "b",
+      "evidence": "core/yandex_glagol.py:269-272 browses this type, core/yandex_glagol.py:300-304 indexes deviceId and platform and core/yandex_glagol.py:309-310 drops an announcement without them, so Spook asks for both. Yandex's own service type for the Glagol protocol on port 1961: the Yandex Station 3 announces YandexIOReceiver-<id> with deviceId, platform orion and cluster (Marker284/yandex-station-extended, docs/devices/station-3.md, from the speaker's quasar.cfg). No integration of Home Assistant takes this type or supports these speakers"
+    }
+  ]
+}

@@ -1,0 +1,440 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "skykettle",
+  "repository": "ClusterM/skykettle-ha",
+  "name": "SkyKettle",
+  "device": "Redmond SkyKettle",
+  "reviewed": {
+    "ref": "v2.8",
+    "manifest_sha256": "90382535574e5c2e1e3a76f5fadd7580d8effdf10de41be2889d746c0e843782",
+    "config_flow_sha256": "9d8be7da10ec25027cb890bc5985a319b27786f87a7a8412905850ad9cd755e4",
+    "other_files_sha256": {
+      "skykettle.py": "f5d515787cfe8c19e743f36e2616d7701d23f6ca01132f3b258c1b5531c8e71b"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "No matcher in manifest.json:1-13. The user step goes straight to the scan step (config_flow.py:50-52), which lists the connectable devices Home Assistant has seen whose name starts with RK- or RFS- (config_flow.py:73-86). The picked name is the model: config_flow.py:58-63 aborts unless skykettle.py:118-123 finds it in the model table (skykettle.py:18-45), as is or with -E after it. Then config_flow.py:96 onwards pairs the kettle. The table comes from the independent KomX/ESPHome-Ready4Sky component, and upstream's README lists the same models. Only the exact model names upstream accepts are taken"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M171S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:21, config_flow.py:79. The Redmond RK-M171S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M171S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:21, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-M171S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G200",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:23, config_flow.py:79. The Redmond RK-G200 kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G200-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:23, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G200"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G200S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:24, config_flow.py:79. The Redmond RK-G200S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G200S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:24, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G200S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G201S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:25, config_flow.py:79. The Redmond RK-G201S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G201S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:25, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G201S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G202S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:26, config_flow.py:79. The Redmond RK-G202S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G202S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:26, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G202S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G203S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:27, config_flow.py:79. The Redmond RK-G203S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G203S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:27, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G203S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G204S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:28, config_flow.py:79. The Redmond RK-G204S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G204S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:28, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G204S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G210S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:29, config_flow.py:79. The Redmond RK-G210S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G210S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:29, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G210S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G211S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:30, config_flow.py:79. The Redmond RK-G211S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G211S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:30, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G211S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G212S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:31, config_flow.py:79. The Redmond RK-G212S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G212S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:31, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G212S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G213S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:32, config_flow.py:79. The Redmond RK-G213S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G213S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:32, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G213S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G214S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:33, config_flow.py:79. The Redmond RK-G214S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G214S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:33, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G214S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G215S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:34, config_flow.py:79. The Redmond RK-G215S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G215S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:34, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G215S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RFS-KKL002",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:35, config_flow.py:79. The Redmond RFS-KKL002 kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RFS-KKL002-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:35, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RFS-KKL002"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RFS-KKL003",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:36, config_flow.py:79. The Redmond RFS-KKL003 kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RFS-KKL003-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:36, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RFS-KKL003"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RFS-KKL004",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:37, config_flow.py:79. The Redmond RFS-KKL004 kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RFS-KKL004-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:37, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RFS-KKL004"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G233S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:38, config_flow.py:79. The Redmond RK-G233S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G233S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:38, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G233S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G240S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:39, config_flow.py:79. The Redmond RK-G240S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-G240S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:39, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-G240S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M215S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:40, config_flow.py:79. The Redmond RK-M215S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M215S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:40, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-M215S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M216S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:41, config_flow.py:79. The Redmond RK-M216S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M216S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:41, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-M216S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M223S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:42, config_flow.py:79. The Redmond RK-M223S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M223S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:42, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-M223S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M136S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:43, config_flow.py:79. The Redmond RK-M136S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M136S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:43, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-M136S"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M139S",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:44, config_flow.py:79. The Redmond RK-M139S kettle by its full model name, exactly as upstream's model table takes it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RK-M139S-E",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "skykettle.py:44, 121-122, config_flow.py:79. The same kettle with -E after the model, which upstream maps to RK-M139S"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name RK-* and RFS-* (config_flow.py:79): two or three letters and a dash, a prefix other devices can share; upstream itself aborts every name outside its model table (config_flow.py:61-63)",
+    "bluetooth local_name RK-M123S, RK-M170S and RK-M173S: commented out of the model table (skykettle.py:19-22), so upstream aborts them",
+    "bluetooth service 6e400001-b5a3-f393-e0a9-e50e24dcca9e (kettle_connection.py): Nordic UART, a chip vendor's service many devices share, used only after connecting"
+  ]
+}

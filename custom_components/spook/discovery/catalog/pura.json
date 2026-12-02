@@ -1,0 +1,34 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "pura",
+  "repository": "natekspencer/ha-pura",
+  "name": "Pura",
+  "device": "Pura Car fragrance diffuser",
+  "reviewed": {
+    "ref": "1.15.1",
+    "manifest_sha256": "541e6dd68d3cdfb253cf42fce8420514dbe6337021d7a9b0b01513bca7364957",
+    "config_flow_sha256": "6a20ac949df7dc066e6805a9f145f5361a3ca390d1dc02400f90d70e678d73ce",
+    "other_files_sha256": {
+      "__init__.py": "2015c5c49ecf25969bcd4d86d74cbc384dcf67ce624e2656dec3b24565bfaa4b",
+      "car_bluetooth.py": "e8aea69d0cbbb56d1d9a247bbae18161c226de3466e5e03483f7686f13de5da8"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:1-28 has no matcher, so Home Assistant never starts the flow itself. The user step, config_flow.py:92-109, asks for the Pura account's email and password and creates the entry on a good login (config_flow.py:67-90); the car diffusers come with the account. Setup then listens for the car's Bluetooth service UUID, __init__.py:114 and car_bluetooth.py:135-143, and reads every car of the account that it hears (car_bluetooth.py:55-65)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "effc7a09-9889-44b0-a80b-1ee079591945",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "car_bluetooth.py:19 and car_bluetooth.py:135-143 find Pura Car diffusers by this advertised service UUID, connectable, as the matcher of a Bluetooth callback. The library, pypura 4.3.0 car_ble.py, says a car advertises it while it is on, and lists its two GATT characteristics in the same effc family. A random 128-bit UUID of Pura's own, and no integration of Home Assistant takes it"
+    }
+  ],
+  "left_out": [
+    "The GATT characteristics effc5050 and effc5051 (pypura car_ble.py): read and written after connecting, not advertised."
+  ]
+}

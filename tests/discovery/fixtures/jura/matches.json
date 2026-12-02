@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A JURA Z6 with the Smart Connect dongle, as the debug log in AlexxIT/Jura issue 12 shows it",
+    "protocol": "bluetooth",
+    "name": "TT214H BlueFrog",
+    "address": "FF:31:B0:E5:F6:DB",
+    "connectable": true,
+    "manufacturer_data": {
+      "171": "2a050803853b661e0500473c833a01c001b2280000000000000000"
+    },
+    "service_uuids": []
+  }
+]

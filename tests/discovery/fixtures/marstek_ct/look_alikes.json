@@ -1,0 +1,38 @@
+[
+  {
+    "about": "A CT003 smart meter reader (hmjs: MST-SMR_xxxx); upstream's picker leaves it out",
+    "protocol": "bluetooth",
+    "name": "MST-SMR_A1B2",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Venus A battery (hmjs: MST_VNSA_xxxx); upstream's picker leaves it out",
+    "protocol": "bluetooth",
+    "name": "MST_VNSA_C3D4",
+    "address": "AA:BB:CC:DD:EE:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A B2500 battery (hmjs: HM_B2500_xxxx)",
+    "protocol": "bluetooth",
+    "name": "HM_B2500_E5F6",
+    "address": "AA:BB:CC:DD:EE:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A CT002 heard by a proxy that cannot connect; upstream asks for connectable advertisements only",
+    "protocol": "bluetooth",
+    "name": "MST-TPM_A1B2",
+    "address": "AA:BB:CC:DD:EE:06",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

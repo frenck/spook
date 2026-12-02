@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A secomat in pairing mode after its WLAN button is pressed, built from the name the README and read_token.py give, not captured",
+    "protocol": "bluetooth",
+    "name": "SECOMAT-123456",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]
