@@ -1,0 +1,24 @@
+[
+  {
+    "about": "An ES-SNG01 as upstream's PROTOCOL.md captured it",
+    "protocol": "bluetooth",
+    "name": "ES-SNG01",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "6672": "000d002a1f07021001260101"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "The same scale before its name is heard, only the data",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "6672": "000d002a1f07021001260101"
+    },
+    "service_uuids": []
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "about": "The same board heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Jolt.js c904",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": false,
+    "manufacturer_data": {
+      "1424": "01"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A board on old firmware without the 0x0590 data, Nordic's ID instead; made up",
+    "protocol": "bluetooth",
+    "name": "Puck.js a1b2",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "89": "01"
+    },
+    "service_uuids": []
+  }
+]

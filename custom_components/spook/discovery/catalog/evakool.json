@@ -1,0 +1,40 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "evakool",
+  "repository": "DJS91/HA-EvakoolFridge",
+  "name": "EVAKOOL Bluetooth Fridge",
+  "device": "EVAKOOL Down Under or CoolRide fridge",
+  "reviewed": {
+    "ref": "v1.0.5",
+    "manifest_sha256": "5abeb522eb29dd950a70b3349157edd690e35968fad3a3dc0fe29aee8876e3dc",
+    "config_flow_sha256": "cafea72bb6b7ef1f27a4b6d4b318d0eb6f25df76f5718fc9498f1c53ea514373",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:9-16 matches a connectable DownUnder_ or CoolRide name. config_flow.py:42-43 and 64-70 turn away anything without the service or one of those names (case-insensitive, so wider than these rules), and config_flow.py:75-87 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DownUnder_*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. A Down Under fridge advertises DownUnder_ and a number (upstream's README and tests)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "CoolRide*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:13-16. A CoolRide fridge advertises its CoolRide name (upstream's README)"
+    }
+  ],
+  "left_out": [
+    "bluetooth service_uuid 0000e530-1212-efde-1523-785feabcd123 (manifest.json:5-8): it sits on Nordic's sample base that other products build on, and nothing shows which products use it",
+    "bluetooth local_name Cool Ride* (manifest.json:17-20): two plain words, no announcement shows a fridge with that name"
+  ]
+}

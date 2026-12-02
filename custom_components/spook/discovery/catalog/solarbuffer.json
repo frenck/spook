@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "solarbuffer",
+  "repository": "SolarBuffer/solarbuffer-homeassistant",
+  "name": "SolarBuffer",
+  "device": "SolarBuffer hub",
+  "reviewed": {
+    "ref": "v0.6.0",
+    "manifest_sha256": "e8ba40e807424fb616fbf7fce1afde55157b48129bd3b98784acee03c1456063",
+    "config_flow_sha256": "1fff8bfc42c120b69c3fcd568266da1b84ad152d47b286b988cf9b14231df5d8",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14-16 matches SolarBuffer's own service type. config_flow.py:83-104 takes every announcement: it keys on the TXT id when there is one and asks for the login. The maker's Homey app (SolarBuffer/solarbuffer-homey, app.json) discovers the same mdns-sd service solarbuffer over tcp with the TXT id"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_solarbuffer._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:14-16. A service type of SolarBuffer's own, the same one the maker's Homey app looks for; the maker's own integration"
+    }
+  ]
+}

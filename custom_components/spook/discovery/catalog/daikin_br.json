@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "daikin_br",
+  "repository": "daikin-br/ha-custom-integration",
+  "name": "Daikin Smart AC",
+  "device": "Daikin Smart AC (Brazil and India)",
+  "reviewed": {
+    "ref": "v1.3.10",
+    "manifest_sha256": "4b0f6954355cf04e5f1c7bc0b758b005dc569f67d87de72a7e6b22366ab198bf",
+    "config_flow_sha256": "f97f91bdaaa7b8176e6c7b1d6fafb25c32873c0b17bde8cffc3030deb553d720",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13 matches _iota._tcp. config_flow.py:50-109 takes every announcement with a host name (67-68), keys it on the TXT apn (65, 91) and asks for the device key. _iota._tcp is not Daikin's alone: IANA registered it to iotaMed, and the module comes from iotalabs, so Spook narrows to the instance name and apn Daikin units announce"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_iota._tcp.local.",
+        "name": "daikin smart ac*",
+        "properties": {
+          "apn": "daikin:*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:13. Narrower than upstream, never looser. Independent projects show what the unit sends: crossworth/daikin (discovery.go) browses _iota._tcp and keeps only the instance name Daikin Smart AC with an apn TXT key; gabriellasaro/daikin-smart-ac-mac (Discovery.swift) reads apn of the form DAIKIN:A1B2C3D4E5F6 and the host name DAIKIN plus three bytes"
+    }
+  ]
+}

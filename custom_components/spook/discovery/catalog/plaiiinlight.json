@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "plaiiinlight",
+  "repository": "nebeleben/plaiiin-light-homeassistant",
+  "name": "PlaiiinLight",
+  "device": "PlaiiinLight lamp",
+  "reviewed": {
+    "ref": "v0.2.0",
+    "manifest_sha256": "819d4e9097d20d7fc5db4a0ced9919d093e3b8b7b02eb466101af99f4b83416a",
+    "config_flow_sha256": "b04de4a6bb8ba008f615329d768846c108511b4e48f1299544f84168beefaea0",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12 matches the lamp's own service type. config_flow.py:195-212 takes every announcement: it keys on the TXT id or the node name and asks to share a key when the lamp is already paired. PlaiiinLightOS, the maker's open firmware for its lamps (nebeleben/plaiiin-light main/mdns_service.c), announces _plaiiinlight._tcp with vendor, node, fw, api, lamp, path, paired and id"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_plaiiinlight._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. A service type of PlaiiinLight's own, announced by the firmware its lamps ship with (main/mdns_service.c in nebeleben/plaiiin-light). The lamp also announces _http._tcp, which this rule leaves alone"
+    }
+  ]
+}

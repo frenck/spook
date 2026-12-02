@@ -1,0 +1,41 @@
+[
+  {
+    "about": "An Ibepower IBEPlug, built from the matcher and the TXT keys the flow reads, not captured",
+    "type": "_ibeplug._tcp.local.",
+    "name": "IBEPlug-A1B2C3._ibeplug._tcp.local.",
+    "hostname": "ibeplug-a1b2c3.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "mac": "24:0A:C4:A1:B2:C3",
+      "desc": "Kitchen",
+      "version": "1.3.4"
+    }
+  },
+  {
+    "about": "An Ibepower IBEDiv, built from the matcher and the TXT keys the flow reads, not captured",
+    "type": "_ibediv._tcp.local.",
+    "name": "IBEDiv-A1B2C3._ibediv._tcp.local.",
+    "hostname": "ibediv-a1b2c3.local.",
+    "ip_address": "192.168.1.61",
+    "port": 80,
+    "properties": {
+      "mac": "24:0A:C4:A1:B2:C3",
+      "desc": "Kitchen",
+      "version": "1.3.4"
+    }
+  },
+  {
+    "about": "An Ibepower IBEMeter, built from the matcher and the TXT keys the flow reads, not captured",
+    "type": "_ibemeter._tcp.local.",
+    "name": "IBEMeter-A1B2C3._ibemeter._tcp.local.",
+    "hostname": "ibemeter-a1b2c3.local.",
+    "ip_address": "192.168.1.62",
+    "port": 80,
+    "properties": {
+      "mac": "24:0A:C4:A1:B2:C3",
+      "desc": "Kitchen",
+      "version": "1.3.4"
+    }
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An Ooler, named as upstream's tests name it",
+    "protocol": "bluetooth",
+    "name": "OOLER-92106080601",
+    "address": "C8:DF:84:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

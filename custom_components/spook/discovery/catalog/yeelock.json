@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "yeelock",
+  "repository": "codyc1515/ha-yeelock",
+  "name": "Yeelock BLE",
+  "device": "Yeelock lock",
+  "reviewed": {
+    "ref": "2026.3.0",
+    "manifest_sha256": "0594e0993cb26c74f9c96c119aed4ed247f7e71721c43bb6ca233e0187aebaad",
+    "config_flow_sha256": "c17cb3469ec58ffae6c6f153caa3fda2b031c50c9928539190c3d393d597a891",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-14 matches an EL_ name or one of Yeelock's two services. config_flow.py:80-97 takes every one of them by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "58af3dca-6fc0-4fa3-9464-74662f043a3b"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-14. A service of Yeelock's own; an independent protocol write-up uses the same (aso824/yeehack PROTOCOL.md)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "58af3dca-6fc0-4fa3-9464-74662f043a3a"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-14. Yeelock's second service, as yeehack documents it"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name EL_*: three characters and a wildcard, more devices than Yeelock's locks are named like that; the two service rules find the same locks"
+  ]
+}

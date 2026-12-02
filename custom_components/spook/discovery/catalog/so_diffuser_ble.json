@@ -1,0 +1,42 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "so_diffuser_ble",
+  "repository": "Joka-kun/xiaomi-so-diffuser-ble",
+  "name": "Xiaomi SO Diffuser BLE",
+  "device": "SO S5 aroma diffuser",
+  "reviewed": {
+    "ref": "v1.0.8",
+    "manifest_sha256": "30034e600688c336cdcfa3a96388b5ec9fe81e43366ccf4398570a6487d0dfa3",
+    "config_flow_sha256": "061db5e128a0f4d33e0dad44f97dbab8a623bbe60612166d4ea5c56e64e99906",
+    "other_files_sha256": {
+      "models.py": "70636149738a7fe690b20e4ee8d2e99ac3b5c86453e68b26e12ed1acf2bf46c4"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-45 lists exact names for nine SO diffuser models. config_flow.py:160-169 turns away any name advertised_model does not know (52-54; models.py:84-88, exact names only), then shows the confirm card. models.py:1-7 and 44-61 say only the S5 is field-confirmed; every other model needs an experimental opt-in"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "bwj.diffuser.s5",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The S5's own MIoT model ID as its whole name, the confirmed model (models.py:50-52). No matcher of Home Assistant's own takes this name"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "SO Smart Aroma Diffuser S5",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. The S5's other advertised name, exactly, as models.py:52 lists it"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:13-44 matches the exact names bwj.diffuser.s6, h10, bw11, s8, s9, s1pro, k09 and s19. Experimental in upstream's models.py:44-61, not field-confirmed and behind an opt-in, so Spook suggests only the confirmed S5."
+  ]
+}

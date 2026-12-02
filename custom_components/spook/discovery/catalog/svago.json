@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "svago",
+  "repository": "roweboat123/svago-home-assistant",
+  "name": "Svago Motion Mastery",
+  "device": "Svago Motion Mastery lounge chair",
+  "reviewed": {
+    "ref": "1.1.1",
+    "manifest_sha256": "658a1c04669ef9b73ca8a30b69527b3274fe1552514a716e860be618341f452b",
+    "config_flow_sha256": "d07d114b7c8c3a1b619a1a7c0ad2949098346a2c4da3bbe95c5c3ed1f226a684",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches a connectable device named exactly Motion Mastery. config_flow.py:19-24 takes it by address and shows the setup form without asking the chair anything"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Motion Mastery",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The whole name, no wildcard: Motion Mastery is Svago's product name for this chair (sold as the Motion Mastery X1 and X2). No matcher of Home Assistant's own takes it"
+    }
+  ]
+}

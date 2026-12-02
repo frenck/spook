@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "violet_pool_controller",
+  "repository": "Xerolux/violet-hass",
+  "name": "Violet Pool Controller",
+  "device": "PoolDigital Violet pool controller",
+  "reviewed": {
+    "ref": "v2.8.1",
+    "manifest_sha256": "67060aa67e68f50a7d27a229008d00765e192cb092aedf36163e5ca7976ab902",
+    "config_flow_sha256": "be5a9010c9e32f71efb17eb8efb37f8ac6789808e214975a8d7d77e7ea701ddd",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:20-28 listens on _http._tcp for violet* and on _violet-controller._tcp. config_flow.py:284-330 takes every announcement, only skipping a controller already configured, and shows the credentials form at config_flow.py:332-361; the connection test runs after that form"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_violet-controller._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:25-27. A service type of the Violet controller's own"
+    }
+  ],
+  "left_out": [
+    "manifest.json:21-24: _http._tcp with name violet* is the controller's default host name, a word any machine on the network can carry"
+  ]
+}

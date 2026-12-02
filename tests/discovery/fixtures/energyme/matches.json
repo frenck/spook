@@ -1,0 +1,19 @@
+[
+  {
+    "about": "An EnergyMe Home as its firmware (customwifi.cpp) announces itself; device_id and version made up",
+    "type": "_http._tcp.local.",
+    "name": "energyme._http._tcp.local.",
+    "hostname": "energyme.local.",
+    "ip_address": "192.168.1.110",
+    "port": 80,
+    "properties": {
+      "device_id": "a1b2c3d4e5f6",
+      "vendor": "EnergyMe",
+      "model": "Home",
+      "version": "1.0.0",
+      "path": "/",
+      "auth": "required",
+      "ssl": "false"
+    }
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "about": "A WARP2 Charger, with the TXT keys Tinkerforge's network.cpp sets; host name, uid, version and address are made up",
+    "type": "_http._tcp.local.",
+    "name": "warp2-AbCd._http._tcp.local.",
+    "hostname": "warp2-AbCd.local.",
+    "ip_address": "192.168.1.180",
+    "port": 80,
+    "properties": {
+      "firmware_version": "2.6.6",
+      "txtvers": "1",
+      "brand": "Tinkerforge",
+      "model": "WARP2 Charger Pro",
+      "uid": "123456789"
+    }
+  }
+]

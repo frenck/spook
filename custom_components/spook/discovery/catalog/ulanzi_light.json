@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ulanzi_light",
+  "repository": "meszimark/ha-ulanzi-light",
+  "name": "Ulanzi Light",
+  "device": "Ulanzi video light",
+  "reviewed": {
+    "ref": "v0.3.1",
+    "manifest_sha256": "33301114f55d7737498ee42bca33df48673aceb4058f4598df12d93d2f79d5d0",
+    "config_flow_sha256": "28a9ae70ae77c4d9a7dcf1d09dcfea09bfcdbc03996f3d55578e1292d2d532d6",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-7 matches a connectable Ulanzi light name or company ID 65295. config_flow.py:63-72 takes every match by address and config_flow.py:74-86 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Ulanzi light*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5. The VL-120Bi advertises Ulanzi light(XXXX), and the other Ulanzi lights speak the same protocol (upstream's README, supported lights, after kevinlouie/lctl)"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:6 matches company ID 65295 (0xFF0F), which is not in the Bluetooth SIG register and so not Ulanzi's alone. Upstream does not turn other users of it away."
+  ]
+}

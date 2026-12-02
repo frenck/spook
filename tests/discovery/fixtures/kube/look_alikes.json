@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A unit heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "KUBEAUW",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A name that only shares the first letters; made up",
+    "protocol": "bluetooth",
+    "name": "KUB-1234",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

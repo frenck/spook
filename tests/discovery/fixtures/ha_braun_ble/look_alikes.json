@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Braun BPW4500 blood pressure monitor with the service it shares with the ExactFit 5 Connect; the name is left out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "A4:C1:38:C0:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["56484aae-a8eb-4a97-ac19-a8ea6373e05a"]
+  }
+]

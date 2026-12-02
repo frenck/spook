@@ -1,0 +1,42 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "nespresso",
+  "repository": "renaudallard/homeassistant_nespresso_smart",
+  "name": "Nespresso Smart",
+  "device": "Nespresso Bluetooth coffee machine",
+  "reviewed": {
+    "ref": "v2026.11.4",
+    "manifest_sha256": "84b08b927c286c92aea372ddde001c2305a24c821b4575b283d317192149b71c",
+    "config_flow_sha256": "3330a7b099450d4b7ccd4bbf4dfc291f87dd324987a8313a4e5fde7f68786863",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches one of three services, one per machine family. config_flow.py:141-179 takes every one of them by address and shows the confirm form (181-217)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "65241910-0253-11e7-93ae-92361f002671"
+      },
+      "class": "a",
+      "evidence": "manifest.json:5. The Barista's service (upstream's README and docs/ble-protocol.md)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "06aa1910-f22a-11e3-9daa-0002a5d5c51b"
+      },
+      "class": "a",
+      "evidence": "manifest.json:6. The service every Vertuo Next family machine advertises, the Expert included (upstream's README and docs/ble-protocol.md)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "96600100-526e-4676-a11a-af1eb848165b"
+      },
+      "class": "a",
+      "evidence": "manifest.json:7. The Vertuo Up's service (upstream's README and docs/ble-protocol.md)"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "Infuse on an Apple TV, with the instance name from upstream's tests/test_discovery.py; host name, address and port are made up",
+    "type": "_infuse-np._tcp.local.",
+    "name": "Apple TV Infuse Player._infuse-np._tcp.local.",
+    "hostname": "Living-Room.local.",
+    "ip_address": "192.168.1.150",
+    "port": 52734,
+    "properties": {}
+  }
+]

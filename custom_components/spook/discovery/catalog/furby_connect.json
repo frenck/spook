@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "furby_connect",
+  "repository": "zubir2k/homeassistant-furbyconnect",
+  "name": "Furby Connect",
+  "device": "Hasbro Furby Connect",
+  "reviewed": {
+    "ref": "v0.1.12",
+    "manifest_sha256": "76c379ba58a3359b10b84addbee54003bebee909d70e002ea7a3b3ca9272b02d",
+    "config_flow_sha256": "c3bf0331e83361220ab60a602bff2f165d0ab3265d0a8d19d6496aa190da77b0",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches the whole name Furby, connectable. config_flow.py:37-45 takes every one by address and config_flow.py:47-61 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Furby",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-9. The whole name, no wildcard: a Furby Connect advertises as Furby (the independent bluefluff project)"
+    }
+  ]
+}

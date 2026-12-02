@@ -1,0 +1,25 @@
+[
+  {
+    "about": "The same type without the mac key: upstream then asks the speaker what it is (config_flow.py:184-191), so Spook leaves it",
+    "type": "_kef-info._tcp.local.",
+    "name": "841715000001@LS50WII._kef-info._tcp.local.",
+    "hostname": "841715000001.local.",
+    "ip_address": "192.168.1.20",
+    "port": 80,
+    "properties": {
+      "model": "SP4025"
+    }
+  },
+  {
+    "about": "An AirPlay speaker: Home Assistant's own apple_tv and other integrations look at _airplay._tcp, not this type",
+    "type": "_airplay._tcp.local.",
+    "name": "Gramophone._airplay._tcp.local.",
+    "hostname": "841715000001.local.",
+    "ip_address": "192.168.1.20",
+    "port": 7000,
+    "properties": {
+      "model": "SP4025",
+      "manufacturer": "KEF"
+    }
+  }
+]

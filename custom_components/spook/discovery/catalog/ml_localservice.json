@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ml_localservice",
+  "repository": "morelinks/ml-home-assistant",
+  "name": "ML LocalService",
+  "device": "MoreLinks ML gateway",
+  "reviewed": {
+    "ref": "v0.1.1",
+    "manifest_sha256": "bae46346fce3d0521ff8fbfe59ada542e0833fc5af032ebc3339dd9b0bc538d7",
+    "config_flow_sha256": "d6891b2b611e165bc46881d7a54ce8461fca9bfb438c46b7e4fb80317955c977",
+    "other_files_sha256": {
+      "const.py": "81858f4b0a8447cc74d181dc100f885547347ec7a1c6e338a69dfdb2aedba78d"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12-19 matches MoreLinks' own gateway type in mode md=1. config_flow.py:278-323 aborts on another type, on md other than 1 (const.py:41) and on an empty TXT id (const.py:33), then shows the card; it connects only after the person confirms (config_flow.py:319-321). Upstream's tests/test_config_flow.py announces a gateway with md, id, pv, sv and hv"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ml-gwconnect._tcp.local.",
+        "properties": {
+          "md": "1",
+          "id": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:12-19 with md 1; config_flow.py:290-292 also aborts on a missing or empty id, so Spook asks for a non-empty one. A type of MoreLinks' own; the maker's own integration"
+    }
+  ]
+}

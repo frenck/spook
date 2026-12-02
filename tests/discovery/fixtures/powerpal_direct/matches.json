@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Powerpal advertising its service (protocol.py); no name",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fcd7-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A Powerpal heard by its name only; the rest of the name is made up",
+    "protocol": "bluetooth",
+    "name": "Powerpal 1A2B",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

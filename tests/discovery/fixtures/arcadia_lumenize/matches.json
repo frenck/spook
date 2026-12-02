@@ -1,0 +1,22 @@
+[
+  {
+    "about": "A Lumenize bar with the FFF0 service, built from the matcher and the name check in config_flow.py, not captured",
+    "protocol": "bluetooth",
+    "name": "Arcadia LED",
+    "address": "AA:BB:CC:10:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A Lumenize bar with its manufacturer data, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "Arcadia LED",
+    "address": "AA:BB:CC:10:00:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "20808": "00182b0102"
+    },
+    "service_uuids": []
+  }
+]

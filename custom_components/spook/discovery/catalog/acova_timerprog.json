@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "acova_timerprog",
+  "repository": "nirae/ha-acova-timerprog",
+  "name": "Acova Timerprog Bluetooth",
+  "device": "Acova radiator with a TEMPO 3 controller",
+  "reviewed": {
+    "ref": "v0.1.3",
+    "manifest_sha256": "4f1e504e913716514b1b93aaa578d306028e32dc7ae92008335912f19a0bf5d8",
+    "config_flow_sha256": "7ed0e9b593830dd856c36e94ba4116b6f7b5e515e5c7fe4a345bd42a2558d767",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches a connectable name that starts with TEMPO 3. config_flow.py:52-59 takes every one of them by address and shows the confirm form; config_flow.py:81-95 only test-reads the radiator after the person submits that form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TEMPO 3*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-9. The controller advertises as TEMPO 3, and other Acova or Zehnder radiators on AcovaControl advertise the same (upstream's README)"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "about": "The FFF0 and 0x4842 signature without a Masterbuilt name: upstream takes it, Spook leaves that rule out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:30:00:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "18498": "aabbcc300002"
+    },
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A name in lower case, which the case-sensitive prefix does not take",
+    "protocol": "bluetooth",
+    "name": "masterbuilt",
+    "address": "AA:BB:CC:30:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

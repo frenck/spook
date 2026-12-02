@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Naim streamer on StreamUnlimited's SUE800 module: _sues800device is that module's, Spook leaves it out",
+    "type": "_sues800device._tcp.local.",
+    "name": "Naim Mu-so._sues800device._tcp.local.",
+    "hostname": "naim-muso.local.",
+    "ip_address": "192.168.1.91",
+    "port": 80,
+    "properties": {}
+  }
+]

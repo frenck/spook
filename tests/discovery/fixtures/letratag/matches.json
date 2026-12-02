@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A LetraTag 200B with its print service; the name is left out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:10:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["be3dd650-2b3d-42f1-99c1-f0f749dd0678"]
+  }
+]

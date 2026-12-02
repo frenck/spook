@@ -1,0 +1,14 @@
+[
+  {
+    "about": "A Teufel streaming speaker, built from the matcher and the TXT keys config_flow.py reads, not captured",
+    "type": "_teufelstreaming._tcp.local.",
+    "name": "Motiv Home._teufelstreaming._tcp.local.",
+    "hostname": "teufel-motiv-home.local.",
+    "ip_address": "192.168.1.90",
+    "port": 8080,
+    "properties": {
+      "name": "Motiv Home",
+      "manufacturer": "Teufel"
+    }
+  }
+]

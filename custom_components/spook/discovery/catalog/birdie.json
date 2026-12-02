@@ -1,0 +1,35 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "birdie",
+  "repository": "dellzhui/ha-birdie",
+  "name": "Birdie",
+  "device": "Birdie air quality monitor",
+  "reviewed": {
+    "ref": "v0.2.0b5",
+    "manifest_sha256": "84d13b608d376c119e89d82ff046325e301ae057b2bc485a4dce1f943001fb33",
+    "config_flow_sha256": "ee675d4750d3390a5ebe56b27b47f05f8aa9dd19d023e1774f3a37e822a423fe",
+    "other_files_sha256": {
+      "ble.py": "e1134e684d19e543a2a7b718bf6f3af6abf3204b16d294fe5f3ecc2cc2cfc5e9",
+      "const.py": "07c39639cb998af2fca7d25a2868ab4ce79857d6184fc2e04e7f622b1a3268aa"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-29 matches Birdie's environmental service or a Birdie name. config_flow.py:138-149 aborts what ble.py:125-132 does not take (the service, or a name starting Birdie), then shows the confirm form (151-172)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "4c9b9a7b-370d-473b-8109-f4dfeb661012",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:17-20. Birdie's own environmental service (const.py:45); upstream's tests advertise a Birdie Pro with it and its name. The repository is the maker's own, Birdie Scandinavia ApS"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name Birdie* and Birdie Pro*: Birdie is a plain word other devices can carry; the service rule finds the same monitors",
+    "bluetooth service_uuid 4c9b9a7b with connectable true: the rule without the need to connect already takes it"
+  ]
+}

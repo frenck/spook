@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "protimeter_ble",
+  "repository": "karl-petter/protimeter-ble-humidity-sensor-for-ha",
+  "name": "Protimeter BLE",
+  "device": "Protimeter BLE humidity sensor",
+  "reviewed": {
+    "ref": "v1.0.3",
+    "manifest_sha256": "0d03cc139f0367f3cf1146d49c6031748184d78a1d77d1902f4234eadb970e4c",
+    "config_flow_sha256": "fd7650d2396ff2f568d43f204603043c138356b55744313620b8f8c40256458a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:5-12 matches the Protimeter_ name or the command service. config_flow.py:63-75 takes every match by address and shows the confirm form at config_flow.py:77-108. Upstream's docs/PROTOCOL.md gives the name as Protimeter_ plus the last four bytes of the address"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Protimeter_*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-11. Protimeter is the maker's own brand; upstream's docs/PROTOCOL.md shows the name Protimeter_a300c757 for the address 00:22:A3:00:C7:57"
+    }
+  ],
+  "left_out": [
+    "manifest.json:6-8: service UUID 00005500-d102-11e1-9b23-00025b00a5a5 sits on CSR's chip vendor base, which other CSR based products share; the flow takes it without a name check"
+  ]
+}

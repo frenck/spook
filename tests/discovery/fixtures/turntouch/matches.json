@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A remote as upstream's tests name it, advertising the button service the maker's app scans for",
+    "protocol": "bluetooth",
+    "name": "Turn Touch Remote",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["99c31523-dc4f-41b1-bb04-4e4deb81fadd"]
+  }
+]

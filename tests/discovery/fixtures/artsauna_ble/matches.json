@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A KDY controller, named as upstream's capture names it",
+    "protocol": "bluetooth",
+    "name": "KDYSauna-10",
+    "address": "AA:BB:CC:B0:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

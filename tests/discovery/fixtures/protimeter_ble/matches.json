@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Protimeter BLE sensor, named as upstream's docs/PROTOCOL.md gives it; built from that, not captured",
+    "protocol": "bluetooth",
+    "name": "Protimeter_a300c757",
+    "address": "00:22:A3:00:C7:57",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00005500-d102-11e1-9b23-00025b00a5a5"]
+  }
+]

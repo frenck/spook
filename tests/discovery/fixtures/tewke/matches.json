@@ -1,0 +1,15 @@
+[
+  {
+    "about": "A Tewke Tap panel with its CoAP server on, with the TXT keys config_flow.py:147-159 reads; every value, the name and the address are made up",
+    "type": "_tewke-coap._udp.local.",
+    "name": "Tewke Tap._tewke-coap._udp.local.",
+    "hostname": "tewke-tap.local.",
+    "ip_address": "192.168.1.170",
+    "port": 5683,
+    "properties": {
+      "hardwareId": "a1b2c3d4e5f6",
+      "name": "Hallway Tap",
+      "room": "Hallway"
+    }
+  }
+]

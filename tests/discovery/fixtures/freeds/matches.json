@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A FreeDS device, built from the matcher, not captured",
+    "type": "_freeds._tcp.local.",
+    "name": "freeds-1a2b3c._freeds._tcp.local.",
+    "hostname": "freeds-1a2b3c.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {}
+  }
+]

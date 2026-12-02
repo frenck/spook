@@ -1,0 +1,90 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "danfoss_eco",
+  "repository": "Clap404/ha-danfoss-eco",
+  "name": "Danfoss Eco (eTRV)",
+  "device": "Danfoss Eco radiator thermostat",
+  "reviewed": {
+    "ref": "1.2.0",
+    "manifest_sha256": "fe96050adb7fb993c86e51063cfe1605ae531369947eb35b9d3c517970b39b0a",
+    "config_flow_sha256": "bc54f389392e932cdd5ee07c9978c75f24119fa5c1fd46c197155356daeefb35",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-32 matches names that carry the thermostat's own address, 0:04:2F and the rest, after an optional status digit. config_flow.py:118-124 aborts a name the pattern at config_flow.py:41 does not take, then shows the pairing form (109-116, 150-181)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "0;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-7, narrowed to upstream's pattern (config_flow.py:41): status 0, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "1;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-10, narrowed to upstream's pattern (config_flow.py:41): status 1, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "2;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:11-13, narrowed to upstream's pattern (config_flow.py:41): status 2, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "3;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:14-16, narrowed to upstream's pattern (config_flow.py:41): status 3, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "4;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:17-19, narrowed to upstream's pattern (config_flow.py:41): status 4, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "5;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:20-22, narrowed to upstream's pattern (config_flow.py:41): status 5, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "6;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:23-25, narrowed to upstream's pattern (config_flow.py:41): status 6, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "7;0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:26-28, narrowed to upstream's pattern (config_flow.py:41): status 7, the thermostat's address without its first character, then a name after a semicolon. A real scan shows 0;0:04:2F:06:25:A6;eTRV (olefriis/Eco2 README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "0:04:2F:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F];*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:29-31, narrowed to upstream's pattern (config_flow.py:41): older firmware sends no status digit, only the address and a name"
+    }
+  ]
+}

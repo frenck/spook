@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A label printer of another make with the serial service many cheap printers use; made up",
+    "protocol": "bluetooth",
+    "name": "D11_1234",
+    "address": "AA:BB:CC:10:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["49535343-fe7d-4ae5-8fa9-9fafd205e455"]
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A SolarBuffer hub on its own type with the TXT id the maker's Homey app reads; the name, id, address and port are made up (the README gives solarbuffer.local as its address)",
+    "type": "_solarbuffer._tcp.local.",
+    "name": "solarbuffer._solarbuffer._tcp.local.",
+    "hostname": "solarbuffer.local.",
+    "ip_address": "192.168.1.64",
+    "port": 80,
+    "properties": {
+      "id": "sb-0a1b2c"
+    }
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "about": "An SO S6: upstream takes it as experimental, Spook leaves it out",
+    "protocol": "bluetooth",
+    "name": "bwj.diffuser.s6",
+    "address": "AA:BB:CC:40:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Xiaomi device on the generic FE95 service, which the integration never takes",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:40:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fe95-0000-1000-8000-00805f9b34fb"]
+  }
+]

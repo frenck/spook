@@ -1,0 +1,34 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "davis_weatherlink_live",
+  "repository": "stevesinchak/ha-weatherlink-live",
+  "name": "Davis WeatherLink Live / AirLink",
+  "device": "Davis WeatherLink Live or AirLink",
+  "reviewed": {
+    "ref": "26.11.1",
+    "manifest_sha256": "334e040c10c3bf23dfb8580c92095ad818f21490b66ac99bd9faaf0600ec3a1c",
+    "config_flow_sha256": "58d272fb46e88d8bb17071068bcb34ef9460d21e94c779d1a826f5e71b09b84f",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14 announces _weatherlinklive._tcp and _airlink._tcp. config_flow.py:112-138 fetches the hub id (did) from the device's current conditions (118-125), because the announcement has none, then shows the form. That fetch reads data; the service types are Davis's own and already say what the device is"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_weatherlinklive._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:14. Davis's own type for the WeatherLink Live; upstream's tests/test_config_flow.py announces it as weatherlinklive-33a9cb._weatherlinklive._tcp.local. with no TXT keys"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_airlink._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:14. Davis's AirLink local API documentation (weatherlink.github.io/airlink-local-api) names the service _airlink._tcp, and the README lists AirLink as supported"
+    }
+  ]
+}

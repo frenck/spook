@@ -1,0 +1,22 @@
+[
+  {
+    "about": "The same company ID under another name",
+    "protocol": "bluetooth",
+    "name": "BT-THERMO",
+    "address": "AA:BB:CC:30:00:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "46080": "0102030405"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "The name without the company ID",
+    "protocol": "bluetooth",
+    "name": "SALTER-BKT",
+    "address": "AA:BB:CC:30:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

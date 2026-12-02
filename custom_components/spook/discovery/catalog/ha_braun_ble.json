@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ha_braun_ble",
+  "repository": "cedhuf/ha-braun-ble",
+  "name": "Braun Health BLE",
+  "device": "Braun ThermoScan 7+ or 4 Connect thermometer",
+  "reviewed": {
+    "ref": "v0.1.20",
+    "manifest_sha256": "76078144320638bd0b9d24f7b3826ab165b593681950035bfa8bfdf8545567bb",
+    "config_flow_sha256": "2d1fe45fa27484a8cc7861e879512f3e2ea48e0b28105eb4fbb14d8ab59e924c",
+    "other_files_sha256": {
+      "models.py": "3e9e5842e1626b4c5321611fe915d19a7faa8ae9a9a86596057c5cb02f171538"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-20 matches ThermoScan and ExactFit names and services. config_flow.py:112-126 aborts what models.py:108-120 does not place in a model, then shows the pairing or the people form (182-188, 233-253)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "aeb23580-80b6-432d-9b5a-57ff6feea94e"
+      },
+      "class": "a",
+      "evidence": "manifest.json:11-13. The ThermoScan record service, which both supported ThermoScan models share (models.py:63-80). Passive advertisements carry it with no name, observed on the device (upstream's docs/irt6575-support.md)"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name TS7*, TS4* and BUA*: three characters and a wildcard, and upstream looks for them anywhere in the name; the ThermoScan sends its name only in the scan response anyway",
+    "bluetooth service_uuid 56484aae-a8eb-4a97-ac19-a8ea6373e05a: Braun's BPW4500 blood pressure monitor has the same service (Gadgetbridge's BraunBPW4500DeviceSupport), and the integration only supports the ExactFit 5 Connect"
+  ]
+}

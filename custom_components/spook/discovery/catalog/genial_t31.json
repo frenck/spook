@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "genial_t31",
+  "repository": "jgdf42/genial-t31-home-assistant",
+  "name": "Genial T31 Thermometer",
+  "device": "Genial T31 body thermometer",
+  "reviewed": {
+    "ref": "v1.2.0",
+    "manifest_sha256": "56eaabef08082d57b578f7b2975fbbbce4e097453e67c72c3ffe96f36a702dbb",
+    "config_flow_sha256": "f5a8d71990a90a0630ce891938c059d71b70e4228c8803f89d39d05dd835a1dd",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-10 asks for the Genial-T31 name together with the Health Thermometer service, connectable. config_flow.py:32-42 takes every match by address and config_flow.py:44-58 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Genial-T31*",
+        "service_uuid": "00001809-0000-1000-8000-00805f9b34fb",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-10. The thermometer advertises as Genial-T31 (upstream's README), with the standard Health Thermometer service"
+    }
+  ]
+}

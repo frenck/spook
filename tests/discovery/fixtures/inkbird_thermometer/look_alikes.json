@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The pairing-mode name that other Inkbird models share, left out",
+    "protocol": "bluetooth",
+    "name": "INKBIRD",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000ff00-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A thermometer heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "INT-11I-B",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

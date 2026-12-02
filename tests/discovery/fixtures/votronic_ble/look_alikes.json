@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A battery monitor of another maker, on a generic serial service",
+    "protocol": "bluetooth",
+    "name": "BMS-1234",
+    "address": "AA:BB:CC:50:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000ffe0-0000-1000-8000-00805f9b34fb"]
+  }
+]

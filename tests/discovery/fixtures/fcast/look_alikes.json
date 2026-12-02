@@ -1,0 +1,14 @@
+[
+  {
+    "about": "The same receiver's optional Google Cast announcement (crates/receiver-core/src/mdns.rs): Home Assistant's cast takes it",
+    "type": "_googlecast._tcp.local.",
+    "name": "Chromecast-livingroom-pc._googlecast._tcp.local.",
+    "hostname": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.local.",
+    "ip_address": "192.168.1.72",
+    "port": 8009,
+    "properties": {
+      "fn": "Chromecast-livingroom-pc",
+      "ca": "1"
+    }
+  }
+]

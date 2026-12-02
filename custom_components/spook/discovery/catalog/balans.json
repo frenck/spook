@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "balans",
+  "repository": "Tomoash/balans-homeassistant",
+  "name": "BALANS (Benešl Automation)",
+  "device": "BALANS smart wall switch",
+  "reviewed": {
+    "ref": "v0.7.3",
+    "manifest_sha256": "92b4874ae6e9191a2963d12bfedd33f67e37c410b013adaeebde8f1f447f80e4",
+    "config_flow_sha256": "9311af590193c5e18782db4f2bf38a815c842140f35cf1e2716cd815f1bc251d",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:19-26 matches _http._tcp with a vendor starting with benesl. config_flow.py:69-78 turns away anything whose vendor is not exactly Benesl Automation or that has no id (71-72), then shows the setup form for the API token without asking the device anything. The integration is the maker's own: the README is Benešl Automation's, for its BALANS switches"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "properties": {
+          "vendor": "benesl*",
+          "id": "?*"
+        }
+      },
+      "require": [
+        {
+          "check": "property_equals",
+          "key": "vendor",
+          "value": "Benesl Automation"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:20-25 for the type and vendor. config_flow.py:71 compares the vendor exactly, case and all, so Spook asks for the same value; it also needs a non-empty id, which the matcher's ?* pattern requires. No vendor pattern of Home Assistant's own on _http._tcp (synology*, tailwind) overlaps"
+    }
+  ]
+}

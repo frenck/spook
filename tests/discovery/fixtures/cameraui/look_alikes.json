@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same machine's web interface over plain _http._tcp, without the camera.ui type",
+    "type": "_http._tcp.local.",
+    "name": "camera-ui._http._tcp.local.",
+    "hostname": "nvr.local.",
+    "ip_address": "192.168.1.130",
+    "port": 8081,
+    "properties": {}
+  }
+]

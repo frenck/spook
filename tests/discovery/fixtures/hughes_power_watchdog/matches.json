@@ -1,0 +1,56 @@
+[
+  {
+    "about": "A Gen 2 Watchdog; the ID after WD_V5_ is made up",
+    "protocol": "bluetooth",
+    "name": "WD_V5_1A2B3C",
+    "address": "AA:BB:CC:A0:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Gen 2 Watchdog; the ID after WD_E5_ is made up",
+    "protocol": "bluetooth",
+    "name": "WD_E5_1A2B3C",
+    "address": "AA:BB:CC:A0:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Gen 2 Watchdog; the ID after WD_V6_ is made up",
+    "protocol": "bluetooth",
+    "name": "WD_V6_1A2B3C",
+    "address": "AA:BB:CC:A0:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Gen 2 Watchdog; the ID after WD_E6_ is made up",
+    "protocol": "bluetooth",
+    "name": "WD_E6_1A2B3C",
+    "address": "AA:BB:CC:A0:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Gen 2 Watchdog; the ID after WD_E7_ is made up",
+    "protocol": "bluetooth",
+    "name": "WD_E7_1A2B3C",
+    "address": "AA:BB:CC:A0:00:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Gen 2 Watchdog; the ID after WD_V7_ is made up",
+    "protocol": "bluetooth",
+    "name": "WD_V7_1A2B3C",
+    "address": "AA:BB:CC:A0:00:06",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

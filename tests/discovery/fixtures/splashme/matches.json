@@ -1,0 +1,14 @@
+[
+  {
+    "about": "A SplashMe controller on firmware 2.5.46 or later, with the host name lan.py:786-788 gives it; the MAC, id and address are made up",
+    "type": "_splashme._tcp.local.",
+    "name": "splashme-d4e5f6._splashme._tcp.local.",
+    "hostname": "splashme-d4e5f6.local.",
+    "ip_address": "192.168.1.160",
+    "port": 8080,
+    "properties": {
+      "mac": "a1:b2:c3:d4:e5:f6",
+      "id": "A1_B2_C3_D4_E5_F6"
+    }
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "aer_smartmatic",
+  "repository": "rgitha/aer_smartmatic",
+  "name": "Godrej Aer Smart Matic",
+  "device": "Godrej Aer Smart Matic air freshener",
+  "reviewed": {
+    "ref": "v0.3.3",
+    "manifest_sha256": "8b6c7f6bd58bbaac7feb88aa1757264b6d13287e8e75c1b376c473651c0ca216",
+    "config_flow_sha256": "53fda09210039cf9f0bfd07d316be01ee8bdc83634a3f05e276630f1abfdd250",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:8-13 matches a connectable name that starts with Smart Matic. config_flow.py:178-197 only checks that the name holds smart matic (76-78), which the matcher already guarantees, and shows the confirm form at config_flow.py:199-219; the device is only read after that form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Smart Matic*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-13. Smart Matic is the name of Godrej's Bluetooth air freshener; upstream's tests_ha/test_flows.py hears it as Smart Matic"
+    }
+  ]
+}

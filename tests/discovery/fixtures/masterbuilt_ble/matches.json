@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Masterbuilt grill by name, built from the matcher (const.py names Masterbuilt Smoker as an example), not captured",
+    "protocol": "bluetooth",
+    "name": "Masterbuilt Smoker",
+    "address": "AA:BB:CC:30:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  }
+]

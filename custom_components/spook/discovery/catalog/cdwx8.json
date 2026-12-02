@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "cdwx8",
+  "repository": "vincent97277/ha-cdwx8-remote",
+  "name": "Jiuhao CDWX8 Remote",
+  "device": "Jiuhao CDWX8 four-button remote",
+  "reviewed": {
+    "ref": "v0.4.1",
+    "manifest_sha256": "14a50b1d82e73e4d54b26636b6b11b63874845690c1c162c712b78151615d35a",
+    "config_flow_sha256": "15ed964430bea1e976ef6c6d4d24a5d45995b294ead7aa6b74cdd143dfb4304c",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4 matches the exact name cddz.remote.cdwx8, connectable or not. config_flow.py:54-68 only turns away an address that is not MAC-shaped, which a Bluetooth address on Home Assistant always is, then shows the confirm form or the press-a-key form (config_flow.py:70-84) by address"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "cddz.remote.cdwx8",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:4. The exact name, with no wildcard: a model string of the remote's own maker"
+    }
+  ]
+}

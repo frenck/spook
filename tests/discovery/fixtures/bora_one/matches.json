@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An X Pure as upstream's tests advertise it",
+    "protocol": "bluetooth",
+    "name": "X PURE",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["64cbfe50-126b-17ac-774e-f6fa40487dac"]
+  }
+]

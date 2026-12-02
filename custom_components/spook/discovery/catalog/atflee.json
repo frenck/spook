@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "atflee",
+  "repository": "eigger/hass-atflee",
+  "name": "Atflee",
+  "device": "Atflee iGripX grip trainer",
+  "reviewed": {
+    "ref": "0.8.1",
+    "manifest_sha256": "ced3247d224fa32a016f113b64d5e187955217d0d887052e8acfc3f5a1265e59",
+    "config_flow_sha256": "3a4fa1af3e4b523ff1c00b6b91ab30e2dfb001732987314c202717049f9c02cb",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 asks for the iGripX name together with service FFB0. config_flow.py:196-223 takes every match by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "iGripX*",
+        "service_uuid": "0000ffb0-0000-1000-8000-00805f9b34fb"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-9. The iGripX name with service FFB0, as upstream's tests advertise an iGripX"
+    }
+  ]
+}

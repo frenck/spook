@@ -1,0 +1,20 @@
+[
+  {
+    "about": "GBS-Control built as the second board (gbsslave in gbs-control.ino), which upstream's matcher leaves out too",
+    "type": "_http._tcp.local.",
+    "name": "gbsslave._http._tcp.local.",
+    "hostname": "gbsslave.local.",
+    "ip_address": "192.168.1.141",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "Another ESP8266 web server announcing _http._tcp under its own name",
+    "type": "_http._tcp.local.",
+    "name": "esp8266-1a2b3c._http._tcp.local.",
+    "hostname": "esp8266-1a2b3c.local.",
+    "ip_address": "192.168.1.142",
+    "port": 80,
+    "properties": {}
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Jolt.js on current firmware, named as in upstream's README; the data is made up",
+    "protocol": "bluetooth",
+    "name": "Jolt.js c904",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "1424": "01"
+    },
+    "service_uuids": []
+  }
+]

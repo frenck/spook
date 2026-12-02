@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "fellow_stagg_ekg_pro",
+  "repository": "cermakjn/ha-fellow-stagg-ekg-pro",
+  "name": "Fellow Stagg EKG Pro",
+  "device": "Fellow Stagg EKG Pro kettle",
+  "reviewed": {
+    "ref": "v1.0.0",
+    "manifest_sha256": "3e953555c2d8388d86123ffd7d9e42eb1807c54e7cb31f364b06a35456e7a38a",
+    "config_flow_sha256": "36acaa74eef00fe2831cb9cc20a3705c6ed0820ad1712cadbba03b9005042fe6",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches the kettle's service. config_flow.py:27-34 takes every one of them by address and shows the confirm form (36-52)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "2291c4b5-5d7f-4477-a88b-b266edb97142"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. The kettle's own service; an independent integration lists it among the services Stagg kettles advertise (fabiankirchen/staggassistant kettle_discovery.py), and sharadmv/coffee-tools uses it too"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A SoilX as upstream's README names it",
+    "protocol": "bluetooth",
+    "name": "Soil_Monitoring",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

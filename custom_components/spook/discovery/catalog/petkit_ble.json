@@ -1,0 +1,57 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "petkit_ble",
+  "repository": "v1k70rk4/ha-petkit-ble",
+  "name": "Petkit BLE Water Fountain",
+  "device": "Petkit water fountain",
+  "reviewed": {
+    "ref": "v1.2.6",
+    "manifest_sha256": "16dd5b68d4779674b038931f6558510488d87d571772705e7707e1266adc7fb8",
+    "config_flow_sha256": "d662f397a9b03db6ae89cfccd23f0ca052d4c07e45fb6537e403f7bb5cd6a579",
+    "other_files_sha256": {
+      "const.py": "7a381f95073b0e9b55b1e8351e5508a16f370ce06ee236801fc32e5c2afa9f6c"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-21 matches four connectable name prefixes. config_flow.py:136-155 turns away any other name with const.py:21-32, the same four prefixes from the start of the name, and takes the rest by address"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Petkit_W4*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "const.py:23 lists Petkit_W4; a fountain advertises its model as its name (const.py:21)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Petkit_W5*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "const.py:23 lists Petkit_W5; a fountain advertises its model as its name (const.py:21)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Petkit_CTW2*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "const.py:23 lists Petkit_CTW2; a fountain advertises its model as its name (const.py:21)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Petkit_CTW3*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "const.py:23 lists Petkit_CTW3; a fountain advertises its model as its name (const.py:21)"
+    }
+  ]
+}

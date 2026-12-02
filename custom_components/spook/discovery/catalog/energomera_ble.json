@@ -1,0 +1,36 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "energomera_ble",
+  "repository": "agapovmax/ha-energomera-ble",
+  "name": "Энергомера BLE (CE208/CE308)",
+  "device": "Energomera CE208 or CE308 electricity meter",
+  "reviewed": {
+    "ref": "v0.5.3",
+    "manifest_sha256": "0b84563a3c0c13c6b118e3228396bbf4dbfb6c91bfbd4a18b645491f413a1d2f",
+    "config_flow_sha256": "e5a776c0412361df5fcb85e479d9b984a8f57f9d1165beddfa58af25d54629f3",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-13 matches a connectable name that starts with CE308 or CE208. config_flow.py:44-45 and 124-130 turn away any other name; config_flow.py:54-64 only hides discovery once a meter is set up, and config_flow.py:137-153 shows the PIN form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "CE308*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. A three-phase CE308 advertises its model, a hash and its serial (config_flow.py:49), the card in upstream's README"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "CE208*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. The single-phase CE208 advertises the same way"
+    }
+  ]
+}

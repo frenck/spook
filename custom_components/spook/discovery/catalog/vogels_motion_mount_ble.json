@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "vogels_motion_mount_ble",
+  "repository": "Nailik/vogels_motion_mount_ble",
+  "name": "Vogels Motion Mount (BLE)",
+  "device": "Vogel's MotionMount TV mount",
+  "reviewed": {
+    "ref": "v0.1.8",
+    "manifest_sha256": "90da21db537ed8166b9eda398ea4079d0943b41bed230084692dc00ea10fff6c",
+    "config_flow_sha256": "4aee09ec263a3de3415a2b05d94e04510d9dd65965fc7f783fd85090588e8a97",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches the mount's control service. config_flow.py:179-193 takes every one of them by address and shows the setup form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "030013ac-4202-2d8e-ea11-3959c46ca10e"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. A service of the MotionMount's own; an independent ESPHome component tells people to find the mount by it in a scan (dkijkuit/esphome-motionmount README)"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "about": "An Innoxel Master 3, built from the matcher and the fields upstream's tests/test_config_flow.py feeds the flow, not captured",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:6b2f0e3a-1c4d-4e5f-8a9b-0c1d2e3f4a5b::urn:schemas-upnp-org:device:InnoxelMaster:1",
+    "ssdp_st": "urn:schemas-upnp-org:device:InnoxelMaster:1",
+    "ssdp_location": "http://192.168.1.70:49152/description.xml",
+    "ssdp_udn": "uuid:6b2f0e3a-1c4d-4e5f-8a9b-0c1d2e3f4a5b",
+    "ssdp_headers": {
+      "ST": "urn:schemas-upnp-org:device:InnoxelMaster:1",
+      "USN": "uuid:6b2f0e3a-1c4d-4e5f-8a9b-0c1d2e3f4a5b::urn:schemas-upnp-org:device:InnoxelMaster:1",
+      "LOCATION": "http://192.168.1.70:49152/description.xml",
+      "_udn": "uuid:6b2f0e3a-1c4d-4e5f-8a9b-0c1d2e3f4a5b"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:InnoxelMaster:1",
+      "friendlyName": "Innoxel Master 3",
+      "manufacturer": "Innoxel System AG",
+      "modelName": "Master 3",
+      "UDN": "uuid:6b2f0e3a-1c4d-4e5f-8a9b-0c1d2e3f4a5b",
+      "presentationURL": "http://192.168.1.70:5001/"
+    }
+  }
+]

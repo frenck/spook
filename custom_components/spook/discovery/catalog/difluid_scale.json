@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "difluid_scale",
+  "repository": "radecke/ha-difluid-microbalance",
+  "name": "DiFluid Microbalance",
+  "device": "DiFluid Microbalance coffee scale",
+  "reviewed": {
+    "ref": "v1.0.0",
+    "manifest_sha256": "65db72b41da707e4cf480e48a5bfd78ded8350bf5dd2da399087f192791eb3ae",
+    "config_flow_sha256": "734fc35af5c9914d000a2b7284711e713bf3daba1a38d1a01f208fa0484dc462",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12-15 matches a connectable name that starts with Microbalance. config_flow.py:21-24 and 40-50 turn away what has neither that name nor the 000000ee service, and config_flow.py:52-65 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Microbalance*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:12-15. The scale is called Microbalance (upstream's README and tests), the name config_flow.py:21-24 also accepts"
+    }
+  ],
+  "left_out": [
+    "bluetooth service_uuid 000000ee-0000-1000-8000-00805f9b34fb (manifest.json:8-11): no announcement shows it, and other DiFluid products may advertise the same service; the name rule finds the scale"
+  ]
+}

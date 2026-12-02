@@ -1,0 +1,50 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "volcano_hybrid",
+  "repository": "SavageNL/home-assistant-volcano-hybrid",
+  "name": "Storz & Bickel",
+  "device": "Storz & Bickel Volcano Hybrid, Venty or Veazy vaporizer",
+  "reviewed": {
+    "ref": "1.2.0",
+    "manifest_sha256": "8a14b2461e9df062078f251b4381d7ac56760e7f6b7b447869c996ac2f1dceff",
+    "config_flow_sha256": "5fd8c6a06b4f4d633930067a788566db3457b84a33952df0a4ee55445314f5d8",
+    "other_files_sha256": {
+      "volcano_ble/const.py": "bba150ae77fc81027a2b98da7a536f3d052fe1dab16a8ab4728604040844bcef"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-27 matches Storz & Bickel names and services. config_flow.py:150-163 aborts what volcano_ble/const.py:138-163 does not place in a family, then shows the confirm form (165-186)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 1736,
+        "local_name": "S&B VOLCANO H*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8, narrowed to upstream's own test: company ID 1736 (Storz & Bickel GmbH & Co. KG in the Bluetooth SIG list) with VOLCANO H in the name (volcano_ble/const.py:150-154). Upstream's VOLCANO_BLE_SPEC.md gives S&B VOLCANO H 123456"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "S&B VY*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-11. A Venty: upstream takes any name with S&B VY in it (volcano_ble/const.py:155-156), the text the vendor app tells the model by (upstream's VENTY_BLE_SPEC.md)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "S&B VZ*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:12-14. A Veazy, the same way (volcano_ble/const.py:157-158)"
+    }
+  ],
+  "left_out": [
+    "bluetooth service_uuid 00000000-5354-4f52-5a26-4249434b454c: upstream turns this Venty and Veazy service away when no VY or VZ name comes with it (volcano_ble/const.py:159-160)",
+    "bluetooth local_name STORZ&BICKEL* and Storz&Bickel*, service_uuid 00000001-4c45-4b43-4942-265a524f5453 (Crafty): upstream takes them only without the Venty service (volcano_ble/const.py:159-162); Spook cannot ask for a service to be absent"
+  ]
+}

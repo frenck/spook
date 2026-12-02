@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same host on the generic web type: not the hub's own announcement; made up",
+    "type": "_http._tcp.local.",
+    "name": "solarbuffer._http._tcp.local.",
+    "hostname": "solarbuffer.local.",
+    "ip_address": "192.168.1.64",
+    "port": 80,
+    "properties": {}
+  }
+]

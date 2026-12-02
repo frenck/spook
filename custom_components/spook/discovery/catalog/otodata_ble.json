@@ -1,0 +1,54 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "otodata_ble",
+  "repository": "jterrace/ha-otodata-ble",
+  "name": "Otodata BLE",
+  "device": "Otodata propane tank monitor",
+  "reviewed": {
+    "ref": "v0.5.0",
+    "manifest_sha256": "e46c0cd4bc1b5ff9b6c12c4333211cfeb7087c0e23a597332ed7eb1dcebbc26f",
+    "config_flow_sha256": "f0ec95e4c13eed4caad2f319445e5e991d45cadc17d0a96d08833803fb10642c",
+    "other_files_sha256": {
+      "parser.py": "23a7b2e3d3a97071eba5943b87a3a3955c7836c647da9b199985bafb31637a5a"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-10 matches company ID 945 (0x03B1, Otodata Wireless Network Inc. in the Bluetooth SIG register) with OTO as the start of its data. config_flow.py:63-72 turns away anything config_flow.py:31-34 does not know as an Otodata packet: parser.py:53-65 wants one of the three seven-byte packet types of parser.py:24-29. The rest is shown the confirm form (config_flow.py:74-88), no connection made"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 945,
+        "manufacturer_data_start": [79, 84, 79, 51, 50, 56, 49],
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-9. OTO3281, the device info packet (parser.py:24-29); a monitor sends all three (upstream's docs/tech-info.md, from captures of a TM6030; its tests)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 945,
+        "manufacturer_data_start": [79, 84, 79, 84, 69, 76, 69],
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-9. OTOTELE, the telemetry packet (parser.py:24-29); a monitor sends all three (upstream's docs/tech-info.md, from captures of a TM6030; its tests)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 945,
+        "manufacturer_data_start": [79, 84, 79, 83, 84, 65, 84],
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-9. OTOSTAT, the status packet (parser.py:24-29); a monitor sends all three (upstream's docs/tech-info.md, from captures of a TM6030; its tests)"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:5-9 matches OTO as the start of the data. Upstream turns away an OTO packet of a type it does not know (config_flow.py:69-70, parser.py:53-65), so the rule is taken as three, one per packet type of parser.py:24-29."
+  ]
+}

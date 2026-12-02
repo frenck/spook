@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An iGripX as upstream's tests advertise it; the suffix is made up",
+    "protocol": "bluetooth",
+    "name": "iGripX_1234",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000ffb0-0000-1000-8000-00805f9b34fb"]
+  }
+]

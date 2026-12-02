@@ -1,0 +1,22 @@
+[
+  {
+    "about": "Old firmware that announces the type without an id: upstream's flow aborts",
+    "type": "_bindicator._tcp.local.",
+    "name": "Bindicator._bindicator._tcp.local.",
+    "hostname": "bindicator.local.",
+    "ip_address": "192.168.1.61",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "An empty id: upstream's flow aborts on it too",
+    "type": "_bindicator._tcp.local.",
+    "name": "Bindicator-2._bindicator._tcp.local.",
+    "hostname": "bindicator-2.local.",
+    "ip_address": "192.168.1.62",
+    "port": 80,
+    "properties": {
+      "id": ""
+    }
+  }
+]

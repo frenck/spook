@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A device upstream's tests turn away by its name",
+    "protocol": "bluetooth",
+    "name": "NotOoler",
+    "address": "C8:DF:84:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

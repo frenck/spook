@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "adam_audio",
+  "repository": "Perhan35/hass-adam-audio-control",
+  "name": "ADAM Audio",
+  "device": "ADAM Audio A-Series studio monitor",
+  "reviewed": {
+    "ref": "v0.5.0",
+    "manifest_sha256": "883f4f3ea36e243d33aab7f174981a084a8a85e6f6be483ff8f065efe00748fb",
+    "config_flow_sha256": "e60a698852276f713f37ab0cbe2017b9b28f1504ed6345dc2a82b32c824ef484",
+    "other_files_sha256": {
+      "client.py": "4bcd92eee8a90212f1561d52cbfa8a8f07c3ba8f1088a622eeeae5c5b28f0052"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:18-23 matches _oca._udp with an instance name starting with aseries. config_flow.py:153-199 opens the speaker with _async_try_connect (config_flow.py:224-244, client.py:88-107), which only reads its name, description and serial over AES70 and gives up if nothing answers; it never checks what the device is, the matcher already did. Upstream's tests/test_config_flow.py announces ASeries-41472b._oca._udp.local."
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_oca._udp.local.",
+        "name": "aseries*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:18-23. AES70 (OCA) is used by other pro audio makers too, but the instance name ASeries-<id> is ADAM Audio's A-Series, as upstream's tests/test_config_flow.py shows; Home Assistant has nothing for _oca._udp"
+    }
+  ]
+}

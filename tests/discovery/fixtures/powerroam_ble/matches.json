@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A PowerRoam 1200; the model in the name follows the README",
+    "protocol": "bluetooth",
+    "name": "ugreen gs1200",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

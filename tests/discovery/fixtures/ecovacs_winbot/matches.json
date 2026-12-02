@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A W2 Pro Omni: WINBOT_, a model id from upstream's README and a made up number",
+    "protocol": "bluetooth",
+    "name": "WINBOT_b7oysg_1234",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

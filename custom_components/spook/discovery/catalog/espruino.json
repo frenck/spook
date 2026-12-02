@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "espruino",
+  "repository": "espruino/homeassistant-espruino",
+  "name": "Espruino",
+  "device": "Espruino device, such as a Puck.js or Bangle.js",
+  "reviewed": {
+    "ref": "1.0.3",
+    "manifest_sha256": "8eb1b4507adfbe88284d1309a2ceddc0564d23613c69f217391c55f23c037056",
+    "config_flow_sha256": "e800d6a7695be61cb041783e71d7131bb8f8f8105ea5acf182d2a73cbab6cf53",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches company ID 1424 (0x0590). config_flow.py:38-71 takes every one by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 1424
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. 0x0590 is Pur3 Ltd, Espruino's maker, in the Bluetooth SIG's company identifiers; devices on current Espruino firmware advertise it (upstream's README, by the maker)"
+    }
+  ]
+}

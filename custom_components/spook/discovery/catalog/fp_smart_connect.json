@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "fp_smart_connect",
+  "repository": "plasticrake/fp-smart-connect",
+  "name": "Fisher-Price Smart Connect",
+  "device": "Fisher-Price Smart Connect Deluxe Soother",
+  "reviewed": {
+    "ref": "v2.0.0",
+    "manifest_sha256": "2175122681efd0a66db9963abd98116c6ea821267a141b96cd14a64a93efcb6d",
+    "config_flow_sha256": "b9144b26ae0df02df77cd66afdc3a12ab9538ff60afc9084d48b40f168005ba7",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches Fisher-Price's own 128-bit service, connectable. config_flow.py:66-81 takes every match by address, and config_flow.py:83-92 shows the confirm form before it pairs"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "e2bcfff0-39b2-a193-c63c-8ef1bb786d55",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-9. The soother's own service, tested on the DYW47 on firmware v8 and v11 (upstream's README and tests)"
+    }
+  ]
+}

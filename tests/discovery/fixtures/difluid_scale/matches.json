@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Microbalance as upstream's tests name it",
+    "protocol": "bluetooth",
+    "name": "Microbalance",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

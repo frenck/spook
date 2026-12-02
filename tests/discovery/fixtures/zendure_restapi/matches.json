@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A SolarFlow 800, its instance name the way Zendure's zenSDK README documents it (serial, address and host name made up)",
+    "type": "_zendure._tcp.local.",
+    "name": "Zendure-SolarFlow800-WOB1NHMAM000003._zendure._tcp.local.",
+    "hostname": "zendure-solarflow800-wob1nhmam000003.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {}
+  }
+]

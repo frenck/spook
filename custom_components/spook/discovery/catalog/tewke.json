@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "tewke",
+  "repository": "tewke/ha-custom-integration",
+  "name": "Tewke",
+  "device": "Tewke Tap panel",
+  "reviewed": {
+    "ref": "v0.2.2",
+    "manifest_sha256": "067ce81ff3ccf654c66c52c8b3e9c19eb97085e16ed88f30036d299d97654a98",
+    "config_flow_sha256": "2dfed5d282bdcc21dff1d63047d9e507ff9203876696008d51147796fac20bd3",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:20-24 announces _tewke-coap._udp. config_flow.py:141-167 aborts without a TXT hardwareId (147-150) and takes the rest. Tewke's own integration; its README says the Tap panel's CoAP server has to be switched on first"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_tewke-coap._udp.local.",
+        "properties": {
+          "hardwareId": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:20-24. config_flow.py:147-150 aborts without a TXT hardwareId that is not empty, so the matcher asks for the same. A type of Tewke's own, in Tewke's own integration"
+    }
+  ]
+}

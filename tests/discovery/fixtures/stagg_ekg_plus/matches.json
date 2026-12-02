@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A kettle as upstream's README and tests name it",
+    "protocol": "bluetooth",
+    "name": "FELLOW46B9",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

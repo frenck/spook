@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same type without a serial, which upstream's tests/test_config_flow.py has the flow turn away",
+    "type": "_whdc-device._tcp.local.",
+    "name": "unknown._whdc-device._tcp.local.",
+    "hostname": "unknown.local.",
+    "ip_address": "192.168.1.52",
+    "port": 80,
+    "properties": {}
+  }
+]

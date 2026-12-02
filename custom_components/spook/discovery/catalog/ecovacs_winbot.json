@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ecovacs_winbot",
+  "repository": "vemboy200/ha-ecovacs-winbot",
+  "name": "Ecovacs Winbot",
+  "device": "Ecovacs Winbot window cleaning robot",
+  "reviewed": {
+    "ref": "v0.2.2",
+    "manifest_sha256": "b481a1ae56358ff095a3df6aedc52861cc960d9e946c8834ee9e8e4329965450",
+    "config_flow_sha256": "20a2a5ace99835428283a441104f727c700cd5640d4917bb9f42762176c1d5d5",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-14 matches a connectable WINBOT_ name, or company ID 30337 with service 0000fff0. config_flow.py:64-72 takes what config_flow.py:27-30 accepts: a name starting WINBOT_, or both of the other two. config_flow.py:74-91 shows the confirm form and only connects once the person submits it"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WINBOT_*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The robot advertises as WINBOT_<id>_<nnnn> and the Omni station as WINBASE_, which is not matched (upstream's README, its supported devices; its tests use WINBOT_TEST_0001)"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:9-13 needs service 0000fff0, a UUID Home Assistant's own thermobeacon matchers use, and company ID 30337 (0x7681), which is not in the Bluetooth SIG register. Not exact for a Winbot."
+  ]
+}

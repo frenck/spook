@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another product on _iota._tcp, the type IANA registered to the iotaMed records server: not a Daikin",
+    "type": "_iota._tcp.local.",
+    "name": "iotaMed server._iota._tcp.local.",
+    "hostname": "records.local.",
+    "ip_address": "192.168.1.71",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A Daikin Wi-Fi adapter of the BRP range: Home Assistant's own daikin finds it on _dkapi._tcp",
+    "type": "_dkapi._tcp.local.",
+    "name": "BRP069B4x._dkapi._tcp.local.",
+    "hostname": "daikin-ac.local.",
+    "ip_address": "192.168.1.72",
+    "port": 80,
+    "properties": {}
+  }
+]

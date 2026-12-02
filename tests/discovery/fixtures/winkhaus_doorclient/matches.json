@@ -1,0 +1,24 @@
+[
+  {
+    "about": "A Winkhaus door controller with its serial under serial_number, as upstream's tests/test_config_flow.py announces it; the serial (with the WH_01 prefix from upstream issue #7) is made up",
+    "type": "_whdc-device._tcp.local.",
+    "name": "WH_01A2B3C4._whdc-device._tcp.local.",
+    "hostname": "winkhaus.local.",
+    "ip_address": "192.168.1.50",
+    "port": 443,
+    "properties": {
+      "serial_number": "WH_01A2B3C4"
+    }
+  },
+  {
+    "about": "A Winkhaus door controller with its serial under serial, the other shape upstream's tests/test_config_flow.py announces; the serial is made up",
+    "type": "_whdc-device._tcp.local.",
+    "name": "WH_01D5E6F7._whdc-device._tcp.local.",
+    "hostname": "WH_01D5E6F7.local.",
+    "ip_address": "192.168.1.51",
+    "port": 80,
+    "properties": {
+      "serial": "WH_01D5E6F7"
+    }
+  }
+]

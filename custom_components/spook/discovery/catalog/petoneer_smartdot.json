@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "petoneer_smartdot",
+  "repository": "verdel/hass-petoneer-smartdot",
+  "name": "Petoneer SmartDot",
+  "device": "Petoneer SmartDot cat toy",
+  "reviewed": {
+    "ref": "v0.2.0",
+    "manifest_sha256": "db9dd78bb417bc295e15ce58ba6ed2a60a62731cf9ec8d020be262cdeb5dec9e",
+    "config_flow_sha256": "dddddf8d9c32e68ede2d0ed311484efe5ad441b661b790947e2d68c1e7518f5b",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-14 matches the exact name PetCat, or the name TY with service 0000fd50. config_flow.py:69-79 turns away what config_flow.py:37-42 does not accept: the name PetCat (first generation) or the 0000fd50 service (second). config_flow.py:111-128 shows the device form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PetCat",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. A first generation SmartDot advertises PetCat (marcomow/petoneer-smartdot-bluetooth-protocol, an independent capture)"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:9-13 matches the name TY with service 0000fd50: the generic advertisement of Tuya's Bluetooth modules, which every Tuya Bluetooth device sends. Not exact for a SmartDot."
+  ]
+}

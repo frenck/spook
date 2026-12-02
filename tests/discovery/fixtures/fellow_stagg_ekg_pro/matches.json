@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Stagg EKG Pro with its service; the name follows the EKG-xx-xx-xx pattern staggassistant reads, its digits made up",
+    "protocol": "bluetooth",
+    "name": "EKG-1a-2b-3c",
+    "address": "AA:BB:CC:60:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["2291c4b5-5d7f-4477-a88b-b266edb97142"]
+  }
+]

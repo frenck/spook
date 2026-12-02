@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Deluxe Soother as upstream's tests advertise it",
+    "protocol": "bluetooth",
+    "name": "Deluxe Soother",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["e2bcfff0-39b2-a193-c63c-8ef1bb786d55"]
+  }
+]

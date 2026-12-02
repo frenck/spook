@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "renpho_food_scale",
+  "repository": "lapelotanodobla/ha-renpho-food-scale",
+  "name": "Renpho Food Scale",
+  "device": "Renpho ES-SNG01 kitchen scale",
+  "reviewed": {
+    "ref": "v0.1.8",
+    "manifest_sha256": "025cd28bd4f8643fc9acafa564d09ed54198e820114c7c0931e6c9d8aae75bfe",
+    "config_flow_sha256": "6b90bf2c1987320135060e34aee58bddcded50cb58c25422f752a3dab85675c5",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-17 matches a connectable ES-SNG01 name, or company ID 6672 with data that starts 00 0d. config_flow.py:47-54 takes every match by address and config_flow.py:56-68 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "ES-SNG01*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The scale advertises as ES-SNG01 (the capture in upstream's PROTOCOL.md)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 6672,
+        "manufacturer_data_start": [0, 13],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-16. The same capture: company ID 0x1A10 with data 00 0d 00 2a 1f 07 02 10 01 26 01 01"
+    }
+  ]
+}

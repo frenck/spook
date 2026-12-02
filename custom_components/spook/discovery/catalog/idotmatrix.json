@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "idotmatrix",
+  "repository": "EarMaster/home-assistant-idotmatrix",
+  "name": "iDotMatrix Display",
+  "device": "iDotMatrix display",
+  "reviewed": {
+    "ref": "v1.10.7",
+    "manifest_sha256": "231b1076dc0c2cc2277ed62b71602e83d9a1452ba2e8b31677f86299b6ba7579",
+    "config_flow_sha256": "385a08dadcaee148b8d46eb58b77b885388d158dc7406466675f8482f9d00d7d",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches names starting IDM-. config_flow.py:43-55 takes every one of them by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "IDM-*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. iDotMatrix pixel displays advertise IDM- and an ID; independent controllers look for the same name (8none1/idotmatrix)"
+    }
+  ]
+}

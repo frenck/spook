@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "prusa_connect",
+  "repository": "prusa3d/prusa-connect-homeassistant",
+  "name": "Prusa Connect (on-premise)",
+  "device": "Prusa Connect server (self-hosted)",
+  "reviewed": {
+    "ref": "v0.1.1",
+    "manifest_sha256": "a9b3299e794af78946b05523a02a3606d007d1e9ef202294c716337fd8dd5639",
+    "config_flow_sha256": "a6a72f182765b069afc34b7a6fd44c7724086f8082593bf60cc9385565e37deb",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:22-24 announces only _prusa-connect._tcp. config_flow.py:228-247 turns away a server whose TXT api is not v1 (231-232) and otherwise shows the confirm card; nothing is asked of the server first"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_prusa-connect._tcp.local."
+      },
+      "require": [
+        {
+          "check": "property_equals",
+          "key": "api",
+          "value": "v1"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:23. config_flow.py:231-232 aborts unless api is v1; Spook asks for api v1, which a missing key never passes, so it is narrower. Prusa's own server announces it: prusa3d/prusa-connect docs/decisions/20260916-b3x-instances-announce-themselves-on-the-network.md lists the TXT keys path, version, api (always v1) and tls, the instance name being the frontend title, Prusa Connect by default"
+    }
+  ]
+}

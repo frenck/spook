@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sproutlink",
+  "repository": "gibz104/ha-sproutlink",
+  "name": "Sproutlink",
+  "device": "Sproutlink plant monitor gateway",
+  "reviewed": {
+    "ref": "v1.0.1",
+    "manifest_sha256": "e51eb29c5a18791b2017148e543327a00039d8dda8185bbb9edfe4e022b7d43f",
+    "config_flow_sha256": "46b4dda7c1e6d51a807f38c7a42814a8da1f72760f2261410dae55bc65829dda",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13 announces _sproutlink._tcp. config_flow.py:40-62 aborts without a TXT gateway_id that is not empty (46-51) and shows the confirm form for the rest (64-84). The gateway is Sproutlink's product (sproutlink.io) with its own app, not firmware made for the integration"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_sproutlink._tcp.local.",
+        "properties": {
+          "gateway_id": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:13. config_flow.py:46-51 needs a gateway_id that is not empty, so the matcher does too. A type of Sproutlink's own"
+    }
+  ]
+}

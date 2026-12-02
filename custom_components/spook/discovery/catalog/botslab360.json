@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "botslab360",
+  "repository": "placix/home-assistant-botslab360",
+  "name": "Botslab 360",
+  "device": "360 robot vacuum",
+  "reviewed": {
+    "ref": "v0.6.8",
+    "manifest_sha256": "58d83711f392efc3900cdb194273d1447a839c6365bb300be74edc75340b3d98",
+    "config_flow_sha256": "420f5b478a031558c634e45e735e227c90b1e6ba67fbf471ea3d108c0613fc9f",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:7-12 matches the 360 robot's MAC block together with its exact host name. config_flow.py:506-561 takes every robot it is handed: it only checks whether the MAC already belongs to a configured robot, sets one unique ID per robot (config_flow.py:537) and then asks for the account sign-in. Upstream's tests/test_dhcp.py carries the announcement, host name 360_CleanRobot_X9 from B0:59:47, and the README says this is the network signature of the 360 CleanRobot X9 and S9-P it was tested on"
+  },
+  "rules": [
+    {
+      "protocol": "dhcp",
+      "match": {
+        "hostname": "360_cleanrobot_x9",
+        "macaddress": "B05947*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:7-12, both together, exactly as upstream. B0:59:47 is a whole MA-L block registered to Shenzhen Qihu Intelligent Technology (IEEE, via Wireshark's manufacturer list), 360's robot maker, and the host name has no wildcard: only a robot that calls itself 360_CleanRobot_X9 from that block matches. Home Assistant has no matcher on this block"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "upgrait_heatcontrol",
+  "repository": "UPGRAITgmbh/ha-upgrait-heatcontrol",
+  "name": "UPGRAIT HeatControl",
+  "device": "UPGRAIT HeatControl heating controller",
+  "reviewed": {
+    "ref": "v0.2.1",
+    "manifest_sha256": "44b0dc0995046b89d13e812a3d9dd1fe181ff8a8ed67a157db926e2a1ea6df93",
+    "config_flow_sha256": "c7dd5606549a376b475e4f17ea094977952993a11333218b20b7fdb2adecaacd",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13-22 matches UPGRAIT's own service type with the instance name, vendor and model it announces. config_flow.py:178-212 reads the serial and public key with async_validate_host (config_flow.py:46-56) before the card; that only fetches data, the matcher already says what the device is. The maker's tests/components/upgrait_heatcontrol/test_zeroconf.py announces it"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_upgrait-hc._tcp.local.",
+        "name": "upgrait heatcontrol *",
+        "properties": {
+          "vendor": "upgrait gmbh",
+          "model": "heatcontrol"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:13-22, copied whole: a service type of UPGRAIT's own, with its name, vendor and model. The maker's own integration"
+    }
+  ]
+}

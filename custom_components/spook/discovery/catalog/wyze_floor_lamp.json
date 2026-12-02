@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "wyze_floor_lamp",
+  "repository": "clarkent86/ha-wyze-floor-lamp",
+  "name": "Wyze Floor Lamp (Bluetooth)",
+  "device": "Wyze Floor Lamp",
+  "reviewed": {
+    "ref": "v0.1.2",
+    "manifest_sha256": "7e9d1b19a60c31c3d7ac655930c2158e9deba8a35aaad364068de2a75101bfad",
+    "config_flow_sha256": "1a3b42d86862f280588d28369e864379e3d947ac2605c63ad806bcd638e4fdbd",
+    "other_files_sha256": {
+      "protocol.py": "ac46e0bc3ef1b62e447c941e44b521a56fddc44a522843f7132010cd946b1ace"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-6 matches company ID 2160 (0x0870, Wyze Labs in the Bluetooth SIG register) with 03 06 as the start of its data. config_flow.py:31-38 turns away anything else config_flow.py:14-16 does not accept: the same two bytes, with protocol.py:24-25. config_flow.py:40-45 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 2160,
+        "manufacturer_data_start": [3, 6],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-6. The lamp advertises Wyze Labs data starting 03 06; its remote advertises 03 07 and is turned away (upstream's README, troubleshooting)"
+    }
+  ]
+}

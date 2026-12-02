@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A name with IDM in it, not at the start",
+    "protocol": "bluetooth",
+    "name": "MyIDM-lamp",
+    "address": "4E:2D:00:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

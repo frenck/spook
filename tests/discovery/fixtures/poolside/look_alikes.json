@@ -1,0 +1,13 @@
+[
+  {
+    "about": "The same type without a uuid, which the flow turns away",
+    "type": "_poolside._tcp.local.",
+    "name": "Attendant._poolside._tcp.local.",
+    "hostname": "attendant.local.",
+    "ip_address": "192.168.1.81",
+    "port": 8443,
+    "properties": {
+      "name": "Backyard pool"
+    }
+  }
+]

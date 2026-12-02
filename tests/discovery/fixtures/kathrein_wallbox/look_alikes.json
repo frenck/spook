@@ -1,0 +1,16 @@
+[
+  {
+    "about": "Another Kathrein device from the same block, a satellite receiver, that does not call itself kwb",
+    "protocol": "dhcp",
+    "ip": "192.168.1.181",
+    "hostname": "ufs946",
+    "macaddress": "00:D0:55:0A:BC:DE"
+  },
+  {
+    "about": "A device that calls itself kwb, without Kathrein's block",
+    "protocol": "dhcp",
+    "ip": "192.168.1.182",
+    "hostname": "kwbg0r1234567",
+    "macaddress": "B8:27:EB:12:34:56"
+  }
+]

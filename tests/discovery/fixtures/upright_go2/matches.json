@@ -1,0 +1,20 @@
+[
+  {
+    "about": "An Upright GO 2, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "UprightGO2",
+    "address": "AA:BB:CC:DD:EE:51",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "An Upright GO S, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "UprightGOS",
+    "address": "AA:BB:CC:DD:EE:52",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

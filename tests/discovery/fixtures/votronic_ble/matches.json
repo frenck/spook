@@ -1,0 +1,29 @@
+[
+  {
+    "about": "A Bluetooth Connector S-BC, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "Votronic S-BC",
+    "address": "AA:BB:CC:50:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A connector with a lower case name, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "votronic",
+    "address": "AA:BB:CC:50:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A connector advertising only its monitoring service, built from the matcher, not captured",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:50:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["d0cb6aa7-8548-46d0-99f8-2d02611e5270"]
+  }
+]
