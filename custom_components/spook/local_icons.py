@@ -1,0 +1,469 @@
+"""Spook - Your homie. A folder of SVG files, as icons for Home Assistant.
+
+Somebody puts `boat.svg` in `spook/icons/` in their configuration, and
+`my:boat` is an icon, anywhere Home Assistant takes one. Drawn by
+Spook's dashboard bundle, like the `spook:` icons, so only while that is
+switched on in Labs.
+
+The browser never gets the file. An SVG can hold scripts, styles, links and
+pictures from elsewhere, and a dashboard is seen by every user. Spook reads
+the file here, keeps the path data, and hands out nothing else: letters,
+numbers and the handful of commands a path is written in. What cannot be
+turned into that is not an icon, and a repair says why.
+
+The folder is read again whenever somebody asks: a browser that loads the
+set, a repair that looks. And once a minute, so a file that was added or
+fixed is noticed by the repairs without anyone asking. Only files that
+changed are read again, so that costs a look at the folder and little else.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from datetime import timedelta
+from pathlib import Path
+import re
+from typing import TYPE_CHECKING, Final
+from xml.etree import ElementTree as ET
+
+from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.signal_type import SignalType
+
+from .const import LOGGER
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from datetime import datetime
+
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+
+# Forever once shipped: people write it in their configuration. Spook's own
+# name in it, so it never meets a set of icons somebody else added. `local:`
+# is taken by one of those already.
+LOCAL_PREFIX: Final = "my"
+
+# Where the files go, in the configuration folder.
+LOCAL_ICONS_FOLDER: Final = "spook/icons"
+
+# An icon of Material Design Icons is a few hundred bytes of path data, and
+# the biggest of thousands is under 4 KB. A file over this is a drawing, not
+# an icon, and every browser on every dashboard would get all of it.
+MAX_FILE_SIZE: Final = 16 * 1024
+
+# What one browser gets in one go, at most: the whole set comes in one
+# message. 500 icons of a typical size is a few hundred kilobytes.
+MAX_ICONS: Final = 500
+
+# The way Material Design Icons names its icons: lower case, digits, and
+# hyphens between words. The name is the file's, without `.svg`.
+_NAME: Final = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+# Everything that can be in path data: commands, numbers and what separates
+# them. Nothing else reaches a browser.
+_PATH_DATA: Final = re.compile(r"^[MmZzLlHhVvCcSsQqTtAa0-9eE.,+\-\s]+$")
+
+_SVG_NAMESPACE: Final = "http://www.w3.org/2000/svg"
+
+# Parts of an SVG that draw nothing, so whatever they hold is passed over.
+# Editors write their notes in `metadata`, and keep clipping and gradients
+# they may never use in `defs`.
+_DRAWS_NOTHING: Final = frozenset({"defs", "desc", "metadata", "title"})
+
+# How often the folder is looked at for changes, without anyone asking.
+_LOOK_EVERY: Final = timedelta(minutes=1)
+
+# Sent with nothing else when the set changed: an icon came, went or broke.
+SIGNAL_LOCAL_ICONS_CHANGED: SignalType[()] = SignalType("spook_local_icons_changed")
+
+DATA_LOCAL_ICONS: HassKey[LocalIconReader] = HassKey("spook_local_icons")
+
+
+@dataclass(frozen=True, slots=True)
+class LocalIcon:
+    """An icon from the folder, as a browser gets it."""
+
+    path: str
+    view_box: str
+
+
+@dataclass(frozen=True, slots=True)
+class LocalIcons:
+    """What the folder holds: the icons, and the files that cannot be one."""
+
+    # Whether there is a folder at all. Without one, nobody asked for a set.
+    folder_exists: bool = False
+
+    icons: dict[str, LocalIcon] = field(default_factory=dict)
+
+    # Why each file that is not an icon is not, by its file name.
+    unusable: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def unusable_names(self) -> frozenset[str]:
+        """Return the names the files that cannot be used would have had."""
+        return frozenset(Path(file).stem for file in self.unusable)
+
+
+class UnusableIconError(Exception):
+    """A file that cannot be an icon, with why, in a sentence."""
+
+
+def suggest_icon_name(stem: str) -> str | None:
+    """Return the name a file could have, or None if nothing is left of it."""
+    words = re.findall(r"[a-z0-9]+", stem.lower())
+    return "-".join(words) or None
+
+
+def _local_name(tag: str) -> str | None:
+    """Return the name of an SVG element, or None for another kind of element.
+
+    Editors add elements of their own, in a namespace of their own: Inkscape
+    its `sodipodi:namedview`. Those draw nothing.
+    """
+    if tag.startswith("{"):
+        namespace, _, name = tag[1:].partition("}")
+        return name if namespace == _SVG_NAMESPACE else None
+    return tag
+
+
+def _style(element: ET.Element) -> dict[str, str]:
+    """Return the presentation of an element: attributes, and its `style`.
+
+    Inkscape writes `fill:none` in a style, other editors as an attribute.
+    The style wins, like it does in a browser.
+    """
+    style = {
+        key: value.strip()
+        for key in ("fill", "fill-opacity", "fill-rule", "opacity", "transform")
+        if (value := element.get(key)) is not None
+    }
+    for declaration in (element.get("style") or "").split(";"):
+        key, colon, value = declaration.partition(":")
+        if colon:
+            style[key.strip()] = value.strip()
+    return style
+
+
+def _numbers(value: str) -> list[float] | None:
+    """Return the numbers in a `viewBox`, or None if it is not only numbers."""
+    try:
+        return [float(number) for number in re.split(r"[\s,]+", value.strip())]
+    except ValueError:
+        return None
+
+
+def _length(value: str | None) -> float | None:
+    """Return a width or height in plain pixels, or None for anything else."""
+    if value is None:
+        return None
+    try:
+        return float(value.strip().removesuffix("px"))
+    except ValueError:
+        return None
+
+
+def _view_box(svg: ET.Element) -> str:
+    """Return what to draw the paths in: the `viewBox`, or the size."""
+    if (view_box := svg.get("viewBox")) is not None:
+        numbers = _numbers(view_box)
+        if numbers is None or len(numbers) != 4 or numbers[2] <= 0 or numbers[3] <= 0:  # noqa: PLR2004
+            msg = f"its `viewBox` is not four numbers with a size: `{view_box}`"
+            raise UnusableIconError(msg)
+        return " ".join(f"{number:g}" for number in numbers)
+
+    width = _length(svg.get("width"))
+    height = _length(svg.get("height"))
+    if width and height and width > 0 and height > 0:
+        return f"0 0 {width:g} {height:g}"
+
+    msg = "it has no `viewBox`, nor a `width` and `height` in pixels"
+    raise UnusableIconError(msg)
+
+
+def _is_see_through(style: dict[str, str]) -> bool:
+    """Return whether an element is drawn less than solid."""
+    for key in ("opacity", "fill-opacity"):
+        if (value := style.get(key)) is None:
+            continue
+
+        # Written as a fraction, `0.2`, or as a percentage, `20%`.
+        value = value.strip()
+        solid = 1.0
+        if value.endswith("%"):
+            value = value.removesuffix("%")
+            solid = 100.0
+
+        try:
+            if float(value) < solid:
+                return True
+        except ValueError:
+            continue
+
+    return False
+
+
+def _check_presentation(name: str, style: dict[str, str]) -> None:
+    """Say why an element cannot be drawn as it is in the file, if it cannot.
+
+    Moving it with a transform would need its path data to be rewritten, the
+    even-odd rule fills holes the nonzero rule leaves solid, and a
+    see-through layer, like the light one of a duotone icon, comes out as
+    solid as the rest and covers what is under it.
+    """
+    if "transform" in style:
+        msg = f"a `<{name}>` in it is moved or scaled with a `transform`"
+        raise UnusableIconError(msg)
+    if style.get("fill-rule") == "evenodd":
+        msg = (
+            "it uses the even-odd fill rule, and Home Assistant fills "
+            "icons with the nonzero rule"
+        )
+        raise UnusableIconError(msg)
+    if _is_see_through(style):
+        msg = (
+            f"a `<{name}>` in it is see-through, and Home Assistant draws "
+            "icons in one solid color"
+        )
+        raise UnusableIconError(msg)
+
+
+def _paths(element: ET.Element, *, filled: bool) -> Iterator[str]:
+    """Yield the path data of everything below an element, or say why not.
+
+    An icon is filled, in one colour, with the nonzero rule: that is all the
+    frontend draws. So everything in it has to be a path drawn that way, as
+    it is in the file. Spook does not draw it again for you.
+    """
+    for child in element:
+        if (name := _local_name(child.tag)) is None or name in _DRAWS_NOTHING:
+            continue
+
+        style = _style(child)
+        _check_presentation(name, style)
+
+        # Without a fill of its own, it has the one around it.
+        fill = style.get("fill")
+        child_filled = filled if fill is None else fill != "none"
+
+        if name == "g":
+            yield from _paths(child, filled=child_filled)
+            continue
+
+        if name != "path":
+            msg = f"it holds a `<{name}>`, and only `<path>` can be used"
+            raise UnusableIconError(msg)
+
+        if not child_filled:
+            msg = (
+                "a path in it is not filled, so it is drawn with a stroke, "
+                "and Home Assistant fills icons"
+            )
+            raise UnusableIconError(msg)
+
+        data = (child.get("d") or "").strip()
+        if not data:
+            continue
+        if not _PATH_DATA.match(data):
+            msg = "a path in it holds something other than path data"
+            raise UnusableIconError(msg)
+        yield data
+
+
+def parse_icon(content: bytes) -> LocalIcon:
+    """Return the icon in the content of an SVG file, or say why there is none.
+
+    Read with Python's own XML parser. ElementTree never fetches anything
+    from elsewhere, nothing over `MAX_FILE_SIZE` gets this far, and a file
+    that defines entities, the stuff an XML bomb is made of, is refused
+    before it is parsed. No icon needs one.
+    """
+    if b"<!ENTITY" in content:
+        msg = "it defines XML entities, which an icon has no need for"
+        raise UnusableIconError(msg)
+
+    try:
+        svg = ET.fromstring(content)  # noqa: S314
+    except ET.ParseError as err:
+        msg = f"it cannot be read as SVG: {err}"
+        raise UnusableIconError(msg) from err
+
+    if _local_name(svg.tag) != "svg":
+        msg = "it is not an SVG: there is no `<svg>` around it"
+        raise UnusableIconError(msg)
+
+    view_box = _view_box(svg)
+    style = _style(svg)
+    _check_presentation("svg", style)
+
+    paths = list(_paths(svg, filled=style.get("fill") != "none"))
+    if not paths:
+        msg = "it draws nothing: there is no `<path>` in it"
+        raise UnusableIconError(msg)
+
+    return LocalIcon(path=" ".join(paths), view_box=view_box)
+
+
+@dataclass(slots=True)
+class _Read:
+    """A file as it was read: when it was changed, and what it turned out to be."""
+
+    changed: tuple[int, int]
+    icon: LocalIcon | None
+    reason: str | None
+
+
+class LocalIconReader:
+    """Reads the folder, and remembers each file until it changes."""
+
+    def __init__(self, folder: Path) -> None:
+        """Initialize the reader."""
+        self.folder = folder
+        self.current = LocalIcons()
+        self._read: dict[str, _Read] = {}
+        self._lock = asyncio.Lock()
+
+    def _read_file(self, file: Path, changed: tuple[int, int]) -> _Read:
+        """Read one file, or say why it cannot be an icon."""
+        if changed[1] > MAX_FILE_SIZE:
+            reason = (
+                f"it is {changed[1] / 1024:.0f} KB, and an icon can be "
+                f"{MAX_FILE_SIZE // 1024} KB at most"
+            )
+            return _Read(changed, None, reason)
+
+        try:
+            return _Read(changed, parse_icon(file.read_bytes()), None)
+        except UnusableIconError as err:
+            return _Read(changed, None, str(err))
+        except OSError as err:
+            return _Read(changed, None, f"it cannot be read: {err.strerror}")
+
+    def _svg_files(self) -> Iterator[tuple[Path, tuple[int, int]]]:
+        """Yield the SVG files in the folder by name, with when they changed.
+
+        Hidden files, other files and folders are passed over: an editor's
+        backup or a picture next to the icons is none of Spook's business.
+        """
+        for file in sorted(self.folder.iterdir()):
+            if file.name.startswith(".") or file.suffix.lower() != ".svg":
+                continue
+            try:
+                if not file.is_file():
+                    continue
+                stat = file.stat()
+            except OSError:
+                continue
+            yield file, (stat.st_mtime_ns, stat.st_size)
+
+    def read(self) -> LocalIcons:
+        """Read the folder, every file that changed since the last time.
+
+        In the executor: it touches the disk.
+        """
+        if not self.folder.is_dir():
+            self._read.clear()
+            return LocalIcons()
+
+        icons: dict[str, LocalIcon] = {}
+        unusable: dict[str, str] = {}
+        seen: dict[str, _Read] = {}
+
+        for file, changed in self._svg_files():
+            if (read := self._read.get(file.name)) is None or read.changed != changed:
+                read = self._read_file(file, changed)
+            seen[file.name] = read
+
+            if (reason := _why_not(file.stem, read, icons)) is not None:
+                unusable[file.name] = reason
+            elif read.icon is not None:
+                icons[file.stem] = read.icon
+
+        self._read = seen
+        return LocalIcons(folder_exists=True, icons=icons, unusable=unusable)
+
+    async def async_read(self, hass: HomeAssistant) -> LocalIcons:
+        """Read the folder again, and tell the repairs when something changed."""
+        async with self._lock:
+            found = await hass.async_add_executor_job(self.read)
+            if found != self.current:
+                self.current = found
+                async_dispatcher_send(hass, SIGNAL_LOCAL_ICONS_CHANGED)
+            return found
+
+
+def _why_not(name: str, read: _Read, icons: dict[str, LocalIcon]) -> str | None:
+    """Say why a file read cannot join the icons found so far, if it cannot."""
+    if not _NAME.match(name):
+        return _bad_name(name)
+    if read.icon is None:
+        return read.reason or "it cannot be read"
+    if name in icons:
+        return f"another file is called `{name}` as well"
+    if len(icons) == MAX_ICONS:
+        return (
+            f"there are more than {MAX_ICONS} icons in the folder, "
+            "and this one comes after those by name"
+        )
+    return None
+
+
+def _bad_name(stem: str) -> str:
+    """Say why a file name is no icon name, and what would be."""
+    reason = (
+        f"`{stem}` is not a name an icon can have: lower case letters, "
+        "digits, and hyphens between words"
+    )
+    if (suggestion := suggest_icon_name(stem)) is not None:
+        reason += f", like `{suggestion}.svg`"
+    return reason
+
+
+async def async_get_local_icons(hass: HomeAssistant) -> LocalIcons:
+    """Return what the folder holds now, read again for the occasion."""
+    if (reader := hass.data.get(DATA_LOCAL_ICONS)) is None:
+        return LocalIcons()
+    return await reader.async_read(hass)
+
+
+@callback
+def async_follow_local_icons(
+    hass: HomeAssistant, action: Callable[[], None]
+) -> CALLBACK_TYPE:
+    """Call the action whenever an icon in the folder came, went or broke."""
+    return async_dispatcher_connect(hass, SIGNAL_LOCAL_ICONS_CHANGED, action)
+
+
+async def async_setup_local_icons(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Read the folder, and keep an eye on it while Spook runs.
+
+    Returns what stops that, for when Spook unloads.
+    """
+    reader = LocalIconReader(Path(hass.config.path(LOCAL_ICONS_FOLDER)))
+    hass.data[DATA_LOCAL_ICONS] = reader
+    await reader.async_read(hass)
+
+    async def _async_look(_: datetime) -> None:
+        """Look at the folder again."""
+        try:
+            await reader.async_read(hass)
+        except OSError:
+            LOGGER.debug("Spook could not read %s", reader.folder, exc_info=True)
+
+    stop_looking = async_track_time_interval(
+        hass, _async_look, _LOOK_EVERY, name="Spook local icons"
+    )
+
+    @callback
+    def _async_unload() -> None:
+        """Stop looking at the folder."""
+        stop_looking()
+        hass.data.pop(DATA_LOCAL_ICONS, None)
+
+    return _async_unload

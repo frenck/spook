@@ -1,0 +1,72 @@
+/**
+ * The `my:` icons: the SVG files in `spook/icons/` of the
+ * configuration, `boat.svg` as `my:boat`.
+ *
+ * The browser never gets a file. Spook reads them, keeps the path data and
+ * hands out that only, through a websocket command. The whole set comes in
+ * one answer, asked the first time an icon of it shows or the picker opens,
+ * and kept for as long as the page is open: a file added later shows after
+ * a reload of the page.
+ *
+ * There is no `hass` here to ask with: the frontend asks a set for an icon
+ * by its name and nothing else. So the command goes over the connection
+ * the frontend opens for every page, `window.hassConnection`.
+ */
+import {
+  fetchLocalIcons,
+  type LocalIcons,
+} from "@spook/shared/websocket/local-icons-list";
+import { defineIconSet, type IconPaths } from "../icon-loader";
+
+interface HassConnection {
+  conn: {
+    sendMessagePromise: <Result>(message: { type: string }) => Promise<Result>;
+  };
+}
+
+declare global {
+  interface Window {
+    hassConnection?: Promise<HassConnection>;
+  }
+}
+
+let asking: Promise<LocalIcons> | undefined;
+
+const localIcons = (): Promise<LocalIcons> => {
+  if (!asking) {
+    const connection = window.hassConnection;
+    asking = connection
+      ? connection.then(({ conn }) =>
+          fetchLocalIcons({
+            callWS: (message) => conn.sendMessagePromise(message),
+          }),
+        )
+      : Promise.reject(new Error("There is no connection to Home Assistant"));
+
+    // Forgotten when it fails, like a chunk: Spook may be reloading, and the
+    // next icon asks again.
+    asking.catch(() => {
+      asking = undefined;
+    });
+  }
+  return asking;
+};
+
+export default defineIconSet({
+  prefix: "my",
+  list: () =>
+    localIcons().then(({ icons }) => icons.map(({ name }) => ({ name }))),
+  chunks: [
+    {
+      from: "",
+      load: () =>
+        localIcons().then(({ icons }) => {
+          const paths: IconPaths = {};
+          for (const { name, path, viewBox } of icons) {
+            paths[name] = { path, viewBox };
+          }
+          return { default: paths };
+        }),
+    },
+  ],
+});

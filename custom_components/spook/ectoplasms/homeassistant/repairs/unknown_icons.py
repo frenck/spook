@@ -24,6 +24,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from ....const import LOGGER
 from ....customize_reloads import async_follow_customize_reloads
 from ....icon_checking import async_require_mdi_icons, async_suggest
+from ....local_icons import async_follow_local_icons
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
@@ -120,6 +121,14 @@ class SpookRepair(AbstractSpookRepair):
         # changes no entity until it writes its state.
         self._event_subs.add(
             async_follow_customize_reloads(
+                self.hass, self.inspect_debouncer.async_schedule_call
+            )
+        )
+
+        # A `my:` icon is known by its file, and nothing announces
+        # one that came, went or broke.
+        self._event_subs.add(
+            async_follow_local_icons(
                 self.hass, self.inspect_debouncer.async_schedule_call
             )
         )

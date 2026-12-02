@@ -25,7 +25,7 @@ export interface WebSocketError {
 
 /** Sends one of Spook's commands, and resolves with its answer. */
 export const callSpookCommand = <Result>(
-  hass: HomeAssistant,
+  hass: Pick<HomeAssistant, "callWS">,
   type: SpookCommandType,
   fields: Record<string, unknown> = {},
 ): Promise<Result> => hass.callWS<Result>({ ...fields, type });

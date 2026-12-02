@@ -5,9 +5,10 @@ import {
   iconHelpers,
   registerIconSets,
   type IconChunk,
+  type IconPaths,
 } from "../src/icon-loader";
 
-const chunk = (from: string, paths: Record<string, string>): IconChunk => ({
+const chunk = (from: string, paths: IconPaths): IconChunk => ({
   from,
   load: vi.fn(async () => ({ default: paths })),
 });
@@ -68,6 +69,27 @@ describe("iconHelpers", () => {
       path: "M1 1Z",
       viewBox: "0 0 256 256",
     });
+  });
+
+  it("hands over the view box of an icon that has its own", async () => {
+    const helpers = iconHelpers(
+      defineIconSet({
+        prefix: "test",
+        list: async () => [],
+        chunks: [
+          chunk("", {
+            boat: { path: "M1 1Z", viewBox: "0 0 48 32" },
+            ghost: "M2 2Z",
+          }),
+        ],
+      }),
+    );
+
+    expect(await helpers.getIcon("boat")).toEqual({
+      path: "M1 1Z",
+      viewBox: "0 0 48 32",
+    });
+    expect(await helpers.getIcon("ghost")).toEqual({ path: "M2 2Z" });
   });
 
   it("draws nothing for a name it does not have, and says so once", async () => {

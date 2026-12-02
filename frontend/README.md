@@ -132,6 +132,15 @@ of names into the integration (`custom_components/spook/icon_sets/`), the
 paths next to the set, and a picture of each for the website. A test fails
 when they are stale.
 
+The `my:` set is the SVG files in `spook/icons/` of the user's
+configuration. The browser never gets a file: the integration reads them
+(`custom_components/spook/local_icons.py`), keeps the path data, and hands
+out only that, with `spook/local_icons/list`. Its one chunk loads from that
+command instead of an `import()`, and asks over `window.hassConnection`,
+because the frontend asks a set for an icon without handing it `hass`. An
+icon there can have a `viewBox` of its own: a chunk's value is then
+`{ path, viewBox }` instead of the path.
+
 ### A panel page
 
 One `.vue` file in `panel/src/pages/`. The file name is the route:
