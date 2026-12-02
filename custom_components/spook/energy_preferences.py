@@ -1,4 +1,4 @@
-"""Spook - Your homie. Unknown entities in the energy settings, and taking them out.
+"""Spook - Your homie. What the energy settings name that is gone, and taking it out.
 
 Home Assistant does not check what is written into the energy settings. A
 battery without the meter for what goes in, or a grid connection with nothing
@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.energy.validate import async_validate
+from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
@@ -372,3 +373,63 @@ def energy_preferences_without(
             cleaned[key] = _devices(copy.deepcopy(preferences[key]), unknown)
 
     return cleaned
+
+
+def _solar_forecasts_of(source: Mapping[str, Any]) -> list[str]:
+    """Return the solar forecasts a source names, or none if it is no solar source."""
+    if source.get("type") != "solar":
+        return []
+    return list(source.get("config_entry_solar_forecast") or [])
+
+
+def solar_forecasts(preferences: Mapping[str, Any]) -> set[str]:
+    """Return the config entries the solar sources take their forecast from."""
+    return {
+        entry_id
+        for source in preferences.get("energy_sources") or []
+        for entry_id in _solar_forecasts_of(source)
+    }
+
+
+@callback
+def async_unknown_solar_forecasts(
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+) -> set[str]:
+    """Return the solar forecasts the energy settings name that have no entry.
+
+    Every config entry is there from before any integration sets up, whether
+    it loaded, failed, is disabled or ignored. Its ID is made by Home
+    Assistant and never handed out again. So one that is not there was
+    removed, and is not coming back.
+    """
+    return {
+        entry_id
+        for entry_id in solar_forecasts(preferences)
+        if hass.config_entries.async_get_entry(entry_id) is None
+    }
+
+
+def energy_preferences_without_solar_forecasts(
+    preferences: Mapping[str, Any],
+    entry_ids: set[str],
+) -> dict[str, Any]:
+    """Return the energy sources, without these solar forecasts.
+
+    Ready to hand to the energy manager as an update. A solar source left
+    with no forecast says `None`, the way the energy settings write it.
+    The settings passed in are left alone.
+    """
+    sources = copy.deepcopy(list(preferences.get("energy_sources") or []))
+    for source in sources:
+        if not _solar_forecasts_of(source):
+            continue
+
+        kept = [
+            entry_id
+            for entry_id in source["config_entry_solar_forecast"]
+            if entry_id not in entry_ids
+        ]
+        source["config_entry_solar_forecast"] = kept or None
+
+    return {"energy_sources": sources}

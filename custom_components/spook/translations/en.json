@@ -1192,6 +1192,27 @@
         }
       }
     },
+    "energy_unknown_solar_forecasts": {
+      "title": "Unknown solar forecasts used in the energy dashboard",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Unknown solar forecasts used in the energy dashboard",
+            "description": "Spook has found a ghost in your energy dashboard 👻\n\nYour solar production takes its forecast from the following integration entries, which no longer exist:\n\n{config_entries}\n\nThis happens when a solar forecast integration, like Forecast.Solar, was removed. Home Assistant leaves its ID behind in the energy configuration, and the energy dashboard quietly shows no forecast for it. The energy configuration only lists the forecasts that still exist, so there is nothing for you to untick there.\n\nAdded the integration again? It got a new integration entry, with a new ID. Pick it in [Settings > Dashboards > Energy](/config/energy) under your solar panels.\n\nSpook can take the ones that are gone out of the energy configuration for you. Your solar panels and their history stay.\n\nSpook 👻 Your homie.",
+            "menu_options": {
+              "remove": "Take them out of the energy configuration",
+              "manage": "Let me do it myself",
+              "ignore": "Keep them, stop telling me"
+            }
+          }
+        },
+        "abort": {
+          "issue_ignored": "Spook will keep quiet about these solar forecasts from now on.",
+          "manage": "You can pick another solar forecast in the [energy configuration](/config/energy). The ones that are gone are not listed there, so Spook is the one who can take them out.",
+          "nothing_to_remove": "None of these is still in the energy configuration without an integration entry, so nothing has been taken out. Somebody may already have changed the energy configuration."
+        }
+      }
+    },
     "group_unknown_members": {
       "title": "Unknown group members in: {group}",
       "fix_flow": {
@@ -4196,6 +4217,10 @@
       "energy_unknown_references": {
         "name": "Unknown referenced entities in the energy dashboard",
         "description": "Finds entities the energy dashboard uses that no longer exist."
+      },
+      "energy_unknown_solar_forecasts": {
+        "name": "Unknown solar forecasts in the energy dashboard",
+        "description": "Finds solar forecasts the energy dashboard uses whose integration entry was removed."
       },
       "group_unknown_members": {
         "name": "Unknown source entity in groups",

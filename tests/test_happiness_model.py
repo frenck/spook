@@ -417,7 +417,7 @@ def test_noticed_checks_stay_apart() -> None:
 def test_configuration_averages_its_parts() -> None:
     """Test the configuration lens is the mean of its parts, not one sum.
 
-    One broken dashboard card costs its part 3 of 31 points, and the lens a
+    One broken dashboard card costs its part 3 of 34 points, and the lens a
     third of that.
     """
     happiness = measure_happiness(_home(lovelace_unknown_entity_references=FAILED))
@@ -425,10 +425,10 @@ def test_configuration_averages_its_parts() -> None:
 
     assert configuration.part_scores == {
         Part.AUTOMATIONS: 100,
-        Part.DASHBOARDS: 90,
+        Part.DASHBOARDS: 91,
         Part.HELPERS: 100,
     }
-    assert configuration.score == 96
+    assert configuration.score == 97
 
 
 @pytest.mark.parametrize(

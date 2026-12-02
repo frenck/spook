@@ -35,15 +35,15 @@
     },
     {
       "id": "repairs",
-      "hash": "d1f74a511a06b4fc",
-      "source": "3a8b8a9413900d89",
+      "hash": "0d55e6b1b23ba212",
+      "source": "9856460d3558430c",
       "glossary": {
         "dashboard": "panel de control",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-entities",
@@ -70,6 +70,28 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-solar-forecasts",
+      "hash": "16aeec37aa774fa6",
+      "source": "fd9b3f097739542f",
+      "glossary": {
+        "Let me do it myself": "Lo hago yo mismo",
+        "Settings": "Configuración",
+        "Dashboards": "Paneles de control",
+        "Energy": "Energía",
+        "Keep them, stop telling me": "Conservarlas, no me avises más",
+        "dashboard": "panel de control",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",

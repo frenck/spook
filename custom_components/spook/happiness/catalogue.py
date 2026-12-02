@@ -132,6 +132,7 @@ _SPOOK_RULES: Final = {
     },
     Part.DASHBOARDS: {
         "energy_unknown_references": WEIGHT_BROKEN,
+        "energy_unknown_solar_forecasts": WEIGHT_BROKEN,
         "lovelace_duplicate_resources": WEIGHT_BROKEN,
         "lovelace_missing_resources": WEIGHT_BROKEN,
         "lovelace_public_www_files": WEIGHT_NOTICED,

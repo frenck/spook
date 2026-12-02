@@ -80,7 +80,9 @@ from .ectoplasms.spook.triggers.state_changed import (
 )
 from .energy_preferences import (
     async_unknown_energy_entities,
+    async_unknown_solar_forecasts,
     energy_preferences_without,
+    energy_preferences_without_solar_forecasts,
 )
 from .entity_filtering import (
     async_filter_known_entity_ids,
@@ -3469,6 +3471,55 @@ class EnergyUnknownReferencesFixFlow(_RemoveOrIgnoreFixFlow):
         return self.async_create_entry(data={})
 
 
+class EnergyUnknownSolarForecastsFixFlow(_RemoveOrIgnoreFixFlow):
+    """Handler for solar forecasts the energy settings name that are gone.
+
+    Takes them out of every solar source that names them. The energy
+    settings only draw a box for an entry that is there, so this is the one
+    way to get rid of them short of setting the source up again.
+
+    What goes is what the issue showed and still has no config entry when
+    the button is pressed. Not having one is proof enough: Home Assistant
+    knows every entry before any integration sets up, and never hands out
+    the same ID twice.
+    """
+
+    _key = "config_entries"
+    _id_key = "energy_unknown_solar_forecast_ids"
+
+    async def _async_can_remove(self) -> bool:
+        """Return whether a forecast the issue showed can be taken out."""
+        return bool(await self._async_removing())
+
+    async def _async_removing(self) -> set[str]:
+        """Return the forecasts to take out of the energy settings."""
+        preferences = (await async_get_energy_manager(self.hass)).data or {}
+        return _offered(self.data, self._id_key) & async_unknown_solar_forecasts(
+            self.hass, preferences
+        )
+
+    async def async_step_remove(
+        self,
+        _: dict[str, str] | None = None,
+    ) -> FlowResult:
+        """Take the forecasts out of the energy settings, after looking again."""
+        if not (removing := await self._async_removing()):
+            return self.async_abort(reason="nothing_to_remove")
+
+        manager = await async_get_energy_manager(self.hass)
+        await manager.async_update(
+            energy_preferences_without_solar_forecasts(  # type: ignore[arg-type]
+                manager.data or {}, removing
+            )
+        )
+        LOGGER.debug(
+            "Spook took unknown solar forecasts out of the energy settings: %s",
+            ", ".join(sorted(removing)),
+        )
+
+        return self.async_create_entry(data={})
+
+
 # Remove-or-ignore fix flows, keyed by the data field that identifies their
 # leftover registry thing.
 _REMOVE_OR_IGNORE_FLOWS: dict[str, type[_RemoveOrIgnoreFixFlow]] = {
@@ -3484,6 +3535,7 @@ _REMOVE_OR_IGNORE_FLOWS: dict[str, type[_RemoveOrIgnoreFixFlow]] = {
     "helper_config_entry_id": HelperUnknownSourcesFixFlow,
     "orphaned_statistic_ids": OrphanedStatisticsFixFlow,
     "energy_unknown_entity_ids": EnergyUnknownReferencesFixFlow,
+    "energy_unknown_solar_forecast_ids": EnergyUnknownSolarForecastsFixFlow,
 }
 
 

@@ -34,15 +34,15 @@
     },
     {
       "id": "repairs",
-      "hash": "ca2fb3a9938acd5b",
-      "source": "3a8b8a9413900d89",
+      "hash": "1805d4f88164d110",
+      "source": "9856460d3558430c",
       "glossary": {
         "dashboard": "ダッシュボード",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-entities",
@@ -70,6 +70,28 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-solar-forecasts",
+      "hash": "6389303d6522f684",
+      "source": "fd9b3f097739542f",
+      "glossary": {
+        "Let me do it myself": "自分でやる",
+        "Settings": "設定",
+        "Dashboards": "ダッシュボード",
+        "Energy": "エネルギー",
+        "Keep them, stop telling me": "残しておく、もう知らせないで",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "label": "ラベル",
+        "repair": "修復",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",

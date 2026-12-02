@@ -50,6 +50,7 @@ _NOT_WOKEN_BY_OTHER_RELOADS = [
     "automation.repairs.unknown_trigger_references",
     "automation.repairs.unknown_user_references",
     "automation.repairs.wrong_domain_targets",
+    "energy.repairs.unknown_solar_forecasts",
     "homeassistant.repairs.empty_areas",
     "homeassistant.repairs.empty_floors",
     "homeassistant.repairs.unknown_yaml_helper_sources",

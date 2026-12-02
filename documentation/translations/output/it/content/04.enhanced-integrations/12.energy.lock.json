@@ -35,15 +35,15 @@
     },
     {
       "id": "repairs",
-      "hash": "f19602920b268e39",
-      "source": "3a8b8a9413900d89",
+      "hash": "883d1f58b2dfca00",
+      "source": "9856460d3558430c",
       "glossary": {
         "dashboard": "plancia",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-entities",
@@ -70,6 +70,28 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-solar-forecasts",
+      "hash": "a13eec1039d8dabe",
+      "source": "fd9b3f097739542f",
+      "glossary": {
+        "Let me do it myself": "Lo faccio da solo",
+        "Settings": "Impostazioni",
+        "Dashboards": "Plance",
+        "Energy": "Energia",
+        "Keep them, stop telling me": "Tienili e non dirmelo più",
+        "dashboard": "plancia",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",
