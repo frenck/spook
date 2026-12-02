@@ -2770,19 +2770,29 @@ def test_attributes_of_a_whole_literal_lookup_are_left(
     [
         ("{{ is_state('light.porch', 'On') }}", {("light.porch", "On")}),
         ("{{ states('light.porch') == 'On' }}", {("light.porch", "On")}),
+        ("{{ states('light.porch') in ['On'] }}", {("light.porch", "On")}),
         ("{{ states('light.porch') != 'none' }}", set()),
         ("{{ states('light.porch') in ['on', 'home'] }}", set()),
         ("{{ is_state('light.' ~ 'porch', 'on') }}", set()),
         ("{{ is_state(config.entity, 'on') }}", set()),
     ],
-    ids=["is-state", "equal", "guard", "list", "worked-out-entity", "config"],
+    ids=[
+        "is-state",
+        "equal",
+        "list-of-one",
+        "guard",
+        "list",
+        "worked-out-entity",
+        "config",
+    ],
 )
 def test_states_of_a_whole_literal_lookup_are_left(
     template: str, states: set[tuple[str, str]]
 ) -> None:
     """A state is left only where it is held to be that one state.
 
-    A guard or a list works fine naming a state that never happens.
+    A list of one state holds it to that state, like `==`. A guard, or a
+    list of several, works fine naming a state that never happens.
     """
     reading = whole_literal_lookups(read_template(template, _CARD_VARIABLES))
 
