@@ -2003,6 +2003,32 @@ Data:
 
 Documentation: https://spook.boo/todo#move-item
 
+## update
+
+### `update.get_release_notes`: Get release notes
+
+Gets the release notes of updates, the ones the update dialog shows, with the installed and latest version, the summary and the link.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `update` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/update#get-release-notes
+
+### `update.install_all`: Install all updates
+
+Installs every update in the target that has one, one at a time. What is up to date, skipped or busy is left alone, and one that fails does not stop the rest. The updates of Home Assistant itself, its operating system and the Supervisor are left out: they restart halfway.
+
+Response: on request.
+
+Target: `update` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `backup` (optional, boolean): Make a backup before each install, for the updates that can. The others install without one. Default: `false`.
+
+Documentation: https://spook.boo/update#install-all-updates
+
 ## valve
 
 ### `valve.decrease_position`: Decrease position

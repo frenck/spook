@@ -1,4 +1,4 @@
-"""Fixtures for the tests of Spook's update tools.
+"""Fixtures for the tests of Spook's update tools and actions.
 
 The update integration is Home Assistant's own, with its own actions and
 their checks. Only the entities are made up: a platform of update entities

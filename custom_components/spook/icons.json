@@ -586,6 +586,12 @@
     "todo_move_item": {
       "service": "mdi:swap-vertical-bold"
     },
+    "update_get_release_notes": {
+      "service": "mdi:text-box-search"
+    },
+    "update_install_all": {
+      "service": "mdi:update"
+    },
     "valve_decrease_position": {
       "service": "mdi:arrow-down-box"
     },

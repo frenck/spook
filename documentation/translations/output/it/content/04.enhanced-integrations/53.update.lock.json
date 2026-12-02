@@ -1,0 +1,128 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/53.update.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/53.update.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "bec3ab98a2ba3e35",
+      "source": "29bb52000a7ef605",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "restart": "riavviare"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "96e1b89e1f605d0c",
+      "source": "f3f8b743319fc313",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "integration": "integrazione",
+        "label": "etichetta"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "86818a4c778ceab9",
+      "source": "d47a147f251f1e7f",
+      "glossary": {
+        "action": "azione",
+        "integration": "integrazione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "install-all-updates",
+      "hash": "a40cdf50f0d7ef45",
+      "source": "8f3076d662793739",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "Description": "Descrizione",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "floor": "piano",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "list": "lista",
+        "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "get-release-notes",
+      "hash": "49d564b4b65fc70b",
+      "source": "c09aa72d2907fc6f",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Response variable": "Variabile di risposta",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Description": "Descrizione",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "label": "etichetta",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

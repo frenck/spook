@@ -12,13 +12,12 @@ from homeassistant.components.update import (
     DOMAIN,
     UpdateEntityFeature,
 )
-from homeassistant.components.update.const import DATA_COMPONENT
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....const import LOGGER
 from ....llm_tools import AbstractSpookTool, error
-from ....update_tools import ENTITY_ID_DESCRIPTION, features, lookup, unavailable
+from ....update_tools import ENTITY_ID_DESCRIPTION, lookup, unavailable
+from ....updates import async_fetch_release_notes, async_get_update_entity, features
 
 if TYPE_CHECKING:
     from homeassistant.components.update import UpdateEntity
@@ -34,21 +33,12 @@ RELEASE_NOTES_LIMIT = 8000
 async def _async_fetch(entity: UpdateEntity) -> str | ToolResult | None:
     """Return the release notes of the entity, or why they did not come."""
     try:
-        return await entity.async_release_notes()
+        return await async_fetch_release_notes(entity)
     except HomeAssistantError as err:
         return error(
             f"The release notes of {entity.entity_id} could not be fetched: "
             f"{err}. The release summary and link from spook__list_updates "
             "may help instead."
-        )
-    # The integration's own code, which can fail in any way.
-    # pylint: disable-next=broad-exception-caught
-    except Exception:  # noqa: BLE001
-        LOGGER.exception("Could not get the release notes of %s", entity.entity_id)
-        return error(
-            f"The release notes of {entity.entity_id} could not be fetched, "
-            "the integration behind it failed. The release summary and link "
-            "from spook__list_updates may help instead."
         )
 
 
@@ -99,9 +89,7 @@ class SpookTool(AbstractSpookTool):
         notes: str | None = None
         has_release_notes = UpdateEntityFeature.RELEASE_NOTES in features(state)
         if has_release_notes:
-            # The state can outlive the entity: restored after a restart,
-            # before its integration is back.
-            entity = hass.data[DATA_COMPONENT].get_entity(state.entity_id)
+            entity = async_get_update_entity(hass, state.entity_id)
             if entity is None:
                 return unavailable(state.entity_id)
 

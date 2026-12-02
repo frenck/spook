@@ -23,7 +23,8 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import LOGGER
 from ....llm_tools import AbstractSpookTool, error
-from ....update_tools import ENTITY_ID_DESCRIPTION, features, has_update, lookup
+from ....update_tools import ENTITY_ID_DESCRIPTION, lookup
+from ....updates import features, has_update
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State

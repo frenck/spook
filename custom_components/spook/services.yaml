@@ -2092,6 +2092,35 @@ backup_create_manual:
       selector:
         boolean:
 
+update_install_all:
+  name: Install all updates 👻
+  description: >-
+    Installs every update in the target that has one, one at a time. What is
+    up to date, skipped or busy is left alone, and one that fails does not
+    stop the rest. The updates of Home Assistant itself, its operating
+    system and the Supervisor are left out: they restart halfway.
+  target:
+    entity:
+      domain: update
+  fields:
+    backup:
+      name: Backup
+      description: >-
+        Make a backup before each install, for the updates that can. The
+        others install without one.
+      default: false
+      selector:
+        boolean:
+
+update_get_release_notes:
+  name: Get release notes 👻
+  description: >-
+    Gets the release notes of updates, the ones the update dialog shows,
+    with the installed and latest version, the summary and the link.
+  target:
+    entity:
+      domain: update
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-
