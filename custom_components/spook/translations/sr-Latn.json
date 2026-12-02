@@ -599,6 +599,21 @@
         },
         "fade_volume_unknown": {
             "message": "Nije moguće postepeno promeniti jačinu zvuka za {entity_id}: ne javlja kolika mu je jačina zvuka, što mnogi plejeri ne rade dok su isključeni. Spook ga neće uključiti zbog ovoga."
+        },
+        "mobile_app_ask_not_a_mobile_app": {
+            "message": "Nije moguće pitati {device_id}: to nije telefon ili tablet sa pratećom aplikacijom Home Assistant."
+        },
+        "mobile_app_ask_no_push": {
+            "message": "Nije moguće pitati {device_id}: njegova prateća aplikacija ne može da prima obaveštenja od Home Assistant-a. Uključite obaveštenja u aplikaciji i pokušajte ponovo."
+        },
+        "mobile_app_ask_unknown_device": {
+            "message": "Nije moguće pitati {device_id}: takav uređaj ne postoji."
+        },
+        "mobile_app_ask_reserved_data": {
+            "message": "Nije moguće pitati sa {keys} u podacima obaveštenja: Spook ih sam postavlja kako bi pronašao odgovor i ponovo uklonio pitanje."
+        },
+        "mobile_app_ask_duplicate_answers": {
+            "message": "Nije moguće pitati sa istim odgovorom dva puta: ne bi se znalo koje dugme je pritisnuto. Dajte svakom odgovoru sopstveni tekst."
         }
     },
     "issues": {
@@ -631,12 +646,13 @@
             "fix_flow": {
                 "step": {
                     "init": {
-                        "description": "Spook je pronašao duha u vašim grupama 👻\n\nGrupa {group} (`{entity_id}`) ima članove koji su nepoznati za Home Assistant:\n\n{entities}\n\nSpook nudi uklanjanje člana samo kada je označen kao obrisan: njega je obrisao Home Assistant. Za sve ostale, Spook ne može da utvrdi da li su nestali ili se još nisu pojavili, kao što je entitet integracije koja se još pokreće. Njih proverite sami.\n\nIli ih zadržite sve, i Spook će prestati da ukazuje na njih.\n\nSpook 👻 Vaš pomoćnik.",
+                        "description": "Spook je pronašao duha u vašim grupama 👻\n\nGrupa {group} (`{entity_id}`) ima članove koji su nepoznati Home Assistant-u:\n\n{entities}\n\nZa grupu napravljenu u korisničkom interfejsu, Spook nudi zamenu člana označenog kao preimenovan njegovim novim ID-jem entiteta. Uklanjanje člana nudi samo kada je označen kao obrisan: Home Assistant ga je obrisao. Za bilo kog drugog, Spook ne može da zna da li je nestao ili se još uvek nije pojavio, kao što je entitet integracije koja se još pokreće. Njih proverite sami.\n\nIli ih zadržite sve, i Spook će prestati da ukazuje na njih.\n\nSpook 👻 Vaš pomoćnik.",
                         "title": "Nepoznati članovi grupe u: {group}",
                         "menu_options": {
                             "remove": "Ukloni obrisane članove",
                             "manage": "Dozvoli mi da sam popravim",
-                            "ignore": "Zadrži ih, prestani da me obaveštavaš"
+                            "ignore": "Zadrži ih, prestani da me obaveštavaš",
+                            "replace": "Zameni preimenovane članove"
                         }
                     }
                 },
@@ -644,7 +660,8 @@
                     "issue_ignored": "Spook vas od sada neće obaveštavati o ovoj grupi.",
                     "not_editable": "Ova grupa je podešena u YAML-u, tako da Spook ne može da je izmeni. Umesto toga, ažurirajte grupu u svojoj konfiguraciji.",
                     "manage": "Ovom grupom možete sami upravljati na stranici [Pomoćnici](/config/helpers).",
-                    "changed": "Nijedan od članova navedenih u ovoj popravci više nije nepoznat niti obrisan iz Home Assistant-a, pa ništa nije uklonjeno iz grupe. Spook će samostalno ponovo proveriti i ažurirati ovu popravku."
+                    "changed": "Nijedan od članova navedenih u ovoj popravci više nije nepoznat niti obrisan iz Home Assistant-a, pa ništa nije uklonjeno iz grupe. Spook će samostalno ponovo proveriti i ažurirati ovu popravku.",
+                    "renamed_changed": "Nijedan od preimenovanih članova koje je ova popravka navela nije više nepoznat i preimenovan u isti entitet, tako da se ništa nije promenilo u grupi. Spook sam ponovo proverava i ažurira ovu popravku."
                 }
             }
         },
@@ -935,7 +952,7 @@
                     "init": {
                         "menu_options": {
                             "remove": "Obriši ovu statistiku",
-                            "ignore": "Zadrži je, ne obaveštavaj me više",
+                            "ignore": "Zadrži ih, prestani da me obaveštavaš",
                             "manage": "Dozvoli mi da uradim to sam"
                         },
                         "title": "Pronađena je napuštena dugoročna statistika",
@@ -985,11 +1002,11 @@
             "description": "Spook je pronašao duha u vašim glasovnim asistentima 👻\n\nPipeline asistenta {pipeline} koristi sledeće, što je nepoznato Home Assistant-u:\n\n{engines}\n\nOvo obično znači da je integracija iza toga uklonjena. Pipeline-u to nije javljeno, pa sledeći put kada se pokrene javlja grešku o nedostajućem provajderu ili agentu, a ništa pre toga ne ukazuje ovde.\n\nDa biste ovo popravili, otvorite podešavanja ovog asistenta pod [Glasovni asistenti](/config/voice-assistants/assistants) i izaberite sistem koji je još uvek dostupan za svaki od ovih.\n\nSpook 👻 Vaš pomoćnik."
         },
         "homekit_unknown_entity_references": {
-            "description": "Spook je pronašao duha u vašem HomeKit mostu 👻\n\nDok je lebdeo uokolo, Spook je naišao na sledeći HomeKit most:\n\n{bridge}\n\nOvaj most navodi sledeće entitete koji su nepoznati sistemu Home Assistant:\n\n{entities}\n\n\n\nHomeKit ne prati entitete koji su preimenovani. Entitet koji je bio uključen, pa preimenovan ili uklonjen, nestaje iz aplikacije Home; entitet koji je bio isključen, pa preimenovan, ponovo će se pojaviti u njoj.\n\nDa biste rešili ovu grešku, idite na [integraciju HomeKit Bridge](/config/integrations/integration/homekit), izaberite Konfiguriši na ovom mostu i ponovo izaberite entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "Spook je pronašao duha u vašem HomeKit mostu 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći HomeKit most:\n\n{bridge}\n\nOvaj most navodi sledeće entitete, koji su nepoznati Home Assistant-u:\n\n{entities}\n\nHomeKit ne prati entitet koji je preimenovan. Uključeni entitet koji je preimenovan ili uklonjen nestaje iz aplikacije Home; isključeni entitet koji je preimenovan ponovo se pojavljuje u njoj. Senzor povezan sa dodatkom, kao što je njegova baterija ili zvono na vratima, odnosi taj deo dodatka sa sobom kada nestane.\n\nDa biste ispravili ovu grešku, idite na [integraciju HomeKit Bridge](/config/integrations/integration/homekit), izaberite **Konfiguriši** na ovom mostu i ponovo izaberite entitete. HomeKit sam povezuje senzore sa dodatkom, a opcija **Konfiguriši** ne prikazuje te veze: vratite senzoru njegov stari ID entiteta ili uklonite ovaj most i dodajte ga ponovo.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "Nepoznati entiteti se koriste u HomeKit mostu: {bridge}"
         },
         "homekit_unknown_entity_references_yaml": {
-            "description": "Spook je pronašao duha u vašem HomeKit mostu 👻\n\nDok je lebdeo uokolo, Spook je naišao na sledeći HomeKit most:\n\n{bridge}\n\nOvaj most navodi sledeće entitete koji su nepoznati sistemu Home Assistant:\n\n{entities}\n\n\n\nHomeKit ne prati entitete koji su preimenovani. Entitet koji je bio uključen, pa preimenovan ili uklonjen, nestaje iz aplikacije Home; entitet koji je bio isključen, pa preimenovan, ponovo će se pojaviti u njoj.\n\nOvaj most je konfigurisan u vašoj YAML datoteci. Da biste rešili ovu grešku, uredite `filter` ovog mosta pod stavkom `homekit:` i uklonite ili ispravite ove entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "Spook je pronašao duha u vašem HomeKit mostu 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći HomeKit most:\n\n{bridge}\n\nOvaj most navodi sledeće entitete, koji su nepoznati Home Assistant-u:\n\n{entities}\n\nHomeKit ne prati entitet koji je preimenovan. Uključeni entitet koji je preimenovan ili uklonjen nestaje iz aplikacije Home; isključeni entitet koji je preimenovan ponovo se pojavljuje u njoj. Senzor povezan sa dodatkom, kao što je njegova baterija ili zvono na vratima, odnosi taj deo dodatka sa sobom kada nestane.\n\nOvaj most je podešen u vašoj YAML konfiguraciji. Da biste ispravili ovu grešku, uredite `filter` ovog mosta pod `homekit:` i uklonite ili ispravite ove entitete. Povezani senzor se nalazi u `entity_config` dodatka sa kojim je povezan.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "Nepoznati entiteti se koriste u HomeKit mostu: {bridge}"
         },
         "lovelace_unknown_service_references": {
@@ -1116,7 +1133,7 @@
             "title": "Nepoznate ikone u: {automation}"
         },
         "automation_never_true_templates": {
-            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija sadrži sledeće šablone, koji nikada ne mogu da prođu, šta god da se desi u vašem domu:\n\n{templates}\n\n\n\nUslov šablona (template condition) prolazi samo kada vrati vrednost `true`, kao i `wait_template`, osim ako se kasnije ne promeni u nešto što se čita kao tačno. Pokretač šablona se aktivira kada se njegov šablon promeni u nešto što se čita kao tačno, poput `true`, `on`, `yes` ili `1`. Ovi šabloni uvek vraćaju nešto drugo, zbog načina na koji su napisani. Uobičajeni uzroci su:\n\n- Navodnici oko šablona. `>-` blok ih prihvata kao tekst, pa oni na kraju završe u rezultatu.\n- Uopšte nema graničnika šablona, pa se tekst uzima onakav kakav jeste.\n- YAML kod je kopiran u polje za šablon.\n- YAML komentar sa znakom `#` unutar Jinja koda, što Jinja ispisuje kao tekst.\n- Uslov koji vraća on umesto `true`.\n\nSistem Vam ništa ne signalizira: uslov nikada ne prolazi, čekanje (wait) se završava tek kada istekne vremensko ograničenje, a pokretač se nikada ne aktivira. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i podesite šablon tako da vrati `true`kada treba da prođe.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima sledeće šablone koji nikada ne mogu proći, šta god da se desi u vašem domu:\n\n{templates}\n\nŠablonski uslov prolazi samo kada vrati `true`, kao i `wait_template`, osim ako se kasnije ne promeni u nešto što se čita kao tačno. Šablonski pokretač se aktivira kada se njegov šablon pretvori u nešto što se čita kao tačno, kao što je `true`, `on`, `yes` ili `1`. Ovi šabloni uvek vraćaju nešto drugo zbog načina na koji su napisani. Uobičajeni uzroci:\n\n- Navodnici oko šablona. Blok `>-` ih uzima kao tekst, pa završavaju u rezultatu.\n- Uopšte nema graničnika šablona, pa se tekst uzima takav kakav jeste.\n- YAML nalepjen u polje za šablon.\n- YAML komentar `#` unutar Jinja koda, koji Jinja ispisuje kao tekst.\n- Uslov koji vraća `on` umesto `true`.\n- Šablon u `to`, `from`, `not_to` ili `not_from` pokretača stanja, ili u `state` uslova stanja. Home Assistant ih nikada ne obrađuje: poredi sam tekst sa stanjem, a nijedno stanje nikada nije taj tekst. Šablonski `to`, `from` ili `state` se nikada ne poklapaju, a šablonski `not_to` ili `not_from` ne isključuju ništa. Umesto toga koristite šablonski pokretač ili uslov. Uslov stanja takođe prihvata ID entiteta pomoćnika za unos, kao što je `input_select.mode`, i poredi sa njegovim stanjem.\n\nNišta vas o tome ne obaveštava: uslov nikada ne prolazi, čekanje se završava tek po isteku vremena, a pokretač se nikada ne aktivira, ili se kod šablonskog `not_to` ili `not_from` aktivira pri svakoj promeni. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i podesite da šablon vraća `true` kada treba da prođe.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "Šabloni koji nikada ne mogu da prođu u: {automation}"
         },
         "lovelace_unknown_icons": {
@@ -1132,7 +1149,7 @@
             "title": "Nepoznati unosi integracija u skripti: {script}"
         },
         "script_never_true_templates": {
-            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta sadrži sledeće šablone (templates), koji nikada ne mogu da prođu, šta god da se desi u vašem domu:\n\n{templates}\n\n\n\nUslov šablona prolazi samo kada vrati vrednost `true`, kao i `wait_template`, osim ako se kasnije ne promeni u nešto što se čita kao tačno. Pokretač šablona unutar `wait_for_trigger` se aktivira kada se njegov šablon promeni u nešto što se čita kao tačno, poput `true`, `on`, `yes` ili `1`. Ovi šabloni uvek vraćaju nešto drugo, zbog načina na koji su napisani. Uobičajeni uzroci su:\n\n- Navodnici oko šablona. `>-` blok ih prihvata kao tekst, pa oni na kraju završe u rezultatu.\n- Uopšte nema graničnika šablona, pa se tekst uzima onakav kakav jeste.\n- YAML kod je kopiran u polje za šablon.\n- YAML komentar sa znakom `#` unutar Jinja koda, što Jinja ispisuje kao tekst.\n- Uslov koji vraća `on` umesto `true`.\n\nSistem vam ništa ne signalizira: uslov nikada ne prolazi, a čekanje se završava tek kada istekne vremensko ograničenje. Da biste ovo ispravili, [uredite skriptu]({edit}) i podesite šablon tako da vrati `true` kada treba da prođe.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta ima sledeće šablone koji nikada ne mogu proći, šta god da se desi u vašem domu:\n\n{templates}\n\nŠablonski uslov prolazi samo kada vrati `true`, kao i `wait_template`, osim ako se kasnije ne promeni u nešto što se čita kao tačno. Šablonski pokretač u `wait_for_trigger` se aktivira kada se njegov šablon pretvori u nešto što se čita kao tačno, kao što je `true`, `on`, `yes` ili `1`. Ovi šabloni uvek vraćaju nešto drugo zbog načina na koji su napisani. Uobičajeni uzroci:\n\n- Navodnici oko šablona. Blok `>-` ih uzima kao tekst, pa završavaju u rezultatu.\n- Uopšte nema graničnika šablona, pa se tekst uzima takav kakav jeste.\n- YAML nalepljen u polje za šablon.\n- YAML komentar `#` unutar Jinja koda, koji Jinja ispisuje kao tekst.\n- Uslov koji vraća `on` umesto `true`.\n- Šablon u `to`, `from`, `not_to` ili `not_from` pokretača stanja, ili u `state` uslova stanja. Home Assistant ih nikada ne obrađuje: poredi sam tekst sa stanjem, a nijedno stanje nikada nije taj tekst. Šablonski `to`, `from` ili `state` se nikada ne poklapaju, a šablonski `not_to` ili `not_from` ne isključuju ništa. Umesto toga koristite šablonski pokretač ili uslov. Uslov stanja takođe prihvata ID entiteta pomoćnika za unos, kao što je `input_select.mode`, i poredi sa njegovim stanjem.\n\nNišta vas o tome ne obaveštava: uslov nikada ne prolazi, a čekanje se završava tek po isteku vremena, ili se kod šablonskog `not_to` ili `not_from` završava pri svakoj promeni. Da biste ovo ispravili, [uredite skriptu]({edit}) i podesite da šablon vraća `true` kada treba da prođe.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "Šabloni koji nikada ne mogu da prođu u: {script}"
         },
         "script_unknown_icons": {
@@ -1174,6 +1191,135 @@
         "unused_custom_integrations_by_hand": {
             "title": "Nekorišćena prilagođena integracija: {integration}",
             "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nNalazi se u fascikli `{folder}` vaše konfiguracije. Više vam nije potrebna? Uklonite tu fasciklu i ponovo pokrenite Home Assistant.\n\nI dalje planirate da je koristite? Ignorišite ovu popravku i Spook će ostaviti ovu integraciju na miru.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "automation_split_device_event_triggers": {
+            "title": "Pokretači događaja na podeljenim uređajima u: {automation}",
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima pokretače događaja koji čekaju na događaj sa uređaja koji je Home Assistant podelio na po jedan uređaj po integraciji:\n\n{split_device_event_triggers}\n\nOd verzije Home Assistant 2026.8, uređaj koji je pripadao više od jednoj integraciji sada je jedan uređaj po integraciji, od kojih svaki ima sopstveni ID. Stari ID više nije uređaj. Integracije šalju svoje događaje sa ID-jem novog uređaja, tako da se ovi pokretači nikada ne aktiviraju, a ništa vas o tome ne obaveštava. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i u podacima događaja svakog od ovih pokretača zamenite stari `device_id` ID-jem uređaja koji šalje događaj, navedenim iznad. Uradite isto za svaki `wait_for_trigger` u akcijama.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "automation_limited_template_functions": {
+            "title": "Funkcije koje ograničeni šabloni ne mogu da koriste u: {automation}",
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima šablone koje Home Assistant obrađuje u svom ograničenom okruženju, a koji koriste sledeće, što tamo nije dozvoljeno:\n\n{limited_functions}\n\nNekoliko šablona se obrađuje prilikom podešavanja automatizacije ili prilikom kreiranja uslova, u okruženju bez ičega što pretražuje vaš dom, kao što su `states`, `is_state` ili `now`: `trigger_variables`, `event_type`, `event_data` i `context` pokretača događaja, `at` vremenskog pokretača, `topic` MQTT pokretača, kao i šablonski `enabled` pokretača ili uslova koji nije zaseban korak. Korišćenje bilo čega od toga na tim mestima svaki put ne uspeva:\n\n- U `trigger_variables`, nijedan od pokretača se ne podešava, pa se automatizacija nikada ne pokreće.\n- U pokretaču, taj pokretač se ne podešava i nikada se ne aktivira.\n- U `enabled` uslova unutar akcija, korak u kojem se nalazi svaki put ne uspeva.\n- U pokretaču unutar `wait_for_trigger`, taj pokretač se ne podešava, a čekanje se odmah završava kada nijedan nije podešen.\n\nDa biste ovo ispravili, [uredite automatizaciju]({edit}). Pokretač se podešava pre nego što se bilo šta pokrene, pa za `trigger_variables` i same pokretače upotrebite fiksnu vrednost, ili umesto toga pokrenite na osnovu onoga što se menja. Za `enabled` uslova, umesto toga postavite šablonski uslov pored njega. Za pokretač unutar `wait_for_trigger`, izračunajte vrednost u koraku `variables` pre njega.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "script_limited_template_functions": {
+            "title": "Funkcije koje ograničeni šabloni ne mogu da koriste u: {script}",
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta ima šablone koje Home Assistant obrađuje u svom ograničenom okruženju, a koji koriste sledeće, što tamo nije dozvoljeno:\n\n{limited_functions}\n\nNekoliko šablona se obrađuje prilikom kreiranja uslova ili kada `wait_for_trigger` podešava svoje pokretače, u okruženju bez ičega što pretražuje vaš dom, kao što su `states`, `is_state` ili `now`: šablonski `enabled` uslova i, u pokretaču unutar `wait_for_trigger`, `event_type`, `event_data` i `context` pokretača događaja, `at` vremenskog pokretača, `topic` MQTT pokretača, kao i šablonski `enabled`. Korišćenje bilo čega od toga na tim mestima svaki put ne uspeva:\n\n- U `enabled` uslova, korak u kojem se nalazi svaki put ne uspeva.\n- U pokretaču unutar `wait_for_trigger`, taj pokretač se ne podešava, a čekanje se odmah završava kada nijedan nije podešen.\n\nDa biste ovo ispravili, [uredite skriptu]({edit}). Za `enabled` uslova, umesto toga postavite šablonski uslov pored njega. Za pokretač unutar `wait_for_trigger`, izračunajte vrednost u koraku `variables` pre njega.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "spook_unusable_icon_files": {
+            "title": "Datoteka ikone koju Spook ne može da koristi: {file}",
+            "description": "Spook je pronašao duha u vašim ikonama 👻\n\nSvaka SVG datoteka u fascikli `{folder}` vaše konfiguracije je ikona koja se koristi kao `{icon}`. Spook ne može da pretvori ovu datoteku u ikonu:\n\n`{folder}/{file}`: {reason}.\n\nDok to ne bude moguće, `{icon}` se prikazuje kao prazno mesto gde god da se koristi.\n\nIkona je nacrtana u jednoj boji, ispunjena, sa najviše jednim svetlim slojem: providnim putanjama dvobojne ikone, u istoj boji. Zato Spook iz datoteke preuzima samo putanje i ništa drugo: bez krugova, pravougaonika ili teksta, bez poteza (linija), bez gradijenata, bez transformacija, bez odsecanja, maski ili stilskih listova. Većina programa za crtanje može da pretvori svaki oblik i potez u putanju, kao što su Object to Path i Stroke to Path u programu Inkscape, ili Outline Stroke i Flatten u programu Figma. Naziv datoteke je naziv ikone: mala slova, cifre i crtice između reči.\n\nDa biste ovo ispravili, izmenite ili zamenite datoteku. Spook će primetiti promenu u roku od jednog minuta. Nije namenjeno da bude ikona? Premestite je van fascikle.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "energy_unknown_solar_forecasts": {
+            "fix_flow": {
+                "step": {
+                    "init": {
+                        "menu_options": {
+                            "ignore": "Zadrži ih, prestani da me obaveštavaš",
+                            "manage": "Dozvoli mi da uradim to sam",
+                            "remove": "Ukloni ih iz konfiguracije energije"
+                        },
+                        "title": "Nepoznate prognoze solarne proizvodnje korišćene na kontrolnoj tabli za energiju",
+                        "description": "Spook je pronašao duha na vašoj kontrolnoj tabli za energiju 👻\n\nVaša solarna proizvodnja preuzima prognozu iz sledećih unosa integracija, koji više ne postoje:\n\n{config_entries}\n\nOvo se dešava kada je integracija za prognozu solarne proizvodnje, kao što je Forecast.Solar, uklonjena. Home Assistant ostavlja njen ID u konfiguraciji energije, a kontrolna tabla za energiju tiho ne prikazuje nikakvu prognozu za nju. Konfiguracija energije navodi samo prognoze koje još uvek postoje, tako da tamo nemate šta da odznačite.\n\nPonovo ste dodali integraciju? Dobila je novi unos integracije, sa novim ID-jem. Izaberite ga u [Podešavanja > Kontrolne table > Energija](/config/energy) ispod vaših solarnih panela.\n\nSpook može umesto vas da ukloni one koji su nestali iz konfiguracije energije. Vaši solarni paneli i njihova istorija ostaju.\n\nSpook 👻 Vaš pomoćnik."
+                    }
+                },
+                "abort": {
+                    "nothing_to_remove": "Nijedna od ovih stavki se više ne nalazi u konfiguraciji energije bez unosa integracije, tako da ništa nije uklonjeno. Neko je možda već izmenio konfiguraciju energije.",
+                    "issue_ignored": "Spook će od sada ćutati o ovim prognozama solarne proizvodnje.",
+                    "manage": "Možete izabrati drugu prognozu solarne proizvodnje u [konfiguraciji energije](/config/energy). One koje su nestale nisu tamo navedene, tako da je Spook jedini koji može da ih ukloni."
+                }
+            },
+            "title": "Nepoznate prognoze solarne proizvodnje korišćene na kontrolnoj tabli za energiju"
+        },
+        "automation_split_device_references": {
+            "title": "Podeljeni uređaji korišćeni u: {automation}",
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija koristi uređaje koje je Home Assistant podelio na po jedan uređaj po integraciji:\n\n{split_devices}\n\nOd verzije Home Assistant 2026.8, uređaj koji je pripadao više od jednoj integraciji sada je jedan uređaj po integraciji, od kojih svaki ima sopstveni ID. Stari ID više nije uređaj. Za sada ga Home Assistant još uvek prosleđuje uređajima koji su ga zamenili, tako da ovo nastavlja da radi. To prestaje u verziji Home Assistant 2027.8 i od tada ono što koristi ove stare ID-jeve ne radi ništa. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i ponovo izaberite uređaj: uređivač nudi uređaj koji je zamenio stari.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "script_split_device_references": {
+            "title": "Podeljeni uređaji korišćeni u: {script}",
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta koristi uređaje koje je Home Assistant podelio na po jedan uređaj po integraciji:\n\n{split_devices}\n\nOd verzije Home Assistant 2026.8, uređaj koji je pripadao više od jednoj integraciji sada je jedan uređaj po integraciji, od kojih svaki ima sopstveni ID. Stari ID više nije uređaj. Za sada ga Home Assistant još uvek prosleđuje uređajima koji su ga zamenili, tako da ovo nastavlja da radi. To prestaje u verziji Home Assistant 2027.8 i od tada ono što koristi ove stare ID-jeve ne radi ništa. Da biste ovo ispravili, [uredite skriptu]({edit}) i ponovo izaberite uređaj: uređivač nudi uređaj koji je zamenio stari.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "automation_wrong_domain_targets": {
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija prosleđuje entitete akcijama koje deluju samo na drugu vrstu entiteta:\n\n{targets}\n\nAkcija kao što je `input_number.set_value` deluje samo na `input_number` entitete. Ako joj se prosledi `number` entitet, ne radi apsolutno ništa. Home Assistant samo zabeleži da entitet nedostaje ili trenutno nije dostupan, a automatizacija nastavlja dalje kao da je sve uspelo. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i upotrebite akciju koja odgovara vrsti samog entiteta, kao što je `number.set_value` za `number` entitet, ili akciji prosledite entitet kojem je namenjena.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Pogrešna vrsta entiteta korišćena u: {automation}"
+        },
+        "automation_state_compared_with_number": {
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima šablone koji porede stanje entiteta, takvo kakvo jeste, sa brojem ili sa `true` ili `false`:\n\n{states_compared}\n\nStanje je uvek tekst, čak i kada izgleda kao broj, tako da nikada nije jednako broju, niti vrednostima `true` ili `false`. Provera je uvek netačna, ili uvek tačna sa `!=` ili `not in`, a ništa vas o tome ne obaveštava. Zbog toga pokretač, uslov ili korak u kojem se nalazi nikada ne radi onako kako zvuči. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i uporedite ga sa tekstom, kao što je `states('sensor.people_home') == '2'` ili `is_state('switch.kitchen', 'on')`, ili prvo pretvorite stanje u broj: `states('sensor.people_home') | int(0) == 2`.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Stanja upoređena sa brojevima u: {automation}"
+        },
+        "automation_unknown_template_variables": {
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima šablone koji čitaju sledeće nazive, kojima ništa ne dodeljuje vrednost:\n\n{variables}\n\nHome Assistant takav naziv obrađuje kao praznu vrednost i nastavlja dalje, pa pretraga sa njim ne pronalazi ništa, a poređenje sa njim uvek daje isti rezultat svaki put kada se automatizacija pokrene. Ako se pročita jedan korak dublje, kao što je `sensor.temperature`, zaustavlja se uz grešku. Obično je to tekst bez navodnika, poput `off` tamo gde se mislilo na `'off'`, ili promenljiva koju automatizacija nikada ne postavlja. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i stavite navodnike oko teksta ili dodelite vrednost promenljivoj pod `variables`.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate šablonske promenljive korišćene u: {automation}"
+        },
+        "automation_state_used_as_number": {
+            "description": "Spook je pronašao duha u vašim automatizacijama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću automatizaciju:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nOva automatizacija ima šablone koji koriste stanje entiteta kao broj, takvo kakvo jeste:\n\n{states_as_numbers}\n\n\n\nStanje je uvek tekst, čak i kada izgleda kao broj, a tekst se ne može porediti sa brojem niti koristiti u računskim operacijama sa njim. Jinja se tu zaustavlja svaki put kada dođe do tog dela, pa pokretač, uslov ili korak u kojem se nalazi svaki put ne uspeva. Da biste ovo ispravili, [uredite automatizaciju]({edit}) i prvo pretvorite stanje u broj, uz podrazumevanu vrednost za slučaj kada nije broj, poput `unknown`: `states('sensor.temperature') | float(0) > 20`, ili `| int(0)` za cele brojeve.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Stanja korišćena kao brojevi u: {automation}"
+        },
+        "lovelace_unknown_device_references": {
+            "description": "Spook je pronašao duha na vašim kontrolnim tablama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću kontrolnu tablu:\n\n{dashboard}\n\nOva kontrolna tabla cilja sledeće uređaje, koji su nepoznati Home Assistant-u:\n\n{devices}\n\nOno što cilja uređaj koji Home Assistant ne poznaje ne dopire ni do čega od njega: akcija mu ne radi ništa, kartica ne prikazuje ništa od njega. Ovo se često dešava kada je uređaj uklonjen ili zamenjen novim. Da biste ispravili ovu grešku, [uredite kontrolnu tablu]({edit}) i uklonite korišćenje ovih nepostojećih uređaja ili ponovo izaberite uređaj.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznati uređaji korišćeni na kontrolnoj tabli: {dashboard}"
+        },
+        "script_state_compared_with_number": {
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta ima šablone koji porede stanje entiteta, takvo kakvo jeste, sa brojem ili sa `true` ili `false`:\n\n{states_compared}\n\nStanje je uvek tekst, čak i kada izgleda kao broj, tako da nikada nije jednako broju, niti vrednostima `true` ili `false`. Provera je uvek netačna, ili uvek tačna sa `!=` ili `not in`, a ništa vas o tome ne obaveštava. Zbog toga korak u kojem se nalazi nikada ne radi onako kako zvuči. Da biste ovo ispravili, [uredite skriptu]({edit}) i uporedite ga sa tekstom, kao što je `states('sensor.people_home') == '2'` ili `is_state('switch.kitchen', 'on')`, ili prvo pretvorite stanje u broj: `states('sensor.people_home') | int(0) == 2`.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Stanja upoređena sa brojevima u: {script}"
+        },
+        "script_state_used_as_number": {
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta ima šablone koji koriste stanje entiteta kao broj, takvo kakvo jeste:\n\n{states_as_numbers}\n\nStanje je uvek tekst, čak i kada izgleda kao broj, a tekst se ne može porediti sa brojem niti koristiti u računskim operacijama sa njim. Jinja se tu zaustavlja svaki put kada dođe do tog dela, pa korak u kojem se nalazi svaki put ne uspeva. Da biste ovo ispravili, [uredite skriptu]({edit}) i prvo pretvorite stanje u broj, uz podrazumevanu vrednost za slučaj kada nije broj, poput `unknown`: `states('sensor.temperature') | float(0) > 20`, ili `| int(0)` za cele brojeve.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Stanja korišćena kao brojevi u: {script}"
+        },
+        "script_wrong_domain_targets": {
+            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta prosleđuje entitete akcijama koje deluju samo na drugu vrstu entiteta:\n\n{targets}\n\nAkcija kao što je `input_number.set_value` deluje samo na `input_number` entitete. Ako joj se prosledi `number` entitet, ne radi apsolutno ništa. Home Assistant samo zabeleži da entitet nedostaje ili trenutno nije dostupan, a skripta nastavlja dalje kao da je sve uspelo. Da biste ovo ispravili, [uredite skriptu]({edit}) i upotrebite akciju koja odgovara vrsti samog entiteta, kao što je `number.set_value` za `number` entitet, ili akciji prosledite entitet kojem je namenjena.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Pogrešna vrsta entiteta korišćena u: {script}"
+        },
+        "template_never_true_templates": {
+            "description": "Spook je pronašao duha u vašim šablonskim pomoćnicima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledećeg šablonskog pomoćnika:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nOvaj šablonski pomoćnik ima sledeće šablone u svojim akcijama koji nikada ne mogu proći, šta god da se desi u vašem domu:\n\n{templates}\n\nŠablonski uslov prolazi samo kada vrati `true`, kao i `wait_template`, osim ako se kasnije ne promeni u nešto što se čita kao tačno. Šablonski pokretač u `wait_for_trigger` se aktivira kada se njegov šablon pretvori u nešto što se čita kao tačno, kao što je `true`, `on`, `yes` ili `1`. Ovi šabloni uvek vraćaju nešto drugo zbog načina na koji su napisani. Uobičajeni uzroci:\n\n- Navodnici oko šablona. Blok `>-` ih uzima kao tekst, pa završavaju u rezultatu.\n- Uopšte nema graničnika šablona, pa se tekst uzima takav kakav jeste.\n- YAML nalepljen u polje za šablon.\n- YAML komentar `#` unutar Jinja koda, koji Jinja ispisuje kao tekst.\n- Uslov koji vraća `on` umesto `true`.\n- Šablon u `to`, `from`, `not_to` ili `not_from` pokretača stanja, ili u `state` uslova stanja. Home Assistant ih nikada ne obrađuje: poredi sam tekst sa stanjem, a nijedno stanje nikada nije taj tekst. Šablonski `to`, `from` ili `state` se nikada ne poklapaju, a šablonski `not_to` ili `not_from` ne isključuju ništa. Umesto toga koristite šablonski pokretač ili uslov. Uslov stanja takođe prihvata ID entiteta pomoćnika za unos, kao što je `input_select.mode`, i poredi sa njegovim stanjem.\n\nNišta vas o tome ne obaveštava: uslov nikada ne prolazi, pa se akcija zaustavlja upravo tu, a čekanje se završava tek po isteku vremena, ili se kod šablonskog `not_to` ili `not_from` završava pri svakoj promeni. Da biste ovo ispravili, [uredite šablonskog pomoćnika]({edit}) i podesite da šablon vraća `true` kada treba da prođe.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Šabloni koji nikada ne mogu proći u šablonskom pomoćniku: {helper}"
+        },
+        "template_never_true_templates_yaml": {
+            "description": "Spook je pronašao duha u vašim šablonskim entitetima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći šablonski entitet:\n\n{name} (`{entity_id}`)\n\nOvaj šablonski entitet ima sledeće šablone u svojim pokretačima, uslovima ili akcijama koji nikada ne mogu proći, šta god da se desi u vašem domu:\n\n{templates}\n\nŠablonski uslov prolazi samo kada vrati `true`, kao i `wait_template`, osim ako se kasnije ne promeni u nešto što se čita kao tačno. Šablonski pokretač se aktivira kada se njegov šablon pretvori u nešto što se čita kao tačno, kao što je `true`, `on`, `yes` ili `1`. Ovi šabloni uvek vraćaju nešto drugo zbog načina na koji su napisani. Uobičajeni uzroci:\n\n- Navodnici oko šablona. Blok `>-` ih uzima kao tekst, pa završavaju u rezultatu.\n- Uopšte nema graničnika šablona, pa se tekst uzima takav kakav jeste.\n- YAML nalepljen u polje za šablon.\n- YAML komentar `#` unutar Jinja koda, koji Jinja ispisuje kao tekst.\n- Uslov koji vraća `on` umesto `true`.\n- Šablon u `to`, `from`, `not_to` ili `not_from` pokretača stanja, ili u `state` uslova stanja. Home Assistant ih nikada ne obrađuje: poredi sam tekst sa stanjem, a nijedno stanje nikada nije taj tekst. Šablonski `to`, `from` ili `state` se nikada ne poklapaju, a šablonski `not_to` ili `not_from` ne isključuju ništa. Umesto toga koristite šablonski pokretač ili uslov. Uslov stanja takođe prihvata ID entiteta pomoćnika za unos, kao što je `input_select.mode`, i poredi sa njegovim stanjem.\n\nNišta vas o tome ne obaveštava: pokretač se nikada ne aktivira i uslov nikada ne prolazi, pa se entitet nikada ne ažurira, akcija se zaustavlja upravo tu, a čekanje se završava tek po isteku vremena. Šablonski `not_to` ili `not_from` se umesto toga aktivira, ili završava čekanje, pri svakoj promeni.\n\nOvaj šablonski entitet je podešen u vašoj YAML konfiguraciji. Da biste ovo ispravili, uredite ga u odeljku `template:` vaše konfiguracije, podesite da šablon vraća `true` kada treba da prođe i ponovo učitajte svoje šablonske entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Šabloni koji nikada ne mogu proći u šablonskom entitetu: {name}"
+        },
+        "template_unknown_area_references": {
+            "description": "Spook je pronašao duha u vašim šablonskim pomoćnicima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledećeg šablonskog pomoćnika:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nOn upućuje na sledeće prostorije, koje su nepoznate Home Assistant-u:\n\n{areas}\n\nŠablon koji traži prostoriju koja ne postoji ne dobija ništa, a akcija koja je cilja je preskače. Nijedno vas o tome ne obaveštava. Da biste ovo ispravili, [uredite šablonskog pomoćnika]({edit}) i uklonite korišćenje ovih nepostojećih prostorija.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate prostorije korišćene u šablonskom pomoćniku: {helper}"
+        },
+        "template_unknown_area_references_yaml": {
+            "description": "Spook je pronašao duha u vašim šablonskim entitetima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći šablonski entitet:\n\n{name} (`{entity_id}`)\n\nOn upućuje na sledeće prostorije, koje su nepoznate Home Assistant-u:\n\n{areas}\n\nŠablon koji traži prostoriju koja ne postoji ne dobija ništa, a akcija koja je cilja je preskače. Nijedno vas o tome ne obaveštava.\n\nOvaj šablonski entitet je podešen u vašoj YAML konfiguraciji. Da biste ovo ispravili, uredite ga u odeljku `template:` vaše konfiguracije, uklonite korišćenje ovih nepostojećih prostorija i ponovo učitajte svoje šablonske entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate prostorije korišćene u šablonskom entitetu: {name}"
+        },
+        "template_unknown_device_references": {
+            "description": "Spook je pronašao duha u vašim šablonskim pomoćnicima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledećeg šablonskog pomoćnika:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nOn upućuje na sledeće uređaje, koji su nepoznati Home Assistant-u:\n\n{devices}\n\nOvo se često dešava kada je uređaj uklonjen. Šablon koji traži uređaj koji ne postoji ne dobija ništa, a akcija koja ga cilja ga preskače. Pomoćnik povezan sa njim gubi tu vezu. Nijedno od ovoga vas ne obaveštava o tome. Da biste ovo ispravili, [uredite šablonskog pomoćnika]({edit}) i uklonite korišćenje ovih nepostojećih uređaja.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznati uređaji korišćeni u šablonskom pomoćniku: {helper}"
+        },
+        "template_unknown_device_references_yaml": {
+            "description": "Spook je pronašao duha u vašim šablonskim entitetima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći šablonski entitet:\n\n{name} (`{entity_id}`)\n\nOn upućuje na sledeće uređaje, koji su nepoznati Home Assistant-u:\n\n{devices}\n\nOvo se često dešava kada je uređaj uklonjen. Šablon koji traži uređaj koji ne postoji ne dobija ništa, a akcija koja ga cilja ga preskače. Nijedno vas o tome ne obaveštava.\n\nPokretač, uslov ili akcija uređaja koji navodi uređaj koji ne postoji je još gori slučaj. Za sada nastavlja da radi, ali ih Home Assistant proverava kada učitava vaše šablonske entitete. Kod akcije uređaja, sledeće ponovno učitavanje ili ponovno pokretanje izostavlja ovaj šablonski entitet. Kod pokretača ili uslova uređaja, sledeće ponovno učitavanje vaših šablonskih entiteta ne uspeva u celini, a nakon ponovnog pokretanja nijedan od njih se ne učitava.\n\nOvaj šablonski entitet je podešen u vašoj YAML konfiguraciji. Da biste ovo ispravili, uredite ga u odeljku `template:` vaše konfiguracije, uklonite korišćenje ovih nepostojećih uređaja i ponovo učitajte svoje šablonske entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznati uređaji korišćeni u šablonskom entitetu: {name}"
+        },
+        "template_unknown_floor_references": {
+            "description": "Spook je pronašao duha u vašim šablonskim pomoćnicima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledećeg šablonskog pomoćnika:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nOn upućuje na sledeće spratove, koji su nepoznati Home Assistant-u:\n\n{floors}\n\nŠablon koji traži sprat koji ne postoji ne dobija ništa, a akcija koja ga cilja ga preskače. Nijedno vas o tome ne obaveštava. Da biste ovo ispravili, [uredite šablonskog pomoćnika]({edit}) i uklonite korišćenje ovih nepostojećih spratova.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznati spratovi korišćeni u šablonskom pomoćniku: {helper}"
+        },
+        "template_unknown_floor_references_yaml": {
+            "description": "Spook je pronašao duha u vašim šablonskim entitetima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći šablonski entitet:\n\n{name} (`{entity_id}`)\n\nOn upućuje na sledeće spratove, koji su nepoznati Home Assistant-u:\n\n{floors}\n\nŠablon koji traži sprat koji ne postoji ne dobija ništa, a akcija koja ga cilja ga preskače. Nijedno vas o tome ne obaveštava.\n\nOvaj šablonski entitet je podešen u vašoj YAML konfiguraciji. Da biste ovo ispravili, uredite ga u odeljku `template:` vaše konfiguracije, uklonite korišćenje ovih nepostojećih spratova i ponovo učitajte svoje šablonske entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznati spratovi korišćeni u šablonskom entitetu: {name}"
+        },
+        "template_unknown_label_references": {
+            "description": "Spook je pronašao duha u vašim šablonskim pomoćnicima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledećeg šablonskog pomoćnika:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nOn upućuje na sledeće oznake, koje su nepoznate Home Assistant-u:\n\n{labels}\n\nŠablon koji traži oznaku koja ne postoji ne dobija ništa, a akcija koja je cilja je preskače. Nijedno vas o tome ne obaveštava. Da biste ovo ispravili, [uredite šablonskog pomoćnika]({edit}) i uklonite korišćenje ovih nepostojećih oznaka.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate oznake korišćene u šablonskom pomoćniku: {helper}"
+        },
+        "template_unknown_label_references_yaml": {
+            "description": "Spook je pronašao duha u vašim šablonskim entitetima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći šablonski entitet:\n\n{name} (`{entity_id}`)\n\nOn upućuje na sledeće oznake, koje su nepoznate Home Assistant-u:\n\n{labels}\n\nŠablon koji traži oznaku koja ne postoji ne dobija ništa, a akcija koja je cilja je preskače. Nijedno vas o tome ne obaveštava.\n\nOvaj šablonski entitet je podešen u vašoj YAML konfiguraciji. Da biste ovo ispravili, uredite ga u odeljku `template:` vaše konfiguracije, uklonite korišćenje ovih nepostojećih oznaka i ponovo učitajte svoje šablonske entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate oznake korišćene u šablonskom entitetu: {name}"
+        },
+        "template_unknown_state_references": {
+            "description": "Spook je pronašao duha u vašim šablonskim pomoćnicima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledećeg šablonskog pomoćnika:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nOvaj šablonski pomoćnik čeka na sledeća stanja ili ih proverava, a njegovi entiteti se nikada ne nalaze u njima. Niti kao nešto što ta vrsta entiteta može biti, niti među opcijama koje entitet nudi, niti bilo gde u onome što snimač pamti o njima:\n\n{states}\n\nŠablon koji poredi entitet sa stanjem u kojem se nikada ne nalazi nikada nije tačan, a uslov u nekoj od njegovih akcija koji ga proverava nikada ne prolazi. Nijedno vas o tome ne obaveštava. Stanja razlikuju mala i velika slova: `On` nije isto što i `on`. Da biste ovo ispravili, [uredite šablonskog pomoćnika]({edit}) i upotrebite stanje u kojem entitet može da se nađe.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznata stanja korišćena u šablonskom pomoćniku: {helper}"
+        },
+        "template_unknown_state_references_yaml": {
+            "description": "Spook je pronašao duha u vašim šablonskim entitetima 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeći šablonski entitet:\n\n{name} (`{entity_id}`)\n\nOvaj šablonski entitet čeka na sledeća stanja ili ih proverava, a njegovi entiteti se nikada ne nalaze u njima. Niti kao nešto što ta vrsta entiteta može biti, niti među opcijama koje entitet nudi, niti bilo gde u onome što snimač pamti o njima:\n\n{states}\n\nŠablon koji poredi entitet sa stanjem u kojem se nikada ne nalazi nikada nije tačan, pokretač koji čeka na njega nikada se ne aktivira, a uslov koji ga proverava nikada ne prolazi. Nijedno od njih vas o tome ne obaveštava. Stanja razlikuju mala i velika slova: `On` nije isto što i `on`.\n\nOvaj šablonski entitet je podešen u vašoj YAML konfiguraciji. Da biste ovo ispravili, uredite ga u odeljku `template:` vaše konfiguracije, upotrebite stanje u kojem entitet može da se nađe i ponovo učitajte svoje šablonske entitete.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznata stanja korišćena u šablonskom entitetu: {name}"
+        },
+        "unknown_yaml_helper_sources": {
+            "title": "Nepoznati izvorni entiteti korišćeni u YAML pomoćniku: {helper}",
+            "description": "Spook je pronašao duha u vašim pomoćnicima 👻\n\nPomoćnik {helper} (`{domain}`, `{entity_id}`) je podešen u YAML-u i radi na osnovu sledećih izvornih entiteta, koji su nepoznati Home Assistant-u:\n\n{sources}\n\nBez svojih izvora ovaj pomoćnik ne može da radi. Izvor koji se još uvek nije pojavio, kao što je senzor integracije koja se još pokreće, izgleda potpuno isto. Ako je to u pitanju, ova popravka će nestati sama od sebe čim se izvor pojavi.\n\nDa biste ovo ispravili, izmenite pomoćnika u vašoj YAML konfiguraciji: usmerite ga na entitet koji postoji ili uklonite pomoćnika. Zatim ponovo pokrenite Home Assistant ili ponovo učitajte pomoćnika ako može ponovo da se učita.\n\nSpook 👻 Vaš pomoćnik."
         }
     },
     "services": {
@@ -3438,6 +3584,36 @@
         "media_player_stop_fade_volume": {
             "name": "Zaustavi postepenu promenu jačine zvuka",
             "description": "Zaustavlja postepene promene jačine zvuka koje su u toku na medija plejerima, ostavljajući svaki na trenutnom nivou."
+        },
+        "mobile_app_ask": {
+            "fields": {
+                "answers": {
+                    "name": "Odgovori",
+                    "description": "Dugmad za izbor, od jednog do tri. Android prikazuje najviše tri, pa je to ograničenje na svakom telefonu."
+                },
+                "data": {
+                    "name": "Podaci",
+                    "description": "Dodatni podaci obaveštenja za aplikaciju, kao što su priority, ttl, channel, image ili push. Spook sam postavlja actions i tag."
+                },
+                "device_id": {
+                    "name": "Uređaji",
+                    "description": "Telefoni koje treba pitati. Računa se prvi odgovor, a pitanje se uklanja sa ostalih."
+                },
+                "timeout": {
+                    "description": "Koliko dugo čekati na odgovor, do jednog dana. Kada vreme istekne, pitanje se uklanja sa svakog telefona, a odgovor ostaje prazan.",
+                    "name": "Vremensko ograničenje"
+                },
+                "message": {
+                    "name": "Poruka",
+                    "description": "Pitanje."
+                },
+                "title": {
+                    "name": "Naslov",
+                    "description": "Naslov obaveštenja."
+                }
+            },
+            "name": "Pitaj",
+            "description": "Šalje obaveštenje sa dugmadima na telefone sa pratećom aplikacijom, čeka da neko dodirne jedno od njih i odgovara sa tim šta je dodirnuto."
         }
     },
     "conditions": {
@@ -3888,7 +4064,9 @@
                 "repairs": "Popravke",
                 "rules": "Pravila",
                 "exclusions": "Izuzeci",
-                "timeline": "Vremenska linija"
+                "timeline": "Vremenska linija",
+                "settings": "Podešavanja",
+                "things": "Stvari"
             }
         },
         "severity": {
@@ -4040,7 +4218,7 @@
             },
             "homekit_unknown_entity_references": {
                 "name": "Nepoznati entiteti u HomeKit mostovima",
-                "description": "Pronalazi HomeKit mostove koji uključuju ili isključuju entitet koji više ne postoji."
+                "description": "Pronalazi HomeKit mostove koji uključuju, isključuju ili povezuju entitet koji više ne postoji."
             },
             "lovelace_duplicate_resources": {
                 "name": "Duplirani resursi kontrolne table",
@@ -4229,6 +4407,94 @@
             "unused_custom_integrations": {
                 "name": "Nekorišćene prilagođene integracije",
                 "description": "Pronalazi prilagođene integracije koje su instalirane, ali ih ništa ne koristi."
+            },
+            "automation_split_device_event_triggers": {
+                "name": "Pokretači događaja na podeljenim uređajima u automatizacijama",
+                "description": "Pronalazi pokretače događaja u automatizacijama koji čekaju na uređaj koji je Home Assistant podelio, a koji se nikada ne pokreću."
+            },
+            "automation_wrong_domain_targets": {
+                "description": "Pronalazi automatizacije koje akciji prosleđuju entitet druge vrste, zbog čega ga ona preskače.",
+                "name": "Pogrešna vrsta entiteta u automatizacijama"
+            },
+            "automation_split_device_references": {
+                "description": "Pronalazi automatizacije koje koriste stari ID uređaja koji je Home Assistant podelio, a koji prestaje da radi u verziji Home Assistant 2027.8.",
+                "name": "Podeljeni uređaji u automatizacijama"
+            },
+            "lovelace_unknown_device_references": {
+                "description": "Pronalazi kontrolne table koje ciljaju uređaj koji više ne postoji.",
+                "name": "Nepoznati referencirani uređaji na kontrolnim tablama"
+            },
+            "unknown_yaml_helper_sources": {
+                "description": "Pronalazi pomoćnike podešene u YAML-u koji su zasnovani na entitetu koji više ne postoji.",
+                "name": "Nepoznati izvori YAML pomoćnika"
+            },
+            "script_wrong_domain_targets": {
+                "description": "Pronalazi skripte koje akciji prosleđuju entitet druge vrste, zbog čega ga ona preskače.",
+                "name": "Pogrešna vrsta entiteta u skriptama"
+            },
+            "script_split_device_references": {
+                "description": "Pronalazi skripte koje koriste stari ID uređaja koji je Home Assistant podelio, a koji prestaje da radi u verziji Home Assistant 2027.8.",
+                "name": "Podeljeni uređaji u skriptama"
+            },
+            "energy_unknown_solar_forecasts": {
+                "description": "Pronalazi prognoze solarne proizvodnje koje koristi kontrolna tabla za energiju, a čiji je unos integracije uklonjen.",
+                "name": "Nepoznate prognoze solarne proizvodnje na kontrolnoj tabli za energiju"
+            },
+            "spook_unusable_icon_files": {
+                "description": "Pronalazi SVG datoteke u spook/icons koje se ne mogu iscrtati kao ikona.",
+                "name": "Datoteke ikona koje Spook ne može da koristi"
+            },
+            "automation_state_compared_with_number": {
+                "description": "Pronalazi šablone u automatizacijama koji porede stanje sa brojem, što nikada nije jednako.",
+                "name": "Stanja upoređena sa brojevima u automatizacijama"
+            },
+            "automation_limited_template_functions": {
+                "description": "Pronalazi šablone u automatizacijama koje Home Assistant obrađuje u svom ograničenom okruženju i koji koriste ono što tamo nije dozvoljeno, zbog čega svaki put ne uspeju.",
+                "name": "Funkcije koje ograničeni šabloni ne mogu da koriste u automatizacijama"
+            },
+            "automation_unknown_template_variables": {
+                "description": "Pronalazi šablone u automatizacijama koji čitaju naziv kojem ništa ne dodeljuje vrednost.",
+                "name": "Nepoznate šablonske promenljive u automatizacijama"
+            },
+            "automation_state_used_as_number": {
+                "description": "Pronalazi šablone u automatizacijama koji koriste stanje kao broj, što svaki put ne uspeva.",
+                "name": "Stanja korišćena kao brojevi u automatizacijama"
+            },
+            "script_state_compared_with_number": {
+                "description": "Pronalazi šablone u skriptama koji porede stanje sa brojem, što nikada nije jednako.",
+                "name": "Stanja upoređena sa brojevima u skriptama"
+            },
+            "script_limited_template_functions": {
+                "description": "Pronalazi šablone u skriptama koje Home Assistant obrađuje u svom ograničenom okruženju i koji koriste ono što tamo nije dozvoljeno, zbog čega svaki put ne uspeju.",
+                "name": "Funkcije koje ograničeni šabloni ne mogu da koriste u skriptama"
+            },
+            "script_state_used_as_number": {
+                "description": "Pronalazi šablone u skriptama koji koriste stanje kao broj, što svaki put ne uspeva.",
+                "name": "Stanja korišćena kao brojevi u skriptama"
+            },
+            "template_never_true_templates": {
+                "description": "Pronalazi šablone u pokretačima, uslovima i akcijama šablonskih entiteta koji, tako kako su napisani, nikada ne mogu biti tačni.",
+                "name": "Šabloni koji nikada ne mogu proći u šablonskim entitetima"
+            },
+            "template_unknown_device_references": {
+                "description": "Pronalazi šablone koji koriste uređaj koji više ne postoji.",
+                "name": "Nepoznati referencirani uređaji u šablonima"
+            },
+            "template_unknown_floor_references": {
+                "description": "Pronalazi šablone koji koriste sprat koji više ne postoji.",
+                "name": "Nepoznati referencirani spratovi u šablonima"
+            },
+            "template_unknown_label_references": {
+                "description": "Pronalazi šablone koji koriste oznaku koja više ne postoji.",
+                "name": "Nepoznate referencirane oznake u šablonima"
+            },
+            "template_unknown_area_references": {
+                "description": "Pronalazi šablone koji koriste oblast koja više ne postoji.",
+                "name": "Nepoznate referencirane prostorije u šablonima"
+            },
+            "template_unknown_state_references": {
+                "description": "Pronalazi šablone koji čekaju na stanje ili proveravaju stanje u kojem njihov entitet nikada nije.",
+                "name": "Nepoznata referencirana stanja u šablonima"
             }
         },
         "action_buttons_feature": {
@@ -4492,7 +4758,7 @@
                 },
                 "threshold": {
                     "name": "Niska na",
-                    "description": "Baterija na ovom procentu ili ispod njega zahteva pažnju. Podrazumevano je 20 ako ostane prazno, kao u prikazu Održavanje u Home Assistant-u."
+                    "description": "Baterija na ovom procentu ili ispod njega zahteva pažnju. Ako ostane prazno, koristi se nivo podešen na stranici Podešavanja u Spook panelu, po kojem se vodi i moje zadovoljstvo: 20, osim ako ga niste promenili."
                 },
                 "max_batteries": {
                     "name": "Najviše",
@@ -4900,6 +5166,17 @@
                     "name": "Vreme nije sinhronizovano",
                     "description": "Sistemsko vreme nije sinhronizovano."
                 }
+            },
+            "things": {
+                "gain_title": "Otprilike koliko ispravljanje ovoga dodaje na rezultat",
+                "intro": "Sve u čemu moje provere pronađu nešto, po oblastima, i koliko ispravljanje toga dodaje na rezultat. Tamo gde znam zašto je nešto prestalo da radi, to i kažem.",
+                "shared": "Ne uspeva ni na drugim stvarima: {count}",
+                "learn_more": "Kako to sabiram",
+                "empty": "Ništa u vašem domu me trenutno ništa ne košta.",
+                "no_area": "Nije u prostoriji",
+                "removed": "uklonjeno {time}",
+                "renamed": "preimenovano u {renamed_to} {time}",
+                "title": "Koliko me svaka stvar košta"
             }
         },
         "spook_dashboard": {
@@ -4913,6 +5190,82 @@
             "only": "Samo: {name}",
             "all_rules": "Prikaži sva pravila",
             "all_repairs": "Prikaži sve popravke"
+        },
+        "settings_page": {
+            "batteries": {
+                "level": {
+                    "description": "Baterija na ovom procentu ili ispod njega smatra se praznom. Moje zadovoljstvo zavisi od toga, kao i moja kartica i bedž za baterije, osim ako neko od njih ne kaže drugačije.",
+                    "name": "Niska na"
+                },
+                "title": "Baterije"
+            },
+            "repairs": {
+                "unused_custom_integrations": {
+                    "description": "Prilagođena integracija koju ništa ne koristi dobija ovoliko dana nakon instalacije, pre nego što ukažem na nju.",
+                    "name": "Nekorišćene prilagođene integracije nakon"
+                },
+                "tidiness": {
+                    "name": "Nove prostorije, spratovi, oznake i nacrti nakon",
+                    "description": "Nešto novo dobija ovoliko dana za podešavanje pre nego što ukažem da je prazno ili neiskorišćeno. Nacrt se računa od trenutka kada je njegova datoteka poslednji put izmenjena."
+                },
+                "title": "Popravke"
+            },
+            "happiness": {
+                "counts_after": {
+                    "description": "Prazna baterija, Zigbee ili Z-Wave uređaj koji je van mreže, ponovno pokretanje ili restart koji čeka, ili integracija koja stalno pokušava ponovo, dobijaju ovoliko sati pre nego što naruše moje zadovoljstvo.",
+                    "name": "Računa se nakon"
+                },
+                "title": "Zadovoljstvo"
+            },
+            "integrations": {
+                "failed_after": {
+                    "description": "Integracija čije podešavanje nije uspelo ili koja stalno pokušava ponovo, dobija do ovoliko minuta pre nego što se prikaže na mojoj kartici neuspešnih integracija. Ona koja nije uspela takođe narušava moje zadovoljstvo nakon toliko minuta.",
+                    "name": "Neuspešno nakon"
+                },
+                "title": "Integracije"
+            },
+            "confirm": {
+                "cancel": "Otkaži",
+                "enable": "Uključiti {name}?",
+                "disable": "Искључити {name}?",
+                "switch_on": "Uključi",
+                "switch_off": "Isključi"
+            },
+            "units": {
+                "days": "dana",
+                "hours": "sati",
+                "minutes": "minuta"
+            },
+            "own": {
+                "problems": {
+                    "not_set_up": "Home Assistant se još uvek pokreće. Prikazaću svoja podešavanja čim se pokrene.",
+                    "failed": "Spook nije mogao da pita Home Assistant za njegova podešavanja. Osvežite ovu stranicu da biste pokušali ponovo.",
+                    "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati svoja podešavanja čim se vrati."
+                },
+                "refused": "Nisam mogao to da sačuvam. Polje prikazuje vrednost kojom se trenutno vodim."
+            },
+            "failed": "Nisam mogao da pitam Home Assistant za moje probne funkcije. Osvežite ovu stranicu da biste pokušali ponovo.",
+            "refused": "Nisam mogao da potvrdim tu promenu. Prekidači prikazuju trenutno stanje.",
+            "previews": {
+                "empty": "Trenutno nemam probnih funkcija.",
+                "open_labs": "Otvori Laboratoriju",
+                "title": "Probne funkcije",
+                "intro": "Stvari koje još razvijam. Ovo su isti prekidači kao pod Podešavanja, Sistem, Laboratorija u Home Assistant-u: promenite jedan ovde ili tamo i oba će to prikazati."
+            },
+            "documentation": "Pročitajte o ovoj probnoj funkciji",
+            "intro": "Šta možete uključiti ili isključiti kod mene, na jednom mestu.",
+            "panel_off": {
+                "title": "Isključiti Spook-ov panel?",
+                "text": "Ova stranica nestaje onog trenutka kada to uradite, za svakog administratora. Vodim vas u Laboratoriju, gde je možete ponovo uključiti. Vaša pravila i izuzeci ostaju kakvi jesu."
+            }
+        },
+        "time_set_feature": {
+            "period": "AM ili PM",
+            "hours": "Sati",
+            "minutes": "Minuta",
+            "seconds": "Sekundi",
+            "set": "Podesi vreme",
+            "time": "Vreme"
         }
     },
     "preview_features": {
@@ -4924,7 +5277,7 @@
         },
         "panel": {
             "name": "Spook panel",
-            "description": "Sopstvena stranica integracije Spook u Home Assistant-u, koja se još uvek razvija: pregled onoga što je Spook pronašao i njegovih popravki, koje možete zanemariti ili vratiti. Otvorite je preko zupčanika na kartici integracije Spook u **Podešavanja** > **Uređaji i usluge**. Samo za administratore."
+            "description": "Spook-ova sopstvena stranica u Home Assistant-u: koliko je Spook zadovoljan vašim domom i zašto, njegove popravke, pravila, ono što izuzima i njegova podešavanja. Otvorite je preko zupčanika na Spook-ovoj kartici u **Podešavanja** > **Uređaji i usluge**. Samo za administratore."
         },
         "discovery": {
             "name": "Spook pronalazi uređaje iz Marketplace-a",
