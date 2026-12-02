@@ -17,6 +17,7 @@ from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_icons_from_dashboard_node
 from ....icon_checking import async_require_mdi_icons, async_suggest
+from ....local_icons import async_follow_local_icons
 from ....repairs import AbstractSpookRepair
 from ..dashboards import async_dashboard_configs, has_views
 
@@ -59,6 +60,14 @@ class SpookRepair(AbstractSpookRepair):
         """Handle the activating a repair."""
         self._dashboards = self.hass.data["lovelace"].dashboards
         await super().async_activate()
+
+        # A `my:` icon is known by its file, and nothing announces
+        # one that came, went or broke.
+        self._event_subs.add(
+            async_follow_local_icons(
+                self.hass, self.inspect_debouncer.async_schedule_call
+            )
+        )
 
     async def async_inspect(self) -> None:
         """Trigger a inspection."""

@@ -220,11 +220,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "db61e8f4cc339182",
-      "source": "00fb50b7f41b8752",
+      "hash": "b6cc1b91b43cb72c",
+      "source": "eb056c7923889415",
       "glossary": {
         "action": "action",
         "area": "pièce",
+        "dashboard": "tableau de bord",
         "helper": "entrée",
         "icon": "icône",
         "label": "étiquette",
@@ -237,7 +238,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

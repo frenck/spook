@@ -146,6 +146,7 @@ _SPOOK_RULES: Final = {
         "lovelace_unknown_theme_references": WEIGHT_AMISS,
         "lovelace_unknown_user_references": WEIGHT_BROKEN,
         "lovelace_unknown_view_references": WEIGHT_BROKEN,
+        "spook_unusable_icon_files": WEIGHT_AMISS,
     },
     Part.HELPERS: {
         "empty_areas": WEIGHT_NOTICED,

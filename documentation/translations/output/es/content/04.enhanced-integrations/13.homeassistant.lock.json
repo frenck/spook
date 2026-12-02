@@ -67,9 +67,10 @@
     },
     {
       "id": "repairs",
-      "hash": "08e7d2c3977bcb0d",
-      "source": "862b995c3748eda3",
+      "hash": "c1979e6dc6ad1341",
+      "source": "0a703f86035f177f",
       "glossary": {
+        "Settings": "Configuración",
         "area": "área",
         "blueprint": "plano",
         "custom integration": "integración personalizada",
@@ -82,7 +83,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-area-sensors",
@@ -186,10 +187,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "2d5518fd4684bb0c",
-      "source": "4526c7a38e9a9912",
+      "hash": "cb19c1c1920b79fc",
+      "source": "1fed23ec388d16ab",
       "glossary": {
         "area": "área",
+        "dashboard": "panel de control",
         "entity": "entidad",
         "floor": "planta",
         "helper": "ayudante",
@@ -204,7 +206,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "empty-areas",
@@ -294,10 +296,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "7651844aefb1d542",
-      "source": "f5b3a6e341dc00a6",
+      "hash": "73d47ea5b4445014",
+      "source": "007d50aa91e91bdf",
       "glossary": {
         "Ignore": "Ignorar",
+        "Settings": "Configuración",
         "automation": "automatización",
         "condition": "condición",
         "custom integration": "integración personalizada",
@@ -307,10 +310,11 @@
         "restart": "reiniciar",
         "trigger": "disparador",
         "how to fix it": "cómo arreglarlo",
-        "how spook checks this": "cómo lo comprueba Spook"
+        "how spook checks this": "cómo lo comprueba Spook",
+        "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "use-cases",

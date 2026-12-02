@@ -222,11 +222,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "d608f56d37a18cef",
-      "source": "00fb50b7f41b8752",
+      "hash": "7196ec8e25e90a1a",
+      "source": "eb056c7923889415",
       "glossary": {
         "action": "acción",
         "area": "área",
+        "dashboard": "panel de control",
         "helper": "ayudante",
         "icon": "icono",
         "label": "etiqueta",
@@ -240,7 +241,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

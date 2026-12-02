@@ -18,6 +18,7 @@ from ....icon_checking import (
     async_suggest,
     icons_in_actions,
 )
+from ....local_icons import async_follow_local_icons
 from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
 
 if TYPE_CHECKING:
@@ -53,6 +54,15 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
 
     _icons: MdiIcons
     _icon_fields: dict[str, frozenset[str]]
+
+    async def async_activate(self) -> None:
+        """Look again when an icon in `spook/icons/` comes, goes or breaks."""
+        await super().async_activate()
+        self._event_subs.add(
+            async_follow_local_icons(
+                self.hass, self.inspect_debouncer.async_schedule_call
+            )
+        )
 
     async def _async_setup_inspection(self) -> None:
         """Read the icons and the actions taking one, for this round."""

@@ -193,8 +193,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "d4d93592d6ca0d10",
-      "source": "8ab97f2621bdb7ba",
+      "hash": "f6ebbbc01e0c1ef0",
+      "source": "1abc1cd2e0f2a687",
       "glossary": {
         "Save": "保存",
         "Settings": "設定",
@@ -213,7 +213,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "removed-users",

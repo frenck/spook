@@ -219,11 +219,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "678b1812072607c3",
-      "source": "00fb50b7f41b8752",
+      "hash": "8d8a74a582dd502c",
+      "source": "eb056c7923889415",
       "glossary": {
         "action": "动作",
         "area": "区域",
+        "dashboard": "仪表盘",
         "helper": "辅助元素",
         "icon": "图标",
         "label": "标签",
@@ -236,7 +237,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

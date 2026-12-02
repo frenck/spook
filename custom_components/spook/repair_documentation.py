@@ -102,6 +102,7 @@ REPAIR_DOCUMENTATION: Final = {
     "script_unknown_trigger_references": "script#unknown-referenced-triggers",
     "script_unknown_user_references": "script#removed-users",
     "script_wrong_domain_targets": "script#wrong-kind-of-entity",
+    "spook_unusable_icon_files": "icons#icon-files-spook-cannot-use",
     "template_never_true_templates": "template#templates-that-can-never-pass",
     "template_unknown_area_references": "template#unknown-referenced-areas",
     "template_unknown_attribute_references": "template#unknown-referenced-attributes",

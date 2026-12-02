@@ -64,9 +64,10 @@
     },
     {
       "id": "repairs",
-      "hash": "290a4e774c427588",
-      "source": "862b995c3748eda3",
+      "hash": "dd1ac8ff65122d8f",
+      "source": "0a703f86035f177f",
       "glossary": {
+        "Settings": "Instellingen",
         "area": "ruimte",
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
@@ -78,7 +79,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-area-sensors",
@@ -170,10 +171,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "1cc1f2bed27e902a",
-      "source": "4526c7a38e9a9912",
+      "hash": "48dace3d127675ae",
+      "source": "1fed23ec388d16ab",
       "glossary": {
         "area": "ruimte",
+        "dashboard": "dashboard",
         "entity": "entiteit",
         "floor": "verdieping",
         "helper": "helper",
@@ -183,7 +185,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "empty-areas",
@@ -264,10 +266,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "8392ded08b17e2db",
-      "source": "f5b3a6e341dc00a6",
+      "hash": "f6723a1619f5a24a",
+      "source": "007d50aa91e91bdf",
       "glossary": {
         "Ignore": "Negeer",
+        "Settings": "Instellingen",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "custom integration": "aangepaste integratie",
@@ -278,7 +281,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "use-cases",

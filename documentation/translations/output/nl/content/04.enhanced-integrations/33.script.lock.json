@@ -201,11 +201,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "657c8736f4396ff4",
-      "source": "00fb50b7f41b8752",
+      "hash": "7d01ca46e130a541",
+      "source": "eb056c7923889415",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
+        "dashboard": "dashboard",
         "helper": "helper",
         "icon": "icoon",
         "label": "label",
@@ -214,7 +215,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

@@ -42,6 +42,7 @@ from .happiness.timeline import async_remove_timeline
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
 from .llm import async_setup_tools
+from .local_icons import async_setup_local_icons
 from .panel import async_setup_panel
 from .repairs import SpookRepairManager
 from .run_history import async_setup_run_history
@@ -187,6 +188,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Spook's themes, in the theme picker. Before the repairs, so the one
     # that looks for unknown themes on dashboards already finds them.
     entry.async_on_unload(await async_setup_themes(hass))
+
+    # The icons in `spook/icons/` of the configuration. Before the repairs,
+    # so the ones about icons know them from their first look.
+    entry.async_on_unload(await async_setup_local_icons(hass))
 
     # For as long as Spook runs, not only while a repair about dashboards
     # does: finding where something is used reads dashboards as well.

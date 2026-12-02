@@ -319,12 +319,13 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "95e3fbb3384df7a5",
-      "source": "a577b33d4e85f423",
+      "hash": "f0004433723538af",
+      "source": "c4caa506835ad97d",
       "glossary": {
         "action": "ação",
         "area": "área",
         "automation": "automação",
+        "dashboard": "dashboard",
         "helper": "helper",
         "icon": "ícone",
         "label": "etiqueta",
@@ -332,7 +333,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

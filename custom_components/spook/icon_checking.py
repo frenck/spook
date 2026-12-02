@@ -12,6 +12,10 @@ being drawn.
 A `spook:` icon is drawn by Spook's dashboard bundle, from the names in
 `icon_sets/spook.json`, generated with the drawings. Only while that bundle
 is switched on in Labs: without it nothing on the page knows the prefix.
+
+A `my:` icon is drawn by that same bundle, from the SVG files in
+`spook/icons/` of the configuration. Judged while the bundle is on and that
+folder exists: without the folder, nobody asked for the set.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from homeassistant.util.hass_dict import HassKey
 from .attribute_checking import suggest_name
 from .const import DOMAIN, LOGGER
 from .dashboard_bundle import PREVIEW_FEATURE as DASHBOARD_BUNDLE
+from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
 from .reference_extraction import VALUE_KEYS
 from .repairs import CouldNotLook
 
@@ -82,6 +87,12 @@ class MdiIcons:
     # prefix is then left alone, like any other set somebody added.
     spook_names: frozenset[str] | None = None
 
+    # The names of the icons in `spook/icons/`, and those of the files there
+    # that cannot be one. None while nothing draws them, or there is no such
+    # folder: the prefix is then left alone.
+    local_names: frozenset[str] | None = None
+    local_unusable_names: frozenset[str] = frozenset()
+
     # Worked out once per `mdi:` name. Looking for the closest of thousands
     # of names takes a moment, and the same mistake shows up round after round.
     suggestions: dict[str, str | None] = field(default_factory=dict, compare=False)
@@ -105,8 +116,10 @@ class MdiIcons:
         if not name:
             return None
 
-        if prefix == SPOOK_PREFIX and self.spook_names is not None:
-            return None if name in self.spook_names else name
+        # Spook's own sets, while there is a list of them to judge by.
+        known = {SPOOK_PREFIX: self.spook_names, LOCAL_PREFIX: self.local_names}
+        if (names := known.get(prefix)) is not None:
+            return None if name in names else name
 
         if prefix != MDI_PREFIX:
             return None
@@ -133,9 +146,37 @@ class MdiIcons:
                 f"did you mean `{SPOOK_PREFIX}:{suggestion}`?)"
             )
 
+        if (
+            name is not None
+            and self.local_names is not None
+            and icon.startswith(f"{LOCAL_PREFIX}:")
+        ):
+            return _describe_local(
+                icon, name, self.local_names, self.local_unusable_names
+            )
+
         if name is None or (suggestion := self.suggestions.get(name)) is None:
             return f"`{icon}`"
         return f"`{icon}` (did you mean `{MDI_PREFIX}:{suggestion}`?)"
+
+
+def _describe_local(
+    icon: str, name: str, names: frozenset[str], unusable: frozenset[str]
+) -> str:
+    """Return an unknown `my:` icon for an issue, and why."""
+    if name in unusable:
+        return (
+            f"`{icon}` (its file in `{LOCAL_ICONS_FOLDER}` cannot be used, "
+            "Spook raised a repair about it)"
+        )
+
+    # A few hundred names at most: no need to work it out ahead.
+    if (suggestion := suggest_name(name, names)) is None:
+        return f"`{icon}` (there is no `{name}.svg` in `{LOCAL_ICONS_FOLDER}`)"
+    return (
+        f"`{icon}` (there is no `{name}.svg` in `{LOCAL_ICONS_FOLDER}`, "
+        f"did you mean `{LOCAL_PREFIX}:{suggestion}`?)"
+    )
 
 
 def _frontend_static_folder() -> Path | None:
@@ -226,7 +267,22 @@ async def async_require_mdi_icons(hass: HomeAssistant) -> MdiIcons:
     if icons.spook_names is None:
         msg = "The names of Spook's own icons could not be read"
         raise CouldNotLook(msg)
-    return icons
+
+    # The folder can change at any moment, so it is read for every round.
+    # Only what changed is read again, so that is cheap.
+    try:
+        local = await async_get_local_icons(hass)
+    except OSError as err:
+        msg = f"The icons in {LOCAL_ICONS_FOLDER} could not be read"
+        raise CouldNotLook(msg) from err
+
+    if not local.folder_exists:
+        return icons
+    return replace(
+        icons,
+        local_names=frozenset(local.icons),
+        local_unusable_names=local.unusable_names,
+    )
 
 
 def _suggestions(names: Iterable[str], known: frozenset[str]) -> dict[str, str | None]:

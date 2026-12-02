@@ -66,9 +66,10 @@
     },
     {
       "id": "repairs",
-      "hash": "efe2d0c3be80e44d",
-      "source": "862b995c3748eda3",
+      "hash": "cb516358782f22be",
+      "source": "0a703f86035f177f",
       "glossary": {
+        "Settings": "设置",
         "area": "区域",
         "blueprint": "蓝图",
         "custom integration": "自定义集成",
@@ -81,7 +82,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-area-sensors",
@@ -183,10 +184,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "aa0aaaf7fc9e445e",
-      "source": "4526c7a38e9a9912",
+      "hash": "0284ae68afc1ee22",
+      "source": "1fed23ec388d16ab",
       "glossary": {
         "area": "区域",
+        "dashboard": "仪表盘",
         "entity": "实体",
         "floor": "楼层",
         "helper": "辅助元素",
@@ -200,7 +202,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "empty-areas",
@@ -290,10 +292,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "7c64c0f57fbc881d",
-      "source": "f5b3a6e341dc00a6",
+      "hash": "efda6609ee7bfec4",
+      "source": "007d50aa91e91bdf",
       "glossary": {
         "Ignore": "忽略",
+        "Settings": "设置",
         "automation": "自动化",
         "condition": "条件",
         "custom integration": "自定义集成",
@@ -306,7 +309,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "use-cases",

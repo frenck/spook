@@ -220,11 +220,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "3be130374674a5a8",
-      "source": "00fb50b7f41b8752",
+      "hash": "57b5b00b9b5934ac",
+      "source": "eb056c7923889415",
       "glossary": {
         "action": "azione",
         "area": "area",
+        "dashboard": "plancia",
         "helper": "aiutante",
         "icon": "icona",
         "label": "etichetta",
@@ -237,7 +238,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-floors",

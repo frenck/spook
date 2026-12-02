@@ -44,8 +44,11 @@ declare global {
   }
 }
 
-/** The paths in one chunk, by name. Nothing else in there. */
-export type IconPaths = Record<string, string>;
+/**
+ * The icons in one chunk, by name: the path, or the path with a `viewBox`
+ * of its own, for a set whose icons are not all drawn on the same grid.
+ */
+export type IconPaths = Record<string, string | CustomIcon>;
 
 /** Part of a set: the names from `from` up to where the next chunk starts. */
 export interface IconChunk {
@@ -118,7 +121,10 @@ export const iconHelpers = (set: IconSetDefinition): CustomIconHelpers => {
         return { path: "" };
       }
 
-      return { path: paths[name], viewBox: set.viewBox };
+      const icon = paths[name];
+      return typeof icon === "string"
+        ? { path: icon, viewBox: set.viewBox }
+        : { ...icon, viewBox: icon.viewBox ?? set.viewBox };
     },
     getIconList: set.list,
   };
