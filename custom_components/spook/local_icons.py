@@ -721,15 +721,17 @@ class LocalIconReader:
         seen: dict[str, _Read] = {}
 
         for file, changed in self._svg_files():
-            read = self._read.get(file.name)
+            name = _readable(file.name)
+            read = self._read.get(name)
             if read is None or read.again or read.changed != changed:
                 read = self._read_file(file, changed)
-            seen[file.name] = read
+            seen[name] = read
 
-            if (reason := _why_not(file.stem, read, icons)) is not None:
-                unusable[file.name] = reason
+            stem = name.removesuffix(file.suffix)
+            if (reason := _why_not(stem, read, icons)) is not None:
+                unusable[name] = reason
             elif read.icon is not None:
-                icons[file.stem] = read.icon
+                icons[stem] = read.icon
 
         self._read = seen
         return LocalIcons(folder_exists=True, icons=icons, unusable=unusable)
@@ -742,6 +744,18 @@ class LocalIconReader:
                 self.current = found
                 async_dispatcher_send(hass, SIGNAL_LOCAL_ICONS_CHANGED)
             return found
+
+
+def _readable(file_name: str) -> str:
+    r"""Return a file name as text that can be stored and sent anywhere.
+
+    A name that is not UTF-8 on disk comes in with stand-ins for its bytes,
+    which no JSON can hold, and it ends up in an issue. Each byte is written
+    out as `\xff` instead: still one name per file, and still no icon name.
+    """
+    return file_name.encode("utf-8", "surrogateescape").decode(
+        "utf-8", "backslashreplace"
+    )
 
 
 def _why_not(name: str, read: _Read, icons: dict[str, LocalIcon]) -> str | None:

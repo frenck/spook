@@ -7,6 +7,7 @@ the path data and nothing else, so what is not path data never leaves.
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -543,6 +544,18 @@ def test_the_folder_becomes_a_set(tmp_path: Path) -> None:
         "big.svg": "it is 48 KB, and an icon can be 16 KB at most",
     }
     assert found.unusable_names == {"My Boat", "ball", "big"}
+
+
+def test_a_name_that_is_not_utf8_can_be_stored(tmp_path: Path) -> None:
+    """Its bytes are written out, so the issue about it can be saved."""
+    folder = tmp_path / "spook" / "icons"
+    folder.mkdir(parents=True)
+    (folder / os.fsdecode(b"boat\xff.svg")).write_text(_BOAT)
+
+    found = LocalIconReader(folder).read()
+
+    assert list(found.unusable) == ["boat\\xff.svg"]
+    json.dumps(found.unusable, ensure_ascii=False).encode()
 
 
 def test_a_name_twice_keeps_the_first(tmp_path: Path) -> None:
