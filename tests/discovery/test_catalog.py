@@ -121,6 +121,7 @@ def test_the_catalog_has_the_first_entries() -> None:
         "homewhiz",
         "homey_hass",
         "huesyncbox",
+        "hyperhdr",
         "lightwave_smart",
         "meshtastic",
         "mitsubishi_wf_rac",

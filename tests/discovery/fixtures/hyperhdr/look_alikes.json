@@ -1,0 +1,26 @@
+[
+  {
+    "about": "A Hyperion server, the project HyperHDR forked from: Home Assistant's own hyperion takes it",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:0a1b2c3d-4e5f-5a6b-8c7d-9e0f1a2b3c4d::urn:hyperion-project.org:device:basic:1",
+    "ssdp_st": "urn:hyperion-project.org:device:basic:1",
+    "ssdp_location": "http://192.168.1.171:8090/description.xml",
+    "ssdp_udn": "uuid:0a1b2c3d-4e5f-5a6b-8c7d-9e0f1a2b3c4d",
+    "ssdp_server": "Linux/5.15 UPnP/1.0 Hyperion/2.0.16",
+    "ssdp_headers": {
+      "ST": "urn:hyperion-project.org:device:basic:1",
+      "USN": "uuid:0a1b2c3d-4e5f-5a6b-8c7d-9e0f1a2b3c4d::urn:hyperion-project.org:device:basic:1",
+      "LOCATION": "http://192.168.1.171:8090/description.xml",
+      "SERVER": "Linux/5.15 UPnP/1.0 Hyperion/2.0.16",
+      "_udn": "uuid:0a1b2c3d-4e5f-5a6b-8c7d-9e0f1a2b3c4d"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:Basic:1",
+      "friendlyName": "Hyperion (192.168.1.171)",
+      "manufacturer": "Hyperion Open Source Ambient Lighting",
+      "modelName": "Hyperion",
+      "serialNumber": "0a1b2c3d-4e5f-5a6b-8c7d-9e0f1a2b3c4d",
+      "UDN": "uuid:0a1b2c3d-4e5f-5a6b-8c7d-9e0f1a2b3c4d"
+    }
+  }
+]
