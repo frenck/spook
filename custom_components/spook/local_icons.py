@@ -77,6 +77,9 @@ _SVG_NAMESPACE: Final = "http://www.w3.org/2000/svg"
 # they may never use in `defs`.
 _DRAWS_NOTHING: Final = frozenset({"defs", "desc", "metadata", "title"})
 
+# What a style can add to a value to win over others.
+_IMPORTANT: Final = re.compile(r"\s*!\s*important\s*$", re.IGNORECASE)
+
 # How deep groups can be nested. Editors nest a few levels at most, and
 # reading a file never runs out of stack because of one.
 _MAX_DEPTH: Final = 32
@@ -173,7 +176,8 @@ def _style(element: ET.Element) -> dict[str, str]:
     for declaration in (element.get("style") or "").split(";"):
         key, colon, value = declaration.partition(":")
         if colon:
-            style[key.strip()] = value.strip()
+            # `!important` changes what wins, not what the value is.
+            style[key.strip()] = _IMPORTANT.sub("", value).strip()
     return style
 
 
@@ -438,6 +442,10 @@ class _Read:
     icon: LocalIcon | None
     reason: str | None
 
+    # Could not be read at all, like for a moment it had no permission to.
+    # Read again next time, even when it did not change since.
+    again: bool = False
+
 
 class LocalIconReader:
     """Reads the folder, and remembers each file until it changes."""
@@ -463,7 +471,9 @@ class LocalIconReader:
         except UnusableIconError as err:
             return _Read(changed, None, str(err))
         except OSError as err:
-            return _Read(changed, None, f"it cannot be read: {err.strerror}")
+            return _Read(
+                changed, None, f"it cannot be read: {err.strerror}", again=True
+            )
 
     def _svg_files(self) -> Iterator[tuple[Path, tuple[int, int]]]:
         """Yield the SVG files in the folder by name, with when they changed.
@@ -496,7 +506,8 @@ class LocalIconReader:
         seen: dict[str, _Read] = {}
 
         for file, changed in self._svg_files():
-            if (read := self._read.get(file.name)) is None or read.changed != changed:
+            read = self._read.get(file.name)
+            if read is None or read.again or read.changed != changed:
                 read = self._read_file(file, changed)
             seen[file.name] = read
 

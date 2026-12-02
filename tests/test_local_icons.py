@@ -8,6 +8,7 @@ the path data and nothing else, so what is not path data never leaves.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -34,8 +35,6 @@ import pytest
 from tests.icon_helpers import install_frontend
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
 
@@ -181,6 +180,13 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             (
                 "it cannot be read as SVG, its encoding is unknown: unknown "
                 "encoding: not-a-codec"
+            ),
+        ),
+        (
+            _SVG.format('<path style="fill-opacity: 0.5 !important" d="M0 0z"/>'),
+            (
+                "a `<path>` in it is see-through, and Home Assistant draws icons "
+                "in one solid color"
             ),
         ),
         (
@@ -395,6 +401,26 @@ def test_only_what_changed_is_read_again(
     os.utime(tmp_path / "boat.svg", ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
     assert reader.read().icons["boat"].path == "M12 2v10h6z"
     assert len(parsed) == 1
+
+
+def test_a_file_that_could_not_be_read_is_read_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A file Spook could not read is tried again, even when it did not change."""
+    _write(tmp_path, {"boat.svg": _BOAT})
+    reader = LocalIconReader(tmp_path)
+    real = Path.read_bytes
+
+    def _no_access(_self: Path) -> bytes:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "read_bytes", _no_access)
+    assert reader.read().unusable == {
+        "boat.svg": "it cannot be read: Permission denied"
+    }
+
+    monkeypatch.setattr(Path, "read_bytes", real)
+    assert reader.read().icons["boat"].path == "M2 20h20l-3-6H5z"
 
 
 async def test_a_folder_that_cannot_be_read_does_not_stop_spook(
