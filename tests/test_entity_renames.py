@@ -11,6 +11,7 @@ import pytest
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook.entity_renames import (
     DATA_ENTITY_RENAMES,
@@ -676,3 +677,114 @@ async def test_without_spook_set_up_nothing_is_written_down(
     assert async_get_entity_renames(hass) is renames
     assert _renamed_to(hass, "light.a") is None
     assert STORAGE_KEY not in hass_storage
+
+
+async def test_a_live_entity_moving_its_state_keeps_the_rename(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the renamed entity taking its state along is no newcomer.
+
+    A real entity, set up by its integration, so Home Assistant moves its
+    state the way it does in a house: gone from the old ID, up under the new
+    one. Only a state coming up under the old ID ends the rename.
+    """
+    assert await async_setup_component(
+        hass, "input_boolean", {"input_boolean": {"kitchen": {}}}
+    )
+    await hass.async_block_till_done()
+    assert entity_registry.async_get("input_boolean.kitchen") is not None
+    assert hass.states.get("input_boolean.kitchen") is not None
+
+    await async_setup_entity_renames(hass)
+    _rename(entity_registry, "input_boolean.kitchen", "input_boolean.keuken")
+    await hass.async_block_till_done()
+
+    assert hass.states.get("input_boolean.kitchen") is None
+    assert hass.states.get("input_boolean.keuken") is not None
+    assert _renamed_to(hass, "input_boolean.kitchen") == "input_boolean.keuken"
+    assert set(await _written_down(hass, hass_storage)) == {"input_boolean.kitchen"}
+
+
+async def test_a_state_under_the_old_id_ends_the_rename(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a state set under the old ID ends the rename, on disk too.
+
+    Something without a registry entry, like a template or a script setting
+    a state. The references to the ID work again, for that newcomer.
+    """
+    await async_setup_entity_renames(hass)
+    _rename(entity_registry, _create(entity_registry, "a"), "light.b")
+    _rename(entity_registry, _create(entity_registry, "x"), "light.y")
+    await hass.async_block_till_done()
+    await _written_down(hass, hass_storage)
+
+    hass.states.async_set("light.a", "on")
+    await hass.async_block_till_done()
+
+    assert _renamed_to(hass, "light.a") is None
+    assert _renamed_to(hass, "light.x") == "light.y"
+    assert set(await _written_down(hass, hass_storage)) == {"light.x"}
+
+
+async def test_a_state_under_another_id_keeps_the_rename(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a state coming up or changing anywhere else changes nothing."""
+    await async_setup_entity_renames(hass)
+    _rename(entity_registry, _create(entity_registry, "a"), "light.b")
+    await hass.async_block_till_done()
+
+    hass.states.async_set("light.other", "on")
+    hass.states.async_set("light.other", "off")
+    hass.states.async_set("light.b", "on")
+    hass.states.async_set("light.b", "off")
+    await hass.async_block_till_done()
+
+    assert _renamed_to(hass, "light.a") == "light.b"
+
+
+async def test_a_state_under_the_old_id_at_setup_ends_the_rename(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a state that came up while Spook was off is caught up on at setup.
+
+    Nobody heard it arrive, and should it go again before anybody looks, the
+    references to its ID are not the renamed entity's to have.
+    """
+    unload = await async_setup_entity_renames(hass)
+    _rename(entity_registry, _create(entity_registry, "a"), "light.b")
+    _rename(entity_registry, _create(entity_registry, "x"), "light.y")
+    await hass.async_block_till_done()
+    await _written_down(hass, hass_storage)
+
+    unload()
+    hass.states.async_set("light.a", "on")
+    await hass.async_block_till_done()
+    unload = await _restart(hass, unload)
+
+    assert _renamed_to(hass, "light.a") is None
+    assert set(await _written_down(hass, hass_storage)) == {"light.x"}
+
+
+async def test_unloaded_does_not_follow_states(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test both listeners go when Spook is unloaded, not only the first."""
+    unload = await async_setup_entity_renames(hass)
+    _rename(entity_registry, _create(entity_registry, "a"), "light.b")
+    await hass.async_block_till_done()
+
+    unload()
+    hass.states.async_set("light.a", "on")
+    await hass.async_block_till_done()
+
+    assert _renamed_to(hass, "light.a") == "light.b"

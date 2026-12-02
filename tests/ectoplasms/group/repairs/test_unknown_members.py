@@ -16,6 +16,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.group.repairs import unknown_members
 from custom_components.spook.ectoplasms.group.repairs.unknown_members import SpookRepair
+from custom_components.spook.entity_renames import async_setup_entity_renames
 from custom_components.spook.repairs import (
     GroupUnknownMembersFixFlow,
     async_create_fix_flow,
@@ -481,3 +482,292 @@ async def test_an_ignored_issue_stays_ignored_when_the_proof_goes(
     assert again
     assert again.issue_id == issue.issue_id
     assert again.dismissed_version is not None
+
+
+async def _renamed(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    old_entity_id: str,
+    new_entity_id: str,
+) -> None:
+    """Register an entity and rename it, with Spook writing the rename down."""
+    domain, object_id = old_entity_id.split(".", 1)
+    await async_setup_entity_renames(hass)
+    entity_registry.async_get_or_create(
+        domain, "hue", object_id, suggested_object_id=object_id
+    )
+    entity_registry.async_update_entity(old_entity_id, new_entity_id=new_entity_id)
+    await hass.async_block_till_done()
+
+
+async def test_a_renamed_member_can_be_replaced(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a renamed member is replaced with its new ID, in its own place."""
+    freezer.move_to("2026-11-26 12:00:00+00:00")
+    hass.states.async_set("light.first", "on")
+    hass.states.async_set("light.last", "on")
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(
+        hass, entity_registry, ["light.first", "light.old", "light.last"]
+    )
+
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+    menu = await flow.async_step_init()
+    result = await flow.async_step_replace()
+
+    assert menu["menu_options"] == ["replace", "manage", "ignore"]
+    assert flow.data
+    assert flow.data["group_renamed_entity_ids"] == (
+        f"light.old=light.new={entity_registry.async_get('light.new').id}"
+    )
+    assert (
+        flow.data["entities"] == "- `light.old` (renamed to `light.new` on 2026-11-26)"
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["entities"] == ["light.first", "light.new", "light.last"]
+
+
+async def test_a_renamed_member_already_in_the_group_is_not_added_twice(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the old ID just goes when the new one is a member already."""
+    hass.states.async_set("light.known", "on")
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(
+        hass, entity_registry, ["light.old", "light.known", "light.new"]
+    )
+
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+    result = await flow.async_step_replace()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["entities"] == ["light.known", "light.new"]
+
+
+async def test_a_renamed_member_of_a_yaml_group_gets_no_replace_button(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a YAML group is told about the rename, and nothing more.
+
+    Spook cannot edit a group set up in YAML. A button that can only say
+    so is no option at all.
+    """
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    _install_group(hass, "light.living", ["light.old"])
+
+    flow = await _flow_for_the_issue(hass, issue_registry, "light.living")
+    menu = await flow.async_step_init()
+    # Pressed from a dialog that was opened before, or by hand.
+    result = await flow.async_step_replace()
+
+    assert menu["menu_options"] == ["manage", "ignore"]
+    assert flow.data
+    assert "group_renamed_entity_ids" not in flow.data
+    assert str(flow.data["entities"]).startswith(
+        "- `light.old` (renamed to `light.new` on "
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "not_editable"
+
+
+async def test_a_member_renamed_again_is_not_replaced(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a rename onward after the issue was raised changes nothing.
+
+    Somebody was shown the old ID going to one entity ID. It goes to
+    another one now, which is not what anybody agreed to.
+    """
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.old"])
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+
+    entity_registry.async_update_entity("light.new", new_entity_id="light.third")
+    await hass.async_block_till_done()
+    menu = await flow.async_step_init()
+    result = await flow.async_step_replace()
+
+    assert menu["menu_options"] == ["manage", "ignore"]
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "renamed_changed"
+    assert entry.options["entities"] == ["light.old"]
+
+
+async def test_another_entity_renamed_to_the_same_id_is_not_replaced(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the entity somebody was shown is the one that gets in.
+
+    The entity moves on, another one takes the old ID and is renamed to the
+    entity ID the issue showed. Same names, another entity, and not what
+    anybody agreed to.
+    """
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.old"])
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+
+    entity_registry.async_update_entity("light.new", new_entity_id="light.third")
+    entity_registry.async_get_or_create(
+        "light", "hue", "stranger", suggested_object_id="old"
+    )
+    entity_registry.async_update_entity("light.old", new_entity_id="light.new")
+    await hass.async_block_till_done()
+    menu = await flow.async_step_init()
+    result = await flow.async_step_replace()
+
+    assert menu["menu_options"] == ["manage", "ignore"]
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "renamed_changed"
+    assert entry.options["entities"] == ["light.old"]
+
+
+async def test_a_member_whose_old_id_came_back_is_not_replaced(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an old ID that something carries again stays in the group.
+
+    The member works again, for whatever came up under it.
+    """
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.old"])
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+
+    hass.states.async_set("light.old", "on")
+    await hass.async_block_till_done()
+    menu = await flow.async_step_init()
+    result = await flow.async_step_replace()
+
+    assert menu["menu_options"] == ["manage", "ignore"]
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "renamed_changed"
+    assert entry.options["entities"] == ["light.old"]
+
+
+async def test_renamed_and_deleted_members_each_get_their_button(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test replacing touches the renamed member, removing the deleted one."""
+    hass.states.async_set("light.known", "on")
+    async_delete_entity(hass, "light.gone")
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(
+        hass, entity_registry, ["light.gone", "light.old", "light.known"]
+    )
+
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+    menu = await flow.async_step_init()
+    replaced = await flow.async_step_replace()
+    after_replacing = list(entry.options["entities"])
+    removed = await flow.async_step_remove()
+
+    assert menu["menu_options"] == ["replace", "remove", "manage", "ignore"]
+    assert flow.data
+    assert flow.data["group_renamed_entity_ids"] == (
+        f"light.old=light.new={entity_registry.async_get('light.new').id}"
+    )
+    assert replaced["type"] is FlowResultType.CREATE_ENTRY
+    assert after_replacing == ["light.gone", "light.new", "light.known"]
+    assert removed["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["entities"] == ["light.new", "light.known"]
+
+
+async def test_removing_leaves_a_renamed_member_alone(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the remove button only drops the deleted member, not the renamed."""
+    async_delete_entity(hass, "light.gone")
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.gone", "light.old"])
+
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+    await flow.async_step_remove()
+
+    assert entry.options["entities"] == ["light.old"]
+
+
+async def test_a_rename_beats_an_older_deletion_under_the_same_id(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a member renamed away from an ID that was deleted once is renamed.
+
+    The entity registry keeps its record of deleting the first entity under
+    that ID, also once another entity took the ID and was renamed away from
+    it. The rename is what happened last, so the member gets replaced, and
+    not removed.
+    """
+    async_delete_entity(hass, "light.gone")
+    await _renamed(hass, entity_registry, "light.gone", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.gone"])
+
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+    menu = await flow.async_step_init()
+    removed = await flow.async_step_remove()
+
+    assert flow.data
+    assert str(flow.data["entities"]).startswith("- `light.gone` (renamed to ")
+    assert menu["menu_options"] == ["replace", "manage", "ignore"]
+    assert removed["type"] is FlowResultType.ABORT
+    assert removed["reason"] == "changed"
+    assert entry.options["entities"] == ["light.gone"]
+
+
+async def test_another_group_under_the_same_id_is_left_alone(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the fix only ever changes the group the issue is about.
+
+    The group is renamed while the dialog is open, and another group made
+    in the UI takes its entity ID, with the same members. Neither button
+    touches that one.
+    """
+    async_delete_entity(hass, "light.gone")
+    await _renamed(hass, entity_registry, "light.old", "light.new")
+    entry, group = _ui_group_with(hass, entity_registry, ["light.old", "light.gone"])
+    flow = await _flow_for_the_issue(hass, issue_registry, group)
+
+    entity_registry.async_update_entity(group, new_entity_id="light.living_before")
+    other = MockConfigEntry(
+        domain="group",
+        options={"entities": ["light.old", "light.gone"], "group_type": "light"},
+    )
+    other.add_to_hass(hass)
+    taken = entity_registry.async_get_or_create(
+        "light",
+        "group",
+        "other",
+        config_entry=other,
+        suggested_object_id=group.split(".", 1)[1],
+    )
+    assert taken.entity_id == group
+
+    replaced = await flow.async_step_replace()
+    removed = await flow.async_step_remove()
+
+    assert replaced["type"] is FlowResultType.ABORT
+    assert replaced["reason"] == "renamed_changed"
+    assert removed["type"] is FlowResultType.ABORT
+    assert removed["reason"] == "changed"
+    assert other.options["entities"] == ["light.old", "light.gone"]
+    assert entry.options["entities"] == ["light.old", "light.gone"]

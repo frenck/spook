@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, TypedDict
 
+from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -16,7 +17,12 @@ from homeassistant.util.hass_dict import HassKey
 from .const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
-    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+    from homeassistant.core import (
+        CALLBACK_TYPE,
+        Event,
+        EventStateChangedData,
+        HomeAssistant,
+    )
 
 STORAGE_KEY = f"{DOMAIN}.entity_renames"
 STORAGE_VERSION = 1
@@ -185,6 +191,29 @@ class EntityRenames:
         self._async_renamed(data["old_entity_id"], data["entity_id"], entry.id)
 
     @callback
+    def async_is_old_id_taken_by_state(self, event_data: EventStateChangedData) -> bool:
+        """Return whether a state came up under an ID that was renamed away from.
+
+        Something without a registry entry can take an old ID too, like a
+        template or a script setting a state. The entity that was renamed
+        moving its own state over is no such thing: its state leaves the old
+        ID and arrives at the new one.
+
+        Asked for every state change in the house, so a lookup and no more.
+        """
+        return (
+            event_data["old_state"] is None
+            and event_data["new_state"] is not None
+            and event_data["entity_id"] in self._renames
+        )
+
+    @callback
+    def async_old_id_taken_by_state(self, event: Event[EventStateChangedData]) -> None:
+        """Forget a rename away from an ID that a state carries again."""
+        if self._async_taken(event.data["entity_id"]):
+            self._async_schedule_save()
+
+    @callback
     def _async_renamed(
         self, old_entity_id: str, new_entity_id: str, registry_id: str
     ) -> None:
@@ -229,18 +258,20 @@ class EntityRenames:
 
     @callback
     def async_forget_taken(self) -> None:
-        """Forget the renames away from IDs that are in the registry again.
+        """Forget the renames away from IDs that something carries again.
 
         For what happened while nobody was listening. An entity created under
-        an old ID while Spook was off sent its event to no one, and should it
-        leave again later, the references to that ID are not the renamed
-        entity's to have.
+        an old ID while Spook was off sent its event to no one, and neither did
+        a state set under one, by something without a registry entry. Should
+        that newcomer leave again later, the references to that ID are not the
+        renamed entity's to have.
         """
         registry = er.async_get(self._hass)
         taken = [
             old_entity_id
             for old_entity_id in self._renames
             if registry.async_get(old_entity_id) is not None
+            or self._hass.states.get(old_entity_id) is not None
         ]
         for old_entity_id in taken:
             del self._renames[old_entity_id]
@@ -331,10 +362,28 @@ async def async_setup_entity_renames(hass: HomeAssistant) -> CALLBACK_TYPE:
     # Kept across a reload too, and Spook can be off for a while in between.
     renames.async_forget_taken()
 
-    return hass.bus.async_listen(
-        er.EVENT_ENTITY_REGISTRY_UPDATED,
-        renames.async_entity_registry_updated,
-    )
+    unsubscribes = [
+        hass.bus.async_listen(
+            er.EVENT_ENTITY_REGISTRY_UPDATED,
+            renames.async_entity_registry_updated,
+        ),
+        # The references to an old ID work again for whatever came up under
+        # it. Should that fail to come up some day, pointing them at the
+        # renamed entity would point them at the wrong one.
+        hass.bus.async_listen(
+            EVENT_STATE_CHANGED,
+            renames.async_old_id_taken_by_state,
+            event_filter=renames.async_is_old_id_taken_by_state,
+        ),
+    ]
+
+    @callback
+    def _async_stop_following() -> None:
+        """Stop listening for renames and for old IDs taken again."""
+        for unsubscribe in unsubscribes:
+            unsubscribe()
+
+    return _async_stop_following
 
 
 async def async_remove_entity_renames(hass: HomeAssistant) -> None:

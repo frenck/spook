@@ -191,8 +191,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "eb1e9455e547cf4e",
-      "source": "74dd03b66eec1b0d",
+      "hash": "b944884c8b56b1ae",
+      "source": "737564e3e46633fd",
       "glossary": {
         "Remove the deleted members": "Quitar estos miembros",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -202,6 +202,7 @@
         "Keep them, stop telling me": "Conservarlas, no me avises más",
         "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "helper": "ayudante",
         "integration": "integración",
         "label": "etiqueta",
@@ -212,7 +213,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     }
   ]
 }

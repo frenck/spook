@@ -2,9 +2,9 @@
 
 Turns a flat list of unknown entity IDs into a bulleted description that,
 where possible, explains why an entity is unknown: it was deleted (with
-when and by which integration), or a similarly named entity exists that
-was likely the intended target. Purely cosmetic; it never changes which
-entities are reported.
+when and by which integration), it was renamed (to what, and when), or a
+similarly named entity exists that was likely the intended target. Purely
+cosmetic; it never changes which entities are reported.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from .entity_filtering import (
     async_get_rename_suggestion_cache,
     is_not_an_entity_id,
 )
+from .entity_renames import async_get_entity_renames
 from .removal_evidence import (
     async_deleted_entry,
     async_removed_on_purpose,
@@ -130,6 +131,14 @@ def _detail(
         when = deleted.modified_at.date().isoformat()
         return f" (deleted on {when}, was provided by `{deleted.platform}`)"
 
+    # Spook saw this one being renamed, which beats any guess at what it
+    # was meant to be.
+    if (
+        rename := async_get_entity_renames(hass).async_renamed_to(entity_id)
+    ) is not None:
+        when = rename.renamed_at.date().isoformat()
+        return f" (renamed to `{rename.entity_id}` on {when})"
+
     # The suggestion is shared by every repair, so it is only here, where it
     # is known who references the entity, that pointing at itself shows.
     match = _rename_suggestion(entity_id, known_by_domain, suggestions)
@@ -231,16 +240,19 @@ async def async_warm_rename_suggestions(
     """
     suggestions = async_get_rename_suggestion_cache(hass)
 
-    # Deleted entities never reach the comparison: Spook has something better
-    # to say about those, and says it instead. Asked the way the description
-    # asks, so that the two agree on which ones those are: one Home Assistant
-    # has forgotten deleting gets a suggestion, and needs it worked out here.
+    # Deleted and renamed entities never reach the comparison: Spook has
+    # something better to say about those, and says it instead. Asked the way
+    # the description asks, so that the two agree on which ones those are: one
+    # Home Assistant has forgotten deleting gets a suggestion, and needs it
+    # worked out here.
+    renames = async_get_entity_renames(hass)
     missing = [
         entity_id
         for entity_id in entity_ids
         if entity_id not in suggestions
         and not is_registry_id_shaped(entity_id)
         and async_deleted_entry(hass, entity_id) is None
+        and renames.async_renamed_to(entity_id) is None
     ]
     if not missing:
         return

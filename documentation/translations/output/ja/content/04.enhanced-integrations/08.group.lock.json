@@ -194,8 +194,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "7c52a926bb84de62",
-      "source": "74dd03b66eec1b0d",
+      "hash": "9f7ef41b11be5cd4",
+      "source": "737564e3e46633fd",
       "glossary": {
         "Remove the deleted members": "これらのメンバーを削除する",
         "Let me fix it myself": "自分で直す",
@@ -205,6 +205,7 @@
         "Keep them, stop telling me": "残しておく、もう知らせないで",
         "device": "デバイス",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
         "integration": "統合",
         "label": "ラベル",
@@ -215,7 +216,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     }
   ]
 }

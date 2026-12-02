@@ -88,6 +88,7 @@ from .entity_filtering import (
     async_name_helper_in_the_registry,
     is_not_an_entity_id,
 )
+from .entity_renames import async_get_entity_renames
 from .entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_is_said_to_be_no_entity_id,
@@ -2489,15 +2490,19 @@ class _RemoveOrIgnoreFixFlow(RepairsFlow):
         asked the moment the dialog opens. A button that can only say it did
         nothing is no option at all.
         """
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=await self._async_menu_options(),
+            description_placeholders=self._menu_placeholders(),
+        )
+
+    async def _async_menu_options(self) -> list[str]:
+        """Return the options of the menu, the ones that would do something."""
         menu_options = ["manage", "ignore"]
         if await self._async_can_remove():
             menu_options.insert(0, "remove")
 
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=menu_options,
-            description_placeholders=self._menu_placeholders(),
-        )
+        return menu_options
 
     async def _async_can_remove(self) -> bool:
         """Return whether removing would act on anything right now.
@@ -2913,7 +2918,8 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
     """Handler for a group's unknown members.
 
     Prunes the members Home Assistant deleted from a UI-managed group's
-    config entry. Only config-entry groups can be edited; a YAML group
+    config entry, and replaces the ones Spook saw being renamed with their
+    new entity ID. Only config-entry groups can be edited; a YAML group
     cannot, so that is reported instead.
     """
 
@@ -2929,9 +2935,111 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
             "entities": str(data.get("entities", "")),
         }
 
+    async def _async_menu_options(self) -> list[str]:
+        """Offer to replace the renamed members first, when there are any."""
+        menu_options = await super()._async_menu_options()
+        if self._replacing():
+            menu_options.insert(0, "replace")
+
+        return menu_options
+
     async def _async_can_remove(self) -> bool:
         """Return whether a member the issue showed can be dropped."""
         return bool(self._dropping(_offered(self.data, "group_unknown_entity_ids")))
+
+    @callback
+    def _replacing(self) -> dict[str, str]:
+        """Return the members to replace, by the entity ID they were renamed to.
+
+        Only the pairs the issue showed, and of those only the ones that still
+        hold: the old ID still unknown, asked the way the repair asked it, and
+        still renamed to the very entity somebody was shown, under the same
+        entity ID. One renamed again since, or another entity that ended up
+        under that entity ID, is somewhere nobody agreed to.
+        """
+        offered: dict[str, tuple[str, str]] = {}
+        for item in _offered(self.data, "group_renamed_entity_ids"):
+            old_entity_id, _, rest = item.partition("=")
+            new_entity_id, _, registry_id = rest.partition("=")
+            if old_entity_id and new_entity_id and registry_id:
+                offered[old_entity_id] = (new_entity_id, registry_id)
+
+        still_gone = async_filter_known_entity_ids(self.hass, list(offered))
+        renames = async_get_entity_renames(self.hass)
+
+        # The same entity too, not only the same entity ID: another one can
+        # take the old ID and be renamed to the very same new one.
+        replacing: dict[str, str] = {}
+        for old_entity_id in still_gone:
+            rename = renames.async_renamed_to(old_entity_id)
+            if (
+                rename is not None
+                and (rename.entity_id, rename.registry_id) == offered[old_entity_id]
+            ):
+                replacing[old_entity_id] = rename.entity_id
+
+        return replacing
+
+    @callback
+    def _another_group(self, entry_entity: er.RegistryEntry) -> bool:
+        """Return whether the group under this entity ID is not the one shown.
+
+        The group can be renamed while the dialog is open, and another one
+        made in the UI can take its entity ID, members and all. That one is
+        nobody's to change from here. An issue raised before Spook wrote the
+        config entry down says nothing, and is taken at its word.
+        """
+        offered = (self.data or {}).get("group_config_entry_id")
+        return bool(offered) and entry_entity.config_entry_id != offered
+
+    async def async_step_replace(
+        self,
+        _: dict[str, str] | None = None,
+    ) -> FlowResult:
+        """Replace the renamed members with the entity ID they have now."""
+        entity_id = str((self.data or {}).get("group_entity_id", ""))
+        entry_entity = er.async_get(self.hass).async_get(entity_id)
+        if entry_entity is None or entry_entity.config_entry_id is None:
+            # A YAML group; its members live in configuration.yaml.
+            return self.async_abort(reason="not_editable")
+
+        if self._another_group(entry_entity):
+            return self.async_abort(reason="renamed_changed")
+
+        # Like removing: the group is gone with its config entry, and so is
+        # the issue on the next inspection.
+        entry = self.hass.config_entries.async_get_entry(entry_entity.config_entry_id)
+        if entry is None:
+            return self.async_create_entry(data={})
+
+        members = list(entry.options.get(CONF_ENTITIES) or [])
+        replacing = {
+            old: new for old, new in self._replacing().items() if old in members
+        }
+        if not replacing:
+            return self.async_abort(reason="renamed_changed")
+
+        # In the place the old one had. A member that is in the group under
+        # its new ID already is not added twice: the old one just goes. So
+        # does the second of two old IDs renamed to the same entity, one
+        # after the other.
+        updated: list[str] = []
+        for member in members:
+            if member not in replacing:
+                updated.append(member)
+                continue
+
+            renamed = replacing[member]
+            if renamed not in members and renamed not in updated:
+                updated.append(renamed)
+
+        self.hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_ENTITIES: updated}
+        )
+        # The running group carries on with what it was built from until it
+        # is reloaded, see `async_step_remove`.
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        return self.async_create_entry(data={})
 
     @callback
     def _dropping(self, members: Iterable[str]) -> set[str]:
@@ -2963,6 +3071,9 @@ class GroupUnknownMembersFixFlow(_RemoveOrIgnoreFixFlow):
         if entry_entity is None or entry_entity.config_entry_id is None:
             # A YAML group; its members live in configuration.yaml.
             return self.async_abort(reason="not_editable")
+
+        if self._another_group(entry_entity):
+            return self.async_abort(reason="changed")
 
         # If the config entry itself is already gone, there is nothing left
         # to prune; the group's own entity is gone too, so the issue clears
