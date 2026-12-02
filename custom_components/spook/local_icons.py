@@ -249,7 +249,10 @@ def _style(element: ET.Element) -> dict[str, str]:
         if is_important:
             important.add(key)
         style[key] = _IMPORTANT.sub("", value).strip()
-    return style
+
+    # `inherit` says to take what is around it, which is what leaving it out
+    # does too. Read as a value, it would be a color or a width nobody wrote.
+    return {key: value for key, value in style.items() if value.lower() != "inherit"}
 
 
 def _numbers(value: str) -> list[float] | None:

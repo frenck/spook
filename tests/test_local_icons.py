@@ -397,6 +397,20 @@ def test_a_width_of_its_own_brings_the_outline_around_it_back() -> None:
     )
 
 
+def test_inherit_takes_what_is_around_it() -> None:
+    """Written out or left out, `inherit` is the same: the group's paint."""
+    icon = parse_icon(
+        _SVG.format(
+            '<g fill="#000" fill-opacity=".2" stroke="none">'
+            '<path fill="inherit" fill-opacity="inherit" stroke="inherit" '
+            'stroke-width="inherit" d="M0 0z"/></g><path d="M1 1z"/>'
+        ).encode()
+    )
+
+    assert icon.path == "M1 1z"
+    assert icon.secondary_path == "M0 0z"
+
+
 def test_a_solid_icon_has_no_light_layer() -> None:
     """Without a see-through path, there is nothing to draw lighter."""
     assert parse_icon(_BOAT.encode()).secondary_path is None
