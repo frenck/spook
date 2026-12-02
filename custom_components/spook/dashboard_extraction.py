@@ -614,25 +614,32 @@ _MARKDOWN_CONTENT = "content"
 _MARKDOWN_VARIABLES = frozenset({"config", "user"})
 
 
-def _walk_markdown(node: Any, cards: list[dict[str, Any]]) -> None:
-    """Recursively collect the markdown cards in a node.
-
-    Wherever the card sits: a stack, a conditional card, or a card a custom
-    card holds and hands to the frontend to draw.
-    """
+def _walk_cards_of_type(node: Any, card_type: str, cards: list[dict[str, Any]]) -> None:
+    """Recursively collect the cards of one type in a node."""
     if isinstance(node, list):
         for item in node:
-            _walk_markdown(item, cards)
+            _walk_cards_of_type(item, card_type, cards)
         return
 
     if not isinstance(node, dict):
         return
 
-    if node.get("type") == _MARKDOWN_CARD:
+    if node.get("type") == card_type:
         cards.append(node)
 
     for child in _worth_descending_into(node):
-        _walk_markdown(child, cards)
+        _walk_cards_of_type(child, card_type, cards)
+
+
+def cards_of_type(node: Any, card_type: str) -> list[dict[str, Any]]:
+    """Return the cards of one type in a dashboard node.
+
+    Wherever the card sits: a stack, a conditional card, or a card a custom
+    card holds and hands to the frontend to draw.
+    """
+    cards: list[dict[str, Any]] = []
+    _walk_cards_of_type(node, card_type, cards)
+    return cards
 
 
 @per_dashboard_node
@@ -664,10 +671,10 @@ def read_markdown_templates(node: Any) -> tuple[TemplateReading, ...]:
 
     One reading per card that has a template, see `read_markdown_card`.
     """
-    cards: list[dict[str, Any]] = []
-    _walk_markdown(node, cards)
     return tuple(
-        reading for card in cards if (reading := read_markdown_card(card)) is not None
+        reading
+        for card in cards_of_type(node, _MARKDOWN_CARD)
+        if (reading := read_markdown_card(card)) is not None
     )
 
 

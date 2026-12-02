@@ -453,6 +453,34 @@ async def test_a_label_a_root_card_template_uses_is_not_reported(
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
 
 
+async def test_a_label_a_decluttering_card_fills_in_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a label a decluttering card fills its template's tap target in with.
+
+    The template targets `[[label]]`, the card on the view says which.
+    """
+    label = lr.async_get(hass).async_create("Party")
+    freezer.tick(_AGED)
+    dashboard = on_a_view(
+        {
+            "type": "custom:decluttering-card",
+            "template": "lights",
+            "variables": [{"label": "party"}],
+        }
+    )
+    dashboard["decluttering_templates"] = {
+        "lights": {"card": tapped_to({"label_id": "[[label]]"})}
+    }
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
 async def test_a_label_a_template_names_by_name_is_not_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

@@ -1155,6 +1155,58 @@ async def test_find_usages_in_a_card_template_at_the_dashboard_root(
     ] == [("dashboard", "lovelace", "label", "/lovelace/0?edit=1")]
 
 
+async def test_find_usages_through_a_decluttering_card_points_at_its_view(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a label a decluttering card fills in is found on that card's view.
+
+    The template at the root holds `[[label]]`, the card on the second view
+    fills it in. That view draws it, so that is the one to open.
+    """
+    lr.async_get(hass).async_create("Party")
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "lovelace": _Dashboard(
+                "lovelace",
+                {
+                    "decluttering_templates": {
+                        "lights": {
+                            "card": {
+                                "type": "button",
+                                "tap_action": {
+                                    "action": "perform-action",
+                                    "perform_action": "light.turn_on",
+                                    "target": {"label_id": "[[label]]"},
+                                },
+                            }
+                        }
+                    },
+                    "views": [
+                        {"path": "start", "cards": []},
+                        {
+                            "path": "upstairs",
+                            "cards": [
+                                {
+                                    "type": "custom:decluttering-card",
+                                    "template": "lights",
+                                    "variables": [{"label": "party"}],
+                                }
+                            ],
+                        },
+                    ],
+                },
+            )
+        }
+    )
+
+    result = await _call(hass, "spook__find_usages", hass_admin_user, reference="party")
+
+    assert [
+        (usage["kind"], usage["id"], usage["matched_as"], usage["edit_url"])
+        for usage in result.data["usages"]
+    ] == [("dashboard", "lovelace", "label", "/lovelace/upstairs?edit=1")]
+
+
 async def test_find_usages_of_an_action(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

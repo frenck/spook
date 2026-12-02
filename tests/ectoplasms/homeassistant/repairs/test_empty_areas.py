@@ -995,6 +995,165 @@ async def test_a_root_card_template_placeholder_uses_no_area(
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
 
 
+def _decluttering_room(card: dict[str, Any]) -> dict[str, Any]:
+    """Return a dashboard with this card on its view, and the room template.
+
+    The template is an area card for whichever area `[[room]]` is filled in
+    with, the hallway when no one says.
+    """
+    dashboard = on_a_view(card)
+    dashboard["decluttering_templates"] = {
+        "room": {
+            "default": [{"room": "hallway"}],
+            "card": {"type": "area", "area": "[[room]]"},
+        }
+    }
+    return dashboard
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        pytest.param(
+            {
+                "type": "custom:decluttering-card",
+                "template": "room",
+                "variables": [{"room": "attic"}],
+            },
+            id="variable",
+        ),
+        pytest.param(
+            {
+                "type": "custom:decluttering-card",
+                "template": "room",
+                "variables": {"room": "attic"},
+            },
+            id="variables as one mapping",
+        ),
+        pytest.param(
+            {
+                "type": "vertical-stack",
+                "cards": [
+                    {
+                        "type": "custom:decluttering-card",
+                        "template": "room",
+                        "variables": [{"room": "attic"}],
+                    }
+                ],
+            },
+            id="in a vertical stack",
+        ),
+    ],
+)
+async def test_an_area_a_decluttering_card_fills_in_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    card: dict[str, Any],
+) -> None:
+    """Test an area a decluttering card fills its template in with is left alone.
+
+    The template holds `[[room]]`, the card on the view holds `room: attic`.
+    Drawn together, that is an area card for the attic.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    set_dashboard(hass, _decluttering_room(card))
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_an_area_a_decluttering_template_defaults_to_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the area a template falls back on is left alone.
+
+    The card on the view fills in nothing, so `[[room]]` is the default.
+    """
+    area = area_registry.async_create("Hallway")
+    freezer.tick(_AGED)
+    set_dashboard(
+        hass,
+        _decluttering_room({"type": "custom:decluttering-card", "template": "room"}),
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
+async def test_an_area_no_decluttering_card_fills_in_is_still_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an area only another card fills its template in with is reported.
+
+    The card on the view fills in the attic, the template defaults to the
+    hallway. The cellar is neither.
+    """
+    area = area_registry.async_create("Cellar")
+    freezer.tick(_AGED)
+    set_dashboard(
+        hass,
+        _decluttering_room(
+            {
+                "type": "custom:decluttering-card",
+                "template": "room",
+                "variables": [{"room": "attic"}],
+            }
+        ),
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
+
+
+async def test_a_decluttering_template_that_draws_itself_ends(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a template whose card is a decluttering card of itself is read once.
+
+    The frontend never gets to the end of drawing it. Neither would Spook,
+    reading it over and over again. What it names on the way is still in use.
+    """
+    area = area_registry.async_create("Attic")
+    freezer.tick(_AGED)
+    dashboard = on_a_view(
+        {
+            "type": "custom:decluttering-card",
+            "template": "loop",
+            "variables": [{"room": "attic"}],
+        }
+    )
+    dashboard["decluttering_templates"] = {
+        "loop": {
+            "card": {
+                "type": "custom:decluttering-card",
+                "template": "loop",
+                "variables": [{"room": "[[room]]"}],
+                "area_id": "[[room]]",
+            }
+        }
+    }
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id)) is None
+
+
 @pytest.mark.parametrize(
     "written",
     [
@@ -1431,3 +1590,36 @@ async def test_an_area_a_helper_started_using_while_the_button_reads_is_kept(
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "changed"
     assert area_registry.async_get_area(area.id) is not None
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        ("[[rooms]]", ["attic", "cellar"]),
+        ("Rooms: [[rooms]]", "Rooms: [[rooms]]"),
+        ("Shown: [[shown]]", "Shown: true"),
+        ("[[room]]_lamp", "attic_lamp"),
+        ({"[[kind]]": "[[room]]"}, {"area_id": "attic"}),
+        ({"[[rooms]]": "[[room]]"}, {"[[rooms]]": "attic"}),
+    ],
+)
+def test_a_placeholder_is_filled_in_like_decluttering_card(
+    node: Any, expected: Any
+) -> None:
+    """Test a placeholder is filled in the way decluttering-card fills it in.
+
+    A list goes in only as the whole value. Inside a longer string it stays
+    a placeholder, and a boolean reads as JavaScript writes it. A key is
+    filled in too, as long as it stays text.
+    """
+    values = {
+        "rooms": ["attic", "cellar"],
+        "shown": True,
+        "room": "attic",
+        "kind": "area_id",
+    }
+
+    # pylint: disable-next=protected-access
+    filled_in = usage_finding._filled_in  # noqa: SLF001
+
+    assert filled_in(node, values) == expected
