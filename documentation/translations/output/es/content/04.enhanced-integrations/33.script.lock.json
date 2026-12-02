@@ -144,6 +144,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "split-devices",
+      "hash": "1d491383990df4e5",
+      "source": "c7694902f342ea10",
+      "glossary": {
+        "action": "acción",
+        "condition": "condición",
+        "device": "dispositivo",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "script": "script",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "d3b4623b366daeba",
       "source": "06fc19893331578f",

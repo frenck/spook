@@ -13,10 +13,13 @@ the integration being read. Their own actions therefore exist.
 That turns every repair's "what is unknown here" into "everything it would
 report if nothing existed", which is every reference it reads, after the
 filtering it does to tell a reference from something that only looks like
-one. Three types cannot be asked that way, and are taken one step earlier:
+one. Some types cannot be asked that way, and are taken one step earlier:
 
 - triggers and conditions: Home Assistant's own platforms always exist, so
   the check against them is left out and every key the repair reads counts;
+- split devices: an empty house has no device Home Assistant split, so the
+  question is left out and every device ID the repair reads counts as the
+  ID of one;
 - attributes and states: what an entity has comes from history, which an
   empty house does not have, so these are the pairs the repair would ask the
   recorder about. A value of an attribute, waited for in place of a state,
@@ -46,6 +49,9 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.dashboard_extraction import (
     extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
+)
+from custom_components.spook.device_references import (
+    SplitDeviceReferencesRepairMixin,
 )
 from custom_components.spook.draft_checking import DRAFT_REPAIRS
 from custom_components.spook.ectoplasms.lovelace.repairs import (
@@ -182,6 +188,11 @@ async def _every_key(_hass: HomeAssistant, keys: Iterable[str]) -> set[str]:
     return set(keys)
 
 
+def _every_device_id(device_ids: set[str]) -> set[str]:
+    """Count every device ID a split device repair reads as an old one."""
+    return {device_id for device_id in device_ids if isinstance(device_id, str)}
+
+
 async def _every_pair_unknown(pairs: set[tuple[str, str]]) -> dict[Any, None]:
     """Count every pair a dashboard repair would ask about as unknown."""
     return dict.fromkeys(pairs)
@@ -205,6 +216,12 @@ async def _async_round_findings(
         for name in _PLATFORM_CHECKS
         if hasattr(module, name)
     }
+    # An empty house has no devices, let alone split ones. Like the platform
+    # checks, the question is left out, so every device ID read counts.
+    if isinstance(repair, SplitDeviceReferencesRepairMixin):
+        platform_checks["_old_device_ids"] = patch.object(
+            repair, "_old_device_ids", _every_device_id
+        )
     with patch.object(repair, "async_create_issue", _capture):
         for check in platform_checks.values():
             check.start()

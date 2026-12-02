@@ -231,6 +231,41 @@
       "date": "2026-11-25"
     },
     {
+      "id": "event-triggers-on-split-devices",
+      "hash": "51cbe782fb49c31d",
+      "source": "b794e3928592a59f",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "split-devices",
+      "hash": "43e6ca04b6b4bc0e",
+      "source": "809969416ad4ead8",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "8761b2e62e118363",
       "source": "aaa8982ecf6bf512",

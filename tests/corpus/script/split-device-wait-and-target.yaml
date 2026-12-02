@@ -1,0 +1,24 @@
+source: https://developers.home-assistant.io/blog/2026/07/21/device-registry-single-config-entry
+note: >-
+  A script written before Home Assistant 2026.8 split its devices: an
+  action targets an old ID, which keeps working until 2027.8, and a wait
+  for an event filters on another, which never ends with that event. Only
+  the target is something that will stop working later; the wait already
+  does not work.
+expect:
+  split_devices:
+    find: [fedcba9876543210fedcba9876543210]
+    not_find: [0123456789abcdef0123456789abcdef]
+---
+alias: Ring the doorbell chime
+sequence:
+  - action: light.turn_on
+    target:
+      device_id: fedcba9876543210fedcba9876543210
+  - wait_for_trigger:
+      - trigger: event
+        event_type: hue_event
+        event_data:
+          device_id: 0123456789abcdef0123456789abcdef
+    timeout:
+      seconds: 10

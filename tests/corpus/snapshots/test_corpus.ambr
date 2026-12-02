@@ -30,6 +30,10 @@
     ]),
     'services': list([
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.living_room_window: off',
     ]),
@@ -80,6 +84,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'sun.sun: below_horizon',
@@ -135,6 +143,10 @@
       'notify.mobile_app_phone',
       'system_log.write',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'switch.kettle: on',
     ]),
@@ -186,6 +198,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.kids_room_window: on (one of "on", "open")',
@@ -242,6 +258,10 @@
     'services': list([
       'fan.turn_off',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.bedroom_motion: off',
     ]),
@@ -295,6 +315,10 @@
     'services': list([
       'cover.open_cover',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'sun.sun: above_horizon',
     ]),
@@ -344,6 +368,10 @@
     ]),
     'services': list([
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -391,6 +419,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -442,6 +474,10 @@
     ]),
     'services': list([
       'browser_mod.more_info',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.doorbell: on',
@@ -495,6 +531,10 @@
     'services': list([
       'switch.turn_off',
       'switch.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -551,6 +591,10 @@
       'media_player.media_stop',
       'media_player.select_source',
       'media_player.volume_set',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'input_boolean.stop_music: on',
@@ -609,6 +653,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'alarm_control_panel.house: armed_away (one of "armed_away", "armed_night")',
       'alarm_control_panel.house: armed_night (one of "armed_away", "armed_night")',
@@ -664,6 +712,10 @@
       'script.backup_failed',
       'shell_command.backup_config',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -716,6 +768,10 @@
     'services': list([
       'tts.speak',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -763,6 +819,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -817,6 +877,10 @@
     'services': list([
       'switch.turn_off',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.bathroom_humidity_high: off',
       'switch.bathroom_fan: on',
@@ -870,6 +934,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.hallway_motion: on',
     ]),
@@ -922,6 +990,11 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+      '8f1a3b7c9d2e4f60a1b2c3d4e5f60718',
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -972,6 +1045,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1019,6 +1096,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -1072,6 +1153,10 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.hallway_motion: on',
@@ -1127,6 +1212,10 @@
     'services': list([
       'switch.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1179,6 +1268,10 @@
     ]),
     'services': list([
       'script.announce_dryer_done',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'event.laundry_scene_controller_button_1[event_type]: "KeyPressed"',
@@ -1233,6 +1326,10 @@
     'services': list([
       'light.toggle',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'event.hallway_button: unavailable (not one of "unavailable")',
     ]),
@@ -1283,6 +1380,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -1336,6 +1437,10 @@
     'services': list([
       'climate.set_preset_mode',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1387,6 +1492,10 @@
     ]),
     'services': list([
       'notifier_hub.send',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.washing_machine_running: off',
@@ -1443,6 +1552,10 @@
     'services': list([
       'notify.energy_log',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1492,6 +1605,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.office_motion: on',
@@ -1549,6 +1666,10 @@
     'services': list([
       'light.turn_off',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_boolean.good_night: on',
     ]),
@@ -1601,6 +1722,10 @@
     'services': list([
       'light.turn_off',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1649,6 +1774,10 @@
     ]),
     'services': list([
       'input_text.set_value',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -1702,6 +1831,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1752,6 +1885,10 @@
     'services': list([
       'light.turn_on',
       'switch.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.office_motion: on',
@@ -1811,6 +1948,10 @@
     'services': list([
       'notify.mobile_app_phone',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'climate.study_ac: off',
       'switch.sprinkler_valve: off',
@@ -1863,6 +2004,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -1912,6 +2057,10 @@
     ]),
     'services': list([
       'climate.set_preset_mode',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'group.family: Home',
@@ -1969,6 +2118,10 @@
     'services': list([
       'switch.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'climate.bedroom_valve[hvac_action]: "Heating"',
       'climate.bedroom_valve[hvac_action]: "Idle"',
@@ -2025,6 +2178,10 @@
     ]),
     'services': list([
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -2079,6 +2236,10 @@
       'input_select.select_option',
       'scene.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'media_player.tv: playing',
     ]),
@@ -2130,6 +2291,10 @@
     ]),
     'services': list([
       'notify.mobile_app_phone',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.gate_motion: on',
@@ -2183,6 +2348,10 @@
     'services': list([
       'climate.set_hvac_mode',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -2233,6 +2402,10 @@
     ]),
     'services': list([
       'light.turn_off',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -2285,6 +2458,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'sensor.freezer_temperature: unavailable (one of "unavailable", "unknown")',
@@ -2341,6 +2518,10 @@
     'services': list([
       'light.turn_off',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -2391,6 +2572,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -2450,6 +2635,10 @@
       'light.turn_on',
       'shell_command.blinds_up',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'sensor.living_room_remote_activity: PowerOff',
     ]),
@@ -2500,6 +2689,10 @@
     'services': list([
       'notify.email_me',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -2549,6 +2742,10 @@
     ]),
     'services': list([
       'logbook.log',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.water_leak: on',
@@ -2604,6 +2801,10 @@
     'services': list([
       'input_boolean.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -2654,6 +2855,10 @@
     ]),
     'services': list([
       'input_text.set_value',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -2706,6 +2911,10 @@
     ]),
     'services': list([
       'input_boolean.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'switch.attic_fan: on',
@@ -2763,6 +2972,10 @@
     'services': list([
       'media_player.join',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_boolean.party_mode: on',
     ]),
@@ -2816,6 +3029,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'media_player.living_room_tv[source]: "HDMI 1"',
       'media_player.living_room_tv[source]: "HDMI 2"',
@@ -2867,6 +3084,10 @@
     ]),
     'services': list([
       'switch.turn_off',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -2920,6 +3141,10 @@
       'light.turn_on',
       'notify.mobile_app_phone',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.front_door_contact: on',
     ]),
@@ -2971,6 +3196,10 @@
     'services': list([
       'mqtt.publish',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -3021,6 +3250,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'light.kitchen_table: OFF',
       'light.kitchen_table: ON',
@@ -3070,6 +3303,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -3130,6 +3367,10 @@
       'light.turn_on',
       'switch.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_boolean.guests: on',
       'sun.sun: above_horizon',
@@ -3182,6 +3423,10 @@
     ]),
     'services': list([
       'input_number.set_value',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'sensor.power_meter_current: none (not one of "none", "unavailable", "unknown")',
@@ -3238,6 +3483,10 @@
     'services': list([
       'notify.mobile_app_phone',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'switch.kettle: on',
     ]),
@@ -3293,6 +3542,10 @@
     'services': list([
       'input_number.set_value',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -3345,6 +3598,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -3399,6 +3656,11 @@
     ]),
     'services': list([
       'climate.set_temperature',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+      '3e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b',
     ]),
     'states': list([
     ]),
@@ -3455,6 +3717,10 @@
     'services': list([
       'cover.stop_cover',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -3505,6 +3771,10 @@
     ]),
     'services': list([
       'climate.set_hvac_mode',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -3559,6 +3829,10 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'alarm_control_panel.house: pending',
@@ -3616,6 +3890,10 @@
     'services': list([
       'media_player.media_play_pause',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'media_player.living_room_tv: on',
     ]),
@@ -3669,6 +3947,10 @@
     'services': list([
       'calendar.create_event',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -3717,6 +3999,10 @@
     ]),
     'services': list([
       'persistent_notification.create',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'persistent_notification.trash_today: notifying',
@@ -3767,6 +4053,10 @@
     ]),
     'services': list([
       'notify.mobile_app_phone',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -3821,6 +4111,10 @@
     'services': list([
       'alarm_control_panel.alarm_arm_away',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'person.max: away',
       'zone.home: 0',
@@ -3873,6 +4167,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -3922,6 +4220,10 @@
     ]),
     'services': list([
       'mqtt.publish',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -3973,6 +4275,10 @@
     'services': list([
       'recorder.purge_entities',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4023,6 +4329,10 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.hall_motion: on',
@@ -4077,6 +4387,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.closet_motion: on',
     ]),
@@ -4130,6 +4444,10 @@
     ]),
     'services': list([
       'input_boolean.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'light.desk[rgb_color]: 0',
@@ -4240,6 +4558,10 @@
       'scene.create',
       'scene.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.doorbell: on',
     ]),
@@ -4293,6 +4615,10 @@
       'scene.turn_on',
       'script.scene_selector',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4345,6 +4671,10 @@
     'services': list([
       'script.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4394,6 +4724,10 @@
     ]),
     'services': list([
       'notify.family_phones',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -4447,6 +4781,10 @@
     'services': list([
       'cover.open_cover',
       'light.turn_off',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.car_arrived: on',
@@ -4504,6 +4842,10 @@
       'media_player.volume_set',
       'tts.speak',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4555,6 +4897,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -4609,6 +4955,10 @@
     ]),
     'services': list([
       'climate.set_preset_mode',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'input_boolean.guest_mode: on',
@@ -4665,6 +5015,10 @@
     'services': list([
       'input_select.select_option',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4679,6 +5033,64 @@
     ]),
     'triggers': list([
       'state',
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[split-device-event-trigger-and-target]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+      '00112233445566778899aabbccddeeff',
+      'fedcba9876543210fedcba9876543210',
+    ]),
+    'entities': list([
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'light.toggle',
+    ]),
+    'split_device_event_triggers': list([
+      '00112233445566778899aabbccddeeff',
+      '0123456789abcdef0123456789abcdef',
+    ]),
+    'split_devices': list([
+      'fedcba9876543210fedcba9876543210',
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'event',
     ]),
     'users': list([
     ]),
@@ -4717,6 +5129,10 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'climate.hall[hvac_action]: "Heating"',
@@ -4770,6 +5186,10 @@
     ]),
     'services': list([
       'notify.admin',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'input_boolean.notify_debug: on',
@@ -4825,6 +5245,10 @@
     'services': list([
       'input_number.set_value',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4875,6 +5299,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -4928,6 +5356,10 @@
     'services': list([
       'media_player.play_media',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -4977,6 +5409,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5029,6 +5465,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'alarm_control_panel.home: armed_away (one of "armed_away", "armed_night")',
@@ -5142,6 +5582,10 @@
     'services': list([
       'climate.turn_off',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.window_bedroom: on',
       'binary_sensor.window_kitchen: on',
@@ -5194,6 +5638,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5257,6 +5705,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.back_door: on',
       'binary_sensor.front_door: on',
@@ -5309,6 +5761,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5364,6 +5820,10 @@
       'counter.increment',
       'counter.reset',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -5415,6 +5875,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5471,6 +5935,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'media_player.living_room_tv: on',
     ]),
@@ -5521,6 +5989,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5575,6 +6047,10 @@
     'services': list([
       'cover.open_cover',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'sun.sun[rising]: "true"',
     ]),
@@ -5628,6 +6104,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -5677,6 +6157,10 @@
     ]),
     'services': list([
       'lock.unlock',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5732,6 +6216,12 @@
     'services': list([
       'lock.unlock',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+      '0718293a4b5c6d7e8f90a1b2c3d4e5f6',
+      'f60718293a4b5c6d7e8f90a1b2c3d4e5',
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -5780,6 +6270,10 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5834,6 +6328,11 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+      '9d2b7e4f1a3c5e7b9d1f3a5c7e9b1d3f',
+    ]),
     'states': list([
       'binary_sensor.front_door: on',
     ]),
@@ -5885,6 +6384,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5939,6 +6442,10 @@
     ]),
     'services': list([
       'tts.speak',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -5996,6 +6503,10 @@
     'services': list([
       'climate.set_hvac_mode',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_boolean.living_room_hvac_allowed: on',
     ]),
@@ -6049,6 +6560,10 @@
     ]),
     'services': list([
       'input_number.set_value',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -6104,6 +6619,10 @@
       'switch.turn_off',
       'switch.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -6156,6 +6675,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -6210,6 +6733,10 @@
     'services': list([
       'tts.speak',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'media_player.living_room:  (not one of "", "none", "unavailable", "unknown")',
       'media_player.living_room: none (not one of "", "none", "unavailable", "unknown")',
@@ -6263,6 +6790,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -6322,6 +6853,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_select.house_mode: Away (not one of "Away")',
       'person.alex: home',
@@ -6376,6 +6911,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -6428,6 +6967,10 @@
     ]),
     'services': list([
       'switch.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'input_boolean.resident_one_home: off',
@@ -6482,6 +7025,10 @@
     ]),
     'services': list([
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.storage_room_motion: off',
       'binary_sensor.storage_room_motion: on',
@@ -6535,6 +7082,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -6585,6 +7136,10 @@
     ]),
     'services': list([
       'switch.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -6638,6 +7193,10 @@
     'services': list([
       'switch.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.kitchen_motion: on',
     ]),
@@ -6689,6 +7248,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.water_leak_kitchen: on',
@@ -6743,6 +7306,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -6792,6 +7359,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -6846,6 +7417,10 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -6895,6 +7470,10 @@
     ]),
     'services': list([
       'mqtt.publish',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -6947,6 +7526,10 @@
     ]),
     'services': list([
       'input_number.set_value',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -7001,6 +7584,10 @@
       'notify.send_message',
       'todo.get_items',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7051,6 +7638,10 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.garden_motion: on',
@@ -7104,6 +7695,10 @@
     ]),
     'services': list([
       'notify.mobile_app_phone',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.attic_smoke: on',
@@ -7160,6 +7755,10 @@
     'services': list([
       'input_boolean.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7211,6 +7810,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'device_tracker.car_gps: home',
@@ -7265,6 +7868,10 @@
       'light.turn_off',
       'light.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7318,6 +7925,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7369,6 +7980,10 @@
     'services': list([
       'persistent_notification.create',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.back_door: on',
     ]),
@@ -7417,6 +8032,10 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -7467,6 +8086,10 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.garage_controller_status: Unavailable',
@@ -7521,6 +8144,10 @@
     'services': list([
       'notify.notify',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7573,6 +8200,10 @@
     ]),
     'services': list([
       'scene.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.living_room_motion: on',
@@ -7630,6 +8261,10 @@
     'services': list([
       'scene.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7679,6 +8314,10 @@
     ]),
     'services': list([
       'notify.phone_owner',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -7731,6 +8370,10 @@
     ]),
     'services': list([
       'light.toggle',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.garage_door: off',
@@ -7786,6 +8429,10 @@
       'cover.open_cover',
       'cover.set_cover_position',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_select.shutter_position: Closed',
       'input_select.shutter_position: Open',
@@ -7840,6 +8487,10 @@
     ]),
     'services': list([
       'switch.turn_off',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'binary_sensor.washer_running: off',
@@ -7898,6 +8549,11 @@
       'tts.speak',
       'weather.get_forecasts',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+      'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -7951,6 +8607,10 @@
       'persistent_notification.create',
       'weather.get_forecasts',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -8000,6 +8660,11 @@
     ]),
     'services': list([
       'light.turn_off',
+    ]),
+    'split_device_event_triggers': list([
+      'b2c3d4e5f60718293a4b5c6d7e8f90a1',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -8056,6 +8721,10 @@
     'services': list([
       'scene.turn_on',
     ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -8110,6 +8779,10 @@
     ]),
     'services': list([
       'input_boolean.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11093,6 +11766,8 @@
     ]),
     'services': list([
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11141,6 +11816,8 @@
     'services': list([
       'calendar.get_events',
       'input_text.set_value',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11191,6 +11868,8 @@
       'calendar.get_events',
       'notify.notify',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11237,6 +11916,8 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11288,6 +11969,8 @@
     ]),
     'services': list([
       'vacuum.start',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'lock.back_door: Locked (one of "Locked", "locked")',
@@ -11342,6 +12025,8 @@
     'services': list([
       'cover.close_cover',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11391,6 +12076,8 @@
       'input_datetime.set_datetime',
       'input_number.set_value',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11436,6 +12123,8 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11484,6 +12173,8 @@
     ]),
     'services': list([
       'media_player.volume_set',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11535,6 +12226,8 @@
     'services': list([
       'tts.speak',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11580,6 +12273,8 @@
     ]),
     'services': list([
       'climate.set_temperature',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11628,6 +12323,8 @@
     'services': list([
       'climate.set_temperature',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11673,6 +12370,8 @@
     ]),
     'services': list([
       'scene.turn_on',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11723,6 +12422,8 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11770,6 +12471,8 @@
     'services': list([
       'scene.turn_on',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11815,6 +12518,8 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -11867,6 +12572,8 @@
     'services': list([
       'cover.open_cover',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'person.alex: home',
       'person.sam: home',
@@ -11917,6 +12624,8 @@
     'services': list([
       'python_script.set_state',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -11964,6 +12673,8 @@
     ]),
     'services': list([
       'input_datetime.set_datetime',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12013,6 +12724,8 @@
     'services': list([
       'input_datetime.set_datetime',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12059,6 +12772,8 @@
     ]),
     'services': list([
       'lock.set_usercode',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12108,6 +12823,8 @@
     ]),
     'services': list([
       'input_datetime.set_datetime',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12161,6 +12878,8 @@
     'services': list([
       'notify.email_household',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12207,6 +12926,8 @@
     ]),
     'services': list([
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12252,6 +12973,8 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12300,6 +13023,8 @@
     'services': list([
       'mqtt.publish',
       'zha.issue_zigbee_cluster_command',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12356,6 +13081,8 @@
       'fan.turn_off',
       'light.toggle',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'fan.ground_floor: off',
     ]),
@@ -12403,6 +13130,8 @@
     ]),
     'services': list([
       'camera.snapshot',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12452,6 +13181,8 @@
       'notify.notify',
       'weather.get_forecasts',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12499,6 +13230,8 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12598,6 +13331,8 @@
     'services': list([
       'notify.send_message',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12647,6 +13382,8 @@
       'ai_task.generate_data',
       'script.speak_on',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12694,6 +13431,8 @@
       'input_boolean.turn_off',
       'persistent_notification.create',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12705,6 +13444,58 @@
     'templates': list([
     ]),
     'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_script_case[split-device-wait-and-target]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+      '0123456789abcdef0123456789abcdef',
+      'fedcba9876543210fedcba9876543210',
+    ]),
+    'entities': list([
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'light.turn_on',
+    ]),
+    'split_devices': list([
+      'fedcba9876543210fedcba9876543210',
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+      'event',
     ]),
     'users': list([
     ]),
@@ -12740,6 +13531,8 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -12844,6 +13637,8 @@
     'services': list([
       'media_player.select_source',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12894,6 +13689,8 @@
     'services': list([
       'variable.update_sensor',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -12941,6 +13738,8 @@
     ]),
     'services': list([
       'script.check_ac_status',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
       'input_boolean.ac_error: on',
@@ -12990,6 +13789,8 @@
     'services': list([
       'system_log.write',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -13036,6 +13837,8 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -13087,6 +13890,8 @@
     'services': list([
       'light.turn_on',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'input_datetime.last_manual_light_off: unknown',
     ]),
@@ -13137,6 +13942,8 @@
       'light.turn_on',
       'rest_command.ping',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -13185,6 +13992,8 @@
       'todo.get_items',
       'todo.update_item',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -13232,6 +14041,10 @@
     ]),
     'services': list([
     ]),
+    'split_devices': list([
+      '0a1b2c3d4e5f60718293a4b5c6d7e8f9',
+      '9f8e7d6c5b4a39281706f5e4d3c2b1a1',
+    ]),
     'states': list([
     ]),
     'states_as_numbers': list([
@@ -13277,6 +14090,8 @@
     ]),
     'services': list([
       'script.ask_actionable_question',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -13325,6 +14140,8 @@
     ]),
     'services': list([
       'notify.notify',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),
@@ -13378,6 +14195,8 @@
     'services': list([
       'cover.close_cover',
     ]),
+    'split_devices': list([
+    ]),
     'states': list([
       'binary_sensor.window: off',
       'cover.bedroom[current_position]: 0',
@@ -13427,6 +14246,8 @@
     ]),
     'services': list([
       'light.turn_on',
+    ]),
+    'split_devices': list([
     ]),
     'states': list([
     ]),

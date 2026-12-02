@@ -287,6 +287,46 @@
       "date": "2026-11-25"
     },
     {
+      "id": "event-triggers-on-split-devices",
+      "hash": "ce49b5f99d6d3546",
+      "source": "b794e3928592a59f",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "device": "appareil",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "split-devices",
+      "hash": "771b3bc8210b2229",
+      "source": "809969416ad4ead8",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "device": "appareil",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "f451a903bbdfb98e",
       "source": "aaa8982ecf6bf512",

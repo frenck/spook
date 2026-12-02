@@ -142,6 +142,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "split-devices",
+      "hash": "3981eaf2cc04b4fe",
+      "source": "c7694902f342ea10",
+      "glossary": {
+        "action": "action",
+        "condition": "condition",
+        "device": "appareil",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "5353c8470f22e189",
       "source": "06fc19893331578f",

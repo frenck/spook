@@ -77,10 +77,14 @@ any repair looks.
 
 Every case is handed to Home Assistant's own setup for its kind, then to the
 repairs for that kind. The house is empty, so what a repair would report as unknown is every
-reference it reads. Three types are taken one step earlier:
+reference it reads. Some types are taken one step earlier:
 
 - `triggers` and `conditions`: every key the repair reads, because Home
   Assistant's own platforms always exist.
+- `split_devices` and `split_device_event_triggers`: every device ID the
+  repair reads, as if each were the ID of a device Home Assistant split. In a
+  house, only an ID Home Assistant lists as split is reported. The event
+  triggers have the IDs they filter on, the other the rest.
 - `attributes` and `states`: the pairs the repair would ask the recorder about,
   as `entity_id: value`. That holds for dashboards too: the attributes and
   states their cards, conditions and filters name. A value of an attribute,

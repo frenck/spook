@@ -143,6 +143,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "split-devices",
+      "hash": "fa13d7ae23a31b88",
+      "source": "c7694902f342ea10",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "device": "デバイス",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "3120b865f0511752",
       "source": "06fc19893331578f",

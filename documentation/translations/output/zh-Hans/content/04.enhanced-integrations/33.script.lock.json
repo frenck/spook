@@ -141,6 +141,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "split-devices",
+      "hash": "84a2c153f4c15b9d",
+      "source": "c7694902f342ea10",
+      "glossary": {
+        "action": "动作",
+        "condition": "条件",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "68678666e7d88d5c",
       "source": "06fc19893331578f",
