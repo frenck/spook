@@ -1819,6 +1819,29 @@
       "date": "2026-11-25"
     },
     {
+      "id": "update-install-all-updates",
+      "hash": "9a5de0f99c5c6ab6",
+      "source": "183833aa23af5f1b",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "update-get-release-notes",
+      "hash": "9f20e0101230ecc6",
+      "source": "700ed4c7e8a5c834",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "user-disable",
       "hash": "14b4cded2e92b2ea",
       "source": "314b1eedb14f3eea",

@@ -2009,6 +2009,31 @@
       "date": "2026-11-25"
     },
     {
+      "id": "update-install-all-updates",
+      "hash": "89a1e08163634f89",
+      "source": "183833aa23af5f1b",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "label": "étiquette",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "update-get-release-notes",
+      "hash": "6517ad466c862a24",
+      "source": "700ed4c7e8a5c834",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "user-disable",
       "hash": "df1e45915b319fa3",
       "source": "314b1eedb14f3eea",

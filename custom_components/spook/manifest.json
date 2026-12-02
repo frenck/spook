@@ -39,6 +39,7 @@
     "timer",
     "todo",
     "trace",
+    "update",
     "valve",
     "water_heater",
     "zeroconf"

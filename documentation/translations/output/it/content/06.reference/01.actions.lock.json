@@ -2020,6 +2020,31 @@
       "date": "2026-11-25"
     },
     {
+      "id": "update-install-all-updates",
+      "hash": "109b120f7ad4855c",
+      "source": "183833aa23af5f1b",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "label": "etichetta",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "update-get-release-notes",
+      "hash": "9f1395db842899c4",
+      "source": "700ed4c7e8a5c834",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "user-disable",
       "hash": "f07515cf2197dbdc",
       "source": "314b1eedb14f3eea",

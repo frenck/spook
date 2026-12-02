@@ -51,16 +51,26 @@ def async_excluded(hass: HomeAssistant, call: ServiceCall) -> set[str]:
 
 
 @callback
-def async_targets(hass: HomeAssistant, call: ServiceCall) -> tuple[set[str], set[str]]:
+def async_targets(
+    hass: HomeAssistant, call: ServiceCall, *, primary_entities_only: bool = True
+) -> tuple[set[str], set[str]]:
     """Return the entities named outright, and everything the call is aimed at.
 
     Groups are opened up here rather than by Home Assistant, which would
     count the members of an old-style group as named, and refuse the
     whole call for one of them that is out of reach. Opened up here, an
     old-style group and a group helper go the same way.
+
+    An area, a device or a floor brings only its primary entities along,
+    as it does for any action of Home Assistant. Not its configuration and
+    diagnostic entities, unless asked for: an update entity is one of
+    those, and would never be picked up by the device it updates.
     """
     referenced = async_extract_referenced_entity_ids(
-        hass, TargetSelection(call.data), expand_group=False
+        hass,
+        TargetSelection(call.data),
+        expand_group=False,
+        primary_entities_only=primary_entities_only,
     )
     named, members = async_split_group_helpers(hass, referenced.referenced)
     indirect, indirect_members = async_split_group_helpers(

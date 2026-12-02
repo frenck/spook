@@ -2000,6 +2000,31 @@
       "date": "2026-11-25"
     },
     {
+      "id": "update-install-all-updates",
+      "hash": "91e1264ef82c3dda",
+      "source": "183833aa23af5f1b",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "update-get-release-notes",
+      "hash": "ab9ca3af71aad88a",
+      "source": "700ed4c7e8a5c834",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "user-disable",
       "hash": "ac1019a252036a17",
       "source": "314b1eedb14f3eea",

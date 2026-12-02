@@ -1817,6 +1817,29 @@
       "date": "2026-11-25"
     },
     {
+      "id": "update-install-all-updates",
+      "hash": "81cf9fe8feb47423",
+      "source": "183833aa23af5f1b",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "label": "Label"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "update-get-release-notes",
+      "hash": "8b062f749c0b0699",
+      "source": "700ed4c7e8a5c834",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "user-disable",
       "hash": "36b5cca2065c0662",
       "source": "314b1eedb14f3eea",

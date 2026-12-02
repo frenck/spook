@@ -1087,6 +1087,12 @@
     "todo_move_where": {
       "message": "Say where to: after another item, or the top or bottom."
     },
+    "update_install_all_failed": {
+      "message": "Not every update could be installed: {failures}. The other updates still had their turn."
+    },
+    "update_no_update_entities": {
+      "message": "The target has no update entities. Pick the updates, or the areas, devices, floors or labels that hold them."
+    },
     "user_not_found": {
       "message": "Could not find user: {user_id}."
     },
@@ -3130,6 +3136,20 @@
           "description": "Encrypt the backup with the encryption key of the automatic backup settings, as the backup page does. Left out, it is encrypted when there is a key, and not when there is none yet. On, it refuses without a key. A location set to store backups unencrypted gets its copy unencrypted."
         }
       }
+    },
+    "update_install_all": {
+      "name": "Install all updates",
+      "description": "Installs every update in the target that has one, one at a time. What is up to date, skipped, busy or cannot be installed is left alone, and one that fails does not stop the rest. The updates of Home Assistant itself, its operating system and the Supervisor are left out: they restart halfway.",
+      "fields": {
+        "backup": {
+          "name": "Backup",
+          "description": "Make a backup before each install, for the updates that can. The others install without one."
+        }
+      }
+    },
+    "update_get_release_notes": {
+      "name": "Get release notes",
+      "description": "Gets the release notes of updates, the ones the update dialog shows, with the installed and latest version, the summary and the link."
     },
     "recorder_import_statistics": {
       "name": "Import statistics",

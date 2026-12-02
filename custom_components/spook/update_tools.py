@@ -1,10 +1,8 @@
 """Spook - Your homie. What the tools about updates share.
 
-An update entity tells what is installed, what is out, and what it can do
-about that. These tools read it from the state machine, the way the
-updates page of Home Assistant shows it, and change it through the
-`update` actions, with their own checks. Kept here rather than in one of
-the tools, so none of them imports another.
+What only the tools need: an update entity, or why there is none, in words
+a model reads. What the actions need too lives in `updates.py`. Kept here
+rather than in one of the tools, so none of them imports another.
 """
 
 from __future__ import annotations
@@ -24,10 +22,11 @@ from homeassistant.components.update import (
     DOMAIN as UPDATE_DOMAIN,
     UpdateEntityFeature,
 )
-from homeassistant.const import ATTR_SUPPORTED_FEATURES, STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import split_entity_id, valid_entity_id
 
 from .llm_tools import error
+from .updates import features
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
@@ -46,11 +45,6 @@ _FEATURES = {
     "release_notes": UpdateEntityFeature.RELEASE_NOTES,
     "progress": UpdateEntityFeature.PROGRESS,
 }
-
-
-def features(state: State) -> UpdateEntityFeature:
-    """Return what the update entity says it supports."""
-    return UpdateEntityFeature(state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0)
 
 
 def lookup(hass: HomeAssistant, entity_id: str) -> State | ToolResult:
@@ -94,19 +88,6 @@ def unavailable(entity_id: str) -> ToolResult:
         "anything. The integration it belongs to may be starting, or cannot "
         "reach what it updates. Try again later, or look at the integration "
         "under Settings > Devices & services."
-    )
-
-
-def has_update(state: State) -> bool:
-    """Return whether an install without a version has something to install.
-
-    The check of the `update.install` action itself: a latest version, and
-    one that is not the installed version. A skipped version counts, as it
-    can still be installed.
-    """
-    latest_version = state.attributes.get(ATTR_LATEST_VERSION)
-    return latest_version is not None and latest_version != state.attributes.get(
-        ATTR_INSTALLED_VERSION
     )
 
 
