@@ -3,8 +3,11 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
+from contextlib import suppress
 from http import HTTPStatus
 from ipaddress import ip_address
+import threading
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -337,6 +340,51 @@ async def test_a_ban_added_during_the_rewrite_next_to_an_unreadable_entry(
         await async_call(hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7")
 
     assert await _async_bans_after_restart(hass) == {"2001:db8::1", "192.0.2.1"}
+
+
+async def test_a_stopped_unban_finishes_its_file_before_the_next_one(
+    hass: HomeAssistant,
+    banned: TestClient,
+    hass_admin_user: MockUser,
+) -> None:
+    """The automation that called it is stopped while the file is written.
+
+    The write in its thread carries on. If the next unban got to the file
+    before that write landed, the write would put that ban back.
+    """
+    _ = banned
+    write = bans.write_utf8_file_atomic
+    writing = asyncio.Event()
+    release = threading.Event()
+    writes = 0
+
+    def _hold_the_first_write(path: str, data: str) -> None:
+        nonlocal writes
+        writes += 1
+        if writes == 1:
+            hass.loop.call_soon_threadsafe(writing.set)
+            release.wait(5)
+        write(path, data)
+
+    with patch.object(bans, "write_utf8_file_atomic", _hold_the_first_write):
+        first = hass.async_create_task(
+            async_call(hass, "unban_ip", hass_admin_user, ip_address="203.0.113.7")
+        )
+        await writing.wait()
+        first.cancel()
+
+        second = hass.async_create_task(
+            async_call(hass, "unban_ip", hass_admin_user, ip_address="2001:db8::1")
+        )
+        # Unshielded, the second unban is done well within this.
+        await asyncio.sleep(0.2)
+        release.set()
+        await second
+        with suppress(asyncio.CancelledError):
+            await first
+        await hass.async_block_till_done()
+
+    assert await _async_bans_after_restart(hass) == set()
 
 
 async def test_a_ban_added_after_the_rewrite_is_written_once(

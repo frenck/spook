@@ -85,6 +85,21 @@ async def async_forget_bans(
 
     Raises a translated error when the file could not be read or written.
     """
+    # Stopping the automation that called this cancels it, but a file job
+    # already in its thread runs on regardless. Shielded, the lock stays
+    # held until the whole job is done, so the next unban cannot read the
+    # file before this one replaced it.
+    return await asyncio.shield(
+        hass.async_create_task(
+            _async_forget_bans(hass, ban_manager, addresses), eager_start=True
+        )
+    )
+
+
+async def _async_forget_bans(
+    hass: HomeAssistant, ban_manager: IpBanManager, addresses: set[IPAddress]
+) -> set[IPAddress]:
+    """Take the bans on these addresses out of the file, one unban at a time."""
     lock = hass.data.setdefault(_DATA_FILE_LOCK, asyncio.Lock())
     async with lock:
         try:
