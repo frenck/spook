@@ -23,6 +23,7 @@ from homeassistant.util.hass_dict import HassKey
 from ....const import DOMAIN
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
 from ....happiness.sources.config_entries import ENTRY_CHECKS
+from ....settings import async_get_settings
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -265,7 +266,7 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
         if check.lasts is None:
             return _row(entry, None, only_entry=only_entry), None
 
-        wait = min(check.lasts, SHOWN_AFTER)
+        wait = min(check.lasts(async_get_settings(self._hass)), SHOWN_AFTER)
 
         # Asked the way the happiness asks, so the first sighting is noted
         # here when it has not been yet: the same timer.
