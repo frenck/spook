@@ -1,0 +1,125 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "bms_ble",
+  "repository": "patman15/BMS_BLE-HA",
+  "name": "BLE Battery Management System",
+  "device": "Lithium battery with a Bluetooth BMS",
+  "reviewed": {
+    "ref": "2.20.0",
+    "manifest_sha256": "ad234152c87ea806ce8ed56eb1a6a18ca7280e01388a52f388e90ac191eab5ba",
+    "config_flow_sha256": "17cc8594ea73b6c09deeddb94513294dd03fe0e07a0b4546518e401d20e611cb",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-157 has 49 rules, most of them broad. config_flow.py:87-109 aborts with not_supported unless config_flow.py:69-85 finds a BMS for the advertisement with aiobmsble's bms_identify (aiobmsble 0.33.0, manifest.json:167). That replays each BMS's own matchers, name, company ID, data start, service UUID or OUI, on the advertisement, and decodes nothing. Any match shows the confirm form (config_flow.py:111-134), one per device by its address. Spook takes only the aiobmsble matchers that carry a maker's own signal and that a manifest rule starts the flow for"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "ECO-WORTHY 02_*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:11-13, the same as the ecoworthy matcher in aiobmsble 0.33.0. ECO-WORTHY is the maker's own name; aiobmsble's test data has four real ECO-WORTHY 02_ batteries from upstream's issues"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "ECO-WORTHY*",
+        "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:121-123 starts the flow on 0000fff0, and aiobmsble 0.33.0 takes it for ECO-WORTHY only with this name. The maker's own name carries it, the 16-bit service is only what upstream asks next to it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "DCHOUSE*",
+        "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:121-123 with aiobmsble 0.33.0's ecoworthy matcher: DCHOUSE batteries on the same BMS, by their brand name. A real one, DCHOUSE 01_4F9F, is in aiobmsble's test data"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Epsilon*",
+        "manufacturer_id": 20670,
+        "manufacturer_data_start": [
+          69, 112, 115, 105, 108, 111, 110, 32, 86, 50
+        ],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:14-16 starts the flow on the name, and aiobmsble 0.33.0's superb_v2 matcher wants company ID 0x50BE with its data starting Epsilon V2. The company ID is not registered, but name, ID and ten bytes of text together are Super B's Epsilon V2 alone; a real one is in aiobmsble's test data"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RNGRBP*",
+        "manufacturer_id": 57676,
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:50-53 starts the flow on RNG* with company ID 0xE14C, and aiobmsble 0.33.0's renogy_pro matcher narrows the name to RNGRBP or RNGC. RNG is Renogy's own model prefix; RNGRBP1228000830 is a real one in aiobmsble's test data"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "RNGC*",
+        "manufacturer_id": 57676,
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:50-53 with aiobmsble 0.33.0's renogy_pro matcher: Renogy Core batteries, RNGC122BAT28000194 a real one in aiobmsble's test data"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 2117,
+        "manufacturer_data_start": [20, 133],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:79-82, the same as aiobmsble 0.33.0's dometic matcher. 0x0845 is Dometic Corporation's registered company ID, and the two data bytes are what its batteries send (two captures in aiobmsble's test data, from upstream's issues 564 and 729). Dometic's other products on the same ID send other data, and upstream turns them away"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "JBD-*",
+        "service_uuid": "0000ff00-0000-1000-8000-00805f9b34fb",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:106-108 starts the flow on 0000ff00, and aiobmsble 0.33.0's jbd matcher takes it with a JBD- name. JBD is the BMS maker's own name (Jiabaida); JBD-SP16S020-L8S is a real one in aiobmsble's test data"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "123\\SmartBMS",
+        "service_uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:130-132 starts the flow on the Nordic UART service, and aiobmsble 0.33.0's x123smart matcher wants exactly the name 123\\SmartBMS next to it, the maker's own product name. A real one is in aiobmsble's test data, from upstream's issue 542"
+    }
+  ],
+  "left_out": [
+    "BMS-* (manifest.json:5-7): a generic word. aiobmsble narrows it to BMS- and hex, still any BMS; its own ignore list has a classic Bluetooth BMS-SMART device.",
+    "DXB-*, TBA-*, PC-????, TP_*, F07*, F10* (manifest.json:8-10, 17-22, 32-34, 41-46): two or three characters, a short prefix other devices can share, with no evidence it is one maker's.",
+    "G-12V*, L-12V???AH-*, LT-*, V-12V???Ah-*, SK12V*, SK24V* (manifest.json:23-31, 35-40, 47-49): battery voltage and capacity naming several makers use; aiobmsble itself sends L-12 and LT- names to two different libraries by company ID.",
+    "Epsilon* alone (manifest.json:14-16): aiobmsble's superb matcher takes any Epsilon- name, a common word. Only the Epsilon V2 signature is taken.",
+    "SV12V* with company ID 33384, and company IDs 21320, 17868, 54976 and 4660 alone (manifest.json:54-57, 76-78, 148-156): not registered to anyone, or 0x1234, a placeholder; the names with them are model codes not shown to be one maker's.",
+    "Company IDs 258, 260, 770, 771 and 1026 (manifest.json:58-72, 133-147): registered to other companies (Keiser, PLUS Location Systems, Loop Devices, IACA electronique, Sears Holdings), which Daly BMS borrows; not the maker's own.",
+    "Company ID 2117 alone (manifest.json:73-75): Dometic's, but upstream only takes it with the data start of the rule above; on its own it is every Dometic product.",
+    "Company ID 65535 with data start 78 (manifest.json:83-86): 0xFFFF is for tests and shared by anyone.",
+    "Company ID 21330 with service 000003c1 (manifest.json:87-90): an unregistered ID with a 16-bit service.",
+    "Service data ffe1 and services 1000, 180f, af30, fee7, ff00, ff06, ffd0, ffe0, ffe5, fff0 and fffa (manifest.json:91-126): 16-bit UUIDs many devices use. aiobmsble decides on them by name, by the first half of the address (an OUI) or by service data being absent, which a Bluetooth rule cannot say; only the pairs with a maker's own name above are taken.",
+    "Service 00035b03-58e6-07dd-021a-08123a000300 (manifest.json:127-129): a 128-bit UUID not shown to be the maker's own; aiobmsble pairs it with VPS-, three letters and a dash.",
+    "Service 6e400001-b5a3-f393-e0a9-e50e24dcca9e alone (manifest.json:130-132): Nordic's UART service, on any device built on that chip. Only the 123\\SmartBMS name with it is taken.",
+    "RNG* with company ID 57676 (manifest.json:50-53): taken narrowed to the two names aiobmsble accepts, RNGRBP and RNGC."
+  ]
+}

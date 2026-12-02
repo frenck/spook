@@ -1,0 +1,36 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "enecess",
+  "repository": "enecess/ha-enecess",
+  "name": "enecess",
+  "device": "enecess ecoMain energy monitor",
+  "reviewed": {
+    "ref": "v1.1.1",
+    "manifest_sha256": "8d65864efe28c09ae2ae601263b6404834871bd259bc555104deb00d96047e2b",
+    "config_flow_sha256": "91526b46a7d63a78f346297aad62d8e5ca8c23610accc4048fd2571af1ea0744",
+    "other_files_sha256": {
+      "const.py": "26d3e9b966c3516ef4f71e36a43a828f0ae053eb55f8427063e14fe322844ef1"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:18-23 has one rule, _http._tcp named enecess-main-*. config_flow.py:540-572 takes an announcement only when its type is const.py:48 and its name starts with const.py:47, enecess-main-, capitals and all, with a serial after that prefix in the first label (config_flow.py:530-538); config_flow.py:578-580 aborts otherwise. config_flow.py:595-605 takes the ecoMain by that serial and config_flow.py:631-648 shows the card, nothing asked of the device first"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "enecess-main-[!.]*"
+      },
+      "require": [
+        {
+          "check": "name_starts_with",
+          "value": "enecess-main-"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:534-538 and 552: the name has to start with enecess-main-, as written, and the first label has to go on after it, or there is no serial. Home Assistant matches the name in lower case, so Spook adds the prefix as upstream checks it, and the matcher wants one character that is not a dot after the prefix, where the manifest's * also takes none"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "about": "An Apple HomeView, as upstream's tests/test_config_flow.py announces it, not captured",
+    "type": "_airplay._tcp.local.",
+    "name": "Living Room HomeView._airplay._tcp.local.",
+    "hostname": "Living-Room-HomeView.local.",
+    "ip_address": "192.168.1.50",
+    "port": 7000,
+    "properties": {
+      "model": "HomeAccessory17,1",
+      "deviceid": "02:11:22:33:44:55",
+      "psi": "00000000-0000-4000-8000-000000000001"
+    }
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "apple_homeview",
+  "repository": "simplytoast1/ha-homeview",
+  "name": "Apple HomeView",
+  "device": "Apple HomeView home hub",
+  "reviewed": {
+    "ref": "v0.2.0",
+    "manifest_sha256": "00b240e6d9366350d27161f75511a28d7331bb1a133f817e877d030cec569bcb",
+    "config_flow_sha256": "3b96d84a01ef3124c6d435fce1c5b2ce161d240d258057f1a65e41a24325189b",
+    "other_files_sha256": {
+      "const.py": "038fbcb13019f04d816df4ea03ebd64f2f0927126cb7311ee27537aec9f735e2"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:18-25 has one rule, _airplay._tcp with a model starting with homeaccessory. config_flow.py:155-156 aborts on an IPv6 address. config_flow.py:157-159 aborts unless the model starts with HomeAccessory in any case (const.py:14 and const.py:28-30), which is what the manifest's lower case pattern already says. config_flow.py:160-162 aborts without a deviceid. config_flow.py:164-173 takes the HomeView by that deviceid and shows the confirm form (config_flow.py:175-188), nothing asked of the device first. Home Assistant's apple_tv takes HomePods and Apple TVs on _airplay._tcp by other models, and cannot set up a HomeView (upstream's README)"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_airplay._tcp.local.",
+        "properties": {
+          "model": "homeaccessory*",
+          "deviceid": "?*"
+        }
+      },
+      "require": [
+        {
+          "check": "address",
+          "value": "ipv4"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:18-25 with config_flow.py:155-162: the model as upstream checks it, a deviceid that is not empty, and an IPv4 address. Upstream's tests/test_config_flow.py announces a HomeView with model HomeAccessory17,1 and a deviceid"
+    }
+  ]
+}

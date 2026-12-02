@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Domintell DNET02, built from the matcher and the fields the flow reads (config_flow.py:209-213 shows the name and host name shape), not captured",
+    "type": "_domintellmodule._tcp.local.",
+    "name": "dnet02-118._domintellmodule._tcp.local.",
+    "hostname": "dnet02-118.local.",
+    "ip_address": "192.168.1.60",
+    "port": 17481,
+    "properties": {}
+  }
+]

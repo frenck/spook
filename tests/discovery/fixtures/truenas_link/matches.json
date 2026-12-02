@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A TrueNAS system, as upstream's tests/test_discovery.py announces it, not captured",
+    "type": "_http._tcp.local.",
+    "name": "truenas._http._tcp.local.",
+    "hostname": "truenas.local.",
+    "ip_address": "192.168.1.42",
+    "port": 80,
+    "properties": {}
+  }
+]

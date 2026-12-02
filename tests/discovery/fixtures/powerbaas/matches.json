@@ -1,0 +1,38 @@
+[
+  {
+    "about": "A Powerbaas boiler controller, built from the matcher and the host name the flow reads, not captured",
+    "type": "_http._tcp.local.",
+    "name": "pb-bc-3c71bf._http._tcp.local.",
+    "hostname": "pb-bc-3c71bf.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A Powerbaas airco bridge, built from the matcher and the host name the flow reads, not captured",
+    "type": "_http._tcp.local.",
+    "name": "pb-airco-a4cf12._http._tcp.local.",
+    "hostname": "pb-airco-a4cf12.local.",
+    "ip_address": "192.168.1.71",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A Powerbaas RGB ring, built from the matcher and the host name the flow reads, not captured",
+    "type": "_http._tcp.local.",
+    "name": "pb-rgb-08b61f._http._tcp.local.",
+    "hostname": "pb-rgb-08b61f.local.",
+    "ip_address": "192.168.1.72",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A Powerbaas P1 meter on its fixed host name powerbaas.local (devices/p1_meter/config_flow.py:131-133), built from the matcher, not captured",
+    "type": "_http._tcp.local.",
+    "name": "powerbaas._http._tcp.local.",
+    "hostname": "powerbaas.local.",
+    "ip_address": "192.168.1.73",
+    "port": 80,
+    "properties": {}
+  }
+]
