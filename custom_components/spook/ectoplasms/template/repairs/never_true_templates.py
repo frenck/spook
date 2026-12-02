@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.template.const import (
+    CONF_ADDITIONAL_OPTIONS,
+    CONF_ATTRIBUTES,
+)
 from homeassistant.const import (
     CONF_ACTIONS,
     CONF_CONDITIONS,
@@ -21,26 +25,44 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
+def _own_actions(config: Mapping[str, Any]) -> list[Any]:
+    """Return the steps of the actions a template entity has of its own.
+
+    Like a switch's `turn_on`. A helper made in the UI keeps some of them,
+    like the away mode actions of a water heater, in a section of their own,
+    which Home Assistant merges back in when it sets the helper up.
+    """
+    own = own_configuration(config)
+    if isinstance(additional := own.pop(CONF_ADDITIONAL_OPTIONS, None), dict):
+        own |= additional
+
+    steps: list[Any] = []
+    for key, value in own.items():
+        # The names of its attributes are the user's: one called
+        # `condition` is something the entity shows.
+        if key == CONF_ATTRIBUTES:
+            continue
+
+        if isinstance(value, list):
+            steps.extend(value)
+        # The UI stores an action of a single step as it is, without a list
+        # around it. Home Assistant makes it a list when it sets it up.
+        elif isinstance(value, dict):
+            steps.append(value)
+    return steps
+
+
 def _as_automation(config: Mapping[str, Any]) -> dict[str, Any]:
     """Return what of a template entity has to pass, shaped like an automation.
 
     The triggers, conditions and actions of a trigger based section, and the
-    actions of the entity's own, like a switch's `turn_on`, as more actions.
-    Home Assistant validates each of those into a list of steps. A mapping
-    is something else, like its attributes, where a `condition` is a value
-    it shows. Its state, availability, icon and the like render to a value:
-    nothing there has to pass.
+    actions of the entity's own as more actions. Its state, availability,
+    icon and the like render to a value: nothing there has to pass.
     """
-    own_actions = [
-        step
-        for value in own_configuration(config).values()
-        if isinstance(value, list)
-        for step in value
-    ]
     return {
         CONF_TRIGGERS: config.get(CONF_TRIGGERS),
         CONF_CONDITIONS: config.get(CONF_CONDITIONS),
-        CONF_ACTIONS: [*(config.get(CONF_ACTIONS) or []), *own_actions],
+        CONF_ACTIONS: [*(config.get(CONF_ACTIONS) or []), *_own_actions(config)],
     }
 
 

@@ -17,9 +17,9 @@ from tests.ectoplasms.template.repairs.helpers import (
 )
 from tests.repair_helpers import async_issue_about
 
-if TYPE_CHECKING:
-    from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
+if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
 
@@ -72,6 +72,49 @@ async def test_actions_of_a_button_helper_are_read(
     entry = add_button_helper(
         hass, [{"if": [QUOTED], "then": [{"wait_template": QUOTED}]}, COUNTED]
     )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = _issue(issue_registry, entry)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["templates"] == FOUND
+
+
+async def test_single_step_action_of_a_helper_is_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an action of one step the UI stores without a list around it."""
+    entry = add_button_helper(hass, {"wait_template": QUOTED})
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = _issue(issue_registry, entry)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["templates"] == FOUND
+
+
+async def test_actions_in_additional_options_are_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the away mode actions a water heater helper keeps in a section."""
+    entry = MockConfigEntry(
+        domain="template",
+        title="Haunted water heater",
+        options={
+            "name": "Haunted water heater",
+            "template_type": "water_heater",
+            "additional_options": {
+                "away_mode": "{{ false }}",
+                "turn_away_mode_on": [{"condition": QUOTED}, COUNTED],
+                "turn_away_mode_off": [COUNTED],
+            },
+        },
+    )
+    entry.add_to_hass(hass)
 
     await SpookRepair(hass).async_inspect()
 

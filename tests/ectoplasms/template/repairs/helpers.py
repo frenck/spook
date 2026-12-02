@@ -71,7 +71,7 @@ def add_switch_helper(
 
 
 def add_button_helper(
-    hass: HomeAssistant, press: list[dict[str, Any]]
+    hass: HomeAssistant, press: list[dict[str, Any]] | dict[str, Any]
 ) -> MockConfigEntry:
     """Add a template button helper with actions, the way the UI stores one."""
     entry = MockConfigEntry(
