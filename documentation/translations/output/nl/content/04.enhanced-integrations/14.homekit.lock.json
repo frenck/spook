@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e3fff87ffee6d450",
-      "source": "a382856cb04140aa",
+      "hash": "619e4245272c05ef",
+      "source": "3c961a94eee41d8e",
       "glossary": {
         "dashboard": "dashboard",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "d12f5cbd40cea292",
-      "source": "9ad264743213f44b",
+      "hash": "dcb408380081536a",
+      "source": "5b9b93d7e8f647bc",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -54,7 +54,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }

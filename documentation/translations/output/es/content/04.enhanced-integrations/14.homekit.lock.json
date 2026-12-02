@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "994bf6e2a67c29d0",
-      "source": "a382856cb04140aa",
+      "hash": "1c8fb3b2bb88e8da",
+      "source": "3c961a94eee41d8e",
       "glossary": {
         "dashboard": "panel de control",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "122a76d2f3cf3ca8",
-      "source": "9ad264743213f44b",
+      "hash": "0834b5d9f0ca8eb8",
+      "source": "5b9b93d7e8f647bc",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -58,7 +58,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }
