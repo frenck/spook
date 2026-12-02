@@ -36,7 +36,9 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
 
 describe("the grace of unused custom integrations", () => {
   const grace = (wrapper: VueWrapper) =>
-    wrapper.find<HTMLInputElement>("[data-repairs] input");
+    wrapper.find<HTMLInputElement>(
+      '[data-setting="unused_custom_integrations_grace_days"] input',
+    );
 
   it("shows the days Spook goes by, and saves another number", async () => {
     vi.useFakeTimers();
@@ -63,6 +65,30 @@ describe("the grace of unused custom integrations", () => {
     ]);
     expect(state.settings.unused_custom_integrations_grace_days).toBe(30);
     expect(grace(wrapper).element.value).toBe("30");
+  });
+});
+
+describe("the grace of new areas, floors, labels and blueprints", () => {
+  it("shows the day Spook goes by, and saves another number", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const tidiness = () =>
+      wrapper.find<HTMLInputElement>(
+        '[data-setting="tidiness_grace_days"] input',
+      );
+    expect(tidiness().element.value).toBe("1");
+
+    await tidiness().setValue("3");
+    await tidiness().trigger("blur");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      tidiness_grace_days: 3,
+    });
+    expect(state.settings.tidiness_grace_days).toBe(3);
   });
 });
 

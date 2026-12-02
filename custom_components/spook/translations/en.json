@@ -5144,6 +5144,10 @@
         "unused_custom_integrations": {
           "name": "Unused custom integrations after",
           "description": "A custom integration nothing uses gets this many days after its install, before I point it out."
+        },
+        "tidiness": {
+          "name": "New areas, floors, labels and blueprints after",
+          "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed."
         }
       },
       "units": {

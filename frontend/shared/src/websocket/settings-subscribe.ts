@@ -13,6 +13,11 @@ export interface SpookSettings {
   low_battery_level: number;
   /** Days a custom integration nothing uses is left alone. 7 unless set. */
   unused_custom_integrations_grace_days: number;
+  /**
+   * Days a new area, floor or label, or a blueprint added or edited, is left
+   * alone by the tidiness repairs. 1 unless set.
+   */
+  tidiness_grace_days: number;
 }
 
 /** An event with every setting. */

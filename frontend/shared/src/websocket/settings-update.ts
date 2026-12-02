@@ -13,6 +13,7 @@ export const SETTING_LIMITS: Record<
 > = {
   low_battery_level: { lowest: 1, highest: 99 },
   unused_custom_integrations_grace_days: { lowest: 1, highest: 365 },
+  tidiness_grace_days: { lowest: 1, highest: 30 },
 };
 
 /** Changes these settings, and resolves with every setting as it is now. */

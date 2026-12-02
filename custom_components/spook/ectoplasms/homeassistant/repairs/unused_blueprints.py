@@ -12,13 +12,10 @@ from homeassistant.util import dt as dt_util
 
 from ....const import LOGGER
 from ....repairs import AbstractSpookRepair
+from ....settings import TIDINESS_GRACE_DAYS, async_get_settings
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-# Give a freshly added or edited blueprint time to be put to use before
-# nagging about it. Judged by the blueprint file's modification time.
-_MINIMUM_AGE = timedelta(days=1)
 
 
 def _file_mtime(path: Path) -> float | None:
@@ -50,6 +47,8 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = "script"
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    # Time to finish setting it up, a day unless set on the Settings page.
+    inspect_on_setting = TIDINESS_GRACE_DAYS
     # By `domain:path`, like `automation:motion_light.yaml`, what every
     # issue is filed under. A blueprint moved to another path is another
     # blueprint to Home Assistant, and to the list.
@@ -62,7 +61,10 @@ class SpookRepair(AbstractSpookRepair):
         domain_blueprints: dict[str, blueprint.DomainBlueprints] = self.hass.data.get(
             blueprint.DOMAIN, {}
         )
-        cutoff = (dt_util.utcnow() - _MINIMUM_AGE).timestamp()
+        grace = timedelta(
+            days=async_get_settings(self.hass).number(TIDINESS_GRACE_DAYS)
+        )
+        cutoff = (dt_util.utcnow() - grace).timestamp()
         for domain, domain_blueprint in domain_blueprints.items():
             # Only automations and scripts consume blueprints. A domain Spook
             # cannot check is skipped, so it never guesses a blueprint unused.

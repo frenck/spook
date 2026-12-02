@@ -17,18 +17,13 @@ from homeassistant.const import CONF_PACKAGES, EVENT_COMPONENT_LOADED
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import Secrets
 
 from ....const import LOGGER
 from ....happiness.lasts import async_load_lasts
 from ....repairs import AbstractSpookRepair, CouldNotLook
-from ....settings import (
-    SIGNAL_SETTINGS_CHANGED,
-    UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS,
-    async_get_settings,
-)
+from ....settings import UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS, async_get_settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -196,6 +191,7 @@ class SpookRepair(AbstractSpookRepair):
     # period is over.
     inspect_interval = timedelta(days=1)
     automatically_clean_up_issues = True
+    inspect_on_setting = UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS
     # Filed by domain, which is nothing Spook's list holds. Ignoring the
     # repair keeps one integration out, and only that one.
     excluded_by_label = None
@@ -205,30 +201,6 @@ class SpookRepair(AbstractSpookRepair):
         return timedelta(
             days=async_get_settings(self.hass).number(
                 UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS
-            )
-        )
-
-    async def async_activate(self) -> None:
-        """Look again once the grace is set to another number of days.
-
-        Not for another setting changing: that leaves what this finds as it
-        was.
-        """
-        await super().async_activate()
-        grace = self._grace()
-
-        async def _async_settings_changed() -> None:
-            """Look again, if the grace is what changed."""
-            nonlocal grace
-            if (current := self._grace()) == grace:
-                return
-
-            grace = current
-            await self.inspect_debouncer.async_call()
-
-        self._event_subs.add(
-            async_dispatcher_connect(
-                self.hass, SIGNAL_SETTINGS_CHANGED, _async_settings_changed
             )
         )
 
