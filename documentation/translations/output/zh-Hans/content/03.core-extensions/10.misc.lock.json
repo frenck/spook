@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4ddd7d2367aac33a",
-      "source": "c20dca196f9d3aa1",
+      "hash": "e61c57d350ba7b76",
+      "source": "3a1c28e1fc194148",
       "glossary": {
         "action": "动作",
         "restart": "重启"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "7c44faacd670183f",
-      "source": "63f2d8be3d3feb2b",
+      "hash": "2c71a2e65d02d78e",
+      "source": "9015bbbd56c61858",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "restart",
@@ -158,6 +158,49 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "6afe367022372fcb",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "添加动作",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Description": "描述",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "condition": "条件",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no targets": "无目标",
+        "optional": "可选",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "blueprints-tutorials",

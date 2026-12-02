@@ -810,6 +810,18 @@ Data:
 
 Documentation: https://spook.boo/floors#set-aliases-for-a-floor
 
+### `homeassistant.set_time_zone`: Set time zone
+
+Changes the time zone of Home Assistant, the same as changing it in the settings. For a home that moves, like a camper or a boat.
+
+Response: on request.
+
+Data:
+
+- `time_zone` (required, text): The time zone to change to, by its name in the time zone database, like Europe/Amsterdam. Example: `Europe/Amsterdam`.
+
+Documentation: https://spook.boo/misc#set-time-zone
+
 ### `homeassistant.turn_off_for`: Turn off for
 
 Turns off lights, switches, fans and anything else that is on or off, for a while, and turns them back on when the time is up.

@@ -741,6 +741,17 @@
       "date": "2026-11-28"
     },
     {
+      "id": "home-assistant-set-time-zone",
+      "hash": "bec5c775275ba10e",
+      "source": "0191fa4b99cac9b2",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "ba46605747c8b6d1",
       "source": "153c3add6c196b32",

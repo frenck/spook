@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "46e4574100568b05",
-      "source": "c20dca196f9d3aa1",
+      "hash": "3af729fba944ca2f",
+      "source": "3a1c28e1fc194148",
       "glossary": {
         "action": "Aktion",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "2e2bb6df51e71b59",
-      "source": "63f2d8be3d3feb2b",
+      "hash": "47f7af48d9a4c46c",
+      "source": "9015bbbd56c61858",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "restart",
@@ -110,6 +110,32 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "eedce39f28ad34f5",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "blueprints-tutorials",

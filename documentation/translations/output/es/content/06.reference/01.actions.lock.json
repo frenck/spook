@@ -807,6 +807,18 @@
       "date": "2026-11-28"
     },
     {
+      "id": "home-assistant-set-time-zone",
+      "hash": "beb5e69a0e194219",
+      "source": "0191fa4b99cac9b2",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "9f09b2f47acb945d",
       "source": "153c3add6c196b32",

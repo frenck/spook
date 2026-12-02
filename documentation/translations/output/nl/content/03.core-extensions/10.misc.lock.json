@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "117e1a990e3c9ec2",
-      "source": "c20dca196f9d3aa1",
+      "hash": "aa6ce7d2f8da91e6",
+      "source": "3a1c28e1fc194148",
       "glossary": {
         "action": "actie",
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "a84e99e85aca7e8b",
-      "source": "63f2d8be3d3feb2b",
+      "hash": "c3396153b2e818bc",
+      "source": "9015bbbd56c61858",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "restart",
@@ -111,6 +111,32 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "d5aefd57b77633a7",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "blueprints-tutorials",

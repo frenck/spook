@@ -1012,6 +1012,12 @@
     "spooked": {
       "message": "Spooked! 👻"
     },
+    "time_zone_in_yaml": {
+      "message": "Cannot change the time zone to {time_zone}: the general settings of this Home Assistant are set in configuration.yaml, under `homeassistant:`. Change it there, or take those settings out of configuration.yaml to change them in the settings and with this action."
+    },
+    "time_zone_unknown": {
+      "message": "There is no time zone called {time_zone}. Use its name in the time zone database, like Europe/Amsterdam or America/New_York."
+    },
     "timer_not_editable": {
       "message": "This timer is not editable: {entity_id}."
     },
@@ -2966,6 +2972,16 @@
         "duration": {
           "name": "Duration",
           "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "homeassistant_set_time_zone": {
+      "name": "Set time zone",
+      "description": "Changes the time zone of Home Assistant, the same as changing it in the settings. For a home that moves, like a camper or a boat.",
+      "fields": {
+        "time_zone": {
+          "name": "Time zone",
+          "description": "The time zone to change to, by its name in the time zone database, like Europe/Amsterdam."
         }
       }
     },

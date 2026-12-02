@@ -310,6 +310,9 @@
     "homeassistant_set_floor_aliases": {
       "service": "mdi:text-box-edit"
     },
+    "homeassistant_set_time_zone": {
+      "service": "mdi:web-clock"
+    },
     "homeassistant_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },

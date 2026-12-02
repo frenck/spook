@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "78e79d9118097557",
-      "source": "c20dca196f9d3aa1",
+      "hash": "654f2c2639cda4ec",
+      "source": "3a1c28e1fc194148",
       "glossary": {
         "action": "acción",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "7c917e277a9ab55f",
-      "source": "63f2d8be3d3feb2b",
+      "hash": "316137962aa1b9c7",
+      "source": "9015bbbd56c61858",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "restart",
@@ -156,6 +156,48 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "bf447a5fb725fdf2",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Description": "Descripción",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "condition": "condición",
+        "helper": "ayudante",
+        "integration": "integración",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "optional, the": "opcional, el",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "blueprints-tutorials",
