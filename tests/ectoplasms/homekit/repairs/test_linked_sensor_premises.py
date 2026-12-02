@@ -26,7 +26,6 @@ from pytest_homeassistant.common import MockConfigEntry
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from homeassistant.components.homekit.models import HomeKitEntryData
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -206,8 +205,9 @@ async def test_a_ui_bridge_saves_the_sensors_it_linked_by_itself(
     # Set up for real, up to the point HomeKit would start serving.
     with patch("homeassistant.components.homekit.HomeKit.async_start"):
         await async_setup_entry(hass, entry)
-    runtime_data: HomeKitEntryData = entry.runtime_data
-    await runtime_data.homekit.async_configure_accessories()
+    # Pylint guesses the runtime data of another integration for this entry.
+    # pylint: disable-next=no-member
+    await entry.runtime_data.homekit.async_configure_accessories()
 
     saved = entry.options["entity_config"]["camera.porch"]
     assert saved["linked_doorbell_sensor"] == "event.porch_doorbell"
