@@ -157,7 +157,7 @@ dev = [
   "cached-ipaddress==1.1.2",
   "gazetteer-matcher==1.2.0",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "ha-ffmpeg==3.2.2",  # Required by ffmpeg, which HomeKit Bridge imports
-  "hap-python==5.0.0",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
+  "hap-python==5.2.0",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
   "hassil==3.12.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "home-assistant-intents==2026.10.27",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "homekit-audio-proxy==1.2.1",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
