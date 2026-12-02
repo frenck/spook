@@ -3,8 +3,10 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import Context
@@ -122,6 +124,23 @@ async def test_refuses_an_unknown_time_zone(
     assert hass.config.config_source == ConfigSource.DEFAULT
 
 
+async def test_an_unknown_time_zone_never_reaches_the_update(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Some Home Assistant versions mark the settings as stored first.
+
+    Those find out the time zone does not exist only after that, so the
+    update is not even tried.
+    """
+    with (
+        patch.object(hass.config, "async_update") as update,
+        pytest.raises(ServiceValidationError),
+    ):
+        await async_call(hass, hass_admin_user, "Mars/Olympus_Mons")
+
+    update.assert_not_called()
+
+
 async def test_refuses_when_configured_in_yaml(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
@@ -151,6 +170,70 @@ async def test_the_same_time_zone_changes_nothing(
 
     assert response == {"time_zone": HOME, "previous_time_zone": HOME}
     assert_unchanged(hass, hass_storage, config_updates)
+
+
+async def test_the_same_time_zone_is_fine_with_the_settings_in_yaml(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    hass_admin_user: MockUser,
+    config_updates: list[Event[dict[str, Any]]],
+) -> None:
+    """Nothing would change, so there is nothing to refuse."""
+    hass.config.config_source = ConfigSource.YAML
+
+    response = await async_call(hass, hass_admin_user, HOME)
+
+    assert response == {"time_zone": HOME, "previous_time_zone": HOME}
+    assert_unchanged(hass, hass_storage, config_updates)
+    assert hass.config.config_source == ConfigSource.YAML
+
+
+# Kept, so the slow lookup below still finds the real one while patched in.
+real_lookup = dt_util.async_get_time_zone
+
+
+async def _slow_lookup(time_zone: str) -> Any:
+    """Look a time zone up the way Home Assistant does, after a moment."""
+    await asyncio.sleep(0)
+    return await real_lookup(time_zone)
+
+
+async def test_two_calls_at_once_change_it_once(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    config_updates: list[Event[dict[str, Any]]],
+) -> None:
+    """Both ask for the same time zone, at the same time."""
+    with patch.object(set_time_zone.dt_util, "async_get_time_zone", _slow_lookup):
+        first, second = await asyncio.gather(
+            async_call(hass, hass_admin_user, "Europe/Amsterdam"),
+            async_call(hass, hass_admin_user, "Europe/Amsterdam"),
+        )
+
+    assert first == {"time_zone": "Europe/Amsterdam", "previous_time_zone": HOME}
+    assert second == {
+        "time_zone": "Europe/Amsterdam",
+        "previous_time_zone": "Europe/Amsterdam",
+    }
+    assert len(config_updates) == 1
+
+
+async def test_two_calls_at_once_each_answer_with_the_zone_before_them(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """The second one changes it from where the first one left it."""
+    with patch.object(set_time_zone.dt_util, "async_get_time_zone", _slow_lookup):
+        first, second = await asyncio.gather(
+            async_call(hass, hass_admin_user, "Europe/Amsterdam"),
+            async_call(hass, hass_admin_user, "Asia/Tokyo"),
+        )
+
+    assert first == {"time_zone": "Europe/Amsterdam", "previous_time_zone": HOME}
+    assert second == {
+        "time_zone": "Asia/Tokyo",
+        "previous_time_zone": "Europe/Amsterdam",
+    }
+    assert hass.config.time_zone == "Asia/Tokyo"
 
 
 async def test_puts_the_previous_time_zone_back(

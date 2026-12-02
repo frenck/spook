@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 import voluptuous as vol
@@ -11,12 +12,13 @@ from homeassistant.core import SupportsResponse
 from homeassistant.core_config import ConfigSource
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
-    from homeassistant.core import ServiceCall, ServiceResponse
+    from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
 
 
 class SpookService(AbstractSpookAdminService):
@@ -37,11 +39,36 @@ class SpookService(AbstractSpookAdminService):
     schema = {vol.Required("time_zone"): cv.string}
     supports_response = SupportsResponse.OPTIONAL
 
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the service."""
+        super().__init__(hass)
+        # Two calls at once would both see the old time zone: both would
+        # store and announce the change, and one would answer with the wrong
+        # previous time zone.
+        self._lock = asyncio.Lock()
+
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Handle the service call."""
         time_zone: str = call.data["time_zone"]
-        previous_time_zone = self.hass.config.time_zone
 
+        async with self._lock:
+            previous_time_zone = self.hass.config.time_zone
+            if time_zone != previous_time_zone:
+                await self._async_change(time_zone)
+
+        if not call.return_response:
+            return None
+
+        return {"time_zone": time_zone, "previous_time_zone": previous_time_zone}
+
+    async def _async_change(self, time_zone: str) -> None:
+        """Change the time zone, or say why it cannot be changed.
+
+        Asking for the time zone it already has never gets here: nothing to
+        store and nothing to announce, so an automation following a GPS
+        position can ask as often as it likes, also with the settings in
+        configuration.yaml.
+        """
         # The settings live in configuration.yaml then. Home Assistant's own
         # settings screen does not touch them either, and updating them from
         # here would quietly mark them as stored instead.
@@ -52,20 +79,13 @@ class SpookService(AbstractSpookAdminService):
                 translation_placeholders={"time_zone": time_zone},
             )
 
-        # Nothing to store and nothing to tell everything listening. An
-        # automation following a GPS position can ask for the same zone often.
-        if time_zone != previous_time_zone:
-            try:
-                await self.hass.config.async_update(time_zone=time_zone)
-            except ValueError as err:
-                # Raised for an unknown time zone, before anything changed.
-                raise ServiceValidationError(
-                    translation_domain=SPOOK_DOMAIN,
-                    translation_key="time_zone_unknown",
-                    translation_placeholders={"time_zone": time_zone},
-                ) from err
+        # Checked here first: some Home Assistant versions mark the settings
+        # as stored before they find out the time zone does not exist.
+        if await dt_util.async_get_time_zone(time_zone) is None:
+            raise ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="time_zone_unknown",
+                translation_placeholders={"time_zone": time_zone},
+            )
 
-        if not call.return_response:
-            return None
-
-        return {"time_zone": time_zone, "previous_time_zone": previous_time_zone}
+        await self.hass.config.async_update(time_zone=time_zone)
