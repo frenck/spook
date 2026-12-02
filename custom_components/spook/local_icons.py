@@ -80,6 +80,22 @@ _DRAWS_NOTHING: Final = frozenset({"defs", "desc", "metadata", "title"})
 # What a style can add to a value to win over others.
 _IMPORTANT: Final = re.compile(r"\s*!\s*important\s*$", re.IGNORECASE)
 
+# How many numbers each path command takes, at a time. A command can repeat
+# its numbers: `L1 1 2 2` is two lines. An arc has flags that may be written
+# without a space between them, so its numbers are not counted.
+_COMMAND_NUMBERS: Final = {
+    "m": 2,
+    "l": 2,
+    "t": 2,
+    "h": 1,
+    "v": 1,
+    "s": 4,
+    "q": 4,
+    "c": 6,
+    "z": 0,
+}
+_COMMAND: Final = re.compile(r"[MmZzLlHhVvCcSsQqTtAa]")
+
 # How deep groups can be nested. Editors nest a few levels at most, and
 # reading a file never runs out of stack because of one.
 _MAX_DEPTH: Final = 32
@@ -311,6 +327,33 @@ def _absolute_start(data: str) -> str:
     return f"M{found.group(1)} {found.group(2)}{lines}{rest}"
 
 
+def _is_path_data(data: str) -> bool:
+    """Return whether path data draws what it says, as far as it can be told.
+
+    It starts with a move, and every command has the numbers it needs. A
+    browser stops drawing a path at the first thing that is off, and says
+    nothing about it.
+    """
+    if not _PATH_DATA.match(data) or data.lstrip()[:1] not in {"M", "m"}:
+        return False
+
+    commands = _COMMAND.findall(data)
+    arguments = _COMMAND.split(data)[1:]
+    for command, numbers in zip(commands, arguments, strict=True):
+        count = len(re.findall(_NUMBER, numbers))
+        if command in "Aa":
+            if not count:
+                return False
+            continue
+        needs = _COMMAND_NUMBERS[command.lower()]
+        if needs == 0:
+            if count:
+                return False
+        elif not count or count % needs:
+            return False
+    return True
+
+
 def _path_data(path: ET.Element, *, filled: bool, stroked: bool) -> str | None:
     """Return the data of one path, None for an empty one, or say why not."""
     if not filled:
@@ -329,7 +372,7 @@ def _path_data(path: ET.Element, *, filled: bool, stroked: bool) -> str | None:
     data = (path.get("d") or "").strip()
     if not data:
         return None
-    if not _PATH_DATA.match(data):
+    if not _is_path_data(data):
         msg = "a path in it holds something other than path data"
         raise UnusableIconError(msg)
     return _absolute_start(data)
@@ -424,6 +467,15 @@ def parse_icon(content: bytes) -> LocalIcon:
 
     if _local_name(svg.tag) != "svg":
         msg = "it is not an SVG: there is no `<svg>` around it"
+        raise UnusableIconError(msg)
+
+    # A stylesheet can change any path in the file, from anywhere in it,
+    # even from inside `<defs>`. What it changes is not worth guessing.
+    if any(_local_name(element.tag) == "style" for element in svg.iter()):
+        msg = (
+            "it has a stylesheet, a `<style>`, so Spook cannot tell how its "
+            "paths are drawn"
+        )
         raise UnusableIconError(msg)
 
     view_box = _view_box(svg)

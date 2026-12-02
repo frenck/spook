@@ -200,6 +200,28 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             ),
         ),
         (
+            _SVG.format('<path d="123"/>'),
+            "a path in it holds something other than path data",
+        ),
+        (
+            _SVG.format('<path d="M0 0 L"/>'),
+            "a path in it holds something other than path data",
+        ),
+        (
+            _SVG.format('<path d="M0 0C1 1 2 2 3 3 4 4"/>'),
+            "a path in it holds something other than path data",
+        ),
+        (
+            _SVG.format(
+                "<defs><style>.outline { fill: none; stroke: black; }</style></defs>"
+                '<path class="outline" d="M0 0h24v24H0z"/>'
+            ),
+            (
+                "it has a stylesheet, a `<style>`, so Spook cannot tell how its "
+                "paths are drawn"
+            ),
+        ),
+        (
             _SVG.format('<g visibility="hidden"><path d="M0 0z"/></g>'),
             (
                 "a `<g>` in it is hidden with `visibility`, and something inside "
@@ -273,6 +295,17 @@ def test_joined_paths_keep_their_place() -> None:
     )
 
     assert icon.path == "M1 1h2z M5 5l2 0 0 2z"
+
+
+def test_path_data_in_every_shape_is_fine() -> None:
+    """Repeated numbers, arcs with flags run together, and no spaces at all."""
+    icon = parse_icon(
+        _SVG.format(
+            '<path d="M0,0L1,1 2,2C1 1 2 2 3 3Q1 1 2 2T4 4a1 1 0 011 1z"/>'
+        ).encode()
+    )
+
+    assert icon.path == "M0,0L1,1 2,2C1 1 2 2 3 3Q1 1 2 2T4 4a1 1 0 011 1z"
 
 
 def test_a_hidden_layer_is_left_out() -> None:
