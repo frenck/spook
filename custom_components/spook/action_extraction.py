@@ -154,6 +154,13 @@ async def async_extract_entities_from_action_config(
         await _extract_entities_from_target(hass, config, known_services, shadowed)
     )
 
+    # `scene.apply` and `scene.create` name the entities they set by the keys
+    # of `entities`.
+    # Below a key that holds values, an action is only data, whatever its
+    # shape.
+    if not _in_values:
+        entities.update(_scene_state_entities(service, config))
+
     # Extract entities from service data
     entities.update(
         await _extract_entities_from_service_data(
@@ -357,6 +364,36 @@ async def _extract_entities_from_service_data(
         )
 
     return entities
+
+
+# The actions that take the states to set as `entities`, keyed by entity ID:
+# `scene.apply` sets them right away, `scene.create` keeps them in a scene
+# made on the fly. Home Assistant takes each key as an entity ID, and skips
+# one that does not exist with only a warning in the log.
+_SCENE_STATE_ACTIONS = frozenset({"scene.apply", "scene.create"})
+
+
+def _scene_state_entities(service: str | None, config: dict[str, Any]) -> set[str]:
+    """Return the entities a scene action sets a state for.
+
+    Only the keys written out. A key that is a template is not rendered,
+    and another action is free to key an `entities` of its own by anything.
+    Home Assistant merges `data_template` over `data`, so only the
+    `entities` it ends up with counts.
+    """
+    if service is None or service.lower() not in _SCENE_STATE_ACTIONS:
+        return set()
+
+    states = _config_entry_data(config, "entities")
+    if not isinstance(states, dict):
+        return set()
+
+    # Home Assistant lower cases each key before it checks it.
+    return {
+        entity_id
+        for key in states
+        if isinstance(key, str) and valid_entity_id(entity_id := key.lower())
+    }
 
 
 async def _extract_entities_from_script_variables(

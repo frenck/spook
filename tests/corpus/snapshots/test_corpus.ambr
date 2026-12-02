@@ -4152,6 +4152,60 @@
     ]),
   })
 # ---
+# name: test_automation_case[scene-apply-entities-keyed-by-entity-id]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'light.ceiling',
+      'light.living_room',
+      'media_player.living_room_tv',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'scene.apply',
+      'script.remember_lights',
+    ]),
+    'states': list([
+      'media_player.living_room_tv: playing',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_automation_case[scene-create-snapshot-and-restore]
   dict({
     'areas': list([
@@ -12390,6 +12444,56 @@
     'not_entity_ids': list([
     ]),
     'services': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_script_case[scene-create-entities-keyed-by-entity-id]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'light.hallway',
+      'light.porch',
+      'switch.coffee_maker',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'scene.create',
+      'scene.turn_on',
     ]),
     'states': list([
     ]),

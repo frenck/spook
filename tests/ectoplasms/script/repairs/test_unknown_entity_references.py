@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.setup import async_setup_component
+import pytest
 
 from custom_components.spook.ectoplasms.script.repairs.unknown_entity_references import (
     SpookRepair,
@@ -769,3 +770,46 @@ async def test_an_event_waited_for_and_a_logbook_entry_do_not_cancel_out(
     }
 
     assert await _unknown_in_script(hass, {"remote": script}, "remote") == set()
+
+
+@pytest.mark.parametrize("action", ["scene.apply", "scene.create"])
+async def test_a_missing_entity_a_scene_action_sets_is_reported(
+    hass: HomeAssistant, action: str
+) -> None:
+    """Test the entities a scene action sets are read from their keys.
+
+    `entities` is keyed by entity ID. A key that exists is fine, and so is
+    one that is a template.
+    """
+    states = {
+        "light.fireplace_pots": "on",
+        "light.ghost": {"state": "on", "brightness": 80},
+        "{{ target_light }}": "off",
+    }
+    scripts = {
+        "movie": {
+            "sequence": [
+                {"action": action, "data": {"scene_id": "movie", "entities": states}}
+            ]
+        }
+    }
+
+    assert await _unknown_in_script(hass, scripts, "movie") == {"light.ghost"}
+
+
+async def test_entities_keyed_by_entity_id_elsewhere_are_no_entities(
+    hass: HomeAssistant,
+) -> None:
+    """Test only a scene action reads the keys of `entities` as entity IDs."""
+    scripts = {
+        "movie": {
+            "sequence": [
+                {
+                    "action": "acme.set_scene",
+                    "data": {"entities": {"light.ghost": "on"}},
+                }
+            ]
+        }
+    }
+
+    assert await _unknown_in_script(hass, scripts, "movie") == set()
