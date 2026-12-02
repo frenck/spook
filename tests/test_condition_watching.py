@@ -650,6 +650,46 @@ async def test_a_nested_threshold_is_watched_too(hass: HomeAssistant) -> None:
     assert len(turns) == 1, "a nested threshold entity was not watched"
 
 
+async def test_an_input_helper_a_state_is_compared_with_is_watched(
+    hass: HomeAssistant,
+) -> None:
+    """A `state` naming an input helper compares with that helper's state.
+
+    Home Assistant does not extract it either, so the turn would wait for
+    the backstop, and the next unrelated update would get the blame. The
+    clock is not touched here, so anything that arrives came from the
+    change itself.
+    """
+    hass.states.async_set("select.mode", "away")
+    hass.states.async_set("input_select.wanted_mode", "home")
+    await hass.async_block_till_done()
+
+    watcher, turns = await _watching(
+        hass,
+        {
+            "condition": "and",
+            "conditions": [
+                {
+                    "condition": "state",
+                    "entity_id": "select.mode",
+                    "state": ["eco", "input_select.wanted_mode"],
+                }
+            ],
+        },
+    )
+    assert not turns
+
+    hass.states.async_set(
+        "input_select.wanted_mode", "away", context=Context(user_id="mode-picker")
+    )
+    await hass.async_block_till_done()
+    watcher.async_stop()
+
+    assert [turn.user_id for turn in turns if turn] == ["mode-picker"], (
+        "the input helper was not watched"
+    )
+
+
 async def test_a_number_is_not_mistaken_for_an_entity(hass: HomeAssistant) -> None:
     """Which is why a plain string threshold is safe to treat as an entity.
 

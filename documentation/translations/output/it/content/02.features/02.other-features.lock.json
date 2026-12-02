@@ -1004,8 +1004,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "9c09c7b2accd8cb6",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "4ab815c150aaf9a0",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1021,6 +1021,7 @@
         "condition": "condizione",
         "cover": "copertura",
         "entity": "entità",
+        "helper": "aiutante",
         "label": "etichetta",
         "script": "script",
         "state": "stato",
@@ -1041,7 +1042,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",

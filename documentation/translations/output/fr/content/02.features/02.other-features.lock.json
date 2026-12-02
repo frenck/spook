@@ -995,8 +995,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "9f96320596120c3e",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "5f53eabaa204aa98",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -1012,6 +1012,7 @@
         "condition": "condition",
         "cover": "ouverture",
         "entity": "entité",
+        "helper": "entrée",
         "label": "étiquette",
         "script": "script",
         "state": "état",
@@ -1032,7 +1033,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",

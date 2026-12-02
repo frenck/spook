@@ -149,19 +149,24 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "ef67f370309aa6cc",
-      "source": "1525b70bd94cbec5",
+      "hash": "6206ac0d8069a519",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "actie",
         "automation": "automatisering",
+        "condition": "voorwaarde",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
+        "helper": "helper",
         "label": "label",
         "repair": "reparatie",
         "script": "script",
-        "template": "template"
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",

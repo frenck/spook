@@ -241,19 +241,24 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "f4487970f6f9ee35",
-      "source": "d1ec65727456cb67",
+      "hash": "75b396f5a5f412a5",
+      "source": "c7271c41feff8390",
       "glossary": {
+        "action": "Aktion",
         "automation": "Automation",
+        "condition": "Bedingung",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
         "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
-        "template": "Template"
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",

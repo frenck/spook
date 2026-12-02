@@ -20,6 +20,8 @@ from unittest.mock import Mock, patch
 
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import ServiceRegistry, State
+from homeassistant.exceptions import ConditionError
+from homeassistant.helpers import condition, config_validation as cv
 from homeassistant.helpers.condition import Condition
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.trigger import Trigger
@@ -42,6 +44,7 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_refere
     extract_entities_from_trigger_config,
 )
 import pytest
+import voluptuous as vol
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -1931,6 +1934,181 @@ async def test_which_threshold_entity_is_used(
     }
 
     assert await _async_unknown_in_automation(hass, config) == expected
+
+
+async def _async_state_condition(
+    hass: HomeAssistant, **config: Any
+) -> condition.ConditionChecker:
+    """Validate and build a state condition the way an automation does."""
+    validated = await condition.async_validate_condition_config(
+        hass,
+        cv.CONDITION_SCHEMA(
+            {"condition": "state", "entity_id": "select.mode", **config}
+        ),
+    )
+    return await condition.async_from_config(hass, validated)
+
+
+async def test_premise_a_state_naming_an_input_helper_compares_with_its_state(
+    hass: HomeAssistant,
+) -> None:
+    """Test Home Assistant compares with the helper's state, not with its name.
+
+    The premise of reading it as an entity: the condition passes when the
+    states match and fails when they do not, whatever the helper is called.
+    """
+    hass.states.async_set("select.mode", "away")
+    hass.states.async_set("input_select.wanted_mode", "away")
+    checker = await _async_state_condition(hass, state="input_select.wanted_mode")
+
+    assert checker.async_check() is True
+
+    hass.states.async_set("input_select.wanted_mode", "home")
+
+    assert checker.async_check() is False
+
+
+async def test_premise_a_missing_input_helper_state_fails_the_condition(
+    hass: HomeAssistant,
+) -> None:
+    """Test the condition errors every time once that helper is gone.
+
+    With an attribute too: Home Assistant swaps the helper in for the value
+    before it looks at what is compared.
+    """
+    hass.states.async_set("select.mode", "away", {"wanted": "away"})
+
+    for config in (
+        {"state": "input_select.wanted_mode"},
+        {"state": ["home", "input_select.wanted_mode"]},
+        {"attribute": "wanted", "state": "input_select.wanted_mode"},
+    ):
+        checker = await _async_state_condition(hass, **config)
+        with pytest.raises(ConditionError, match="is unavailable"):
+            checker.async_check()
+
+
+async def test_premise_only_an_exact_input_helper_id_is_an_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test anything else is compared as written, the helper never looked up.
+
+    Home Assistant does not lower case it first, and only five input domains
+    count. Those states are plain text, and the state repair's business.
+    """
+    hass.states.async_set("select.mode", "away")
+
+    for state in ("input_select.Wanted_Mode", "sensor.wanted_mode", "input_x.mode"):
+        checker = await _async_state_condition(hass, state=state)
+        assert checker.async_check() is False, state
+
+
+async def test_premise_an_input_helper_state_with_for_is_refused(
+    hass: HomeAssistant,
+) -> None:
+    """Test Home Assistant refuses it with a `for`, so that one never runs."""
+    with pytest.raises(vol.Invalid, match="referencing an entity"):
+        await _async_state_condition(
+            hass, state="input_select.wanted_mode", **{"for": {"minutes": 5}}
+        )
+
+
+def _state_condition_automation(state: Any) -> dict[str, Any]:
+    """Return an automation with a state condition wanting ``state``."""
+    return {
+        "alias": "Mode follows",
+        "triggers": [_STARTED],
+        "conditions": [
+            {"condition": "state", "entity_id": "select.mode", "state": state}
+        ],
+        "actions": [
+            {
+                "if": [
+                    {
+                        "condition": "or",
+                        "conditions": [
+                            {
+                                "condition": "state",
+                                "entity_id": "select.mode",
+                                "attribute": "wanted",
+                                "state": "input_text.wanted_in_step",
+                            }
+                        ],
+                    }
+                ],
+                "then": [{"delay": 0}],
+            }
+        ],
+    }
+
+
+async def test_a_missing_input_helper_compared_with_is_reported(
+    hass: HomeAssistant,
+) -> None:
+    """Test the input helper a state condition compares with is a reference.
+
+    Home Assistant compares with its state, and with it gone the condition
+    errors every time. Its own reading leaves it out. In a list, or nested
+    in a step and with an attribute, it is read all the same.
+    """
+    hass.states.async_set("select.mode", "away")
+
+    config = _state_condition_automation(["home", "input_boolean.vacation_mode"])
+
+    assert await _async_unknown_in_automation(hass, config) == {
+        "input_boolean.vacation_mode",
+        "input_text.wanted_in_step",
+    }
+
+
+async def test_an_input_helper_compared_with_that_is_there_is_fine(
+    hass: HomeAssistant,
+) -> None:
+    """Test a helper that is there is no finding, and a plain state is none.
+
+    `sensor.wanted_mode` is no input helper, so Home Assistant compares it as
+    text. That is the state repair's to judge, not this one.
+    """
+    hass.states.async_set("select.mode", "away")
+    hass.states.async_set("input_select.wanted_mode", "away")
+    hass.states.async_set("input_text.wanted_in_step", "away")
+
+    for state in ("input_select.wanted_mode", "sensor.wanted_mode"):
+        config = _state_condition_automation(state)
+        assert await _async_unknown_in_automation(hass, config) == set(), state
+
+
+async def test_a_state_trigger_waiting_for_an_input_helper_id_is_no_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test a state trigger's `to:` is a state as written, never an entity.
+
+    Home Assistant only swaps in a helper on a state condition. Event data
+    shaped like one is still event data.
+    """
+    hass.states.async_set("select.mode", "away")
+    config = {
+        "alias": "Mode",
+        "triggers": [
+            {
+                "trigger": "state",
+                "entity_id": "select.mode",
+                "to": "input_select.wanted_mode",
+            }
+        ],
+        "actions": [
+            {
+                "event": "mode",
+                "event_data": {
+                    "condition": "state",
+                    "entity_id": "select.mode",
+                    "state": "input_select.in_event_data",
+                },
+            }
+        ],
+    }
+
+    assert await _async_unknown_in_automation(hass, config) == set()
 
 
 class _AcmeTrigger(Trigger):

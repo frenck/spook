@@ -707,8 +707,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "2ccbf364823f994f",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "97ac33806f0f16b8",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -723,6 +723,7 @@
         "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "entity": "Entität",
+        "helper": "Helfer",
         "label": "Label",
         "script": "Skript",
         "state": "Zustand",
@@ -731,7 +732,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",

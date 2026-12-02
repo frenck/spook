@@ -1004,8 +1004,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "fdf8d028a347e86f",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "7ab9a8e477c6de86",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -1021,6 +1021,7 @@
         "condition": "条件",
         "cover": "卷帘",
         "entity": "实体",
+        "helper": "辅助元素",
         "label": "标签",
         "script": "脚本",
         "state": "状态",
@@ -1041,7 +1042,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",

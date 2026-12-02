@@ -970,8 +970,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "01af0f0ed6a4a843",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "ad8d06d6c5594456",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -987,6 +987,7 @@
         "condition": "condición",
         "cover": "persiana",
         "entity": "entidad",
+        "helper": "ayudante",
         "label": "etiqueta",
         "script": "script",
         "state": "estado",
@@ -1006,7 +1007,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",

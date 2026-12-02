@@ -5052,6 +5052,61 @@
     ]),
   })
 # ---
+# name: test_automation_case[state-condition-compares-with-input-helper]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+      'state',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'input_select.wanted_heating_mode',
+      'input_text.holiday_mode',
+      'select.heating_mode',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'select.select_option',
+    ]),
+    'states': list([
+      'select.heating_mode: input_select.trigger_mode',
+      'select.heating_mode: off',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_automation_case[state-condition-match-any-attribute]
   dict({
     'areas': list([
@@ -12687,6 +12742,59 @@
       'light.turn_on',
     ]),
     'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_script_case[state-condition-compares-with-input-helper]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+      'media_player.kitchen_radio: source',
+    ]),
+    'conditions': list([
+      'or',
+      'state',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'input_boolean.radio_wanted',
+      'input_select.kitchen_radio_station',
+      'media_player.kitchen_radio',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'media_player.media_play',
+    ]),
+    'states': list([
+      'media_player.kitchen_radio: input_select.Radio_Mode',
     ]),
     'states_as_numbers': list([
     ]),

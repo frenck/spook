@@ -697,6 +697,59 @@ async def test_a_missing_threshold_entity_is_reported(
     }
 
 
+async def test_a_missing_input_helper_compared_with_is_reported(
+    hass: HomeAssistant,
+) -> None:
+    """Test the input helper a condition step compares with is a reference.
+
+    Home Assistant compares with that helper's state, and with it gone the
+    condition errors every time. A helper that is there is fine, a state
+    that is no input helper is the state repair's, and a trigger waited for
+    takes its `to:` as written.
+    """
+    hass.states.async_set("select.mode", "away")
+    hass.states.async_set("input_select.wanted_mode", "away")
+    scripts = {
+        "mode": {
+            "sequence": [
+                {
+                    "condition": "state",
+                    "entity_id": "select.mode",
+                    "state": ["home", "input_boolean.vacation_mode"],
+                },
+                {
+                    "if": [
+                        {
+                            "condition": "state",
+                            "entity_id": "select.mode",
+                            "state": "input_select.wanted_mode",
+                        },
+                        {
+                            "condition": "state",
+                            "entity_id": "select.mode",
+                            "state": "sensor.wanted_mode",
+                        },
+                    ],
+                    "then": [{"delay": 0}],
+                },
+                {
+                    "wait_for_trigger": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "select.mode",
+                            "to": "input_select.waited_mode",
+                        }
+                    ]
+                },
+            ]
+        }
+    }
+
+    assert await _unknown_in_script(hass, scripts, "mode") == {
+        "input_boolean.vacation_mode"
+    }
+
+
 def _logging(entity_id: str, *steps: dict[str, Any]) -> dict[str, Any]:
     """Return a script filing a logbook entry under ``entity_id``."""
     log = {

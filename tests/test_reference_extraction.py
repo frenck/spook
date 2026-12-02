@@ -13,6 +13,7 @@ from custom_components.spook.reference_extraction import (
     numeric_state_threshold_entities,
     numeric_threshold_entities,
     only_in_disabled_steps,
+    state_condition_entities,
     with_blueprint_switches_off,
     without_disabled_steps,
 )
@@ -550,3 +551,36 @@ def test_numeric_threshold_entities_with_a_type_that_is_no_text() -> None:
     }
 
     assert numeric_threshold_entities(config) == set()
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        (
+            {"condition": "state", "state": "input_select.mode"},
+            {"input_select.mode"},
+        ),
+        (
+            {"condition": "state", "state": ["home", "input_number.level"]},
+            {"input_number.level"},
+        ),
+        (
+            {"condition": "state", "attribute": "a", "state": "input_text.wanted"},
+            {"input_text.wanted"},
+        ),
+        # Home Assistant does not lower case it, so this is a state.
+        ({"condition": "state", "state": "input_select.Mode"}, set()),
+        # Only five input domains count.
+        ({"condition": "state", "state": "sensor.mode"}, set()),
+        ({"condition": "state", "state": "input_button.press"}, set()),
+        ({"condition": "state", "state": "{{ states('input_select.mode') }}"}, set()),
+        ({"condition": "state", "state": 5}, set()),
+        # A state trigger takes its states as written.
+        ({"trigger": "state", "to": "input_select.mode"}, set()),
+        ({"platform": "state", "to": "input_select.mode"}, set()),
+        ({"state": "input_select.mode"}, set()),
+    ],
+)
+def test_state_condition_entities(config: dict[str, Any], expected: set[str]) -> None:
+    """Test only an input helper a state condition compares with is read."""
+    assert state_condition_entities(config) == expected

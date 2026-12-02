@@ -1,0 +1,34 @@
+source: https://www.home-assistant.io/docs/scripts/conditions/#state-condition
+note: >-
+  A condition step whose state is an input helper compares with that
+  helper's state, with an attribute too. The helper is an entity, not a
+  state. One with a capital is no helper to Home Assistant, only text.
+expect:
+  entities:
+    find:
+      - media_player.kitchen_radio
+      - input_select.kitchen_radio_station
+      - input_boolean.radio_wanted
+    not_find:
+      - input_select.radio_mode
+  states:
+    find:
+      - media_player.kitchen_radio: input_select.Radio_Mode
+---
+alias: Kitchen radio on the wanted station
+sequence:
+  - condition: state
+    entity_id: media_player.kitchen_radio
+    attribute: source
+    state: input_select.kitchen_radio_station
+  - condition: or
+    conditions:
+      - condition: state
+        entity_id: media_player.kitchen_radio
+        state: input_boolean.radio_wanted
+      - condition: state
+        entity_id: media_player.kitchen_radio
+        state: input_select.Radio_Mode
+  - action: media_player.media_play
+    target:
+      entity_id: media_player.kitchen_radio

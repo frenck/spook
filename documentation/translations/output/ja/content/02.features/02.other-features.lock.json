@@ -1012,8 +1012,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "0b12d232a6bd59a7",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "cd2d7baeecf64244",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1029,6 +1029,7 @@
         "condition": "条件",
         "cover": "カバー",
         "entity": "エンティティ",
+        "helper": "ヘルパー",
         "label": "ラベル",
         "person": "人",
         "script": "スクリプト",
@@ -1050,7 +1051,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",

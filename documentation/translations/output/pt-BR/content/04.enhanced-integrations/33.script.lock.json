@@ -149,19 +149,24 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "d1b457dcef323f09",
-      "source": "1525b70bd94cbec5",
+      "hash": "a5b0766ce56782bd",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "ação",
         "automation": "automação",
+        "condition": "condição",
         "entity": "entidade",
         "entity ID": "ID da entidade",
+        "helper": "helper",
         "label": "etiqueta",
         "repair": "reparo",
         "script": "script",
-        "template": "template"
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",

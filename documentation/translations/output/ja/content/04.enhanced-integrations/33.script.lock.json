@@ -163,22 +163,27 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "0e3c03c660e478b0",
-      "source": "1525b70bd94cbec5",
+      "hash": "519aa764019a68cf",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "アクション",
         "automation": "オートメーション",
+        "condition": "条件",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
+        "state": "状態",
         "template": "テンプレート",
+        "trigger": "トリガー",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "unknown referenced entities": "参照先が不明なエンティティ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",
