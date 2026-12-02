@@ -29,6 +29,7 @@ from .dashboard_extraction import (
     extract_markdown_devices_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     is_view_node,
+    views_and_strategy,
 )
 from .ectoplasms.automation.repairs import (
     limited_template_functions as automation_limited_functions,
@@ -333,6 +334,20 @@ def _extract_draft_user_ids(config: dict[str, Any]) -> set[str]:
     return extract_user_ids_from_dashboard_node(config)
 
 
+def _extract_draft_markdown_device_ids(config: dict[str, Any]) -> set[str]:
+    """Return the devices a draft's markdown card templates look up.
+
+    For a whole dashboard, only from its views and strategy, like the repair:
+    a card kept at the root for another card to fill in is not drawn there.
+    """
+    if "views" not in config:
+        return extract_markdown_devices_from_dashboard_node(config)
+
+    return set().union(
+        *map(extract_markdown_devices_from_dashboard_node, views_and_strategy(config))
+    )
+
+
 async def _async_check_dashboard(
     hass: HomeAssistant, config: dict[str, Any]
 ) -> dict[str, list[str]]:
@@ -359,7 +374,7 @@ async def _async_check_dashboard(
             hass, config, extract_devices_from_dashboard_node(config)
         )
         | async_filter_known_device_ids(
-            hass, device_ids=extract_markdown_devices_from_dashboard_node(config)
+            hass, device_ids=_extract_draft_markdown_device_ids(config)
         ),
         "services": async_filter_known_services(
             hass, services=extract_actions_from_dashboard_node(config)

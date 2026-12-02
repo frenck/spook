@@ -831,3 +831,25 @@ async def test_a_draft_markdown_card_is_checked_for_devices(
     )
 
     assert found == {"devices": [_GHOST]}
+
+
+async def test_a_draft_dashboard_reads_only_its_views_for_markdown_devices(
+    hass: HomeAssistant,
+) -> None:
+    """Test a card kept at the root of a draft dashboard is not judged there.
+
+    Like decluttering-card's `decluttering_templates`: only drawn, and read,
+    where a view uses it.
+    """
+    template = _markdown(f"{{{{ device_attr('{_GHOST}', 'name') }}}}")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {
+            "decluttering_templates": {"hall": {"card": template}},
+            "views": [{"path": "home", "cards": []}],
+        },
+    )
+
+    assert "devices" not in found
