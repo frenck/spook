@@ -5158,6 +5158,10 @@ def whole_literal_lookups(reading: TemplateReading) -> TemplateReading:
 
     The views read the result the way they read any other reading.
     """
+    # The pairs of one comparison share its list. Asked once per list, not
+    # once per pair, or a guard of a thousand states is gone through a
+    # thousand times.
+    one_state_lists: dict[int, bool] = {}
     return TemplateReading(
         findings=tuple(
             finding for finding in reading.findings if _is_looked_up_whole(finding)
@@ -5170,7 +5174,7 @@ def whole_literal_lookups(reading: TemplateReading) -> TemplateReading:
             for pair in reading.states
             if _is_pair_written_whole(pair)
             and not pair.negative
-            and len(set(pair.listed)) == 1
+            and _names_one_state(pair.listed, one_state_lists)
         ),
         unread=reading.unread,
     )
@@ -5183,6 +5187,13 @@ def _is_looked_up_whole(finding: Finding) -> bool:
         and not finding.in_raw
         and _is_written_whole(finding)
     )
+
+
+def _names_one_state(listed: tuple[str, ...], asked: dict[int, bool]) -> bool:
+    """Return whether a comparison names one state, asked once per list."""
+    if (answer := asked.get(id(listed))) is None:
+        answer = asked[id(listed)] = len(set(listed)) == 1
+    return answer
 
 
 def _is_pair_written_whole(pair: Pair) -> bool:
