@@ -2018,6 +2018,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5715,6 +5717,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -5727,6 +5731,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
@@ -9734,6 +9740,8 @@
     ]),
     'attributes': list([
     ]),
+    'devices': list([
+    ]),
     'entities': list([
     ]),
     'not_entity_ids': list([
@@ -9753,6 +9761,8 @@
     'areas': list([
     ]),
     'attributes': list([
+    ]),
+    'devices': list([
     ]),
     'entities': list([
       'sensor.outdoor_humidity',
@@ -9799,6 +9809,8 @@
     ]),
     'attributes': list([
     ]),
+    'devices': list([
+    ]),
     'entities': list([
     ]),
     'not_entity_ids': list([
@@ -9818,6 +9830,8 @@
     'areas': list([
     ]),
     'attributes': list([
+    ]),
+    'devices': list([
     ]),
     'entities': list([
       'binary_sensor.front_door',
@@ -12804,6 +12818,8 @@
     ]),
     'labels': list([
     ]),
+    'limited_functions': list([
+    ]),
     'loaded': True,
     'not_entity_ids': list([
     ]),
@@ -12814,6 +12830,8 @@
     'states_as_numbers': list([
     ]),
     'states_compared': list([
+    ]),
+    'targets': list([
     ]),
     'templates': list([
     ]),
