@@ -126,11 +126,13 @@ not in the developer docs.
 - Spook's repairs judge icons too. A set they should know about needs its
   names where the integration can read them, like `spook:` has.
 
-The `spook:` set is made by `design/spook/icons.py` from the drawing of the
-ghost: `python3 design/spook/icons.py` after changing it. It writes the list
-of names into the integration (`custom_components/spook/icon_sets/`), the
-paths next to the set, and a picture of each for the website. A test fails
-when they are stale.
+The `spook:` set is the ghost, drawn in code in `design/spook/icons.py`, and
+the icons Material Design Icons misses, one SVG file each in `design/icons/`.
+`python3 design/icons/icons.py` writes the whole set after changing either:
+the list of names into the integration (`custom_components/spook/icon_sets/`),
+the paths next to the set, a picture of each for the website, and the
+contact sheet a new drawing is reviewed on. A test fails when they are stale,
+or a drawing breaks a rule of `design/icons/README.md`.
 
 The `my:` set is the SVG files in `spook/icons/` of the user's
 configuration. The browser never gets a file: the integration reads them

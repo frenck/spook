@@ -1,9 +1,10 @@
 """Tests for Spook's own icons: how they are made, and how repairs judge them.
 
-The `spook:` icons are generated from the drawing of the ghost, into a list
-of names the integration reads and the paths the dashboard bundle draws.
-Both are committed, so the bundle builds without Python. They are only
-worth something while they match what the script makes.
+The `spook:` icons are generated from the drawing of the ghost and the SVG
+files in `design/icons`, into a list of names the integration reads and the
+paths the dashboard bundle draws. Both are committed, so the bundle builds
+without Python. They are only worth something while they match what the
+script makes, and the drawings only while they keep the rules.
 """
 
 # pylint: disable=protected-access,wrong-import-order
@@ -32,8 +33,8 @@ BOX = 24
 
 
 def _generator() -> ModuleType:
-    """Load the generator, which lives next to the drawing, not in a package."""
-    path = ROOT / "design" / "spook" / "icons.py"
+    """Load the generator, which lives next to the drawings, not in a package."""
+    path = ROOT / "design" / "icons" / "icons.py"
     spec = importlib.util.spec_from_file_location("spook_icons", path)
     assert spec is not None
     assert spec.loader is not None
@@ -61,15 +62,15 @@ def test_icons_are_up_to_date() -> None:
         if path not in outputs
     ]
     assert not stale, (
-        f"out of date, run `python3 design/spook/icons.py`: {', '.join(stale)}"
+        f"out of date, run `python3 design/icons/icons.py`: {', '.join(stale)}"
     )
 
 
-def test_every_icon_is_one_path_in_the_box() -> None:
-    """Every path starts somewhere, closes, and goes nowhere outside the box."""
+def test_every_ghost_is_one_path_in_the_box() -> None:
+    """Every path of the ghost starts somewhere, closes, and stays in the box."""
     generator = _generator()
-    for icon in generator.ICONS:
-        path = icon.path()
+    for icon in generator.ghost_icons():
+        path = icon.path
         assert path.startswith("M")
         assert path.endswith("Z")
 
@@ -80,6 +81,100 @@ def test_every_icon_is_one_path_in_the_box() -> None:
                 x, y = (float(value) for value in part.split()[-2:])
                 assert 0 <= x <= BOX, (icon.name, part)
                 assert 0 <= y <= BOX, (icon.name, part)
+
+
+def test_every_drawing_keeps_the_rules() -> None:
+    """Each SVG file in `design/icons` is a drawing the set can ship."""
+    generator = _generator()
+    drawings = generator.drawings()
+
+    assert drawings
+    broken = {
+        drawing.name: drawing.problems for drawing in drawings if drawing.problems
+    }
+    assert not broken
+
+
+def _drawing(tmp_path: Path, name: str, svg: str) -> tuple[str, ...]:
+    """Return what the lint says about one SVG file."""
+    generator = _generator()
+    file = tmp_path / f"{name}.svg"
+    file.write_text(svg, encoding="utf-8")
+    ghost = frozenset(icon.name for icon in generator.ghost_icons())
+    return generator.read_drawing(file, ghost, generator.mdi_names()).problems
+
+
+def _svg(body: str, *, grid: int = 24, words: bool = True) -> str:
+    """Return an SVG file of a drawing, with keywords and a neighbour."""
+    metadata = (
+        "<metadata><keywords>test</keywords><next-to>heat-pump</next-to></metadata>"
+        if words
+        else ""
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {grid} {grid}">'
+        f"{metadata}{body}</svg>"
+    )
+
+
+_SQUARE = '<path d="M4 4H20V20H4Z"/>'
+
+
+@pytest.mark.parametrize(
+    ("name", "svg", "problem"),
+    [
+        ("Heat_Pump-off", _svg(_SQUARE), "lower case"),
+        ("happy", _svg(_SQUARE), "the ghost"),
+        ("heat-pump", _svg(_SQUARE), "Material Design Icons"),
+        # An alias of `mdi:ev-plug-type2`.
+        ("ev-plug-mennekes", _svg(_SQUARE), "Material Design Icons"),
+        # Drawn by the frontend under `mdi:`, from its own code.
+        ("matter", _svg(_SQUARE), "Material Design Icons"),
+        (
+            "test-two-paths",
+            _svg('<path d="M4 4H20V12H4Z"/><path d="M4 14H20V20H4Z"/>'),
+            "2 paths",
+        ),
+        (
+            "test-circle",
+            _svg('<path d="M4 4H20V12H4Z"/><circle cx="12" cy="16" r="2"/>'),
+            "<circle>",
+        ),
+        ("test-stroke", _svg('<path d="M4 4H20V20H4Z" stroke="black"/>'), "a stroke"),
+        (
+            "test-transform",
+            _svg('<path d="M4 4H20V20H4Z" transform="scale(2)"/>'),
+            "a transform",
+        ),
+        (
+            "test-fill-rule",
+            _svg('<path d="M4 4H20V20H4Z" fill-rule="evenodd"/>'),
+            "a fill-rule",
+        ),
+        ("test-grid", _svg(_SQUARE, grid=48), "viewBox"),
+        # A curve that bulges out of the live area between two points inside.
+        ("test-bulge", _svg('<path d="M4 4C4 -2 20 -2 20 4V20H4Z"/>'), "outside"),
+        # The long way round an arc, over the top.
+        ("test-arc", _svg('<path d="M2 12A10.5 10.5 0 1 1 22 12Z"/>'), "outside"),
+        ("test-no-words", _svg(_SQUARE, words=False), "no keywords"),
+    ],
+)
+def test_the_lint_turns_a_drawing_down(
+    tmp_path: Path, name: str, svg: str, problem: str
+) -> None:
+    """Each rule of the guide refuses a drawing that breaks it."""
+    problems = _drawing(tmp_path, name, svg)
+
+    assert any(problem in found for found in problems), problems
+
+
+def test_the_lint_takes_a_drawing_on_the_edge(tmp_path: Path) -> None:
+    """Out to the slash of an off icon is fine, as it is in Material Design Icons."""
+    svg = _svg(
+        '<path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73ZM12 7A5 5 0 1 1 11.99 7Z"/>'
+    )
+
+    assert _drawing(tmp_path, "test-edge", svg) == ()
 
 
 def test_names_are_the_moods_of_the_sensor() -> None:

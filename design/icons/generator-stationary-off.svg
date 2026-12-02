@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>generator, power, backup power, off</keywords>
+    <next-to>generator-stationary, power-plug-off, generator-portable</next-to>
+  </metadata>
+  <path d="M4 5.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20.11 22H2V20H18.11L16.11 18H16C15.45 18 15 17.55 15 17V16.89L14.11 16H9V17C9 17.55 8.55 18 8 18H7C6.45 18 6 17.55 6 17V16H4ZM19.2 16L14.2 11H18V9H12.2L6.2 3H18C19.11 3 20 3.9 20 5V16ZM12 7H18V5H12ZM9.04 10.93L6.37 8.26L5 11H7V15L9.04 10.93Z"/>
+</svg>

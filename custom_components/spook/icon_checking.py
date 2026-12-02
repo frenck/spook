@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 MDI_PREFIX: Final = "mdi"
 SPOOK_PREFIX: Final = "spook"
 
-# Spook's own icons, written by `design/spook/icons.py`.
+# Spook's own icons, written by `design/icons/icons.py`.
 _SPOOK_ICONS: Final = Path(__file__).parent / "icon_sets" / "spook.json"
 
 # Logos the frontend draws under the MDI prefix from its own code, not from
