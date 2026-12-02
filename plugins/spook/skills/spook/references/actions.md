@@ -939,6 +939,28 @@ Data:
 
 Documentation: https://spook.boo/labels#update-a-label
 
+## http
+
+### `http.list_bans`: List IP bans
+
+Lists the IP addresses Home Assistant has banned after too many failed logins, oldest ban first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/http#list-ip-bans
+
+### `http.unban_ip`: Unban IP address
+
+Lifts the ban on IP addresses Home Assistant banned after too many failed logins. Right away, no restart needed, and it stays lifted after one.
+
+Response: on request.
+
+Data:
+
+- `ip_address` (required, text, one or a list): The IP addresses to unban. An address that is not banned is skipped; the response says which ones were unbanned. Example: `203.0.113.7`.
+
+Documentation: https://spook.boo/http#unban-ip-address
+
 ## humidifier
 
 ### `humidifier.decrease_humidity`: Decrease humidity

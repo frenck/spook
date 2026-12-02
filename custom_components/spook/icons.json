@@ -340,6 +340,12 @@
     "homeassistant_update_label": {
       "service": "mdi:tag-edit"
     },
+    "http_list_bans": {
+      "service": "mdi:shield-lock"
+    },
+    "http_unban_ip": {
+      "service": "mdi:shield-lock-open"
+    },
     "humidifier_decrease_humidity": {
       "service": "mdi:water-minus"
     },

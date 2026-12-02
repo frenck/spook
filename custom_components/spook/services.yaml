@@ -1913,6 +1913,29 @@ homeassistant_turn_off_for:
       selector:
         duration:
 
+http_list_bans:
+  name: List IP bans 👻
+  description: >-
+    Lists the IP addresses Home Assistant has banned after too many failed
+    logins, with when each was banned. Oldest ban first.
+
+http_unban_ip:
+  name: Unban IP address 👻
+  description: >-
+    Lifts the ban on IP addresses Home Assistant banned after too many failed
+    logins. Right away, without a restart, and it stays lifted after one.
+  fields:
+    ip_address:
+      name: IP address
+      description: >-
+        The IP addresses to unban. An address that is not banned is skipped;
+        the response says which ones were unbanned.
+      required: true
+      example: "203.0.113.7"
+      selector:
+        text:
+          multiple: true
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-

@@ -937,6 +937,12 @@
     "home_zone_unsupported": {
       "message": "The home zone only takes a latitude, longitude and radius, not: {fields}."
     },
+    "http_ip_ban_disabled": {
+      "message": "IP banning is off in this Home Assistant, so there are no bans to list or lift. It is on unless `ip_ban_enabled` is set to false under `http` in configuration.yaml."
+    },
+    "http_unban_not_saved": {
+      "message": "The ban is lifted until Home Assistant restarts, but could not be taken out of {file}: {error}. Without that, it comes back after a restart."
+    },
     "input_number_not_editable": {
       "message": "This input number is not editable: {entity_id}."
     },
@@ -2960,6 +2966,20 @@
         "duration": {
           "name": "Duration",
           "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "http_list_bans": {
+      "name": "List IP bans",
+      "description": "Lists the IP addresses Home Assistant has banned after too many failed logins, oldest ban first."
+    },
+    "http_unban_ip": {
+      "name": "Unban IP address",
+      "description": "Lifts the ban on IP addresses Home Assistant banned after too many failed logins. Right away, no restart needed, and it stays lifted after one.",
+      "fields": {
+        "ip_address": {
+          "name": "IP address",
+          "description": "The IP addresses to unban. An address that is not banned is skipped; the response says which ones were unbanned."
         }
       }
     },
