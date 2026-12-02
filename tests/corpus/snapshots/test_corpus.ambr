@@ -9260,6 +9260,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9283,6 +9285,8 @@
     'entities': list([
       'alarm_control_panel.home',
       'media_player.living_room',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9308,6 +9312,8 @@
     'entities': list([
       'switch.nursery_camera',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9330,6 +9336,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9356,6 +9364,8 @@
     'entities': list([
       'sensor.garage_temperature',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9379,6 +9389,8 @@
     ]),
     'entities': list([
       'input_select.room',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9409,6 +9421,8 @@
       'light.office_desk_lamp',
       'light.office_night_light',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9430,6 +9444,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9455,6 +9471,8 @@
       'binary_sensor.low_battery_alert',
       'sensor.battery_summary',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9476,6 +9494,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9500,6 +9520,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9522,6 +9544,8 @@
     ]),
     'entities': list([
       'sensor.phone_battery_level',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9546,6 +9570,8 @@
     'entities': list([
       'sensor.body_weight',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9568,6 +9594,8 @@
     ]),
     'entities': list([
       'light.living_room_floor_lamp',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9593,6 +9621,8 @@
       'camera.192_168_1_20',
       'input_boolean.kiosk_camera_popup',
       'light.study',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9621,6 +9651,8 @@
       'sensor.feels_like_temperature',
       'weather.home',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9643,6 +9675,8 @@
     ]),
     'entities': list([
       'input_select.game_room_scene',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9668,6 +9702,8 @@
     'entities': list([
       'sensor.indoor_temperature',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9692,6 +9728,8 @@
       'sensor.installed_version',
       'sensor.pending_updates',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9714,6 +9752,8 @@
     ]),
     'entities': list([
       'binary_sensor.home_server',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9739,6 +9779,8 @@
       'media_player.living_room_soundbar',
       'media_player.living_room_tv',
       'switch.tv_antenna',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9766,6 +9808,8 @@
     'entities': list([
       'sensor.living_room_temperature',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9789,6 +9833,8 @@
     'entities': list([
       'sensor.vibration_sensor_battery',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9810,6 +9856,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9834,6 +9882,8 @@
     ]),
     'entities': list([
       'fan.bedroom',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9860,6 +9910,8 @@
     'entities': list([
       'input_select.season',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9884,6 +9936,8 @@
       'input_number.alarm_volume',
       'input_number.doorbell_volume',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9907,6 +9961,8 @@
     'entities': list([
       'sensor.moon_phase',
       'sun.sun',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9933,6 +9989,8 @@
     'entities': list([
       'weather.home',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -9956,6 +10014,8 @@
     'entities': list([
       'media_player.living_room_tv',
       'sensor.tv_power_state',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -9982,6 +10042,8 @@
       'binary_sensor.car_charger_intelligent_dispatching',
       'sensor.car_charger_slot_1',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10007,6 +10069,8 @@
       'input_boolean.waste_reminder',
       'sensor.waste_days_until_pickup',
       'sensor.waste_next_type',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10036,6 +10100,8 @@
       'person.alex',
       'sensor.washing_machine_remaining',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10062,6 +10128,8 @@
       'fan.bedroom',
       'sun.sun',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10086,6 +10154,8 @@
     ]),
     'entities': list([
       'sensor.air_quality_status',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10112,6 +10182,8 @@
     'entities': list([
       'sensor.heartbeat',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10136,6 +10208,8 @@
       'input_boolean.notify_user',
       'input_text.notify_user_name',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10159,6 +10233,8 @@
     ]),
     'entities': list([
       'weather.home',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
       'climate.living_room.current_temperature',
@@ -10190,6 +10266,8 @@
       'light.bedroom',
       'light.hallway',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10213,6 +10291,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10235,6 +10315,8 @@
     ]),
     'entities': list([
       'sensor.house_power',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10260,6 +10342,8 @@
       'light.hallway_ceiling',
       'light.hallway_chandelier',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10283,6 +10367,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10305,6 +10391,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10326,6 +10414,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10354,6 +10444,8 @@
       'light.kitchen',
       'script.goodnight',
       'sensor.outdoor_temperature',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10384,6 +10476,8 @@
       'lock.back_door',
       'sun.sun',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10409,6 +10503,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10431,6 +10527,8 @@
     ]),
     'entities': list([
       'sensor.home_battery_level',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10455,6 +10553,8 @@
     ]),
     'entities': list([
       'sensor.media_server_process',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10481,6 +10581,8 @@
     'entities': list([
       'cover.bedroom_blind',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
       'cover.bedroom_blind.current_position',
     ]),
@@ -10505,6 +10607,8 @@
     'entities': list([
       'sensor.thermostat_offset_hall',
       'sensor.thermostat_offset_office',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10532,6 +10636,8 @@
       'climate.bedroom',
       'climate.living_room',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10555,6 +10661,8 @@
     'entities': list([
       'input_boolean.show_hidden_cards',
       'weather.home',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10580,6 +10688,8 @@
     'entities': list([
       'switch.pond_pump',
       'switch.pool_pump',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10610,6 +10720,8 @@
       'sensor.washer_state',
       'switch.washer_power',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10632,6 +10744,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10659,6 +10773,8 @@
       'cover.toilet',
       'switch.router_poe',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10682,6 +10798,8 @@
     'entities': list([
       'light.driveway',
       'light.porch',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10709,6 +10827,8 @@
       'light.driveway',
       'light.porch',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10735,6 +10855,8 @@
     'entities': list([
       'light.kitchen',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10760,6 +10882,8 @@
       'sensor.indoor_temperature',
       'sensor.outdoor_temperature',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10784,6 +10908,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10805,6 +10931,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10831,6 +10959,9 @@
     'entities': list([
       'binary_sensor.front_door',
     ]),
+    'floors': list([
+      'ground_floor',
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10852,6 +10983,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10877,6 +11010,8 @@
       'sensor.car_position',
       'zone.home',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10899,6 +11034,8 @@
     ]),
     'entities': list([
       'zone.home',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -10925,6 +11062,8 @@
       'binary_sensor.weather_warning',
       'zone.home',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10950,6 +11089,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10973,6 +11114,8 @@
     ]),
     'entities': list([
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -10995,6 +11138,8 @@
     ]),
     'entities': list([
       'sensor.outdoor_humidity',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11020,6 +11165,33 @@
       'input_text.vacuum_queue',
       'sensor.vacuum_battery',
     ]),
+    'floors': list([
+    ]),
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_dashboard_case[markdown-card-floor-areas]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+    ]),
+    'floors': list([
+      'Upstairs',
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11041,6 +11213,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11068,6 +11242,8 @@
       'climate.living_room',
       'sensor.outdoor_temperature',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
       'cover.garage_door.current_position',
     ]),
@@ -11091,6 +11267,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11116,6 +11294,8 @@
       'sensor.lounge_humidity',
       'sensor.lounge_humidity_min_today',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11139,6 +11319,8 @@
     'entities': list([
       'binary_sensor.waste_pickup_today',
       'sensor.outdoor_temperature',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11164,6 +11346,8 @@
     'entities': list([
       'light.kitchen',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11186,6 +11370,8 @@
     ]),
     'entities': list([
       'alarm_control_panel.home',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11210,6 +11396,8 @@
     'entities': list([
       'light.hallway',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11232,6 +11420,9 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
+      'upstairs',
     ]),
     'not_entity_ids': list([
     ]),
@@ -11256,6 +11447,8 @@
       '60718293a4b5c6d7e8f90a1b2c3d4e5f',
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11283,6 +11476,8 @@
       'climate.office',
       'input_select.office_heating_colour',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11309,6 +11504,8 @@
       'switch.pool_light',
       'switch.pool_pump',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11332,6 +11529,8 @@
     ]),
     'entities': list([
       'climate.office',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
       'climate.office.hvac_action',
@@ -11360,6 +11559,8 @@
       'input_select.floorplan_floor',
       'light.hallway',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11384,6 +11585,8 @@
     'entities': list([
       'climate.living_room',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11407,6 +11610,8 @@
     ]),
     'entities': list([
       'sensor.solar_power',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11433,6 +11638,8 @@
       'sensor.bedroom_humidity',
       'sensor.bedroom_temperature',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11458,6 +11665,8 @@
       'sensor.dishwasher_power',
       'sensor.dryer_power',
       'sensor.house_power',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11486,6 +11695,8 @@
       'sensor.solar_production',
       'weather.home',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11511,6 +11722,8 @@
       'input_boolean.test_environment',
       'light.bedroom',
       'light.living_room',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11538,6 +11751,8 @@
     'entities': list([
       'script.play_music',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11564,6 +11779,8 @@
       'climate.basement',
       'sensor.basement_humidity',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11587,6 +11804,8 @@
     'entities': list([
       'media_player.kitchen',
       'media_player.living_room',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11614,6 +11833,8 @@
     'entities': list([
       'sensor.energy_consumption',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11639,6 +11860,8 @@
       'sensor.solar_afternoon',
       'sensor.solar_morning',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11663,6 +11886,8 @@
       'binary_sensor.washer_door',
       'sensor.washer_progress',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11684,6 +11909,8 @@
     'devices': list([
     ]),
     'entities': list([
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11708,6 +11935,8 @@
     'entities': list([
       'light.attic',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11731,6 +11960,8 @@
     'entities': list([
       'sensor.shopping_list_items',
       'todo.shopping_list',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11757,6 +11988,8 @@
       'light.hallway',
       'light.kitchen',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11782,6 +12015,8 @@
     'entities': list([
       'sensor.pending_updates',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11805,6 +12040,8 @@
     'entities': list([
       'climate.living_room',
       'humidifier.bedroom',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11834,6 +12071,8 @@
       'fan.bedroom',
       'light.front_door',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11856,6 +12095,8 @@
     ]),
     'entities': list([
       'input_select.house_mode',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11882,6 +12123,8 @@
       'calendar.waste_collection',
       'todo.shopping_list',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11906,6 +12149,8 @@
       'binary_sensor.Car_Charger_Dispatching',
       'sensor.car_charger_slot_2',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11928,6 +12173,8 @@
     ]),
     'entities': list([
       'vacuum.downstairs',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -11954,6 +12201,8 @@
       'light.ceiling',
       'light.kitchen',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -11977,6 +12226,8 @@
     'entities': list([
       'alarm_control_panel.home',
       'camera.driveway',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -12004,6 +12255,8 @@
       'cover.garage_door',
       'light.porch',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -12030,6 +12283,8 @@
     'entities': list([
       'person.anne',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -12054,6 +12309,8 @@
       'alarm_control_panel.home',
       'person.alex',
       'sensor.outdoor_temperature',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -12081,6 +12338,8 @@
       'sensor.heater_power',
       'switch.heater',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -12105,6 +12364,8 @@
     'entities': list([
       'sensor.power_usage',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -12127,6 +12388,8 @@
     ]),
     'entities': list([
       'weather.home',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -12154,6 +12417,8 @@
       'sensor.wind_speed',
       'switch.fountain',
     ]),
+    'floors': list([
+    ]),
     'not_entity_ids': list([
     ]),
     'services': list([
@@ -12176,6 +12441,8 @@
     ]),
     'entities': list([
       'vacuum.robot_cleaner',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),
@@ -12200,6 +12467,8 @@
     'entities': list([
       'switch.poe_port_garden',
       'switch.poe_port_living_room',
+    ]),
+    'floors': list([
     ]),
     'not_entity_ids': list([
     ]),

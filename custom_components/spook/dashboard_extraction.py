@@ -743,6 +743,17 @@ def extract_markdown_registry_lookups_from_dashboard_node(
 
 
 @per_dashboard_node
+def extract_markdown_floors_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand the floor lookups.
+
+    Only `floor_areas` and `floor_entities`, which want a floor. As written:
+    a floor ID, a name or an alias. `floor_id` and `floor_name` take an
+    area's name too, so what they are handed may well be an area.
+    """
+    return extract_markdown_registry_lookups_from_dashboard_node(node)["floors"]
+
+
+@per_dashboard_node
 def extract_markdown_devices_from_dashboard_node(node: Any) -> frozenset[str]:
     """Return the device IDs the markdown cards in a dashboard node look up.
 
@@ -1168,6 +1179,19 @@ def extract_devices_the_browser_looks_up(node: Any) -> set[str]:
     devices: set[str] = set()
     _walk_targets(node, "device_id", devices, browser_only=True)
     return devices
+
+
+@per_dashboard_node
+def extract_targeted_floors_from_dashboard_node(node: Any) -> set[str]:
+    """Return the floors targeted anywhere in a dashboard node.
+
+    Only where the frontend reads a target, unlike
+    `extract_floors_from_dashboard_node`, which also takes the floors the
+    areas strategy orders: one it does not find there only moves.
+    """
+    floors: set[str] = set()
+    _walk_targets(node, _FLOOR_ID_KEY, floors)
+    return floors
 
 
 # A navigate action sends the browser to its `navigation_path`. Read off the

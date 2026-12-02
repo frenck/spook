@@ -5,17 +5,18 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ad384a3889ea8722",
-      "source": "5141098421dbacac",
+      "hash": "b61d6d9260d497a6",
+      "source": "9728a38d2b0b0808",
       "glossary": {
         "action": "azione",
         "area": "area",
         "dashboard": "plancia",
         "device": "dispositivo",
+        "floor": "piano",
         "icon": "icona"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -95,6 +96,29 @@
         "device": "dispositivo",
         "integration": "integrazione",
         "integration entry": "voce dell'integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "template": "modello",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "17d40bf04b0222e3",
+      "source": "57fa1e3f846856e8",
+      "glossary": {
+        "Save": "Salva",
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
         "label": "etichetta",
         "repair": "riparazione",
         "template": "modello",
