@@ -10,7 +10,7 @@ description: O Spook adiciona ações, helpers e sensores aos lugares do Home As
 hero:
   headline: O resto da caixa de ferramentas 🧰
   title: Digite 👻. Veja tudo.
-  description: O Spook adiciona {actions} ações, três helpers e um sensor para tudo na sua casa. Nenhuma lista para decorar. Pesquise pelo fantasma quando adicionar uma ação ou um helper, e você recebe exatamente o que o Spook traz. Funciona em qualquer idioma, também.
+  description: O Spook adiciona {actions} ações, seis helpers e um sensor para tudo na sua casa. Nenhuma lista para decorar. Pesquise pelo fantasma quando adicionar uma ação ou um helper, e você recebe exatamente o que o Spook traz. Funciona em qualquer idioma, também.
   screenshot: actions-ghost-search
   alt: A caixa de diálogo Adicionar ação do Home Assistant, com a pesquisa pelo emoji de fantasma, listando ações do Spook como Adiar, Aumentar a temperatura e Aumentar a posição.
 
@@ -46,6 +46,12 @@ sections:
       - title: Tempo no estado
         description: Desde quando a porta está fechada. Diferente de "última alteração", uma reinicialização não começa a contagem de novo.
         icon: i-mdi-timer-sand
+      - title: Atributo como sensor
+        description: O setpoint de um termostato, fora dos atributos e dentro de um sensor com estatísticas de longo prazo.
+        icon: i-mdi-format-list-bulleted-type
+      - title: Tarefa recorrente
+        description: Troque o filtro a cada 90 dias. Vencida, próximo vencimento, e um botão para apertar quando estiver feito.
+        icon: i-mdi-calendar-refresh
 
 more:
   title: Explore a caixa de ferramentas
@@ -59,7 +65,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Helpers
-      description: Inverso, calibração e tempo no estado, explicados.
+      description: Inverso, calibração, cópia somente leitura, tempo no estado, atributo como sensor e tarefa recorrente, explicados.
       icon: i-mdi-tools
       to: /helpers
     - title: As integrações

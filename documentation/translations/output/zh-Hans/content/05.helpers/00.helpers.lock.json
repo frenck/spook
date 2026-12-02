@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "10c15e4ed08bb382",
-      "source": "e9653641c0dbddaf",
+      "hash": "6fafbf7aa6870e9e",
+      "source": "0f564d4f15dfccc5",
       "glossary": {
         "attribute": "属性",
         "entity": "实体",
@@ -14,12 +14,12 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "ce733485aa9ed7ba",
-      "source": "debabd5fc6041421",
+      "hash": "5de463d0cd278493",
+      "source": "cebf17a501e0ec63",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -37,7 +37,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     }
   ]
 }

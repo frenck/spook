@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "fdaf4730216fea7e",
-      "source": "e9653641c0dbddaf",
+      "hash": "66798e96151d7b81",
+      "source": "0f564d4f15dfccc5",
       "glossary": {
         "attribute": "属性",
         "entity": "エンティティ",
@@ -14,12 +14,12 @@
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "b554035866e7a0a0",
-      "source": "debabd5fc6041421",
+      "hash": "379e11b09c7a49d8",
+      "source": "cebf17a501e0ec63",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -37,7 +37,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     }
   ]
 }

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7f23bf68744ab292",
-      "source": "e9653641c0dbddaf",
+      "hash": "276260c95e9a8935",
+      "source": "0f564d4f15dfccc5",
       "glossary": {
         "attribute": "attribut",
         "entity": "entité",
@@ -14,12 +14,12 @@
         "state": "état"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "0565b37325e85bb8",
-      "source": "debabd5fc6041421",
+      "hash": "d06a03f5528c64be",
+      "source": "cebf17a501e0ec63",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -37,7 +37,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     }
   ]
 }

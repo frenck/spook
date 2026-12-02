@@ -10,7 +10,7 @@ description: Spook aggiunge azioni, aiutanti e sensori nei posti di Home Assista
 hero:
   headline: Il resto della cassetta degli attrezzi 🧰
   title: Scrivi 👻. Vedi tutto.
-  description: Spook aggiunge {actions} azioni, tre aiutanti e un sensore per ogni cosa in casa tua. Nessun elenco da imparare a memoria. Cerca il fantasma quando aggiungi un'azione o un aiutante, e trovi esattamente quello che porta Spook. E funziona in ogni lingua.
+  description: Spook aggiunge {actions} azioni, sei aiutanti e un sensore per ogni cosa in casa tua. Nessun elenco da imparare a memoria. Cerca il fantasma quando aggiungi un'azione o un aiutante, e trovi esattamente quello che porta Spook. E funziona in ogni lingua.
   screenshot: actions-ghost-search
   alt: La finestra Aggiungi azione di Home Assistant, con la ricerca dell'emoji del fantasma, che elenca azioni di Spook come Rimanda, Aumenta la temperatura e Aumenta la posizione.
 
@@ -46,6 +46,12 @@ sections:
       - title: Tempo nello stato
         description: Da quando la porta è chiusa. A differenza di "ultima modifica", un riavvio non lo fa ripartire da zero.
         icon: i-mdi-timer-sand
+      - title: Attributo come sensore
+        description: La temperatura impostata di un termostato, fuori dai suoi attributi e dentro un sensore con statistiche a lungo termine.
+        icon: i-mdi-format-list-bulleted-type
+      - title: Attività ricorrente
+        description: Cambia il filtro ogni 90 giorni. Da fare, prossima scadenza, e un pulsante da premere quando è fatto.
+        icon: i-mdi-calendar-refresh
 
 more:
   title: Scava nella cassetta degli attrezzi
@@ -59,7 +65,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Aiutanti
-      description: Inverso, calibrazione e tempo nello stato, spiegati.
+      description: Inverso, calibrazione, copia di sola lettura, tempo nello stato, attributo come sensore e attività ricorrente, spiegati.
       icon: i-mdi-tools
       to: /helpers
     - title: Le integrazioni

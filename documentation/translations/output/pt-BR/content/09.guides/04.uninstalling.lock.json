@@ -28,8 +28,8 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "8a0f2c9e864cf3f5",
-      "source": "07fcdf722fbd19a4",
+      "hash": "efad056884017e92",
+      "source": "b1487411253526e5",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -47,7 +47,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-02"
     },
     {
       "id": "remove-spook",
