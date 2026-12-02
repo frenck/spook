@@ -26,6 +26,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree as ET
+from xml.parsers import expat
 
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import (
@@ -155,6 +156,7 @@ def _style(element: ET.Element) -> dict[str, str]:
         key: value.strip()
         for key in (
             "clip-path",
+            "display",
             "fill",
             "fill-opacity",
             "fill-rule",
@@ -164,6 +166,7 @@ def _style(element: ET.Element) -> dict[str, str]:
             "stroke",
             "stroke-width",
             "transform",
+            "visibility",
         )
         if (value := element.get(key)) is not None
     }
@@ -243,6 +246,12 @@ def _check_presentation(name: str, style: dict[str, str]) -> None:
     if "transform" in style:
         msg = f"a `<{name}>` in it is moved or scaled with a `transform`"
         raise UnusableIconError(msg)
+    if style.get("visibility") in {"hidden", "collapse"}:
+        msg = (
+            f"a `<{name}>` in it is hidden with `visibility`, and something "
+            "inside it may show anyway"
+        )
+        raise UnusableIconError(msg)
     for key in _HIDES:
         if style.get(key, "none") != "none":
             msg = (
@@ -288,6 +297,30 @@ def _absolute_start(data: str) -> str:
     return f"M{found.group(1)} {found.group(2)}{lines}{rest}"
 
 
+def _path_data(path: ET.Element, *, filled: bool, stroked: bool) -> str | None:
+    """Return the data of one path, None for an empty one, or say why not."""
+    if not filled:
+        msg = (
+            "a path in it is not filled, so it is drawn with a stroke, "
+            "and Home Assistant fills icons"
+        )
+        raise UnusableIconError(msg)
+    if stroked:
+        msg = (
+            "a path in it has an outline as well, a `stroke`, and Home "
+            "Assistant only fills icons"
+        )
+        raise UnusableIconError(msg)
+
+    data = (path.get("d") or "").strip()
+    if not data:
+        return None
+    if not _PATH_DATA.match(data):
+        msg = "a path in it holds something other than path data"
+        raise UnusableIconError(msg)
+    return _absolute_start(data)
+
+
 def _paths(
     element: ET.Element, *, filled: bool, stroked: bool, depth: int = 0
 ) -> Iterator[str]:
@@ -306,6 +339,12 @@ def _paths(
             continue
 
         style = _style(child)
+
+        # A hidden layer, like an editor's sketch, is not drawn at all, and
+        # nothing in it can show again.
+        if style.get("display") == "none":
+            continue
+
         _check_presentation(name, style)
 
         # Without a fill of its own, it has the one around it.
@@ -323,26 +362,31 @@ def _paths(
             msg = f"it holds a `<{name}>`, and only `<path>` can be used"
             raise UnusableIconError(msg)
 
-        if not child_filled:
-            msg = (
-                "a path in it is not filled, so it is drawn with a stroke, "
-                "and Home Assistant fills icons"
-            )
-            raise UnusableIconError(msg)
-        if child_stroked:
-            msg = (
-                "a path in it has an outline as well, a `stroke`, and Home "
-                "Assistant only fills icons"
-            )
-            raise UnusableIconError(msg)
+        if data := _path_data(child, filled=child_filled, stroked=child_stroked):
+            yield data
 
-        data = (child.get("d") or "").strip()
-        if not data:
-            continue
-        if not _PATH_DATA.match(data):
-            msg = "a path in it holds something other than path data"
-            raise UnusableIconError(msg)
-        yield _absolute_start(data)
+
+def _refuse_entities(content: bytes) -> None:
+    """Say so when a file defines XML entities, in whatever encoding it is.
+
+    Expat reads the encoding the file declares, so a file in UTF-16 cannot
+    hide a declaration from a look at its bytes.
+    """
+
+    def _refuse(*_args: object) -> None:
+        msg = "it defines XML entities, which an icon has no need for"
+        raise UnusableIconError(msg)
+
+    parser = expat.ParserCreate()
+    parser.EntityDeclHandler = _refuse
+    try:
+        parser.Parse(content, True)  # noqa: FBT003
+    except expat.ExpatError as err:
+        msg = f"it cannot be read as SVG: {err}"
+        raise UnusableIconError(msg) from err
+    except (LookupError, ValueError) as err:
+        msg = f"it cannot be read as SVG, its encoding is unknown: {err}"
+        raise UnusableIconError(msg) from err
 
 
 def parse_icon(content: bytes) -> LocalIcon:
@@ -353,12 +397,13 @@ def parse_icon(content: bytes) -> LocalIcon:
     that defines entities, the stuff an XML bomb is made of, is refused
     before it is parsed. No icon needs one.
     """
-    if b"<!ENTITY" in content:
-        msg = "it defines XML entities, which an icon has no need for"
-        raise UnusableIconError(msg)
+    _refuse_entities(content)
 
     try:
         svg = ET.fromstring(content)  # noqa: S314
+    except (LookupError, ValueError) as err:
+        msg = f"it cannot be read as SVG, its encoding is unknown: {err}"
+        raise UnusableIconError(msg) from err
     except ET.ParseError as err:
         msg = f"it cannot be read as SVG: {err}"
         raise UnusableIconError(msg) from err

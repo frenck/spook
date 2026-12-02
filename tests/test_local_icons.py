@@ -167,6 +167,28 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
             ),
         ),
         (
+            (
+                '<?xml version="1.0" encoding="UTF-16"?>'
+                '<!DOCTYPE svg [<!ENTITY a "M0 0z ">]>'
+                + _SVG.format('<path d="&a;&a;"/>')
+            ).encode("utf-16"),
+            "it defines XML entities, which an icon has no need for",
+        ),
+        (
+            '<?xml version="1.0" encoding="not-a-codec"?>' + _BOAT,
+            (
+                "it cannot be read as SVG, its encoding is unknown: unknown "
+                "encoding: not-a-codec"
+            ),
+        ),
+        (
+            _SVG.format('<g visibility="hidden"><path d="M0 0z"/></g>'),
+            (
+                "a `<g>` in it is hidden with `visibility`, and something inside "
+                "it may show anyway"
+            ),
+        ),
+        (
             _SVG.format("<g>" * 1100 + '<path d="M0 0z"/>' + "</g>" * 1100),
             "its groups are nested more than 32 deep",
         ),
@@ -196,7 +218,7 @@ def test_a_fill_inside_an_unfilled_group_counts() -> None:
         ("<html/>", "it is not an SVG: there is no `<svg>` around it"),
     ],
 )
-def test_what_is_no_icon_says_why(content: str, reason: str) -> None:
+def test_what_is_no_icon_says_why(content: str | bytes, reason: str) -> None:
     """Every way a file can fail has its own reason, with what to change."""
     assert _reason(content) == reason
 
@@ -233,6 +255,29 @@ def test_joined_paths_keep_their_place() -> None:
     )
 
     assert icon.path == "M1 1h2z M5 5l2 0 0 2z"
+
+
+def test_a_hidden_layer_is_left_out() -> None:
+    """A layer an editor hid is not drawn, so it is not part of the icon."""
+    icon = parse_icon(
+        _SVG.format(
+            '<g style="display:none"><path d="M0 0h24v24H0z"/></g><path d="M1 1z"/>'
+        ).encode()
+    )
+
+    assert icon.path == "M1 1z"
+
+
+def test_a_doctype_without_entities_is_fine() -> None:
+    """Illustrator writes the SVG DOCTYPE, which defines nothing."""
+    icon = parse_icon(
+        (
+            '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" '
+            '"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">' + _BOAT
+        ).encode()
+    )
+
+    assert icon.path == "M2 20h20l-3-6H5z"
 
 
 def test_nesting_up_to_the_limit_is_fine() -> None:
