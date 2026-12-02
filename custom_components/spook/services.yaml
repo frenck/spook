@@ -2168,6 +2168,13 @@ media_source_delete_media:
         text:
           multiple: true
 
+persistent_notification_list:
+  name: List notifications 👻
+  description: >-
+    Lists the persistent notifications, oldest first: the ones under
+    Notifications in the sidebar, with their ID, title, message and when they
+    were created.
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-

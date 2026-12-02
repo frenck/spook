@@ -1681,6 +1681,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "persistent-notification-list-notifications",
+      "hash": "852edd8dd4e8238b",
+      "source": "71d6bbf8a2330a96",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "511254b13fa15ce0",
       "source": "49e6c182192889dc",
