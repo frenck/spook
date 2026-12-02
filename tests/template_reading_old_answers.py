@@ -249,8 +249,6 @@ RECORDED: frozenset[str] = frozenset(
         "script/state-attr-of-states-indirection #1",
         "script/state-attr-of-states-indirection #2",
         "script/state-attr-of-states-indirection #3",
-        "script/state-condition-with-templated-state #0",
-        "script/state-condition-with-templated-state #1",
         "script/states-lookup-saved-to-a-variable #0",
         "script/states-lookup-saved-to-a-variable #1",
         "script/system-log-write-logger-and-message #0",
