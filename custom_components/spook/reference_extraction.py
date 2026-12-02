@@ -1275,6 +1275,17 @@ def _collect_every_string(node: Any, found: set[str]) -> None:
             _collect_every_string(item, found)
 
 
+def collect_mentioned_strings(config: Any, found: set[str]) -> None:
+    """Collect every string in ``config`` into ``found``, loosely.
+
+    The same reading `async_collect_mentioned_strings` gives automations and
+    scripts, for anything else that acts on a target: a template helper, a
+    template entity from YAML. A target handed over in a template or through
+    a variable is a target no extraction reports, but its name is in there.
+    """
+    _collect_every_string(config, found)
+
+
 # pylint: disable-next=too-few-public-methods
 class _MentionedStrings(Container[str]):
     """Every string in any automation or script, gathered on the first ask.

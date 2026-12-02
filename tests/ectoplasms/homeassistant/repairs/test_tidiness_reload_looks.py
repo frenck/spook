@@ -9,7 +9,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, NamedTuple
+from unittest.mock import patch
 
+from pytest_homeassistant.common import MockConfigEntry
+
+from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.helpers import (
     area_registry as ar,
     floor_registry as fr,
@@ -25,6 +29,14 @@ from custom_components.spook.ectoplasms.homeassistant.repairs import (
     unused_labels,
 )
 
+from tests.ectoplasms.homeassistant.repairs.tidiness_helpers import (
+    async_set_up_yaml_template,
+    on_a_view,
+    set_dashboard,
+    tapped_to,
+    template_helper_switch,
+    yaml_template_switch,
+)
 from tests.repair_helpers import (
     async_reload_slower_than_the_repair_waits,
     async_wait_out_the_repair,
@@ -176,3 +188,91 @@ async def test_a_reload_that_stops_using_it_raises_the_issue(
     await repair.async_deactivate()
 
     assert issue in issue_registry.issues
+
+
+@_REPORTED
+async def test_a_dashboard_that_starts_using_it_takes_the_issue_away(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    reported: _Reported,
+) -> None:
+    """Test a dashboard saved with a button acting on it takes the issue away.
+
+    Saving a dashboard is no registry change and no reload, so the change of
+    the dashboard is what says to look again.
+    """
+    thing_id = reported.create(hass)
+    issue = (DOMAIN, f"{reported.repair_class.repair}_{thing_id}")
+    freezer.tick(_AGED)
+    set_dashboard(hass, on_a_view(tapped_to(_SOMETHING_ELSE)))
+    repair = await _activated(hass, freezer, reported)
+    assert issue in issue_registry.issues
+
+    set_dashboard(hass, on_a_view(tapped_to({reported.target_key: thing_id})))
+    hass.bus.async_fire(EVENT_LOVELACE_UPDATED, {"url_path": "lovelace"})
+    await hass.async_block_till_done()
+    await async_wait_out_the_repair(hass, freezer)
+    await repair.async_deactivate()
+
+    assert issue not in issue_registry.issues
+
+
+@_REPORTED
+async def test_a_template_reload_that_starts_using_it_takes_the_issue_away(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    reported: _Reported,
+) -> None:
+    """Test a template entity from YAML, once reloaded, takes the issue away."""
+    thing_id = reported.create(hass)
+    issue = (DOMAIN, f"{reported.repair_class.repair}_{thing_id}")
+    freezer.tick(_AGED)
+    await async_set_up_yaml_template(hass, yaml_template_switch(_SOMETHING_ELSE))
+    repair = await _activated(hass, freezer, reported)
+    assert issue in issue_registry.issues
+
+    with patch(
+        "homeassistant.config.load_yaml_config_file",
+        autospec=True,
+        return_value={
+            "template": [yaml_template_switch({reported.target_key: thing_id})]
+        },
+    ):
+        await hass.services.async_call("template", "reload", blocking=True)
+    await hass.async_block_till_done()
+    await async_wait_out_the_repair(hass, freezer)
+    await repair.async_deactivate()
+
+    assert issue not in issue_registry.issues
+
+
+@_REPORTED
+async def test_a_template_helper_that_starts_using_it_takes_the_issue_away(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    reported: _Reported,
+) -> None:
+    """Test a template helper changed in the UI to use it takes the issue away."""
+    thing_id = reported.create(hass)
+    issue = (DOMAIN, f"{reported.repair_class.repair}_{thing_id}")
+    freezer.tick(_AGED)
+    entry = MockConfigEntry(
+        domain="template",
+        title="Helper",
+        options=template_helper_switch(_SOMETHING_ELSE),
+    )
+    entry.add_to_hass(hass)
+    repair = await _activated(hass, freezer, reported)
+    assert issue in issue_registry.issues
+
+    hass.config_entries.async_update_entry(
+        entry, options=template_helper_switch({reported.target_key: thing_id})
+    )
+    await hass.async_block_till_done()
+    await async_wait_out_the_repair(hass, freezer)
+    await repair.async_deactivate()
+
+    assert issue not in issue_registry.issues

@@ -170,8 +170,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "9963a2de6a347792",
-      "source": "6447e37649959ea8",
+      "hash": "2b09efdb5788c2af",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Entferne diesen leeren Bereich",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -179,50 +179,54 @@
         "action": "Aktion",
         "area": "Bereich",
         "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
         "device": "Gerät",
+        "entity": "Entität",
+        "helper": "Helfer",
         "label": "Label",
         "repair": "Reparatur",
-        "script": "Skript"
+        "script": "Skript",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "8332c18da3da6c35",
-      "source": "1dc8dffbc38858a2",
+      "hash": "c462085dee294653",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Entferne diese leere Etage",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep it, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "area": "Bereich",
-        "automation": "Automation",
+        "dashboard": "Dashboard",
         "floor": "Etage",
         "label": "Label",
         "repair": "Reparatur",
-        "script": "Skript"
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "8b92873f02db587c",
-      "source": "b56369896b90e4ff",
+      "hash": "0f7efaad91c43c7a",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Entferne dieses unbenutzte Label",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep it, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "area": "Bereich",
-        "automation": "Automation",
         "device": "Gerät",
         "entity": "Entität",
         "label": "Label",
         "repair": "Reparatur",
-        "script": "Skript"
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",

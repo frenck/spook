@@ -170,8 +170,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "ea6dfacac9500938",
-      "source": "6447e37649959ea8",
+      "hash": "b34609b3b9118a52",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Remover esta área vazia",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -179,50 +179,54 @@
         "action": "ação",
         "area": "área",
         "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
         "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "77235cd936defa0a",
-      "source": "1dc8dffbc38858a2",
+      "hash": "58e00d58733bbf59",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Remover este andar vazio",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
         "area": "área",
-        "automation": "automação",
+        "dashboard": "dashboard",
         "floor": "andar",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "ed907abf465a3f1f",
-      "source": "b56369896b90e4ff",
+      "hash": "dd58235bf6423ca8",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Remover esta etiqueta sem uso",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
         "area": "área",
-        "automation": "automação",
         "device": "dispositivo",
         "entity": "entidade",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",

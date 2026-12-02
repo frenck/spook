@@ -709,6 +709,31 @@ def extract_markdown_areas_from_dashboard_node(node: Any) -> frozenset[str]:
     )
 
 
+@per_dashboard_node
+def extract_markdown_registry_lookups_from_dashboard_node(
+    node: Any,
+) -> dict[str, frozenset[str]]:
+    """Return what the markdown cards in a dashboard node hand each registry lookup.
+
+    By kind of lookup: `areas`, `floors`, `floors_or_areas` and `labels`
+    (`template_reading.registry_lookups_in_reading`). As written, without a
+    card's own placeholder, like `extract_markdown_areas_from_dashboard_node`.
+    For what uses an area, floor or label, where a floor lookup handed an
+    area is the area in use too. The unknown area repair reads only what
+    must be an area.
+    """
+    readings = read_markdown_templates(node)
+    return {
+        kind: frozenset(
+            value
+            for reading in readings
+            for value in registry_lookups_in_reading(reading, kind)
+            if not any(mark in value for mark in FILLED_IN_LATER)
+        )
+        for kind in ("areas", "floors", "floors_or_areas", "labels")
+    }
+
+
 def views_and_strategy(config: Any) -> list[Any]:
     """Return the parts of a dashboard config the repairs read.
 
@@ -725,6 +750,65 @@ def views_and_strategy(config: Any) -> list[Any]:
     if isinstance(strategy := config.get("strategy"), dict):
         parts.append(strategy)
     return parts
+
+
+# Like `area_id`, a target: of a tap action, of the entities section strategy,
+# of a location condition. Only ever the ID, never anything a card captions.
+_FLOOR_ID_KEY = "floor_id"
+_LABEL_ID_KEY = "label_id"
+
+
+def _walk_floors(node: Any, floors: set[str]) -> None:
+    """Recursively collect floor references from a configuration node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_floors(item, floors)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_plain(node.get(_FLOOR_ID_KEY), floors)
+
+    # The areas dashboard strategy orders the floors it shows by their ID.
+    if isinstance(floors_display := node.get("floors_display"), dict):
+        for sub_key in ("hidden", "order"):
+            _collect_plain(floors_display.get(sub_key), floors)
+
+    for child in _worth_descending_into(node):
+        _walk_floors(child, floors)
+
+
+@per_dashboard_node
+def extract_floors_from_dashboard_node(node: Any) -> set[str]:
+    """Return the floor references found anywhere in a dashboard node."""
+    floors: set[str] = set()
+    _walk_floors(node, floors)
+    return floors
+
+
+def _walk_labels(node: Any, labels: set[str]) -> None:
+    """Recursively collect label references from a configuration node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_labels(item, labels)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_plain(node.get(_LABEL_ID_KEY), labels)
+
+    for child in _worth_descending_into(node):
+        _walk_labels(child, labels)
+
+
+@per_dashboard_node
+def extract_labels_from_dashboard_node(node: Any) -> set[str]:
+    """Return the label references found anywhere in a dashboard node."""
+    labels: set[str] = set()
+    _walk_labels(node, labels)
+    return labels
 
 
 # The two kinds of action that call one. `call-service` is the old name for

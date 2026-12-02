@@ -188,8 +188,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "5ec1762a16f3f08d",
-      "source": "6447e37649959ea8",
+      "hash": "8c6a2c9234974b9f",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Supprimer la pièce vide",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -197,57 +197,61 @@
         "action": "action",
         "area": "pièce",
         "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
         "device": "appareil",
+        "entity": "entité",
+        "helper": "entrée",
         "label": "étiquette",
         "repair": "correction",
         "script": "script",
+        "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "749214cd90ad314b",
-      "source": "1dc8dffbc38858a2",
+      "hash": "17bf01c386b1c9a4",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Supprimer l'étage vide",
         "Let me fix it myself": "Laissez-moi le corriger",
         "Keep it, stop telling me": "Gardez-le et arrêtez de me le demander",
         "area": "pièce",
-        "automation": "automatisation",
+        "dashboard": "tableau de bord",
         "floor": "étage",
         "label": "étiquette",
         "repair": "correction",
-        "script": "script",
+        "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "a10b1bbc274f25cf",
-      "source": "b56369896b90e4ff",
+      "hash": "34f7d3ac706ba966",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Supprimer l'étiquette inutilisée",
         "Let me fix it myself": "Laissez-moi le corriger",
         "Keep it, stop telling me": "Gardez-le et arrêtez de me le demander",
         "area": "pièce",
-        "automation": "automatisation",
         "device": "appareil",
         "entity": "entité",
         "label": "étiquette",
         "repair": "correction",
-        "script": "script",
+        "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",

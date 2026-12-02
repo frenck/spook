@@ -170,8 +170,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "a9ccc6860062771a",
-      "source": "6447e37649959ea8",
+      "hash": "3d50e78a82b04f37",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Verwijder deze lege ruimte",
         "Let me fix it myself": "Ik los het zelf op",
@@ -179,50 +179,54 @@
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
         "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
         "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "023e0b7b060703af",
-      "source": "1dc8dffbc38858a2",
+      "hash": "8663f7219b2ae8c3",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Verwijder deze lege verdieping",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "area": "ruimte",
-        "automation": "automatisering",
+        "dashboard": "dashboard",
         "floor": "verdieping",
         "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "e21cf52fe74cf811",
-      "source": "b56369896b90e4ff",
+      "hash": "1a56ef49c65369ed",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Verwijder dit ongebruikte label",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "area": "ruimte",
-        "automation": "automatisering",
         "device": "apparaat",
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",

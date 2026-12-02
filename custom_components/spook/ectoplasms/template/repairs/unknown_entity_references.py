@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Any
-from weakref import WeakKeyDictionary
 
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_STATE_CHANGED
 from homeassistant.core import Event, callback
@@ -38,28 +37,15 @@ from ..configuration import (
     YamlTemplateEntity,
     async_get_yaml_template_entities,
     async_is_current,
+    forget_options_of_all_but,
+    options_to_read,
     own_configuration,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.config_entries import ConfigEntry
-
     from ....exclusions import ExcludedKind
-
-
-# The copy of each helper's options that is read, by the helper's config
-# entry. Kept here and not with the repair: a reload of Spook makes a new
-# repair, and new copies would be new configurations to the readers that
-# remember, read all over again and kept next to the old ones. The options
-# did not change.
-#
-# Held weakly, so a copy goes with its helper also when Spook is not around
-# to look any more.
-_OPTIONS_TO_READ: WeakKeyDictionary[
-    ConfigEntry, tuple[Mapping[str, Any], dict[str, Any]]
-] = WeakKeyDictionary()
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -91,20 +77,6 @@ class SpookRepair(AbstractSpookRepair):
     # under its entity, and each issue says which. Kept out by either.
     excluded_by_label = "config_entry"
     excluded_as_well = frozenset({"entity"})
-
-    def _options_of(self, entry: ConfigEntry) -> dict[str, Any]:
-        """Return the options of a helper as a mapping to read.
-
-        The same copy every round, a new one only when the helper gets new
-        options. A copy made every round would be a configuration no one asks
-        about again, kept by every reader that remembers what it read.
-        """
-        options = entry.options
-        copied = _OPTIONS_TO_READ.get(entry)
-        if copied is None or copied[0] is not options:
-            copied = (options, dict(options))
-            _OPTIONS_TO_READ[entry] = copied
-        return copied[1]
 
     async def async_activate(self) -> None:
         """Activate the repair."""
@@ -139,11 +111,9 @@ class SpookRepair(AbstractSpookRepair):
         known_services = async_get_all_services(self.hass)
 
         entries = self.hass.config_entries.async_entries(self.domain)
-        # Whatever is gone is forgotten.
-        for gone in set(_OPTIONS_TO_READ) - set(entries):
-            del _OPTIONS_TO_READ[gone]
+        forget_options_of_all_but(entries)
         for entry in entries:
-            options = self._options_of(entry)
+            options = options_to_read(entry)
             shadowed = names_given_to_templates(options)
             referenced = await async_entity_ids_in_configuration(
                 options, shadowed, known_services=known_services

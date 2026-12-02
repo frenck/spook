@@ -163,6 +163,32 @@ async def test_blueprint_in_uncheckable_domain_is_ignored(
     )
 
 
+async def test_an_unused_template_blueprint_is_never_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a template blueprint nothing uses is left alone, next to one that is not.
+
+    Spook cannot tell which template entities use a blueprint the way it
+    can for automations and scripts, so it never offers to delete one.
+    """
+    hass.data[blueprint.DOMAIN] = {
+        "automation": _FakeDomainBlueprints({"motion.yaml": _blueprint()}),
+        "template": _FakeDomainBlueprints({"inverted.yaml": _blueprint("Inverted")}),
+    }
+
+    await SpookRepair(hass).async_inspect()
+
+    # The premise: an unused automation blueprint next to it is reported.
+    assert issue_registry.async_get_issue(DOMAIN, _ISSUE_ID)
+    assert (
+        issue_registry.async_get_issue(
+            DOMAIN, "unused_blueprints_template:inverted.yaml"
+        )
+        is None
+    )
+
+
 async def test_fix_flow_remove_option_removes_blueprint(
     hass: HomeAssistant,
 ) -> None:

@@ -5,17 +5,33 @@ automation, script, scene and dashboard and ask what in there is missing;
 this reads the same things, the same way, and asks where one thing turns up.
 Same readers on purpose: an answer that disagreed with a repair about what an
 automation names would be worse than no answer.
+
+The repairs that offer to remove an empty area, an empty floor or an unused
+label ask the same question about every one of them, before they offer to,
+so they read the areas, floors and labels named anywhere with the very same
+readers too. See `async_registry_names_everywhere`.
 """
 
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.components import automation, lovelace, script
-from homeassistant.helpers import entity_registry as er
+from homeassistant.core import HassJob, callback
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    floor_registry as fr,
+    label_registry as lr,
+)
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.normalized_name_base_registry import normalize_name
+from homeassistant.util.hass_dict import HassKey
 
 from .action_extraction import (
     async_extract_entities_from_action_config,
@@ -26,11 +42,22 @@ from .dashboard_extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_entities_from_dashboard_node,
+    extract_floors_from_dashboard_node,
+    extract_labels_from_dashboard_node,
+    extract_markdown_registry_lookups_from_dashboard_node,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
-from .ectoplasms.lovelace.dashboards import async_dashboard_configs
+from .ectoplasms.lovelace.dashboards import (
+    async_dashboard_configs,
+    async_last_dashboard_change,
+)
+from .ectoplasms.template.configuration import (
+    async_get_yaml_template_entities,
+    async_yaml_template_sources,
+    options_to_read,
+)
 from .entity_filtering import (
     async_find_services_in_sequence,
     async_get_all_services,
@@ -44,17 +71,27 @@ from .helper_sources import (
     min_max_members,
 )
 from .reference_extraction import (
+    collect_mentioned_strings,
     core_references,
     extract_targets_from_config,
     names_given_to_templates,
     without_never_rendered,
 )
-from .repairs import INSPECTION_YIELD_INTERVAL
-from .template_reading import async_entity_ids_in_configuration
+from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
+from .template_reading import (
+    async_entity_ids_in_configuration,
+    registry_lookups_in_configuration,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Callable, Hashable, Iterable
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+    from .ectoplasms.lovelace.dashboards import Dashboard
+    from .ectoplasms.template.configuration import YamlTemplateEntity
+    from .reference_extraction import CoreReferenceKind
 
 type ReferenceType = Literal["entity", "action", "area", "floor", "label"]
 
@@ -75,6 +112,31 @@ _MIN_MAX_HELPER_DOMAIN = "min_max"
 
 # Where Home Assistant keeps the scenes made in the UI and in YAML.
 _SCENES = "homeassistant_scene"
+
+# Which template lookups name each of them, and where the targets of each are
+# kept. `floor_id()` and `floor_name()` take the name of an area as well as
+# that of a floor (`template_reading._REGISTRY_LOOKUPS`), so what they are
+# handed counts for both. `labels()` takes an area, so that counts for one.
+_TEMPLATE_LOOKUPS: dict[ReferenceType, tuple[str, ...]] = {
+    "area": ("areas", "floors_or_areas"),
+    "floor": ("floors", "floors_or_areas"),
+    "label": ("labels",),
+}
+_REGISTRY_REFERENCE_TYPES: tuple[ReferenceType, ...] = ("area", "floor", "label")
+_CORE_KINDS: dict[ReferenceType, CoreReferenceKind] = {
+    "area": "areas",
+    "floor": "floors",
+    "label": "labels",
+}
+_TARGETS: dict[ReferenceType, str] = {
+    "area": "area_ids",
+    "floor": "floor_ids",
+    "label": "label_ids",
+}
+
+# What nothing of a configuration is read as. The areas, floors and labels
+# never are actions, whatever a template does with a name.
+_NO_SERVICES: Final[set[str]] = set()
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,32 +273,176 @@ def _add_targets(
     """Add the areas, floors and labels, from Home Assistant and the raw config.
 
     Home Assistant's own lists miss what sits in a `repeat`, Spook's walker
-    picks that up, and the repairs take both. So does this.
+    picks that up, and the repairs take both. So does this. Home Assistant's
+    lists also miss what a template looks up, by ID, name or alias, which
+    the walker reads as well.
     """
-    targets = extract_targets_from_config(raw_config)
-    if "area" in wanted:
-        named["area"] = core_references(entity, "areas") | targets.area_ids
-    if "floor" in wanted:
-        named["floor"] = core_references(entity, "floors") | targets.floor_ids
-    if "label" in wanted:
-        named["label"] = core_references(entity, "labels") | targets.label_ids
+    for kind, found in registry_names_in_configuration(raw_config, wanted).items():
+        named[kind] = core_references(entity, _CORE_KINDS[kind]) | found
+
+
+def registry_names_in_configuration(
+    config: Any, wanted: Iterable[ReferenceType]
+) -> dict[ReferenceType, set[str]]:
+    """Return the areas, floors and labels a configuration names, as written.
+
+    Every target, wherever it nests, like `extract_targets_from_config`. And
+    what its templates hand `area_entities`, `floor_areas`, `label_entities`
+    and friends: an ID, a name or an alias, as it was written down. Telling
+    which area, floor or label that is, is up to the one asking: see
+    `NamedRegistryReferences`.
+
+    The templates are read from the configuration as it is, the parts Home
+    Assistant never renders included. That is how the repairs about unknown
+    areas, floors and labels read them (`async_raw_config_references`), so
+    what they already read is handed back instead of read again. A
+    description naming an area keeps it in use: for keeping quiet, that is
+    fine.
+    """
+    kinds = [kind for kind in wanted if kind in _TEMPLATE_LOOKUPS]
+    if not kinds:
+        return {}
+
+    targets = extract_targets_from_config(config)
+    shadowed = names_given_to_templates(config)
+    return {
+        kind: set(getattr(targets, _TARGETS[kind])).union(
+            *(
+                registry_lookups_in_configuration(config, lookups, shadowed)
+                for lookups in _TEMPLATE_LOOKUPS[kind]
+            )
+        )
+        for kind in kinds
+    }
+
+
+@callback
+def async_names_it_goes_by(
+    hass: HomeAssistant, kind: ReferenceType, reference: str
+) -> frozenset[str]:
+    """Return what an area, floor or label is also called, normalized.
+
+    Its name and its aliases, the way Home Assistant finds one by either: in
+    any case and spacing. Nothing for anything else, or one that is not there.
+    """
+    entry: ar.AreaEntry | fr.FloorEntry | lr.LabelEntry | None = None
+    if kind == "area":
+        entry = ar.async_get(hass).async_get_area(reference)
+    elif kind == "floor":
+        entry = fr.async_get(hass).async_get_floor(reference)
+    elif kind == "label":
+        entry = lr.async_get(hass).async_get_label(reference)
+
+    if entry is None:
+        return frozenset()
+    return normalized_names_of(entry)
+
+
+def normalized_names_of(
+    entry: ar.AreaEntry | fr.FloorEntry | lr.LabelEntry,
+) -> frozenset[str]:
+    """Return the name and aliases of an area, floor or label, normalized."""
+    return frozenset(
+        normalize_name(name)
+        for name in (entry.name, *getattr(entry, "aliases", ()))
+        if name
+    )
+
+
+# Why nothing is said to be unused while a dashboard will not load.
+_A_DASHBOARD_UNREAD = "A dashboard could not be read, and may use what looks unused"
+
+
+@dataclass(frozen=True, slots=True)
+class NamedRegistryReferences:
+    """The areas, floors or labels named somewhere, as written and by name.
+
+    `mentioned` is every string of the template helpers and the template
+    entities from YAML, the way `async_collect_mentioned_strings` reads the
+    automations and scripts: a target handed over in a template or through a
+    variable is only found that way. An ID only, like those.
+
+    Not `complete` when a dashboard could not be read: what it names is not
+    in here, so nothing can be told unused by this. Nor when something it
+    was read from changed while it was read, see
+    `async_registry_names_everywhere`.
+    """
+
+    as_written: frozenset[str]
+    normalized: frozenset[str]
+    mentioned: frozenset[str] = frozenset()
+    complete: bool = True
+
+    @classmethod
+    def of(
+        cls,
+        found: Iterable[str],
+        mentioned: frozenset[str] = frozenset(),
+        *,
+        complete: bool = True,
+    ) -> NamedRegistryReferences:
+        """Return what was found, ready to be asked about."""
+        as_written = frozenset(found)
+        return cls(
+            as_written,
+            frozenset(normalize_name(value) for value in as_written),
+            mentioned,
+            complete,
+        )
+
+    def raise_if_incomplete(self) -> None:
+        """Raise `CouldNotLook` when this is not all there is.
+
+        Asked only once something would be said to be unused: what is
+        missing may well use it. Only a repair says why, and for a repair it
+        is always a dashboard that could not be read: what changed while it
+        was read is the fix's worry alone.
+        """
+        if not self.complete:
+            raise CouldNotLook(_A_DASHBOARD_UNREAD)
+
+    def names(self, reference: str, also_called: frozenset[str]) -> bool:
+        """Return whether one of these is the ID, a name or an alias.
+
+        Loose on purpose, like Home Assistant is: a name in any case and
+        spacing finds the same area. A name that two of them share, or that
+        is also another one's ID, keeps both: this only decides whether to
+        keep quiet, see `registry_usage`.
+        """
+        return (
+            reference in self.as_written
+            or reference in self.mentioned
+            or not self.normalized.isdisjoint(also_called)
+        )
 
 
 def _matches(
-    named: dict[ReferenceType, set[str]], reference: str
-) -> list[ReferenceType]:
-    """Return what the reference was found as, in the order it was asked."""
-    return [kind for kind, found in named.items() if reference in found]
-
-
-async def _async_find_in_automations_and_scripts(
-    hass: HomeAssistant,
+    named: dict[ReferenceType, set[str]],
     reference: str,
+    also_called: dict[ReferenceType, frozenset[str]],
+) -> list[ReferenceType]:
+    """Return what the reference was found as, in the order it was asked.
+
+    An area, floor or label is found by its name or an alias too, which is
+    how a template can name one.
+    """
+    return [
+        kind
+        for kind, found in named.items()
+        if reference in found
+        or (
+            (names := also_called.get(kind))
+            and any(normalize_name(value) in names for value in found)
+        )
+    ]
+
+
+async def _async_read_automations_and_scripts(
+    hass: HomeAssistant,
     wanted: tuple[ReferenceType, ...],
     known_services: set[str],
-) -> list[Usage]:
-    """Return the automations and scripts that use the reference."""
-    usages: list[Usage] = []
+) -> AsyncIterator[tuple[str, Any, dict[ReferenceType, set[str]]]]:
+    """Yield every automation and script, with what it names."""
     instances = hass.data.get(DATA_INSTANCES, {})
 
     for domain, reader in (
@@ -258,18 +464,30 @@ async def _async_find_in_automations_and_scripts(
             with reading_for(entity):
                 named = await reader(hass, entity, wanted, known_services)
 
-            usages.extend(
-                Usage(
-                    kind=domain,
-                    id=entity.entity_id,
-                    name=entity.name or entity.entity_id,
-                    matched_as=matched_as,
-                    edit_url=_edit_url(domain, entity),
-                )
-                for matched_as in _matches(named, reference)
-            )
+            yield domain, entity, named
 
-    return usages
+
+async def _async_find_in_automations_and_scripts(
+    hass: HomeAssistant,
+    reference: str,
+    wanted: tuple[ReferenceType, ...],
+    known_services: set[str],
+    also_called: dict[ReferenceType, frozenset[str]],
+) -> list[Usage]:
+    """Return the automations and scripts that use the reference."""
+    return [
+        Usage(
+            kind=domain,
+            id=entity.entity_id,
+            name=entity.name or entity.entity_id,
+            matched_as=matched_as,
+            edit_url=_edit_url(domain, entity),
+        )
+        async for domain, entity, named in _async_read_automations_and_scripts(
+            hass, wanted, known_services
+        )
+        for matched_as in _matches(named, reference, also_called)
+    ]
 
 
 def _find_in_scenes(hass: HomeAssistant, reference: str) -> list[Usage]:
@@ -317,33 +535,81 @@ def _named_by_view(
         named["entity"] = extract_entities_from_dashboard_node(view)
     if "action" in wanted:
         named["action"] = extract_actions_from_dashboard_node(view)
+    # A markdown card's template can name an area, floor or label too, by
+    # its ID, its name or an alias, the way any other template does.
+    markdown = (
+        extract_markdown_registry_lookups_from_dashboard_node(view)
+        if any(kind in _TEMPLATE_LOOKUPS for kind in wanted)
+        else {}
+    )
     if "area" in wanted:
-        named["area"] = extract_areas_from_dashboard_node(view)
+        named["area"] = extract_areas_from_dashboard_node(view).union(
+            *(markdown[lookup] for lookup in _TEMPLATE_LOOKUPS["area"])
+        )
+    if "floor" in wanted:
+        named["floor"] = extract_floors_from_dashboard_node(view).union(
+            *(markdown[lookup] for lookup in _TEMPLATE_LOOKUPS["floor"])
+        )
+    if "label" in wanted:
+        named["label"] = extract_labels_from_dashboard_node(view).union(
+            *(markdown[lookup] for lookup in _TEMPLATE_LOOKUPS["label"])
+        )
     return named
 
 
-async def _async_find_in_dashboards(
-    hass: HomeAssistant, reference: str, wanted: tuple[ReferenceType, ...]
-) -> list[Usage]:
-    """Return the dashboards that use the reference, pointing at the first view."""
-    if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is None:
-        return []
+async def _async_read_dashboards(
+    hass: HomeAssistant,
+    wanted: tuple[ReferenceType, ...],
+    *,
+    unreadable: set[str] | None = None,
+) -> AsyncIterator[
+    tuple[Dashboard, str, list[tuple[int | str, dict[ReferenceType, set[str]]]]]
+]:
+    """Yield every dashboard, its URL path, and what each of its views names.
 
-    usages: list[Usage] = []
+    A dashboard run by a strategy, like the areas dashboard, has no views
+    stored at all: only the strategy and its options. The views it makes are
+    opened from the first one, so that is where what it names is.
+
+    Given `unreadable`, the URL path of one that would not load goes in it,
+    see `async_dashboard_configs`.
+    """
+    if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is None:
+        return
+
     async for dashboard, url_path, config in async_dashboard_configs(
-        lovelace_data.dashboards
+        lovelace_data.dashboards, unreadable=unreadable
     ):
         if not isinstance(config, dict):
             continue
 
-        title = (dashboard.config or {}).get("title", url_path)
-        found: dict[ReferenceType, int | str] = {}
+        views: list[tuple[int | str, dict[ReferenceType, set[str]]]] = []
         with reading_dashboard(dashboard):
             for view_index, view in enumerate(config.get("views") or []):
-                if not isinstance(view, dict):
-                    continue
-                for matched_as in _matches(_named_by_view(view, wanted), reference):
-                    found.setdefault(matched_as, view.get("path") or view_index)
+                if isinstance(view, dict):
+                    views.append(
+                        (view.get("path") or view_index, _named_by_view(view, wanted))
+                    )
+            if isinstance(strategy := config.get("strategy"), dict):
+                views.append((0, _named_by_view(strategy, wanted)))
+
+        yield dashboard, url_path, views
+
+
+async def _async_find_in_dashboards(
+    hass: HomeAssistant,
+    reference: str,
+    wanted: tuple[ReferenceType, ...],
+    also_called: dict[ReferenceType, frozenset[str]],
+) -> list[Usage]:
+    """Return the dashboards that use the reference, pointing at the first view."""
+    usages: list[Usage] = []
+    async for dashboard, url_path, views in _async_read_dashboards(hass, wanted):
+        title = (dashboard.config or {}).get("title", url_path)
+        found: dict[ReferenceType, int | str] = {}
+        for view_path, named in views:
+            for matched_as in _matches(named, reference, also_called):
+                found.setdefault(matched_as, view_path)
 
         usages.extend(
             Usage(
@@ -391,6 +657,9 @@ async def _async_named_by_helper(
             named["action"] = find_services_in_helper_options(
                 entry.options, include_disabled=True
             )
+        # The copy the template repairs read, and remember what they read of:
+        # the areas, floors and labels are asked about after every reload.
+        named.update(registry_names_in_configuration(options_to_read(entry), wanted))
         return named
 
     # Every other helper only ever holds entities.
@@ -412,29 +681,128 @@ async def _async_named_by_helper(
     return named
 
 
+async def _async_read_helpers(
+    hass: HomeAssistant,
+    wanted: tuple[ReferenceType, ...],
+    known_services: set[str],
+) -> AsyncIterator[tuple[ConfigEntry, dict[ReferenceType, set[str]]]]:
+    """Yield every helper, with what it names.
+
+    Only a template helper names an area, floor or label, so asked for those
+    alone, only template helpers are read.
+    """
+    entries = (
+        hass.config_entries.async_entries(_TEMPLATE_HELPER_DOMAIN)
+        if all(kind in _TEMPLATE_LOOKUPS for kind in wanted)
+        else hass.config_entries.async_entries()
+    )
+    for index, entry in enumerate(entries):
+        if index and index % INSPECTION_YIELD_INTERVAL == 0:
+            await asyncio.sleep(0)
+
+        yield entry, await _async_named_by_helper(hass, entry, wanted, known_services)
+
+
 async def _async_find_in_helpers(
     hass: HomeAssistant,
     reference: str,
     wanted: tuple[ReferenceType, ...],
     known_services: set[str],
+    also_called: dict[ReferenceType, frozenset[str]],
 ) -> list[Usage]:
     """Return the helpers that use the reference."""
-    usages: list[Usage] = []
-
-    for entry in hass.config_entries.async_entries():
-        named = await _async_named_by_helper(hass, entry, wanted, known_services)
-        kind = "template" if entry.domain == _TEMPLATE_HELPER_DOMAIN else "helper"
-        usages.extend(
-            Usage(
-                kind=kind,
-                id=async_name_helper_in_the_registry(hass, entry.entry_id),
-                name=entry.title,
-                matched_as=matched_as,
-            )
-            for matched_as in _matches(named, reference)
+    return [
+        Usage(
+            kind="template" if entry.domain == _TEMPLATE_HELPER_DOMAIN else "helper",
+            id=async_name_helper_in_the_registry(hass, entry.entry_id),
+            name=entry.title,
+            matched_as=matched_as,
         )
+        async for entry, named in _async_read_helpers(hass, wanted, known_services)
+        for matched_as in _matches(named, reference, also_called)
+    ]
 
-    return usages
+
+# What every template entity from YAML names of the areas, floors and labels,
+# by its entity ID, with what it was read from.
+_NAMED_BY_YAML_TEMPLATE_ENTITIES: HassKey[
+    dict[str, tuple[YamlTemplateEntity, dict[ReferenceType, set[str]]]]
+] = HassKey("spook_named_by_yaml_template_entities")
+
+
+def _named_by_yaml_template_entity(
+    template_entity: YamlTemplateEntity,
+    remembered: dict[str, tuple[YamlTemplateEntity, dict[ReferenceType, set[str]]]],
+) -> dict[ReferenceType, set[str]]:
+    """Return the areas, floors and labels one template entity from YAML names.
+
+    All three at once, and remembered with what it was read from. Its
+    configuration is put together anew every round, so the readers cannot
+    remember it the way they remember an automation's; what it names is
+    small, and still holds for as long as Home Assistant did not set the
+    entity up again (`YamlTemplateEntity.is_read_from`). After a reload, only
+    what the reload changed is read again.
+    """
+    known = remembered.get(template_entity.entity_id)
+    if known is not None and template_entity.is_read_from(known[0]):
+        return known[1]
+
+    # Read without remembering, the way the template repairs read it: no
+    # one hands this very configuration in again.
+    with read_once():
+        named = registry_names_in_configuration(
+            template_entity.config, _REGISTRY_REFERENCE_TYPES
+        )
+    remembered[template_entity.entity_id] = (template_entity, named)
+    return named
+
+
+async def _async_read_yaml_template_entities(
+    hass: HomeAssistant, wanted: tuple[ReferenceType, ...]
+) -> AsyncIterator[tuple[YamlTemplateEntity, dict[ReferenceType, set[str]]]]:
+    """Yield every template entity from YAML, with the areas, floors and labels it names.
+
+    Its templates, its own actions (like a switch's `turn_on`), and for a
+    trigger based one the triggers, conditions and actions of its section.
+    """
+    if not any(kind in _TEMPLATE_LOOKUPS for kind in wanted):
+        return
+
+    template_entities = async_get_yaml_template_entities(hass)
+
+    # One that is gone is forgotten, what it was read from with it.
+    remembered = hass.data.setdefault(_NAMED_BY_YAML_TEMPLATE_ENTITIES, {})
+    there = {template_entity.entity_id for template_entity in template_entities}
+    for gone in remembered.keys() - there:
+        del remembered[gone]
+
+    for index, template_entity in enumerate(template_entities):
+        if index and index % INSPECTION_YIELD_INTERVAL == 0:
+            await asyncio.sleep(0)
+
+        named = _named_by_yaml_template_entity(template_entity, remembered)
+        yield template_entity, {kind: named[kind] for kind in wanted if kind in named}
+
+
+async def _async_find_in_yaml_template_entities(
+    hass: HomeAssistant,
+    reference: str,
+    wanted: tuple[ReferenceType, ...],
+    also_called: dict[ReferenceType, frozenset[str]],
+) -> list[Usage]:
+    """Return the template entities from YAML that use the reference."""
+    return [
+        Usage(
+            kind="template",
+            id=template_entity.entity_id,
+            name=template_entity.name,
+            matched_as=matched_as,
+        )
+        async for template_entity, named in _async_read_yaml_template_entities(
+            hass, wanted
+        )
+        for matched_as in _matches(named, reference, also_called)
+    ]
 
 
 async def async_find_usages(
@@ -444,11 +812,18 @@ async def async_find_usages(
 ) -> list[Usage]:
     """Return every place the reference is used, as any of the given types."""
     known_services = async_get_all_services(hass)
+    also_called = {
+        kind: names
+        for kind in reference_types
+        if (names := async_names_it_goes_by(hass, kind, reference))
+    }
 
     usages = await _async_find_in_automations_and_scripts(
-        hass, reference, reference_types, known_services
+        hass, reference, reference_types, known_services, also_called
     )
-    usages.extend(await _async_find_in_dashboards(hass, reference, reference_types))
+    usages.extend(
+        await _async_find_in_dashboards(hass, reference, reference_types, also_called)
+    )
 
     # Scenes and groups only ever hold entities.
     if "entity" in reference_types:
@@ -456,7 +831,201 @@ async def async_find_usages(
         usages.extend(_find_in_groups(hass, reference))
 
     usages.extend(
-        await _async_find_in_helpers(hass, reference, reference_types, known_services)
+        await _async_find_in_helpers(
+            hass, reference, reference_types, known_services, also_called
+        )
+    )
+    usages.extend(
+        await _async_find_in_yaml_template_entities(
+            hass, reference, reference_types, also_called
+        )
     )
 
     return usages
+
+
+def _add_named(
+    found: dict[ReferenceType, set[str]], named: dict[ReferenceType, set[str]]
+) -> None:
+    """Add what one configuration names to what was found so far."""
+    for kind, values in named.items():
+        found[kind].update(values)
+
+
+async def _async_read_registry_names(
+    hass: HomeAssistant,
+) -> dict[ReferenceType, NamedRegistryReferences]:
+    """Return every area, floor and label named anywhere, read now."""
+    wanted = _REGISTRY_REFERENCE_TYPES
+    found: dict[ReferenceType, set[str]] = {kind: set() for kind in wanted}
+    # The automations and scripts have theirs read by the plain questions
+    # already, see `registry_usage`.
+    mentioned: set[str] = set()
+    unreadable: set[str] = set()
+
+    # The event loop gets a turn after every one read. The first read of a
+    # configuration reads every template in it, and that runs after every
+    # reload, where finding usages is something somebody asked for once.
+    async for _domain, _entity, named in _async_read_automations_and_scripts(
+        hass, wanted, _NO_SERVICES
+    ):
+        _add_named(found, named)
+        await asyncio.sleep(0)
+    async for entry, named in _async_read_helpers(hass, wanted, _NO_SERVICES):
+        _add_named(found, named)
+        collect_mentioned_strings(entry.options, mentioned)
+        await asyncio.sleep(0)
+    async for template_entity, named in _async_read_yaml_template_entities(
+        hass, wanted
+    ):
+        _add_named(found, named)
+        collect_mentioned_strings(template_entity.config, mentioned)
+        await asyncio.sleep(0)
+    async for _dashboard, _url_path, views in _async_read_dashboards(
+        hass, wanted, unreadable=unreadable
+    ):
+        for _view_path, named in views:
+            _add_named(found, named)
+
+    every_string = frozenset(mentioned)
+    return {
+        kind: NamedRegistryReferences.of(values, every_string, complete=not unreadable)
+        for kind, values in found.items()
+    }
+
+
+async def _async_read_from(hass: HomeAssistant) -> dict[Hashable, object]:
+    """Return everything the areas, floors and labels named are read from.
+
+    Each automation and script with its configuration, each template helper
+    with its options, each template entity from YAML with what Home
+    Assistant set it up from, and each dashboard with its configuration.
+    Home Assistant never changes any of those in place: a change is a new
+    one. So while every one of them is the very same object, what was read
+    from them still holds. Something added or gone changes what is in here.
+
+    A dashboard is the exception: saved, its configuration can be the same
+    object, changed. Home Assistant says so, and the last change it said so
+    for is in here too. So is whether it could be read: one with nothing
+    stored and one that will not load both come back without a
+    configuration, and only the second leaves what was read incomplete.
+
+    The dashboards are loaded first, which hands the event loop a turn. All
+    the rest is taken after, in one go, so nothing changes between taking
+    this and comparing it (see `async_registry_names_everywhere`).
+    """
+    read_from: dict[Hashable, object] = {}
+
+    if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is not None:
+        unreadable: set[str] = set()
+        async for dashboard, url_path, config in async_dashboard_configs(
+            lovelace_data.dashboards, unreadable=unreadable
+        ):
+            read_from[("dashboard", url_path)] = dashboard
+            read_from[("dashboard configuration", url_path)] = config
+            read_from[("dashboard unreadable", url_path)] = url_path in unreadable
+
+    read_from["dashboard change"] = async_last_dashboard_change(hass)
+
+    for domain in (automation.DOMAIN, script.DOMAIN):
+        if component := hass.data.get(DATA_INSTANCES, {}).get(domain):
+            for entity in list(component.entities):
+                read_from[entity] = getattr(entity, "raw_config", None)
+
+    for entry in hass.config_entries.async_entries(_TEMPLATE_HELPER_DOMAIN):
+        read_from[("helper", entry.entry_id)] = entry.options
+
+    for entity_id, sources in async_yaml_template_sources(hass).items():
+        for index, source in enumerate(sources):
+            read_from[("template", entity_id, index)] = source
+
+    return read_from
+
+
+def _still_holds(then: dict[Hashable, object], now: dict[Hashable, object]) -> bool:
+    """Return whether it was all read from the very same things as there are now."""
+    return len(then) == len(now) and all(
+        then.get(key, _NOT_READ) is value for key, value in now.items()
+    )
+
+
+# Something nothing was read from.
+_NOT_READ = object()
+
+# How long what was read is kept after the last ask. The three repairs that
+# ask look after the same reload, a few seconds apart, and then nobody asks
+# for a long time: kept for that time, it would only hold on to what it was
+# read from. The same as the strings of the house in `reference_extraction`.
+_KEPT_AFTER_AN_ASK = timedelta(minutes=1)
+
+
+@dataclass(slots=True)
+class _NamedInTheHouse:
+    """Every area, floor and label named anywhere, and what it was read from."""
+
+    named: dict[ReferenceType, NamedRegistryReferences]
+    read_from: dict[Hashable, object]
+    let_go: Callable[[], None] | None = None
+
+
+_NAMED_IN_THE_HOUSE: HassKey[_NamedInTheHouse] = HassKey("spook_named_in_the_house")
+
+
+@callback
+def _async_let_go_of_what_is_named(hass: HomeAssistant, *_: Any) -> None:
+    """Forget what is named in the house, and the timer that would."""
+    if (known := hass.data.pop(_NAMED_IN_THE_HOUSE, None)) and known.let_go:
+        known.let_go()
+
+
+async def async_registry_names_everywhere(
+    hass: HomeAssistant, kind: ReferenceType, *, shared: bool = False
+) -> NamedRegistryReferences:
+    """Return every area, floor or label named anywhere, as written.
+
+    Read the way `async_find_usages` reads them: what the automations and
+    scripts target or hand a template lookup, what the template helpers and
+    the template entities from YAML do, and what the dashboards show, target
+    or list. All three kinds in one go, for every one of them asked about.
+
+    With `shared`, what was read is kept for whoever asks next: the empty
+    areas, empty floors and unused labels repairs all ask after the same
+    reload. Handed out again only while everything it was read from is still
+    the very same, see `_async_read_from`. Without it, it is read anew, for
+    the one about to delete something and asking right before.
+    """
+    if not shared:
+        # The event loop moves on while it is read, and something read
+        # early may change before the rest is. What it was read from is
+        # taken before and after: anything changed in between leaves it
+        # incomplete, and nothing is deleted on it. The last look is taken
+        # without a turn of the loop, and so is everything up to the delete.
+        read_from = await _async_read_from(hass)
+        named = (await _async_read_registry_names(hass))[kind]
+        if not _still_holds(read_from, await _async_read_from(hass)):
+            return replace(named, complete=False)
+        return named
+
+    # Taken before reading, so whatever changes while it is read is a change
+    # the next one to ask sees.
+    read_from = await _async_read_from(hass)
+
+    known = hass.data.get(_NAMED_IN_THE_HOUSE)
+    if known is None or not _still_holds(known.read_from, read_from):
+        named = await _async_read_registry_names(hass)
+        _async_let_go_of_what_is_named(hass)
+        known = hass.data[_NAMED_IN_THE_HOUSE] = _NamedInTheHouse(named, read_from)
+
+    # Kept for whoever asks next, and let go once nobody has for a while.
+    if known.let_go:
+        known.let_go()
+    known.let_go = async_call_later(
+        hass,
+        _KEPT_AFTER_AN_ASK,
+        HassJob(
+            partial(_async_let_go_of_what_is_named, hass),
+            # Nothing to let go of once Home Assistant stops.
+            cancel_on_shutdown=True,
+        ),
+    )
+    return known.named[kind]

@@ -11,8 +11,11 @@ from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.ectoplasms.template.repairs.unknown_entity_references import (
+from custom_components.spook.ectoplasms.template.configuration import (
     _OPTIONS_TO_READ,
+    options_to_read,
+)
+from custom_components.spook.ectoplasms.template.repairs.unknown_entity_references import (
     SpookRepair,
 )
 from tests.repair_helpers import async_issue_about
@@ -590,9 +593,9 @@ async def test_the_options_are_read_as_one_copy_until_they_change(
     repair = SpookRepair(hass)
 
     await repair._async_inspect_with_cleanup()
-    first = repair._options_of(entry)
+    first = options_to_read(entry)
     await repair._async_inspect_with_cleanup()
-    assert repair._options_of(entry) is first
+    assert options_to_read(entry) is first
 
     hass.config_entries.async_update_entry(
         entry,
@@ -604,7 +607,7 @@ async def test_the_options_are_read_as_one_copy_until_they_change(
     )
     await repair._async_inspect_with_cleanup()
 
-    assert repair._options_of(entry) is not first
+    assert options_to_read(entry) is not first
     issue = async_issue_about(
         issue_registry, f"template_unknown_entity_references_{entry.entry_id}"
     )

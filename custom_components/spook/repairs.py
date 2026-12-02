@@ -105,13 +105,16 @@ from .recorder_questions import RecorderDidNotAnswer
 from .reference_extraction import (
     AttributeValue,
     NamedReferences,
-    async_collect_mentioned_strings,
     async_referencing,
     config_to_judge,
     extract_attribute_references_from_config,
     extract_state_references_from_config,
 )
-from .registry_usage import async_area_in_use, async_floor_in_use, async_label_in_use
+from .registry_usage import (
+    async_empty_floors,
+    async_unused_areas,
+    async_unused_labels,
+)
 from .removal_evidence import async_removed_on_purpose
 from .repair_documentation import repair_documentation_url
 from .settings import SIGNAL_RULES_CHANGED, async_get_settings
@@ -2472,7 +2475,8 @@ class _RemoveOrIgnoreFixFlow(RepairsFlow):
     cannot be dismissed from the repairs UI, so the flow offers an explicit
     "keep it" option that ignores the issue instead. Subclasses set ``_key``
     (the placeholder key), ``_id_key`` (the data key holding the id), and
-    implement ``_remove``.
+    implement ``_remove``, or ``_async_remove`` when finding out whether it
+    can go means reading something first.
     """
 
     #: Placeholder key naming the thing (e.g. "area").
@@ -2538,8 +2542,18 @@ class _RemoveOrIgnoreFixFlow(RepairsFlow):
         and something may have moved in since. Removing it anyway would take
         that with it, so a thing that changed is left alone and the issue
         says so. Spook looks again on its own and updates the issue.
+
+        One that cannot be told unused any more, like when a dashboard that
+        may use it will not load, is left alone the same way.
         """
-        if not self._remove(str((self.data or {}).get(self._id_key, ""))):
+        try:
+            removed = await self._async_remove(
+                str((self.data or {}).get(self._id_key, ""))
+            )
+        except CouldNotLook:
+            removed = False
+
+        if not removed:
             return self.async_abort(reason="changed")
 
         return self.async_create_entry(data={})
@@ -2567,6 +2581,13 @@ class _RemoveOrIgnoreFixFlow(RepairsFlow):
 
         return self.async_abort(reason="issue_ignored")
 
+    async def _async_remove(self, thing_id: str) -> bool:
+        """Remove the thing by id, for a flow that has to read before it can.
+
+        The same as `_remove`, which is where most flows do it.
+        """
+        return self._remove(thing_id)
+
     @callback
     def _remove(self, thing_id: str) -> bool:
         """Remove the thing by id. Implemented by subclasses.
@@ -2583,22 +2604,22 @@ class EmptyAreaFixFlow(_RemoveOrIgnoreFixFlow):
     _key = "area"
     _id_key = "empty_area_id"
 
-    @callback
-    def _remove(self, thing_id: str) -> bool:
+    async def _async_remove(self, thing_id: str) -> bool:
         """Remove the area, if it is still empty."""
         registry = ar.async_get(self.hass)
         # The area may already be gone if removed elsewhere meanwhile.
-        if not registry.async_get_area(thing_id):
+        if (area := registry.async_get_area(thing_id)) is None:
             return True
 
         # Deleting an area unassigns everything in it, so something assigned
-        # since the issue was raised would quietly lose its area.
-        if async_area_in_use(
-            self.hass, thing_id, async_collect_mentioned_strings(self.hass)
-        ):
+        # since the issue was raised would quietly lose its area. A template
+        # or a dashboard that names it since would find nothing any more.
+        if not await async_unused_areas(self.hass, [area]):
             return False
 
-        registry.async_delete(thing_id)
+        # Reading took a while, and it may have gone meanwhile.
+        if registry.async_get_area(thing_id) is not None:
+            registry.async_delete(thing_id)
         return True
 
 
@@ -2681,21 +2702,20 @@ class EmptyFloorFixFlow(_RemoveOrIgnoreFixFlow):
     _key = "floor"
     _id_key = "empty_floor_id"
 
-    @callback
-    def _remove(self, thing_id: str) -> bool:
+    async def _async_remove(self, thing_id: str) -> bool:
         """Remove the floor, if it is still empty."""
         registry = fr.async_get(self.hass)
         # The floor may already be gone if removed elsewhere meanwhile.
-        if not registry.async_get_floor(thing_id):
+        if (floor := registry.async_get_floor(thing_id)) is None:
             return True
 
         # Deleting a floor takes it off every area on it.
-        if async_floor_in_use(
-            self.hass, thing_id, async_collect_mentioned_strings(self.hass)
-        ):
+        if not await async_empty_floors(self.hass, [floor]):
             return False
 
-        registry.async_delete(thing_id)
+        # Reading took a while, and it may have gone meanwhile.
+        if registry.async_get_floor(thing_id) is not None:
+            registry.async_delete(thing_id)
         return True
 
 
@@ -2705,21 +2725,20 @@ class UnusedLabelFixFlow(_RemoveOrIgnoreFixFlow):
     _key = "label"
     _id_key = "unused_label_id"
 
-    @callback
-    def _remove(self, thing_id: str) -> bool:
+    async def _async_remove(self, thing_id: str) -> bool:
         """Remove the label, if it is still unused."""
         registry = lr.async_get(self.hass)
         # The label may already be gone if removed elsewhere meanwhile.
-        if not registry.async_get_label(thing_id):
+        if (label := registry.async_get_label(thing_id)) is None:
             return True
 
         # Deleting a label strips it from everything carrying it.
-        if async_label_in_use(
-            self.hass, thing_id, async_collect_mentioned_strings(self.hass)
-        ):
+        if not await async_unused_labels(self.hass, [label]):
             return False
 
-        registry.async_delete(thing_id)
+        # Reading took a while, and it may have gone meanwhile.
+        if registry.async_get_label(thing_id) is not None:
+            registry.async_delete(thing_id)
         return True
 
 
