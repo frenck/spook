@@ -5221,6 +5221,10 @@
         "counts_after": {
           "name": "Counts after",
           "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+        },
+        "backup_late": {
+          "name": "Backup late",
+          "description": "The automatic backup can be this many days later than its schedule before it is overdue and costs my happiness."
         }
       },
       "integrations": {

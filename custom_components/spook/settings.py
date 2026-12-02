@@ -113,6 +113,9 @@ HAPPINESS_COUNTS_AFTER_HOURS: Final = "happiness_counts_after_hours"
 #: is left alone before it shows on the failed integrations card. A failed
 #: one costs Spook's happiness after these minutes too.
 FAILED_INTEGRATIONS_AFTER_MINUTES: Final = "failed_integrations_after_minutes"
+#: Days the automatic backup can be later than its schedule before it is
+#: overdue and costs Spook's happiness.
+BACKUP_LATE_DAYS: Final = "backup_late_days"
 
 #: Every setting that is a whole number. Adding one here is all it takes to
 #: store it, read it back, change it over the websocket and send it along.
@@ -142,6 +145,9 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
     FAILED_INTEGRATIONS_AFTER_MINUTES: NumberSetting(
         default=15, lowest=1, highest=1440
     ),
+    # A day: a run missed while the home was off is caught up the next day.
+    # Up to a month, for a home that is backed up by hand in between.
+    BACKUP_LATE_DAYS: NumberSetting(default=1, lowest=1, highest=30),
 }
 
 #: A battery at or below this percentage is low, unless somebody set another.
@@ -411,6 +417,11 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def failed_integrations_after(self) -> timedelta:
         """Return how long an integration in trouble waits before it shows."""
         return timedelta(minutes=self._numbers[FAILED_INTEGRATIONS_AFTER_MINUTES])
+
+    @property
+    def backup_late(self) -> timedelta:
+        """Return how late the automatic backup can be before it is overdue."""
+        return timedelta(days=self._numbers[BACKUP_LATE_DAYS])
 
     @callback
     def number(self, key: str) -> int:

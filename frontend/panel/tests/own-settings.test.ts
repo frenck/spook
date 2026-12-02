@@ -116,6 +116,28 @@ describe("how long before something costs happiness", () => {
   });
 });
 
+describe("how late the automatic backup can be", () => {
+  it("shows the days Spook goes by, and saves another number", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const backupLate = () =>
+      wrapper.find<HTMLInputElement>('[data-setting="backup_late_days"] input');
+    expect(backupLate().element.value).toBe("1");
+
+    await backupLate().setValue("3");
+    await backupLate().trigger("blur");
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS).slice(-1)[0]).toEqual({
+      type: "spook/settings/update",
+      backup_late_days: 3,
+    });
+    expect(state.settings.backup_late_days).toBe(3);
+  });
+});
+
 describe("how long before a failed integration shows", () => {
   it("shows the minutes Spook goes by, and saves another number", async () => {
     vi.useFakeTimers();

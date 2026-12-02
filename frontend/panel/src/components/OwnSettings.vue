@@ -57,6 +57,15 @@ const { settings, problem, update, heard } = useSpookSettings();
           :update="update"
           :heard="heard"
         />
+        <SettingNumberRow
+          setting="backup_late_days"
+          :saved="settings.backup_late_days"
+          :name="t('settings_page.happiness.backup_late.name')"
+          :description="t('settings_page.happiness.backup_late.description')"
+          :unit="t('settings_page.units.days')"
+          :update="update"
+          :heard="heard"
+        />
       </PanelCard>
 
       <PanelCard
