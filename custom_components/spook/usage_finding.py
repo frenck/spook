@@ -599,15 +599,28 @@ async def _async_read_dashboards(
             if isinstance(strategy := config.get("strategy"), dict):
                 views.append((0, _named_by_view(strategy, wanted)))
 
-            # Put together for this one reading, so not remembered: it would
-            # only pile up with the dashboard until that changes.
-            if rest_of_root := {
-                key: value
+            # A card template is kept under a name of its own choosing, and a
+            # name like `filter` reads as an auto-entities matcher. So each
+            # template is read by itself too, without the name above it.
+            rest_of_root = [
+                value
                 for key, value in config.items()
                 if key not in ("views", "strategy")
-            }:
+            ]
+            templates = [
+                template
+                for value in rest_of_root
+                if isinstance(value, dict)
+                for template in value.values()
+            ]
+
+            # Put together for this one reading, so not remembered: it would
+            # only pile up with the dashboard until that changes.
+            if rest_of_root:
                 with read_once():
-                    views.append((0, _named_by_view(rest_of_root, wanted)))
+                    views.append(
+                        (0, _named_by_view([*rest_of_root, *templates], wanted))
+                    )
 
         yield dashboard, url_path, views
 
