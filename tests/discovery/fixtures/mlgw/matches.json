@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A MasterLink Gateway, built from the matcher and the fields the flow reads (config_flow.py:246 notes the host name mlgw.local.), not captured",
+    "type": "_http._tcp.local.",
+    "name": "MLGW._http._tcp.local.",
+    "hostname": "mlgw.local.",
+    "ip_address": "192.168.1.40",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A BeoLink Gateway, built from the matcher and the fields the flow reads, not captured",
+    "type": "_http._tcp.local.",
+    "name": "BLGW._http._tcp.local.",
+    "hostname": "blgw.local.",
+    "ip_address": "192.168.1.41",
+    "port": 80,
+    "properties": {}
+  }
+]

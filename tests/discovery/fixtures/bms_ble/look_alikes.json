@@ -1,0 +1,75 @@
+[
+  {
+    "about": "An ECO-WORTHY 0B battery without the fff0 service: aiobmsble wants it for that name, and no manifest rule starts the flow",
+    "protocol": "bluetooth",
+    "name": "ECO-WORTHY 0B_198D",
+    "address": "AA:BB:CC:00:19:8D",
+    "connectable": true,
+    "manufacturer_data": {
+      "59362": "798e373d"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "Another Dometic product on Dometic's company ID, with other data: upstream turns it away",
+    "protocol": "bluetooth",
+    "name": "Dometic CFX3",
+    "address": "AA:BB:CC:00:00:10",
+    "connectable": true,
+    "manufacturer_data": {
+      "2117": "0102"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An Epsilon name on the same company ID without the Epsilon V2 text",
+    "protocol": "bluetooth",
+    "name": "Epsilon 150 - 1",
+    "address": "AA:BB:CC:00:00:11",
+    "connectable": true,
+    "manufacturer_data": {
+      "20670": "0102030405"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A Renogy charge controller on the company ID: the manifest's RNG* starts the flow, aiobmsble finds no BMS",
+    "protocol": "bluetooth",
+    "name": "RNG-CTRL-RVR40",
+    "address": "AA:BB:CC:00:00:12",
+    "connectable": true,
+    "manufacturer_data": {
+      "57676": "74000000"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A JBD name without the ff00 service",
+    "protocol": "bluetooth",
+    "name": "JBD-SP16S020-L8S",
+    "address": "AA:BB:CC:00:00:13",
+    "connectable": true,
+    "manufacturer_data": {
+      "13880": "13014e9a"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "Another device on the Nordic UART service, not named 123\\SmartBMS",
+    "protocol": "bluetooth",
+    "name": "SmartBMS",
+    "address": "AA:BB:CC:00:00:14",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  },
+  {
+    "about": "A classic Bluetooth device named BMS-SMART, from aiobmsble's ignore list",
+    "protocol": "bluetooth",
+    "name": "BMS-SMART_708BFC",
+    "address": "AA:BB:CC:70:8B:FC",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

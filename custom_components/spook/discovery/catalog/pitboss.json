@@ -1,0 +1,66 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "pitboss",
+  "repository": "dknowles2/ha-pitboss",
+  "name": "PitBoss",
+  "device": "Pit Boss pellet grill or smoker",
+  "reviewed": {
+    "ref": "2026.8.1",
+    "manifest_sha256": "0823ab0a0c4bd6ef662c295f73fd366f46a63218ac2d773e4780014c74b650f3",
+    "config_flow_sha256": "d816193d82c07e84663ffc8e397fdc8c63089e11ec5cb6dfb96f38ed555c3e23",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-77 has 18 name rules, a control board code and a dash each, heard from any adapter. config_flow.py:109-120 takes every advertisement it is handed by its name, with no decode and nothing asked of the grill, and config_flow.py:122-131 shows the confirm form. The name is the board code, a dash and a MAC-derived part the owner can rename (config_flow.py:143-146; pytboss's fake firmware keeps the board prefix on a rename). Only the board codes of four characters are taken"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PBC2-*",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:25-28. PBC2 is a Pit Boss control board, the prefix of the name every grill on it advertises (pytboss's grills.json lists it as a board); four characters before the dash, a name no other maker is known to use"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PBL2-*",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:45-48. PBL2 is a Pit Boss control board, the prefix of the name every grill on it advertises (pytboss's grills.json lists it as a board); four characters before the dash, a name no other maker is known to use"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PBL3-*",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:49-52. PBL3 is a Pit Boss control board, the prefix of the name every grill on it advertises (pytboss's grills.json lists it as a board); four characters before the dash, a name no other maker is known to use"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PBM2-*",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:57-60. PBM2 is a Pit Boss control board, the prefix of the name every grill on it advertises (pytboss's grills.json lists it as a board); four characters before the dash, a name no other maker is known to use"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PBV2-*",
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:73-76. PBV2 is a Pit Boss control board, the prefix of the name every grill on it advertises (pytboss's grills.json lists it as a board); four characters before the dash, a name no other maker is known to use"
+    }
+  ],
+  "left_out": [
+    "The board codes of three letters and a dash, LBL-, LFS-, PBA-, PBB-, PBC-, PBD-, PBE-, PBG-, PBL-, PBM-, PBP-, PBT- and PBV- (manifest.json:5-24, 29-44, 53-56, 61-72): short prefixes another device can share, and nothing shows only Pit Boss or Louisiana Grills uses them. Upstream's flow takes whatever name it is handed, so it turns nothing away for Spook."
+  ]
+}

@@ -1,0 +1,21 @@
+[
+  {
+    "about": "An HCU1 that announced only IPv6 addresses: upstream turns it away",
+    "type": "_ssh._tcp.local.",
+    "name": "hcu1-0815._ssh._tcp.local.",
+    "hostname": "hcu1-0815.local.",
+    "ip_address": "fd00::80",
+    "port": 22,
+    "properties": {},
+    "ip_addresses": ["fd00::80", "fe80::80"]
+  },
+  {
+    "about": "SSH on a Linux machine whose service is named hcu1 but whose host is not one",
+    "type": "_ssh._tcp.local.",
+    "name": "hcu1-backup._ssh._tcp.local.",
+    "hostname": "raspberrypi.local.",
+    "ip_address": "192.168.1.81",
+    "port": 22,
+    "properties": {}
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "about": "A TrueNAS system Home Assistant hands over with an IPv6 address: upstream aborts with not_ipv4_address",
+    "type": "_http._tcp.local.",
+    "name": "truenas._http._tcp.local.",
+    "hostname": "truenas.local.",
+    "ip_address": "fd00::42",
+    "port": 80,
+    "properties": {},
+    "ip_addresses": ["fd00::42", "fe80::42"]
+  },
+  {
+    "about": "Another NAS with a web interface, named nas",
+    "type": "_http._tcp.local.",
+    "name": "nas._http._tcp.local.",
+    "hostname": "nas.local.",
+    "ip_address": "192.168.1.43",
+    "port": 80,
+    "properties": {}
+  }
+]

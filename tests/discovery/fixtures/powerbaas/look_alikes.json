@@ -1,0 +1,38 @@
+[
+  {
+    "about": "A web server named like a boiler controller on another host: upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "pb-bc-dashboard._http._tcp.local.",
+    "hostname": "homeserver.local.",
+    "ip_address": "192.168.1.74",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A web server named like an airco bridge on another host: upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "pb-airco-config._http._tcp.local.",
+    "hostname": "esp-1a2b3c.local.",
+    "ip_address": "192.168.1.75",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A web server named like an RGB ring on another host: upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "pb-rgb-editor._http._tcp.local.",
+    "hostname": "esp-4d5e6f.local.",
+    "ip_address": "192.168.1.76",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A web server named powerbaas on a host whose name only starts with powerbaas: upstream wants the host name powerbaas exactly",
+    "type": "_http._tcp.local.",
+    "name": "powerbaas-dev._http._tcp.local.",
+    "hostname": "powerbaas-dev.local.",
+    "ip_address": "192.168.1.77",
+    "port": 80,
+    "properties": {}
+  }
+]
