@@ -36,9 +36,10 @@ Two helpers for whoever draws, which fetch from the npm registry:
         it fetches the list of every name and alias again.
     uv run design/icons/icons.py off heat-pump
         Starts `heat-pump-off.svg`: the Material Design Icon with the slash
-        and its gap, the way Material Design Icons draws them. A start, not
-        the end: look at it on the contact sheet. Needs skia-pathops, which
-        `uv run` brings along.
+        and its gap, the way Material Design Icons draws them. A drawing of
+        this folder by that name goes first, for a base Material Design
+        Icons never drew. A start, not the end: look at it on the contact
+        sheet. Needs skia-pathops, which `uv run` brings along.
 """
 
 from __future__ import annotations
@@ -709,17 +710,44 @@ def _path_data(segments: Iterator[tuple[str, tuple]]) -> str:
     return "".join(parts)
 
 
-def derive_off(base: str) -> None:  # pylint: disable=too-many-locals
-    """Start the off twin of a Material Design Icon: the slash, and its gap."""
-    # Only here, so writing the set needs nothing but Python.
-    # pylint: disable-next=import-error,import-outside-toplevel
-    from fontTools.svgLib.path import parse_path  # noqa: PLC0415
-    import pathops  # noqa: PLC0415  # pylint: disable=import-error,import-outside-toplevel
+def _metadata(keywords: str, next_to: str) -> str:
+    """Return the words of a drawing, as they go in its file."""
+    return (
+        "  <metadata>\n"
+        f"    <keywords>{keywords}</keywords>\n"
+        f"    <next-to>{next_to}</next-to>\n"
+        "  </metadata>"
+    )
+
+
+def off_start(base: str) -> tuple[str, str]:
+    """Return the path an off twin starts from, and the words it starts with.
+
+    A drawing of this folder is a base Material Design Icons never drew. Its
+    twin starts from that, with its keywords and its neighbours: the base
+    itself cannot stand next to it, it is not in `mdi/`.
+    """
+    own = HERE / f"{base}.svg"
+    if own.is_file():
+        drawing = read_drawing(own, frozenset(), frozenset())
+        keywords = ", ".join((*drawing.keywords, "off"))
+        return drawing.path, _metadata(keywords, ", ".join(drawing.next_to))
 
     if mdi_path(base) is None:
         fetch_mdi([base])
     data = mdi_path(base)
     assert data is not None  # noqa: S101
+    return data, _metadata(f"{base.replace('-', ' ')}, off", base)
+
+
+def derive_off(base: str) -> None:  # pylint: disable=too-many-locals
+    """Start the off twin of a drawing: the slash, and its gap."""
+    # Only here, so writing the set needs nothing but Python.
+    # pylint: disable-next=import-error,import-outside-toplevel
+    from fontTools.svgLib.path import parse_path  # noqa: PLC0415
+    import pathops  # noqa: PLC0415  # pylint: disable=import-error,import-outside-toplevel
+
+    data, metadata = off_start(base)
 
     def polygon(*points: tuple[float, float]) -> pathops.Path:
         shape = pathops.Path()
@@ -760,12 +788,6 @@ def derive_off(base: str) -> None:  # pylint: disable=too-many-locals
 
     file = HERE / f"{base}-off.svg"
     # Started again, a drawing keeps the words somebody gave it.
-    metadata = (
-        "  <metadata>\n"
-        f"    <keywords>{base.replace('-', ' ')}, off</keywords>\n"
-        f"    <next-to>{base}</next-to>\n"
-        "  </metadata>"
-    )
     if file.is_file() and (
         found := re.search(
             r"  <metadata>.*</metadata>", file.read_text("utf-8"), re.DOTALL

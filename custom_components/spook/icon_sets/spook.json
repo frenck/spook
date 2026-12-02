@@ -58,6 +58,33 @@
       ]
     },
     {
+      "name": "bollard-light-off",
+      "keywords": [
+        "bollard light",
+        "bollard",
+        "path light",
+        "garden light",
+        "driveway",
+        "outdoor",
+        "post light",
+        "pathway",
+        "off"
+      ]
+    },
+    {
+      "name": "bollard-light",
+      "keywords": [
+        "bollard light",
+        "bollard",
+        "path light",
+        "garden light",
+        "driveway",
+        "outdoor",
+        "post light",
+        "pathway"
+      ]
+    },
+    {
       "name": "ceiling-fan-light-off",
       "keywords": [
         "ceiling fan",
@@ -80,6 +107,79 @@
     {
       "name": "ceiling-light-off",
       "keywords": ["ceiling light", "lamp", "light", "pendant", "off"]
+    },
+    {
+      "name": "ceiling-spot-dual-off",
+      "keywords": [
+        "ceiling spots",
+        "spotlights",
+        "double spot",
+        "two spots",
+        "surface spot",
+        "ceiling light",
+        "off"
+      ]
+    },
+    {
+      "name": "ceiling-spot-dual",
+      "keywords": [
+        "ceiling spots",
+        "spotlights",
+        "double spot",
+        "two spots",
+        "surface spot",
+        "ceiling light"
+      ]
+    },
+    {
+      "name": "ceiling-spot-multiple-off",
+      "keywords": [
+        "ceiling spots",
+        "spotlights",
+        "triple spot",
+        "three spots",
+        "spot cluster",
+        "surface spot",
+        "ceiling light",
+        "off"
+      ]
+    },
+    {
+      "name": "ceiling-spot-multiple",
+      "keywords": [
+        "ceiling spots",
+        "spotlights",
+        "triple spot",
+        "three spots",
+        "spot cluster",
+        "surface spot",
+        "ceiling light"
+      ]
+    },
+    {
+      "name": "ceiling-spot-off",
+      "keywords": [
+        "ceiling spot",
+        "spotlight",
+        "surface spot",
+        "tube spot",
+        "downlight",
+        "surface mounted",
+        "cylinder",
+        "off"
+      ]
+    },
+    {
+      "name": "ceiling-spot",
+      "keywords": [
+        "ceiling spot",
+        "spotlight",
+        "surface spot",
+        "tube spot",
+        "downlight",
+        "surface mounted",
+        "cylinder"
+      ]
     },
     {
       "name": "chandelier-off",
@@ -198,6 +298,29 @@
       ]
     },
     {
+      "name": "floor-lamp-arc-off",
+      "keywords": [
+        "arc floor lamp",
+        "arc lamp",
+        "floor lamp",
+        "overhanging lamp",
+        "living room",
+        "sofa",
+        "off"
+      ]
+    },
+    {
+      "name": "floor-lamp-arc",
+      "keywords": [
+        "arc floor lamp",
+        "arc lamp",
+        "floor lamp",
+        "overhanging lamp",
+        "living room",
+        "sofa"
+      ]
+    },
+    {
       "name": "floor-lamp-off",
       "keywords": ["floor lamp", "standing lamp", "light", "off"]
     },
@@ -277,6 +400,31 @@
       "keywords": ["recessed light", "downlight", "spot", "spotlight", "off"]
     },
     {
+      "name": "mirror-light-off",
+      "keywords": [
+        "mirror light",
+        "lit mirror",
+        "backlit mirror",
+        "illuminated mirror",
+        "bathroom",
+        "vanity",
+        "makeup",
+        "off"
+      ]
+    },
+    {
+      "name": "mirror-light",
+      "keywords": [
+        "mirror light",
+        "lit mirror",
+        "backlit mirror",
+        "illuminated mirror",
+        "bathroom",
+        "vanity",
+        "makeup"
+      ]
+    },
+    {
       "name": "mop",
       "keywords": [
         "mop",
@@ -314,6 +462,58 @@
         "kitchen",
         "area",
         "room"
+      ]
+    },
+    {
+      "name": "pendant-lights-off",
+      "keywords": [
+        "pendant lights",
+        "pendant",
+        "island light",
+        "kitchen island",
+        "dining table",
+        "hanging lights",
+        "ceiling light",
+        "row",
+        "off"
+      ]
+    },
+    {
+      "name": "pendant-lights",
+      "keywords": [
+        "pendant lights",
+        "pendant",
+        "island light",
+        "kitchen island",
+        "dining table",
+        "hanging lights",
+        "ceiling light",
+        "row"
+      ]
+    },
+    {
+      "name": "picture-light-off",
+      "keywords": [
+        "picture light",
+        "painting light",
+        "art light",
+        "gallery",
+        "frame",
+        "wall",
+        "museum",
+        "off"
+      ]
+    },
+    {
+      "name": "picture-light",
+      "keywords": [
+        "picture light",
+        "painting light",
+        "art light",
+        "gallery",
+        "frame",
+        "wall",
+        "museum"
       ]
     },
     {
@@ -438,6 +638,31 @@
         "regentonne",
         "garden",
         "water"
+      ]
+    },
+    {
+      "name": "ring-light-off",
+      "keywords": [
+        "ring light",
+        "selfie light",
+        "video light",
+        "streaming",
+        "photography",
+        "makeup",
+        "phone",
+        "off"
+      ]
+    },
+    {
+      "name": "ring-light",
+      "keywords": [
+        "ring light",
+        "selfie light",
+        "video light",
+        "streaming",
+        "photography",
+        "makeup",
+        "phone"
       ]
     },
     {
@@ -602,6 +827,33 @@
       ]
     },
     {
+      "name": "spike-light-off",
+      "keywords": [
+        "spike light",
+        "garden spot",
+        "garden spike",
+        "spotlight",
+        "uplight",
+        "outdoor",
+        "garden",
+        "tree light",
+        "off"
+      ]
+    },
+    {
+      "name": "spike-light",
+      "keywords": [
+        "spike light",
+        "garden spot",
+        "garden spike",
+        "spotlight",
+        "uplight",
+        "outdoor",
+        "garden",
+        "tree light"
+      ]
+    },
+    {
       "name": "sprinkler-off",
       "keywords": ["sprinkler", "irrigation", "garden", "watering", "off"]
     },
@@ -642,6 +894,31 @@
       ]
     },
     {
+      "name": "under-cabinet-light-off",
+      "keywords": [
+        "under cabinet light",
+        "cabinet light",
+        "kitchen",
+        "counter",
+        "worktop",
+        "led strip",
+        "kitchen light",
+        "off"
+      ]
+    },
+    {
+      "name": "under-cabinet-light",
+      "keywords": [
+        "under cabinet light",
+        "cabinet light",
+        "kitchen",
+        "counter",
+        "worktop",
+        "led strip",
+        "kitchen light"
+      ]
+    },
+    {
       "name": "vanity-light-off",
       "keywords": [
         "vanity light",
@@ -655,6 +932,31 @@
     {
       "name": "wall-sconce-off",
       "keywords": ["wall sconce", "wall light", "wall lamp", "off"]
+    },
+    {
+      "name": "wall-sconce-up-down-off",
+      "keywords": [
+        "wall sconce",
+        "up down light",
+        "up and down light",
+        "wall light",
+        "wall lamp",
+        "wall washer",
+        "outdoor wall light",
+        "off"
+      ]
+    },
+    {
+      "name": "wall-sconce-up-down",
+      "keywords": [
+        "wall sconce",
+        "up down light",
+        "up and down light",
+        "wall light",
+        "wall lamp",
+        "wall washer",
+        "outdoor wall light"
+      ]
     },
     {
       "name": "water-softener",
