@@ -34,7 +34,9 @@ jobs:
         run: uv sync --frozen --dev
 
       - name: 🚀 Run tests
-        run: uv run pytest --numprocesses auto --durations 20
+        # `logical`: the runner has two cores with two threads each, and
+        # `auto` only counts the cores.
+        run: uv run pytest --numprocesses logical --durations 20
 
       - name: ⬆️ Upload coverage to Codecov
         uses: codecov/codecov-action@v7.1.1
