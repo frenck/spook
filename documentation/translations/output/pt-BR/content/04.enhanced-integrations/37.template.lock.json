@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "203c26eec689798a",
-      "source": "05e3c369b4d8b986",
+      "hash": "568321fd79893733",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "0c323654cb52fe3c",
-      "source": "18420c803b74f764",
+      "hash": "e55f68728f8241c0",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "ação",
         "area": "área",
         "attribute": "atributo",
+        "condition": "condição",
         "device": "dispositivo",
         "entity": "entidade",
         "floor": "andar",
@@ -214,8 +215,31 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "68c13df5a08feb6b",
-      "source": "dc90d14b2fcc5409",
+      "hash": "8117336668a810d7",
+      "source": "d6ce671bec3d8363",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "cbe4b71483ebdaa0",
+      "source": "b20d9bd65b2dc366",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",

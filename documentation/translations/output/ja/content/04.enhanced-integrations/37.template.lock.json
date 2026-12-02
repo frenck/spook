@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6c7568a210972076",
-      "source": "05e3c369b4d8b986",
+      "hash": "106c0233cc638df0",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "dcceb266dd9df7eb",
-      "source": "18420c803b74f764",
+      "hash": "457cf26b95a67c58",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "attribute": "属性",
+        "condition": "条件",
         "device": "デバイス",
         "entity": "エンティティ",
         "floor": "フロア",
@@ -237,8 +238,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "5839b4a40507f5d9",
-      "source": "dc90d14b2fcc5409",
+      "hash": "b3a7452edddfd940",
+      "source": "d6ce671bec3d8363",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -257,6 +258,31 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "9b135994edc09cb3",
+      "source": "b20d9bd65b2dc366",
+      "glossary": {
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
       "date": "2026-12-02"

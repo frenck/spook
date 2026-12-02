@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2e7898ce2fc581e5",
-      "source": "05e3c369b4d8b986",
+      "hash": "59ac007e68e3693e",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "acd856f7cef5ea9e",
-      "source": "18420c803b74f764",
+      "hash": "ee46197e3a14c448",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "attribute": "Attribut",
+        "condition": "Bedingung",
         "device": "Gerät",
         "entity": "Entität",
         "floor": "Etage",
@@ -214,8 +215,31 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "10821f424cd18a97",
-      "source": "dc90d14b2fcc5409",
+      "hash": "261448fc62e4b43e",
+      "source": "d6ce671bec3d8363",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "adb29eded1c53b73",
+      "source": "b20d9bd65b2dc366",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",

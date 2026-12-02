@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2615647074db99b6",
-      "source": "05e3c369b4d8b986",
+      "hash": "a680c1e2130d2e0a",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -24,12 +24,13 @@
     },
     {
       "id": "intro",
-      "hash": "c1405785b99f5de5",
-      "source": "18420c803b74f764",
+      "hash": "f188b7d822e7ad00",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "azione",
         "area": "area",
         "attribute": "attributo",
+        "condition": "condizione",
         "device": "dispositivo",
         "entity": "entità",
         "floor": "piano",
@@ -238,8 +239,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "3fda7513637d8591",
-      "source": "dc90d14b2fcc5409",
+      "hash": "ee1ea8044d9dd42b",
+      "source": "d6ce671bec3d8363",
       "glossary": {
         "action": "azione",
         "attribute": "attributo",
@@ -258,6 +259,31 @@
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "952826d9fcdff6df",
+      "source": "b20d9bd65b2dc366",
+      "glossary": {
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "entity": "entità",
+        "helper": "aiutante",
+        "icon": "icona",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook"
       },
       "model": "manual",
       "date": "2026-12-02"
