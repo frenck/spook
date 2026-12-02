@@ -100,24 +100,37 @@ def device_ids_named_in(
     if leave_out is not None:
         device_ids -= leave_out(raw_config)
 
-    # The built-in extraction misses references nested in some step types,
-    # like repeat sequences.
-    device_ids.update(extract_targets_from_config(raw_config).device_ids)
-
-    # Devices referenced through the device functions in templates. The
-    # variables and fields it gives its templates hide a call.
     shadowed = names_given_to_templates(raw_config)
-    device_ids.update(device_ids_in_configuration(raw_config, shadowed))
+    device_ids.update(device_ids_in_raw_config(raw_config, shadowed))
 
     # A disabled step does nothing, so what only it names is left out.
     device_ids -= only_in_disabled_steps(
-        raw_config,
-        lambda found: (
-            extract_targets_from_config(found).device_ids
-            | device_ids_in_configuration(found, shadowed)
-        ),
+        raw_config, lambda found: device_ids_in_raw_config(found, shadowed)
     )
     return device_ids
+
+
+def device_ids_in_raw_config(
+    raw_config: Any, shadowed: frozenset[str] | None = None
+) -> set[str]:
+    """Return the device IDs a configuration names, as it is written down.
+
+    Every `device_id` in it, wherever it nests, and what the device
+    functions in its templates look up. Disabled steps included: leaving
+    those out is up to the caller. For what Home Assistant keeps no
+    references of, like a template entity, this is all there is.
+
+    `shadowed` are the names it gives its templates, as variables or
+    fields, which hide a call. Read from `raw_config` when not given.
+    """
+    if shadowed is None:
+        shadowed = names_given_to_templates(raw_config)
+
+    # Every target, wherever it nests. Home Assistant's own references miss
+    # some, like those in repeat sequences.
+    return set(extract_targets_from_config(raw_config).device_ids) | set(
+        device_ids_in_configuration(raw_config, shadowed)
+    )
 
 
 def event_trigger_device_ids(raw_config: dict[str, Any]) -> set[str]:

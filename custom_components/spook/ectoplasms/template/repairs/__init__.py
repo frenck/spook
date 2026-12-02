@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import asyncio
-from functools import partial
 from typing import TYPE_CHECKING, Any, Literal
 
 from homeassistant.components.template.const import CONF_ATTRIBUTES
@@ -41,14 +40,14 @@ def _readable(config: Mapping[str, Any]) -> list[Any]:
 
 
 class AbstractSpookTemplateRegistryReferencesRepair(AbstractSpookRepair, ABC):
-    """Base for the repairs that find unknown areas, floors or labels in templates.
+    """Base for the repairs that find unknown registry references in templates.
 
     A template helper made in the UI keeps its templates and actions in the
     options of its config entry. A template entity from the `template:`
     section of the configuration keeps them on the entity, and a trigger
     based one also has the triggers, conditions and actions of its section.
-    A template looking up an area, floor or label that is not there gets an
-    empty list, and an action targeting one only logs a warning that does
+    A template looking up an area, floor, label or device that is not there
+    gets nothing, and an action targeting one only logs a warning that does
     not say who asked. Neither shows on the template entity itself.
     """
 
@@ -62,7 +61,7 @@ class AbstractSpookTemplateRegistryReferencesRepair(AbstractSpookRepair, ABC):
     excluded_as_well = frozenset({"entity"})
 
     #: What is looked for, and what the list in the issue is called.
-    kind: Literal["areas", "floors", "labels"]
+    kind: Literal["areas", "floors", "labels", "devices"]
 
     @abstractmethod
     def _async_known_ids(self) -> set[str]:
@@ -71,6 +70,10 @@ class AbstractSpookTemplateRegistryReferencesRepair(AbstractSpookRepair, ABC):
     @abstractmethod
     def _async_unknown_ids(self, ids: set[str], known_ids: set[str]) -> set[str]:
         """Return the IDs of this kind that are not known."""
+
+    def _async_references(self, config: Any) -> set[str]:
+        """Return what of this kind a configuration names, known or not."""
+        return async_raw_config_references(self.hass, config, kind=self.kind)
 
     def _async_unknown_in(
         self,
@@ -91,10 +94,11 @@ class AbstractSpookTemplateRegistryReferencesRepair(AbstractSpookRepair, ABC):
             readable = blueprint_config_to_judge(
                 _readable(config), made_from_blueprint=made_from_blueprint
             )
-            references = partial(async_raw_config_references, self.hass, kind=self.kind)
             # A disabled step does nothing, so what only it names is left out.
             # Read the same way, or a template there still counts.
-            ids = references(readable) - only_in_disabled_steps(readable, references)
+            ids = self._async_references(readable) - only_in_disabled_steps(
+                readable, self._async_references
+            )
         return self._async_unknown_ids(ids, known_ids)
 
     def _listed(self, unknown: set[str]) -> str:

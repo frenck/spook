@@ -1491,6 +1491,14 @@
       "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nThis template entity uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA template reading an attribute that never shows up gets nothing, and a trigger or condition waiting on one never fires or passes. None of them tells you so.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, use an attribute the entity has, and reload your template entities.\n\nSpook 👻 Your homie.",
       "title": "Unknown attributes used in template entity: {name}"
     },
+    "template_unknown_device_references": {
+      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nThis often happens when a device was removed. A template looking up a device that is not there gets nothing, and an action targeting one skips it. A helper linked to one loses that link. None of these tell you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing devices.\n\nSpook 👻 Your homie.",
+      "title": "Unknown devices used in template helper: {helper}"
+    },
+    "template_unknown_device_references_yaml": {
+      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nThis often happens when a device was removed. A template looking up a device that is not there gets nothing, and an action targeting one skips it. Neither tells you so.\n\nA device trigger, condition or action naming a device that is not there is worse. It keeps working for now, but Home Assistant checks those when it loads your template entities. For a device action, the next reload or restart leaves this template entity out. For a device trigger or condition, the next reload of your template entities fails as a whole, and after a restart none of them load.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, remove the use of these non-existing devices, and reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "Unknown devices used in template entity: {name}"
+    },
     "template_unknown_entity_references": {
       "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIts configuration references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nThis often happens when an entity was renamed or removed. To fix this error, reconfigure the template helper to reference existing entities.\n\nSpook 👻 Your homie.",
       "title": "Unknown entities used in template helper: {helper}"
@@ -4368,6 +4376,10 @@
       "template_unknown_attribute_references": {
         "name": "Unknown referenced attributes in templates",
         "description": "Finds templates that read an attribute their entity does not have."
+      },
+      "template_unknown_device_references": {
+        "name": "Unknown referenced devices in templates",
+        "description": "Finds templates that use a device that no longer exists."
       },
       "template_unknown_entity_references": {
         "name": "Unknown referenced entities in templates",

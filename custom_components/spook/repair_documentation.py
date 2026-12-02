@@ -103,6 +103,7 @@ REPAIR_DOCUMENTATION: Final = {
     "script_wrong_domain_targets": "script#wrong-kind-of-entity",
     "template_unknown_area_references": "template#unknown-referenced-areas",
     "template_unknown_attribute_references": "template#unknown-referenced-attributes",
+    "template_unknown_device_references": "template#unknown-referenced-devices",
     "template_unknown_entity_references": "template#unknown-referenced-entities",
     "template_unknown_floor_references": "template#unknown-referenced-floors",
     "template_unknown_label_references": "template#unknown-referenced-labels",
