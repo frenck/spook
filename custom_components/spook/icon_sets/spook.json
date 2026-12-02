@@ -86,6 +86,31 @@
       "keywords": ["chandelier", "ceiling light", "light", "off"]
     },
     {
+      "name": "child-lock-open",
+      "keywords": [
+        "child lock",
+        "child safety",
+        "kids",
+        "parental lock",
+        "unlocked",
+        "open",
+        "kinderslot",
+        "kindersicherung"
+      ]
+    },
+    {
+      "name": "child-lock",
+      "keywords": [
+        "child lock",
+        "child safety",
+        "kids",
+        "parental lock",
+        "locked",
+        "kinderslot",
+        "kindersicherung"
+      ]
+    },
+    {
       "name": "coach-lamp-off",
       "keywords": [
         "coach lamp",
@@ -105,6 +130,34 @@
         "espresso",
         "kitchen",
         "off"
+      ]
+    },
+    {
+      "name": "contact-sensor-open",
+      "keywords": [
+        "contact sensor",
+        "door sensor",
+        "window sensor",
+        "opening",
+        "magnet",
+        "reed switch",
+        "open",
+        "deurcontact",
+        "fensterkontakt"
+      ]
+    },
+    {
+      "name": "contact-sensor",
+      "keywords": [
+        "contact sensor",
+        "door sensor",
+        "window sensor",
+        "opening",
+        "magnet",
+        "reed switch",
+        "closed",
+        "deurcontact",
+        "fensterkontakt"
       ]
     },
     {
@@ -208,6 +261,19 @@
       "keywords": ["recessed light", "downlight", "spot", "spotlight", "off"]
     },
     {
+      "name": "mop",
+      "keywords": [
+        "mop",
+        "floor mop",
+        "wet mop",
+        "string mop",
+        "cleaning",
+        "floor",
+        "dweil",
+        "wischmopp"
+      ]
+    },
+    {
       "name": "outdoor-lamp-off",
       "keywords": [
         "outdoor lamp",
@@ -283,6 +349,49 @@
       ]
     },
     {
+      "name": "presence-sensor-account",
+      "keywords": [
+        "presence sensor",
+        "mmwave",
+        "radar",
+        "occupancy",
+        "occupied",
+        "presence",
+        "person detected",
+        "someone home",
+        "detected"
+      ]
+    },
+    {
+      "name": "presence-sensor",
+      "keywords": [
+        "presence sensor",
+        "mmwave",
+        "radar",
+        "occupancy",
+        "presence",
+        "motion sensor",
+        "aanwezigheidssensor",
+        "praesenzmelder",
+        "clear"
+      ]
+    },
+    {
+      "name": "robot-mower-docked",
+      "keywords": [
+        "robot mower",
+        "robotic lawn mower",
+        "lawn mower",
+        "mower",
+        "docked",
+        "dock",
+        "home",
+        "base station",
+        "garden",
+        "grass"
+      ]
+    },
+    {
       "name": "robot-mower-off",
       "keywords": [
         "robot mower",
@@ -293,6 +402,73 @@
         "grass",
         "off",
         "docked"
+      ]
+    },
+    {
+      "name": "robot-pool-cleaner",
+      "keywords": [
+        "pool robot",
+        "pool cleaner",
+        "robotic pool cleaner",
+        "robot",
+        "swimming pool",
+        "cleaning",
+        "zwembadrobot",
+        "poolroboter"
+      ]
+    },
+    {
+      "name": "robot-vacuum-charging",
+      "keywords": [
+        "robot vacuum",
+        "charging",
+        "battery",
+        "docked",
+        "robot",
+        "vacuum"
+      ]
+    },
+    {
+      "name": "robot-vacuum-docked",
+      "keywords": [
+        "robot vacuum",
+        "docked",
+        "dock",
+        "home",
+        "base station",
+        "robot",
+        "vacuum"
+      ]
+    },
+    {
+      "name": "robot-vacuum-mop",
+      "keywords": [
+        "robot vacuum",
+        "vacuum and mop",
+        "mopping robot",
+        "mop",
+        "wet cleaning",
+        "robot",
+        "cleaning",
+        "dweilrobot",
+        "wischroboter"
+      ]
+    },
+    {
+      "name": "robot-vacuum-paused",
+      "keywords": ["robot vacuum", "paused", "pause", "idle", "robot", "vacuum"]
+    },
+    {
+      "name": "robot-window-cleaner",
+      "keywords": [
+        "window cleaning robot",
+        "window robot",
+        "robot",
+        "window cleaner",
+        "glass",
+        "cleaning",
+        "ramenrobot",
+        "fensterputzroboter"
       ]
     },
     {
@@ -338,6 +514,18 @@
       "keywords": ["sprinkler", "irrigation", "garden", "watering", "off"]
     },
     {
+      "name": "stick-vacuum",
+      "keywords": [
+        "stick vacuum",
+        "cordless vacuum",
+        "vacuum cleaner",
+        "hoover",
+        "stofzuiger",
+        "staubsauger",
+        "cleaning"
+      ]
+    },
+    {
       "name": "stove-off",
       "keywords": [
         "stove",
@@ -375,6 +563,20 @@
     {
       "name": "wall-sconce-off",
       "keywords": ["wall sconce", "wall light", "wall lamp", "off"]
+    },
+    {
+      "name": "window-broken",
+      "keywords": [
+        "window",
+        "broken",
+        "glass break",
+        "glass break sensor",
+        "shattered",
+        "burglar",
+        "alarm",
+        "glasbreuk",
+        "glasbruch"
+      ]
     },
     {
       "name": "window-shutter-25",
