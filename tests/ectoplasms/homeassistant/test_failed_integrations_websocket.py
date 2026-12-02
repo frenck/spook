@@ -412,6 +412,35 @@ async def test_fewer_minutes_set_shows_a_retry_at_once(
     assert (await client.receive_json())["type"] == "pong"
 
 
+async def test_more_minutes_set_takes_a_row_off_again(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+    flaky: _Flaky,
+) -> None:
+    """Test a row shown goes when the wait set is longer than its age now."""
+    await set_up_spook()
+    flaky.fails_with = ConfigEntryError("Wrong password")
+    entry = await _flaky_entry(hass)
+
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    await pass_time(hass, freezer, timedelta(minutes=20))
+    assert entry.entry_id in _entries(await _next_event(client, msg_id))
+
+    async_get_settings(hass).async_set_numbers({FAILED_INTEGRATIONS_AFTER_MINUTES: 60})
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "ping"})
+    assert await _next_event(client, msg_id) == {"entries": []}
+    assert (await client.receive_json())["type"] == "pong"
+
+    await pass_time(hass, freezer, timedelta(minutes=40))
+    assert entry.entry_id in _entries(await _next_event(client, msg_id))
+
+
 async def test_a_failed_unload_shows_at_once_without_since(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

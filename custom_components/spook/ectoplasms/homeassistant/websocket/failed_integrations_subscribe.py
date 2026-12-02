@@ -161,9 +161,8 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
                 self._async_send,
                 event_filter=_is_reauth_issue,
             ),
-            # Another wait set: a row can come, or come due at another time.
             async_dispatcher_connect(
-                self._hass, SIGNAL_SETTINGS_CHANGED, self._async_send
+                self._hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
             ),
             self._async_stop_due,
             _async_end_with_spook(self._hass, entry, self._async_spook_went),
@@ -194,6 +193,16 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
     def _async_started(self, _: HomeAssistant) -> None:
         """Send the first list, now that Home Assistant has started."""
         self._started = True
+        self._async_send()
+
+    @callback
+    def _async_settings_changed(self) -> None:
+        """Judge every row again by the wait that is set now.
+
+        A row that is shown stays while its entry is in trouble, but not past
+        a longer wait: the card shows what a dashboard opened now would.
+        """
+        self._shown = {}
         self._async_send()
 
     @callback

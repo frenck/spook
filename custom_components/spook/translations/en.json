@@ -5162,7 +5162,7 @@
         "title": "Integrations",
         "failed_after": {
           "name": "Failed after",
-          "description": "An integration that failed to set up, or keeps retrying, gets this many minutes before it shows on my failed integrations card. One that failed costs my happiness after these minutes too."
+          "description": "An integration that failed to set up, or keeps retrying, gets up to this many minutes before it shows on my failed integrations card. One that failed costs my happiness after these minutes too."
         }
       },
       "repairs": {
