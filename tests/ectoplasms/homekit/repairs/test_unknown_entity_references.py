@@ -580,3 +580,34 @@ async def test_a_bridge_with_a_filter_it_cannot_read_does_not_stop_the_rest(
     assert async_issue_about(
         issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
     )
+
+
+async def test_a_remote_is_left_out_for_accessory_mode_only_with_activities(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a remote counts as one for accessory mode only with activities.
+
+    HomeKit pairs a remote with activities on its own, like a TV. A plain
+    remote is bridged like anything else.
+    """
+    hass.states.async_set("remote.tv", "on", {"supported_features": 4})
+    hass.states.async_set("remote.fan", "on", {"supported_features": 0})
+    entry = _bridge(
+        hass,
+        entity_config={
+            "remote.tv": {"linked_battery_sensor": "sensor.tv_remote_gone"},
+            "remote.fan": {"linked_battery_sensor": "sensor.fan_remote_gone"},
+        },
+        data={"exclude_accessory_mode": True},
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = async_issue_about(
+        issue_registry, f"homekit_unknown_entity_references_{entry.entry_id}"
+    )
+    assert issue
+    entities = issue.translation_placeholders["entities"]
+    assert "sensor.fan_remote_gone" in entities
+    assert "sensor.tv_remote_gone" not in entities
