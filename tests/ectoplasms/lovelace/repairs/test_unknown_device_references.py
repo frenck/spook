@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from custom_components.spook.dashboard_extraction import (
     extract_devices_from_dashboard_node,
 )
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
     SpookRepair,
 )
@@ -817,3 +818,16 @@ async def test_a_known_or_split_device_in_a_markdown_card_is_fine(
         await _devices_reported(hass, issue_registry, [{"cards": [_markdown(content)]}])
         is None
     )
+
+
+async def test_a_draft_markdown_card_is_checked_for_devices(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft markdown card gets the same answer as the repair."""
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        _markdown(f"{{{{ device_attr('{_GHOST}', 'name') }}}}"),
+    )
+
+    assert found == {"devices": [_GHOST]}

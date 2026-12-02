@@ -26,6 +26,7 @@ from .dashboard_extraction import (
     extract_areas_from_dashboard_node,
     extract_devices_from_dashboard_node,
     extract_entities_from_dashboard_node,
+    extract_markdown_devices_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     is_view_node,
 )
@@ -81,6 +82,7 @@ from .ectoplasms.script.repairs import (
 )
 from .entity_filtering import (
     async_filter_known_area_ids,
+    async_filter_known_device_ids,
     async_filter_known_entity_ids,
     async_filter_known_services,
     async_get_all_entity_ids,
@@ -355,6 +357,9 @@ async def _async_check_dashboard(
         ),
         "devices": async_unknown_dashboard_device_ids(
             hass, config, extract_devices_from_dashboard_node(config)
+        )
+        | async_filter_known_device_ids(
+            hass, device_ids=extract_markdown_devices_from_dashboard_node(config)
         ),
         "services": async_filter_known_services(
             hass, services=extract_actions_from_dashboard_node(config)
