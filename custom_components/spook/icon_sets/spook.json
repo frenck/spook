@@ -58,6 +58,18 @@
       ]
     },
     {
+      "name": "ceiling-fan-light-off",
+      "keywords": [
+        "ceiling fan",
+        "fan",
+        "light",
+        "ceiling",
+        "bedroom",
+        "living room",
+        "off"
+      ]
+    },
+    {
       "name": "ceiling-fan-off",
       "keywords": ["ceiling fan", "fan", "ventilation", "off"]
     },
@@ -72,6 +84,28 @@
     {
       "name": "chandelier-off",
       "keywords": ["chandelier", "ceiling light", "light", "off"]
+    },
+    {
+      "name": "coach-lamp-off",
+      "keywords": [
+        "coach lamp",
+        "lantern",
+        "outdoor light",
+        "porch light",
+        "wall light",
+        "garden",
+        "off"
+      ]
+    },
+    {
+      "name": "coffee-maker-off",
+      "keywords": [
+        "coffee maker",
+        "coffee machine",
+        "espresso",
+        "kitchen",
+        "off"
+      ]
     },
     {
       "name": "ev-plug-type2-off",
@@ -99,9 +133,33 @@
       "keywords": ["floor lamp", "standing lamp", "light", "off"]
     },
     {
+      "name": "fountain-off",
+      "keywords": ["fountain", "water feature", "pond", "garden", "pump", "off"]
+    },
+    {
       "name": "garage-50",
       "keywords": [
         "garage door",
+        "cover",
+        "position",
+        "50",
+        "half open",
+        "half closed"
+      ]
+    },
+    {
+      "name": "garage-closing",
+      "keywords": ["garage door", "cover", "closing", "moving down", "lowering"]
+    },
+    {
+      "name": "garage-opening",
+      "keywords": ["garage door", "cover", "opening", "moving up", "raising"]
+    },
+    {
+      "name": "garage-variant-50",
+      "keywords": [
+        "garage door",
+        "double garage",
         "cover",
         "position",
         "50",
@@ -126,6 +184,26 @@
       ]
     },
     {
+      "name": "hot-tub-off",
+      "keywords": [
+        "hot tub",
+        "jacuzzi",
+        "whirlpool",
+        "spa",
+        "bubbelbad",
+        "outdoor",
+        "off"
+      ]
+    },
+    {
+      "name": "lamp-off",
+      "keywords": ["lamp", "table lamp", "bedside lamp", "light", "off"]
+    },
+    {
+      "name": "lamps-off",
+      "keywords": ["lamps", "lamp", "table lamps", "lights", "group", "off"]
+    },
+    {
       "name": "light-recessed-off",
       "keywords": ["recessed light", "downlight", "spot", "spotlight", "off"]
     },
@@ -140,8 +218,159 @@
       ]
     },
     {
+      "name": "pool-off",
+      "keywords": [
+        "pool",
+        "swimming pool",
+        "pool pump",
+        "filter",
+        "outdoor",
+        "off"
+      ]
+    },
+    {
+      "name": "power-socket-de-off",
+      "keywords": [
+        "power socket",
+        "outlet",
+        "wall socket",
+        "schuko",
+        "type f",
+        "smart plug",
+        "stopcontact",
+        "steckdose",
+        "off",
+        "no power"
+      ]
+    },
+    {
+      "name": "power-socket-eu-off",
+      "keywords": [
+        "power socket",
+        "outlet",
+        "wall socket",
+        "europlug",
+        "type c",
+        "smart plug",
+        "stopcontact",
+        "off",
+        "no power"
+      ]
+    },
+    {
+      "name": "power-socket-uk-off",
+      "keywords": [
+        "power socket",
+        "outlet",
+        "wall socket",
+        "type g",
+        "smart plug",
+        "off",
+        "no power"
+      ]
+    },
+    {
+      "name": "power-socket-us-off",
+      "keywords": [
+        "power socket",
+        "outlet",
+        "wall socket",
+        "receptacle",
+        "type b",
+        "smart plug",
+        "off",
+        "no power"
+      ]
+    },
+    {
+      "name": "robot-mower-off",
+      "keywords": [
+        "robot mower",
+        "robotic lawn mower",
+        "lawn mower",
+        "mower",
+        "garden",
+        "grass",
+        "off",
+        "docked"
+      ]
+    },
+    {
+      "name": "roller-shade-closing",
+      "keywords": [
+        "roller shade",
+        "roller blind",
+        "shade",
+        "blind",
+        "cover",
+        "closing",
+        "moving down",
+        "lowering"
+      ]
+    },
+    {
+      "name": "roller-shade-opening",
+      "keywords": [
+        "roller shade",
+        "roller blind",
+        "shade",
+        "blind",
+        "cover",
+        "opening",
+        "moving up",
+        "raising"
+      ]
+    },
+    {
+      "name": "soundbar-off",
+      "keywords": [
+        "soundbar",
+        "speaker",
+        "audio",
+        "home cinema",
+        "media player",
+        "television",
+        "off"
+      ]
+    },
+    {
       "name": "sprinkler-off",
       "keywords": ["sprinkler", "irrigation", "garden", "watering", "off"]
+    },
+    {
+      "name": "stove-off",
+      "keywords": [
+        "stove",
+        "cooker",
+        "oven",
+        "range",
+        "kitchen",
+        "cooking",
+        "off"
+      ]
+    },
+    {
+      "name": "thermostat-off",
+      "keywords": [
+        "thermostat",
+        "climate",
+        "heating",
+        "cooling",
+        "hvac",
+        "temperature",
+        "off"
+      ]
+    },
+    {
+      "name": "vanity-light-off",
+      "keywords": [
+        "vanity light",
+        "bathroom light",
+        "mirror light",
+        "wall light",
+        "bathroom",
+        "off"
+      ]
     },
     {
       "name": "wall-sconce-off",
@@ -206,6 +435,19 @@
         "opening",
         "moving up",
         "raising"
+      ]
+    },
+    {
+      "name": "window-tilted",
+      "keywords": [
+        "window",
+        "tilted",
+        "tilt and turn",
+        "ajar",
+        "kiepstand",
+        "gekippt",
+        "ventilating",
+        "contact sensor"
       ]
     }
   ]
