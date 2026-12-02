@@ -18,6 +18,8 @@ from typing import TYPE_CHECKING
 
 from custom_components.spook import icon_checking
 from custom_components.spook.repairs import CouldNotLook
+from fontTools.svgLib.path import parse_path
+import pathops
 import pytest
 from tests.icon_helpers import install_frontend
 
@@ -222,6 +224,38 @@ def test_an_off_twin_starts_from_material_design_icons(
     assert path == generator.mdi_path("heat-pump")
     assert "<keywords>heat pump, off</keywords>" in metadata
     assert "<next-to>heat-pump</next-to>" in metadata
+
+
+def _filled(data: str, *points: tuple[float, float]) -> list[bool]:
+    """Return whether path data fills each point."""
+    shape = pathops.Path()
+    parse_path(data, shape.getPen())
+    return [shape.contains(point) for point in points]
+
+
+def test_the_cut_leaves_no_needle() -> None:
+    """An edge that meets the gap at a shallow angle does not end in a needle.
+
+    The long edge of this triangle crosses the far line of the gap at
+    11.2,8, at five degrees to it. Cut as is, that leaves a needle from
+    there to the bottom right, thinner than a pixel at 24 for most of its
+    length. Its wide end stays.
+    """
+    generator = _generator()
+    off = generator.cut_off("M4 2L22 17H4Z")
+
+    needle = [(13, 9.65), (16, 12.4)]
+    wide_end = [(21.5, 16.9)]
+    assert _filled(off, *needle, *wide_end) == [False, False, True]
+
+
+def test_the_cut_keeps_corners_sharp() -> None:
+    """A square is cut the way Material Design Icons cuts it, corners and all."""
+    generator = _generator()
+
+    assert generator.cut_off("M4 4H20V20H4Z") == (
+        "M4 5.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.11 20H4ZM20 16.8L7.2 4H20Z"
+    )
 
 
 def test_names_are_the_moods_of_the_sensor() -> None:

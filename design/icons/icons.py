@@ -52,7 +52,7 @@ import math
 from pathlib import Path
 import re
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -109,6 +109,14 @@ GAP = (-1.89, 3.2)
 
 # The smallest part of a cut worth keeping, in square units of the grid.
 CRUMB = 0.25
+
+# The thinnest a cut may leave a shape, in units of the grid: a pixel at 24.
+# An edge that meets the gap at a shallow angle is cut into a needle, which
+# renders as a smudge. A needle is what an opening this wide wipes, and goes
+# when it is bigger than the bit the opening rounds off a corner of 35
+# degrees: sharper than that is a needle, blunter is a corner to keep.
+NEEDLE = 1.0
+NEEDLE_AREA = 0.5
 
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
@@ -686,28 +694,107 @@ def _number(value: float) -> str:
     return "0" if text == "-0" else text
 
 
-def _path_data(segments: Iterator[tuple[str, tuple]]) -> str:
-    """Return the outlines of skia-pathops as short path data."""
+def _path_data(path: Any) -> str:
+    """Return a skia-pathops path as short path data.
+
+    Read verb by verb, not by segment: a run of quadratic curves comes out
+    of the segments with the points between them left out, which path data
+    has no way to say.
+    """
     parts = []
-    current = start = (0.0, 0.0)
-    for verb, points in segments:
-        if verb == "closePath":
+    current = start = ("0", "0")
+    for verb, points in path:
+        rounded = [(_number(x), _number(y)) for x, y in points]
+        if verb.name == "CLOSE":
             parts.append("Z")
             current = start
             continue
-        rounded = [(_number(x), _number(y)) for x, y in points]
-        if verb == "moveTo":
+        if verb.name == "MOVE":
             start = rounded[0]
             parts.append(f"M{rounded[0][0]} {rounded[0][1]}")
-        elif verb == "lineTo" and rounded[0][1] == current[1]:
+        elif verb.name == "LINE" and rounded[0][1] == current[1]:
             parts.append(f"H{rounded[0][0]}")
-        elif verb == "lineTo" and rounded[0][0] == current[0]:
+        elif verb.name == "LINE" and rounded[0][0] == current[0]:
             parts.append(f"V{rounded[0][1]}")
         else:
-            letter = {"lineTo": "L", "curveTo": "C", "qCurveTo": "Q"}[verb]
+            letter = {"LINE": "L", "CUBIC": "C", "QUAD": "Q"}[verb.name]
             parts.append(letter + " ".join(f"{x} {y}" for x, y in rounded))
         current = rounded[-1]
     return "".join(parts)
+
+
+def _polygon(pathops: ModuleType, *points: tuple[float, float]) -> Any:
+    """Return a closed polygon as a skia-pathops path."""
+    shape = pathops.Path()
+    shape.moveTo(*points[0])
+    for point in points[1:]:
+        shape.lineTo(*point)
+    shape.close()
+    return shape
+
+
+def _side(pathops: ModuleType, low: float, high: float) -> Any:
+    """Return where x - y lies between two numbers, far enough out for the grid."""
+    return _polygon(
+        pathops, (-8, -8 - low), (32, 32 - low), (32, 32 - high), (-8, -8 - high)
+    )
+
+
+def _without_needles(pathops: ModuleType, cut: Any) -> Any:
+    """Return a cut drawing without the needles the gap left on its far side."""
+    op = pathops.PathOp
+    radius = NEEDLE / 2
+
+    def rim(shape: Any) -> Any:
+        # A band as wide as a needle along every edge. Stroking works in place.
+        band = pathops.Path(shape)
+        band.stroke(
+            2 * radius, pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4
+        )
+        # Round joins come out as conics, which the boolean operations
+        # do not take.
+        band.convertConicsToQuads()
+        return band
+
+    # An opening: shrink by the radius and grow back. What is thinner than
+    # NEEDLE does not come back.
+    shrunk = pathops.op(cut, rim(cut), op.DIFFERENCE)
+    grown = pathops.op(shrunk, rim(shrunk), op.UNION)
+    lost = pathops.op(cut, grown, op.DIFFERENCE)
+
+    # Only what the gap made: a needle on the top right side of the gap,
+    # touching it. On the other side the drawing runs into the slash, and a
+    # point of the drawing away from the gap is drawn that way on purpose.
+    edge = _side(pathops, GAP[1] - 0.01, GAP[1] + 0.05)
+    for part in lost.contours:
+        touches = pathops.op(part, edge, op.INTERSECTION)
+        if abs(part.area) >= NEEDLE_AREA and len(touches):
+            cut = pathops.op(cut, part, op.DIFFERENCE)
+    return cut
+
+
+def cut_off(data: str) -> str:
+    """Return path data of the off twin of a drawing: the slash, and its gap.
+
+    The drawing must fit the grid already. Crumbs and needles the gap leaves
+    are dropped, the rest is the way Material Design Icons cuts it.
+    """
+    # Only here, so writing the set needs nothing but Python.
+    # pylint: disable-next=import-error,import-outside-toplevel
+    from fontTools.svgLib.path import parse_path  # noqa: PLC0415
+    import pathops  # noqa: PLC0415  # pylint: disable=import-error,import-outside-toplevel
+
+    drawing = pathops.Path()
+    parse_path(data, drawing.getPen())
+    drawing = pathops.simplify(drawing, fix_winding=True)
+
+    cut = pathops.op(drawing, _side(pathops, *GAP), pathops.PathOp.DIFFERENCE)
+    cut = _without_needles(pathops, cut)
+    off = pathops.op(cut, _polygon(pathops, *SLASH), pathops.PathOp.UNION)
+
+    # The cut leaves crumbs where an edge of the drawing ran close to the
+    # gap: specks too small to see, but not to render as a smudge.
+    return "".join(_path_data(part) for part in off.contours if abs(part.area) >= CRUMB)
 
 
 def _metadata(keywords: str, next_to: str) -> str:
@@ -749,42 +836,22 @@ def derive_off(base: str) -> None:  # pylint: disable=too-many-locals
 
     data, metadata = off_start(base)
 
-    def polygon(*points: tuple[float, float]) -> pathops.Path:
-        shape = pathops.Path()
-        shape.moveTo(*points[0])
-        for point in points[1:]:
-            shape.lineTo(*point)
-        shape.close()
-        return shape
-
-    drawing = pathops.Path()
-    parse_path(data, drawing.getPen())
-    drawing = pathops.simplify(drawing, fix_winding=True)
-
     # A few Material Design Icons go over the edge of the grid. Shrunk around
     # the middle until it fits, or the lint turns it down.
+    drawing = pathops.Path()
+    parse_path(data, drawing.getPen())
     left, top, right, bottom = drawing.bounds
-    low, high = LIVE[0] - TOLERANCE, LIVE[1] + TOLERANCE
+    high = LIVE[1] + TOLERANCE
     reach = max(BOX / 2 - left, BOX / 2 - top, right - BOX / 2, bottom - BOX / 2)
     if reach > high - BOX / 2:
         scale = (high - BOX / 2) / reach
         shift = BOX / 2 * (1 - scale)
         drawing = drawing.transform(scale, 0, 0, scale, shift, shift)
+        data = _path_data(drawing)
         shrunk = f"{base} goes over the edge, shrunk to {scale:.0%}: thinner lines"
         print(shrunk)  # noqa: T201
 
-    # The band between the two lines of the gap, x - y = constant, far
-    # enough out to cover the whole grid.
-    low, high = GAP
-    band = polygon((-8, -8 - low), (32, 32 - low), (32, 32 - high), (-8, -8 - high))
-    cut = pathops.op(drawing, band, pathops.PathOp.DIFFERENCE)
-    off = pathops.op(cut, polygon(*SLASH), pathops.PathOp.UNION)
-
-    # The cut leaves crumbs where an edge of the drawing ran close to the
-    # gap: specks too small to see, but not to render as a smudge.
-    path = "".join(
-        _path_data(part.segments) for part in off.contours if abs(part.area) >= CRUMB
-    )
+    path = cut_off(data)
 
     file = HERE / f"{base}-off.svg"
     # Started again, a drawing keeps the words somebody gave it.
