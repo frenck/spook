@@ -52,6 +52,9 @@ from custom_components.spook.template_reading import (
     lookups_in_reading,
     lookups_in_template,
     not_entity_ids_in_reading,
+    read_names_in_configuration,
+    read_names_in_reading,
+    read_names_in_template,
     read_template,
     registry_lookups_in_reading,
     registry_lookups_in_template,
@@ -2959,3 +2962,89 @@ def test_the_views_read_what_is_left() -> None:
 
     assert not_entity_ids_in_reading(reading) == {"cover.blind.current_position"}
     assert registry_lookups_in_reading(reading, "areas") == {"Attic"}
+
+
+# The bare names a template reads, not calls, without giving them a value.
+
+
+@pytest.mark.parametrize(
+    ("template", "read"),
+    [
+        ("{{ state_attr('update.x', installed_version) }}", {"installed_version"}),
+        ("{{ states('light.x') != off }}", {"off"}),
+        ("{{ sensor.temperature }}", {"sensor"}),
+        ("{{ states.sensor.x }}", {"states"}),
+        ("{{ 1 if false else forgotten }}", {"forgotten"}),
+        ("{% if on %}{{ 1 }}{% endif %}", {"on"}),
+        ("{% for x in items %}{{ x }}{% endfor %}", {"items"}),
+        ("{{ [1] | map(attribute=attribute) | list }}", {"attribute"}),
+        # Called, a macro reads what its body reads.
+        ("{% macro m() %}{{ forgotten }}{% endmacro %}{{ m() }}", {"forgotten"}),
+    ],
+)
+def test_a_read_name_is_found(template: str, read: set[str]) -> None:
+    """A name read that nothing in the template gives a value is found."""
+    assert read_names_in_template(template) == read
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # Guarded by asking first, wherever in the template.
+        "{{ x if x is defined else 0 }}",
+        "{% if x is defined %}{{ x }}{% endif %}",
+        "{{ x is undefined or x }}",
+        "{{ x | default(0) }}",
+        "{{ x | d(0) }}",
+        # No names: Jinja reads these as constants.
+        "{{ true }}{{ false }}{{ none }}{{ True }}{{ False }}{{ None }}",
+        # Given a value in the template.
+        "{% set x = 1 %}{{ x }}",
+        "{{ x }}{% set x = 1 %}",
+        "{% set x %}text{% endset %}{{ x }}",
+        "{% for x in [1] %}{{ x }}{{ loop.index }}{% endfor %}",
+        "{% macro m(a) %}{{ a }}{{ varargs }}{{ kwargs }}{% endmacro %}{{ m(1) }}",
+        "{% set ns = namespace(a=1) %}{% set ns.a = 2 %}{{ ns.a }}",
+        "{% with x = 1 %}{{ x }}{% endwith %}",
+        "{% from 'tools.jinja' import x %}{{ x }}",
+        "{% import 'tools.jinja' as tools %}{{ tools.x }}",
+        "{% macro m() %}{{ caller() }}{% endmacro %}{% call(x) m() %}{{ x }}{% endcall %}",
+        "{{ self }}",
+        # Called, not read: `called` holds those.
+        "{{ forgotten() }}",
+        # Where the template never gets to.
+        "{{ forgotten if false }}",
+        "{% if false %}{{ forgotten }}{% endif %}",
+        "{% macro m() %}{{ forgotten }}{% endmacro %}",
+    ],
+)
+def test_a_name_given_or_guarded_is_not_found(template: str) -> None:
+    """A name the template gives a value, guards, or never gets to is left alone."""
+    assert read_names_in_template(template) == set()
+
+
+def test_a_name_the_configuration_gives_is_not_found() -> None:
+    """A name in `shadowed` is the configuration's own."""
+    assert read_names_in_template("{{ mode != off }}", frozenset({"mode"})) == {"off"}
+
+
+def test_the_reading_says_what_it_reads_and_calls() -> None:
+    """Read names and called names are kept apart."""
+    reading = read_template("{{ forgotten(off) }}")
+
+    assert reading.called == ("forgotten",)
+    assert reading.read == ("off",)
+    assert read_names_in_reading(reading) == {"off"}
+
+
+def test_a_configuration_is_read_for_read_names() -> None:
+    """Every template of a configuration is read, with the names it is given."""
+    config = {
+        "conditions": ["{{ is_state('light.x', on) }}"],
+        "actions": [{"event": "x", "event_data": {"a": "{{ mode }}{{ forgotten }}"}}],
+    }
+
+    assert read_names_in_configuration(config, frozenset({"mode"})) == {
+        "forgotten",
+        "on",
+    }

@@ -550,6 +550,27 @@
       "date": "2026-12-01"
     },
     {
+      "id": "unknown-template-variables",
+      "hash": "a4050ddacb078787",
+      "source": "4e7ae91d4ee6e8c5",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "functions-limited-templates-cannot-use",
       "hash": "f87eb33875f5ee1a",
       "source": "ca56bcf2a0a8e090",

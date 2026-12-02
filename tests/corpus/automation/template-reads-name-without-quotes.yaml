@@ -1,0 +1,27 @@
+source: tests/ectoplasms/automation/repairs/test_unknown_template_variables.py
+note: >-
+  An attribute and a state written without quotes: `installed_version` and
+  `off` are names nothing gives a value, so the lookup finds nothing and the
+  comparison always holds. The `version` read under `is defined` and the
+  `fallback` given a `default` are guarded, and the trigger's own template
+  is left alone.
+expect:
+  variables:
+    find: [installed_version, "off"]
+    not_find: [version, fallback, forgotten, update]
+---
+alias: Notify about an update of the router
+triggers:
+  - trigger: template
+    value_template: "{{ forgotten }}"
+  - trigger: state
+    entity_id: update.router
+conditions:
+  - condition: template
+    value_template: "{{ states('update.router') != off }}"
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        Router update {{ state_attr('update.router', installed_version) }}
+        {{ version if version is defined }} {{ fallback | default('') }}

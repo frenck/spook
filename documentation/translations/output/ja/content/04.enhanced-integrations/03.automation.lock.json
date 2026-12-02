@@ -550,6 +550,27 @@
       "date": "2026-12-01"
     },
     {
+      "id": "unknown-template-variables",
+      "hash": "67d5624dfbef46c3",
+      "source": "4e7ae91d4ee6e8c5",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "functions-limited-templates-cannot-use",
       "hash": "8b613eb0d6a1f083",
       "source": "ca56bcf2a0a8e090",

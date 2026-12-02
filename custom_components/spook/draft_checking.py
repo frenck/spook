@@ -50,6 +50,7 @@ from .ectoplasms.automation.repairs import (
     unknown_service_references as automation_services,
     unknown_state_references as automation_states,
     unknown_template_functions as automation_functions,
+    unknown_template_variables as automation_variables,
     unknown_trigger_id_references as automation_trigger_ids,
     unknown_trigger_references as automation_triggers,
     unknown_user_references as automation_users,
@@ -139,6 +140,7 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
         automation_trigger_ids,
         automation_triggers,
         automation_users,
+        automation_variables,
         automation_wrong_domains,
     ),
     script.DOMAIN: (

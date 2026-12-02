@@ -451,6 +451,25 @@
       "date": "2026-12-01"
     },
     {
+      "id": "unknown-template-variables",
+      "hash": "100e0ea17f2aeaf0",
+      "source": "4e7ae91d4ee6e8c5",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "functions-limited-templates-cannot-use",
       "hash": "81b01ebb8cd77bbb",
       "source": "ca56bcf2a0a8e090",

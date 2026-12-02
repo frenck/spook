@@ -43,6 +43,7 @@ REPAIR_DOCUMENTATION: Final = {
     "automation_unknown_service_references": "automation#unknown-referenced-actions",
     "automation_unknown_state_references": "automation#unknown-referenced-states",
     "automation_unknown_template_functions": ("automation#unknown-template-functions"),
+    "automation_unknown_template_variables": ("automation#unknown-template-variables"),
     "automation_unknown_trigger_id_references": (
         "automation#unknown-referenced-trigger-ids"
     ),

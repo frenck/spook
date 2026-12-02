@@ -103,6 +103,7 @@ _SPOOK_RULES: Final = {
         "automation_unknown_service_references": WEIGHT_BROKEN,
         "automation_unknown_state_references": WEIGHT_AMISS,
         "automation_unknown_template_functions": WEIGHT_BROKEN,
+        "automation_unknown_template_variables": WEIGHT_BROKEN,
         "automation_unknown_trigger_id_references": WEIGHT_BROKEN,
         "automation_unknown_trigger_references": WEIGHT_BROKEN,
         "automation_unknown_user_references": WEIGHT_BROKEN,

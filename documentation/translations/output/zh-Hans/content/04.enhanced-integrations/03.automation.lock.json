@@ -547,6 +547,27 @@
       "date": "2026-12-01"
     },
     {
+      "id": "unknown-template-variables",
+      "hash": "25c98c65f849a0d8",
+      "source": "4e7ae91d4ee6e8c5",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "functions-limited-templates-cannot-use",
       "hash": "2f7eeab447ddf802",
       "source": "ca56bcf2a0a8e090",

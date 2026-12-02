@@ -52,6 +52,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[action-names-chosen-in-template]
@@ -106,6 +108,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -165,6 +169,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[binary-sensor-state-in-on-or-open]
@@ -222,6 +228,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -281,6 +289,9 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+      'boolean',
+    ]),
   })
 # ---
 # name: test_automation_case[blueprint-empty-condition-input-resolved]
@@ -337,6 +348,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[blueprint-input-lists-and-enabled]
@@ -389,6 +402,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[blueprint-inputs]
@@ -440,6 +455,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -497,6 +514,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[calendar-trigger-and-wait-for-end]
@@ -552,6 +571,8 @@
       'calendar',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -614,6 +635,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -678,6 +701,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[continue-on-error-and-choose-default]
@@ -732,6 +757,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -789,6 +816,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[conversation-trigger-slots-and-response-template]
@@ -841,6 +870,8 @@
       'conversation',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -901,6 +932,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[description-with-example-template]
@@ -956,6 +989,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1013,6 +1048,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[device-entities-of-device-id-function]
@@ -1067,6 +1104,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[device-trigger-wait-for-device-trigger]
@@ -1118,6 +1157,8 @@
       'device',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1177,6 +1218,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[disabled-time-and-zone-parts]
@@ -1235,6 +1278,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[event-entity-attribute-trigger-fires-once]
@@ -1291,6 +1336,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1349,6 +1396,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[event-trigger-payloads]
@@ -1402,6 +1451,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1458,6 +1509,8 @@
       'template',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1517,6 +1570,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[file-notify-after-migration]
@@ -1574,6 +1629,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[fire-custom-event-with-entity-payload]
@@ -1628,6 +1685,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1689,6 +1748,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[floor-areas-match-pattern-is-state]
@@ -1744,6 +1805,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[for-each-mappings-entities-under-own-keys]
@@ -1796,6 +1859,8 @@
       'time_pattern',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1853,6 +1918,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[format-filter-builds-entity-id]
@@ -1908,6 +1975,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -1972,6 +2041,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[geo-location-trigger-source-and-zone]
@@ -2025,6 +2096,8 @@
       'geo_location',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2080,6 +2153,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2146,6 +2221,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[input-number-set-value-on-number]
@@ -2200,6 +2277,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2259,6 +2338,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[ios-notification-camera-entity-and-url]
@@ -2315,6 +2396,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[jinja-comment-mentions-old-entity]
@@ -2370,6 +2453,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[label-and-floor-template-functions-in-target]
@@ -2424,6 +2509,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2486,6 +2573,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[label-loop-without-namespace]
@@ -2539,6 +2628,8 @@
       'time_pattern',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2594,6 +2685,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2658,6 +2751,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[legacy-smtp-notifier-unknown-action]
@@ -2710,6 +2805,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2765,6 +2862,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2823,6 +2922,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[macro-import-event-trigger-variables]
@@ -2877,6 +2978,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2935,6 +3038,8 @@
     ]),
     'users': list([
       '5e4d3c2b1a0948f7e6d5c4b3a2918070',
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -2995,6 +3100,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[media-player-source-attribute-trigger]
@@ -3053,6 +3160,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[metadata-templates]
@@ -3106,6 +3215,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -3165,6 +3276,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[mqtt-discovery-payload-with-raw-block]
@@ -3217,6 +3330,8 @@
       'mqtt',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -3274,6 +3389,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[mqtt-payload-picks-action-template]
@@ -3325,6 +3442,8 @@
       'mqtt',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -3391,6 +3510,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[not-condition-around-state-conditions]
@@ -3455,6 +3576,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[not-to-list-with-none-string]
@@ -3513,6 +3636,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[notification-tag-shaped-like-entity]
@@ -3569,6 +3694,8 @@
       'numeric_state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -3628,6 +3755,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[numeric-state-attribute-the-sensor-is]
@@ -3684,6 +3813,8 @@
       'numeric_state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -3746,6 +3877,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[numeric-state-on-cover-state]
@@ -3803,6 +3936,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[numeric-state-value-template-attribute]
@@ -3857,6 +3992,8 @@
       'numeric_state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -3920,6 +4057,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[partial-entity-id-with-inline-template]
@@ -3977,6 +4116,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[payload-description]
@@ -4033,6 +4174,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[persistent-notification-id-with-iif]
@@ -4087,6 +4230,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[persistent-notification-trigger]
@@ -4139,6 +4284,8 @@
       'persistent_notification',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4199,6 +4346,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[plus-concatenation-entity-literal]
@@ -4252,6 +4401,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4307,6 +4458,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[recorder-purge-entity-globs]
@@ -4360,6 +4513,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4418,6 +4573,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[removed-color-temp-mireds-in-data]
@@ -4473,6 +4630,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4533,6 +4692,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[scene-apply-entities-keyed-by-entity-id]
@@ -4590,6 +4751,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4649,6 +4812,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[script-response-variable-scene-target]
@@ -4704,6 +4869,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4761,6 +4928,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[selectattr-quoted-loop-variable]
@@ -4814,6 +4983,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4872,6 +5043,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -4932,6 +5105,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[shadowed-template-names]
@@ -4987,6 +5162,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5049,6 +5226,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[shorthand-template-condition-attribute-trigger]
@@ -5104,6 +5283,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5162,6 +5343,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5222,6 +5405,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[startswith-prefix-namespace-loop]
@@ -5277,6 +5462,8 @@
       'time_pattern',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5335,6 +5522,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[state-attr-plural-typo-variable-named-list]
@@ -5389,6 +5578,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5446,6 +5637,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[state-changed-event-trigger-entity]
@@ -5499,6 +5692,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5559,6 +5754,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[state-condition-compares-with-input-helper]
@@ -5617,6 +5814,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5680,6 +5879,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[state-trigger-empty-entity-list]
@@ -5734,6 +5935,8 @@
       'webhook',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5801,6 +6004,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[state-trigger-to-null-attribute-changes]
@@ -5855,6 +6060,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -5914,6 +6121,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[states-lookup-of-weather-attribute]
@@ -5969,6 +6178,8 @@
       'numeric_state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6030,6 +6241,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[states-selectattr-search-battery]
@@ -6083,6 +6296,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6142,6 +6357,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[sun-trigger-offsets-as-strings]
@@ -6198,6 +6415,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[tag-scanned-by-user-context]
@@ -6253,6 +6472,8 @@
     'users': list([
       '3f1c9a7be2d04c6a9b8e7d6c5b4a3921',
       '8a7b6c5d4e3f40a1b2c3d4e5f6a7b8c9',
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6312,6 +6533,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[target-as-whole-template]
@@ -6364,6 +6587,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6424,6 +6649,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[temperature-threshold-from-helpers]
@@ -6478,6 +6705,8 @@
       'temperature.crossed_threshold',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6537,6 +6766,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6599,6 +6830,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[template-condition-quoted-block]
@@ -6655,6 +6888,8 @@
       'template',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6713,6 +6948,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[template-condition-without-braces]
@@ -6770,6 +7007,8 @@
       'numeric_state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6831,6 +7070,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[template-guard-with-a-bare-none]
@@ -6884,6 +7125,8 @@
       'time_pattern',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -6949,6 +7192,68 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[template-reads-name-without-quotes]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+      'template',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'update.router',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'notify.notify',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+      'template',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+      'installed_version',
+      'off',
+    ]),
   })
 # ---
 # name: test_automation_case[template-trigger-for-from-input-number]
@@ -7004,6 +7309,8 @@
       'template',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7065,6 +7372,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[templated-action-name-area-target]
@@ -7121,6 +7430,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[templated-device-id-target]
@@ -7176,6 +7487,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[templated-entity-id-concatenation]
@@ -7230,6 +7543,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7288,6 +7603,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[this-entity-id-nested-template]
@@ -7343,6 +7660,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7400,6 +7719,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[time-trigger-entity-and-offset]
@@ -7453,6 +7774,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7511,6 +7834,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[to-json-payload-with-entity]
@@ -7564,6 +7889,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7620,6 +7947,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7678,6 +8007,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[trigger-enabled-as-template]
@@ -7733,6 +8064,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7793,6 +8126,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[trigger-event-data-entity-comparison]
@@ -7848,6 +8183,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -7906,6 +8243,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[trigger-id-copied-from-another-automation]
@@ -7962,6 +8301,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8020,6 +8361,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[trigger-variables-entity-in-template-trigger]
@@ -8075,6 +8418,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[trigger-variables-templated-entity-id]
@@ -8126,6 +8471,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8182,6 +8529,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[uppercase-entity-id-in-template]
@@ -8237,6 +8586,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8297,6 +8648,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[variables-mapping-state-to-scene]
@@ -8355,6 +8708,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[variables-scoped-in-choose]
@@ -8408,6 +8763,8 @@
       'time',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8466,6 +8823,8 @@
       'template',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8526,6 +8885,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[wait-template-continue-on-timeout]
@@ -8583,6 +8944,8 @@
       'state',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8644,6 +9007,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[weather-forecast-response-keyed-by-entity]
@@ -8701,6 +9066,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[zha-event-device-id-in-event-data]
@@ -8755,6 +9122,8 @@
       'event',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
@@ -8815,6 +9184,8 @@
     ]),
     'users': list([
     ]),
+    'variables': list([
+    ]),
   })
 # ---
 # name: test_automation_case[zone-triggers-enter-and-leave]
@@ -8873,6 +9244,8 @@
       'zone',
     ]),
     'users': list([
+    ]),
+    'variables': list([
     ]),
   })
 # ---
