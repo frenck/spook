@@ -20,7 +20,7 @@ Read these first. They are the rules, not retyped here:
 What the lint holds you to:
 
 - `viewBox="0 0 24 24"`, and exactly one `<path>`.
-- No stroke, no transform, no fill rule, no style. A hole is a part wound the other way round.
+- Nothing on the path but its `d`: no stroke, transform, fill rule, style or opacity. A hole is a part wound the other way round.
 - Inside the live area, 2 to 22, give or take 1. Material Design Icons goes over that edge by up to a unit itself, the slash most of all.
 - A name of lower case words and hyphens. Not a name of the ghost's, and not a name or an alias of Material Design Icons 7.4.47, the version Home Assistant draws. `mdi/names.txt` has all of them.
 - Keywords, and the icons it stands next to.
@@ -83,6 +83,6 @@ python3 design/icons/icons.py mdi heat-pump hvac-off air-conditioner
 
 Open the contact sheet. Each row is a new icon between its Material Design Icons neighbours, at 24 and at 48 pixels, light and dark, unmarked. The names above it say which one it was, for after.
 
-**If you can pick the icon out of its row, it goes back.** A slash that touches the shape, a line thinner than its neighbours, a shape heavier than theirs: fix it, run the script, look again.
+**If you can pick the icon out of its row, it goes back.** A slash the shape touches on its top right side, a line thinner than its neighbours, a shape heavier than theirs: fix it, run the script, look again.
 
 Names are forever once shipped: people save them in their configuration.

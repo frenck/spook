@@ -114,6 +114,13 @@ SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 
 # What a drawing may hold apart from its path: nothing that draws.
 WORDS_ONLY = frozenset({"title", "desc", "metadata", "keywords", "next-to"})
+# The attributes a drawing may carry. Only the `d` of its path ships, so
+# anything else that changes how it looks, like an opacity, a fill or a
+# filter, would look one way here and another in Home Assistant.
+ATTRIBUTES = {
+    "svg": frozenset({"viewBox", "width", "height", "version"}),
+    "path": frozenset({"d", "id"}),
+}
 
 # The colours of the contact sheet: Home Assistant's text on its background,
 # in the light theme and in the dark one.
@@ -296,7 +303,7 @@ def _curve_points(
         yield level[0]
 
 
-def path_points(  # noqa: C901, PLR0915  # pylint: disable=too-many-locals,too-many-statements
+def path_points(  # noqa: C901, PLR0912, PLR0915  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
     data: str,
 ) -> list[tuple[float, float]]:
     """Return points along every part of path data, curves and arcs too.
@@ -304,6 +311,11 @@ def path_points(  # noqa: C901, PLR0915  # pylint: disable=too-many-locals,too-m
     Close enough to say where a drawing goes: each curve and arc is walked
     in small steps, so its bulge is in there, not only where it ends.
     """
+    # Without a move first, a browser draws none of it.
+    if data.strip() and not data.lstrip().startswith(("M", "m")):
+        msg = "path data starts with a draw, not a move"
+        raise ValueError(msg)
+
     reader = _PathReader(data)
     points: list[tuple[float, float]] = []
     current = start = (0.0, 0.0)
@@ -430,9 +442,7 @@ def _check_path(data: str) -> list[str]:
     return []
 
 
-def read_drawing(  # noqa: C901
-    file: Path, ghost: frozenset[str], mdi: frozenset[str]
-) -> Drawing:
+def read_drawing(file: Path, ghost: frozenset[str], mdi: frozenset[str]) -> Drawing:
     """Read one SVG file of this folder, and what is wrong with it."""
     name = file.stem
     problems = _check_name(name, ghost, mdi)
@@ -452,11 +462,12 @@ def read_drawing(  # noqa: C901
             problems.append(f"a <{tag}>: only one <path> draws")
         if tag == "path":
             paths.append(element)
-        for attribute in element.attrib:
-            if attribute in ("transform", "style") or attribute.startswith(
-                ("stroke", "fill", "clip")
-            ):
-                problems.append(f"a {attribute}: the path is filled, as it is")
+        allowed = ATTRIBUTES.get(tag, frozenset())
+        problems += [
+            f"{_local(attribute)} is set: only the shape of the path ships"
+            for attribute in element.attrib
+            if attribute not in allowed
+        ]
     if len(paths) != 1:
         problems.append(f"{len(paths)} paths: a drawing is exactly one")
 

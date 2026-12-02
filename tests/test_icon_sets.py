@@ -104,7 +104,7 @@ def _drawing(tmp_path: Path, name: str, svg: str) -> tuple[str, ...]:
     return generator.read_drawing(file, ghost, generator.mdi_names()).problems
 
 
-def _svg(body: str, *, grid: int = 24, words: bool = True) -> str:
+def _svg(body: str, *, grid: int = 24, words: bool = True, root: str = "") -> str:
     """Return an SVG file of a drawing, with keywords and a neighbour."""
     metadata = (
         "<metadata><keywords>test</keywords><next-to>heat-pump</next-to></metadata>"
@@ -112,7 +112,7 @@ def _svg(body: str, *, grid: int = 24, words: bool = True) -> str:
         else ""
     )
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {grid} {grid}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {grid} {grid}"{root}>'
         f"{metadata}{body}</svg>"
     )
 
@@ -140,17 +140,28 @@ _SQUARE = '<path d="M4 4H20V20H4Z"/>'
             _svg('<path d="M4 4H20V12H4Z"/><circle cx="12" cy="16" r="2"/>'),
             "<circle>",
         ),
-        ("test-stroke", _svg('<path d="M4 4H20V20H4Z" stroke="black"/>'), "a stroke"),
+        ("test-stroke", _svg('<path d="M4 4H20V20H4Z" stroke="black"/>'), "stroke is"),
         (
             "test-transform",
             _svg('<path d="M4 4H20V20H4Z" transform="scale(2)"/>'),
-            "a transform",
+            "transform is",
         ),
         (
             "test-fill-rule",
             _svg('<path d="M4 4H20V20H4Z" fill-rule="evenodd"/>'),
-            "a fill-rule",
+            "fill-rule is",
         ),
+        (
+            "test-opacity",
+            _svg('<path d="M4 4H20V20H4Z" opacity="0.5"/>'),
+            "opacity is",
+        ),
+        (
+            "test-hidden",
+            _svg(_SQUARE, root=' display="none"'),
+            "display is",
+        ),
+        ("test-no-move", _svg('<path d="L4 4H20V20H4Z"/>'), "a move"),
         ("test-grid", _svg(_SQUARE, grid=48), "viewBox"),
         # A curve that bulges out of the live area between two points inside.
         ("test-bulge", _svg('<path d="M4 4C4 -2 20 -2 20 4V20H4Z"/>'), "outside"),
