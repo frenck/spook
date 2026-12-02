@@ -419,6 +419,11 @@ def test_inherit_takes_what_is_around_it() -> None:
         ("M0 0A1", False),
         ("M0 0A1 1 0 2 1 2 2z", False),
         ("M0 0A1 1 0 0 1 2 2 1z", False),
+        ("M0 0A1,,1 0 0 1 2 2z", False),
+        ("M0 0A1,1,0,0,1,2,2z", True),
+        ("M0,,0z", False),
+        ("M0 0,z", False),
+        ("M0-1L1.5.5z", True),
     ],
 )
 def test_an_arc_needs_whole_arguments(data: str, fine: bool) -> None:  # noqa: FBT001

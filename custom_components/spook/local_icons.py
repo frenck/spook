@@ -120,8 +120,10 @@ _HIDES: Final = ("clip-path", "mask", "filter")
 
 # A relative move at the start of path data, with its two numbers.
 _NUMBER: Final = r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
-_ARC_NUMBER: Final = re.compile(rf"[\s,]*{_NUMBER}")
-_ARC_FLAG: Final = re.compile(r"[\s,]*[01]")
+# Between two numbers: white space, one comma, or both. Never two commas.
+_SEPARATOR: Final = r"(?:\s*,\s*|\s*)"
+_ARC_NUMBER: Final = re.compile(rf"{_SEPARATOR}{_NUMBER}")
+_ARC_FLAG: Final = re.compile(rf"{_SEPARATOR}[01]")
 _RELATIVE_START: Final = re.compile(rf"^m[\s,]*({_NUMBER})[\s,]*({_NUMBER})[\s,]*")
 
 # How often the folder is looked at for changes, without anyone asking.
@@ -473,7 +475,7 @@ def _is_arc_data(numbers: str) -> bool:
     """
     rest = numbers
     arcs = 0
-    while rest.strip(" \t\n\r,"):
+    while rest.strip():
         for kind in ("number", "number", "number", "flag", "flag", "number", "number"):
             found = (_ARC_FLAG if kind == "flag" else _ARC_NUMBER).match(rest)
             if not found:
@@ -501,9 +503,11 @@ def _is_path_data(data: str) -> bool:
             if not _is_arc_data(numbers):
                 return False
             continue
-        # What is not a number is only there to separate them. An `e` with
-        # nothing after it, left behind by a broken exponent, is not.
-        if re.sub(_NUMBER, "", numbers).strip(" \t\n\r,"):
+        # What is not a number is only there to separate them, a comma at
+        # most at a time, and only between two. An `e` with nothing after it,
+        # left behind by a broken exponent, is no separator either.
+        compact = re.sub(r"\s+", "", re.sub(_NUMBER, "N", numbers))
+        if not re.fullmatch(r"(?:N(?:,(?=N))?)*", compact):
             return False
         needs = _COMMAND_NUMBERS[command.lower()]
         if needs == 0:
