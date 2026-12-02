@@ -1,0 +1,117 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/51.http.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/51.http.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3c3b0dbdd10c15ff",
+      "source": "cd7c164738f14ea1",
+      "glossary": {
+        "action": "acción",
+        "restart": "reiniciar",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "f8d477cadbe975ac",
+      "source": "c7aa39862666b7bd",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración",
+        "restart": "reiniciar",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "49f929906d443e19",
+      "source": "a3894d95880d821f",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-ip-bans",
+      "hash": "20efd72cdd6f2cbf",
+      "source": "0be6967d2530f77c",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Response variable": "Variable de respuesta",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Description": "Descripción",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unban-ip-address",
+      "hash": "2c5336035c36349f",
+      "source": "ca42e195727f4695",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Description": "Descripción",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "optional, the": "opcional, el",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

@@ -807,6 +807,30 @@
       "date": "2026-11-28"
     },
     {
+      "id": "http-list-ip-bans",
+      "hash": "abe0522cb003c72f",
+      "source": "153c3add6c196b32",
+      "glossary": {
+        "action": "アクション",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "http-unban-ip-address",
+      "hash": "3234c1e9c61f700a",
+      "source": "32b8bd31bb5e24cd",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "humidifier-increase-humidity",
       "hash": "0b9de948f4b60c60",
       "source": "ee8e1c579fbfe7c1",

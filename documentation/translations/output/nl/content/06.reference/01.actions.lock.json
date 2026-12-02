@@ -741,6 +741,27 @@
       "date": "2026-11-28"
     },
     {
+      "id": "http-list-ip-bans",
+      "hash": "ba46605747c8b6d1",
+      "source": "153c3add6c196b32",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "http-unban-ip-address",
+      "hash": "9d371bb71312bf4e",
+      "source": "32b8bd31bb5e24cd",
+      "glossary": {
+        "action": "actie",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
       "id": "humidifier-increase-humidity",
       "hash": "91c5f46f75d0813d",
       "source": "ee8e1c579fbfe7c1",
