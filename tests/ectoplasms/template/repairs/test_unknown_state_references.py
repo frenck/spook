@@ -27,6 +27,10 @@ from custom_components.spook.ectoplasms.template.repairs import (
 from custom_components.spook.ectoplasms.template.repairs.unknown_state_references import (
     SpookRepair,
 )
+from tests.ectoplasms.template.repairs.helpers import (
+    add_sensor_helper,
+    add_switch_helper,
+)
 from tests.entity_objects import give_entity_objects
 from tests.repair_helpers import async_issue_about
 
@@ -63,39 +67,6 @@ def _kitchen(hass: HomeAssistant) -> None:
     hass.states.async_set("light.kitchen", "off")
 
 
-def _sensor(hass: HomeAssistant, state: str, **extra: Any) -> MockConfigEntry:
-    """Add a template sensor helper, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted",
-        options={
-            "name": "Haunted",
-            "template_type": "sensor",
-            "state": state,
-            **extra,
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
-
-
-def _switch(hass: HomeAssistant, turn_on: list[dict[str, Any]]) -> MockConfigEntry:
-    """Add a template switch helper with actions, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted switch",
-        options={
-            "name": "Haunted switch",
-            "template_type": "switch",
-            "value_template": "{{ true }}",
-            "turn_on": turn_on,
-            "turn_off": [],
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
-
-
 def _condition(state: str, **extra: Any) -> dict[str, Any]:
     """Return a state condition on the kitchen light."""
     return {
@@ -126,7 +97,7 @@ async def test_case_only_is_reported_without_a_recorder(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test a difference in case alone is reported, recorder or not."""
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
 
     await SpookRepair(hass).async_inspect()
 
@@ -151,7 +122,7 @@ async def test_names_the_entities_the_helper_registered(
     entity_registry: er.EntityRegistry,
 ) -> None:
     """Test the issue names the helper by what it registered, when it did."""
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
     entity_registry.async_get_or_create(
         "sensor",
         "template",
@@ -173,7 +144,7 @@ async def test_without_a_recorder_only_case_is_reported(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test a state nobody can rule out is not reported without history."""
-    entry = _sensor(hass, "{{ is_state('light.kitchen', 'dimmed') }}")
+    entry = add_sensor_helper(hass, "{{ is_state('light.kitchen', 'dimmed') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -189,7 +160,7 @@ async def test_state_never_had_is_reported(
     hass.states.async_set("light.kitchen", "on")
     hass.states.async_set("light.kitchen", "off")
     await async_wait_recording_done(hass)
-    entry = _sensor(hass, "{{ is_state('light.kitchen', 'dimmed') }}")
+    entry = add_sensor_helper(hass, "{{ is_state('light.kitchen', 'dimmed') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -201,7 +172,7 @@ async def test_state_the_entity_can_be_in_is_fine(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test a state the light can be in is not reported."""
-    entry = _sensor(hass, "{{ is_state('light.kitchen', 'on') }}")
+    entry = add_sensor_helper(hass, "{{ is_state('light.kitchen', 'on') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -267,7 +238,7 @@ async def test_actions_are_read(
     turn_on: list[dict[str, Any]],
 ) -> None:
     """Test the actions of a helper are read like those of a script."""
-    entry = _switch(hass, turn_on)
+    entry = add_switch_helper(hass, turn_on)
 
     await SpookRepair(hass).async_inspect()
 
@@ -289,7 +260,7 @@ async def test_what_cannot_break_anything_is_left_alone(
     turn_on: list[dict[str, Any]],
 ) -> None:
     """Test what does nothing, or is not Home Assistant's lookup, is not read."""
-    entry = _switch(hass, turn_on)
+    entry = add_switch_helper(hass, turn_on)
 
     await SpookRepair(hass).async_inspect()
 
@@ -305,7 +276,7 @@ async def test_fixed_is_cleared(
     Also what the repair remembers of a helper: changed options are read
     again, not taken from the last round.
     """
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
 
     repair = SpookRepair(hass)
     await repair._async_inspect_with_cleanup()
@@ -324,7 +295,7 @@ async def test_removed_helper_is_cleared(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test the issue goes with the helper."""
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
 
     repair = SpookRepair(hass)
     await repair._async_inspect_with_cleanup()
@@ -357,7 +328,7 @@ async def test_helper_changed_while_asking_is_not_reported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test a helper fixed while the recorder was asked is not reported."""
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
 
     async def _fixed() -> None:
         hass.config_entries.async_update_entry(
@@ -381,7 +352,7 @@ async def test_helper_removed_while_asking_is_not_reported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test a helper removed while the recorder was asked is not reported."""
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
 
     async def _removed() -> None:
         await hass.config_entries.async_remove(entry.entry_id)
@@ -398,7 +369,7 @@ async def test_not_before_the_recorder_settles(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test nothing is looked at until a while after starting."""
-    entry = _sensor(hass, WRONG)
+    entry = add_sensor_helper(hass, WRONG)
 
     repair = SpookRepair(hass)
     await repair.async_activate()

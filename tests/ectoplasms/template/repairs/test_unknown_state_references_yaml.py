@@ -28,6 +28,7 @@ from custom_components.spook.ectoplasms.template.repairs import (
 from custom_components.spook.ectoplasms.template.repairs.unknown_state_references import (
     SpookRepair,
 )
+from tests.ectoplasms.template.repairs.helpers import PICK_BLUEPRINT_START
 from tests.entity_objects import give_entity_objects
 from tests.repair_helpers import async_issue_about
 
@@ -468,21 +469,10 @@ async def test_disabled_is_not_reported(
     assert _issue(issue_registry, "sensor.parked") is None
 
 
-# A blueprint picking one of two ways with a template in `enabled`, driven
-# by an input. The way not picked never runs.
-BLUEPRINT = """
-blueprint:
-  name: Pick
-  domain: template
-  input:
-    way:
-      default: first
-variables:
-  way: !input way
-triggers:
-  - trigger: event
-    event_type: spook_test
-actions:
+# The pick blueprint, with the steps this repair reads.
+BLUEPRINT = (
+    PICK_BLUEPRINT_START
+    + """\
   - enabled: "{{ way == 'second' }}"
     condition: state
     entity_id: light.kitchen
@@ -490,6 +480,7 @@ actions:
 sensor:
   state: "{{ way }}"
 """
+)
 
 
 async def test_blueprint_switched_off_steps_are_not_reported(
