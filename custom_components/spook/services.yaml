@@ -1913,6 +1913,22 @@ homeassistant_turn_off_for:
       selector:
         duration:
 
+homeassistant_set_time_zone:
+  name: Set time zone 👻
+  description: >-
+    Changes the time zone of Home Assistant, the same as changing it in the
+    settings. For a home that moves, like a camper or a boat.
+  fields:
+    time_zone:
+      name: Time zone
+      description: >-
+        The time zone to change to, by its name in the time zone database,
+        like Europe/Amsterdam.
+      required: true
+      example: "Europe/Amsterdam"
+      selector:
+        text:
+
 http_list_bans:
   name: List IP bans 👻
   description: >-

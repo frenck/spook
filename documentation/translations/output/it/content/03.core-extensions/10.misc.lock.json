@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e61a1b022b013fb0",
-      "source": "c20dca196f9d3aa1",
+      "hash": "d7b7909261733874",
+      "source": "3a1c28e1fc194148",
       "glossary": {
         "action": "azione",
         "restart": "riavviare"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
@@ -24,13 +24,13 @@
     },
     {
       "id": "actions",
-      "hash": "3dfde02a68b70bff",
-      "source": "63f2d8be3d3feb2b",
+      "hash": "c9a9abfaab9a3d10",
+      "source": "9015bbbd56c61858",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-02"
     },
     {
       "id": "restart",
@@ -158,6 +158,49 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "43e9a6e3be7505f5",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "Description": "Descrizione",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "condition": "condizione",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no targets": "nessun destinatario",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "blueprints-tutorials",

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
 
 from pytest_homeassistant.common import async_fire_time_changed
 import pytest
@@ -28,6 +27,13 @@ from custom_components.spook.unknown_template_variables import (
 )
 from tests.repair_helpers import async_issue_about
 
+from tests.ectoplasms.automation.repairs.haunted import (
+    EVENT,
+    async_reload,
+    automation,
+    event,
+)
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -36,31 +42,9 @@ if TYPE_CHECKING:
 
 ISSUE = "automation_unknown_template_variables_automation.haunted"
 
-EVENT = {"trigger": "event", "event_type": "haunt"}
-
 # `'off'` was meant.
 FORGOTTEN_QUOTES = "{{ states('light.hall') != off }}"
 FINE = "{{ states('light.hall') != 'off' }}"
-
-
-def _event(value: Any) -> dict[str, Any]:
-    """Return a step firing an event with a value."""
-    return {"event": "spooked", "event_data": {"value": value}}
-
-
-def _automation(**config: Any) -> dict[str, Any]:
-    """Return the haunted automation."""
-    return {
-        "automation": [
-            {
-                "id": "haunted",
-                "alias": "Haunted",
-                "triggers": [EVENT],
-                "actions": [],
-                **config,
-            }
-        ]
-    }
 
 
 async def _found(
@@ -79,7 +63,7 @@ async def _found(
 
 async def _set_up(hass: HomeAssistant, **config: Any) -> None:
     """Set up the haunted automation."""
-    assert await async_setup_component(hass, "automation", _automation(**config))
+    assert await async_setup_component(hass, "automation", automation(**config))
     await hass.async_block_till_done()
     assert hass.states.get("automation.haunted").state == "on"
 
@@ -123,8 +107,8 @@ async def test_a_name_nothing_gives_a_value_is_reported(
         hass,
         conditions=["{{ state_attr('update.hall', installed_version) }}"],
         actions=[
-            _event(FORGOTTEN_QUOTES),
-            _event(FINE),
+            event(FORGOTTEN_QUOTES),
+            event(FINE),
             {"wait_template": "{{ sensor.temperature > 20 }}"},
             {
                 "choose": [
@@ -171,7 +155,7 @@ async def test_a_guarded_name_is_left_alone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry, template: str
 ) -> None:
     """Test a name the template asks about first, or gives a default, is fine."""
-    await _set_up(hass, actions=[_event(template)])
+    await _set_up(hass, actions=[event(template)])
 
     assert await _found(hass, issue_registry) is None
 
@@ -190,7 +174,7 @@ async def test_what_the_automation_gives_is_left_alone(
         trigger_variables={"for_the_triggers": 1},
         variables={"on_top": 1},
         actions=[
-            _event(
+            event(
                 "{{ on_top }}{{ by_a_step }}{{ in_choose }}{{ in_if }}"
                 "{{ in_repeat }}{{ in_parallel }}{{ answer }}{{ for_the_triggers }}"
             ),
@@ -209,7 +193,7 @@ async def test_what_the_automation_gives_is_left_alone(
                     "for_each": [1, 2],
                     "sequence": [
                         {"variables": {"in_repeat": 1}},
-                        _event("{{ repeat.item }}{{ repeat.index }}"),
+                        event("{{ repeat.item }}{{ repeat.index }}"),
                     ],
                 }
             },
@@ -228,14 +212,14 @@ async def test_what_home_assistant_and_the_template_give_is_left_alone(
     await _set_up(
         hass,
         actions=[
-            _event("{{ trigger.id }}{{ this.entity_id }}{{ context.id }}"),
+            event("{{ trigger.id }}{{ this.entity_id }}{{ context.id }}"),
             {"wait_template": "{{ true }}"},
-            _event("{{ wait.completed }}"),
-            _event("{% set x = 1 %}{% for y in [x] %}{{ y }}{% endfor %}"),
-            _event("{% set ns = namespace(n=0) %}{{ ns.n }}"),
-            _event("{% macro m(a) %}{{ a }}{% endmacro %}{{ m(1) }}"),
-            _event("{% with z = 1 %}{{ z }}{% endwith %}"),
-            _event("{{ true }}{{ false }}{{ none }}{{ True }}{{ False }}{{ None }}"),
+            event("{{ wait.completed }}"),
+            event("{% set x = 1 %}{% for y in [x] %}{{ y }}{% endfor %}"),
+            event("{% set ns = namespace(n=0) %}{{ ns.n }}"),
+            event("{% macro m(a) %}{{ a }}{% endmacro %}{{ m(1) }}"),
+            event("{% with z = 1 %}{{ z }}{% endwith %}"),
+            event("{{ true }}{{ false }}{{ none }}{{ True }}{{ False }}{{ None }}"),
         ],
     )
 
@@ -249,7 +233,7 @@ async def test_template_globals_are_left_alone(
     names = sorted(template_globals(hass))
     assert {"as_timestamp", "is_state", "now", "states"} <= set(names)
 
-    actions = [_event(f"{{{{ {name} }}}}") for name in names]
+    actions = [event(f"{{{{ {name} }}}}") for name in names]
     assert unknown_template_variables(hass, {"actions": actions}) == set()
 
     await _set_up(hass, actions=actions)
@@ -260,7 +244,7 @@ async def test_a_global_added_by_an_integration_clears_the_issue(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """Test the issue goes once an integration loads that adds the name."""
-    await _set_up(hass, actions=[_event("{{ spooky }}")])
+    await _set_up(hass, actions=[event("{{ spooky }}")])
     assert await _found(hass, issue_registry) == {"spooky"}
 
     repair = SpookRepair(hass)
@@ -356,7 +340,7 @@ async def test_a_disabled_step_is_left_alone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """Test a step that never runs is not reported."""
-    await _set_up(hass, actions=[{**_event(FORGOTTEN_QUOTES), "enabled": False}])
+    await _set_up(hass, actions=[{**event(FORGOTTEN_QUOTES), "enabled": False}])
 
     assert await _found(hass, issue_registry) is None
 
@@ -365,23 +349,13 @@ async def test_a_reload_with_the_template_fixed_clears_the_issue(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """Test the issue goes once the fixed automation is reloaded."""
-    await _set_up(hass, actions=[_event(FORGOTTEN_QUOTES)])
+    await _set_up(hass, actions=[event(FORGOTTEN_QUOTES)])
     assert await _found(hass, issue_registry) == {"off"}
 
     repair = SpookRepair(hass)
     await repair.async_activate()
 
-    with patch(
-        "homeassistant.config.load_yaml_config_file",
-        autospec=True,
-        return_value=_automation(actions=[_event(FINE)]),
-    ):
-        await hass.services.async_call("automation", "reload", blocking=True)
-    await hass.async_block_till_done()
-
-    # The look after a reload is debounced.
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
-    await hass.async_block_till_done()
+    await async_reload(hass, actions=[event(FINE)])
 
     assert async_issue_about(issue_registry, ISSUE) is None
     await repair.async_deactivate()
@@ -394,9 +368,9 @@ async def test_an_automation_that_failed_to_load_is_left_alone(
     assert await async_setup_component(
         hass,
         "automation",
-        _automation(
+        automation(
             triggers=[{"trigger": "no_such_platform"}],
-            actions=[_event(FORGOTTEN_QUOTES)],
+            actions=[event(FORGOTTEN_QUOTES)],
         ),
     )
     await hass.async_block_till_done()
@@ -468,7 +442,7 @@ async def test_a_draft_is_checked_for_unknown_template_variables(
     assert await draft_checking.async_check_draft(
         hass,
         "automation",
-        {"triggers": [EVENT], "actions": [_event(FORGOTTEN_QUOTES), _event(FINE)]},
+        {"triggers": [EVENT], "actions": [event(FORGOTTEN_QUOTES), event(FINE)]},
     ) == {"variables": ["off"]}
 
 
@@ -486,7 +460,7 @@ async def test_use_blueprint_as_written_is_left_alone(hass: HomeAssistant) -> No
     Like a draft, which has no blueprint loaded to point to.
     """
     repair = SpookRepair(hass)
-    actions = [_event(FORGOTTEN_QUOTES)]
+    actions = [event(FORGOTTEN_QUOTES)]
 
     found = await repair._async_compute_unknown_references(  # noqa: SLF001
         _Written({"actions": actions})
