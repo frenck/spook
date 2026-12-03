@@ -6467,6 +6467,11 @@ def _handed_on_in_loop(
         values = [{_ITEM: item} for item in in_loops.loops[loop]]
         for step in path:
             values = [part for each in values for part in _given_parts(each, step)]
+        # The variable holds what the template renders, and Home Assistant
+        # strips that. A list in there keeps its members as they are.
+        values = [
+            value.strip() if isinstance(value, str) else value for value in values
+        ]
         if not values:
             continue
 

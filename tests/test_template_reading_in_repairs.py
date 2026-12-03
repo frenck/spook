@@ -454,6 +454,18 @@ _HANDED_ON = {
         },
         set(),
     ),
+    "stripped, the way Home Assistant renders it": (
+        {
+            "sequence": [
+                _loop(
+                    [" light.kitchen "],
+                    _lamp("{{ repeat.item }}"),
+                    _when("{{ is_state(lamp, 'on') }}"),
+                )
+            ]
+        },
+        {"light.kitchen"},
+    ),
     "never from a key called variables in the value of a variable": (
         {
             "sequence": [
