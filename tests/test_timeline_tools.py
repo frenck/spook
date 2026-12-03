@@ -256,15 +256,15 @@ async def test_a_quiet_window_says_it_looked(
 ) -> None:
     """Test a window without entries says the logbook had nothing in it."""
     await async_recorded(hass)
-    start = dt_util.utcnow() + timedelta(seconds=1)
-    await asyncio.sleep(1.1)
+    end = dt_util.utcnow() - timedelta(hours=1)
 
     result = await _call(
         hass,
         _TIMELINE,
         hass_admin_user,
         entity_id=_HALLWAY,
-        start_time=start.isoformat(),
+        start_time=(end - timedelta(hours=1)).isoformat(),
+        end_time=end.isoformat(),
     )
 
     assert not result.error

@@ -43,6 +43,10 @@ _ENDED: Final = {
 }
 
 
+# Sorts first, for a run or step that holds no moment at all.
+_NO_MOMENT: Final = datetime.min.replace(tzinfo=dt_util.UTC)
+
+
 class AutomationRunsError(Exception):
     """Raised when there are no runs to read. The message is for a model."""
 
@@ -63,7 +67,7 @@ def _steps(trace: BaseTrace) -> list[dict[str, Any]]:
         for elements in (trace.as_extended_dict().get("trace") or {}).values()
         for step in elements
     ]
-    steps.sort(key=lambda step: str(step.get("timestamp")))
+    steps.sort(key=lambda step: _moment(step.get("timestamp")) or _NO_MOMENT)
     return steps
 
 
@@ -124,9 +128,7 @@ def _started(trace: BaseTrace) -> datetime:
     A live trace holds a datetime, a restored one the string JSON made of
     it. Compared as text, those two sort wrong on the same day.
     """
-    return _moment(trace.as_short_dict()["timestamp"]["start"]) or datetime.min.replace(
-        tzinfo=dt_util.UTC
-    )
+    return _moment(trace.as_short_dict()["timestamp"]["start"]) or _NO_MOMENT
 
 
 def _seen_by_spook(hass: HomeAssistant, entity_id: str) -> int | None:
