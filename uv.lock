@@ -2490,9 +2490,13 @@ wheels = [
 
 [[package]]
 name = "pymicro-vad"
-version = "1.0.2"
+version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/53/70/753b17d9f5dc2c6317d91f576126e2481abbdcf98496caf2129fdb782869/pymicro_vad-1.0.2.tar.gz", hash = "sha256:b386ff00fad76e29fa145a8af472cde9e1275c2716ef5c350e7a143b8d97f507", size = 135577, upload-time = "2024-07-31T22:00:19.939Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/e3/cf037e7b8a42bdc7d231d9cb363789538871fc000c242b0308691216dd23/pymicro_vad-2.1.0.tar.gz", hash = "sha256:df954c56227f8696cf0553bd61df4aa583c914ec5c49a14682c9472130ab1a79", size = 137619, upload-time = "2026-06-29T18:18:54.385Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b4/72/0b5e5e1b664ce0a20594a796bb8175227661412b853d8f8a57cd4d7f627f/pymicro_vad-2.1.0-cp39-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:873ebdf97de6fed7ed30ec815b00b21e4b15a72e64b70fbe9c133571646d0e0c", size = 93383, upload-time = "2026-06-29T18:18:51.826Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/2a/cea4a6be9ade4c9ac3cde65a4a8a7d7b5d789267c3ec69b54316323b5e1c/pymicro_vad-2.1.0-cp39-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a99894b0eb58e713aceff2503ba371e3816801a30b3c60443bd39d22b8699e64", size = 96844, upload-time = "2026-06-29T18:18:52.992Z" },
+]
 
 [[package]]
 name = "pynacl"
@@ -3178,7 +3182,7 @@ dev = [
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
     { name = "prek", specifier = "==0.6.0" },
     { name = "pylint", specifier = "==4.1.5" },
-    { name = "pymicro-vad", specifier = "==1.0.2" },
+    { name = "pymicro-vad", specifier = "==2.1.0" },
     { name = "pyqrcode", specifier = "==1.2.1" },
     { name = "pyspeex-noise", specifier = "==1.0.2" },
     { name = "pytest-cov", specifier = "==7.1.0" },
