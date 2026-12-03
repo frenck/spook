@@ -16,7 +16,7 @@ The integration uses [uv](https://docs.astral.sh/uv/). From the repository root:
 - `uv run prek run --all-files`: every hook in `.pre-commit-config.yaml`.
 - `uv run zizmor .github/workflows/`: check the workflows.
 - `uv run python script/generate_skill.py`: rebuild the agent skill references after adding or changing an action, trigger, condition or repair. A test fails when they are stale.
-- `python3 design/icons/icons.py`: rebuild the `spook:` icons after changing them. A test fails when they are stale, or a drawing breaks a rule.
+- `python3 design/icons/icons.py`: rebuild the `spook:` icons after changing them. A test fails when they are stale, or a drawing breaks a rule. `icons.py have <name>...` says whether a name is taken, `icons.py sheet <batch>` writes the contact sheet of what a branch drew. See `design/icons/README.md`.
 - `gh actions-lock --no-narrow`: lock the actions the workflows use, after changing a `uses:` line. Commit `.github/workflows/actions.lock` with the change. Install it with `gh extension install github/gh-actions-lock`.
 
 The website, from `documentation/`:
@@ -38,7 +38,7 @@ The frontends, from `frontend/`:
 - Headings on documentation pages are a contract: their anchors are linked from the integration and from other sites. Do not rename an existing heading.
 - `custom_components/spook/translations/en.json` is the only translation file of the integration edited by hand. Weblate owns the other languages.
 - Write "Home Assistant" in full.
-- A new icon for the `spook:` set follows `design/icons/README.md`.
+- A new icon for the `spook:` set follows `design/icons/README.md`: in the folder of its family, which is its group in the icon browser on the website, and on a contact sheet of its batch. On a conflict in a generated file of the set, take either side and run `python3 design/icons/icons.py` again.
 - A new npm dependency in `frontend/` is asked for first. The naming rules in `frontend/README.md` are forever once shipped.
 - Do not edit `.github/workflows/actions.lock` by hand. Always run `gh actions-lock` with `--no-narrow`: without it, the branch pins like `@<sha> # main` become plain branches again. On a merge conflict, take the lockfile from `main` and run it again.
 

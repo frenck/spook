@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>reactive power, reactive_power, var, volt ampere reactive, electricity, energy, blindvermogen, blindleistung</keywords>
-    <next-to>flash, sine-wave, current-ac</next-to>
-    <group>measurements</group>
-  </metadata>
-  <path d="M16 7H20C21.1 7 22 7.9 22 9V11C22 11.84 21.5 12.55 20.76 12.85L22 17H20L18.8 13H18V17H16ZM11 7H13C14.1 7 15 7.9 15 9V17H13V13H11V17H9V9C9 7.9 9.9 7 11 7ZM2 7H4L5 12L6 7H8L6 17H4ZM11 9V11H13V9ZM18 9V11H20V9Z"/>
-</svg>

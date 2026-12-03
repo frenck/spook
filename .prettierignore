@@ -50,3 +50,8 @@ custom_components/spook/discovery/catalog.schema.json
 # The medium home of the search benchmark, one record a line, so a change to
 # one entity is one line in a diff.
 tests/fixtures/home_search_medium.json
+
+# Written by design/icons/icons.py, one icon a line, so two pull requests that
+# add different icons to a family change different lines.
+custom_components/spook/icon_sets/spook/
+frontend/dashboard/src/icons/spook/

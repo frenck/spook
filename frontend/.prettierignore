@@ -1,3 +1,6 @@
 # Written by Nuxt UI's Vite plugin when the panel builds or runs.
 panel/auto-imports.d.ts
 panel/components.d.ts
+
+# Written by design/icons/icons.py, one icon a line.
+dashboard/src/icons/spook/
