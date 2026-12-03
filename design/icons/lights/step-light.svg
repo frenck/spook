@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>step light, stair, brick light, recessed wall, trapverlichting</keywords>
+    <next-to>wall-sconce-flat, stairs, light-recessed</next-to>
+  </metadata>
+  <path d="M6 3H18C18.55 3 19 3.45 19 4V10C19 10.55 18.55 11 18 11H6C5.45 11 5 10.55 5 10V4C5 3.45 5.45 3 6 3ZM2 19H22V21H2ZM7 8V9.5H17V8ZM7.58 11.61L8.99 13.02L7.22 14.79L5.81 13.38ZM15.01 13.02L16.42 11.61L18.19 13.38L16.78 14.79ZM11 12.5H13V15H11Z"/>
+</svg>

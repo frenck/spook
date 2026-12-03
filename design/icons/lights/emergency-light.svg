@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>emergency light, noodverlichting, twin spot, battery backup</keywords>
+    <next-to>alarm-light, light-flood-down, car-light-dimmed</next-to>
+  </metadata>
+  <path d="M5 15H9.03L7.68 13.07L7.27 13.36L3.17 10.12L8.09 6.68L9.73 11.64L9.32 11.93L11.04 14.38L10.16 15H13.84L12.96 14.38L14.68 11.93L14.27 11.64L15.91 6.68L20.83 10.12L16.73 13.36L16.32 13.07L14.97 15H19C19.55 15 20 15.45 20 16V20C20 20.55 19.55 21 19 21H5C4.45 21 4 20.55 4 20V16C4 15.45 4.45 15 5 15ZM18.41 6.6L19.84 4.55L21.48 5.7L20.05 7.75ZM3.95 7.75L2.52 5.7L4.16 4.55L5.59 6.6ZM10.75 18C10.75 18.69 11.31 19.25 12 19.25C12.69 19.25 13.25 18.69 13.25 18C13.25 17.31 12.69 16.75 12 16.75C11.31 16.75 10.75 17.31 10.75 18Z"/>
+</svg>

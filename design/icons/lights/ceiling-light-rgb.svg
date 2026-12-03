@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>rgb, ambient, ceiling, color ceiling light, backlight</keywords>
+    <next-to>ceiling-light, led-strip-variant, light-flood-up</next-to>
+  </metadata>
+  <path d="M22 9.5C22 12.12 17.52 14.25 12 14.25C6.48 14.25 2 12.12 2 9.5C2 6.88 6.48 4.75 12 4.75C17.52 4.75 22 6.88 22 9.5ZM20 9.5C20 7.71 16.42 6.25 12 6.25C7.58 6.25 4 7.71 4 9.5C4 11.29 7.58 12.75 12 12.75C16.42 12.75 20 11.29 20 9.5ZM2 2H22V3.5H2ZM16.5 9.5C16.5 10.47 14.49 11.25 12 11.25C9.51 11.25 7.5 10.47 7.5 9.5C7.5 8.53 9.51 7.75 12 7.75C14.49 7.75 16.5 8.53 16.5 9.5ZM11 16.5H13V19.5H11ZM5.67 15.34L7.33 16.46L5.83 18.66L4.17 17.54ZM16.67 16.46L18.33 15.34L19.83 17.54L18.17 18.66Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>filament, candle, e14, edison, off</keywords>
+    <next-to>lightbulb-variant, lightbulb, lightbulb-cfl</next-to>
+  </metadata>
+  <path d="M7.28 9.17L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L14 15.89V17C14 17.55 13.55 18 13 18H11C10.45 18 10 17.55 10 17V15.3C8.1 14.5 7 13.1 7 11C7 10.38 7.1 9.77 7.28 9.17ZM12 2C13.6 4.2 17 7.4 17 11C17 11.87 16.81 12.62 16.46 13.26L12.75 9.55V7.75C12.75 7.34 12.41 7 12 7C11.59 7 11.25 7.34 11.25 7.75V8.05L9.01 5.81C10.04 4.35 11.23 3.06 12 2ZM10 20H14V21C14 21.55 13.55 22 13 22H11C10.45 22 10 21.55 10 21V20Z"/>
+</svg>

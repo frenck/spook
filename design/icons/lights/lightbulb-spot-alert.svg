@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightbulb spot, alert, unavailable, fault, storing</keywords>
+    <next-to>lightbulb-spot, lightbulb-spot-off, lightbulb-alert</next-to>
+  </metadata>
+  <path d="M7.6 13.6C5.6 12.46 3.6 11.2 3.6 7.2H16.4C16.4 11.2 14.4 12.46 12.4 13.6V16H7.6ZM2 4H18V5.6H2ZM20 7H22V13H20ZM20 15H22V17H20ZM7.6 17.6H9.2V20H7.6ZM10.8 20V17.6H12.4V20Z"/>
+</svg>
