@@ -10,12 +10,12 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....llm_tools import AbstractSpookTool, error
+from ....note_following import async_get_followed_notes
 from ....note_tools import (
     KIND_DESCRIPTION,
     NOTE_THING_KINDS,
     REFERENCE_DESCRIPTION,
     async_find_note_target,
-    async_get_house_notes,
     async_known_as,
     async_note_row,
     async_user_names,
@@ -39,26 +39,66 @@ def _target(hass: HomeAssistant, args: dict[str, Any]) -> NoteTarget | ToolResul
         return error(str(err))
 
 
+def _is_confirmed_match(note: Note, target: NoteTarget) -> bool:
+    """Return whether a person confirmed a possible match for a note.
+
+    A note kept by entity ID, put on the entity registered under that ID
+    now. Spook did not move it there itself for lack of evidence.
+    """
+    return (
+        note.kind == "entity_id"
+        and target.kind != "entity_id"
+        and target.known_as == note.target
+    )
+
+
+def _same_words(
+    notes: Notes, note: Note, kind: str, target: str, text: str
+) -> Note | None:
+    """Return another note on the thing that says this already."""
+    return next(
+        (
+            other
+            for other in notes.async_on(kind, target)
+            if other.note_id != note.note_id and other.text == text
+        ),
+        None,
+    )
+
+
 def _change(
     hass: HomeAssistant, notes: Notes, args: dict[str, Any], user_id: str
 ) -> Note | ToolResult:
     """Write a note over, and return it, or why it was left alone.
 
     A note stays on the thing it was written on. One that belongs on
-    something else is a new note, and the old one deleted.
+    something else is a new note, and the old one deleted. Except a possible
+    match a person confirmed.
     """
     if (note := notes.async_get(args["note_id"])) is None:
         return error(f"There is no note {args['note_id']!r}. spook__notes lists them.")
 
+    kind, target_id = note.kind, note.target
     if args.get("reference"):
         if isinstance(target := _target(hass, args), ToolResult):
             return target
         if (target.kind, target.target) != (note.kind, note.target):
-            return error(
-                "A note stays on the thing it was written on. To put it on "
-                "another one, add it there with spook__add_note and remove "
-                "this one with spook__delete_note."
-            )
+            if not _is_confirmed_match(note, target):
+                return error(
+                    "A note stays on the thing it was written on. To put it "
+                    "on another one, add it there with spook__add_note and "
+                    "remove this one with spook__delete_note."
+                )
+            kind, target_id = target.kind, target.target
+
+    if (other := _same_words(notes, note, kind, target_id, args["text"])) is not None:
+        return error(
+            f"The note {other.note_id!r} on the same thing says that already. "
+            "Delete one of the two with spook__delete_note instead."
+        )
+
+    if (kind, target_id) != (note.kind, note.target):
+        notes.async_move(note.note_id, kind, target_id)
 
     changed = notes.async_change(
         note.note_id, args["text"], async_known_as(hass, note), user_id
@@ -66,6 +106,26 @@ def _change(
     if changed is None:
         return error(f"The note {note.note_id!r} was removed just now.")
     return changed
+
+
+def _checked(args: dict[str, Any]) -> dict[str, Any] | ToolResult:
+    """Return the arguments with the text and note ID trimmed, or why not.
+
+    A note ID that is there but empty is a mistake, not a new note.
+    """
+    if not (text := args["text"].strip()):
+        return error("Say what the note says.")
+    args = {**args, "text": text}
+
+    if "note_id" in args:
+        if not (note_id := args["note_id"].strip()):
+            return error(
+                "note_id is empty. Leave it out to add a new note, or give "
+                "the ID of the note to write over."
+            )
+        args["note_id"] = note_id
+
+    return args
 
 
 # A tool does one thing, so it has one method to show.
@@ -124,10 +184,6 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Write the note down, or write the one asked for over."""
-        if not (text := args["text"].strip()):
-            return error("Say what the note says.")
-        args = {**args, "text": text}
-
         # The base class refuses a change without a user already. Read here
         # again, because the note says who wrote it.
         user_id = llm_context.context.user_id if llm_context.context else None
@@ -137,8 +193,12 @@ class SpookTool(AbstractSpookTool):
                 "and this request has no user."
             )
 
-        notes = await async_get_house_notes(hass)
-        if args.get("note_id"):
+        if isinstance(args := _checked(args), ToolResult):
+            return args
+
+        text = args["text"]
+        notes = await async_get_followed_notes(hass)
+        if "note_id" in args:
             if isinstance(note := _change(hass, notes, args, user_id), ToolResult):
                 return note
             action = "changed"
@@ -159,6 +219,10 @@ class SpookTool(AbstractSpookTool):
             )
             if already is not None:
                 note, action = already, "already_there"
+
+                # Home Assistant forgets a write that failed. Asked for
+                # again, the note gets another go at reaching the disk.
+                notes.async_save_soon()
             else:
                 note = notes.async_add(
                     target.kind, target.target, text, target.known_as, user_id

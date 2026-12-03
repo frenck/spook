@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,8 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook import note_following
+from custom_components.spook.note_following import async_setup_note_following
 from custom_components.spook.notes import (
     DATA_NOTES,
     MAX_NOTE_LENGTH,
@@ -305,7 +308,12 @@ async def test_limit_is_honoured(
         f"Reason {_MORE - 1}.",
         f"Reason {_MORE - 2}.",
     ]
-    assert f"limit of {_MORE}" in result.data["next"]
+    assert f"offset of {_LIMIT}" in result.data["next"]
+
+    # The next page, with the offset the next line gave.
+    result = await call("spook__notes", hass_admin_user, limit=_LIMIT, offset=_LIMIT)
+    assert [note["text"] for note in result.data["notes"]] == ["Reason 0."]
+    assert "offset" not in result.data["next"]
 
 
 async def test_a_yaml_entity_given_a_unique_id_keeps_its_notes(
@@ -363,24 +371,23 @@ async def test_a_note_on_a_scene_survives_a_rename(
     assert result.data["notes"][0]["orphaned"] is False
 
 
-async def test_no_state_is_no_answer_until_its_integration_is_loaded(
+async def test_no_state_is_no_answer(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test an entity without a registry entry is not orphaned while unseen.
+    """Test an entity without a registry entry is never called orphaned.
 
-    Before its integration is loaded, a missing state says nothing.
+    Its domain being loaded does not say its platform did, so a missing
+    state says nothing.
     """
     hass.states.async_set("light.yaml", "on")
     await _add(call, hass_admin_user, "light.yaml")
     hass.states.async_remove("light.yaml")
+    hass.config.components.add("light")
 
     result = await call("spook__notes", hass_admin_user)
+
     assert result.data["notes"][0]["orphaned"] is None
     assert "spook__delete_note" not in result.data["next"]
-
-    hass.config.components.add("light")
-    result = await call("spook__notes", hass_admin_user)
-    assert result.data["notes"][0]["orphaned"] is True
 
 
 async def test_a_damaged_note_survives_a_later_write(
@@ -644,3 +651,305 @@ async def test_describe_shows_the_notes(
     note = await _add(call, hass_admin_user, "light.reading")
     result = await call("spook__describe", hass_admin_user, reference="light.reading")
     assert result.data["notes"] == [note]
+
+
+async def _stored_notes(hass_storage: dict[str, Any], notes: list[Any]) -> None:
+    """Put notes on disk, the way Spook writes them."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": STORAGE_KEY,
+        "data": {"notes": notes},
+    }
+
+
+def _stored(note_id: str, text: str = _WHY, **changes: Any) -> dict[str, Any]:
+    """Return a note on an area, the way it goes on disk."""
+    return {
+        "note_id": note_id,
+        "kind": "area",
+        "target": "study",
+        "text": text,
+        "was": "Study",
+        "written_by": None,
+        "written_at": "2026-12-01T00:00:00+00:00",
+        "changed_by": None,
+        "changed_at": None,
+        "seen_at": None,
+        **changes,
+    }
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_dashboard_does_not_settle_a_name_others_share(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a dashboard is not picked when other things share its URL path.
+
+    More than one other thing going by it is for the model to settle.
+    """
+    ar.async_get(hass).async_create("dashboard-study")
+    lr.async_get(hass).async_create("dashboard-study")
+
+    result = await call(
+        "spook__add_note", hass_admin_user, reference="dashboard-study", text=_WHY
+    )
+
+    assert result.error
+    assert (await async_get_notes(hass)).async_all() == []
+
+
+async def test_a_rename_right_after_registering_keeps_the_note(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the registry is followed, so a rename before any read keeps a note."""
+    hass.states.async_set("light.yaml", "on")
+    note = await _add(call, hass_admin_user, "light.yaml")
+    await async_setup_note_following(hass)
+
+    # Reloaded with a unique ID: away a moment, back registered, renamed.
+    hass.states.async_remove("light.yaml")
+    entity_registry = er.async_get(hass)
+    entity_registry.async_get_or_create(
+        "light", "template", "yaml", suggested_object_id="yaml"
+    )
+    entity_registry.async_update_entity("light.yaml", new_entity_id="light.hall")
+    await hass.async_block_till_done()
+
+    moved = (await async_get_notes(hass)).async_get(note["note_id"])
+    assert moved.kind == "entity"
+
+    result = await call("spook__notes", hass_admin_user, reference="light.hall")
+    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
+    assert result.data["notes"][0]["orphaned"] is False
+
+
+async def test_another_entity_taking_the_id_is_only_a_possible_match(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a note is not moved to an entity that took a free entity ID later.
+
+    Shown as a possible match, until a person confirms it is the same.
+    """
+    hass.states.async_set("sensor.outside", "12")
+    note = await _add(call, hass_admin_user, "sensor.outside")
+    await async_setup_note_following(hass)
+    hass.states.async_remove("sensor.outside")
+    await hass.async_block_till_done()
+
+    freezer.tick(timedelta(days=1))
+    entry = er.async_get(hass).async_get_or_create(
+        "sensor", "weather", "outside", suggested_object_id="outside"
+    )
+    assert entry.entity_id == "sensor.outside"
+    await hass.async_block_till_done()
+
+    kept = (await async_get_notes(hass)).async_get(note["note_id"])
+    assert kept.kind == "entity_id"
+
+    result = await call("spook__notes", hass_admin_user, reference="sensor.outside")
+    row = result.data["notes"][0]
+    assert row["possibly_on"] == "sensor.outside"
+    assert row["on"] is None
+    assert row["orphaned"] is None
+    assert "confirms" in result.data["next"]
+
+    # Confirmed by the person, put on it.
+    result = await call(
+        "spook__add_note",
+        hass_admin_user,
+        note_id=note["note_id"],
+        reference="sensor.outside",
+        text=_WHY,
+    )
+    assert not result.error
+    assert result.data["note"]["on"] == "sensor.outside"
+    moved = (await async_get_notes(hass)).async_get(note["note_id"])
+    assert (moved.kind, moved.target) == ("entity", entry.id)
+
+
+@pytest.mark.parametrize(
+    "damaged",
+    [
+        _stored("hashable", kind=[]),
+        _stored("mapping", kind={}),
+        _stored("not-an-entity-id", kind="entity_id", target="broken"),
+    ],
+)
+async def test_a_damaged_kind_or_target_is_kept_apart(
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    call: CallTool,
+    damaged: dict[str, Any],
+) -> None:
+    """Test a row with a kind or target that makes no sense loads the rest."""
+    await _stored_notes(hass_storage, [damaged, _stored("fine")])
+
+    result = await call("spook__notes", hass_admin_user)
+
+    assert not result.error
+    assert [note["note_id"] for note in result.data["notes"]] == ["fine"]
+
+
+async def test_a_duplicate_note_does_not_come_back(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    call: CallTool,
+) -> None:
+    """Test a second note under a taken ID is never read as a note again.
+
+    Deleting the first would otherwise bring the second back at the next
+    start.
+    """
+    await _stored_notes(
+        hass_storage, [_stored("twice"), _stored("twice", text="Second.")]
+    )
+
+    result = await call("spook__delete_note", hass_admin_user, note_id="twice")
+    assert not result.error
+
+    stored = await _written_down(hass, hass_storage)
+    assert stored["notes"] == []
+    assert [each["text"] for each in stored["duplicates"]] == ["Second."]
+
+    hass.data.pop(DATA_NOTES)
+    assert (await async_get_notes(hass)).async_all() == []
+
+
+async def test_asking_again_writes_again(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    call: CallTool,
+) -> None:
+    """Test a note asked for again is written again, for a write that failed.
+
+    Home Assistant logs a failed write and forgets it.
+    """
+    hass.states.async_set("light.yaml", "on")
+    await _add(call, hass_admin_user, "light.yaml")
+    await _written_down(hass, hass_storage)
+    del hass_storage[STORAGE_KEY]
+
+    result = await call(
+        "spook__add_note", hass_admin_user, reference="light.yaml", text=_WHY
+    )
+    assert result.data["action"] == "already_there"
+
+    stored = await _written_down(hass, hass_storage)
+    assert [each["text"] for each in stored["notes"]] == [_WHY]
+
+
+@pytest.mark.usefixtures("house")
+async def test_writing_over_does_not_make_two_of_the_same(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a note is not written over with what another note says already."""
+    first = await _add(call, hass_admin_user, "light.reading", "First.")
+    second = await _add(call, hass_admin_user, "light.reading", "Second.")
+
+    result = await call(
+        "spook__add_note", hass_admin_user, note_id=second["note_id"], text="First."
+    )
+    assert result.error
+    assert first["note_id"] in result.data["error"]
+
+    # Its own words again are fine.
+    result = await call(
+        "spook__add_note", hass_admin_user, note_id=second["note_id"], text="Second."
+    )
+    assert not result.error
+
+
+@pytest.mark.usefixtures("house")
+async def test_an_empty_note_id_is_a_mistake(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a note ID that is there but empty adds nothing."""
+    result = await call(
+        "spook__add_note",
+        hass_admin_user,
+        note_id="  ",
+        reference="light.reading",
+        text=_WHY,
+    )
+
+    assert result.error
+    assert (await async_get_notes(hass)).async_all() == []
+
+
+async def test_describe_finds_the_key_after_the_notes_loaded(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test an entity registered while the notes load still gets its notes."""
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    hass.states.async_set("light.yaml", "on")
+    note = await _add(call, hass_admin_user, "light.yaml")
+    await _written_down(hass, hass_storage)
+    hass.data.pop(DATA_NOTES)
+
+    loading = note_following.async_get_notes
+
+    async def _registered_while_loading(hass: HomeAssistant) -> Any:
+        hass.states.async_remove("light.yaml")
+        er.async_get(hass).async_get_or_create(
+            "light", "template", "yaml", suggested_object_id="yaml"
+        )
+        hass.states.async_set("light.yaml", "on")
+        return await loading(hass)
+
+    monkeypatch.setattr(note_following, "async_get_notes", _registered_while_loading)
+
+    result = await call("spook__describe", hass_admin_user, reference="light.yaml")
+
+    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
+
+
+async def test_an_automation_is_asked_for_as_what_a_row_calls_it(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the kind a row gives is a kind the tools take."""
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "evening",
+                "alias": "Evening",
+                "triggers": [{"trigger": "event", "event_type": "go"}],
+                "actions": [],
+            }
+        },
+    )
+    hass.states.async_set("light.yaml", "on")
+    await hass.async_block_till_done()
+    note = await _add(call, hass_admin_user, "automation.evening")
+    assert note["kind"] == "automation"
+
+    result = await call(
+        "spook__notes",
+        hass_admin_user,
+        reference="automation.evening",
+        kind=note["kind"],
+    )
+    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
+
+    result = await call("spook__notes", hass_admin_user, kind="automation")
+    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
+
+    result = await call(
+        "spook__add_note",
+        hass_admin_user,
+        reference="light.yaml",
+        kind="automation",
+        text=_WHY,
+    )
+    assert result.error

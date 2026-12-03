@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, TypedDict
 
-from homeassistant.core import callback
+from homeassistant.core import callback, valid_entity_id
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -93,15 +93,20 @@ class _StoredNote(TypedDict):
     written_at: str
     changed_by: str | None
     changed_at: str | None
+    seen_at: str | None
 
 
 class _Stored(TypedDict, total=False):
     """Everything on disk.
 
-    `notes` holds what could not be read as a note too, as it was.
+    `notes` holds what could not be read as a note too, as it was, for a
+    Spook that can. `duplicates` holds a second note under an ID already
+    taken, which is never read as a note again: deleting the first would
+    otherwise bring the second back on the next start.
     """
 
     notes: list[object]
+    duplicates: list[object]
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +114,8 @@ class Note:  # pylint: disable=too-many-instance-attributes
     """One note, on one thing.
 
     `was` is what the thing was called when the note was last written, the
-    only name left for it once it is gone.
+    only name left for it once it is gone. `seen_at` is, for a note kept by
+    entity ID, the last moment Spook saw that entity have a state.
     """
 
     note_id: str
@@ -121,6 +127,7 @@ class Note:  # pylint: disable=too-many-instance-attributes
     written_at: str
     changed_by: str | None = None
     changed_at: str | None = None
+    seen_at: str | None = None
 
 
 def _read_stored_note(stored: object) -> Note | None:
@@ -136,9 +143,12 @@ def _read_stored_note(stored: object) -> Note | None:
     if not (
         isinstance(note_id, str)
         and note_id
+        # Not hashable, a list or a mapping would fail the membership test.
+        and isinstance(kind, str)
         and kind in NOTE_KINDS
         and isinstance(target, str)
         and target
+        and (kind != "entity_id" or valid_entity_id(target))
         and isinstance(text, str)
         and text
         and isinstance(written_at, str)
@@ -159,11 +169,14 @@ def _read_stored_note(stored: object) -> Note | None:
         written_at=written_at,
         changed_by=_text_or_none("changed_by"),
         changed_at=_text_or_none("changed_at"),
+        seen_at=_text_or_none("seen_at"),
     )
 
 
-def _read_stored(stored: object) -> tuple[dict[str, Note], list[object]]:
-    """Return the notes read back from disk, and what could not be read.
+def _read_stored(
+    stored: object,
+) -> tuple[dict[str, Note], list[object], list[object]]:
+    """Return the notes read back from disk, what could not be read, and duplicates.
 
     The file can be edited by hand, come back from an old backup, or be
     written by a newer Spook. What cannot be read is still somebody's note,
@@ -171,7 +184,7 @@ def _read_stored(stored: object) -> tuple[dict[str, Note], list[object]]:
     A file that is not a list of notes at all is kept the same way, whole.
     """
     if stored is None:
-        return {}, []
+        return {}, [], []
 
     listed = stored.get("notes") if isinstance(stored, Mapping) else None
     if not isinstance(listed, list):
@@ -179,23 +192,28 @@ def _read_stored(stored: object) -> tuple[dict[str, Note], list[object]]:
             "Spook could not read its notes, and keeps the file as it is "
             "next to the notes written from now on"
         )
-        return {}, [stored]
+        return {}, [stored], []
+
+    kept_apart = stored.get("duplicates")
+    duplicates: list[object] = list(kept_apart) if isinstance(kept_apart, list) else []
 
     notes: dict[str, Note] = {}
     unreadable: list[object] = []
     for each in listed:
-        if (note := _read_stored_note(each)) is None or note.note_id in notes:
+        if (note := _read_stored_note(each)) is None:
             unreadable.append(each)
-            continue
-        notes[note.note_id] = note
+        elif note.note_id in notes:
+            duplicates.append(each)
+        else:
+            notes[note.note_id] = note
 
-    if unreadable:
+    if unreadable or duplicates:
         LOGGER.warning(
             "Spook could not read %s of its notes, and keeps them as they are",
-            len(unreadable),
+            len(unreadable) + len(duplicates),
         )
 
-    return notes, unreadable
+    return notes, unreadable, duplicates
 
 
 class Notes:
@@ -204,7 +222,7 @@ class Notes:
     def __init__(self, store: Store[_Stored], stored: object) -> None:
         """Hold what was loaded."""
         self._store = store
-        self._notes, self._unreadable = _read_stored(stored)
+        self._notes, self._unreadable, self._duplicates = _read_stored(stored)
 
     @callback
     def async_all(self) -> list[Note]:
@@ -249,7 +267,7 @@ class Notes:
             written_at=dt_util.utcnow().isoformat(),
         )
         self._notes[note.note_id] = note
-        self._async_schedule_save()
+        self.async_save_soon()
         return note
 
     @callback
@@ -271,7 +289,7 @@ class Notes:
             changed_by=user_id,
             changed_at=dt_util.utcnow().isoformat(),
         )
-        self._async_schedule_save()
+        self.async_save_soon()
         return changed
 
     @callback
@@ -285,7 +303,17 @@ class Notes:
             return
 
         self._notes[note_id] = replace(note, kind=kind, target=target)
-        self._async_schedule_save()
+        self.async_save_soon()
+
+    @callback
+    def async_seen(self, note_id: str, when: str) -> None:
+        """Remember when the entity of a note kept by entity ID had a state.
+
+        Not written down right away: it changes with every state. It goes
+        along with the next write, and Spook asks for one on its way down.
+        """
+        if (note := self._notes.get(note_id)) is not None:
+            self._notes[note_id] = replace(note, seen_at=when)
 
     @callback
     def async_delete(self, note_id: str) -> Note | None:
@@ -293,30 +321,36 @@ class Notes:
         if (note := self._notes.pop(note_id, None)) is None:
             return None
 
-        self._async_schedule_save()
+        self.async_save_soon()
         return note
 
     @callback
-    def _async_schedule_save(self) -> None:
-        """Write it down, soon."""
+    def async_save_soon(self) -> None:
+        """Write it all down, soon.
+
+        Home Assistant logs a write that fails and forgets it. Every write
+        is all of it, so the next one asked for puts it right.
+        """
         self._store.async_delay_save(self._data_to_save, _SAVE_DELAY)
 
     @callback
     def _data_to_save(self) -> _Stored:
         """Return what goes on disk."""
-        return {
+        stored: _Stored = {
             "notes": [
                 *(_StoredNote(**asdict(note)) for note in self._notes.values()),
                 *self._unreadable,
             ]
         }
+        if self._duplicates:
+            stored["duplicates"] = self._duplicates
+        return stored
 
 
 async def async_get_notes(hass: HomeAssistant) -> Notes:
     """Return the notes, read from disk the first time they are asked for.
 
-    Only the tools read them, so a house that never writes one never reads
-    the file. Kept from then on, reloads of Spook included: a reload inside
+    Kept from then on, reloads of Spook included: a reload inside
     the save delay that read the disk again would start from before the
     latest note, and two copies writing their own idea of it would lose one.
     """

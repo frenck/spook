@@ -10,15 +10,16 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....note_following import async_get_followed_notes
 from ....note_tools import (
     KIND_DESCRIPTION,
     NOTE_THING_KINDS,
     REFERENCE_DESCRIPTION,
     async_find_note_target,
-    async_get_house_notes,
     async_note_row,
     async_user_names,
-    note_kinds_of,
+    note_is_of_kind,
+    notes_on_target,
 )
 from ....thing_tools import NothingFoundError, ThingNotFoundError
 
@@ -40,11 +41,12 @@ def _notes_on(notes: Notes, hass: HomeAssistant, args: dict[str, Any]) -> list[N
     `ThingNotFoundError` when neither turns anything up.
     """
     kind = args.get("kind")
-    kinds = note_kinds_of(kind) if kind is not None else None
     reference = (args.get("reference") or "").strip()
     if not reference:
         return [
-            note for note in notes.async_all() if kinds is None or note.kind in kinds
+            note
+            for note in notes.async_all()
+            if kind is None or note_is_of_kind(note, kind)
         ]
 
     try:
@@ -54,28 +56,37 @@ def _notes_on(notes: Notes, hass: HomeAssistant, args: dict[str, Any]) -> list[N
         found = [
             note
             for note in notes.async_all()
-            if (kinds is None or note.kind in kinds)
+            if (kind is None or note_is_of_kind(note, kind))
             and (note.was == reference or note.target in (reference, as_an_id))
         ]
         if found:
             return found
         raise
 
-    return notes.async_on(target.kind, target.target)
+    return notes_on_target(notes, target)
 
 
-def _next(rows: list[JsonObjectType], shown: int, total: int) -> str:
-    """Return what to call now, for what this answer left out or found."""
+def _next(rows: list[JsonObjectType], after: int, total: int) -> str:
+    """Return what to call now, for what this answer left out or found.
+
+    More is had with the same question and an offset past this page.
+    """
     steps = []
-    if total > shown:
+    if total > after:
         steps.append(
-            f"spook__notes with a limit of {min(total, MAX_LIMIT)} for more of "
-            f"the {total} notes"
+            f"spook__notes with the same reference and kind and an offset of "
+            f"{after} for the rest of the {total} notes"
         )
     if any(row["orphaned"] for row in rows):
         steps.append(
             "spook__delete_note for a note on something that is gone, once "
             "the person agrees it is no longer needed"
+        )
+    if any("possibly_on" in row for row in rows):
+        steps.append(
+            "spook__add_note with the note_id, its text and the possible "
+            "match as reference, once the person confirms it is the same "
+            "entity"
         )
     steps.append("spook__add_note to write one down")
     return "; ".join(steps) + "."
@@ -125,6 +136,11 @@ class SpookTool(AbstractSpookTool):
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
+            probatio.Optional(
+                "offset",
+                description="How many notes to skip, for the next page (default: 0).",
+                default=0,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
         }
     )
 
@@ -133,20 +149,21 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """List the notes asked for."""
-        notes = await async_get_house_notes(hass)
+        notes = await async_get_followed_notes(hass)
         try:
             found = _notes_on(notes, hass, args)
         except ThingNotFoundError as err:
             return error(str(err))
 
-        limit: int = args["limit"]
+        offset: int = args["offset"]
+        page = found[offset : offset + args["limit"]]
         user_names = await async_user_names(hass)
-        rows = [async_note_row(hass, note, user_names) for note in found[:limit]]
+        rows = [async_note_row(hass, note, user_names) for note in page]
 
         return ToolResult(
             data={
                 "total": len(found),
                 "notes": rows,
-                "next": _next(rows, len(rows), len(found)),
+                "next": _next(rows, offset + len(rows), len(found)),
             }
         )

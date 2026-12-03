@@ -11,11 +11,12 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....issue_tools import IssueStrings
 from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....note_following import async_get_followed_notes
 from ....note_tools import (
-    async_get_house_notes,
     async_note_row,
     async_user_names,
     note_target_of_thing,
+    notes_on_target,
 )
 from ....thing_tools import (
     THING_KINDS,
@@ -73,12 +74,11 @@ async def _async_notes(hass: HomeAssistant, thing: Thing, limit: int) -> JsonObj
     Only where somebody wrote one: an empty list on every answer says
     nothing.
     """
+    # The key after the notes loaded: loading moves notes along to the key
+    # that stays, and an entity can get registered while that is under way.
+    house_notes = await async_get_followed_notes(hass)
     target = note_target_of_thing(hass, thing)
-    if not (
-        notes := (await async_get_house_notes(hass)).async_on(
-            target.kind, target.target
-        )
-    ):
+    if not (notes := notes_on_target(house_notes, target)):
         return {}
 
     user_names = await async_user_names(hass)

@@ -19,11 +19,10 @@ from homeassistant.helpers import (
 )
 
 from .dashboard_tools import dashboards, title_of, url_path_of
-from .notes import async_get_notes
+from .note_following import MADE_IN_AN_EDITOR, entity_note_key
 from .thing_tools import (
     THING_KINDS,
     NothingFoundError,
-    Thing,
     ThingNotFoundError,
     async_find_thing,
 )
@@ -34,10 +33,29 @@ if TYPE_CHECKING:
 
     from .ectoplasms.lovelace.dashboards import Dashboard
     from .notes import Note, NoteKind, Notes
+    from .thing_tools import Thing
 
-type NoteThingKind = Literal["entity", "device", "area", "floor", "label", "dashboard"]
+type NoteThingKind = Literal[
+    "entity",
+    "automation",
+    "script",
+    "scene",
+    "device",
+    "area",
+    "floor",
+    "label",
+    "dashboard",
+]
 
-NOTE_THING_KINDS: Final[tuple[NoteThingKind, ...]] = (*THING_KINDS, "dashboard")
+# What a note row calls the thing it is on, so a model can ask with that.
+# An automation, script or scene is an entity, called what it is.
+NOTE_THING_KINDS: Final[tuple[NoteThingKind, ...]] = (
+    *THING_KINDS,
+    "automation",
+    "script",
+    "scene",
+    "dashboard",
+)
 
 REFERENCE_DESCRIPTION: Final = (
     "The thing: an entity ID like 'light.kitchen' (automations, scripts, "
@@ -49,29 +67,8 @@ KIND_DESCRIPTION: Final = (
     "What the thing is, if known. Needed when two kinds of thing share an ID."
 )
 
-# The ones made in an editor of their own, kept under the ID they were made
-# with. That ID is what the editor saves them by, so the note stays through
-# a rename of the entity and even through its registry entry being removed.
-# By the platform their entities are registered under: a scene from the
-# editor is one of Home Assistant's own, not of `scene`.
-_MADE_IN_AN_EDITOR: Final = {
-    "automation": "automation",
-    "script": "script",
-    "scene": "homeassistant",
-}
-
 # The kinds kept for an entity, which a person knows by its entity ID.
-_ENTITY_KINDS: Final = frozenset({"entity", "entity_id", *_MADE_IN_AN_EDITOR})
-
-# The kinds a model asks for, and the kinds of note that are on such a thing.
-_NOTE_KINDS_OF: Final[dict[str, frozenset[str]]] = {
-    "entity": _ENTITY_KINDS,
-    "device": frozenset({"device"}),
-    "area": frozenset({"area"}),
-    "floor": frozenset({"floor"}),
-    "label": frozenset({"label"}),
-    "dashboard": frozenset({"dashboard"}),
-}
+_ENTITY_KINDS: Final = frozenset({"entity", "entity_id", *MADE_IN_AN_EDITOR})
 
 # A user that was removed since the note was written.
 _REMOVED_USER: Final = "a removed user"
@@ -91,6 +88,10 @@ class NoteTarget:
 
 class _CouldNotLookError(Exception):
     """Whether the thing is still there is not something Spook can see now."""
+
+
+class _PossibleMatchError(Exception):
+    """Another entity has the entity ID a note is kept by, maybe the same one."""
 
 
 @callback
@@ -125,11 +126,8 @@ def note_target_of_thing(hass: HomeAssistant, thing: Thing) -> NoteTarget:
     if (entry := er.async_get(hass).async_get(entity_id)) is None:
         return NoteTarget("entity_id", entity_id, entity_id)
 
-    domain = split_entity_id(entity_id)[0]
-    if _MADE_IN_AN_EDITOR.get(domain) == entry.platform:
-        return NoteTarget(domain, entry.unique_id, entity_id)
-
-    return NoteTarget("entity", entry.id, entity_id)
+    kind, target = entity_note_key(entry)
+    return NoteTarget(kind, target, entity_id)
 
 
 @callback
@@ -146,6 +144,9 @@ def async_find_note_target(
     goes by it.
     """
     reference = reference.strip()
+    if kind in MADE_IN_AN_EDITOR:
+        return _editor_made_target(hass, reference, kind)
+
     dashboard = _dashboard(hass, reference) if kind in (None, "dashboard") else None
     if kind == "dashboard":
         if dashboard is None:
@@ -156,9 +157,11 @@ def async_find_note_target(
             raise NothingFoundError(msg)
         return _dashboard_target(dashboard)
 
+    # Only when nothing else goes by it. More than one other thing going by
+    # it is for the model to settle, dashboard or not.
     try:
         thing = async_find_thing(hass, reference, kind)
-    except ThingNotFoundError:
+    except NothingFoundError:
         if dashboard is None:
             raise
         return _dashboard_target(dashboard)
@@ -170,6 +173,15 @@ def async_find_note_target(
         )
         raise ThingNotFoundError(msg)
 
+    return note_target_of_thing(hass, thing)
+
+
+def _editor_made_target(hass: HomeAssistant, reference: str, kind: str) -> NoteTarget:
+    """Return what the notes on an automation, script or scene are kept under."""
+    thing = async_find_thing(hass, reference, "entity")
+    if split_entity_id(thing.id)[0] != kind:
+        msg = f"{reference!r} is not a {kind}."
+        raise NothingFoundError(msg)
     return note_target_of_thing(hass, thing)
 
 
@@ -214,7 +226,7 @@ def async_known_as(hass: HomeAssistant, note: Note) -> str:
     """
     try:
         now = _now(hass, note)
-    except _CouldNotLookError:
+    except _CouldNotLookError, _PossibleMatchError:
         return note.was
 
     if now is None:
@@ -234,22 +246,20 @@ def _entity_id_now(hass: HomeAssistant, note: Note) -> str | None:
         return None if entry is None else entry.entity_id
 
     if note.kind == "entity_id":
-        if (
-            hass.states.get(note.target) is not None
-            or entity_registry.async_get(note.target) is not None
-        ):
+        # Registered under that entity ID now, but not moved along: there
+        # was no evidence it is the same entity. For a person to confirm.
+        if entity_registry.async_get(note.target) is not None:
+            raise _PossibleMatchError
+        if hass.states.get(note.target) is not None:
             return note.target
 
         # Without a registry entry, a state is all that says it is there.
-        # Before Home Assistant is up, or with its integration not loaded,
-        # no state is no answer.
-        domain = split_entity_id(note.target)[0]
-        if not hass.is_running or domain not in hass.config.components:
-            raise _CouldNotLookError
-        return None
+        # No state is no answer: it can be a platform that did not load,
+        # or one that is not up yet, as much as an entity that is gone.
+        raise _CouldNotLookError
 
     return entity_registry.async_get_entity_id(
-        note.kind, _MADE_IN_AN_EDITOR[note.kind], note.target
+        note.kind, MADE_IN_AN_EDITOR[note.kind], note.target
     )
 
 
@@ -303,12 +313,21 @@ def async_note_row(
     The thing it is on by the ID it goes by now. Once that is gone, the note
     is orphaned, and what it was called is all that is left to show.
     """
-    row: JsonObjectType = {"note_id": note.note_id, "kind": _shown_kind(note.kind)}
+    row: JsonObjectType = {"note_id": note.note_id, "kind": _shown_kind(note)}
 
     try:
         now = _now(hass, note)
     except _CouldNotLookError:
         row.update({"on": note.target, "name": note.was, "orphaned": None})
+    except _PossibleMatchError:
+        row.update(
+            {
+                "on": None,
+                "possibly_on": note.target,
+                "was": note.was,
+                "orphaned": None,
+            }
+        )
     else:
         if now is None:
             row.update({"on": None, "was": note.was, "orphaned": True})
@@ -325,12 +344,17 @@ def async_note_row(
     return row
 
 
-def _shown_kind(kind: NoteKind) -> str:
-    """Return the kind of thing as a model knows it.
+def _shown_kind(note: Note) -> str:
+    """Return the kind of thing as a model can ask for it again.
 
-    An entity without a registry entry is still an entity.
+    An entity without a registry entry is still an entity, or the
+    automation, script or scene it is.
     """
-    return "entity" if kind == "entity_id" else kind
+    if note.kind != "entity_id":
+        return note.kind
+
+    domain = split_entity_id(note.target)[0]
+    return domain if domain in MADE_IN_AN_EDITOR else "entity"
 
 
 def _user_name(user_id: str | None, user_names: dict[str, str]) -> str:
@@ -341,31 +365,22 @@ def _user_name(user_id: str | None, user_names: dict[str, str]) -> str:
 
 
 @callback
-def note_kinds_of(kind: NoteThingKind) -> frozenset[str]:
-    """Return the kinds of note that are on a thing of this kind."""
-    return _NOTE_KINDS_OF[kind]
+def notes_on_target(notes: Notes, target: NoteTarget) -> list[Note]:
+    """Return the notes on a thing, and the ones that may be on it.
+
+    A note kept by the entity ID this registered entity has now, that was not
+    moved along for lack of evidence, may be about it. Shown with it, marked
+    as a possible match, for a person to confirm.
+    """
+    found = notes.async_on(target.kind, target.target)
+    if target.kind in _ENTITY_KINDS and target.kind != "entity_id":
+        found += notes.async_on("entity_id", target.known_as)
+    return found
 
 
 @callback
-def async_adopt_strays(hass: HomeAssistant, notes: Notes) -> None:
-    """Move notes kept by entity ID to the key that stays, once there is one.
-
-    An entity from YAML without a unique ID has nothing but its entity ID to
-    keep a note under. Given a unique ID later, or an automation given an
-    `id:`, it is registered, and its notes move along to that registry ID or
-    that `id`, so a rename from then on keeps them.
-    """
-    entity_registry = er.async_get(hass)
-    for note in notes.async_all():
-        if note.kind != "entity_id" or entity_registry.async_get(note.target) is None:
-            continue
-
-        target = note_target_of_thing(hass, Thing("entity", note.target))
-        notes.async_move(note.note_id, target.kind, target.target)
-
-
-async def async_get_house_notes(hass: HomeAssistant) -> Notes:
-    """Return the notes, the ones kept by entity ID moved where they belong."""
-    notes = await async_get_notes(hass)
-    async_adopt_strays(hass, notes)
-    return notes
+def note_is_of_kind(note: Note, kind: NoteThingKind) -> bool:
+    """Return whether a note is on a thing of the kind a model asks for."""
+    if kind == "entity":
+        return note.kind in _ENTITY_KINDS
+    return _shown_kind(note) == kind
