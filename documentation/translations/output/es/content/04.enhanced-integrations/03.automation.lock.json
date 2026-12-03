@@ -20,8 +20,8 @@
     },
     {
       "id": "intro",
-      "hash": "21995e91e0c25075",
-      "source": "9fec7e541f6198c9",
+      "hash": "70937975cbda4eb2",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -32,18 +32,18 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "ecd455d36d0c16f7",
-      "source": "d97f1524503e9b4c",
+      "hash": "407f32ed649a2da3",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "acción",
         "automation": "automatización"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -170,6 +170,47 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "3109c0b7a76c85da",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "Límite",
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Response variable": "Variable de respuesta",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "trigger": "disparador",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "newly added action": "acción nueva",
+        "integer": "entero",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

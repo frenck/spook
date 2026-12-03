@@ -13,18 +13,14 @@ says whether the traces cover every run or only the last of many.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
-from homeassistant.components.trace.const import DATA_TRACE, DEFAULT_STORED_TRACES
-from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.helpers.entity_component import DATA_INSTANCES
-from homeassistant.util import dt as dt_util
 
-from .house_diagnostics import without_secrets
 from .llm_tools import MAX_LIMIT
 from .run_history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED, TRACKED_ENTITIES
-from .trace_errors import safe_error_message
+from .trace_runs import async_kept_runs, run_summary, stored_traces
 from .why_tools import as_time
 
 if TYPE_CHECKING:
@@ -32,116 +28,16 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
-# How Home Assistant says a run ended, in words a model can pass on.
-_ENDED: Final = {
-    "finished": "finished",
-    "failed_conditions": "conditions_failed",
-    "failed_single": "skipped_still_running",
-    "failed_max_runs": "skipped_max_runs",
-    "cancelled": "cancelled",
-    "aborted": "aborted",
-    "error": "error",
-    "disallowed_recursion_detected": "skipped_recursion",
-}
-
-
-# Sorts first, for a run or step that holds no moment at all.
-_NO_MOMENT: Final = datetime.min.replace(tzinfo=dt_util.UTC)
-
 
 class AutomationRunsError(Exception):
     """Raised when there are no runs to read. The message is for a model."""
 
 
-def _moment(value: Any) -> datetime | None:
-    """Return a moment from a trace, which holds it as a datetime or a string."""
-    if isinstance(value, datetime):
-        return value
-    if isinstance(value, str):
-        return dt_util.parse_datetime(value)
-    return None
-
-
-def _steps(trace: BaseTrace) -> list[dict[str, Any]]:
-    """Return the steps of a run, in the order they ran."""
-    steps = [
-        step
-        for elements in (trace.as_extended_dict().get("trace") or {}).values()
-        for step in elements
-    ]
-    steps.sort(key=lambda step: _moment(step.get("timestamp")) or _NO_MOMENT)
-    return steps
-
-
 def _run_row(trace: BaseTrace) -> JsonObjectType:
-    """Return how one run went, short."""
-    short = trace.as_short_dict()
-    started = _moment(short["timestamp"]["start"])
-    finished = _moment(short["timestamp"]["finish"])
-    steps = _steps(trace)
-
-    row: JsonObjectType = {
-        "started": None if started is None else as_time(started),
-    }
-    # Whoever runs an automation can describe its trigger, a URL included.
-    if trigger := short.get("trigger"):
-        row["trigger"] = str(without_secrets(str(trigger)))
-
-    error = short.get("error")
-    execution = short.get("script_execution")
-    stop = next(
-        (
-            result
-            for step in steps
-            if isinstance(result := step.get("result"), dict) and "stop" in result
-        ),
-        None,
-    )
-
-    # An error that ended the run goes before a stop: in parallel, another
-    # branch can have stopped on its own while this one failed.
-    if short.get("state") == "running":
-        row["ended"] = "still_running"
-    elif error and not (stop is not None and stop.get("error")):
-        row["ended"] = "error"
-    elif stop is not None:
-        # A stop action, which says why in its own words. Those words can
-        # quote what went wrong, a URL with a login in it among them.
-        row["ended"] = "stopped"
-        row["reason"] = safe_error_message(str(stop["stop"]))
-        if stop.get("error"):
-            row["as_error"] = True
-    elif error or execution == "error":
-        row["ended"] = "error"
-    else:
-        # A run Home Assistant left no word on still gets one.
-        row["ended"] = _ENDED.get(execution or "", execution or "unknown")
-
-    if error:
-        row["error"] = safe_error_message(str(error))
-
-        # The last step with an error ended the run. An earlier one can have
-        # an error too, when it was set to continue on error.
-        if failed_at := next(
-            (step.get("path") for step in reversed(steps) if step.get("error")),
-            None,
-        ):
-            row["at_step"] = failed_at
-
-    if started is not None and finished is not None:
-        row["seconds"] = round((finished - started).total_seconds(), 2)
-
+    """Return how one run went, short, with the ID of its trace."""
+    row = run_summary(trace)
     row["trace_id"] = f"{AUTOMATION_DOMAIN}:{trace.run_id}"
     return row
-
-
-def _started(trace: BaseTrace) -> datetime:
-    """Return when a run started, to put runs in order.
-
-    A live trace holds a datetime, a restored one the string JSON made of
-    it. Compared as text, those two sort wrong on the same day.
-    """
-    return _moment(trace.as_short_dict()["timestamp"]["start"]) or _NO_MOMENT
 
 
 def _seen_by_spook(hass: HomeAssistant, entity_id: str) -> int | None:
@@ -176,25 +72,15 @@ async def async_automation_runs(
         )
         raise AutomationRunsError(msg)
 
-    trace_config = (getattr(automation, "raw_config", None) or {}).get("trace") or {}
-    stored = int(trace_config.get("stored_traces", DEFAULT_STORED_TRACES))
+    stored = stored_traces(automation)
     if not stored:
         msg = f"{name} is set to keep no traces, so there are no runs to read."
         raise AutomationRunsError(msg)
 
-    if DATA_TRACE not in hass.data:
+    traces = await async_kept_runs(hass, AUTOMATION_DOMAIN, automation.unique_id)
+    if traces is None:
         msg = "Home Assistant's traces are not loaded, so there are no runs to read."
         raise AutomationRunsError(msg)
-
-    # Until somebody asks, the traces of before the last restart are still
-    # on disk. The trace tools of Home Assistant restore them first too.
-    await async_restore_traces(hass)
-    buckets = hass.data[DATA_TRACE].get(f"{AUTOMATION_DOMAIN}.{automation.unique_id}")
-
-    # A trace of a trigger that looked at a change and did not fire is not a
-    # run, so it is left out.
-    traces = [] if buckets is None else list(buckets.runs.values())
-    traces.sort(key=_started, reverse=True)
 
     answer: JsonObjectType = {
         "entity_id": entity_id,

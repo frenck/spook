@@ -20,8 +20,8 @@
     },
     {
       "id": "intro",
-      "hash": "178e2d658a2c6766",
-      "source": "9fec7e541f6198c9",
+      "hash": "f2b2fa22ed71ed3c",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -32,18 +32,18 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "c0ab72ed1cd15911",
-      "source": "d97f1524503e9b4c",
+      "hash": "9133e7cb2276fbc1",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "action",
         "automation": "automatisation"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -173,6 +173,48 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "e73e6b77acc88a50",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "Limite",
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "integer": "entier",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

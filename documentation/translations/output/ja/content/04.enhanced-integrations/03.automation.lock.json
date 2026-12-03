@@ -20,8 +20,8 @@
     },
     {
       "id": "intro",
-      "hash": "cd2988c1cbef88f7",
-      "source": "9fec7e541f6198c9",
+      "hash": "a285f27ad18746b4",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -32,18 +32,18 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "d2fd2af1ac6dc99a",
-      "source": "d97f1524503e9b4c",
+      "hash": "b124b9451c9e002d",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -173,6 +173,49 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "3e6f3e8dd113e643",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "上限",
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "state": "状態",
+        "trigger": "トリガー",
+        "user": "ユーザー",
+        "zone": "ゾーン",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "integer": "整数",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

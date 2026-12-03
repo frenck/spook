@@ -98,6 +98,33 @@ automation_run:
       selector:
         boolean:
 
+automation_get_traces:
+  name: Get traces 👻
+  description: >-
+    Returns a summary of the last runs of an automation: when, the trigger
+    that started it, how it ended, the error if any, and the last step
+    reached. From the traces Home Assistant keeps, the newest first.
+  target:
+    entity:
+      domain: automation
+  fields:
+    limit:
+      name: Limit
+      description: How many runs to return at most, the newest first.
+      example: 3
+      selector:
+        number:
+          min: 1
+          mode: box
+    only_failed:
+      name: Only failed runs
+      description: >-
+        Only returns the runs that ended in an error, a stop with an error
+        included.
+      default: false
+      selector:
+        boolean:
+
 light_set_brightness:
   name: Set brightness 👻
   description: >-
@@ -3213,6 +3240,33 @@ script_list_scheduled_runs:
     Lists the script runs Run in and Run at scheduled: when each starts, the
     variables it hands the script, and the user who scheduled it. First run
     first.
+
+script_get_traces:
+  name: Get traces 👻
+  description: >-
+    Returns a summary of the last runs of a script: when, how it ended, the
+    error if any, and the last step reached. From the traces Home Assistant
+    keeps, the newest first.
+  target:
+    entity:
+      domain: script
+  fields:
+    limit:
+      name: Limit
+      description: How many runs to return at most, the newest first.
+      example: 3
+      selector:
+        number:
+          min: 1
+          mode: box
+    only_failed:
+      name: Only failed runs
+      description: >-
+        Only returns the runs that ended in an error, a stop with an error
+        included.
+      default: false
+      selector:
+        boolean:
 
 select_random:
   name: Select random option 👻

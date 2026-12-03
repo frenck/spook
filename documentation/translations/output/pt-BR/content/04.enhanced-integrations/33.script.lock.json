@@ -19,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "f697f4e526c72d68",
-      "source": "eaee9ba80092baf1",
+      "hash": "316e95e303db5ca1",
+      "source": "f3aded3eca3ed224",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "fe812c2debeb8513",
-      "source": "461e67d863f4341a",
+      "hash": "eb46260f6af12f13",
+      "source": "7ecc796d156ee246",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -132,6 +132,31 @@
         "script": "script",
         "user": "usuário",
         "by hand": "à mão",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-traces",
+      "hash": "10faff561092e791",
+      "source": "2e31224269bdef31",
+      "glossary": {
+        "Limit": "Limite",
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "user": "usuário",
         "search for": "pesquise por"
       },
       "model": "manual",

@@ -109,6 +109,9 @@
     "automation_run": {
       "service": "mdi:play-circle-outline"
     },
+    "automation_get_traces": {
+      "service": "mdi:timeline-text-outline"
+    },
     "automation_snooze": {
       "service": "mdi:sleep"
     },
@@ -705,6 +708,9 @@
     },
     "script_cancel_scheduled_run": {
       "service": "mdi:timer-cancel"
+    },
+    "script_get_traces": {
+      "service": "mdi:timeline-text-outline"
     },
     "script_list_scheduled_runs": {
       "service": "mdi:calendar-clock"

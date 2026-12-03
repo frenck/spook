@@ -47,6 +47,9 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
+# Scripts register an action of their own, named after their object ID.
+_SCRIPT_DOMAIN = "script"
+
 _EntityT = TypeVar("_EntityT", bound=Entity, default=Entity)
 GHOST = "👻"
 SERVICE_TRANSLATION_CATEGORY = "services"
@@ -74,10 +77,39 @@ class AbstractSpookServiceBase(ABC):
         """
         raise NotImplementedError
 
+    # The action Home Assistant held under this name right after Spook
+    # registered it: Spook's own.
+    _registered: Service | None = None
+
     @final
     @callback
-    def async_unregister(self) -> None:
-        """Unregister the service from Home Assistant."""
+    def async_remember_registration(self) -> None:
+        """Remember the action under this name as the one Spook registered."""
+        self._registered = self.hass.services.async_services_for_domain(
+            self.domain
+        ).get(self.service)
+
+    @final
+    @callback
+    def async_unregister(self) -> bool:
+        """Unregister the service from Home Assistant.
+
+        Returns False when the name is no longer Spook's to remove.
+        """
+        current = self.hass.services.async_services_for_domain(self.domain).get(
+            self.service
+        )
+
+        # Something registered under this name after Spook did, like a script
+        # made later with the same ID. That action is not Spook's to remove.
+        if self._registered is not None and current is not self._registered:
+            LOGGER.debug(
+                "Not unregistering %s.%s, it is no longer Spook's action",
+                self.domain,
+                self.service,
+            )
+            return False
+
         LOGGER.debug(
             "Unregistering Spook service: %s.%s",
             self.domain,
@@ -85,6 +117,7 @@ class AbstractSpookServiceBase(ABC):
         )
 
         self.hass.services.async_remove(self.domain, self.service)
+        return True
 
 
 class ReplaceExistingService(AbstractSpookServiceBase):
@@ -356,7 +389,26 @@ def _async_loaded_component(
         )
         return None
 
-    return service.hass.data[DATA_INSTANCES][service.domain]
+    component: EntityComponent[Entity] = service.hass.data[DATA_INSTANCES][
+        service.domain
+    ]
+
+    # Every script is an action of its own, `script.<object_id>`. A script
+    # with the ID of a Spook action keeps its action: registering over it
+    # would break the script, and its next reload would take Spook's action
+    # down with it.
+    if service.domain == _SCRIPT_DOMAIN and any(
+        entity.unique_id == service.service for entity in component.entities
+    ):
+        LOGGER.warning(
+            "Not registering Spook's %s.%s action, a script of yours has that "
+            "ID. Give the script another ID to get Spook's action",
+            service.domain,
+            service.service,
+        )
+        return None
+
+    return component
 
 
 # Most of these track something it put into Home Assistant, to undo on unload.
@@ -713,6 +765,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
         if not service.async_register():
             return False
 
+        service.async_remember_registration()
         self._services.add(service)
 
         # Override service description with Spook's if the service is not
@@ -1014,7 +1067,8 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
                 service.domain,
                 service.service,
             )
-            service.async_unregister()
+            if not service.async_unregister():
+                continue
 
             if (
                 isinstance(service, ReplaceExistingService)

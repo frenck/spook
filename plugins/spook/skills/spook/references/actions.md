@@ -6,6 +6,21 @@ Call these like any other action, as `domain.action`, with fields under `data:` 
 
 ## automation
 
+### `automation.get_traces`: Get traces
+
+Returns a summary of the last runs of an automation: when, the trigger that started it, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `automation` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `limit` (optional, number): How many runs to return at most, the newest first. Example: `3`.
+- `only_failed` (optional, boolean): Only returns the runs that ended in an error, a stop with an error included. Default: `false`.
+
+Documentation: https://spook.boo/automation#get-traces
+
 ### `automation.run`: Run
 
 Runs an automation as if one of its own triggers fired, so its conditions and actions can tell which trigger it was.
@@ -2451,6 +2466,21 @@ Response: on request.
 Target: `script` entities, or the devices, areas, floors and labels holding them.
 
 Documentation: https://spook.boo/script#cancel-scheduled-run
+
+### `script.get_traces`: Get traces
+
+Returns a summary of the last runs of a script: when, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `limit` (optional, number): How many runs to return at most, the newest first. Example: `3`.
+- `only_failed` (optional, boolean): Only returns the runs that ended in an error, a stop with an error included. Default: `false`.
+
+Documentation: https://spook.boo/script#get-traces
 
 ### `script.list_scheduled_runs`: List scheduled runs
 
