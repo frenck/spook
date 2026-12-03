@@ -101,6 +101,27 @@ const answersSchema = z.object({
   ),
 });
 
+// A post on the blog. English only for now: which posts get translated, and
+// how, is up to the translation pipeline, and it does not read these yet.
+const blogSchema = z.object({
+  // When it was published, and when it last changed in a way that matters.
+  // Both go to the feeds, the sitemap and search engines.
+  date: z.date(),
+  updated: z.date().optional(),
+  authors: z.array(z.string()).default(["frenck"]),
+  // A short, fixed list. A tag nobody else uses is not a tag.
+  tags: z
+    .array(z.enum(["release", "announcement", "guide", "deep-dive"]))
+    .default([]),
+  // What kind of post it is. A release post is news that goes stale in
+  // weeks; an article is meant to be read for years.
+  kind: z.enum(["release", "article", "announcement"]),
+  // Whether the translation pipeline should pick it up, once it can.
+  translate: z.boolean().default(false),
+  image: z.string().optional(),
+  description: z.string(),
+});
+
 const translatedData = Object.fromEntries(
   TRANSLATED_LANGUAGES.flatMap(({ code }) => {
     // Only the data. The pages and the lock files of the pipeline sit in
@@ -140,9 +161,16 @@ export default defineContentConfig({
       type: "page",
       source: {
         include: "**",
-        exclude: ["index.md", "data/**"],
+        exclude: ["index.md", "data/**", "blog/**"],
       },
       schema: docsSchema,
+    }),
+    // The blog, at `/blog/<slug>`. The slug is the name of the file, and
+    // like a heading in the docs, it never changes once published.
+    blog: defineCollection({
+      type: "page",
+      source: "blog/*.md",
+      schema: blogSchema,
     }),
     // The same pages in another language: machine translations, made by the
     // pipeline in `translations/`. A page keeps the `path` of its English

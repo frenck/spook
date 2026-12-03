@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   DEFAULT_LANGUAGE,
@@ -13,6 +13,19 @@ import { SITE_URL } from "./shared/utils/site";
 const MINIMUM_HOME_ASSISTANT = JSON.parse(
   readFileSync(new URL("../hacs.json", import.meta.url), "utf-8"),
 ).homeassistant.replace(/\.0$/, "");
+
+// Whether the blog has an article yet. `llms.txt` lists the articles under a
+// heading of their own, and a heading with nothing under it says nothing.
+const BLOG = new URL("./content/blog/", import.meta.url);
+const HAS_ARTICLES =
+  existsSync(BLOG) &&
+  readdirSync(BLOG)
+    .filter((name) => name.endsWith(".md"))
+    .some((name) =>
+      /^kind:\s*["']?article["']?\s*$/m.test(
+        readFileSync(new URL(name, BLOG), "utf-8"),
+      ),
+    );
 
 // The site's own words (menus, buttons, notices). English is written by
 // hand; the others are translated from it by the pipeline, and may not be
@@ -204,6 +217,19 @@ export default defineNuxtConfig({
           { field: "stem", operator: "LIKE", value: "%.about-the-project/%" },
         ],
       },
+      // Articles only. Release posts and announcements are news that goes
+      // stale; the docs say what Spook does today.
+      ...(HAS_ARTICLES
+        ? [
+            {
+              title: "Blog",
+              contentCollection: "blog",
+              contentFilters: [
+                { field: "kind", operator: "=", value: "article" },
+              ],
+            },
+          ]
+        : []),
       {
         title: "Legal",
         contentCollection: "docs",
@@ -281,7 +307,17 @@ export default defineNuxtConfig({
     prerender: {
       // The old addresses too: the site is static files, so a redirect only
       // exists when a page for it is written.
-      routes: ["/", "/api/stats", "/api/releases", "/features", "/faq"],
+      // The feeds of the blog too: pages point at them from the head, and
+      // the crawler only follows links in the page.
+      routes: [
+        "/",
+        "/api/stats",
+        "/api/releases",
+        "/features",
+        "/faq",
+        "/blog/feed.xml",
+        "/blog/atom.xml",
+      ],
       crawlLinks: true,
       // A page that fails to render should fail the build, not quietly go
       // missing until somebody follows a link to it.
