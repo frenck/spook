@@ -325,7 +325,8 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     Not the automations held in a state: that is somebody's snooze, and
     added again, Spook puts them back when their time is up. Nor the scene
     snapshots: those are somebody's too, and added again, Spook still has
-    them to put back.
+    them to put back. Nor the notes on why things are the way they are:
+    somebody wrote those, and added again, Spook still has them to show.
     """
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)
