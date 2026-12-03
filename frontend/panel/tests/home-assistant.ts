@@ -37,6 +37,7 @@ import type { PreviewFeature } from "../src/labs";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
+import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -307,6 +308,18 @@ export const homeAssistant = (
     /** Set to make `spook/sessions/remove` fail with this error. */
     refuseSessionRemove: undefined as
       { code: string; message: string } | undefined,
+    /**
+     * What `spook/star_ask/get` answers. By default a user who just opened
+     * the panel for the first time: no ask.
+     */
+    starAsk: {
+      first_seen: new Date().toISOString(),
+      answered: false,
+      installed: "2026-01-01T00:00:00+00:00",
+    } as SpookStarAsk,
+    /** Set to make `spook/star_ask/answer` fail with this error. */
+    refuseStarAnswer: undefined as
+      { code: string; message: string } | undefined,
     /** What `frontend/get_translations` answers, by full key. */
     translations: {} as Record<string, string>,
     /** Set to make `frontend/get_translations` fail with this error. */
@@ -396,6 +409,14 @@ export const homeAssistant = (
       }
       case "spook/info":
         return { version: "4.0.0" };
+      case "spook/star_ask/get":
+        return { ...state.starAsk };
+      case "spook/star_ask/answer":
+        if (state.refuseStarAnswer) {
+          throw state.refuseStarAnswer;
+        }
+        state.starAsk.answered = true;
+        return null;
       case "spook/sidebar_shortcuts/list":
         if (state.refuseShortcuts) {
           throw state.refuseShortcuts;

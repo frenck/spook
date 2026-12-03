@@ -3,7 +3,7 @@
  * Overview: how things are, at a glance. Spook's happiness with the home,
  * what would cheer him up most, the lenses it is made of, what he noticed,
  * what Spook found by severity, when it last looked, and which Spook is
- * running.
+ * running. Once Spook proved itself, and only once, a quiet ask for a star.
  */
 import { SEVERITIES } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
@@ -13,6 +13,7 @@ import HappinessLenses from "../components/HappinessLenses.vue";
 import HappinessNoticed from "../components/HappinessNoticed.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
+import StarAsk from "../components/StarAsk.vue";
 import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
 import { useSpookRules } from "../composables/rules";
@@ -410,5 +411,7 @@ const cells = computed(() => [
         <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
       </RouterLink>
     </PanelCard>
+
+    <StarAsk v-if="loaded && !problem" />
   </div>
 </template>
