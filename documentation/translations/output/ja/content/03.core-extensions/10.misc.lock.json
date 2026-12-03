@@ -209,8 +209,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "e0fda29ca98c89c4",
-      "source": "fc45f6a817548208",
+      "hash": "bca78acb1401b81b",
+      "source": "e0f56d23db030b13",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",

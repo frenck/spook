@@ -207,8 +207,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "e92b057dbfff70c8",
-      "source": "fc45f6a817548208",
+      "hash": "f2e1afa26b3c2160",
+      "source": "e0f56d23db030b13",
       "glossary": {
         "Add action": "添加动作",
         "Response variable": "响应变量",

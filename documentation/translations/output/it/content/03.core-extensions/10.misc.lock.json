@@ -207,8 +207,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "47073f337ea041c7",
-      "source": "fc45f6a817548208",
+      "hash": "632f6b4bdc5bb753",
+      "source": "e0f56d23db030b13",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Response variable": "Variabile di risposta",
@@ -243,6 +243,7 @@
         "no targets": "nessun destinatario",
         "newly added action": "nuova azione aggiunta",
         "list": "lista",
+        "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
