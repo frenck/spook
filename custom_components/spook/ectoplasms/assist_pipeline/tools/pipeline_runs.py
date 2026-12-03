@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, Final, NamedTuple, override
 
 import probatio
 
@@ -32,10 +32,51 @@ _STEP_STARTS: Final = {
     "tts-start": "text_to_speech",
 }
 
+# How Assist tells an agent used as a pipeline from a stored pipeline.
+_AGENT_PREFIX: Final = "conversation."
+
 _OK: Final = "ok"
 _ERROR: Final = "error"
 _NOT_HANDLED: Final = "not_handled"
 _UNFINISHED: Final = "unfinished"
+
+
+class _RunsOf(NamedTuple):
+    """What runs are kept under: a stored pipeline, or an agent used as one."""
+
+    pipeline_id: str
+    name: str
+
+
+def _agents_used_as_pipelines(hass: HomeAssistant) -> list[_RunsOf]:
+    """Return the conversation agents that ran as a pipeline of their own.
+
+    Assist runs an agent picked by its entity ID, like
+    `conversation.home_assistant`, as a pipeline that is not stored, and
+    keeps those runs under that entity ID.
+    """
+    stored = {pipeline.id for pipeline in pipelines(hass)}
+    found: list[_RunsOf] = []
+    for pipeline_id in pipeline_data(hass).pipeline_debug:
+        if pipeline_id in stored or not pipeline_id.startswith(_AGENT_PREFIX):
+            continue
+        state = hass.states.get(pipeline_id)
+        found.append(_RunsOf(pipeline_id, pipeline_id if state is None else state.name))
+    return found
+
+
+def _find(hass: HomeAssistant, wanted: str) -> _RunsOf | None:
+    """Return a stored pipeline by ID or name, or an agent that ran as one."""
+    if (pipeline := find_pipeline(hass, wanted)) is not None:
+        return _RunsOf(pipeline.id, pipeline.name)
+    return next(
+        (
+            agent
+            for agent in _agents_used_as_pipelines(hass)
+            if wanted in (agent.pipeline_id, agent.name)
+        ),
+        None,
+    )
 
 
 def _shortened(text: str) -> str:
@@ -80,7 +121,7 @@ def _outcome(
     return (_OK if ended else _UNFINISHED), None
 
 
-def _run_row(pipeline: Any, run_id: str, run: Any) -> JsonObjectType:
+def _run_row(pipeline: _RunsOf, run_id: str, run: Any) -> JsonObjectType:
     """Return what happened in one run, and where it went wrong if it did.
 
     Read from the events Assist recorded for the debug page, in the order
@@ -88,7 +129,7 @@ def _run_row(pipeline: Any, run_id: str, run: Any) -> JsonObjectType:
     went wrong in.
     """
     row: JsonObjectType = {
-        "pipeline_id": pipeline.id,
+        "pipeline_id": pipeline.pipeline_id,
         "pipeline": pipeline.name,
         "run_id": run_id,
         "started": run.timestamp,
@@ -141,7 +182,9 @@ class SpookTool(AbstractSpookTool):
         "failed, with the step, code and message. 'not_handled': the agent "
         "answered that it could not do it, with its code, like "
         "no_intent_match or no_valid_targets. 'unfinished': still running, "
-        "or cut off. Assist keeps the last ten runs of each pipeline, and "
+        "or cut off. A conversation agent picked directly, without a stored "
+        "pipeline, has its runs under its entity ID. Assist keeps the last "
+        "ten runs of each pipeline, and "
         "only since Home Assistant started. Use spook__list_pipelines for "
         "how a pipeline is set up."
     )
@@ -153,7 +196,9 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "pipeline",
                 description=(
-                    "Only this pipeline, by ID or name. Leave it out for all of them."
+                    "Only this pipeline, by ID or name, or the entity ID of a "
+                    "conversation agent that ran as one. Leave it out for all "
+                    "of them."
                 ),
             ): str,
             probatio.Optional(
@@ -180,20 +225,23 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Read the runs Assist kept, and say how each went."""
         if "pipeline" in args:
-            if (pipeline := find_pipeline(hass, args["pipeline"])) is None:
+            if (pipeline := _find(hass, args["pipeline"])) is None:
                 return error(
                     f"There is no pipeline with ID or name {args['pipeline']}. "
                     "Use spook__list_pipelines for the pipelines there are."
                 )
             wanted = [pipeline]
         else:
-            wanted = pipelines(hass)
+            wanted = [
+                _RunsOf(pipeline.id, pipeline.name) for pipeline in pipelines(hass)
+            ]
+            wanted.extend(_agents_used_as_pipelines(hass))
 
         debug = pipeline_data(hass).pipeline_debug
         rows = [
             _run_row(pipeline, run_id, run)
             for pipeline in wanted
-            for run_id, run in debug.get(pipeline.id, {}).items()
+            for run_id, run in debug.get(pipeline.pipeline_id, {}).items()
         ]
         rows.sort(key=lambda row: str(row["started"]), reverse=True)
         if args["only_problems"]:

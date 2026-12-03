@@ -38,11 +38,13 @@ ASSISTANT_DESCRIPTION = (
 
 
 # Whether an assistant gets what is exposed to it. Assist always does. The
-# two of Home Assistant Cloud only once the cloud is signed in and they are
-# switched on, and not at all by these settings when YAML decides for them.
+# two of Home Assistant Cloud only once the cloud is signed in with a
+# subscription that runs and they are switched on, and never by these
+# settings when YAML decides for them.
 IN_USE = "in_use"
 CLOUD_NOT_SET_UP = "cloud_not_set_up"
 NOT_SIGNED_IN = "not_signed_in"
+SUBSCRIPTION_EXPIRED = "subscription_expired"
 SWITCHED_OFF = "switched_off"
 YAML_FILTER = "yaml_filter"
 
@@ -51,6 +53,9 @@ STATUS_NOTES = {
     "reaches nothing.",
     NOT_SIGNED_IN: "Home Assistant Cloud is not signed in, so this assistant "
     "reaches nothing now. What is exposed to it applies once it is.",
+    SUBSCRIPTION_EXPIRED: "The Home Assistant Cloud subscription has expired, "
+    "so this assistant reaches nothing now. What is exposed to it applies "
+    "once it runs again.",
     SWITCHED_OFF: "This assistant is switched off in Home Assistant Cloud, so "
     "it reaches nothing now. What is exposed to it applies once it is on.",
     YAML_FILTER: "A filter in the YAML configuration of Home Assistant Cloud "
@@ -80,18 +85,29 @@ def assistant_status(hass: HomeAssistant, assistant: str) -> str:
 
     if (cloud := hass.data.get(DATA_CLOUD)) is None:
         return CLOUD_NOT_SET_UP
-    if not cloud.is_logged_in:
-        return NOT_SIGNED_IN
+    return _cloud_assistant_status(cloud, assistant, CONF_FILTER)
 
+
+def _cloud_assistant_status(cloud: Any, assistant: str, conf_filter: str) -> str:
+    """Return whether an assistant of Home Assistant Cloud is in use, or why not.
+
+    A YAML filter decides first, whatever state the cloud is in: what is
+    exposed in the settings never counts for that assistant then. After that
+    the same checks the cloud makes itself before it serves one.
+    """
     client = cloud.client
     if assistant == "cloud.alexa":
         enabled, yaml_config = client.prefs.alexa_enabled, client.alexa_user_config
     else:
         enabled, yaml_config = client.prefs.google_enabled, client.google_user_config
 
-    if not enabled:
-        return SWITCHED_OFF
-    return IN_USE if yaml_config[CONF_FILTER].empty_filter else YAML_FILTER
+    if not yaml_config[conf_filter].empty_filter:
+        return YAML_FILTER
+    if not cloud.is_logged_in:
+        return NOT_SIGNED_IN
+    if cloud.subscription_expired:
+        return SUBSCRIPTION_EXPIRED
+    return IN_USE if enabled else SWITCHED_OFF
 
 
 def exposed_entities(hass: HomeAssistant) -> ExposedEntities:

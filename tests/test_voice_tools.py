@@ -13,18 +13,15 @@ from homeassistant.components.homeassistant.exposed_entities import (
     async_expose_entity,
 )
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import Context, CoreState
+from homeassistant.core import CoreState
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
 )
 from homeassistant.helpers.entityfilter import FILTER_SCHEMA
-from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
-from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.conversation.tools import test_sentence
 from custom_components.spook.voice_tools import (
     STATUS_NOTES,
@@ -33,45 +30,20 @@ from custom_components.spook.voice_tools import (
     preferred_pipeline_id,
 )
 import pytest
+from tests.tool_helpers import (
+    async_call_tool,
+    async_set_up_spook_tools,
+    offered_tools,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.llm import ToolResult
-
-
-def _context(user: MockUser | None) -> LLMContext:
-    """Return the context a conversation agent hands a tool."""
-    return LLMContext(
-        platform="test",
-        context=None if user is None else Context(user_id=user.id),
-        language="en",
-        assistant="conversation",
-        device_id=None,
-    )
-
-
-def _offered(hass: HomeAssistant) -> set[str]:
-    """Return the names of the tools Spook hands out right now."""
-    return {tool.name for tool in llm_tools.async_get_spook_tools(hass)}
-
-
-async def _call(
-    hass: HomeAssistant, name: str, user: MockUser | None, **tool_args: Any
-) -> ToolResult:
-    """Call one of Spook's tools the way Home Assistant would."""
-    offered = llm_tools.async_get_spook_tools(hass)
-    tool = next(tool for tool in offered if tool.name == name)
-    return await tool.async_call(
-        hass, ToolInput(tool_name=name, tool_args=tool_args), _context(user)
-    )
 
 
 @pytest.fixture(autouse=True)
 async def spook_tools(hass: HomeAssistant) -> None:
     """Find Spook's tools, the way setting Spook up does."""
-    assert await async_setup_component(hass, "homeassistant", {})
-    hass.config.components.add(DOMAIN)
-    await llm_tools.async_setup_spook_tools(hass)
+    await async_set_up_spook_tools(hass)
 
 
 @pytest.fixture
@@ -109,7 +81,7 @@ async def test_exposure_audit_puts_what_lets_people_in_first(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test the lock before the garage door, and counts per domain."""
-    result = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    result = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
 
     assert not result.error
     # Without Home Assistant Cloud, Assist is the only assistant there is.
@@ -139,7 +111,7 @@ async def test_exposure_audit_stores_nothing(
     entity = er.async_get(hass).async_get_or_create("light", "test", "kitchen")
     hass.states.async_set(entity.entity_id, "off")
 
-    result = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    result = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
 
     assert result.data["assistants"][0]["per_domain"] == {"light": 1}
     assert "conversation" not in er.async_get(hass).async_get(entity.entity_id).options
@@ -150,7 +122,7 @@ async def test_exposure_audit_lists_a_domain(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test the entities of one domain, cut at the limit with a next line."""
-    result = await _call(
+    result = await async_call_tool(
         hass, "spook__exposure_audit", hass_admin_user, domain="Sensor", limit=1
     )
 
@@ -172,17 +144,29 @@ async def test_exposure_audit_lists_a_domain(
 def _cloud(
     hass: HomeAssistant,
     *,
-    logged_in: bool = True,
-    alexa: bool = True,
-    google: bool = True,
     google_filter: dict[str, Any] | None = None,
+    **changed: bool,
 ) -> None:
-    """Set up a stand-in Home Assistant Cloud, with the parts Spook reads."""
+    """Set up a stand-in Home Assistant Cloud, with the parts Spook reads.
+
+    Signed in, with a subscription that runs and both assistants on, unless
+    told otherwise by logged_in, expired, alexa or google.
+    """
+    state = {
+        "logged_in": True,
+        "expired": False,
+        "alexa": True,
+        "google": True,
+        **changed,
+    }
     hass.config.components.add("cloud")
     hass.data["cloud"] = SimpleNamespace(
-        is_logged_in=logged_in,
+        is_logged_in=state["logged_in"],
+        subscription_expired=state["expired"],
         client=SimpleNamespace(
-            prefs=SimpleNamespace(alexa_enabled=alexa, google_enabled=google),
+            prefs=SimpleNamespace(
+                alexa_enabled=state["alexa"], google_enabled=state["google"]
+            ),
             alexa_user_config={"filter": FILTER_SCHEMA({})},
             google_user_config={"filter": FILTER_SCHEMA(google_filter or {})},
         ),
@@ -193,7 +177,7 @@ async def test_exposure_audit_of_a_cloud_assistant_without_the_cloud(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test asking for Alexa without Home Assistant Cloud says why it is empty."""
-    result = await _call(
+    result = await async_call_tool(
         hass, "spook__exposure_audit", hass_admin_user, assistant="cloud.alexa"
     )
 
@@ -213,7 +197,7 @@ async def test_exposure_audit_counts_the_cloud_only_where_it_reaches(
     _cloud(hass, google_filter={"include_domains": ["light"]})
     hass.states.async_set("light.kitchen", "off")
 
-    result = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    result = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
 
     audits = {audit["assistant"]: audit for audit in result.data["assistants"]}
     assert audits["conversation"]["exposed"] == 1
@@ -229,6 +213,7 @@ async def test_exposure_audit_counts_the_cloud_only_where_it_reaches(
     ("cloud", "status"),
     [
         ({"logged_in": False}, "not_signed_in"),
+        ({"expired": True}, "subscription_expired"),
         ({"alexa": False, "google": False}, "switched_off"),
     ],
 )
@@ -241,7 +226,7 @@ async def test_exposure_audit_does_not_count_a_cloud_that_reaches_nothing(
     """Test a loaded cloud is not a set up one: signed out, or switched off."""
     _cloud(hass, **cloud)
 
-    result = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    result = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
 
     audits = {audit["assistant"]: audit for audit in result.data["assistants"]}
     for assistant in ("cloud.alexa", "cloud.google_assistant"):
@@ -254,7 +239,7 @@ async def test_set_exposure_hides_and_says_what_changed(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test hiding, hiding again, and an entity that is not there."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
@@ -271,10 +256,10 @@ async def test_set_exposure_hides_and_says_what_changed(
     assert result.data["already_that_way"] == []
     assert result.data["not_found"] == ["lock.back_door"]
 
-    audit = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    audit = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
     assert audit.data["assistants"][0]["per_domain"] == {"cover": 1, "sensor": 1}
 
-    again = await _call(
+    again = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
@@ -293,7 +278,7 @@ async def test_set_exposure_exposes(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a sensor nobody exposed, exposed on request."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
@@ -305,7 +290,7 @@ async def test_set_exposure_exposes(
     assert result.data["changed"] == [
         {"entity_id": "sensor.power", "assistant": "conversation"}
     ]
-    audit = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    audit = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
     assert audit.data["assistants"][0]["per_domain"]["sensor"] == len(
         ["sensor.living_room_temperature", "sensor.power"]
     )
@@ -319,7 +304,7 @@ async def test_set_exposure_stores_what_already_was_that_way(
     entity = er.async_get(hass).async_get_or_create("light", "test", "hall")
     hass.states.async_set(entity.entity_id, "off")
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
@@ -342,7 +327,7 @@ async def test_set_exposure_leaves_what_yaml_decides(
     """Test nothing is written or reported changed where a YAML filter decides."""
     _cloud(hass, google_filter={"include_domains": ["light"]})
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
@@ -365,11 +350,37 @@ async def test_set_exposure_leaves_what_yaml_decides(
 
 
 @pytest.mark.usefixtures("house")
+async def test_yaml_decides_whatever_state_the_cloud_is_in(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a signed out cloud still leaves what a YAML filter decides alone."""
+    _cloud(hass, logged_in=False, google_filter={"include_domains": ["light"]})
+
+    audit = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
+    statuses = {row["assistant"]: row["status"] for row in audit.data["assistants"]}
+    assert statuses["cloud.google_assistant"] == "yaml_filter"
+    assert statuses["cloud.alexa"] == "not_signed_in"
+
+    result = await async_call_tool(
+        hass,
+        "spook__set_exposure",
+        hass_admin_user,
+        entity_ids=["lock.front_door"],
+        expose=True,
+        assistants=["cloud.google_assistant"],
+    )
+
+    assert result.data["changed"] == []
+    assert result.data["already_that_way"] == []
+    assert not is_exposed(hass, "cloud.google_assistant", "lock.front_door")
+
+
+@pytest.mark.usefixtures("house")
 async def test_set_exposure_refuses_a_cloud_assistant_without_the_cloud(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test nothing changes for any assistant when one of them is not there."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
@@ -380,7 +391,7 @@ async def test_set_exposure_refuses_a_cloud_assistant_without_the_cloud(
 
     assert result.error
     assert "Nothing was changed" in result.data["error"]
-    audit = await _call(hass, "spook__exposure_audit", hass_admin_user)
+    audit = await async_call_tool(hass, "spook__exposure_audit", hass_admin_user)
     assert audit.data["assistants"][0]["per_domain"]["lock"] == 1
 
 
@@ -390,7 +401,7 @@ async def test_set_exposure_is_for_a_signed_in_administrator(
 ) -> None:
     """Test no change for a user who is not an administrator, or for nobody."""
     for user in (hass_read_only_user, None):
-        result = await _call(
+        result = await async_call_tool(
             hass,
             "spook__set_exposure",
             user,
@@ -399,7 +410,7 @@ async def test_set_exposure_is_for_a_signed_in_administrator(
         )
         assert result.error
 
-    audit = await _call(hass, "spook__exposure_audit", None)
+    audit = await async_call_tool(hass, "spook__exposure_audit", None)
     assert audit.data["assistants"][0]["per_domain"]["lock"] == 1
 
 
@@ -408,7 +419,7 @@ async def test_set_exposure_is_for_a_signed_in_administrator(
 
 def test_the_voice_tools_wait_for_assist(hass: HomeAssistant) -> None:
     """Test no pipeline or sentence tools without Assist."""
-    offered = _offered(hass)
+    offered = offered_tools(hass)
 
     assert {"spook__exposure_audit", "spook__set_exposure"} <= offered
     assert not offered & {
@@ -441,7 +452,7 @@ async def test_list_pipelines(hass: HomeAssistant, hass_admin_user: MockUser) ->
         }
     )
 
-    result = await _call(hass, "spook__list_pipelines", hass_admin_user)
+    result = await async_call_tool(hass, "spook__list_pipelines", hass_admin_user)
 
     assert not result.error
     default, kitchen = result.data["pipelines"]
@@ -546,7 +557,7 @@ async def test_pipeline_runs_say_where_one_went_wrong(
     hass: HomeAssistant, hass_admin_user: MockUser, runs: dict[str, str]
 ) -> None:
     """Test newest first, each with its outcome and the step it failed in."""
-    result = await _call(hass, "spook__pipeline_runs", hass_admin_user)
+    result = await async_call_tool(hass, "spook__pipeline_runs", hass_admin_user)
 
     assert not result.error
     assert result.data["total"] == len(runs)
@@ -573,7 +584,7 @@ async def test_pipeline_runs_say_where_one_went_wrong(
         "message": "No text",
     }
 
-    problems = await _call(
+    problems = await async_call_tool(
         hass,
         "spook__pipeline_runs",
         hass_admin_user,
@@ -587,15 +598,45 @@ async def test_pipeline_runs_say_where_one_went_wrong(
 
 
 @pytest.mark.usefixtures("assist")
+async def test_pipeline_runs_of_an_agent_used_as_a_pipeline(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test runs Assist keeps under an agent's entity ID are there, and findable."""
+    run_id = _record_run(
+        hass,
+        "conversation.home_assistant",
+        ("run-start", {"language": "en"}),
+        ("run-end", None),
+    )
+
+    result = await async_call_tool(hass, "spook__pipeline_runs", hass_admin_user)
+
+    [run] = result.data["runs"]
+    assert run["run_id"] == run_id
+    assert run["pipeline_id"] == "conversation.home_assistant"
+
+    result = await async_call_tool(
+        hass,
+        "spook__pipeline_runs",
+        hass_admin_user,
+        pipeline="conversation.home_assistant",
+    )
+    assert not result.error
+    assert [run["run_id"] for run in result.data["runs"]] == [run_id]
+
+
+@pytest.mark.usefixtures("assist")
 async def test_pipeline_runs_without_runs_or_pipeline(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test an empty list says why, and an unknown pipeline is refused."""
-    result = await _call(hass, "spook__pipeline_runs", hass_admin_user)
+    result = await async_call_tool(hass, "spook__pipeline_runs", hass_admin_user)
     assert result.data["runs"] == []
     assert "since Home Assistant started" in result.data["hint"]
 
-    result = await _call(hass, "spook__pipeline_runs", hass_admin_user, pipeline="Nope")
+    result = await async_call_tool(
+        hass, "spook__pipeline_runs", hass_admin_user, pipeline="Nope"
+    )
     assert result.error
     assert "spook__list_pipelines" in result.data["error"]
 
@@ -603,7 +644,7 @@ async def test_pipeline_runs_without_runs_or_pipeline(
 @pytest.mark.usefixtures("runs")
 async def test_pipeline_runs_are_not_told_without_a_user(hass: HomeAssistant) -> None:
     """Test what people said is only told to a signed-in administrator."""
-    result = await _call(hass, "spook__pipeline_runs", None)
+    result = await async_call_tool(hass, "spook__pipeline_runs", None)
 
     assert result.error
     assert "people" in result.data["error"]
@@ -620,7 +661,7 @@ async def test_a_sentence_is_understood_without_being_run(
     assert await async_setup_component(hass, "intent", {})
     assert await async_setup_component(hass, "light", {})
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__test_sentence",
         hass_admin_user,
@@ -650,7 +691,7 @@ async def test_a_sentence_with_many_targets_is_cut_short(
         hass.states.async_set(light.entity_id, "off")
     monkeypatch.setattr(test_sentence, "MAX_TARGETS", 1)
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__test_sentence",
         hass_admin_user,
@@ -667,7 +708,7 @@ async def test_a_sentence_in_a_language_the_agent_does_not_speak(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a language without sentences is named, not read as no match."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__test_sentence",
         hass_admin_user,
@@ -684,7 +725,7 @@ async def test_a_sentence_that_is_not_understood(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a sentence the built-in agent cannot place at all."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__test_sentence",
         hass_admin_user,
@@ -735,7 +776,9 @@ async def test_an_api_that_is_gone_or_on_its_way(
     )
     notes.add_to_hass(hass)
 
-    result = await _call(hass, "spook__assistant_setup_check", hass_admin_user)
+    result = await async_call_tool(
+        hass, "spook__assistant_setup_check", hass_admin_user
+    )
 
     assert not result.error
     assert result.data["checked"] is True
@@ -804,7 +847,9 @@ async def test_a_voice_pipeline_on_the_administrator_api(
             }
         )
 
-    result = await _call(hass, "spook__assistant_setup_check", hass_admin_user)
+    result = await async_call_tool(
+        hass, "spook__assistant_setup_check", hass_admin_user
+    )
 
     [found] = result.data["admin_api_on_voice"]
     assert found["pipeline"] == "Voice 0"
@@ -818,7 +863,9 @@ async def test_a_voice_pipeline_on_the_administrator_api(
     # A satellite with its second wake word on that pipeline.
     _voice_device(hass, "preferred", "Voice 0")
 
-    result = await _call(hass, "spook__assistant_setup_check", hass_admin_user)
+    result = await async_call_tool(
+        hass, "spook__assistant_setup_check", hass_admin_user
+    )
 
     [found] = result.data["admin_api_on_voice"]
     assert found["fails_on_devices"] == [
@@ -850,7 +897,7 @@ async def test_list_pipelines_reads_every_select_of_a_device(
     )
     _voice_device(hass, "preferred", "Second")
 
-    result = await _call(hass, "spook__list_pipelines", hass_admin_user)
+    result = await async_call_tool(hass, "spook__list_pipelines", hass_admin_user)
 
     devices = {row["name"]: row["devices"] for row in result.data["pipelines"]}
     assert devices["Home Assistant"] == [
@@ -898,7 +945,9 @@ async def test_nothing_wrong_with_the_assistants(
     """Test an empty check says it looked."""
     _ai_integration(hass, ("Fine", ["assist"]))
 
-    result = await _call(hass, "spook__assistant_setup_check", hass_admin_user)
+    result = await async_call_tool(
+        hass, "spook__assistant_setup_check", hass_admin_user
+    )
 
     assert result.data["checked"] is True
     assert "can work" in result.data["hint"]
@@ -912,7 +961,9 @@ async def test_no_judging_while_home_assistant_starts(
     _ai_integration(hass, ("Butler", ["knx"]))
     hass.set_state(CoreState.starting)
 
-    result = await _call(hass, "spook__assistant_setup_check", hass_admin_user)
+    result = await async_call_tool(
+        hass, "spook__assistant_setup_check", hass_admin_user
+    )
 
     assert result.data["checked"] is False
     assert "missing_apis" not in result.data
