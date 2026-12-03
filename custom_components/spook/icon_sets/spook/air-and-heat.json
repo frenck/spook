@@ -7,6 +7,7 @@
   "air-conditioner-indoor-off": ["air conditioner", "airco", "ac", "split", "mini split", "wall unit", "indoor unit", "cooling", "climate", "hvac", "off"],
   "air-conditioner-off": ["air conditioner", "airco", "ac", "cooling", "climate", "hvac", "off"],
   "air-conditioner-outdoor": ["air conditioner", "airco", "ac", "split", "mini split", "wall unit", "outdoor unit", "cooling", "climate", "hvac", "condenser", "compressor"],
+  "air-filter-alert": ["air filter", "filter", "replace filter", "change filter", "dirty filter", "hvac", "purifier", "ventilation", "luchtfilter vervangen", "luftfilter wechseln"],
   "air-vent": ["air vent", "vent", "grille", "register", "louver", "air outlet", "air inlet", "ventilation"],
   "ceiling-fan-off": ["ceiling fan", "fan", "ventilation", "cooling", "off"],
   "fan-speed-4": ["fan speed 4", "fan", "speed", "4"],

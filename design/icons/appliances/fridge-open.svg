@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fridge, refrigerator, door open, open, left open, kitchen, koelkast open, kühlschrank offen</keywords>
+    <next-to>fridge, fridge-alert, door-open</next-to>
+  </metadata>
+  <path d="M5 2H13C14.1 2 15 2.9 15 4V19C15 20.1 14.1 21 13 21V22H11V21H7V22H5V21C3.9 21 3 20.1 3 19V4C3 2.9 3.9 2 5 2ZM17 2.5L21 4.5V19.5L17 21.5ZM5 10.5V19H13V10.5ZM5 4V9H13V4ZM19 6V9H20V6Z"/>
+</svg>
