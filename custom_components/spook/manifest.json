@@ -55,6 +55,7 @@
     "http",
     "input_number",
     "input_select",
+    "logbook",
     "lovelace",
     "number",
     "person",
