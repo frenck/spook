@@ -101,7 +101,13 @@ export const useSpookSessions = () => {
         return;
       }
       ++generation;
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
       sessions.value = answer;
+      // This answer is the whole list, so a read that failed meanwhile no
+      // longer stands between it and the page.
+      problem.value = undefined;
+      loaded.value = true;
     } catch (error) {
       void read();
       throw error;

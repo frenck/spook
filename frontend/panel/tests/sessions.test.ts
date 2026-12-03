@@ -248,6 +248,32 @@ describe("the signed in page", () => {
     expect(wrapper.find('[data-session="phone"]').exists()).toBe(true);
   });
 
+  it("shows the list again after a remove, when a read failed meanwhile", async () => {
+    const { hass, state } = homeAssistant();
+    state.sessions = { users: household() };
+    const { wrapper } = await mountPanel(hass, "/sessions");
+    const [, reconnected] = vi
+      .mocked(hass.connection.addEventListener)
+      .mock.calls.find(([event]) => event === "ready")!;
+
+    await wrapper.find('[data-session="phone"] [data-remove]').trigger("click");
+    await flushPromises();
+
+    // The connection comes back while the question is open, and the read
+    // of the list fails.
+    state.refuseSessions = { code: "unknown_error", message: "Boo" };
+    (reconnected as () => void)();
+    await flushPromises();
+    expect(wrapper.find("[data-problem]").exists()).toBe(true);
+
+    state.refuseSessions = undefined;
+    await press("[data-go]");
+
+    expect(wrapper.find("[data-problem]").exists()).toBe(false);
+    expect(wrapper.find('[data-session="phone"]').exists()).toBe(false);
+    expect(wrapper.find('[data-session="heating"]').exists()).toBe(true);
+  });
+
   it("says when Home Assistant refuses, and asks for the list again", async () => {
     const { hass, state, callWS } = homeAssistant();
     state.sessions = { users: household() };
