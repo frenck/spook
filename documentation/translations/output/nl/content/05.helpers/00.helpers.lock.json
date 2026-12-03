@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4016f0a5e78d0482",
-      "source": "0f564d4f15dfccc5",
+      "hash": "fa53d328feeeb83e",
+      "source": "9178f55f4d6e8482",
       "glossary": {
         "attribute": "attribuut",
         "entity": "entiteit",
@@ -14,29 +14,32 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "a1c8f4c104aaa61a",
-      "source": "a6578fb912546010",
+      "hash": "a26fe92d2175b9e7",
+      "source": "968535e40bcd6c50",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "+ Create helper": "+ Maak helper aan",
+        "area": "ruimte",
         "attribute": "attribuut",
         "cover": "bedekking",
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "floor": "verdieping",
         "helper": "helper",
+        "label": "label",
         "restart": "herstarten",
         "state": "status",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     }
   ]
 }

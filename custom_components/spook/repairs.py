@@ -654,7 +654,9 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
     inspect_entity_registry_fields: frozenset[str] = frozenset()
 
     inspect_debouncer: Debouncer[Coroutine[Any, Any, None]]
-    inspect_config_entry_changed: bool | str = False
+    #: Look again when a config entry changes: True for any, or the domain,
+    #: or the domains, whose entries decide what this finds.
+    inspect_config_entry_changed: bool | str | frozenset[str] = False
     inspect_on_reload: bool | str = False
 
     #: Look again once this one of Spook's own settings is set to another
@@ -1121,10 +1123,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                 entry: ConfigEntry,
             ) -> None:
                 """Handle a changed config entry."""
-                if (
-                    self.inspect_config_entry_changed is not True
-                    and entry.domain != self.inspect_config_entry_changed
-                ):
+                if not self._watches_config_entries_of(entry.domain):
                     return
                 if change == ConfigEntryChange.UPDATED:
                     fingerprint = _config_entry_fingerprint(entry)
@@ -1147,11 +1146,8 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
             # either seen by the first look, or brings a look of its own.
             self._config_entry_fingerprints = {
                 entry.entry_id: _config_entry_fingerprint(entry)
-                for entry in self.hass.config_entries.async_entries(
-                    None
-                    if self.inspect_config_entry_changed is True
-                    else self.inspect_config_entry_changed
-                )
+                for entry in self.hass.config_entries.async_entries()
+                if self._watches_config_entries_of(entry.domain)
             }
             self._event_subs.add(
                 async_dispatcher_connect(
@@ -1160,6 +1156,16 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
                     _async_config_entry_changed,
                 ),
             )
+
+    @callback
+    def _watches_config_entries_of(self, domain: str) -> bool:
+        """Return whether a change to an entry of this domain brings a look."""
+        watched = self.inspect_config_entry_changed
+        if watched is True:
+            return True
+        if isinstance(watched, str):
+            return domain == watched
+        return bool(watched) and domain in watched
 
     @callback
     def _look_on_the_clock(self, interval: timedelta) -> None:

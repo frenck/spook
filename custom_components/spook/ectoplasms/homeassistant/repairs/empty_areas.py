@@ -47,8 +47,9 @@ class SpookRepair(AbstractSpookRepair):
     # An entity in the area, or a vacuum cleaning it by its own map.
     inspect_entity_registry_fields = frozenset({"area_id", "options"})
     inspect_on_entity_added_or_removed = "script"
-    # A template helper changed in the UI.
-    inspect_config_entry_changed = "template"
+    # A template helper or a count helper changed in the UI: what a
+    # template looks up, or what a count selects, keeps one in use.
+    inspect_config_entry_changed = frozenset({"template", "spook_count"})
     # Once a day: one younger than the tidiness grace is left alone, and nothing
     # that happens to the area says when it is old enough to look at.
     inspect_interval = timedelta(days=1)

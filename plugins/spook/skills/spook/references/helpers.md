@@ -32,6 +32,22 @@ Options:
 
 Documentation: https://spook.boo/calibration
 
+### `spook_count`: Count 👻
+
+This helper counts the entities that match a rule: how many lights are on, windows are open, or things are unavailable. You get a sensor with the count, and a binary sensor that is on when any entity counts.
+
+Options:
+
+- `device_classes`: Only these device classes. Like `window` or `battery`. Leave empty for any device class.
+- `domains`: Only these domains. Like `light` or `binary_sensor`. Without anything under what to count, these domains are the whole selection: every light in the home, apart from hidden, config and diagnostic ones.
+- `name`: Name.
+- `number`: Number. For above or below a number.
+- `rule`: Counts when it.
+- `states`: States. For is one of these states, like `on` or `open`.
+- `target`: What to count. Entities, devices, areas, floors or labels. Hidden, config and diagnostic entities only count when picked by hand, or as a member of a group in the selection. A group counts its members, never itself.
+
+Documentation: https://spook.boo/count
+
 ### `spook_inverse`: Inverse 👻
 
 This helper allows you to invert the behavior of an entity. For example, reverse the open/close or on/off of binary sensors, covers, switches, and valves.

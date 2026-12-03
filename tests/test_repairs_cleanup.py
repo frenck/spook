@@ -771,6 +771,41 @@ async def test_a_one_domain_repair_holds_only_its_own_entries(
     await repair.async_deactivate()
 
 
+class MockTwoDomainRepair(MockRepair):
+    """Mock repair listening to the entries of two domains."""
+
+    inspect_config_entry_changed = frozenset({"mock", "also"})
+
+
+async def test_a_repair_can_listen_to_several_domains(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The entries of every domain a repair names bring a look, no others."""
+    mine = MockConfigEntry(domain="mock", options={"a": 1})
+    mine.add_to_hass(hass)
+    also = MockConfigEntry(domain="also", options={"b": 1})
+    also.add_to_hass(hass)
+    other = MockConfigEntry(domain="other", options={"c": 1})
+    other.add_to_hass(hass)
+
+    repair = MockTwoDomainRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert set(repair._config_entry_fingerprints) == {mine.entry_id, also.entry_id}
+    assert repair.inspections == 1
+
+    hass.config_entries.async_update_entry(other, options={"c": 2})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    hass.config_entries.async_update_entry(also, options={"b": 2})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == EXPECTED_LOOKED_AGAIN_INSPECTIONS
+
+    await repair.async_deactivate()
+
+
 async def test_a_failed_first_look_lets_the_next_update_look_again(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

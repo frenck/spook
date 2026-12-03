@@ -19,6 +19,7 @@ BRAND_DIRECTORIES = [
         for helper in (
             "spook_attribute_as_sensor",
             "spook_calibration",
+            "spook_count",
             "spook_inverse",
             "spook_read_only",
             "spook_recurring_task",

@@ -1,0 +1,69 @@
+{
+  "config": {
+    "error": {
+      "nothing_to_count": "Pick something to count, or at least a domain.",
+      "number_needed": "Above or below a number needs a number.",
+      "states_needed": "Is one of these states needs at least one state."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "device_classes": "Only these device classes",
+          "domains": "Only these domains",
+          "name": "Name",
+          "number": "Number",
+          "rule": "Counts when it",
+          "states": "States",
+          "target": "What to count"
+        },
+        "data_description": {
+          "device_classes": "Like `window` or `battery`. Leave empty for any device class.",
+          "domains": "Like `light` or `binary_sensor`. Without anything under what to count, these domains are the whole selection: every light in the home, apart from hidden, config and diagnostic ones.",
+          "number": "For above or below a number.",
+          "states": "For is one of these states, like `on` or `open`.",
+          "target": "Entities, devices, areas, floors or labels. Hidden, config and diagnostic entities only count when picked by hand, or as a member of a group in the selection. A group counts its members, never itself."
+        },
+        "description": "This helper counts the entities that match a rule: how many lights are on, windows are open, or things are unavailable. You get a sensor with the count, and a binary sensor that is on when any entity counts.",
+        "title": "Count 👻"
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "nothing_to_count": "Pick something to count, or at least a domain.",
+      "number_needed": "Above or below a number needs a number.",
+      "states_needed": "Is one of these states needs at least one state."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "device_classes": "Only these device classes",
+          "domains": "Only these domains",
+          "number": "Number",
+          "rule": "Counts when it",
+          "states": "States",
+          "target": "What to count"
+        },
+        "data_description": {
+          "device_classes": "Like `window` or `battery`. Leave empty for any device class.",
+          "domains": "Like `light` or `binary_sensor`. Without anything under what to count, these domains are the whole selection: every light in the home, apart from hidden, config and diagnostic ones.",
+          "number": "For above or below a number.",
+          "states": "For is one of these states, like `on` or `open`.",
+          "target": "Entities, devices, areas, floors or labels. Hidden, config and diagnostic entities only count when picked by hand, or as a member of a group in the selection. A group counts its members, never itself."
+        },
+        "title": "Count 👻"
+      }
+    }
+  },
+  "selector": {
+    "rule": {
+      "options": {
+        "above": "Is above a number",
+        "below": "Is below a number",
+        "state": "Is one of these states",
+        "unavailable": "Is unavailable"
+      }
+    }
+  },
+  "title": "Count 👻"
+}

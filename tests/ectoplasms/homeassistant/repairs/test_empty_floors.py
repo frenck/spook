@@ -6,6 +6,8 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import MockConfigEntry
+
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
@@ -94,6 +96,23 @@ async def test_floor_with_area_is_not_reported(
     floor = fr.async_get(hass).async_create("Ground")
     area = ar.async_get(hass).async_create("Kitchen")
     ar.async_get(hass).async_update(area.id, floor_id=floor.floor_id)
+    freezer.tick(_AGED)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(floor.floor_id)) is None
+
+
+async def test_floor_a_count_helper_selects_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an empty floor a count helper counts is left alone."""
+    floor = fr.async_get(hass).async_create("Attic")
+    MockConfigEntry(
+        domain="spook_count", options={"target": {"floor_id": floor.floor_id}}
+    ).add_to_hass(hass)
     freezer.tick(_AGED)
 
     await SpookRepair(hass).async_inspect()

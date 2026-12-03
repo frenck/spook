@@ -27,8 +27,8 @@
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "cc5d853d059b1faf",
-      "source": "b1487411253526e5",
+      "hash": "5258ec369be91a02",
+      "source": "65be3552ba538762",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -47,7 +47,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "remove-spook",
