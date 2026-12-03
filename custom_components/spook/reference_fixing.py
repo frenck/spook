@@ -53,6 +53,7 @@ from .config_writing import (
     put,
     stored,
 )
+from .dashboard_tools import fingerprint
 from .dashboard_writing import Edit, async_save, async_writable
 from .group_members import async_write_members
 
@@ -63,6 +64,8 @@ if TYPE_CHECKING:
     from .usage_finding import Usage
 
 type Status = Literal["would_change", "changed", "left_alone", "failed"]
+#: A place by its kind and ID.
+type PlaceKey = tuple[str, str]
 
 STATUSES: Final[tuple[Status, ...]] = (
     "would_change",
@@ -96,6 +99,20 @@ type Precondition = Callable[[], str | None]
 
 _CHANGED_MEANWHILE: Final = (
     "It changed while Spook was working on it. Nothing in it was changed: look again."
+)
+
+#: Why a confirm is refused, when the list it hands back is not the one now.
+NOT_THE_LIST_SHOWN: Final = (
+    "The places are not what the list with this confirm token showed: "
+    "something was added, changed or removed since, or the token is of "
+    "another list. Nothing was changed. List again without confirm, show the "
+    "person that list, and confirm with its token."
+)
+
+#: Why a place found by a confirm is not written: the person never saw it.
+NOT_SHOWN: Final = (
+    "It was not in the list the person saw, so nothing in it was changed. "
+    "List again, and show it to the person."
 )
 
 _SAME_AS_ANOTHER: Final = (
@@ -193,8 +210,43 @@ def places_data(places: list[Place], limit: int) -> JsonObjectType:
     }
 
 
+def confirm_token(places: list[Place], *what: str) -> str:
+    """Return the token a confirm hands back: the list that was shown, in short.
+
+    Every place with what would happen to it, and what is replaced by what.
+    A place that turns up, goes, or would change otherwise since gives
+    another token, so the confirm is refused rather than change what the
+    person never saw.
+    """
+    rows = sorted([place.kind, place.id, place.status, place.count] for place in places)
+    return fingerprint([list(what), rows])
+
+
+def to_change(places: list[Place]) -> frozenset[PlaceKey]:
+    """Return the places a list said would change: all a confirm may write."""
+    return frozenset(
+        (place.kind, place.id) for place in places if place.status == "would_change"
+    )
+
+
+def may_write(only: frozenset[PlaceKey] | None, kind: str, place_id: str) -> bool:
+    """Return whether a place may be written: shown as changing, if that is known."""
+    return only is None or (kind, place_id) in only
+
+
+def unwritten(place: Place) -> Place:
+    """Return a place worked out but not written by a confirm, saying why.
+
+    One left alone keeps its own reason. One that would change now was not
+    shown as changing, so the person never agreed to it.
+    """
+    if place.status == "would_change":
+        return place.leave(NOT_SHOWN)
+    return place
+
+
 def more_than_listed(places: list[Place], limit: int, most: int) -> str | None:
-    """Return why a list cut at the limit cannot be confirmed, if it is cut.
+    """Return why a list cut at the limit gets no confirm token, if it is cut.
 
     A confirm changes only what the person was shown. A list cut at the
     limit did not show them every place.
@@ -205,15 +257,14 @@ def more_than_listed(places: list[Place], limit: int, most: int) -> str | None:
     if len(places) > most:
         return (
             f"There are {len(places)} places, more than the {most} one list "
-            "can show. A confirm only changes what the person saw, so it is "
-            "refused. Change some of them by hand first."
+            "can show. A confirm only changes what the person saw, so there "
+            "is nothing to confirm. Change some of them by hand first."
         )
     return (
         f"There are {len(places)} places, and a list of {limit} does not show "
-        "them all. A confirm only changes what the person saw, so it is "
-        f"refused until the list shows every place: list again with a limit of "
-        f"at least {len(places)}, show the person all of it, and confirm with "
-        "that limit."
+        "them all. A confirm only changes what the person saw, so there is no "
+        f"confirm token yet: list again with a limit of at least {len(places)}, "
+        "show the person all of it, and confirm with the token of that list."
     )
 
 

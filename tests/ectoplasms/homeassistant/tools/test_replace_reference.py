@@ -20,6 +20,7 @@ from unittest.mock import patch
 from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
 from homeassistant.config import async_hass_config_yaml
+from homeassistant.core import Context
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -31,6 +32,7 @@ from homeassistant.util.yaml import dump, load_yaml
 from custom_components.spook import reference_fixing, reference_replacing
 from custom_components.spook.reference_replacing import Swap
 import pytest
+from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.repair_helpers import async_delete_entity
 
 if TYPE_CHECKING:
@@ -141,6 +143,12 @@ _DASHBOARD = {
 def _stored(key: str, data: dict[str, Any]) -> dict[str, Any]:
     """Return a file in `.storage`, the way Home Assistant writes one."""
     return {"version": 1, "minor_version": 1, "key": key, "data": data}
+
+
+@pytest.fixture
+def call(call: CallTool) -> CallTool:
+    """Confirm the way a model does: with the token of the list it was shown."""
+    return confirming(call)
 
 
 @pytest.fixture
@@ -411,10 +419,10 @@ async def test_the_limit_cuts_the_list_but_not_the_totals(
     assert "list again with a limit" in result.data["next"]
 
 
-async def test_a_confirm_never_changes_what_the_list_did_not_show(
+async def test_a_cut_list_cannot_be_confirmed(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:
-    """Test a confirm with a list cut at the limit is refused, whole."""
+    """Test a list cut at the limit gets no token, so a confirm is refused."""
     automations = _text(hass, "automations.yaml")
 
     result = await call(
@@ -422,9 +430,88 @@ async def test_a_confirm_never_changes_what_the_list_did_not_show(
     )
 
     assert result.error
-    assert "list again with a limit" in result.data["error"]
+    assert "List again without confirm" in result.data["error"]
     assert _text(hass, "automations.yaml") == automations
     assert _derivative(hass).options["source"] == _OLD
+
+
+async def test_a_place_added_after_the_list_refuses_the_confirm(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm changes nothing when the places are not the ones shown.
+
+    A helper reading the old one is made after the person saw the list. It
+    is not in what they agreed to, so nothing is changed at all.
+    """
+    listed = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW)
+    automations = _text(hass, "automations.yaml")
+    later = MockConfigEntry(
+        domain="min_max",
+        title="Later",
+        options={
+            "name": "Later",
+            "entity_ids": [_OLD, "sensor.outside"],
+            "type": "max",
+        },
+    )
+    later.add_to_hass(hass)
+
+    result = await call(
+        _NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert "Nothing was changed" in result.data["error"]
+    assert _text(hass, "automations.yaml") == automations
+    assert _derivative(hass).options["source"] == _OLD
+    assert later.options["entity_ids"] == [_OLD, "sensor.outside"]
+
+
+async def test_the_token_changes_exactly_the_places_shown(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm changes the places the list said would change, no more."""
+    listed = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW)
+    shown = {
+        (place["kind"], place["id"])
+        for place in listed.data["places"]
+        if place["status"] == "would_change"
+    }
+
+    result = await call(
+        _NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=listed.data["confirm"]
+    )
+
+    changed = {
+        (place["kind"], place["id"])
+        for place in result.data["places"]
+        if place["status"] == "changed"
+    }
+    assert shown
+    assert changed == shown
+
+
+async def test_a_place_found_besides_is_never_written(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the acting pass writes only the places it is handed.
+
+    A place can turn up between the check of the token and the write. It is
+    worked out, said, and left as it is.
+    """
+    replacing = reference_replacing.Replacing("entity", _OLD, _NEW)
+    context = Context(user_id=hass_admin_user.id)
+    only = frozenset({("helper", _derivative(hass).entry_id)})
+
+    replacement = await reference_replacing.async_replace_reference(
+        hass, replacing, act=True, context=context, only=only
+    )
+
+    statuses = {(place.kind, place.id): place.status for place in replacement.places}
+    assert statuses.pop(("helper", _derivative(hass).entry_id)) == "changed"
+    assert "changed" not in statuses.values()
+    assert _file(hass, "automations.yaml")[0]["triggers"][0]["entity_id"] == _OLD
+    assert ar.async_get(hass).async_get_area("kitchen").temperature_entity_id == _OLD
 
 
 async def test_an_automation_without_an_id_is_left_without_one(
@@ -461,6 +548,34 @@ async def test_an_attribute_named_like_a_scene_mapping_is_no_member(
         "entities": {
             _OLD: "20",
             "light.hall": {"state": "on", "metadata": {_OLD: "channel A"}},
+        },
+    }
+    _write(hass, "scenes.yaml", dump([scene]))
+    await hass.services.async_call("scene", "reload", blocking=True)
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["scene", "scene.evening"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    assert _file(hass, "scenes.yaml") == [scene]
+
+
+async def test_the_state_a_scene_restores_is_never_swapped_in(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a light group's members in a scene keep the scene whole.
+
+    The scene captured the group with its attributes, the members among
+    them. That is what the scene restores, not a reference of its own.
+    Swapping in it would change what the scene does, unseen.
+    """
+    scene = {
+        "id": "1700000000002",
+        "name": "Evening",
+        "entities": {
+            _OLD: "20",
+            "light.living": {"state": "on", "entity_id": [_OLD, "light.desk"]},
         },
     }
     _write(hass, "scenes.yaml", dump([scene]))

@@ -25,9 +25,12 @@ from .helper_sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
 from .reference_fixing import (
     Changed,
     Place,
+    PlaceKey,
     async_change_editor_place,
     async_change_entry_place,
     config_entry_id_of,
+    may_write,
+    unwritten,
 )
 from .removal_evidence import async_deleted_entry, async_removed_on_purpose
 from .usage_finding import async_find_usages
@@ -270,13 +273,19 @@ async def _async_place(
 
 
 async def async_remove_reference(
-    hass: HomeAssistant, removed: Removed, *, act: bool, context: Context
+    hass: HomeAssistant,
+    removed: Removed,
+    *,
+    act: bool,
+    context: Context,
+    only: frozenset[PlaceKey] | None = None,
 ) -> list[Place]:
     """Find every place the removed entity is in, and take it out when acting.
 
     Found again on every call, so the call that acts acts on what is there.
     By every way it is written: a helper can keep a deleted entity by the
-    entity registry ID it had, and only that.
+    entity registry ID it had, and only that. Acting, it writes only the
+    places in `only`, when given: what the person was shown.
     """
     usages: list[Usage] = []
     for written in (
@@ -291,6 +300,10 @@ async def async_remove_reference(
         if (usage.kind, usage.id) in seen:
             continue
         seen.add((usage.kind, usage.id))
+        if act and not may_write(only, usage.kind, usage.id):
+            place = await _async_place(hass, usage, removed, act=False, context=context)
+            places.append(unwritten(place))
+            continue
         places.append(
             await _async_place(hass, usage, removed, act=act, context=context)
         )

@@ -206,3 +206,24 @@ def call(hass: HomeAssistant) -> CallTool:
         )
 
     return _call
+
+
+def confirming(call: CallTool) -> CallTool:
+    """Return a call that confirms the way a model does.
+
+    Asked to confirm, it lists first and confirms with the token of that
+    list. A token handed in as text goes as it is.
+    """
+
+    async def _call(
+        tool_name: str, user: MockUser | User | None, /, **tool_args: Any
+    ) -> ToolResult:
+        if tool_args.get("confirm") is True:
+            listing = {
+                key: value for key, value in tool_args.items() if key != "confirm"
+            }
+            listed = await call(tool_name, user, **listing)
+            tool_args["confirm"] = (listed.data or {}).get("confirm", "not listed")
+        return await call(tool_name, user, **tool_args)
+
+    return _call

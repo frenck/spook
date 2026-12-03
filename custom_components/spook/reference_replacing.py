@@ -67,14 +67,18 @@ from .helper_sources import (
 )
 from .reference_extraction import EXCLUDED_KEYS
 from .reference_fixing import (
+    NOT_SHOWN,
     Change,
     Changed,
     Place,
+    PlaceKey,
     async_change_dashboard_place,
     async_change_editor_place,
     async_change_entry_place,
     config_entry_id_of,
     is_editor_kind,
+    may_write,
+    unwritten,
 )
 from .removal_evidence import async_deleted_entry
 from .template_reading import is_template_string
@@ -287,7 +291,11 @@ class Swap:
         swapped = self.new if value == self.old else self.also.get(value)
         if swapped is None:
             return None
-        if key in self.reference_keys and not self._skipped:
+        if (
+            key in self.reference_keys
+            and not self._skipped
+            and not self._in_scene_state
+        ):
             return swapped
         if key in self.reference_keys:
             # Held as a reference where the readers do not read one. What it
@@ -373,6 +381,16 @@ class Swap:
         finally:
             self._depth -= 1
         return swapped
+
+    @property
+    def _in_scene_state(self) -> bool:
+        """Return whether the swap is inside a state a scene restores.
+
+        What an entity is set to, attributes and all, like the members a
+        light group had when the scene was made. Not the scene's own
+        reference: changing it changes what the scene restores.
+        """
+        return self.entities_as_keys and self._depth > _SCENE_MEMBERS_DEPTH
 
     @property
     def _skipped(self) -> bool:
@@ -729,7 +747,11 @@ def _registry_place(
 
 
 def _entity_registry_places(
-    hass: HomeAssistant, replacing: Replacing, *, act: bool
+    hass: HomeAssistant,
+    replacing: Replacing,
+    *,
+    act: bool,
+    only: frozenset[PlaceKey] | None,
 ) -> list[Place]:
     """Return the areas taking the old entity as their temperature or humidity."""
     area_registry = ar.async_get(hass)
@@ -737,6 +759,11 @@ def _entity_registry_places(
     for area in list(area_registry.async_list_areas()):
         for attribute in ("temperature_entity_id", "humidity_entity_id"):
             if getattr(area, attribute, None) != replacing.old:
+                continue
+            if act and not may_write(only, "area_registry", area.id):
+                places.append(
+                    Place("area_registry", area.id, area.name).leave(NOT_SHOWN)
+                )
                 continue
             places.append(
                 _registry_place(
@@ -812,12 +839,19 @@ class Replacement:
 
 
 async def async_replace_reference(
-    hass: HomeAssistant, replacing: Replacing, *, act: bool, context: Context
+    hass: HomeAssistant,
+    replacing: Replacing,
+    *,
+    act: bool,
+    context: Context,
+    only: frozenset[PlaceKey] | None = None,
 ) -> Replacement:
     """Find every place the old ID is in, and swap it when acting.
 
     The places are found again on every call: on the call that acts too,
     so it acts on what is there right then, not on what the dry run saw.
+    Acting, it writes only the places in `only`, when given: what the person
+    was shown. One found besides is listed, not changed.
     """
     unreadable: set[str] = set()
     if replacing.kind == "device":
@@ -844,12 +878,20 @@ async def async_replace_reference(
         if (usage.kind, usage.id) in seen:
             continue
         seen.add((usage.kind, usage.id))
+        if act and not may_write(only, usage.kind, usage.id):
+            place = await _async_place(
+                hass, replacing, usage, act=False, context=context
+            )
+            replacement.places.append(unwritten(place))
+            continue
         replacement.places.append(
             await _async_place(hass, replacing, usage, act=act, context=context)
         )
 
     if replacing.kind == "entity":
-        replacement.places.extend(_entity_registry_places(hass, replacing, act=act))
+        replacement.places.extend(
+            _entity_registry_places(hass, replacing, act=act, only=only)
+        )
     elif replacing.kind != "device":
         replacement.places.extend(_holder_places(hass, replacing))
 

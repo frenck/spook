@@ -12,7 +12,13 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....helper_writing import caller
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
-from ....reference_fixing import more_than_listed, places_data
+from ....reference_fixing import (
+    NOT_THE_LIST_SHOWN,
+    confirm_token,
+    more_than_listed,
+    places_data,
+    to_change,
+)
 from ....reference_replacing import Replacing, async_replace_reference
 from ....thing_tools import THING_KINDS, ThingNotFoundError, async_find_thing
 
@@ -82,11 +88,12 @@ class SpookTool(AbstractSpookTool):
         "dashboard Home Assistant stores, every helper made in the UI, and "
         "the temperature and humidity sensor of an area. What sits in an "
         "old area, on an old floor or carries an old label is listed, not "
-        "moved: that would be a merge. Two steps: without confirm it changes nothing, "
-        "and lists every place with what would change, and what Spook "
-        "leaves alone and why. Show that to the person. Only after they "
-        "agree, call again with confirm set to true, which looks again and "
-        "swaps. Hand-written YAML is listed with where it is, never "
+        "moved: that would be a merge. Two steps: without confirm it changes "
+        "nothing, and lists every place with what would change, and what "
+        "Spook leaves alone and why, with a confirm token. Show that to the "
+        "person. Only after they agree, call again with confirm set to that "
+        "token. It looks again, refuses when the places are no longer what "
+        "the list showed, and only changes what it showed. Hand-written YAML is listed with where it is, never "
         "changed. Never renames an entity ID itself: rename that in Home "
         "Assistant first, then use this for what still names the old one."
     )
@@ -128,20 +135,17 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "confirm",
                 description=(
-                    "True to swap, once the person has seen the list "
-                    "(default: false, which only lists)."
+                    "The confirm token of the list the person saw and agreed "
+                    "to, to swap. Left out, it only lists."
                 ),
-                default=False,
-                # Pylint reads the validator factory as the validator itself.
-                # pylint: disable-next=no-value-for-parameter
-            ): probatio.All(probatio.Boolean(), bool),
+            ): str,
             probatio.Optional(
                 "limit",
                 description=(
                     "Maximum number of places listed "
                     f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT}). The "
-                    "totals count them all. A confirm is refused when there "
-                    "are more places than this: it only changes what was shown."
+                    "totals count them all. A list cut at the limit gets no "
+                    "confirm token: a confirm only changes what was shown."
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
@@ -156,22 +160,32 @@ class SpookTool(AbstractSpookTool):
         if isinstance(replacing := _replacing(hass, args), ToolResult):
             return replacing
 
-        act: bool = args["confirm"]
+        confirm: str | None = args.get("confirm")
         limit: int = args["limit"]
         context = caller(llm_context)
-        if act:
-            # Looked at first without changing anything: a confirm never
-            # changes a place the list did not show.
-            shown = await async_replace_reference(
-                hass, replacing, act=False, context=context
-            )
-            if (
-                refusal := more_than_listed(shown.places, limit, MAX_LIMIT)
-            ) is not None:
-                return error(f"{refusal} Nothing was changed.")
 
-        replacement = await async_replace_reference(
-            hass, replacing, act=act, context=context
+        # Looked at without changing anything first, on a confirm too: it
+        # only changes what the list with the token it hands back showed.
+        shown = await async_replace_reference(
+            hass, replacing, act=False, context=context
+        )
+        token = confirm_token(
+            shown.places, replacing.kind, replacing.old, replacing.new
+        )
+        if confirm is not None and confirm != token:
+            return error(NOT_THE_LIST_SHOWN)
+
+        act = confirm is not None
+        replacement = (
+            await async_replace_reference(
+                hass,
+                replacing,
+                act=True,
+                context=context,
+                only=to_change(shown.places),
+            )
+            if act
+            else shown
         )
 
         data: dict[str, Any] = {
@@ -181,7 +195,11 @@ class SpookTool(AbstractSpookTool):
                 "old": replacing.old,
                 "new": replacing.new,
             },
-            **places_data(replacement.places, limit),
+            # A confirm reports every place it found, written or not, uncut.
+            **places_data(
+                replacement.places,
+                len(replacement.places) if act else limit,
+            ),
             "not_looked_at": list(replacement.not_looked_at),
         }
 
@@ -194,13 +212,13 @@ class SpookTool(AbstractSpookTool):
                 "Each place says what happened to it: changed, left alone, "
                 "or failed, with why. Nothing else changed."
             )
-        elif (
-            cut := more_than_listed(replacement.places, limit, MAX_LIMIT)
-        ) is not None:
+        elif (cut := more_than_listed(shown.places, limit, MAX_LIMIT)) is not None:
             data["next"] = cut
         else:
+            data["confirm"] = token
             data["next"] = (
                 "Show the person the places, and what is left alone and why. "
-                "Only when they agree, call again with confirm set to true."
+                "Only when they agree, call again with confirm set to this "
+                "confirm token."
             )
         return ToolResult(data=data)

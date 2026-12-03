@@ -23,6 +23,7 @@ from homeassistant.util.yaml import load_yaml
 from custom_components.spook import reference_fixing, reference_removing
 from custom_components.spook.entity_renames import async_setup_entity_renames
 import pytest
+from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.repair_helpers import async_delete_entity
 
 if TYPE_CHECKING:
@@ -64,6 +65,12 @@ _SCENES = """
   entities:
     light.old_lamp: "off"
 """
+
+
+@pytest.fixture
+def call(call: CallTool) -> CallTool:
+    """Confirm the way a model does: with the token of the list it was shown."""
+    return confirming(call)
 
 
 @pytest.fixture
@@ -284,19 +291,72 @@ async def test_the_limit_cuts_the_list_but_not_the_totals(
     assert "list again with a limit" in result.data["next"]
 
 
-async def test_a_confirm_never_changes_what_the_list_did_not_show(
+async def test_a_cut_list_cannot_be_confirmed(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:
-    """Test a confirm with a list cut at the limit is refused, whole."""
+    """Test a list cut at the limit gets no token, so a confirm is refused."""
     async_delete_entity(hass, _GONE)
 
     result = await call(_NAME, hass_admin_user, entity_id=_GONE, limit=1, confirm=True)
 
     assert result.error
-    assert "list again with a limit" in result.data["error"]
+    assert "List again without confirm" in result.data["error"]
     assert _GONE in _group(hass).options["entities"]
     assert _GONE in _min_max(hass).options["entity_ids"]
     assert _GONE in _scenes(hass)[0]["entities"]
+
+
+async def test_a_place_added_after_the_list_refuses_the_confirm(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm changes nothing when the places are not the ones shown."""
+    async_delete_entity(hass, _GONE)
+    listed = await call(_NAME, hass_admin_user, entity_id=_GONE)
+    later = MockConfigEntry(
+        domain="min_max",
+        title="Later",
+        options={
+            "name": "Later",
+            "entity_ids": ["sensor.one", "sensor.two", _GONE],
+            "type": "min",
+        },
+    )
+    later.add_to_hass(hass)
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id=_GONE, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert "Nothing was changed" in result.data["error"]
+    assert _GONE in _group(hass).options["entities"]
+    assert _GONE in _min_max(hass).options["entity_ids"]
+    assert _GONE in later.options["entity_ids"]
+
+
+async def test_the_token_changes_exactly_the_places_shown(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm changes the places the list said would change, no more."""
+    async_delete_entity(hass, _GONE)
+    listed = await call(_NAME, hass_admin_user, entity_id=_GONE)
+    shown = {
+        (place["kind"], place["id"])
+        for place in listed.data["places"]
+        if place["status"] == "would_change"
+    }
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id=_GONE, confirm=listed.data["confirm"]
+    )
+
+    changed = {
+        (place["kind"], place["id"])
+        for place in result.data["places"]
+        if place["status"] == "changed"
+    }
+    assert shown
+    assert changed == shown
 
 
 async def test_the_proof_is_asked_again_before_each_place(

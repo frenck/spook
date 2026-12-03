@@ -12,7 +12,13 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....helper_writing import caller
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
-from ....reference_fixing import more_than_listed, places_data
+from ....reference_fixing import (
+    NOT_THE_LIST_SHOWN,
+    confirm_token,
+    more_than_listed,
+    places_data,
+    to_change,
+)
 from ....reference_removing import (
     NoProofError,
     async_check_removed,
@@ -40,9 +46,11 @@ class SpookTool(AbstractSpookTool):
         "is refused, and so is one that was renamed (use "
         "spook__replace_reference for that). Two steps: without confirm it "
         "changes nothing, and lists every place, with what Spook leaves "
-        "alone and why. Show that to the person. Only after they agree, "
-        "call again with confirm set to true, which checks the proof again "
-        "and takes it out. Hand-written YAML is listed, never changed."
+        "alone and why, with a confirm token. Show that to the person. Only "
+        "after they agree, call again with confirm set to that token. It "
+        "checks the proof again, refuses when the places are no longer what "
+        "the list showed, and only takes it out of what it showed. "
+        "Hand-written YAML is listed, never changed."
     )
     # A member taken out only comes back by adding it again. Asked twice,
     # the second finds nothing left to take out.
@@ -58,20 +66,17 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "confirm",
                 description=(
-                    "True to take it out, once the person has seen the list "
-                    "(default: false, which only lists)."
+                    "The confirm token of the list the person saw and agreed "
+                    "to, to take it out. Left out, it only lists."
                 ),
-                default=False,
-                # Pylint reads the validator factory as the validator itself.
-                # pylint: disable-next=no-value-for-parameter
-            ): probatio.All(probatio.Boolean(), bool),
+            ): str,
             probatio.Optional(
                 "limit",
                 description=(
                     "Maximum number of places listed "
                     f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT}). The "
-                    "totals count them all. A confirm is refused when there "
-                    "are more places than this: it only changes what was shown."
+                    "totals count them all. A list cut at the limit gets no "
+                    "confirm token: a confirm only changes what was shown."
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
@@ -96,24 +101,30 @@ class SpookTool(AbstractSpookTool):
         except NoProofError as err:
             return error(str(err))
 
-        act: bool = args["confirm"]
-        limit: int = args["limit"]
+        confirm: str | None = args.get("confirm")
         context = caller(llm_context)
-        if act:
-            # Looked at first without changing anything: a confirm never
-            # changes a place the list did not show.
-            shown = await async_remove_reference(
-                hass, removed, act=False, context=context
-            )
-            if (refusal := more_than_listed(shown, limit, MAX_LIMIT)) is not None:
-                return error(f"{refusal} Nothing was changed.")
 
-        places = await async_remove_reference(hass, removed, act=act, context=context)
+        # Looked at without changing anything first, on a confirm too: it
+        # only changes what the list with the token it hands back showed.
+        shown = await async_remove_reference(hass, removed, act=False, context=context)
+        token = confirm_token(shown, entity_id)
+        if confirm is not None and confirm != token:
+            return error(NOT_THE_LIST_SHOWN)
+
+        act = confirm is not None
+        places = (
+            await async_remove_reference(
+                hass, removed, act=True, context=context, only=to_change(shown)
+            )
+            if act
+            else shown
+        )
 
         data: dict[str, Any] = {
             "action": "removed" if act else "nothing_changed",
             "removing": entity_id,
-            **places_data(places, limit),
+            # A confirm reports every place it found, written or not, uncut.
+            **places_data(places, len(places) if act else args["limit"]),
         }
         if not places:
             data["note"] = (
@@ -124,11 +135,13 @@ class SpookTool(AbstractSpookTool):
                 "Each place says what happened to it: changed, left alone, "
                 "or failed, with why. Nothing else changed."
             )
-        elif (cut := more_than_listed(places, limit, MAX_LIMIT)) is not None:
+        elif (cut := more_than_listed(shown, args["limit"], MAX_LIMIT)) is not None:
             data["next"] = cut
         else:
+            data["confirm"] = token
             data["next"] = (
                 "Show the person the places, and what is left alone and why. "
-                "Only when they agree, call again with confirm set to true."
+                "Only when they agree, call again with confirm set to this "
+                "confirm token."
             )
         return ToolResult(data=data)
