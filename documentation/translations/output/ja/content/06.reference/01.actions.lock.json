@@ -1849,6 +1849,20 @@
       "date": "2026-11-29"
     },
     {
+      "id": "logger-set-integration-log-level",
+      "hash": "6d1ad0076699661e",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "debug logging": "デバッグログ",
+        "integration": "統合",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "0d5ceb06cc05eb86",
       "source": "e3877319b2187f0a",
@@ -2425,6 +2439,21 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "f964ffeeabc50b9a",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "logs": "ログ",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "threshold-set-limits",

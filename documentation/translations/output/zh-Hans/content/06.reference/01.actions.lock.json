@@ -1850,6 +1850,20 @@
       "date": "2026-11-29"
     },
     {
+      "id": "logger-set-integration-log-level",
+      "hash": "93fb4781ff10f735",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "debug logging": "调试日志",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "c1997f0fb5566908",
       "source": "e3877319b2187f0a",
@@ -2424,6 +2438,21 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "1427abc113567d36",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "integration": "集成",
+        "logs": "日志",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "threshold-set-limits",

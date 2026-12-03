@@ -1864,6 +1864,20 @@
       "date": "2026-11-29"
     },
     {
+      "id": "logger-set-integration-log-level",
+      "hash": "cace28b3d56db6c9",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "debug logging": "registrazione di debug",
+        "integration": "integrazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "fc47e86e2d552245",
       "source": "e3877319b2187f0a",
@@ -2445,6 +2459,21 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "d264bc43cfb74c5b",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "integration": "integrazione",
+        "logs": "registri",
+        "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "threshold-set-limits",
