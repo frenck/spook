@@ -394,7 +394,7 @@ async def test_a_renamed_device_tracker_is_reported(
     `device_tracker.see` makes a tracker on the fly. Spook seeing one being
     renamed says the old ID was there, and is gone.
     """
-    stop_following_renames = await async_setup_entity_renames(hass)
+    await async_setup_entity_renames(hass)
     entity_registry.async_get_or_create(
         "device_tracker", "demo", "phone", suggested_object_id="old_phone"
     )
@@ -406,7 +406,6 @@ async def test_a_renamed_device_tracker_is_reported(
     assert async_filter_known_entity_ids(
         hass, {"device_tracker.old_phone", "device_tracker.not_seen_yet"}
     ) == {"device_tracker.old_phone"}
-    stop_following_renames()
 
 
 async def test_an_existing_group_with_a_deleted_namesake_is_known(
@@ -453,7 +452,7 @@ async def test_a_notification_is_never_reported(
     Home Assistant does not give a notification a state any more, so a
     reference to one names nothing, with or without evidence.
     """
-    stop_following_renames = await async_setup_entity_renames(hass)
+    await async_setup_entity_renames(hass)
     _delete(entity_registry, "persistent_notification", "deleted", "deleted")
     entity_registry.async_get_or_create(
         "persistent_notification", "demo", "renamed", suggested_object_id="renamed"
@@ -473,4 +472,3 @@ async def test_a_notification_is_never_reported(
             "group.gone",
         },
     ) == {"group.gone"}
-    stop_following_renames()
