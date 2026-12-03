@@ -57,16 +57,13 @@ from homeassistant.const import (
 from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import (
-    area_registry as ar,
-    device_registry as dr,
-    entity_registry as er,
-)
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
 from .helper_sources import async_helper_sources
+from .house_matching import plain_name
 from .llm_tools import error
 from .recorder_questions import RecorderDidNotAnswer, async_ask_in_time
 
@@ -75,7 +72,6 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import ToolResult
-    from homeassistant.util.json import JsonObjectType
 
 ENERGY_DOMAIN: Final = "energy"
 
@@ -314,26 +310,6 @@ def integral_helpers(hass: HomeAssistant) -> dict[str, list[str]]:
     return found
 
 
-def describe(hass: HomeAssistant, state: State) -> JsonObjectType:
-    """Return what the user knows the sensor by: its name, device and area."""
-    entity_entry = er.async_get(hass).async_get(state.entity_id)
-    device = None
-    if entity_entry is not None and entity_entry.device_id is not None:
-        device = dr.async_get(hass).async_get(entity_entry.device_id)
-
-    area_id = (entity_entry.area_id if entity_entry else None) or (
-        device.area_id if device else None
-    )
-    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
-
-    return {
-        "entity_id": state.entity_id,
-        "name": state.name,
-        "device": (device.name_by_user or device.name) if device else None,
-        "area": area.name if area else None,
-    }
-
-
 def lookup_sensor(
     hass: HomeAssistant, entity_id: str, *, gaps_tool: str = "spook__energy_gaps"
 ) -> State | ToolResult:
@@ -464,9 +440,7 @@ def default_name(state: State) -> str:
     'Washing machine power' gives 'Washing machine energy', rather than
     'Washing machine power energy'.
     """
-    name = state.name.strip()
-    if name.casefold().endswith(" power"):
-        name = name[: -len(" power")].rstrip()
+    name = plain_name(state)
     return f"{name} energy" if name else "Energy"
 
 

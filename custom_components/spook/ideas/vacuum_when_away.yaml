@@ -1,0 +1,40 @@
+# An idea for a house, read by Spook's spook__list_ideas and
+# spook__start_idea tools. house_ideas.py says what each key means.
+title: Vacuum when everybody has left
+summary: >-
+  Starts the robot vacuum once nobody has been home for ten minutes, during
+  the day, and at most once a day.
+kind: automation
+spook:
+  - spook.cooldown
+why_spook: >-
+  Spook's cooldown condition keeps it to one run a day, however often the
+  house empties.
+needs:
+  vacuum:
+    what: a robot vacuum
+    domain: vacuum
+  people:
+    what: a person, so Home Assistant knows when nobody is home
+    domain: person
+    with_attribute: device_trackers
+    pick: all
+draft:
+  alias: Vacuum when everybody has left
+  description: Starts ${vacuum.name} when nobody has been home for ten minutes.
+  triggers:
+    - trigger: numeric_state
+      entity_id: zone.home
+      below: 1
+      for: "00:10:00"
+  conditions:
+    - condition: time
+      after: "09:00:00"
+      before: "18:00:00"
+    - condition: spook.cooldown
+      options:
+        duration: "20:00:00"
+  actions:
+    - action: vacuum.start
+      target:
+        entity_id: ${vacuum}

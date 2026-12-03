@@ -1,0 +1,44 @@
+# An idea for a house, read by Spook's spook__list_ideas and
+# spook__start_idea tools. house_ideas.py says what each key means.
+title: A reminder when a window is open while the heating is on
+summary: >-
+  Says so when a window of an area is open while its thermostat is set to heat, and
+  says it again every fifteen minutes until one of the two changes.
+kind: automation
+spook:
+  - spook.while
+why_spook: >-
+  Spook's "while a condition holds" trigger keeps reminding for as long as
+  both are true, without a loop in the actions.
+needs:
+  windows:
+    what: a window sensor in the same area
+    domain: binary_sensor
+    device_class: [window]
+    same_area: true
+    pick: all
+  thermostat:
+    what: a thermostat in the same area
+    domain: climate
+    with_attribute: hvac_modes
+    same_area: true
+draft:
+  alias: Window open in ${area.name} while heating
+  description: Reminds every fifteen minutes while a window in ${area.name} is open and ${thermostat.name} is heating.
+  triggers:
+    - trigger: spook.while
+      options:
+        every: "00:15:00"
+        condition:
+          - condition: state
+            entity_id: ${windows}
+            match: any
+            state: "on"
+          - condition: state
+            entity_id: ${thermostat}
+            state: ${thermostat.heat_modes}
+  actions:
+    - action: ${notify}
+      data:
+        title: Window open
+        message: A window in ${area.name} is open while ${thermostat.name} is heating.

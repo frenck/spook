@@ -1,0 +1,856 @@
+"""Tests for the spook__list_ideas and spook__start_idea tools.
+
+Every idea is pinned three ways: a house that has what it needs gets it, a
+house without it does not, and the draft it starts passes spook__check_draft
+without a single finding. The houses are made up: states with the
+attributes their integrations would give them, in areas the way the user
+put them there.
+"""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
+from unittest.mock import AsyncMock, Mock, patch
+
+from pytest_homeassistant.common import async_fire_time_changed
+
+from homeassistant.components.automation.config import async_validate_config_item
+from homeassistant.const import EntityCategory
+from homeassistant.helpers import (
+    area_registry as ar,
+    condition,
+    entity_registry as er,
+)
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+
+from custom_components.spook.house_ideas import IDEAS_PATH, load_ideas
+from custom_components.spook.house_matching import wanted_states
+from custom_components.spook.integrations.spook_calibration.config_flow import (
+    CONFIG_SCHEMA as CALIBRATION_SCHEMA,
+)
+from custom_components.spook.integrations.spook_recurring_task.config_flow import (
+    CONFIG_SCHEMA as RECURRING_TASK_SCHEMA,
+)
+import pytest
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.auth.models import User
+    from homeassistant.core import HomeAssistant, ServiceCall
+
+    from tests.ectoplasms.homeassistant.tools.conftest import CallTool
+
+# The em dash and the en dash, by their code points.
+_DASHES = {chr(0x2014), chr(0x2013)}
+
+_LIST = "spook__list_ideas"
+_START = "spook__start_idea"
+
+IDEAS = {idea.id: idea for idea in load_ideas()}
+
+# What validates the options of each helper an idea makes.
+_HELPER_SCHEMAS = {
+    "spook_calibration": CALIBRATION_SCHEMA,
+    "spook_recurring_task": RECURRING_TASK_SCHEMA,
+}
+
+# Every entity of the house that has it all: entity ID, state, attributes,
+# area. Enough for every idea, and no more than one idea needs at a time.
+_HOUSE: list[tuple[str, str, dict[str, Any], str | None]] = [
+    (
+        "sensor.washing_machine_power",
+        "3.2",
+        {"device_class": "power", "unit_of_measurement": "W"},
+        "laundry",
+    ),
+    (
+        "sensor.desk_plug_power",
+        "40",
+        {"device_class": "power", "unit_of_measurement": "W"},
+        "office",
+    ),
+    ("binary_sensor.kitchen_motion", "off", {"device_class": "motion"}, "kitchen"),
+    ("light.kitchen", "on", {}, "kitchen"),
+    ("light.porch", "off", {}, None),
+    (
+        "sensor.remote_battery",
+        "14",
+        {"device_class": "battery", "unit_of_measurement": "%"},
+        None,
+    ),
+    (
+        "binary_sensor.living_room_window",
+        "off",
+        {"device_class": "window"},
+        "living_room",
+    ),
+    (
+        "climate.living_room",
+        "heat",
+        {"hvac_modes": ["off", "heat"]},
+        "living_room",
+    ),
+    (
+        "sensor.living_room_temperature",
+        "21.4",
+        {"device_class": "temperature", "unit_of_measurement": "°C"},
+        "living_room",
+    ),
+    (
+        "sensor.living_room_thermostat_temperature",
+        "22.9",
+        {"device_class": "temperature", "unit_of_measurement": "°C"},
+        "living_room",
+    ),
+    ("binary_sensor.sink_leak", "off", {"device_class": "moisture"}, "kitchen"),
+    ("binary_sensor.front_door", "off", {"device_class": "door"}, None),
+    (
+        "sensor.bathroom_humidity",
+        "58",
+        {"device_class": "humidity", "unit_of_measurement": "%"},
+        "bathroom",
+    ),
+    ("fan.bathroom", "off", {}, "bathroom"),
+    ("vacuum.robot", "docked", {}, None),
+    ("person.frenck", "home", {"device_trackers": ["device_tracker.phone"]}, None),
+]
+
+# What a person with a phone to follow has.
+_TRACKED = {"device_trackers": ["device_tracker.phone"]}
+
+_AREAS = {
+    "laundry": "Laundry",
+    "office": "Office",
+    "kitchen": "Kitchen",
+    "living_room": "Living room",
+    "bathroom": "Bathroom",
+}
+
+
+def _put(  # noqa: PLR0913  # pylint: disable=too-many-arguments
+    hass: HomeAssistant,
+    entity_id: str,
+    state: str,
+    attributes: dict[str, Any],
+    area_id: str | None,
+    *,
+    entity_category: EntityCategory | None = None,
+) -> None:
+    """Put one entity in the house, in its area, by the name a person gives it.
+
+    Its device class goes in the entity registry too, the way an integration
+    registers it.
+    """
+    domain, object_id = entity_id.split(".")
+    registry = er.async_get(hass)
+    entry = registry.async_get_or_create(
+        domain,
+        "test",
+        object_id,
+        suggested_object_id=object_id,
+        original_device_class=attributes.get("device_class"),
+        entity_category=entity_category,
+    )
+    assert entry.entity_id == entity_id
+    if area_id:
+        registry.async_update_entity(entity_id, area_id=area_id)
+
+    name = object_id.replace("_", " ").capitalize()
+    hass.states.async_set(entity_id, state, {"friendly_name": name, **attributes})
+
+
+@pytest.fixture(autouse=True)
+async def services(hass: HomeAssistant) -> list[ServiceCall]:
+    """Set up what the drafts call: notifications, and the actions of devices.
+
+    The actions of a light, fan or vacuum come with their integration; here
+    they stand in, so a draft is checked against what a house would have.
+    Returns the calls they got.
+    """
+    assert await async_setup_component(hass, "persistent_notification", {})
+    assert await async_setup_component(hass, "zone", {})
+
+    calls: list[ServiceCall] = []
+    for domain, action in (
+        ("light", "turn_off"),
+        ("fan", "turn_on_for"),
+        ("vacuum", "start"),
+    ):
+        hass.services.async_register(domain, action, calls.append)
+    return calls
+
+
+@pytest.fixture
+def areas(hass: HomeAssistant) -> None:
+    """Make the areas of the house."""
+    registry = ar.async_get(hass)
+    for area_id, name in _AREAS.items():
+        assert registry.async_create(name).id == area_id
+
+
+@pytest.fixture
+def house(
+    hass: HomeAssistant,
+    areas: None,  # noqa: ARG001 # pylint: disable=unused-argument
+) -> None:
+    """Make the house that has what every idea needs."""
+    for entity_id, state, attributes, area_id in _HOUSE:
+        _put(hass, entity_id, state, attributes, area_id)
+
+
+def _rows(result: Any) -> dict[str, dict[str, Any]]:
+    """Return the ideas of a list, by their ID."""
+    assert not result.error, result.data
+    return {row["id"]: row for row in result.data["ideas"]}
+
+
+def test_there_are_ten_to_twelve_ideas() -> None:
+    """Test the list starts with a handful, each with a draft or a helper."""
+    assert 10 <= len(IDEAS) <= 12  # noqa: PLR2004
+    for idea in IDEAS.values():
+        assert idea.spook, f"{idea.id} says which of Spook's features it uses"
+        assert (idea.kind == "helper") == (idea.helper is not None)
+
+
+def test_no_dashes_in_what_people_read() -> None:
+    """Test the texts of the ideas use no em or en dash, like everything Spook says."""
+    for path in sorted(IDEAS_PATH.glob("*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        assert not set(text) & _DASHES, path.name
+
+
+@pytest.mark.usefixtures("house")
+async def test_every_idea_fits_the_house_that_has_it(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a house with everything gets every idea, in full."""
+    result = await call(_LIST, hass_admin_user, fit="all", limit=50)
+
+    rows = _rows(result)
+    assert set(rows) == set(IDEAS)
+    assert {row["fit"] for row in rows.values()} == {"full"}
+    assert result.data["total"] == len(IDEAS)
+    assert result.data["ideas_known"] == len(IDEAS)
+
+
+@pytest.mark.parametrize("idea_id", sorted(IDEAS))
+@pytest.mark.usefixtures("house")
+async def test_an_idea_does_not_fit_without_what_it_needs(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool, idea_id: str
+) -> None:
+    """Test the same house, without anything one idea needs, does not get it."""
+    for need in IDEAS[idea_id].needs:
+        for state in wanted_states(hass, need.wanted):
+            hass.states.async_remove(state.entity_id)
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", limit=50))
+
+    assert idea_id not in rows
+
+
+async def test_an_empty_house_gets_no_ideas(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a house with nothing gets nothing, and is told so."""
+    result = await call(_LIST, hass_admin_user)
+
+    assert result.data["ideas"] == []
+    assert result.data["total"] == 0
+    assert "None of Spook's ideas" in result.data["hint"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_partial_fit_says_what_is_missing(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a house with half of an idea gets it, with what it lacks.
+
+    Lights in the kitchen but no motion sensor there, and a person but no
+    robot vacuum.
+    """
+    _put(hass, "light.kitchen", "on", {}, "kitchen")
+    _put(hass, "person.frenck", "home", _TRACKED, None)
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+
+    lights_off = rows["lights_off_when_empty"]
+    assert lights_off["fit"] == "partial"
+    assert lights_off["areas"] == [
+        {
+            "area_id": "kitchen",
+            "area": "Kitchen",
+            "missing": ["a motion, occupancy or presence sensor in the same area"],
+        }
+    ]
+    vacuum = rows["vacuum_when_away"]
+    assert vacuum["fit"] == "partial"
+    assert vacuum["missing"] == ["a robot vacuum"]
+    assert vacuum["found"]["people"]["count"] == 1
+    # Both lights and a person: that one fits in full.
+    assert rows["everyone_left"]["fit"] == "full"
+
+    # By default only the full fits, with a count of the others.
+    result = await call(_LIST, hass_admin_user)
+    assert set(_rows(result)) == {"everyone_left"}
+    assert "2 more fit in part" in result.data["next"]
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="partial"))
+    assert set(rows) == {"lights_off_when_empty", "vacuum_when_away"}
+
+    result = await call(_START, hass_admin_user, idea="vacuum_when_away")
+    assert result.error
+    assert "a robot vacuum" in result.data["error"]
+
+    result = await call(_START, hass_admin_user, idea="lights_off_when_empty")
+    assert result.error
+    assert "No area has everything" in result.data["error"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_guess_is_said_to_be_one(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an idea that guesses what a plug powers says so.
+
+    A plug named for a washing machine is named, first; a plug named for
+    nothing is only a guess.
+    """
+    _put(
+        hass,
+        "sensor.desk_plug_power",
+        "40",
+        {"device_class": "power", "unit_of_measurement": "W"},
+        "office",
+    )
+
+    row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+    assert row["assumes"] == {"appliance": "your washing machine, dryer or dishwasher"}
+    assert row["named"] == {"appliance": []}
+
+    _put(
+        hass,
+        "sensor.plug_3_power",
+        "1",
+        {
+            "device_class": "power",
+            "unit_of_measurement": "W",
+            "icon": "mdi:washing-machine",
+        },
+        "laundry",
+    )
+
+    row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+    assert row["named"] == {"appliance": ["sensor.plug_3_power"]}
+    assert row["found"]["appliance"]["count"] == 2  # noqa: PLR2004
+    assert row["found"]["appliance"]["examples"][0] == {
+        "entity_id": "sensor.plug_3_power",
+        "name": "Plug 3 power",
+        "device": None,
+        "area": "Laundry",
+    }
+
+    result = await call(_START, hass_admin_user, idea="appliance_done")
+    assert result.data["filled_in"] == {"appliance": ["sensor.plug_3_power"]}
+    assert result.data["others"] == {"appliance": ["sensor.desk_plug_power"]}
+    assert result.data["assumes"] == {
+        "appliance": "your washing machine, dryer or dishwasher"
+    }
+
+
+@pytest.mark.usefixtures("house")
+async def test_limit_and_offset(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test the list is read in pages, and says how to read on."""
+    first = await call(_LIST, hass_admin_user, limit=5)
+    second = await call(_LIST, hass_admin_user, limit=5, offset=5)
+
+    assert len(first.data["ideas"]) == 5  # noqa: PLR2004
+    assert "offset 5" in first.data["next"]
+    assert not set(_rows(first)) & set(_rows(second))
+
+    last = await call(_LIST, hass_admin_user, limit=5, offset=len(IDEAS) - 1)
+    assert len(last.data["ideas"]) == 1
+    assert "offset" not in last.data["next"]
+
+
+@pytest.mark.parametrize(
+    "idea_id", sorted(idea.id for idea in IDEAS.values() if idea.kind != "helper")
+)
+@pytest.mark.usefixtures("house")
+async def test_every_draft_passes_check_draft(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool, idea_id: str
+) -> None:
+    """Test every draft an idea starts names only what is there, written well."""
+    result = await call(_START, hass_admin_user, idea=idea_id)
+
+    assert not result.error, result.data
+    assert "${" not in str(result.data["draft"])
+    assert "spook__check_draft" in result.data["next"]
+
+    checked = await call(
+        "spook__check_draft",
+        hass_admin_user,
+        kind=result.data["kind"],
+        config=result.data["draft"],
+    )
+
+    assert not checked.error, checked.data
+    assert checked.data["unknown"] == {}
+    assert checked.data["lint"] == []
+    assert checked.data["clean"] is True
+
+    # And Home Assistant takes it, with every option of Spook's triggers and
+    # conditions checked by their own schemas.
+    validated = await async_validate_config_item(hass, idea_id, result.data["draft"])
+    assert validated is not None
+    assert validated.validation_error is None, validated.validation_error
+
+
+@pytest.mark.parametrize(
+    "idea_id", sorted(idea.id for idea in IDEAS.values() if idea.kind == "helper")
+)
+@pytest.mark.usefixtures("house")
+async def test_every_helper_takes_its_options(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool, idea_id: str
+) -> None:
+    """Test every helper an idea starts gets options its setup takes."""
+    result = await call(_START, hass_admin_user, idea=idea_id)
+
+    assert not result.error, result.data
+    assert "spook__create_helper" in result.data["next"]
+    options = result.data["options"]
+    assert "${" not in str(options)
+    _HELPER_SCHEMAS[result.data["helper"]](options)
+
+    # What it is about is there, and its reading comes along.
+    for entity_ids in result.data["filled_in"].values():
+        for entity_id in entity_ids:
+            assert hass.states.get(entity_id) is not None
+            assert entity_id in result.data["readings"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_start_idea_fills_in_the_house(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a draft about an area is filled in with that area, and its entities."""
+    result = await call(_START, hass_admin_user, idea="window_open_heating")
+
+    assert result.data["area"] == {"area_id": "living_room", "area": "Living room"}
+    assert result.data["filled_in"] == {
+        "windows": ["binary_sensor.living_room_window"],
+        "thermostat": ["climate.living_room"],
+    }
+    assert result.data["notify"]["via"] == "persistent_notification"
+    assert "companion app" in result.data["notify"]["why"]
+    assert "notify_choices" not in result.data
+    draft = result.data["draft"]
+    assert draft["actions"][0]["action"] == "persistent_notification.create"
+    assert draft["alias"] == "Window open in Living room while heating"
+    condition = draft["triggers"][0]["options"]["condition"]
+    assert condition[0]["entity_id"] == ["binary_sensor.living_room_window"]
+    # Only the heating modes this thermostat has: it has no auto.
+    assert condition[1] == {
+        "condition": "state",
+        "entity_id": "climate.living_room",
+        "state": ["heat"],
+    }
+
+
+@pytest.mark.usefixtures("house")
+async def test_start_idea_takes_a_phone_to_notify(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a phone with the companion app gets the notification."""
+
+    def _nothing(_call: ServiceCall) -> None:
+        return None
+
+    hass.services.async_register("notify", "mobile_app_pixel", _nothing)
+    hass.services.async_register("notify", "mobile_app_iphone", _nothing)
+
+    result = await call(_START, hass_admin_user, idea="leak_alert")
+
+    assert result.data["notify"] == {"via": "notify.mobile_app_iphone"}
+    assert result.data["notify_choices"] == [
+        "notify.mobile_app_iphone",
+        "notify.mobile_app_pixel",
+    ]
+    assert result.data["draft"]["actions"][0]["action"] == "notify.mobile_app_iphone"
+
+    # A phone to tell: the list has nothing to say about notifications.
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50))
+    assert "notify" not in rows["leak_alert"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_list_says_when_a_notification_goes_to_the_sidebar(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an idea that notifies says so when no phone would hear it."""
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50))
+
+    assert rows["leak_alert"]["notify"]["via"] == "persistent_notification"
+    # One that notifies nobody has nothing to say about it.
+    assert "notify" not in rows["lights_off_when_empty"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_start_idea_takes_other_entities(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the entities can be picked, and only ones that fit the role."""
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="appliance_done",
+        entities={"appliance": "sensor.desk_plug_power"},
+    )
+    assert result.data["filled_in"] == {"appliance": ["sensor.desk_plug_power"]}
+    assert result.data["draft"]["alias"] == "Desk plug is done"
+
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="appliance_done",
+        entities={"appliance": "sensor.remote_battery"},
+    )
+    assert result.error
+    assert "is not a power sensor" in result.data["error"]
+
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="appliance_done",
+        entities={"dryer": "sensor.desk_plug_power"},
+    )
+    assert result.error
+    assert "only: appliance" in result.data["error"]
+
+    # In the area of the idea, or not at all.
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="calibrate_temperature",
+        area="living_room",
+        entities={"temperature": "sensor.living_room_thermostat_temperature"},
+    )
+    assert result.data["options"]["entity_id"] == (
+        "sensor.living_room_thermostat_temperature"
+    )
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="lights_off_when_empty",
+        entities={"lights": ["light.porch"]},
+    )
+    assert result.error
+    assert "is not in Kitchen" in result.data["error"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_start_idea_refuses_what_it_cannot_fill(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an unknown idea, or an area without what it needs, is said so."""
+    result = await call(_START, hass_admin_user, idea="make_coffee")
+    assert result.error
+    assert "appliance_done" in result.data["error"]
+
+    result = await call(
+        _START, hass_admin_user, idea="lights_off_when_empty", area="bathroom"
+    )
+    assert result.error
+    assert "bathroom has nothing" in result.data["error"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_ideas_are_for_administrators(paulus: User, call: CallTool) -> None:
+    """Test somebody who is no administrator gets no ideas, nor drafts."""
+    for name, args in ((_LIST, {}), (_START, {"idea": "leak_alert"})):
+        result = await call(name, paulus, **args)
+        assert result.error
+        assert "administrators only" in result.data["error"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_ideas_need_no_user(call: CallTool) -> None:
+    """Test both only read, so a request without a user gets an answer.
+
+    A draft changes nothing: saving it is spook__save_config's, which does
+    want a user.
+    """
+    assert not (await call(_LIST, None)).error
+    assert not (await call(_START, None, idea="leak_alert")).error
+
+
+async def _run_draft(
+    hass: HomeAssistant, user: MockUser, call: CallTool, idea_id: str
+) -> dict[str, Any]:
+    """Start an idea and run its draft as an automation, as if it was saved."""
+    result = await call(_START, user, idea=idea_id)
+    assert not result.error, result.data
+    draft = result.data["draft"]
+
+    assert await async_setup_component(
+        hass, "automation", {"automation": [{"id": idea_id, **draft}]}
+    )
+    await hass.async_block_till_done()
+    return draft
+
+
+async def _wait(hass: HomeAssistant, minutes: int) -> None:
+    """Let some minutes go by."""
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes))
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("areas")
+async def test_everybody_away_includes_somebody_at_work(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test the lights go off when one is at work and the other leaves.
+
+    At work is a zone of its own, not `not_home`: away all the same.
+    """
+    _put(hass, "light.kitchen", "on", {}, "kitchen")
+    _put(hass, "person.frenck", "Work", _TRACKED, None)
+    _put(hass, "person.paulus", "home", _TRACKED, None)
+    await _run_draft(hass, hass_admin_user, call, "everyone_left")
+
+    hass.states.async_set("person.paulus", "not_home", _TRACKED)
+    await hass.async_block_till_done()
+    await _wait(hass, 6)
+
+    assert [service.service for service in services] == ["turn_off"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_people_without_a_tracker_do_not_count(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a person nothing follows is no person to wait for.
+
+    Their state is unknown forever, so nobody would ever be away.
+    """
+    _put(hass, "light.kitchen", "on", {}, "kitchen")
+    _put(hass, "vacuum.robot", "docked", {}, None)
+    _put(hass, "person.guest", "unknown", {"device_trackers": []}, None)
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+
+    assert rows["everyone_left"]["fit"] == "partial"
+    assert rows["everyone_left"]["missing"] == [
+        "a person, so Home Assistant knows who is away"
+    ]
+    assert rows["vacuum_when_away"]["fit"] == "partial"
+
+
+@pytest.mark.usefixtures("areas")
+async def test_lights_off_watches_every_sensor_of_the_area(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test the draft picks the sensors by area, also one unavailable now.
+
+    One sensor is unavailable while the idea is started. There is no list of
+    entity IDs to leave it out of: the area and the device classes pick. The
+    one that is up going clear turns the lights off.
+    """
+    _put(hass, "light.kitchen", "on", {}, "kitchen")
+    _put(
+        hass,
+        "binary_sensor.kitchen_motion",
+        "on",
+        {"device_class": "motion"},
+        "kitchen",
+    )
+    _put(
+        hass,
+        "binary_sensor.kitchen_presence",
+        "unavailable",
+        {"device_class": "presence"},
+        "kitchen",
+    )
+
+    draft = await _run_draft(hass, hass_admin_user, call, "lights_off_when_empty")
+
+    trigger = draft["triggers"][0]
+    assert trigger["target"] == {"area_id": "kitchen"}
+    assert trigger["options"]["device_class"] == ["motion", "occupancy", "presence"]
+    assert draft["actions"][0]["target"] == {"area_id": "kitchen"}
+
+    hass.states.async_set(
+        "binary_sensor.kitchen_motion", "off", {"device_class": "motion"}
+    )
+    await hass.async_block_till_done()
+    await _wait(hass, 11)
+
+    assert [service.service for service in services] == ["turn_off"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_by_device_class_goes_by_the_entity_registry(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a leak sensor Spook's state trigger would not pick does not count.
+
+    The trigger picks leak sensors by the device class in the entity
+    registry, so a new one joins by itself. One that only has it in its
+    state is never picked, so it does not make the idea fit.
+    """
+    hass.states.async_set(
+        "binary_sensor.yaml_leak", "off", {"device_class": "moisture"}
+    )
+    assert "leak_alert" not in _rows(await call(_LIST, hass_admin_user, fit="all"))
+
+    _put(hass, "binary_sensor.sink_leak", "off", {"device_class": "moisture"}, None)
+    row = _rows(await call(_LIST, hass_admin_user))["leak_alert"]
+    assert row["found"]["leak"]["count"] == 1
+
+
+@pytest.mark.usefixtures("areas")
+async def test_entities_about_the_device_itself_do_not_count(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a diagnostic entity is no washing machine.
+
+    A battery level is diagnostic on most devices, and still a battery.
+    """
+    _put(
+        hass,
+        "sensor.washer_wifi_power",
+        "1",
+        {"device_class": "power", "unit_of_measurement": "W"},
+        None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    _put(
+        hass,
+        "sensor.remote_battery",
+        "14",
+        {"device_class": "battery", "unit_of_measurement": "%"},
+        None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+
+    assert "appliance_done" not in rows
+    assert rows["low_battery_digest"]["found"]["batteries"]["count"] == 1
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_guess_goes_by_whole_words_and_the_energy_dashboard(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a lamp in the laundry room is not named a washing machine.
+
+    A plug called anything is, when the energy dashboard calls it the
+    washing machine.
+    """
+    power = {"device_class": "power", "unit_of_measurement": "W"}
+    _put(hass, "sensor.laundry_room_lamp_power", "8", power, None)
+    _put(hass, "sensor.plug_7_power", "2", power, None)
+
+    row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+    assert row["named"] == {"appliance": []}
+
+    hass.config.components.add("energy")
+    manager = Mock(
+        data={
+            "device_consumption": [
+                {"stat_consumption": "sensor.plug_7_power", "name": "Wasmachine"}
+            ]
+        }
+    )
+    with patch(
+        "custom_components.spook.house_ideas.async_get_manager",
+        AsyncMock(return_value=manager),
+    ):
+        row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+
+    assert row["named"] == {"appliance": ["sensor.plug_7_power"]}
+
+
+@pytest.mark.usefixtures("areas")
+async def test_start_idea_says_when_its_pick_is_a_guess(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a pick nothing names is said to be one, with what to ask."""
+    power = {"device_class": "power", "unit_of_measurement": "W"}
+    _put(hass, "sensor.desk_plug_power", "40", power, None)
+
+    result = await call(_START, hass_admin_user, idea="appliance_done")
+
+    assert result.data["named"] == {"appliance": []}
+    assert result.data["unsure"] == {
+        "appliance": (
+            "Nothing in this house is named as your washing machine, dryer or "
+            "dishwasher. sensor.desk_plug_power was picked by name only."
+        )
+    }
+    assert "First ask the person which entity is appliance" in result.data["next"]
+
+    # Named by the person, it is no guess anymore.
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="appliance_done",
+        entities={"appliance": "sensor.desk_plug_power"},
+    )
+    assert "unsure" not in result.data
+    assert "First ask" not in result.data["next"]
+
+    # Named by its own name, neither.
+    _put(hass, "sensor.washing_machine_power", "3", power, None)
+    result = await call(_START, hass_admin_user, idea="appliance_done")
+    assert result.data["named"] == {"appliance": ["sensor.washing_machine_power"]}
+    assert "unsure" not in result.data
+
+
+@pytest.mark.parametrize(
+    ("thermostat", "passes"),
+    [("heat", True), ("cool", False), ("fan_only", False), ("unavailable", False)],
+)
+@pytest.mark.usefixtures("house")
+async def test_window_open_only_counts_while_heating(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    thermostat: str,
+    passes: bool,  # noqa: FBT001
+) -> None:
+    """Test an open window is only a problem while the thermostat heats."""
+    result = await call(_START, hass_admin_user, idea="window_open_heating")
+    conditions = result.data["draft"]["triggers"][0]["options"]["condition"]
+    config = await condition.async_validate_condition_config(
+        hass, {"condition": "and", "conditions": conditions}
+    )
+    check = await condition.async_from_config(hass, config)
+
+    hass.states.async_set(
+        "binary_sensor.living_room_window", "on", {"device_class": "window"}
+    )
+    hass.states.async_set("climate.living_room", thermostat)
+
+    assert check(hass) is passes
+
+
+@pytest.mark.usefixtures("house")
+async def test_an_offset_past_the_end_says_so(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test reading on past the last idea is told, not an empty page."""
+    result = await call(_LIST, hass_admin_user, offset=40)
+
+    assert result.data["ideas"] == []
+    assert "past the end" in result.data["hint"]
