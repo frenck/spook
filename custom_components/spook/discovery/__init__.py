@@ -188,7 +188,16 @@ class DiscoveredDevice:
 
     @property
     def service_key(self) -> tuple[str, str]:
-        """Return what tells this announcement apart from the device's others."""
+        """Return what tells this announcement apart from the device's others.
+
+        A receiver can hear more than one device of an integration: LG's air
+        conditioner and its TV. Each keeps its own, so the one heard last
+        does not push out the other.
+        """
+        info = self.service_info
+        if isinstance(info, InfraredServiceInfo) and info.device:
+            return (self.domain, f"{info.receiver} {info.device}")
+
         return (self.domain, self.service_id)
 
     @property
@@ -826,13 +835,16 @@ class SpookDiscovery:
         that is still there on another service either.
         """
 
-        def _is_gone(key: tuple[str, str]) -> bool:
-            return key[1] == name and domain in (None, key[0])
+        def _is_gone(device: DiscoveredDevice) -> bool:
+            return device.service_id == name and domain in (None, device.domain)
 
-        for key in [key for key in self._offers if _is_gone(key)]:
-            self._offers.pop(key).cancel()
+        # Every offer has its device in `present`: it goes in there first.
+        gone_keys = [key for key, device in self.present.items() if _is_gone(device)]
+        for key in gone_keys:
+            if (offer := self._offers.pop(key, None)) is not None:
+                offer.cancel()
 
-        gone = [self.present.pop(key) for key in list(self.present) if _is_gone(key)]
+        gone = [self.present.pop(key) for key in gone_keys]
 
         # A remote control that needs an emitter Home Assistant lacks keeps
         # no card up: the TV's receiver left, the air conditioner that is
@@ -848,9 +860,7 @@ class SpookDiscovery:
             DiscoveredDevice,
             lambda device: bool(
                 device.unique_id in gone_ids
-                or (
-                    _is_gone(device.service_key) and device.unique_id not in still_there
-                )
+                or (_is_gone(device) and device.unique_id not in still_there)
             ),
         )
 

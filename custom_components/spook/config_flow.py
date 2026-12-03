@@ -290,11 +290,12 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Explain what was heard, for an integration Home Assistant has."""
-        if user_input is None:
-            # Shown again, as when somebody opens the card once more.
-            candidates = await self._async_candidates()
-            if candidates:
-                self._pick(candidates[0])
+        # Shown again, as when somebody opens the card once more, or set up
+        # from a form that stood open while receivers came and went: go on
+        # with what is there right now.
+        candidates = await self._async_candidates()
+        if candidates:
+            self._pick(candidates[0])
 
         # Its setup stops right away without an emitter, when it needs one.
         # Gone since the card went up, or the device it is left with needs

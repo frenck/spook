@@ -516,6 +516,64 @@ async def test_a_card_open_when_the_tv_left_says_why_instead_of_a_dead_end(
     assert result["reason"] == "no_infrared_emitter"
 
 
+@pytest.mark.usefixtures("infrared")
+async def test_set_up_from_a_form_open_when_the_tv_left_says_why(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """The form stood open with the TV on it: set up goes with what is left."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+    await _add_bedroom_receiver(hass)
+
+    await _hear_lg(hass, TV_HEARD)
+    await _hear_lg(
+        hass, InfraredServiceInfo(receiver=BEDROOM, device="Air conditioner")
+    )
+    [flow] = discovery.flows()
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert result["description_placeholders"]["device"] == "LG TV"
+
+    hass.data[DATA_DISCOVERY]._async_gone(RECEIVER)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_infrared_emitter"
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_one_receiver_hearing_the_air_conditioner_after_the_tv_keeps_both(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """The remote heard last does not push out the TV on the same receiver."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    await _hear_lg(hass, TV_HEARD)
+    await _hear_lg(hass, AC_HEARD)
+
+    [flow] = discovery.flows()
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert result["type"] is FlowResultType.FORM
+    assert result["description_placeholders"]["device"] == "LG TV"
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_a_receiver_that_leaves_takes_everything_it_heard_along(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """The TV and the air conditioner on one receiver: both go with it."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    await _hear_lg(hass, TV_HEARD)
+    await _hear_lg(hass, AC_HEARD)
+    assert len(discovery.flows()) == 1
+
+    hass.data[DATA_DISCOVERY]._async_gone(RECEIVER)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert discovery.flows() == []
+    assert hass.data[DATA_DISCOVERY].present == {}
+
+
 @pytest.mark.usefixtures("emitter")
 async def test_with_an_emitter_the_card_names_the_device_heard_first(
     hass: HomeAssistant, discovery: Discovery
