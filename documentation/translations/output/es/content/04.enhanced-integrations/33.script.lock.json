@@ -206,8 +206,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "77f99001d0dded31",
-      "source": "8efb129ad2e0df26",
+      "hash": "a4e31f91a0fc9e9a",
+      "source": "52add5cd700c0b7f",
       "glossary": {
         "action": "acción",
         "integration": "integración",
@@ -218,7 +218,7 @@
         "how spook checks this": "cómo lo comprueba Spook"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

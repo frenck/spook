@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components import automation, script
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     CONF_CHOOSE,
     CONF_DEFAULT,
@@ -47,6 +48,7 @@ from homeassistant.util.hass_dict import HassKey
 from .configuration_cache import per_configuration, reading_for
 from .const import LOGGER
 from .core_compat import async_get_child_device_ids, async_get_device_entries
+from .entity_renames import async_get_entity_renames
 from .listeners import async_listen_once_tracked
 
 if TYPE_CHECKING:
@@ -55,18 +57,44 @@ if TYPE_CHECKING:
     from homeassistant.core import Event, HomeAssistant
 
 
-# Entity domains to ignore when filtering unknown entities. These can be
-# created on the fly by an action, so a reference to one that does not exist
-# yet is not necessarily broken.
+# Entity domains whose missing entities are left alone when filtering unknown
+# entities. A group or a device tracker can be made on the fly: `group.set`
+# and `device_tracker.see` do it, and so do Node-RED, AppDaemon and Python
+# scripts setting a state. A reference to one that does not exist yet is not
+# necessarily broken.
 #
-# Scenes used to be in here for the same reason. They are not any more: a
-# scene created by an action is found by scanning for `scene.create` instead,
-# which reports the genuinely missing ones rather than none of them. The same
-# treatment is possible for `group.set` and `device_tracker.see`.
+# Unless there is evidence it existed and is gone: Home Assistant deleted it,
+# or Spook saw it being renamed. Then it is reported like any other entity,
+# see `REPORTED_WHEN_GONE_DOMAINS`. Notifications are never reported, evidence
+# or not: Home Assistant does not give a notification a state any more, so a
+# reference to one names nothing either way.
+#
+# Scenes used to be in here as well. They are not any more: a scene created by
+# an action is found by scanning for `scene.create` instead. That does not work
+# for groups and trackers, as too much of what makes those is outside of
+# anything Spook can read.
 IGNORED_ENTITY_DOMAINS = (
     "device_tracker.",
     "group.",
     "persistent_notification.",
+)
+
+# Of the domains above, those reported after all once they are gone on record,
+# see `async_is_gone_on_record`.
+REPORTED_WHEN_GONE_DOMAINS = (
+    "device_tracker.",
+    "group.",
+)
+
+# Where a config entry is while Home Assistant still tries to set it up: in
+# between attempts, and during one. An entry that keeps retrying goes from
+# one to the other and back on every attempt. Leaving the attempt out would
+# have a look that lands in the middle of one report what the moments around
+# it do not, and nothing would come along to take that back. A very first
+# attempt counts as well: wherever it ends up, loaded or failed, is a change
+# the repairs look again for, see `_config_entry_fingerprint`.
+SETTING_UP_STATES = frozenset(
+    {ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_IN_PROGRESS}
 )
 
 # The domains a plain value has to be in to be taken for an entity ID, past
@@ -420,17 +448,12 @@ def _async_get_existing_entity_ids(hass: HomeAssistant) -> set[str]:
         }
         entity_ids_from_states = hass.states.async_entity_ids()
 
-        combined_entity_ids = entity_ids_from_registry.union(
+        # The ignored domains are in here too: a group that exists is known,
+        # and only one that is missing gets asked about its domain.
+        entity_ids = entity_ids_from_registry.union(
             entity_ids_from_states,
             KNOWN_TIME_DATE_ENTITY_IDS,
         )
-
-        # Filter out ignored domains
-        entity_ids = {
-            entity_id
-            for entity_id in combined_entity_ids
-            if not entity_id.startswith(IGNORED_ENTITY_DOMAINS)
-        }
         cache.entity_ids = entity_ids
         LOGGER.debug(
             "Spook's all_entity_ids cache populated with %s entities",
@@ -707,6 +730,54 @@ NEVER_AN_ENTITY_PREFIXES = ("trigger.entity_id", "this.entity_id", "browser_enti
 
 
 @callback
+def async_is_gone_on_record(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether there is evidence an entity existed and is gone.
+
+    The evidence is the entity registry's record of deleting it, or Spook's
+    own record of it being renamed. Never for an entity ID that something
+    carries right now: Home Assistant hands the ID of a deleted entity to the
+    next one that asks, and `group.set` takes one without asking the registry
+    at all.
+    """
+    registry = er.async_get(hass)
+    if (
+        registry.async_get(entity_id) is not None
+        or hass.states.get(entity_id) is not None
+    ):
+        return False
+
+    if async_get_entity_renames(hass).async_renamed_to(entity_id) is not None:
+        return True
+
+    if (remembered := async_get_deleted_entities(hass).get(entity_id)) is None:
+        return False
+
+    # Checked against the registry as it is now. Home Assistant forgetting a
+    # deleted entity raises no event, so the cached map can still name one it
+    # let go of, and the description of the issue asks the registry too.
+    deleted = registry.deleted_entities.get(
+        (remembered.domain, remembered.platform, remembered.unique_id)
+    )
+    return deleted is not None and deleted.entity_id == entity_id
+
+
+@callback
+def async_is_ignored_entity_id(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether a missing entity ID is left alone for its domain.
+
+    Only asked about one that is not known, so the registry lookups behind
+    the evidence are left for the rare group or tracker that is missing.
+    """
+    if not entity_id.startswith(IGNORED_ENTITY_DOMAINS):
+        return False
+
+    return not (
+        entity_id.startswith(REPORTED_WHEN_GONE_DOMAINS)
+        and async_is_gone_on_record(hass, entity_id)
+    )
+
+
+@callback
 def async_filter_known_entity_ids(
     hass: HomeAssistant,
     entity_ids: Iterable[str],
@@ -729,9 +800,9 @@ def async_filter_known_entity_ids(
         for entity_id in split_comma_separated_entity_ids(entity_id_raw):
             if (
                 not entity_id.startswith(NEVER_AN_ENTITY_PREFIXES)
-                and not entity_id.startswith(IGNORED_ENTITY_DOMAINS)
                 and entity_id not in known_entity_ids
                 and valid_entity_id(entity_id)
+                and not async_is_ignored_entity_id(hass, entity_id)
             ):
                 result.add(entity_id)
 
@@ -939,6 +1010,29 @@ def async_get_disabled_integrations(hass: HomeAssistant) -> set[str]:
 
 
 @callback
+def async_get_retrying_integrations(hass: HomeAssistant) -> set[str]:
+    """Return the integrations still trying to set up, with nothing loaded yet.
+
+    An integration whose setup is retried is installed and configured, and
+    Home Assistant keeps trying on its own. Its actions come back the moment
+    it loads. The outage is real, but it is not the automation that is
+    broken, and Spook already shows it with the integrations that failed.
+
+    Only with none of its config entries loaded. One that is loaded has the
+    integration's actions registered already, so an action still missing
+    then is missing for real, usually a typo.
+    """
+    entries = hass.config_entries.async_entries()
+    with_loaded_entries = {
+        entry.domain for entry in entries if entry.state is ConfigEntryState.LOADED
+    }
+
+    return {
+        entry.domain for entry in entries if entry.state in SETTING_UP_STATES
+    } - with_loaded_entries
+
+
+@callback
 def async_filter_known_services(
     hass: HomeAssistant,
     *,
@@ -953,6 +1047,11 @@ def async_filter_known_services(
     Those are left out too. A typo in such an action only shows up once the
     integration is enabled again, which is when it would break anyway.
 
+    The same goes for an action of an integration Home Assistant is still
+    trying to set up, see `async_get_retrying_integrations`. One that gave up,
+    with a setup or migration error, stays reported: that one does not come
+    back on its own.
+
     With `made_from_blueprint`, an action of an integration that is not
     loaded at all is left out as well. A blueprint written for several
     integrations calls each of them in a branch of its own, and only the
@@ -966,14 +1065,15 @@ def async_filter_known_services(
     if known_services is None:
         known_services = async_get_all_services(hass)
 
-    disabled_integrations = async_get_disabled_integrations(hass)
+    integrations_left_out = async_get_disabled_integrations(hass)
+    integrations_left_out |= async_get_retrying_integrations(hass)
 
     unknown = {
         service.lower()
         for service in services - known_services
         if isinstance(service, str)
         and service
-        and service.lower().split(".", 1)[0] not in disabled_integrations
+        and service.lower().split(".", 1)[0] not in integrations_left_out
     }
     if not unknown or not made_from_blueprint:
         return unknown
@@ -1031,6 +1131,8 @@ def is_not_an_entity_id(value: str) -> bool:
         not value.strip()
         or valid_entity_id(lower_cased)
         or lower_cased in (ENTITY_MATCH_ALL, ENTITY_MATCH_NONE)
+        # The ignored domains whatever the evidence: an entity gone on record
+        # had a valid entity ID, and this value is not one.
         or lower_cased.startswith((*NEVER_AN_ENTITY_PREFIXES, *IGNORED_ENTITY_DOMAINS))
         # A pattern, like `light.*`, is never meant as one entity.
         or "*" in value

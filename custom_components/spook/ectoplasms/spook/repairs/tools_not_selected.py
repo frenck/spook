@@ -2,53 +2,22 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from homeassistant.const import CONF_LLM_HASS_API
 from homeassistant.helpers import llm
-from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
 from ....const import DOMAIN, LLM_API_ID, LOGGER
+from ....llm_api_selection import (
+    LLM_API_HOME_ASSISTANT,
+    api_selections,
+    integration_name,
+)
 from ....repairs import AbstractSpookRepair
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterator
 
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import HomeAssistant
-
-# Home Assistant's administrator API. Written out, because the constant is
-# only there from 2026.11, and Spook's own API with it.
-LLM_API_HOME_ASSISTANT = "homeassistant"
-
-# The MCP server can serve every API there is, whatever it has selected.
-ALL_LLM_APIS = "all_llm_apis"
-
-
-def _selected_api_ids(settings: Mapping[str, Any]) -> list[str]:
-    """Return the APIs selected in the settings of an agent or MCP server.
-
-    Stored as a single ID by entries made before more than one could be
-    selected, as a list since.
-    """
-    selected = settings.get(CONF_LLM_HASS_API)
-    if isinstance(selected, str):
-        return [selected]
-    if isinstance(selected, list):
-        return selected
-    return []
-
-
-def _integration_name(hass: HomeAssistant, entry: ConfigEntry) -> str:
-    """Return the name of the integration an entry belongs to.
-
-    Not the entry's title: the MCP server names its entry after the APIs it
-    serves, which made the issue say "Home Assistant" for the MCP server.
-    """
-    try:
-        return async_get_loaded_integration(hass, entry.domain).name
-    except IntegrationNotLoaded:
-        return entry.title
 
 
 def _without_spook(entry: ConfigEntry, entry_name: str) -> Iterator[tuple[str, str]]:
@@ -57,21 +26,13 @@ def _without_spook(entry: ConfigEntry, entry_name: str) -> Iterator[tuple[str, s
     The entry itself, like the MCP server, and each of its subentries, like
     every conversation agent of an AI integration, by the name it was given.
     """
-    places = [
-        (entry.entry_id, entry_name, entry.data),
-        (entry.entry_id, entry_name, entry.options),
-        *(
-            (subentry_id, subentry.title, subentry.data)
-            for subentry_id, subentry in entry.subentries.items()
-        ),
-    ]
-    for place_id, name, settings in places:
-        if settings.get(ALL_LLM_APIS) is True:
+    for selection in api_selections(entry, entry_name):
+        if selection.all_apis:
             continue
 
-        selected = _selected_api_ids(settings)
+        selected = selection.api_ids
         if LLM_API_HOME_ASSISTANT in selected and LLM_API_ID not in selected:
-            yield place_id, name
+            yield selection.place_id, selection.name
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -106,7 +67,7 @@ class SpookRepair(AbstractSpookRepair):
             if entry.disabled_by is not None:
                 continue
 
-            name = _integration_name(self.hass, entry)
+            name = integration_name(self.hass, entry)
             found = dict(_without_spook(entry, name))
             if not found:
                 continue

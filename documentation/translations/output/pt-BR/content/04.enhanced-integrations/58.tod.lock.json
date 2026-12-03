@@ -1,0 +1,71 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/58.tod.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/58.tod.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0e0339202e129a51",
+      "source": "d15eff05a238ff9d",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "c58f1b2e64d2508c",
+      "source": "6272d088ef6b1639",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "d6328c39883d5d0f",
+      "source": "f2afa482f2c26af3",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-times",
+      "hash": "0aebe1391e677877",
+      "source": "0203cb9d58577794",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "helper": "helper",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "trigger": "gatilho",
+        "user": "usuário",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

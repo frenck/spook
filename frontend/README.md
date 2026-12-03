@@ -130,8 +130,11 @@ The `spook:` set is the ghost, drawn in code in `design/spook/icons.py`, and
 the icons Material Design Icons misses, one SVG file each in `design/icons/`.
 `python3 design/icons/icons.py` writes the whole set after changing either:
 the list of names into the integration (`custom_components/spook/icon_sets/`),
-the paths next to the set, a picture of each for the website, and the
-contact sheet a new drawing is reviewed on. A test fails when they are stale,
+the paths next to the set, a picture of each and the icon browser for the
+website, the English keywords Weblate translates, and the contact sheet a
+new drawing is reviewed on. The picker gets the English keywords and those
+of the user's language, read from `hass.language` when it asks: one chunk
+a language, in `icons/spook/list.ts`. A test fails when they are stale,
 or a drawing breaks a rule of `design/icons/README.md`.
 
 The `my:` set is the SVG files in `spook/icons/` of the user's

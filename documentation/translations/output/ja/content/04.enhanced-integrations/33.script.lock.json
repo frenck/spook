@@ -206,8 +206,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "2f995ccbb0dfc8b8",
-      "source": "8efb129ad2e0df26",
+      "hash": "1d6475d82c5287e4",
+      "source": "52add5cd700c0b7f",
       "glossary": {
         "action": "アクション",
         "integration": "統合",
@@ -218,7 +218,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

@@ -177,8 +177,8 @@
     },
     {
       "id": "unknown-actions",
-      "hash": "0a4455bb166b1965",
-      "source": "c88b3f0332201693",
+      "hash": "3fda8463bcb491f4",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "Speichern",
         "action": "Aktion",
@@ -190,7 +190,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",

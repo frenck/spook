@@ -395,3 +395,23 @@ async def test_unreadable_spook_icons_mean_the_round_could_not_look(
     icons = await icon_checking.async_require_mdi_icons(hass)
     assert icons.unknown_name("spook:gohst") is None
     assert icons.unknown_name("mdi:ghost-bulb") == "ghost-bulb"
+
+
+def test_keywords_in_other_languages_are_one_string_an_icon() -> None:
+    """Weblate's files have the shape the bundle and the website read.
+
+    A name the set no longer has is fine: Weblate drops it on its next sync,
+    and the readers skip it until then.
+    """
+    generator = _generator()
+    files = list(generator.KEYWORDS.parent.glob("*.json"))
+    assert generator.KEYWORDS in files
+
+    for file in files:
+        words = json.loads(file.read_text(encoding="utf-8"))
+
+        assert isinstance(words, dict), file.name
+        assert all(
+            isinstance(name, str) and isinstance(keywords, str)
+            for name, keywords in words.items()
+        ), file.name

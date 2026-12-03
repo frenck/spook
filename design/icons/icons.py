@@ -25,6 +25,10 @@ Writes these, all generated, all committed:
         The drawings for the icon browser on the website: names, groups,
         keywords and paths, and the paths of the Material Design Icons each
         stands next to. One file, so the browser makes one request.
+    design/icons/keywords/en.json
+        The keywords of every icon, in English, one line each: the source
+        Weblate translates them from, into the other files next to it. The
+        bundle and the website add the ones of the reader's language.
     design/icons/contact-sheet.svg
         Every drawing of this folder between the Material Design Icons it
         stands next to, at 24 and 48 pixels, light and dark. What a review
@@ -73,6 +77,7 @@ PATHS = ROOT / "frontend" / "dashboard" / "src" / "icons" / "spook" / "paths.jso
 PICTURES = ROOT / "documentation" / "public" / "images" / "icons" / "spook"
 BROWSER = ROOT / "documentation" / "public" / "data" / "icons.json"
 SHEET = HERE / "contact-sheet.svg"
+KEYWORDS = HERE / "keywords" / "en.json"
 GHOST = ROOT / "design" / "spook" / "icons.py"
 
 # The Material Design Icons Home Assistant draws: the version its frontend
@@ -731,6 +736,15 @@ def outputs() -> dict[Path, str]:
     return {
         NAMES: names,
         PATHS: json.dumps(paths, indent=2) + "\n",
+        # One string an icon, not a list: a translator gives a language the
+        # words it searches with, as many as it needs, not one for each
+        # English one.
+        KEYWORDS: json.dumps(
+            {icon.name: ", ".join(icon.keywords) for icon in icons},
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
         BROWSER: _browser(drawn),
         SHEET: _sheet(drawn),
     } | pictures

@@ -22,6 +22,11 @@ documentation/translations/corpus/*/glossary.generated.yml
 # icon browser on the website. A test compares it with what the script writes.
 documentation/public/data/icons.json
 
+# The keywords of the icons in other languages: Weblate's, like the
+# translations of the integration.
+design/icons/keywords/*.json
+!design/icons/keywords/en.json
+
 # Written by the scripts in design/spook from spook.svg and spook.css. The next
 # run writes them again, so formatting them here only adds churn.
 design/spook/preview.html

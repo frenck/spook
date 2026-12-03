@@ -298,8 +298,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "bab805cbdf424580",
-      "source": "456bc017d190bdf6",
+      "hash": "47e1a4969db9f101",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -307,8 +307,8 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

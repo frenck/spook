@@ -199,8 +199,8 @@
     },
     {
       "id": "unknown-actions",
-      "hash": "92aaebab7f2dc555",
-      "source": "c88b3f0332201693",
+      "hash": "e9debbcf40001d2a",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "保存",
         "action": "アクション",
@@ -216,7 +216,7 @@
         "known limitations": "既知の制限"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",
