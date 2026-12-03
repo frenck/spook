@@ -2553,6 +2553,19 @@ Data:
 
 Documentation: https://spook.boo/timer#set-duration
 
+### `timer.set_remaining`: Set remaining time
+
+Sets how long a running or paused timer has left: exactly, at least, or at most. A paused timer stays paused.
+
+Target: `timer` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `remaining` (required, duration): How long the timer has left, at least one second. Longer than the timer's duration makes the duration grow along. Example: `00:05:00`.
+- `mode` (optional, one of `exact`, `at_least`, `at_most`): Exactly this, at least this (only ever adds time), or at most this (only ever takes time off). Default: `exact`.
+
+Documentation: https://spook.boo/timer#set-remaining-time
+
 ## tod
 
 ### `tod.set_times`: Set times

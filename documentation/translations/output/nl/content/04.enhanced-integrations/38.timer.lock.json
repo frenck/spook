@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1cab8abeedacf55b",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "67637f2b60903a6f",
+      "source": "247d83c876fa0013",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "d99015abee8b2f72",
-      "source": "51e0c09893147eb0",
+      "hash": "37c45e467571ba7c",
+      "source": "317500d8d878a502",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -27,17 +27,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "29b6c754fc9f3930",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "25857cc47085ccee",
+      "source": "4422191643f08c79",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "create-a-timer",
@@ -117,16 +117,43 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "292c44e1fe428efd",
+      "source": "1a9138177287c77e",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Mode": "Modus",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "4f519e41cd5acfbb",
-      "source": "05296846e851cdd2",
+      "hash": "6c449b13997e05e7",
+      "source": "5c353632e6cd0508",
       "glossary": {
         "action": "actie",
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     }
   ]
 }

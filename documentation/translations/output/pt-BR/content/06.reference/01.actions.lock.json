@@ -2233,6 +2233,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "timer-set-remaining-time",
+      "hash": "307fbf641d79bfe6",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "times-of-the-day-set-times",
       "hash": "ac51cb3e10648a9c",
       "source": "cb687cd624cb35d4",

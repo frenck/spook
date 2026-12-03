@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "76cb6263398f8065",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "228be3bcb083778f",
+      "source": "247d83c876fa0013",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "f1d6bbc6b78f807a",
-      "source": "51e0c09893147eb0",
+      "hash": "75ccce8764b35c4c",
+      "source": "317500d8d878a502",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -27,17 +27,17 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "03185f6e824bb89d",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "79145466648a7703",
+      "source": "4422191643f08c79",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "create-a-timer",
@@ -117,16 +117,43 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "48d8a89c822b60be",
+      "source": "1a9138177287c77e",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Mode": "Modus",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "c5116269abe51680",
-      "source": "05296846e851cdd2",
+      "hash": "a5337f516fd81cd6",
+      "source": "5c353632e6cd0508",
       "glossary": {
         "action": "Aktion",
         "helper": "Helfer",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     }
   ]
 }
