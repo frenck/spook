@@ -434,6 +434,11 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__search",
         "spook__search_catalog",
         "spook__list_features",
+        "spook__list_sidebar",
+        "spook__update_sidebar_item",
+        "spook__create_sidebar_shortcut",
+        "spook__update_sidebar_shortcut",
+        "spook__delete_sidebar_shortcut",
         "spook__ignore_ghost",
         "spook__unignore_ghost",
         "spook__fix_ghost",
@@ -474,10 +479,18 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__save_config",
         "spook__delete_config",
         "spook__set_exposure",
+        "spook__update_sidebar_item",
+        "spook__create_sidebar_shortcut",
+        "spook__update_sidebar_shortcut",
+        "spook__delete_sidebar_shortcut",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
     assert not tools["spook__ignore_ghost"].annotations.destructive
+    # A removed shortcut only comes back by adding it again. A hidden item
+    # comes back with one switch.
+    assert tools["spook__delete_sidebar_shortcut"].annotations.destructive
+    assert not tools["spook__update_sidebar_item"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:

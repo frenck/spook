@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ....sidebar_shortcuts import SidebarShortcutError, async_get_sidebar_shortcuts
+from ....sidebar_shortcuts import (
+    SidebarShortcutError,
+    async_describe_sidebar_shortcuts,
+    async_get_sidebar_shortcuts,
+)
 from ....websocket import AbstractSpookWebSocketCommand
-from .sidebar_shortcuts_list import async_describe_sidebar_shortcuts
 from .sidebar_shortcuts_update import SHORTCUT_FIELDS
 
 if TYPE_CHECKING:

@@ -8,9 +8,13 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv
 
-from ....sidebar_shortcuts import SidebarShortcutError, async_get_sidebar_shortcuts
+from ....sidebar_shortcuts import (
+    SidebarShortcutError,
+    async_describe_sidebar_shortcuts,
+    async_get_sidebar_shortcuts,
+    tidy_title,
+)
 from ....websocket import AbstractSpookWebSocketCommand
-from .sidebar_shortcuts_list import async_describe_sidebar_shortcuts
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -19,16 +23,11 @@ if TYPE_CHECKING:
 
 
 def _title(value: Any) -> str:
-    """Return the title without the spaces around it, and refuse an empty one.
-
-    The sidebar leaves out a panel without a title, so a shortcut without one
-    would be nowhere.
-    """
-    title = cv.string(value).strip()
-    if not title:
-        msg = "a shortcut needs a title"
-        raise vol.Invalid(msg)
-    return title
+    """Return the title without the spaces around it, and refuse an empty one."""
+    try:
+        return tidy_title(cv.string(value))
+    except ValueError as err:
+        raise vol.Invalid(str(err)) from err
 
 
 #: What a shortcut is made of, for adding one and for changing one. All of

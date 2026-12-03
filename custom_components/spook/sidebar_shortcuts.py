@@ -87,6 +87,18 @@ class SidebarShortcut:
     require_admin: bool
 
 
+def tidy_title(title: str) -> str:
+    """Return the title without the spaces around it.
+
+    Raises `ValueError` for an empty one: the sidebar leaves out a panel
+    without a title, so a shortcut without one would be nowhere.
+    """
+    if not (title := title.strip()):
+        msg = "a shortcut needs a title"
+        raise ValueError(msg)
+    return title
+
+
 @callback
 def normalize_path(path: str) -> str:
     """Return the path the way Home Assistant keeps a panel's URL path.
@@ -440,6 +452,23 @@ def async_get_sidebar_shortcuts(hass: HomeAssistant) -> SidebarShortcuts:
         shortcuts = hass.data[DATA_SIDEBAR_SHORTCUTS] = SidebarShortcuts(hass)
 
     return shortcuts
+
+
+@callback
+def async_describe_sidebar_shortcuts(hass: HomeAssistant) -> dict[str, Any]:
+    """Return every shortcut, in the order they were added.
+
+    `registered` is false for one that is not in the sidebar, because
+    something else had a page at its path when Spook set up.
+    """
+    shortcuts = async_get_sidebar_shortcuts(hass)
+    return {
+        "shortcuts": [
+            asdict(shortcut)
+            | {"registered": shortcuts.is_registered(shortcut.shortcut_id)}
+            for shortcut in shortcuts.shortcuts()
+        ]
+    }
 
 
 async def async_setup_sidebar_shortcuts(hass: HomeAssistant) -> CALLBACK_TYPE:

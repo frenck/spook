@@ -9,17 +9,22 @@ from homeassistant import loader
 from homeassistant.components.frontend import (
     DATA_DEFAULT_DARK_THEME,
     DATA_DEFAULT_THEME,
+    DATA_PANELS,
+    DATA_PANELS_CONFIG,
+    DATA_PANELS_STORE,
     DATA_THEMES,
     DATA_THEMES_STORE,
     DEFAULT_THEME,
+    PANELS_SAVE_DELAY,
 )
-from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
+from homeassistant.const import EVENT_PANELS_UPDATED, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import callback
 from homeassistant.helpers import target as target_helpers
 from homeassistant.helpers.service import _load_services_file
 from homeassistant.util.yaml import load_yaml_dict
 
 if TYPE_CHECKING:
+    from homeassistant.components.frontend import Panel
     from homeassistant.core import HomeAssistant, ServiceCall
     from homeassistant.helpers import device_registry as dr, issue_registry as ir
     from homeassistant.loader import Integration
@@ -322,3 +327,61 @@ async def async_load_stored_default_themes(
         return None, None
 
     return stored.get(DATA_DEFAULT_THEME), stored.get(DATA_DEFAULT_DARK_THEME)
+
+
+# The sidebar's items.
+#
+# Home Assistant changes a sidebar item for everybody with the websocket
+# command `frontend/update_panel`, which its screen for dashboards and
+# Spook's panel use. There is no function behind it for an integration to
+# call, so Spook's tools for assistants read and write what that command
+# does: one dict of changes per panel, kept by the frontend integration.
+# These functions are the only place Spook touches it, and none of the
+# names they use are in the frontend's `__all__`. The sidebar item tests
+# run the real command next to them, so the daily run against Home
+# Assistant's development branch notices when this moves.
+# Can go once the frontend integration has a function for it.
+
+
+@callback
+def async_get_panels(hass: HomeAssistant) -> dict[str, Panel]:
+    """Return the panels Home Assistant has, by their URL path."""
+    return hass.data.get(DATA_PANELS, {})
+
+
+@callback
+def async_get_panel_changes(hass: HomeAssistant, url_path: str) -> dict[str, Any]:
+    """Return what was changed of a panel, like its title, for everybody.
+
+    Empty when nothing was, or the frontend is not set up.
+    """
+    return dict(hass.data.get(DATA_PANELS_CONFIG, {}).get(url_path, {}))
+
+
+@callback
+def async_set_panel_changes(
+    hass: HomeAssistant, url_path: str, changes: Mapping[str, Any]
+) -> None:
+    """Change a panel for everybody, the way `frontend/update_panel` does.
+
+    A part that is None goes back to what the panel came with, a part left
+    out stays as it is. Every open frontend hears of it, and redraws its
+    sidebar.
+    """
+    panels_config = hass.data[DATA_PANELS_CONFIG]
+    panel_config = dict(panels_config.get(url_path, {}))
+    for key, value in changes.items():
+        if value is None:
+            panel_config.pop(key, None)
+        else:
+            panel_config[key] = value
+
+    if panel_config:
+        panels_config[url_path] = panel_config
+    else:
+        panels_config.pop(url_path, None)
+
+    hass.data[DATA_PANELS_STORE].async_delay_save(
+        lambda: hass.data[DATA_PANELS_CONFIG], PANELS_SAVE_DELAY
+    )
+    hass.bus.async_fire(EVENT_PANELS_UPDATED)
