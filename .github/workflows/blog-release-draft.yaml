@@ -1,0 +1,179 @@
+---
+name: Blog
+
+# A release gets a draft of its post on the blog, as a draft pull request.
+# The draft has what the release already says. Why the release matters is
+# for Frenck to write, by hand, before it goes out. No model in this loop.
+#
+# A workflow of its own, not a job in release.yaml: that one signs the
+# release, and a token that can open pull requests has no business near it.
+# A failed draft also does not make a release look failed.
+
+on:
+  release:
+    types:
+      - published
+  # The same for a release that is out already, like a retry after a failure.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag of the release, like v5.12.0"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  draft:
+    name: Draft the release post
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The post goes on top of main, not of the tag: the tag can be behind,
+      # and main is where the pull request goes.
+      - name: ⤵️ Check out code from GitHub
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: 🏗 Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "documentation/.nvmrc"
+          # The script uses Node.js alone, nothing to install or cache.
+          package-manager-cache: false
+
+      - name: 📥 Fetch the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
+            jq '.release' "${GITHUB_EVENT_PATH}" > "${RUNNER_TEMP}/release.json"
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" \
+              > "${RUNNER_TEMP}/release.json"
+          fi
+
+      # Prints the path of the post, or nothing when the release gets none:
+      # a patch release, a prerelease, or a post that exists already.
+      - name: ✍️ Write the post
+        id: post
+        working-directory: ./documentation
+        run: |
+          post="$(node scripts/release-post.ts "${RUNNER_TEMP}/release.json")"
+          echo "path=${post}" >> "${GITHUB_OUTPUT}"
+
+      # The commit goes in through the API, not with a git push: nothing on
+      # this runner holds a token git can use, and GitHub signs the commit.
+      #
+      # A pull request opened with this token starts no workflows, so CI
+      # does not run on it yet. It does once Frenck pushes his part to it, or
+      # closes and reopens it.
+      - name: 🚀 Open a draft pull request
+        if: steps.post.outputs.path != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POST: ${{ steps.post.outputs.path }}
+        run: |
+          tag="$(jq --raw-output '.tag_name' "${RUNNER_TEMP}/release.json")"
+          url="$(jq --raw-output '.html_url' "${RUNNER_TEMP}/release.json")"
+          version="${tag#v}"
+          branch="blog/release-${version}"
+
+          # A branch from an earlier run is a draft waiting for Frenck.
+          if git ls-remote --exit-code --heads origin "${branch}" > /dev/null; then
+            echo "::notice::${branch} exists already, nothing to do."
+            exit 0
+          fi
+
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+            --field ref="refs/heads/${branch}" \
+            --field sha="$(git rev-parse HEAD)" \
+            > /dev/null
+
+          gh api --method PUT "repos/${GITHUB_REPOSITORY}/contents/${POST}" \
+            --field message="Add the blog post for Spook ${version}" \
+            --field content="$(base64 --wrap=0 < "${POST}")" \
+            --field branch="${branch}" \
+            > /dev/null
+
+          # The pull request template, filled in. Quoted, so the backticks
+          # in it stay backticks.
+          cat > "${RUNNER_TEMP}/body.md" <<'BODY'
+          <!--- Provide a general summary of your changes in the Title above -->
+
+          ## Description
+
+          <!--- Describe your changes in detail -->
+
+          The draft of the blog post for [Spook @VERSION@](@URL@), made from its release notes: the intro, the new features and the breaking changes. Bug fixes and dependency updates are a link to the release on GitHub.
+
+          Before this goes out:
+
+          - [ ] Write why this release matters, in the spot marked for it.
+          - [ ] Replace the placeholder `description`.
+          - [ ] Add a picture, if the release has one worth showing.
+          - [ ] Mark it ready for review.
+
+          ## Motivation and Context
+
+          <!--- Why is this change required? What problem does it solve? -->
+          <!--- If it fixes an open issue, please link to the issue here. -->
+
+          Majors and minors get a post on the blog. This saves copying the release notes over by hand.
+
+          ## How has this been tested?
+
+          <!--- Please describe in detail how you tested your changes. -->
+          <!--- Include details of your testing environment, tests ran to see how -->
+          <!--- your change affects other areas of the code, etc. -->
+
+          Not yet. A pull request opened by GitHub Actions starts no workflows. CI runs once a commit is pushed to it, or after closing and reopening it.
+
+          ## Screenshots (if appropriate):
+
+          <!-- A picture tell a thousand words -->
+
+          ## Types of changes
+
+          <!--- What types of changes does your code introduce? Put an `x` in all the boxes that apply: -->
+
+          - [ ] Bug fix (non-breaking change which fixes an issue)
+          - [ ] New feature (non-breaking change which adds functionality)
+          - [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
+          - [x] Other
+
+          ## Checklist
+
+          <!--- Go over all the following points, and put an `x` in all the boxes that apply. -->
+          <!--- If you're unsure about any of these, don't hesitate to ask. We're here to help! -->
+
+          - [x] My code follows the code style of this project.
+          - [ ] My change requires a change to the documentation.
+          - [ ] I have updated the documentation accordingly.
+          - [x] I did not edit machine-translated files in `documentation/translations/output/`.
+          BODY
+          sed --in-place \
+            --expression="s|@VERSION@|${version}|g" \
+            --expression="s|@URL@|${url}|g" \
+            "${RUNNER_TEMP}/body.md"
+
+          # Opening a pull request needs "Allow GitHub Actions to create and
+          # approve pull requests" in the settings of the repository. Without
+          # it, the branch is there, and the error says where to open it.
+          if ! gh pr create \
+            --repo "${GITHUB_REPOSITORY}" \
+            --draft \
+            --base main \
+            --head "${branch}" \
+            --title "Add the blog post for Spook ${version}" \
+            --body-file "${RUNNER_TEMP}/body.md" \
+            --label documentation; then
+            compare="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+            echo "::error::Could not open the pull request. The post is on ${branch}: ${compare}"
+            exit 1
+          fi

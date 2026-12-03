@@ -1,0 +1,100 @@
+Enjoying Spook? 👻 A ⭐ on [GitHub](https://github.com/frenck/spook) lets others know Spook is actually pretty great. [Sponsoring Frenck](https://github.com/sponsors/frenck) keeps this ghost well fed. And his free bi-weekly [newsletter](https://frenck.dev/newsletter/) keeps your inner ghost well fed.
+
+# 👻👻👻👻👻👻👻👻👻👻
+
+**Spook got a lot faster.** 🏎️
+
+On big setups, Spook could make Home Assistant hang for seconds after a reload or a change. Not anymore: Spook now reads less, looks less often, and only looks again when something actually changed.
+
+**And a brand new website, in nine languages.** [spook.boo](https://spook.boo) is rebuilt from scratch, in English, Dutch, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese and Japanese.
+
+<img width="1600" height="947" alt="image" src="https://github.com/user-attachments/assets/5cd6daae-51ba-4557-b087-ef9101a920b1" />
+
+Also new: a repair for files in your `www` folder that anyone can download, by @DCSBL. And fewer false alarms all around.
+
+Thanks @belzadur, @surajvelip, @DTTerastar, @DCSBL, @olliemaller, @Zedas030, @Komzpa, @mvanhorn, @cnotin, @HoneyBearTech and @balloobbot for the pull requests, @nathan-curtis, @fbloemhof, @adorobis, @J54Git, @emilianogetino, @niekdemelker, @Sanaki, @mvdwetering, @I-am-Joel, @rrooggiieerr, @jan-tdy, @KernSani and @Didgeridrew for the reports, and Milan Šalka and the other translators on Weblate. 🫶
+
+../Frenck
+
+<p>
+  <a href="https://www.linkedin.com/in/frenck/"><img src="https://github.com/frenck/frenck/raw/main/images/linkedin.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://youtube.com/@frenck"><img src="https://github.com/frenck/frenck/raw/main/images/youtube.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://bsky.app/profile/frenck.social"><img src="https://github.com/frenck/frenck/raw/main/images/bluesky.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://fosstodon.org/@frenck"><img src="https://github.com/frenck/frenck/raw/main/images/mastodon.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.instagram.com/frenck/"><img src="https://github.com/frenck/frenck/raw/main/images/instagram.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.threads.net/@frenck"><img src="https://github.com/frenck/frenck/raw/main/images/threads.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.facebook.com/frenck.dev/"><img src="https://github.com/frenck/frenck/raw/main/images/facebook.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://x.com/frenck"><img src="https://github.com/frenck/frenck/raw/main/images/x.svg" width="18" height="18"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.tiktok.com/@frenck.nl"><img src="https://github.com/frenck/frenck/raw/main/images/tiktok.svg" width="18" height="18"></a>
+</p>
+
+Blogging my personal ramblings at <a href="https://frenck.dev">frenck.dev</a>
+Or subscribe to my bi-weekly newsletter: https://frenck.dev/newsletter
+
+# 👻👻👻👻👻👻👻👻👻👻
+
+## ✨ New features
+
+- Make a repair when a file is served from the `www` folder that likely unintentional @DCSBL (#2078)
+- A new website for Spook, in nine languages @frenck (#2130)
+
+## 🐛 Bug fixes
+
+- Use TemperatureDeltaConverter for temperature steps @olliemaller (#2057)
+- Don't crash the custom integrations sensor while the loader rescans @Zedas030 (#2094)
+- Do not judge attributes of unavailable entities @Komzpa (#2074)
+
+## 🚀 Enhancements
+
+- Stop re-reading unchanged configurations and dashboards every inspection round @belzadur (#2028)
+- Keep cached readings with their automation or script so reloads free them @frenck (#2111)
+- Only look again for unknown devices when a named device comes or goes @DTTerastar (#2054)
+- Skip re-inspections when a config entry only changed state @surajvelip (#2046)
+- Say when an unknown icon sits under the one from the entity settings @frenck (#2118)
+- Leave out a blueprint's actions for integrations that are not loaded @frenck (#2121)
+- Say what differs when a best guess looks the same as what was written @frenck (#2124)
+- Let repair inspections take turns @frenck (#2131)
+- Read the alert configuration once per run @frenck (#2132)
+- Stop waking 19 repairs on every reload of every domain @frenck (#2138)
+- Let script repairs look once a script reload is done @frenck (#2140)
+- Read the template entities from YAML without remembering @frenck (#2147)
+- Walk every automation and script only for something in question @frenck (#2153)
+
+## 🧰 Maintenance
+
+- Migrate tests to pytest-homeassistant @balloobbot (#2070)
+- Keep the clock out of a test that counts event loop turns @frenck (#2119)
+- Pass only what changed to the registries, without the UNDEFINED alias @frenck (#2125)
+
+## 📚 Documentation
+
+- Fix broken links to the Other features page @HoneyBearTech (#2098)
+- Clarify wait for a condition timeout behavior @cnotin (#2073)
+- Write the Spanish home page the way Spanish says it @frenck (#2141)
+
+## 🌍 Translations
+
+- Translations update from Hosted Weblate @weblate (#2080)
+- Translations update from Hosted Weblate @weblate (#2079)
+- Translations update from Hosted Weblate @weblate (#2127)
+- Translations update from Hosted Weblate @weblate (#2128)
+
+## ⬆️ Dependency updates
+
+<details>
+<summary>3 changes</summary>
+
+- ⬆️ Update dependency zizmor to v1.31.0 @[renovate[bot]](https://github.com/apps/renovate) (#2002)
+- ⬆️ Update github/codeql-action action to v4.39.0 @[renovate[bot]](https://github.com/apps/renovate) (#2004)
+- ⬆️ Update dependency ruff to v0.17.1 @[renovate[bot]](https://github.com/apps/renovate) (#2007)
+</details>
+
+# 👻👻👻👻👻👻👻👻👻👻
