@@ -353,6 +353,12 @@ watch(
 // heading on this page drops these again. A `router.replace` would keep
 // them, and scroll the page on every key typed.
 watch([search, group, selected], () => {
+  // Not before the icons are in: until then, the address is still what
+  // the page has to restore, and with no icons it stays what it was.
+  if (!catalog.value) {
+    return;
+  }
+
   const url = new URL(window.location.href);
   const set = (key: string, value: string | undefined) =>
     value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
