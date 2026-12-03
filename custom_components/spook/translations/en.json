@@ -6951,6 +6951,18 @@
           "description": "I listen on your network, over Bluetooth and to your infrared receivers, for devices that need an integration you do not have yet. What I find shows up as discovered under Settings, Devices & services. I only know the devices on my own reviewed list, and nothing is installed until you select Install. Switched off, I stop listening and take down what I found. Integrations you installed stay installed."
         }
       },
+      "browser_tab": {
+        "title": "Browser tab",
+        "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them while my dashboard elements are switched on. Home Assistant installed as an app picks them up the next time it checks.",
+        "tab_title": {
+          "name": "Title",
+          "description": "Shown after the name of the page, in place of \"Home Assistant\". Empty keeps Home Assistant's own."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "An image in the www folder of your configuration, by its path under /local/. A square PNG or SVG of 512 pixels or more looks good everywhere. Empty keeps Home Assistant's own."
+        }
+      },
       "units": {
         "days": "days",
         "hours": "hours",

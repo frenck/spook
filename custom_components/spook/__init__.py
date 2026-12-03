@@ -18,6 +18,7 @@ from homeassistant.core import (
 from homeassistant.helpers import issue_registry as ir
 
 from .automation_runs import async_setup_automation_runs
+from .browser_tab import async_setup_browser_tab
 from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
 from .dashboard_bundle import async_setup_dashboard_bundle
@@ -322,6 +323,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # The dashboard bundle, on every page. After the files, so a page is
     # never told to load what is not served.
     entry.async_on_unload(await async_setup_dashboard_bundle(hass))
+
+    # The title and icon somebody set for Home Assistant in a browser, in
+    # the manifest an installed app reads. The bundle does the open tabs.
+    entry.async_on_unload(await async_setup_browser_tab(hass))
 
     # Discovery of devices that need an integration from the Marketplace,
     # unless somebody switched it off in Spook's settings.

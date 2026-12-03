@@ -264,6 +264,8 @@ export const homeAssistant = (
       failed_integrations_after_minutes: 15,
       backup_late_days: 1,
       discovery: true,
+      browser_tab_title: null,
+      browser_tab_icon: null,
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,
@@ -341,11 +343,18 @@ export const homeAssistant = (
         if (state.refuseSettingsUpdate) {
           throw state.refuseSettingsUpdate;
         }
-        // Every setting the message has, like the backend.
+        // Every setting the message has, like the backend: text tidied,
+        // and empty is unset.
         for (const key of Object.keys(state.settings)) {
+          if (!(key in message)) {
+            continue;
+          }
           const value = message[key];
           if (typeof value === "number" || typeof value === "boolean") {
             state.settings = { ...state.settings, [key]: value };
+          } else if (typeof value === "string" || value === null) {
+            const text = value?.trim() || null;
+            state.settings = { ...state.settings, [key]: text };
           }
         }
         onSettings?.({ settings: { ...state.settings } });

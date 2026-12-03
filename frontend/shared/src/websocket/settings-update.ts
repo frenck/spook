@@ -1,6 +1,7 @@
 /**
  * `spook/settings/update`: changes Spook's own settings. Administrators
- * only. A setting left out stays as it is.
+ * only. A setting left out stays as it is. A text setting that is `null` or
+ * empty is unset.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
@@ -22,6 +23,9 @@ export const SETTING_LIMITS: Record<
   failed_integrations_after_minutes: { lowest: 1, highest: 1440 },
   backup_late_days: { lowest: 1, highest: 30 },
 };
+
+/** The most characters a browser tab title can have, like Spook has it. */
+export const BROWSER_TAB_TITLE_LONGEST = 64;
 
 /** Changes these settings, and resolves with every setting as it is now. */
 export const updateSpookSettings = (

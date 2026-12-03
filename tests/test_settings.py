@@ -12,6 +12,8 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from custom_components.spook.settings import (
+    BROWSER_TAB_ICON,
+    BROWSER_TAB_TITLE,
     DATA_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
     DISCOVERY,
@@ -898,3 +900,131 @@ async def test_a_number_that_makes_no_sense_changes_nothing(
         settings.async_set_numbers(values)
 
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+
+
+async def test_nothing_sets_a_browser_tab_title_or_icon(hass: HomeAssistant) -> None:
+    """Test a Spook that was never told one has neither: Home Assistant's own."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.text(BROWSER_TAB_TITLE) is None
+    assert settings.text(BROWSER_TAB_ICON) is None
+
+
+async def test_a_browser_tab_title_and_icon_are_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test they go on disk tidied up, are read back, and leave once cleared."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    settings.async_set_texts(
+        {BROWSER_TAB_TITLE: "  Beach house ", BROWSER_TAB_ICON: "/local/tab.png"}
+    )
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {},
+        "browser_tab_title": "Beach house",
+        "browser_tab_icon": "/local/tab.png",
+    }
+
+    hass.data.pop(DATA_SETTINGS)
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert settings.text(BROWSER_TAB_TITLE) == "Beach house"
+    assert settings.text(BROWSER_TAB_ICON) == "/local/tab.png"
+
+    # Nothing but spaces is no title, same as none at all.
+    settings.async_set_texts({BROWSER_TAB_TITLE: "   ", BROWSER_TAB_ICON: None})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_a_browser_tab_title_is_one_signal_per_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test a new title tells who follows, and the same title again does not."""
+    heard: list[None] = []
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
+    settings = async_get_settings(hass)
+
+    settings.async_set_texts({BROWSER_TAB_TITLE: "Beach house"})
+    settings.async_set_texts({BROWSER_TAB_TITLE: " Beach house"})
+    settings.async_set_texts({BROWSER_TAB_ICON: None})
+
+    assert heard == [None]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"haunting_title": "Boo"},
+        {BROWSER_TAB_TITLE: "x" * 65},
+        {BROWSER_TAB_TITLE: "Beach\nhouse"},
+        {BROWSER_TAB_ICON: "tab.png"},
+        {BROWSER_TAB_ICON: "https://example.com/tab.png"},
+        {BROWSER_TAB_ICON: "/local/../secrets.yaml"},
+        {BROWSER_TAB_ICON: "/local/icons//tab.png"},
+        {BROWSER_TAB_ICON: "/local/%2e%2e/tab.png"},
+        {BROWSER_TAB_ICON: "/local/tab.png?v=2"},
+        {BROWSER_TAB_ICON: "/local/tab.gif"},
+        {BROWSER_TAB_ICON: "/local/"},
+        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: "/static/tab.png"},
+    ],
+)
+async def test_a_text_that_makes_no_sense_changes_nothing(
+    hass: HomeAssistant, values: dict[str, Any]
+) -> None:
+    """Test an unknown setting or a value Spook cannot use is refused, all of it.
+
+    An icon is a file in the `www` folder, and nothing that could be another
+    site or a path out of that folder.
+    """
+    settings = async_get_settings(hass)
+
+    with pytest.raises(ValueError, match=r"no setting|title|icon"):
+        settings.async_set_texts(values)
+
+    assert settings.text(BROWSER_TAB_TITLE) is None
+    assert settings.text(BROWSER_TAB_ICON) is None
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        (BROWSER_TAB_TITLE, 42),
+        (BROWSER_TAB_TITLE, ""),
+        (BROWSER_TAB_TITLE, "x" * 65),
+        (BROWSER_TAB_ICON, "/local/../secrets.yaml"),
+        (BROWSER_TAB_ICON, ["/local/tab.png"]),
+    ],
+)
+async def test_a_text_on_disk_that_makes_no_sense_is_unset(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    key: str,
+    value: Any,
+) -> None:
+    """Test a value Spook would not take from a frontend is not read from disk.
+
+    The file can be edited by hand. A path out of the `www` folder in there
+    is no icon either.
+    """
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False}}, key: value},
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.text(key) is None
+    assert not settings.is_enabled("empty_areas")

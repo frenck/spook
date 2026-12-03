@@ -1,0 +1,269 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { HomeAssistant } from "@spook/shared/hass";
+import {
+  BrowserTab,
+  followBrowserTab,
+  ownTitle,
+  RETRY_AFTER,
+} from "../src/browser-tab";
+
+const DASH = "\u2013";
+
+// The head the frontend serves, with what matters here.
+const HEAD = `
+  <title>Home Assistant</title>
+  <link rel="icon" href="/static/icons/favicon.ico" />
+  <link rel="apple-touch-icon" href="/static/icons/favicon-apple-180x180.png" />
+  <link rel="mask-icon" href="/static/icons/mask-icon.svg" />
+`;
+
+const icon = () =>
+  document.head.querySelector('link[rel="icon"]')?.getAttribute("href");
+
+const appleIcon = () =>
+  document.head
+    .querySelector('link[rel="apple-touch-icon"]')
+    ?.getAttribute("href");
+
+/** Lets the observer hear what changed, the way a browser does after a task. */
+const observed = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Navigates, the way the frontend writes the title of the next page. */
+const navigate = async (page: string) => {
+  document.title = `${page} ${DASH} Home Assistant`;
+  await observed();
+};
+
+beforeEach(() => {
+  document.head.innerHTML = HEAD;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("ownTitle", () => {
+  it("keeps the name of the page, and swaps Home Assistant", () => {
+    expect(ownTitle(`Settings ${DASH} Home Assistant`, "Beach house")).toBe(
+      `Settings ${DASH} Beach house`,
+    );
+  });
+
+  it("swaps a title that is only Home Assistant", () => {
+    expect(ownTitle("Home Assistant", "Beach house")).toBe("Beach house");
+  });
+
+  it("leaves a title the frontend did not write alone", () => {
+    expect(ownTitle("My own panel", "Beach house")).toBe("My own panel");
+    expect(ownTitle("Home Assistant fans", "Beach house")).toBe(
+      "Home Assistant fans",
+    );
+  });
+});
+
+describe("the browser tab", () => {
+  it("changes nothing while nothing is set", async () => {
+    const tab = new BrowserTab();
+    tab.set({ title: null, icon: null });
+    await navigate("Energy");
+
+    expect(document.title).toBe(`Energy ${DASH} Home Assistant`);
+    expect(icon()).toBe("/static/icons/favicon.ico");
+    tab.stop();
+  });
+
+  it("keeps the title in step with every navigation", async () => {
+    document.title = `Overview ${DASH} Home Assistant`;
+    const tab = new BrowserTab();
+
+    tab.set({ title: "Beach house", icon: null });
+    expect(document.title).toBe(`Overview ${DASH} Beach house`);
+
+    await navigate("Settings");
+    expect(document.title).toBe(`Settings ${DASH} Beach house`);
+
+    await navigate("Energy");
+    expect(document.title).toBe(`Energy ${DASH} Beach house`);
+    tab.stop();
+  });
+
+  it("swaps one title for another, and gives the frontend's back", async () => {
+    const tab = new BrowserTab();
+    await navigate("Settings");
+
+    tab.set({ title: "Beach house", icon: null });
+    tab.set({ title: "Cabin", icon: null });
+    expect(document.title).toBe(`Settings ${DASH} Cabin`);
+
+    tab.set({ title: null, icon: null });
+    expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
+
+    // And it stays the frontend's from then on.
+    await navigate("Energy");
+    expect(document.title).toBe(`Energy ${DASH} Home Assistant`);
+    tab.stop();
+  });
+
+  it("does not write the title over and over", async () => {
+    const tab = new BrowserTab();
+    tab.set({ title: "Beach house", icon: null });
+    const writes = vi.spyOn(document, "title", "set");
+
+    await navigate("Settings");
+    await observed();
+    await observed();
+
+    // The frontend's write, and Spook's one answer to it.
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect(document.title).toBe(`Settings ${DASH} Beach house`);
+    tab.stop();
+  });
+
+  it("swaps the icon of the tab, and leaves the home screen's alone", () => {
+    const tab = new BrowserTab();
+
+    tab.set({ title: null, icon: "/local/tab.png" });
+    expect(icon()).toBe("/local/tab.png");
+    expect(appleIcon()).toBe("/static/icons/favicon-apple-180x180.png");
+
+    tab.set({ title: null, icon: "/local/other.svg" });
+    expect(icon()).toBe("/local/other.svg");
+
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe("/static/icons/favicon.ico");
+    tab.stop();
+  });
+
+  it("puts Home Assistant's own back once it stops", async () => {
+    const tab = new BrowserTab();
+    await navigate("Settings");
+    tab.set({ title: "Beach house", icon: "/local/tab.png" });
+
+    tab.stop();
+
+    expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
+    expect(icon()).toBe("/static/icons/favicon.ico");
+
+    // And it no longer follows.
+    await navigate("Energy");
+    expect(document.title).toBe(`Energy ${DASH} Home Assistant`);
+  });
+});
+
+/** A connection that hands out the settings subscription to the test. */
+const fakeConnection = () => {
+  let send: ((event: unknown) => void) | undefined;
+  const stops: ReturnType<typeof vi.fn>[] = [];
+  let ready: (() => void) | undefined;
+
+  const subscribeMessage = vi.fn(
+    (callback: (event: unknown) => void, message: { type: string }) => {
+      expect(message).toEqual({ type: "spook/settings/subscribe" });
+      send = callback;
+      const stop = vi.fn(() => Promise.resolve());
+      stops.push(stop);
+      return Promise.resolve(stop);
+    },
+  );
+
+  const connection = {
+    subscribeMessage,
+    subscribeEvents: vi.fn(),
+    addEventListener: vi.fn((type: string, callback: () => void) => {
+      if (type === "ready") {
+        ready = callback;
+      }
+    }),
+    removeEventListener: vi.fn(),
+  } as unknown as HomeAssistant["connection"];
+
+  return {
+    connection,
+    subscribeMessage,
+    stops,
+    send: (event: unknown) => send?.(event),
+    reconnect: () => ready?.(),
+  };
+};
+
+const settings = (title: string | null, icon: string | null = null) => ({
+  settings: {
+    low_battery_level: 20,
+    browser_tab_title: title,
+    browser_tab_icon: icon,
+  },
+});
+
+describe("following Spook's settings", () => {
+  it("shows what Spook has set, and whatever it changes to", async () => {
+    const fake = fakeConnection();
+    await navigate("Settings");
+    const stop = followBrowserTab(fake.connection);
+
+    fake.send(settings("Beach house", "/local/tab.png"));
+    expect(document.title).toBe(`Settings ${DASH} Beach house`);
+    expect(icon()).toBe("/local/tab.png");
+
+    fake.send(settings(null));
+    expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
+    expect(icon()).toBe("/static/icons/favicon.ico");
+    stop();
+  });
+
+  it("keeps what was set while Spook reloads, and asks again", async () => {
+    vi.useFakeTimers();
+    const fake = fakeConnection();
+    const stop = followBrowserTab(fake.connection);
+    fake.send(settings("Beach house"));
+
+    fake.send({ not_loaded: true });
+    expect(document.title).toBe("Beach house");
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    expect(fake.subscribeMessage).toHaveBeenCalledTimes(2);
+
+    fake.send(settings("Cabin"));
+    expect(document.title).toBe("Cabin");
+    stop();
+  });
+
+  it("starts over after a reconnect", async () => {
+    const fake = fakeConnection();
+    const stop = followBrowserTab(fake.connection);
+    await Promise.resolve();
+
+    fake.reconnect();
+    await Promise.resolve();
+
+    expect(fake.subscribeMessage).toHaveBeenCalledTimes(2);
+    expect(fake.stops[0]).toHaveBeenCalled();
+    stop();
+  });
+
+  it("asks again while Spook is not there yet", async () => {
+    vi.useFakeTimers();
+    const fake = fakeConnection();
+    fake.subscribeMessage.mockRejectedValueOnce({ code: "unknown_command" });
+
+    const stop = followBrowserTab(fake.connection);
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+
+    expect(fake.subscribeMessage).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("stops following, and gives the tab back", async () => {
+    const fake = fakeConnection();
+    const stop = followBrowserTab(fake.connection);
+    fake.send(settings("Beach house", "/local/tab.png"));
+    await Promise.resolve();
+
+    stop();
+    await Promise.resolve();
+
+    expect(fake.stops[0]).toHaveBeenCalled();
+    expect(document.title).toBe("Home Assistant");
+    expect(icon()).toBe("/static/icons/favicon.ico");
+  });
+});

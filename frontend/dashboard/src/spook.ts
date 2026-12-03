@@ -11,6 +11,7 @@
  * from it until the page reloads.
  */
 import { openBrowserDashboard } from "./browser-dashboard";
+import { startBrowserTab } from "./browser-tab";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
 
@@ -44,3 +45,7 @@ registerAll(
     import: "default",
   }),
 );
+
+// The title and icon of the browser tab, if somebody set them for Spook.
+// Last: the elements matter more to a page than its tab.
+startBrowserTab();

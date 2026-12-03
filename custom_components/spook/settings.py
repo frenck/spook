@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
@@ -169,6 +171,89 @@ SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
     DISCOVERY: True,
 }
 
+#: What a browser tab says in place of "Home Assistant", and the name of
+#: Home Assistant installed as an app. Not set: "Home Assistant".
+BROWSER_TAB_TITLE: Final = "browser_tab_title"
+#: The image a browser tab shows, and the icon of Home Assistant installed
+#: as an app, by its path under `/local/`. Not set: Home Assistant's own.
+BROWSER_TAB_ICON: Final = "browser_tab_icon"
+
+#: Long enough for "Beach house, upstairs tablet", short enough to leave
+#: room for the name of the page in a tab.
+BROWSER_TAB_TITLE_LONGEST: Final = 64
+_BROWSER_TAB_ICON_LONGEST: Final = 255
+
+#: The images a browser tab and an installed app both show, by extension,
+#: with the type the manifest says they are.
+BROWSER_TAB_ICON_TYPES: Final[Mapping[str, str]] = {
+    ".ico": "image/x-icon",
+    ".jpeg": "image/jpeg",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+}
+
+_LOCAL_URL: Final = "/local/"
+
+
+def check_browser_tab_title(title: str) -> str:
+    """Return the title as Spook keeps it, or raise `ValueError` with why not.
+
+    One line of text: it goes into a tab, and into the name of an app.
+    """
+    title = title.strip()
+    if len(title) > BROWSER_TAB_TITLE_LONGEST:
+        msg = f"A title is {BROWSER_TAB_TITLE_LONGEST} characters at most"
+        raise ValueError(msg)
+
+    if not title.isprintable():
+        msg = "A title is one line of plain text"
+        raise ValueError(msg)
+
+    return title
+
+
+def check_browser_tab_icon(icon: str) -> str:
+    """Return the path as Spook keeps it, or raise `ValueError` with why not.
+
+    A file in the `www` folder of the configuration, the way Home Assistant
+    serves it: `/local/` and its path in there. Nothing else: an image from
+    elsewhere on the internet would tell that site every time a page of Home
+    Assistant opens, and a path out of that folder is a path to a secret.
+    """
+    icon = icon.strip()
+    if (
+        len(icon) > _BROWSER_TAB_ICON_LONGEST
+        or not icon.isprintable()
+        or not icon.startswith(_LOCAL_URL)
+    ):
+        msg = "An icon is a file in your www folder, like /local/tab.png"
+        raise ValueError(msg)
+
+    # Plain names only, so the path is the file it says it is.
+    names = icon.removeprefix(_LOCAL_URL).split("/")
+    if any(name in ("", ".", "..") or "\\" in name for name in names) or any(
+        character in icon for character in "?#%"
+    ):
+        msg = "An icon is a plain path to a file in your www folder"
+        raise ValueError(msg)
+
+    if PurePosixPath(icon).suffix.lower() not in BROWSER_TAB_ICON_TYPES:
+        msg = "An icon is a PNG, SVG, ICO, WebP or JPEG image"
+        raise ValueError(msg)
+
+    return icon
+
+
+#: Every setting that is text, with what makes it one Spook can use. Same as
+#: the numbers: adding one here is all it takes to store it, read it back,
+#: change it over the websocket and send it along. Not set is `None`.
+TEXT_SETTINGS: Final[Mapping[str, Callable[[str], str]]] = {
+    BROWSER_TAB_TITLE: check_browser_tab_title,
+    BROWSER_TAB_ICON: check_browser_tab_icon,
+}
+
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
 _EXCLUSIONS = "exclusions"
@@ -279,6 +364,29 @@ def _read_switches(stored: object) -> dict[str, bool]:
     return read
 
 
+def _read_texts(stored: object) -> dict[str, str | None]:
+    """Return every setting that is text, read back from disk.
+
+    Not set for one without a value, or with one Spook would not take from
+    a frontend either.
+    """
+    read: dict[str, str | None] = {}
+    for key, check in TEXT_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        read[key] = None
+        if value is None:
+            continue
+
+        if isinstance(value, str):
+            with suppress(ValueError):
+                read[key] = check(value) or None
+
+        if read[key] is None:
+            LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+
+    return read
+
+
 def _check_values(values: Mapping[str, int | bool]) -> None:
     """Raise for a setting Spook does not have, or a value it cannot be.
 
@@ -384,6 +492,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
         self._numbers = _read_numbers(stored)
         self._switches = _read_switches(stored)
+        self._texts = _read_texts(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -558,6 +667,45 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
 
     @callback
+    def text(self, key: str) -> str | None:
+        """Return a setting that is text, by its key, or `None` while unset."""
+        return self._texts[key]
+
+    @callback
+    def async_set_texts(self, values: Mapping[str, str | None]) -> None:
+        """Set text settings, and tell who follows them.
+
+        `None` or nothing but spaces unsets one. Several at once are one write
+        and one signal. A value that already is what it is asked to be is no
+        change, and nobody is told. A key Spook does not have, or a value it
+        cannot use, raises `ValueError`, and nothing changes.
+        """
+        # Checked before anything changes: all of them, or none.
+        checked: dict[str, str | None] = {}
+        for key, value in values.items():
+            if (check := TEXT_SETTINGS.get(key)) is None:
+                msg = f"Spook has no setting {key}"
+                raise ValueError(msg)
+
+            if value is None or not value.strip():
+                checked[key] = None
+                continue
+
+            checked[key] = check(value)
+
+        changed = False
+        for key, value in checked.items():
+            if self._texts[key] != value:
+                self._texts[key] = value
+                changed = True
+
+        if not changed:
+            return
+
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
+
+    @callback
     def is_enabled(self, rule_id: str) -> bool:
         """Return whether this rule is on."""
         return self._rules.get(rule_id, {}).get(_ENABLED, True) is not False
@@ -640,6 +788,10 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         for key, default in SWITCH_SETTINGS.items():
             if (flipped := self._switches[key]) != default:
                 data[key] = flipped
+
+        data.update(
+            {key: value for key, value in self._texts.items() if value is not None}
+        )
 
         return data
 

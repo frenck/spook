@@ -4,9 +4,11 @@
  * live: changed in another tab, or by another administrator, the field
  * shows it.
  */
+import { BROWSER_TAB_TITLE_LONGEST } from "@spook/shared/websocket/settings-update";
 import PanelCard from "./PanelCard.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
 import SettingSwitchRow from "./SettingSwitchRow.vue";
+import SettingTextRow from "./SettingTextRow.vue";
 import { useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
@@ -126,6 +128,49 @@ const { settings, problem, update, heard } = useSpookSettings();
           :description="t('settings_page.discovery.find_devices.description')"
           :update="update"
         />
+      </PanelCard>
+
+      <PanelCard
+        :title="t('settings_page.browser_tab.title')"
+        icon="i-mdi-tab"
+        data-browser-tab
+      >
+        <p
+          class="border-b border-muted px-4 py-3 text-[13px]/snug text-muted sm:px-5"
+        >
+          {{ t("settings_page.browser_tab.intro") }}
+        </p>
+        <SettingTextRow
+          setting="browser_tab_title"
+          :saved="settings.browser_tab_title"
+          :name="t('settings_page.browser_tab.tab_title.name')"
+          :description="t('settings_page.browser_tab.tab_title.description')"
+          placeholder="Home Assistant"
+          :maxlength="BROWSER_TAB_TITLE_LONGEST"
+          :update="update"
+          :heard="heard"
+        />
+        <SettingTextRow
+          setting="browser_tab_icon"
+          :saved="settings.browser_tab_icon"
+          :name="t('settings_page.browser_tab.icon.name')"
+          :description="t('settings_page.browser_tab.icon.description')"
+          placeholder="/local/tab.png"
+          :update="update"
+          :heard="heard"
+        >
+          <template #aside>
+            <!-- The icon as the tab shows it: a file that is not there, or
+                 not an image, shows as broken here too. -->
+            <img
+              v-if="settings.browser_tab_icon"
+              :src="settings.browser_tab_icon"
+              alt=""
+              class="size-5 object-contain"
+              data-icon-preview
+            />
+          </template>
+        </SettingTextRow>
       </PanelCard>
     </template>
   </div>

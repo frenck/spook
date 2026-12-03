@@ -794,3 +794,144 @@ describe("the low battery level", () => {
     expect(followsSettings()).toBe(false);
   });
 });
+
+describe("the browser tab", () => {
+  const title = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>('[data-setting="browser_tab_title"] input');
+  const icon = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>('[data-setting="browser_tab_icon"] input');
+
+  /**
+   * Types into a field, without leaving it. Not `setValue`: that sends a
+   * `change` too, which is the field taking it.
+   */
+  const typeInto = async (input: ReturnType<typeof title>, value: string) => {
+    input.element.value = value;
+    await input.trigger("input");
+  };
+
+  /** Types into a field, and leaves it: the browser's `change`. */
+  const enter = async (input: ReturnType<typeof title>, value: string) => {
+    await typeInto(input, value);
+    await input.trigger("change");
+    await flushPromises();
+  };
+
+  it("shows Home Assistant's own while nothing is set", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(title(wrapper).element.value).toBe("");
+    expect(title(wrapper).attributes("placeholder")).toBe("Home Assistant");
+    expect(title(wrapper).attributes("maxlength")).toBe("64");
+    expect(icon(wrapper).element.value).toBe("");
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+  });
+
+  it("saves a title once the field takes it, tidied", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "  Beach house ");
+    await flushPromises();
+    // Not while it is typed.
+    expect(updates(callWS)).toEqual([]);
+
+    await title(wrapper).trigger("change");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Beach house");
+    expect(title(wrapper).element.value).toBe("Beach house");
+  });
+
+  it("unsets a title left empty", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(title(wrapper).element.value).toBe("Beach house");
+
+    await enter(title(wrapper), "   ");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: null },
+    ]);
+    expect(title(wrapper).element.value).toBe("");
+  });
+
+  it("saves nothing for a field left as it was", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await enter(title(wrapper), "Beach house ");
+
+    expect(updates(callWS)).toEqual([]);
+  });
+
+  it("saves an icon, and shows it next to the field", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await enter(icon(wrapper), "/local/tab.png");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: "/local/tab.png" },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
+      "/local/tab.png",
+    );
+  });
+
+  it("says why Spook refuses an icon, and shows what it goes by", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseSettingsUpdate = {
+      code: "not_found",
+      message: "There is no file /local/nowhere.png in your www folder",
+    };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await enter(icon(wrapper), "/local/nowhere.png");
+
+    expect(document.body.textContent).toContain(
+      "There is no file /local/nowhere.png in your www folder",
+    );
+    expect(icon(wrapper).element.value).toBe("");
+  });
+
+  it("follows a title set elsewhere, like in another tab", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeSettings({ browser_tab_title: "Cabin" });
+    await flushPromises();
+
+    expect(title(wrapper).element.value).toBe("Cabin");
+  });
+
+  it("keeps a title that is typed over one set elsewhere", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "Beach");
+    changeSettings({ browser_tab_title: "Cabin" });
+    await flushPromises();
+
+    expect(title(wrapper).element.value).toBe("Beach");
+  });
+
+  it("saves what was typed when the page goes", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "Beach house");
+    wrapper.unmount();
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+  });
+});

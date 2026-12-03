@@ -20,11 +20,15 @@ from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe impor
     async_describe_settings,
 )
 from custom_components.spook.settings import (
+    BROWSER_TAB_ICON,
+    BROWSER_TAB_TITLE,
+    BROWSER_TAB_TITLE_LONGEST,
     DEFAULT_LOW_BATTERY_LEVEL,
     LOW_BATTERY_LEVEL,
     DISCOVERY,
     NUMBER_SETTINGS,
     SWITCH_SETTINGS,
+    TEXT_SETTINGS,
     async_get_settings,
 )
 
@@ -42,12 +46,13 @@ UPDATE = "spook/settings/update"
 SET_LEVEL = 30
 
 
-def _settings(**changes: int | bool) -> dict[str, Any]:
+def _settings(**changes: int | bool | str | None) -> dict[str, Any]:
     """Return an event with every setting at its default, but these."""
     return {
         "settings": {
             **{key: setting.default for key, setting in NUMBER_SETTINGS.items()},
             **SWITCH_SETTINGS,
+            **dict.fromkeys(TEXT_SETTINGS),
         }
         | changes
     }
@@ -275,6 +280,113 @@ async def test_a_level_that_makes_no_sense_is_refused(
     assert async_get_settings(hass).low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
 
 
+def _put_in_www(hass: HomeAssistant, name: str) -> None:
+    """Put a file in the `www` folder of the configuration."""
+    www = Path(hass.config.path("www"))
+    www.mkdir(exist_ok=True)
+    (www / name).write_bytes(b"not really an image")
+
+
+def _take_out_of_www(hass: HomeAssistant, name: str) -> None:
+    """Take a file out of the `www` folder again.
+
+    The configuration folder is one for every test of this process.
+    """
+    (Path(hass.config.path("www")) / name).unlink()
+
+
+async def test_an_administrator_sets_a_browser_tab_title_and_icon(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a title and an icon in the `www` folder are taken, and followed.
+
+    And an empty field clears one: what the panel sends for it.
+    """
+    await hass.async_add_executor_job(_put_in_www, hass, "beach.png")
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    await _next_event(client, msg_id)
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            BROWSER_TAB_TITLE: " Beach house ",
+            BROWSER_TAB_ICON: "/local/beach.png",
+        }
+    )
+
+    expected = _settings(
+        browser_tab_title="Beach house", browser_tab_icon="/local/beach.png"
+    )
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+
+    await client.send_json_auto_id({"type": UPDATE, BROWSER_TAB_TITLE: ""})
+
+    expected = _settings(browser_tab_icon="/local/beach.png")
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+
+    await hass.async_add_executor_job(_take_out_of_www, hass, "beach.png")
+
+
+async def test_an_icon_that_is_not_there_is_refused(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test an icon without a file is refused, and says which file it missed.
+
+    It would show as a broken image in every tab, for everybody.
+    """
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            BROWSER_TAB_TITLE: "Beach house",
+            BROWSER_TAB_ICON: "/local/nowhere.png",
+        }
+    )
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
+    assert "/local/nowhere.png" in response["error"]["message"]
+    # Refused as a whole: the title is not set either.
+    assert async_get_settings(hass).text(BROWSER_TAB_TITLE) is None
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [
+        (BROWSER_TAB_TITLE, "x" * 65, "64 characters"),
+        (BROWSER_TAB_TITLE, 42, "expected text"),
+        (BROWSER_TAB_ICON, "https://example.com/tab.png", "www folder"),
+        (BROWSER_TAB_ICON, "/local/../secrets.yaml", "plain path"),
+        (BROWSER_TAB_ICON, "/local/tab.gif", "PNG, SVG"),
+    ],
+)
+async def test_a_text_that_makes_no_sense_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    refused: tuple[str, Any, str],
+) -> None:
+    """Test a title or icon Spook cannot use is refused, and says why."""
+    key, value, reason = refused
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": UPDATE, key: value})
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
+    assert reason in response["error"]["message"]
+    assert async_get_settings(hass).text(key) is None
+
+
 async def test_changing_a_setting_is_for_administrators(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -355,3 +467,7 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
         key: (setting.lowest, setting.highest)
         for key, setting in NUMBER_SETTINGS.items()
     }
+
+    longest = re.search(r"BROWSER_TAB_TITLE_LONGEST = (\d+);", update)
+    assert longest
+    assert int(longest.group(1)) == BROWSER_TAB_TITLE_LONGEST
