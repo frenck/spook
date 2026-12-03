@@ -344,18 +344,25 @@ class ScheduledRuns:
         A run whose time passed while Home Assistant was down starts now,
         once, unless it said to skip a missed run. Several start in the
         order of their times, the way they would have.
+
+        Until this is done, a rename only moves a record. The records are
+        looked at again after every start, so one renamed in the meantime is
+        judged here under its new name, like the rest, and not armed early.
         """
-        self._caught_up = True
         now = dt_util.utcnow()
+        judged: dict[str, ScheduledRun] = {}
 
-        for entity_id, run in sorted(self._runs.items(), key=lambda item: item[1].at):
-            if self._stopped:
-                # Unloaded partway through, starting one of them.
-                return
+        while not self._stopped:
+            waiting = [
+                (entity_id, run)
+                for entity_id, run in self._runs.items()
+                if judged.get(entity_id) is not run
+            ]
+            if not waiting:
+                break
 
-            if self._runs.get(entity_id) is not run:
-                # Replaced or cancelled while an earlier one was starting.
-                continue
+            entity_id, run = min(waiting, key=lambda item: item[1].at)
+            judged[entity_id] = run
 
             if self._is_gone(entity_id):
                 # Removed while Home Assistant was down, which takes its run
@@ -376,6 +383,11 @@ class ScheduledRuns:
             else:
                 await self._async_run(entity_id, run)
 
+        if self._stopped:
+            # Unloaded partway through, starting one of them.
+            return
+
+        self._caught_up = True
         await self._async_save()
 
     @callback
@@ -497,8 +509,8 @@ class ScheduledRuns:
         self._async_cancel_timer(old_entity_id)
         self._runs[entity_id] = run
 
-        # Before catching up, a run may be overdue, and one that said to skip
-        # a missed run would start anyway. Catching up arms or skips it.
+        # Until catching up is done, a run may be overdue, and one that said
+        # to skip a missed run would start anyway. Catching up judges it.
         if self._caught_up:
             self._async_arm(entity_id)
 

@@ -385,6 +385,60 @@ async def test_a_script_renamed_while_starting_up_is_caught_up_on_start(
     assert hass_storage[STORAGE_KEY]["data"] == {}
 
 
+@pytest.mark.parametrize(
+    ("skip_if_missed", "expected"),
+    [
+        pytest.param(True, [("warm_up", "nothing", None)], id="skipped"),
+        pytest.param(
+            False,
+            [("warm_up", "nothing", None), ("dryer_reminder", "nothing", None)],
+            id="started",
+        ),
+    ],
+)
+async def test_a_script_renamed_while_catching_up_is_judged_like_the_rest(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entity_registry: er.EntityRegistry,
+    skip_if_missed: bool,  # noqa: FBT001
+    expected: list[tuple[str, str, str | None]],
+) -> None:
+    """Test a rename while an earlier missed run starts arms nothing early.
+
+    The renamed run is skipped or started by catching up, once, and never
+    by a wait that fires right away because its time already passed.
+    """
+    now = dt_util.utcnow()
+    on_disk(
+        hass_storage,
+        {
+            WARM_UP: record(now - 2 * AN_HOUR),
+            DRYER: record(now - AN_HOUR, skip_if_missed=skip_if_missed),
+        },
+    )
+    events = await async_set_up_scripts(hass)
+
+    start = ServiceRegistry.async_call
+
+    async def _async_rename_while_warming_up(
+        services: ServiceRegistry, domain: str, service: str, *args: Any, **kwargs: Any
+    ) -> Any:
+        result = await start(services, domain, service, *args, **kwargs)
+        if (domain, service) == ("script", "turn_on") and len(events) == 1:
+            entity_registry.async_update_entity(DRYER, new_entity_id="script.laundry")
+            async_fire_time_changed(hass)
+            await asyncio.sleep(0)
+        return result
+
+    with patch.object(ServiceRegistry, "async_call", _async_rename_while_warming_up):
+        scheduled_runs = await Spook().async_start(hass)
+        await hass.async_block_till_done()
+
+    assert ran(events) == expected
+    assert scheduled_runs.async_runs() == {}
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+
 async def test_a_removed_script_loses_its_run(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
