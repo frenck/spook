@@ -49,6 +49,11 @@ const tabs = computed(() => [
     value: "/exclusions",
   },
   {
+    label: t("shell.tabs.sidebar"),
+    icon: "i-mdi-page-layout-sidebar-left",
+    value: "/sidebar",
+  },
+  {
     label: t("shell.tabs.settings"),
     icon: "i-mdi-cog-outline",
     value: "/settings",

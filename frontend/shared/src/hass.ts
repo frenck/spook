@@ -63,6 +63,27 @@ export interface HassAreaRegistryEntry {
   labels?: string[];
 }
 
+/**
+ * One panel of Home Assistant, as `hass.panels` holds it: a page with an
+ * item in the sidebar, unless it is hidden. What an administrator changed
+ * with `frontend/update_panel` is in already.
+ */
+export interface HassPanel {
+  /** The page it loads, like `lovelace`, `history` or `custom`. */
+  component_name: string;
+  /** Like `mdi:chart-box`, or null for one that has none. */
+  icon: string | null;
+  /**
+   * The sidebar's name for it. Home Assistant's own are keys it translates,
+   * like `history`. Null for one that has no item.
+   */
+  title: string | null;
+  /** Without the leading slash, like `history` or `dashboard-home`. */
+  url_path: string;
+  require_admin: boolean;
+  show_in_sidebar: boolean;
+}
+
 export interface HomeAssistant {
   /** The language the frontend shows, like `en` or `pt-BR`. */
   language: string;
@@ -78,6 +99,9 @@ export interface HomeAssistant {
 
   /** The area registry, by area ID. */
   areas: Record<string, HassAreaRegistryEntry>;
+
+  /** Every panel who is looking may open, by its URL path. */
+  panels: Record<string, HassPanel>;
 
   /**
    * How the person looking wants things shown, from their profile. Only the

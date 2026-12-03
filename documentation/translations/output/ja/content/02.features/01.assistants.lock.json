@@ -47,9 +47,11 @@
     },
     {
       "id": "the-tools",
-      "hash": "efde993533af9d25",
-      "source": "6ca16bd83e2c44f6",
+      "hash": "1d831730eca8dde3",
+      "source": "e487b90f1701d555",
       "glossary": {
+        "Tools": "ツール",
+        "Settings": "設定",
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
@@ -58,12 +60,14 @@
         "entity": "エンティティ",
         "floor": "フロア",
         "helper": "ヘルパー",
+        "icon": "アイコン",
         "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
         "scene": "シーン",
         "script": "スクリプト",
+        "sidebar": "サイドバー",
         "template": "テンプレート",
         "trigger": "トリガー",
         "tools": "ツール",
@@ -71,7 +75,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "an-agent-skill-too",

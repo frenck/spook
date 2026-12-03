@@ -43,9 +43,11 @@
     },
     {
       "id": "the-tools",
-      "hash": "81be8a4de4e906b8",
-      "source": "6ca16bd83e2c44f6",
+      "hash": "6502cdea9d1fb305",
+      "source": "e487b90f1701d555",
       "glossary": {
+        "Tools": "Hulpmiddelen",
+        "Settings": "Instellingen",
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
@@ -54,17 +56,19 @@
         "entity": "entiteit",
         "floor": "verdieping",
         "helper": "helper",
+        "icon": "icoon",
         "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
         "scene": "scène",
         "script": "script",
+        "sidebar": "zijbalk",
         "template": "template",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "an-agent-skill-too",

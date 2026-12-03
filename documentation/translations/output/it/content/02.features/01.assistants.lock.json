@@ -46,9 +46,11 @@
     },
     {
       "id": "the-tools",
-      "hash": "17019f1a614ef0d5",
-      "source": "6ca16bd83e2c44f6",
+      "hash": "c094ea3ebce7f70d",
+      "source": "e487b90f1701d555",
       "glossary": {
+        "Tools": "Strumenti",
+        "Settings": "Impostazioni",
         "action": "azione",
         "area": "area",
         "automation": "automazione",
@@ -57,12 +59,14 @@
         "entity": "entità",
         "floor": "piano",
         "helper": "aiutante",
+        "icon": "icona",
         "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
         "scene": "scena",
         "script": "script",
+        "sidebar": "barra laterale",
         "template": "modello",
         "trigger": "attivazione",
         "tools": "strumenti",
@@ -70,7 +74,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "an-agent-skill-too",

@@ -49,6 +49,10 @@ from .run_history import async_setup_run_history
 from .services import SpookServiceManager
 from .settings import async_remove_settings, async_setup_settings
 from .setup_helpers import async_forward_setup_entry
+from .sidebar_shortcuts import (
+    async_remove_sidebar_shortcuts,
+    async_setup_sidebar_shortcuts,
+)
 from .static_files import async_setup_static_files
 from .statistics_sources import async_setup_abandoned_statistics_watching
 from .themes import async_setup_themes
@@ -197,6 +201,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # does: finding where something is used reads dashboards as well.
     entry.async_on_unload(async_setup_forgetting_changed_dashboards(hass))
 
+    # The sidebar shortcuts made in Spook's panel. Not behind the panel's
+    # preview feature: they are items of Home Assistant's sidebar, the panel
+    # is only where they are made. Before the API for assistants and the
+    # websocket commands: both change them, and a shortcut added before this
+    # went to a list that is never written down.
+    entry.async_on_unload(await async_setup_sidebar_shortcuts(hass))
+
     # Spook's own API for assistants, with the tools found once here, for as
     # long as Spook is loaded. Before the repairs: the one about assistants
     # without Spook's tools only speaks once it finds the API registered.
@@ -319,6 +330,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)
     await async_remove_settings(hass)
+    await async_remove_sidebar_shortcuts(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)
     await async_remove_timeline(hass)
