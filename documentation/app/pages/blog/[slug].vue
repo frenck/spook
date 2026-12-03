@@ -1,15 +1,37 @@
 <script setup lang="ts">
-// A post on the blog, at `/blog/<slug>`. English only: the address has no
-// language in front, and the catch-all of the docs keeps `/nl/blog/...`.
+// A post on the blog, at `/blog/<slug>`. A post that asked for a translation
+// is also at `/nl/blog/<slug>`, from the collection of its language, the
+// same way as the docs. There is no `/nl/blog`: the index stays English.
 const route = useRoute();
 const path = `/blog/${String(route.params.slug)}`;
 
 const { t } = useI18n();
-const { intlLocale } = useSiteLanguage();
+const { language, translated, intlLocale, localTo } = useSiteLanguage();
 const { github } = useAppConfig();
 
-const { data: post } = await useAsyncData(path, () =>
-  queryCollection("blog").path(path).first(),
+const collection = translated.value
+  ? `blog_${collectionCode(language.value)}`
+  : "blog";
+
+const { data: post } = await useAsyncData(
+  `${language.value}:${path}`,
+  async () => {
+    const found = await queryCollection(collection as "blog")
+      .path(path)
+      .first();
+    if (!found || !translated.value) {
+      return found;
+    }
+
+    // A translation is only served while its English post asks for one.
+    // After that it is left over until the pipeline removes it, and nothing
+    // updates it any more.
+    const english = await queryCollection("blog")
+      .path(path)
+      .select("translate")
+      .first();
+    return english?.translate ? found : null;
+  },
 );
 if (!post.value) {
   throw createError({
@@ -37,13 +59,14 @@ useSeoMeta({
   articleModifiedTime: updated ?? published,
 });
 
-const here = siteUrl(path);
+const here = siteUrl(inLanguage(path, language.value));
 
 useStructuredData(() => [
-  websiteNode(DEFAULT_LANGUAGE),
+  websiteNode(language.value),
   frenckNode,
   blogPostingNode({
     url: here,
+    language: language.value,
     title: post.value!.title,
     description,
     date: published,
@@ -54,7 +77,7 @@ useStructuredData(() => [
   {
     "@type": "BreadcrumbList",
     itemListElement: [
-      { name: "Spook", url: siteUrl("/") },
+      { name: "Spook", url: siteUrl(localTo("/")) },
       { name: t("blog.title"), url: siteUrl("/blog") },
       { name: post.value!.title, url: here },
     ].map((crumb, index) => ({
@@ -89,13 +112,22 @@ defineOgImage("Spook", {
 
 const toc = computed(() => post.value?.body?.toc?.links ?? []);
 
+// A translated post has no "Edit this page": it is regenerated from the
+// English one. What is wrong with it gets reported instead.
 const links = computed(() => [
-  {
-    icon: "i-mdi-pencil-outline",
-    label: t("page.edit"),
-    to: `${github.edit}/${post.value?.stem}.${post.value?.extension}`,
-    target: "_blank",
-  },
+  translated.value
+    ? {
+        icon: "i-mdi-message-alert-outline",
+        label: t("language.report"),
+        to: translationReportUrl(language.value, route.path),
+        target: "_blank",
+      }
+    : {
+        icon: "i-mdi-pencil-outline",
+        label: t("page.edit"),
+        to: `${github.edit}/${post.value?.stem}.${post.value?.extension}`,
+        target: "_blank",
+      },
   {
     icon: "i-mdi-rss",
     label: t("blog.feed"),
@@ -128,6 +160,8 @@ const links = computed(() => [
       </UPageHeader>
 
       <UPageBody>
+        <TranslationNotice v-if="translated" />
+
         <ContentRenderer :value="post" />
       </UPageBody>
 

@@ -12,6 +12,8 @@
  *
  * `<path>` is a page under `content/`, like `09.guides/02.updating.md`, a
  * data file like `data/answers.yml`, or `locale` for the site's own strings.
+ * A post of the blog, like `blog/<slug>.md`, is only a page to translate
+ * when its front matter has `translate: true`.
  *
  * `sync` asks a model. `export` and `import` are the same run with a person
  * as the translator: export writes the masked sections to a work directory,
@@ -27,22 +29,25 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { assemble, outputPath, plan } from "./assemble.ts";
+import { assemble, lockPath, outputPath, plan } from "./assemble.ts";
 import type { Plan, Translation } from "./assemble.ts";
 import {
   active,
   CONTENT,
   CORPUS,
   files,
+  isBlogPost,
   language,
   OUTPUT,
   pages,
+  retiredPosts,
   settings,
 } from "./config.ts";
 import {
@@ -55,6 +60,7 @@ import {
 import { build } from "./glossary.ts";
 import { readBundle, remask, writeBundle } from "./remask.ts";
 import { segment } from "./segment.ts";
+import { usage } from "./usage.ts";
 import { skeleton, verifyPage } from "./verify.ts";
 
 const { values: flags, positionals } = parseArgs({
@@ -107,6 +113,11 @@ function onePage(): string {
   }
   if (!existsSync(join(CONTENT, page))) {
     throw new Error(`There is no page ${page} under documentation/content/.`);
+  }
+  if (isBlogPost(page) && !pages().includes(page)) {
+    throw new Error(
+      `${page} is a post without \`translate: true\` in its front matter, so it stays English.`,
+    );
   }
   return page;
 }
@@ -207,6 +218,20 @@ async function syncCommand(): Promise<void> {
     `${lang}: ${sections} section(s) in ${plans.length} page(s) and ${strings} string(s) in ${data.length} data file(s) to translate.`,
   );
 
+  // Only a run over everything knows what is left over. One page at a time
+  // says nothing about the other posts.
+  const retired = flags.page ? [] : retiredPosts(lang);
+  for (const page of retired) {
+    if (flags["dry-run"]) {
+      console.log(`  ${page}: would be removed, its post is not translated`);
+      continue;
+    }
+
+    rmSync(outputPath(lang, page));
+    rmSync(lockPath(lang, page), { force: true });
+    console.log(`  ${page}: removed, its post is not translated`);
+  }
+
   if (flags["dry-run"]) {
     for (const page of plans) {
       const todo = page.sections.filter(
@@ -238,64 +263,88 @@ async function syncCommand(): Promise<void> {
   const { translateSection, translateStrings } = await import("./translate.ts");
   let failed = 0;
 
-  for (const page of plans) {
-    const todo = page.sections.filter((section) => section.kept === undefined);
-    if (!todo.length) {
-      continue;
-    }
+  try {
+    for (const page of plans) {
+      const todo = page.sections.filter(
+        (section) => section.kept === undefined,
+      );
+      if (!todo.length) {
+        continue;
+      }
 
-    const previous = existsSync(outputPath(lang, page.page))
-      ? new Map(
-          segment(
-            readFileSync(outputPath(lang, page.page), "utf8"),
-          ).sections.map((section) => [section.id, section.masked]),
-        )
-      : new Map<string, string>();
+      const previous = existsSync(outputPath(lang, page.page))
+        ? new Map(
+            segment(
+              readFileSync(outputPath(lang, page.page), "utf8"),
+            ).sections.map((section) => [section.id, section.masked]),
+          )
+        : new Map<string, string>();
 
-    const translations = new Map<string, Translation>();
-    const outcomes = await Promise.all(
-      todo.map((section) =>
-        translateSection(
-          lang,
-          page.page,
-          section,
-          previous.get(section.section.id),
+      const translations = new Map<string, Translation>();
+      const outcomes = await Promise.all(
+        todo.map((section) =>
+          translateSection(
+            lang,
+            page.page,
+            section,
+            previous.get(section.section.id),
+          ),
         ),
-      ),
-    );
-    outcomes.forEach((outcome, index) => {
-      const id = todo[index]!.section.id;
-      if (outcome.masked !== undefined) {
-        translations.set(id, { masked: outcome.masked, model: outcome.model });
-      }
-      for (const note of outcome.notes) {
-        console.log(`  ${page.page} [${id}] ${note}`);
-      }
-    });
+      );
+      outcomes.forEach((outcome, index) => {
+        const id = todo[index]!.section.id;
+        if (outcome.masked !== undefined) {
+          translations.set(id, {
+            masked: outcome.masked,
+            model: outcome.model,
+          });
+        }
+        for (const note of outcome.notes) {
+          console.log(`  ${page.page} [${id}] ${note}`);
+        }
+      });
 
-    const result = assemble(page, translations, { write: true });
-    report(page.page, result.written, result.errors, result.untranslated);
-    failed += result.written ? 0 : 1;
-  }
-
-  for (const file of data) {
-    const masked = maskData(file);
-    if (!masked) {
-      continue;
+      const result = assemble(page, translations, { write: true });
+      report(page.page, result.written, result.errors, result.untranslated);
+      failed += result.written ? 0 : 1;
     }
-    const answer = await translateStrings(lang, file.unit, masked);
-    const result = assembleData(
-      file,
-      unmaskData(file, answer),
-      settings().models.translate,
-      { write: true },
-    );
-    report(file.unit, result.written, result.errors, result.untranslated);
-    failed += result.written ? 0 : 1;
+
+    for (const file of data) {
+      const masked = maskData(file);
+      if (!masked) {
+        continue;
+      }
+      const answer = await translateStrings(lang, file.unit, masked);
+      const result = assembleData(
+        file,
+        unmaskData(file, answer),
+        settings().models.translate,
+        { write: true },
+      );
+      report(file.unit, result.written, result.errors, result.untranslated);
+      failed += result.written ? 0 : 1;
+    }
+  } finally {
+    // Also after a run that broke off: what was asked until then was paid.
+    printUsage(lang);
   }
 
   if (failed) {
     process.exitCode = 1;
+  }
+}
+
+/** The tokens the run used, per model and in total. */
+function printUsage(lang: string): void {
+  for (const line of usage.summary()) {
+    console.log(line);
+  }
+
+  // One line of JSON as well, to keep with what the run made.
+  if (usage.total().calls) {
+    console.log(
+      `usage ${usage.json({ date: new Date().toISOString(), lang })}`,
+    );
   }
 }
 
@@ -322,6 +371,7 @@ function report(
 function verifyCommand(): void {
   let failed = 0;
   let checked = 0;
+  const translatable = new Set(pages());
 
   for (const lang of languages()) {
     for (const page of files(join(OUTPUT, lang, "content"), ".md")) {
@@ -331,6 +381,13 @@ function verifyCommand(): void {
         failed++;
         console.log(
           `${lang}  ${page}: there is no English page for it any more`,
+        );
+        continue;
+      }
+      if (isBlogPost(page) && !translatable.has(page)) {
+        failed++;
+        console.log(
+          `${lang}  ${page}: the post no longer has \`translate: true\`. A sync removes it.`,
         );
         continue;
       }

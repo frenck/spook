@@ -108,16 +108,64 @@ export function files(directory: string, extension: string): string[] {
   return walk(directory).sort();
 }
 
+/** A post on the blog, as a path relative to `content/`: `blog/<slug>.md`. */
+export function isBlogPost(page: string): boolean {
+  return page.startsWith("blog/");
+}
+
 /**
- * The English pages, as paths relative to `content/`.
+ * Whether a post asks to be translated: `translate: true` in its front matter.
  *
- * The same set as the `docs` collection in `content.config.ts`: the landing
- * page is a page of its own kind, and `data/` holds data, not pages.
+ * Most posts are news that goes stale in weeks, and a translation of one
+ * adds pages, not readers. So a post is English unless it says otherwise.
  */
-export function pages(): string[] {
-  return files(CONTENT, ".md").filter(
-    (page) => page !== "index.md" && !page.startsWith("data/"),
-  );
+export function wantsTranslation(text: string): boolean {
+  const frontMatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+  if (frontMatter === undefined) {
+    return false;
+  }
+
+  const data = parse(frontMatter) as { translate?: unknown } | null;
+  return data?.translate === true;
+}
+
+/**
+ * The English pages to translate, as paths relative to `content/`.
+ *
+ * The `docs` collection in `content.config.ts`, and the posts of the blog
+ * that ask for it. The landing page is a page of its own kind, and `data/`
+ * holds data, not pages. A post without `translate: true` is never read
+ * further than its front matter: not segmented, not counted, not sent.
+ */
+export function pages(content: string = CONTENT): string[] {
+  return files(content, ".md").filter((page) => {
+    if (page === "index.md" || page.startsWith("data/")) {
+      return false;
+    }
+
+    if (isBlogPost(page)) {
+      return wantsTranslation(readFileSync(join(content, page), "utf8"));
+    }
+
+    return true;
+  });
+}
+
+/**
+ * The translated posts of a language that have no post to come from any
+ * more: it was deleted, or it no longer has `translate: true`. Nothing
+ * would ever update them again, so `sync` removes them.
+ */
+export function retiredPosts(
+  lang: string,
+  content: string = CONTENT,
+  output: string = OUTPUT,
+): string[] {
+  const translatable = new Set(pages(content).filter(isBlogPost));
+
+  return files(join(output, lang, "content", "blog"), ".md")
+    .map((name) => `blog/${name}`)
+    .filter((page) => !translatable.has(page));
 }
 
 export function today(): string {
