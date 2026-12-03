@@ -27,9 +27,12 @@ from .dashboard_extraction import (
     extract_areas_from_dashboard_node,
     extract_devices_from_dashboard_node,
     extract_entities_from_dashboard_node,
+    extract_markdown_areas_from_dashboard_node,
     extract_markdown_devices_from_dashboard_node,
+    extract_markdown_entities_from_dashboard_node,
     extract_markdown_floors_from_dashboard_node,
     extract_markdown_labels_from_dashboard_node,
+    extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     extract_targeted_floors_from_dashboard_node,
     extract_targeted_labels_from_dashboard_node,
@@ -97,6 +100,8 @@ from .entity_filtering import (
     async_get_all_entity_ids,
     async_get_deleted_entities,
     async_get_rename_suggestion_cache,
+    async_miscased_entity_ids,
+    async_template_areas_not_found,
     async_template_floors_not_found,
     async_template_labels_not_found,
 )
@@ -372,17 +377,34 @@ async def _async_check_dashboard(
     attributes and states held against what the entities have, like they are
     for an automation. Like the repair, a core card's entity field holding
     something that is no entity ID at all is said apart from an entity that
-    does not exist.
+    does not exist, and an entity a card names with capitals is reported as
+    written. The entities, areas, devices, floors and labels a markdown
+    card's templates look up are checked too.
     """
+    card_entities = extract_entities_from_dashboard_node(config)
     checks = {
         "entities": async_filter_known_entity_ids(
             hass,
-            entity_ids=extract_entities_from_dashboard_node(config),
+            entity_ids=card_entities
+            | _extract_draft_markdown_lookups(
+                config, extract_markdown_entities_from_dashboard_node
+            ),
             known_entity_ids=async_get_all_entity_ids(hass, include_all_none=True),
+        )
+        # Only the cards: a template looks an entity up in any case.
+        | async_miscased_entity_ids(hass, card_entities),
+        "not_entity_ids": extract_not_entity_ids_from_dashboard_node(config)
+        | _extract_draft_markdown_lookups(
+            config, extract_markdown_not_entity_ids_from_dashboard_node
         ),
-        "not_entity_ids": extract_not_entity_ids_from_dashboard_node(config),
         "areas": async_filter_known_area_ids(
             hass, area_ids=extract_areas_from_dashboard_node(config)
+        )
+        | async_template_areas_not_found(
+            hass,
+            _extract_draft_markdown_lookups(
+                config, extract_markdown_areas_from_dashboard_node
+            ),
         ),
         "devices": async_unknown_dashboard_device_ids(
             hass, config, extract_devices_from_dashboard_node(config)

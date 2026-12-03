@@ -739,6 +739,36 @@ def async_filter_known_entity_ids(
 
 
 @callback
+def async_miscased_entity_ids(
+    hass: HomeAssistant, entity_ids: Iterable[str]
+) -> set[str]:
+    """Return the entity IDs written with capitals, exactly as written.
+
+    The frontend looks an entity up exactly as the card names it, and every
+    entity Home Assistant has is lower case. So `light.Kitchen` is never
+    found, not even when `light.kitchen` exists, and the card shows it as
+    unavailable. Reported as written, so the repair shows what was typed.
+
+    Only one that is an entity ID once lower cased counts, and it passes the
+    same checks as any other; anything else was never meant as one.
+    """
+    written_as: dict[str, set[str]] = {}
+    for entity_id in entity_ids:
+        if (lower_cased := entity_id.lower()) != entity_id:
+            written_as.setdefault(lower_cased, set()).add(entity_id)
+
+    # Nothing counts as known here: whether the lower case one exists or
+    # not, the card names something that does not.
+    return {
+        entity_id
+        for lower_cased in async_filter_known_entity_ids(
+            hass, entity_ids=written_as, known_entity_ids=set()
+        )
+        for entity_id in written_as[lower_cased]
+    }
+
+
+@callback
 def async_get_all_floor_ids(hass: HomeAssistant) -> set[str]:
     """Return all floor IDs, known to Home Assistant."""
     floor_registry = fr.async_get(hass)
