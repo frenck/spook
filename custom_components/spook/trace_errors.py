@@ -46,6 +46,15 @@ _PYTHON_VALUE: Final = re.compile(
 )
 
 
+# A numeric state condition quotes the state it could not read as a number,
+# unescaped too. The words after it mark where it ends.
+_NUMERIC_STATE: Final = re.compile(
+    r"(?P<lead>state |value )'.*'(?P<tail> cannot be processed as a number"
+    r"| is non-numeric and treated as False)",
+    re.DOTALL,
+)
+
+
 def safe_error_message(message: str) -> str:
     """Return an error message, without what a template read, and short."""
     message = _NO_DEFAULT.sub(
@@ -54,6 +63,7 @@ def safe_error_message(message: str) -> str:
         message,
     )
     message = _NO_DEFAULT_UNSURE.sub("got invalid input <value>", message)
+    message = _NUMERIC_STATE.sub(r"\g<lead><value>\g<tail>", message)
     message = _TEMPLATE_SOURCE.sub("<template>", message)
     message = _PYTHON_VALUE.sub(r"\g<lead><value>", message)
     return str(without_secrets(message))[:_MESSAGE_LENGTH]
