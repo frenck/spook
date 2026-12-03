@@ -106,10 +106,18 @@ def _drawing(tmp_path: Path, name: str, svg: str) -> tuple[str, ...]:
     return generator.read_drawing(file, ghost, generator.mdi_names()).problems
 
 
-def _svg(body: str, *, grid: int = 24, words: bool = True, root: str = "") -> str:
-    """Return an SVG file of a drawing, with keywords and a neighbour."""
+def _svg(
+    body: str,
+    *,
+    grid: int = 24,
+    words: bool = True,
+    root: str = "",
+    group: str = "lights",
+) -> str:
+    """Return an SVG file of a drawing, with keywords, a neighbour and a group."""
     metadata = (
-        "<metadata><keywords>test</keywords><next-to>heat-pump</next-to></metadata>"
+        "<metadata><keywords>test</keywords><next-to>heat-pump</next-to>"
+        f"<group>{group}</group></metadata>"
         if words
         else ""
     )
@@ -170,6 +178,8 @@ _SQUARE = '<path d="M4 4H20V20H4Z"/>'
         # The long way round an arc, over the top.
         ("test-arc", _svg('<path d="M2 12A10.5 10.5 0 1 1 22 12Z"/>'), "outside"),
         ("test-no-words", _svg(_SQUARE, words=False), "no keywords"),
+        ("test-no-group", _svg(_SQUARE, group=""), "the group is missing"),
+        ("test-own-group", _svg(_SQUARE, group="lamps"), "the group is lamps"),
     ],
 )
 def test_the_lint_turns_a_drawing_down(
@@ -199,7 +209,7 @@ def test_an_off_twin_starts_from_our_own_base(
     (tmp_path / "test-lamp.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata>'
         "<keywords>test lamp, light</keywords><next-to>lamp, floor-lamp</next-to>"
-        '</metadata><path d="M4 4H20V20H4Z"/></svg>',
+        '<group>lights</group></metadata><path d="M4 4H20V20H4Z"/></svg>',
         encoding="utf-8",
     )
 
@@ -210,6 +220,7 @@ def test_an_off_twin_starts_from_our_own_base(
     # not a Material Design Icon to stand next to.
     assert "<keywords>test lamp, light, off</keywords>" in metadata
     assert "<next-to>lamp, floor-lamp</next-to>" in metadata
+    assert "<group>lights</group>" in metadata
 
 
 def test_an_off_twin_starts_from_material_design_icons(
@@ -224,6 +235,8 @@ def test_an_off_twin_starts_from_material_design_icons(
     assert path == generator.mdi_path("heat-pump")
     assert "<keywords>heat pump, off</keywords>" in metadata
     assert "<next-to>heat-pump</next-to>" in metadata
+    # Material Design Icons has no group of ours: the lint asks for one.
+    assert "<group>" not in metadata
 
 
 def _filled(data: str, *points: tuple[float, float]) -> list[bool]:

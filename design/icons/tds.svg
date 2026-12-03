@@ -2,6 +2,7 @@
   <metadata>
     <keywords>tds, total dissolved solids, water quality, drinking water, ppm, reverse osmosis, aquarium, pool</keywords>
     <next-to>molecule-co2, ph, water</next-to>
+    <group>measurements</group>
   </metadata>
   <path d="M9 7H13C14.1 7 15 7.9 15 9V15C15 16.1 14.1 17 13 17H9ZM18 7H22V9H18V11H20C21.1 11 22 11.9 22 13V15C22 16.1 21.1 17 20 17H16V15H20V13H18C16.9 13 16 12.1 16 11V9C16 7.9 16.9 7 18 7ZM2 7H8V9H6V17H4V9H2ZM11 9V15H13V9Z"/>
 </svg>

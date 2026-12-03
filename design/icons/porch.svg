@@ -2,6 +2,7 @@
   <metadata>
     <keywords>porch, veranda, stoop, stoep, front porch, entrance, entry, front door, portico, vordach, area, room, outdoor</keywords>
     <next-to>door, home-variant-outline, coat-rack</next-to>
+    <group>rooms</group>
   </metadata>
   <path d="M2.01 9.19L12 1.97L21.99 9.19L20.81 10.81L20 10.22V19H22V21H2V19H4V10.22L3.19 10.81ZM9 11H15V19H18V9H18.31L12 4.43L5.69 9H6V19H9ZM11 13V17H13V13Z"/>
 </svg>

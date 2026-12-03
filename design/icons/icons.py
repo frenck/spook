@@ -19,7 +19,12 @@ Writes these, all generated, all committed:
     frontend/dashboard/src/icons/spook/paths.json
         The path of each icon, in a chunk the bundle loads when an icon shows.
     documentation/public/images/icons/spook/<name>.svg
-        Each icon on its own, for the page on the website that lists them.
+        Each icon on its own, as a picture, for the ghost's table on the
+        website, and for whatever else wants one.
+    documentation/public/data/icons.json
+        The drawings for the icon browser on the website: names, groups,
+        keywords and paths, and the paths of the Material Design Icons each
+        stands next to. One file, so the browser makes one request.
     design/icons/contact-sheet.svg
         Every drawing of this folder between the Material Design Icons it
         stands next to, at 24 and 48 pixels, light and dark. What a review
@@ -66,6 +71,7 @@ ROOT = HERE.parents[1]
 NAMES = ROOT / "custom_components" / "spook" / "icon_sets" / "spook.json"
 PATHS = ROOT / "frontend" / "dashboard" / "src" / "icons" / "spook" / "paths.json"
 PICTURES = ROOT / "documentation" / "public" / "images" / "icons" / "spook"
+BROWSER = ROOT / "documentation" / "public" / "data" / "icons.json"
 SHEET = HERE / "contact-sheet.svg"
 GHOST = ROOT / "design" / "spook" / "icons.py"
 
@@ -118,11 +124,28 @@ CRUMB = 0.25
 NEEDLE = 1.0
 NEEDLE_AREA = 0.5
 
+# The groups the icon browser on the website files a drawing under, in the
+# order it shows them. Every drawing is in exactly one. The website has a
+# name for each in `documentation/locales/en.json`, under `icons.groups`.
+GROUPS = (
+    "lights",
+    "air-and-heat",
+    "covers",
+    "rooms",
+    "water",
+    "outdoors",
+    "power",
+    "appliances",
+    "cleaning",
+    "sensors",
+    "measurements",
+)
+
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 
 # What a drawing may hold apart from its path: nothing that draws.
-WORDS_ONLY = frozenset({"title", "desc", "metadata", "keywords", "next-to"})
+WORDS_ONLY = frozenset({"title", "desc", "metadata", "keywords", "next-to", "group"})
 # The attributes a drawing may carry. Only the `d` of its path ships, so
 # anything else that changes how it looks, like an opacity, a fill or a
 # filter, would look one way here and another in Home Assistant.
@@ -150,6 +173,7 @@ class Drawing:
     """One SVG file of this folder, read."""
 
     name: str
+    group: str
     keywords: tuple[str, ...]
     next_to: tuple[str, ...]
     path: str
@@ -451,20 +475,37 @@ def _check_path(data: str) -> list[str]:
     return []
 
 
-def read_drawing(file: Path, ghost: frozenset[str], mdi: frozenset[str]) -> Drawing:
-    """Read one SVG file of this folder, and what is wrong with it."""
-    name = file.stem
-    problems = _check_name(name, ghost, mdi)
+def _read_words(
+    svg: ET.Element,
+) -> tuple[str, tuple[str, ...], tuple[str, ...], list[str]]:
+    """Return the group, keywords and neighbours of a drawing, and what is off."""
+    keywords = _words(svg.find(f".//{{{SVG_NAMESPACE}}}keywords"))
+    next_to = _words(svg.find(f".//{{{SVG_NAMESPACE}}}next-to"))
+    found = svg.find(f".//{{{SVG_NAMESPACE}}}group")
+    group = (found.text or "").strip() if found is not None else ""
 
-    try:
-        svg = ET.parse(file).getroot()  # noqa: S314
-    except ET.ParseError as error:
-        return Drawing(name, (), (), "", (*problems, f"not an SVG file: {error}"))
+    problems = []
+    if group not in GROUPS:
+        problems.append(
+            f"the group is {group or 'missing'}: the website files an icon "
+            f"under one of {', '.join(GROUPS)}"
+        )
+    if not keywords:
+        problems.append("no keywords: the picker finds an icon by them")
+    if not next_to:
+        problems.append("nothing to stand next to on the contact sheet")
+    problems += [
+        f"next to {neighbour}, which is not in mdi/"
+        for neighbour in next_to
+        if mdi_path(neighbour) is None
+    ]
+    return group, keywords, next_to, problems
 
-    if svg.get("viewBox") != f"0 0 {BOX} {BOX}":
-        problems.append(f'the viewBox is not "0 0 {BOX} {BOX}"')
 
+def _read_elements(svg: ET.Element) -> tuple[list[ET.Element], list[str]]:
+    """Return the paths of a drawing, and what else is in it that may not be."""
     paths = []
+    problems = []
     for element in svg.iter():
         tag = _local(element.tag)
         if element is not svg and tag not in WORDS_ONLY and tag != "path":
@@ -477,6 +518,24 @@ def read_drawing(file: Path, ghost: frozenset[str], mdi: frozenset[str]) -> Draw
             for attribute in element.attrib
             if attribute not in allowed
         ]
+    return paths, problems
+
+
+def read_drawing(file: Path, ghost: frozenset[str], mdi: frozenset[str]) -> Drawing:
+    """Read one SVG file of this folder, and what is wrong with it."""
+    name = file.stem
+    problems = _check_name(name, ghost, mdi)
+
+    try:
+        svg = ET.parse(file).getroot()  # noqa: S314
+    except ET.ParseError as error:
+        return Drawing(name, "", (), (), "", (*problems, f"not an SVG file: {error}"))
+
+    if svg.get("viewBox") != f"0 0 {BOX} {BOX}":
+        problems.append(f'the viewBox is not "0 0 {BOX} {BOX}"')
+
+    paths, wrong = _read_elements(svg)
+    problems += wrong
     if len(paths) != 1:
         problems.append(f"{len(paths)} paths: a drawing is exactly one")
 
@@ -484,19 +543,12 @@ def read_drawing(file: Path, ghost: frozenset[str], mdi: frozenset[str]) -> Draw
     if paths:
         problems += _check_path(path)
 
-    keywords = _words(svg.find(f".//{{{SVG_NAMESPACE}}}keywords"))
-    next_to = _words(svg.find(f".//{{{SVG_NAMESPACE}}}next-to"))
-    if not keywords:
-        problems.append("no keywords: the picker finds an icon by them")
-    if not next_to:
-        problems.append("nothing to stand next to on the contact sheet")
-    problems += [
-        f"next to {neighbour}, which is not in mdi/"
-        for neighbour in next_to
-        if mdi_path(neighbour) is None
-    ]
+    group, keywords, next_to, missing = _read_words(svg)
+    problems += missing
 
-    return Drawing(name, keywords, next_to, " ".join(path.split()), tuple(problems))
+    return Drawing(
+        name, group, keywords, next_to, " ".join(path.split()), tuple(problems)
+    )
 
 
 def drawings() -> list[Drawing]:
@@ -605,6 +657,48 @@ def _sheet(drawn: list[Drawing]) -> str:  # pylint: disable=too-many-locals
     )
 
 
+def _group_order(group: str) -> int:
+    """Return where a group goes, and a group the lint turns down last."""
+    return GROUPS.index(group) if group in GROUPS else len(GROUPS)
+
+
+def _browser(drawn: list[Drawing]) -> str:
+    """Return what the icon browser on the website shows: the drawings.
+
+    By group, in the order of `GROUPS`, and by name in a group. One icon a
+    line, so a diff shows which one changed, and no spaces a browser would
+    download for nothing.
+    """
+    ordered = sorted(
+        drawn, key=lambda drawing: (_group_order(drawing.group), drawing.name)
+    )
+    compact = {"separators": (",", ":"), "ensure_ascii": False}
+    icons = ",\n".join(
+        "    "
+        + json.dumps(
+            {
+                "name": drawing.name,
+                "group": drawing.group,
+                "keywords": list(drawing.keywords),
+                "next_to": list(drawing.next_to),
+                "path": drawing.path,
+            },
+            **compact,
+        )
+        for drawing in ordered
+    )
+    neighbours = sorted({name for drawing in drawn for name in drawing.next_to})
+    paths = ",\n".join(
+        f"    {json.dumps(name)}:{json.dumps(mdi_path(name))}" for name in neighbours
+    )
+    return (
+        f'{{\n  "_generated":{json.dumps(GENERATED)},\n'
+        f'  "groups":{json.dumps(list(GROUPS), **compact)},\n'
+        f'  "icons":[\n{icons}\n  ],\n'
+        f'  "neighbours":{{\n{paths}\n  }}\n}}\n'
+    )
+
+
 def outputs() -> dict[Path, str]:
     """Return every file the icons are written to, with what goes in it."""
     drawn = drawings()
@@ -637,6 +731,7 @@ def outputs() -> dict[Path, str]:
     return {
         NAMES: names,
         PATHS: json.dumps(paths, indent=2) + "\n",
+        BROWSER: _browser(drawn),
         SHEET: _sheet(drawn),
     } | pictures
 
@@ -797,12 +892,17 @@ def cut_off(data: str) -> str:
     return "".join(_path_data(part) for part in off.contours if abs(part.area) >= CRUMB)
 
 
-def _metadata(keywords: str, next_to: str) -> str:
-    """Return the words of a drawing, as they go in its file."""
+def _metadata(keywords: str, next_to: str, group: str = "") -> str:
+    """Return the words of a drawing, as they go in its file.
+
+    Without a group, there is no line for one: the lint then asks for it.
+    """
+    group_line = f"    <group>{group}</group>\n" if group else ""
     return (
         "  <metadata>\n"
         f"    <keywords>{keywords}</keywords>\n"
         f"    <next-to>{next_to}</next-to>\n"
+        f"{group_line}"
         "  </metadata>"
     )
 
@@ -811,14 +911,16 @@ def off_start(base: str) -> tuple[str, str]:
     """Return the path an off twin starts from, and the words it starts with.
 
     A drawing of this folder is a base Material Design Icons never drew. Its
-    twin starts from that, with its keywords and its neighbours: the base
-    itself cannot stand next to it, it is not in `mdi/`.
+    twin starts from that, with its keywords, its group and its neighbours:
+    the base itself cannot stand next to it, it is not in `mdi/`.
     """
     own = HERE / f"{base}.svg"
     if own.is_file():
         drawing = read_drawing(own, frozenset(), frozenset())
         keywords = ", ".join((*drawing.keywords, "off"))
-        return drawing.path, _metadata(keywords, ", ".join(drawing.next_to))
+        return drawing.path, _metadata(
+            keywords, ", ".join(drawing.next_to), drawing.group
+        )
 
     if mdi_path(base) is None:
         fetch_mdi([base])

@@ -8,6 +8,8 @@
  * at. Each one becomes the plain Markdown closest to what it shows.
  */
 
+import icons from "../../public/data/icons.json" with { type: "json" };
+
 export type MinimarkNode = string | MinimarkElement;
 export type MinimarkElement = [
   string,
@@ -208,6 +210,24 @@ export function plainMarkdown(
     if (tag === "iframe") {
       const { src, title } = props as { src?: string; title?: string };
       return src ? [["p", {}, ["a", { href: src }, title ?? src]]] : [];
+    }
+
+    // The icon browser draws the icons in the browser. A copy lists them by
+    // name, with what they are found by: that is what a model needs to
+    // answer which icon to use.
+    if (tag === "icon-browser") {
+      return [
+        [
+          "ul",
+          {},
+          ...icons.icons.map((icon): MinimarkNode => [
+            "li",
+            {},
+            ["code", {}, `spook:${icon.name}`],
+            `: ${icon.keywords.join(", ")}`,
+          ]),
+        ],
+      ];
     }
 
     if (DATA_COMPONENTS.has(tag)) {

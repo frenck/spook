@@ -2,6 +2,7 @@
   <metadata>
     <keywords>apparent power, apparent_power, va, volt ampere, electricity, energy, schijnbaar vermogen, scheinleistung</keywords>
     <next-to>flash, sine-wave, current-ac</next-to>
+    <group>measurements</group>
   </metadata>
   <path d="M14.5 7H16.5C17.6 7 18.5 7.9 18.5 9V17H16.5V13H14.5V17H12.5V9C12.5 7.9 13.4 7 14.5 7ZM5.5 7H7.5L8.5 12L9.5 7H11.5L9.5 17H7.5ZM14.5 9V11H16.5V9Z"/>
 </svg>

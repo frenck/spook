@@ -2,6 +2,7 @@
   <metadata>
     <keywords>spike light, garden spot, garden spike, spotlight, uplight, outdoor, garden, tree light</keywords>
     <next-to>spotlight-beam, light-flood-up, sprinkler-variant</next-to>
+    <group>lights</group>
   </metadata>
   <path d="M14.08 13.88L11.12 10.92L15.12 6.92L14.48 6.28L16.28 4.48L20.14 8.34L20.1 8.22L22.23 7.65L22.7 9.38L20.57 9.95L20.3 8.94L18.72 10.52L18.08 9.88ZM11 13H13V19L12 22L11 19ZM17.58 4.2L15.85 3.73L16.42 1.6L18.15 2.07ZM20.76 5.71L19.49 4.44L21.04 2.89L22.31 4.16Z"/>
 </svg>

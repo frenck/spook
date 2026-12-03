@@ -8,7 +8,7 @@ Each icon here is one SVG file. The file name is the icon name.
 python3 design/icons/icons.py
 ```
 
-That checks every drawing, then writes the set: the names and keywords into the integration, the paths for the dashboard bundle, a picture of each for the website, and [`contact-sheet.svg`](contact-sheet.svg). A test fails when one of those is stale, or a drawing breaks a rule below.
+That checks every drawing, then writes the set: the names and keywords into the integration, the paths for the dashboard bundle, the icon browser and a picture of each for the website, and [`contact-sheet.svg`](contact-sheet.svg). A test fails when one of those is stale, or a drawing breaks a rule below.
 
 ## Draw to their rules
 
@@ -23,7 +23,7 @@ What the lint holds you to:
 - Nothing on the path but its `d`: no stroke, transform, fill rule, style or opacity. A hole is a part wound the other way round.
 - Inside the live area, 2 to 22, give or take 1. Material Design Icons goes over that edge by up to a unit itself, the slash most of all.
 - A name of lower case words and hyphens. Not a name of the ghost's, and not a name or an alias of Material Design Icons 7.4.47, the version Home Assistant draws. `mdi/names.txt` has all of them.
-- Keywords, and the icons it stands next to.
+- Keywords, a group, and the icons it stands next to.
 
 ## The slash of an off icon
 
@@ -72,10 +72,13 @@ They go in the file:
   <metadata>
     <keywords>heat pump, hvac, heating, cooling, climate, off</keywords>
     <next-to>heat-pump, hvac-off, air-conditioner</next-to>
+    <group>air-and-heat</group>
   </metadata>
   <path d="..."/>
 </svg>
 ```
+
+`group` is where the icon browser on the website files it: one of `GROUPS` in `icons.py`, like `lights`, `air-and-heat` or `measurements`. A new group goes in there, with its name in `documentation/locales/en.json` under `icons.groups`.
 
 `next-to` names the Material Design Icons the icon is shown between on the contact sheet. Copy them into `mdi/` first:
 

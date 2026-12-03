@@ -2,6 +2,7 @@
   <metadata>
     <keywords>garage door, cover, opening, moving up, raising</keywords>
     <next-to>garage, garage-open, folder-arrow-up</next-to>
+    <group>covers</group>
   </metadata>
   <path d="M18 13H16V11H6V20H4V9L11 5L18 9ZM7 12H15V14H7ZM7 15H14V17H7ZM16 18L19 15L22 18H20V22H18V18Z"/>
 </svg>
