@@ -335,8 +335,33 @@ function onKeydown(event: KeyboardEvent): void {
   choose(Math.min(last, Math.max(0, target)));
 }
 
+// An icon from the address that the grid does not have yet. Searched for
+// in your language, it shows once those words are in: then the grid
+// scrolls to it.
+let revealWhenShown: string | undefined;
+
+watch(
+  shown,
+  () => {
+    const index = shown.value.findIndex(
+      (icon) => icon.name === revealWhenShown,
+    );
+    if (index < 0) {
+      return;
+    }
+
+    revealWhenShown = undefined;
+    if (selected.value === shown.value[index]!.name) {
+      active.value = index;
+      reveal(index);
+    }
+  },
+  { flush: "post" },
+);
+
 // A new search or group starts at the top, with the best match active.
 watch([search, group], () => {
+  revealWhenShown = undefined;
   active.value = 0;
   scrollTop.value = 0;
   if (scroller.value) {
@@ -501,6 +526,8 @@ onMounted(async () => {
     if (index >= 0) {
       active.value = index;
       reveal(index);
+    } else {
+      revealWhenShown = wantedIcon;
     }
   }
 });
