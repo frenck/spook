@@ -12,8 +12,8 @@ says whether the traces cover every run or only the last of many.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime, timedelta
+import re
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
@@ -22,7 +22,8 @@ from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 
-from .run_history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED
+from .house_diagnostics import without_secrets
+from .run_history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED, TRACKED_ENTITIES
 from .why_tools import as_time
 
 if TYPE_CHECKING:
@@ -47,6 +48,20 @@ _ENDED: Final = {
 }
 
 
+# A template quoted in an error, and the value it choked on. Home Assistant
+# quotes both, like "float got invalid input 'abc' when rendering template
+# '{{ states.x | float }}'", and either can hold what the template read: a
+# token, a code, a location. Secrets in a URL or a header are caught by
+# what cleans diagnostics; a plain word like this is not, so it goes.
+_TEMPLATE_SOURCE: Final = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", re.DOTALL)
+_INPUT_VALUE: Final = re.compile(
+    r"(?P<lead>got invalid input |could not convert string to \w+: "
+    r"|invalid literal for \w+\(\) with base \d+: )(?P<quote>['\"]).*?(?P=quote)"
+    r"(?=[\s,.;)]|$)",
+    re.DOTALL,
+)
+
+
 class AutomationRunsError(Exception):
     """Raised when there are no runs to read. The message is for a model."""
 
@@ -58,6 +73,13 @@ def _moment(value: Any) -> datetime | None:
     if isinstance(value, str):
         return dt_util.parse_datetime(value)
     return None
+
+
+def safe_error_message(message: str) -> str:
+    """Return an error message, without what a template read, and short."""
+    message = _TEMPLATE_SOURCE.sub("<template>", message)
+    message = _INPUT_VALUE.sub(r"\g<lead><value>", message)
+    return str(without_secrets(message))[:_MESSAGE_LENGTH]
 
 
 def _steps(trace: BaseTrace) -> list[dict[str, Any]]:
@@ -109,7 +131,7 @@ def _run_row(trace: BaseTrace) -> JsonObjectType:
         row["ended"] = _ENDED.get(execution or "", execution)
 
     if error:
-        row["error"] = str(error)[:_MESSAGE_LENGTH]
+        row["error"] = safe_error_message(str(error))
         if failed_at := next(
             (step.get("path") for step in steps if step.get("error")), None
         ):
@@ -133,24 +155,18 @@ def _started(trace: BaseTrace) -> datetime:
     )
 
 
-@dataclass(slots=True)
-class _SeenBySpook:
-    """How many runs Spook saw start, and whether that is all of them."""
+def _seen_by_spook(hass: HomeAssistant, entity_id: str) -> int | None:
+    """Return how many runs Spook still remembers, None when it was not looking.
 
-    count: int
-    at_least: bool
-
-
-def _seen_by_spook(hass: HomeAssistant, entity_id: str) -> _SeenBySpook | None:
-    """Return how many runs Spook saw since it started, None when it was not looking."""
+    A lower bound, never the exact count: Spook keeps the last runs of each
+    automation only, and forgets an automation altogether once enough
+    others ran after it.
+    """
     if (history := hass.data.get(DATA_RUN_HISTORY)) is None:
         return None
 
-    # Every run it still remembers. It keeps only so many per automation.
-    count = history.async_runs_within(entity_id, timedelta.max)
-    return _SeenBySpook(
-        count=min(count, MAX_RUNS_REMEMBERED), at_least=count >= MAX_RUNS_REMEMBERED
-    )
+    count: int = history.async_runs_within(entity_id, timedelta.max)
+    return min(count, MAX_RUNS_REMEMBERED)
 
 
 async def async_automation_runs(
@@ -200,15 +216,14 @@ async def async_automation_runs(
     }
 
     if (seen := _seen_by_spook(hass, entity_id)) is not None:
-        answer["runs_seen_by_spook"] = seen.count
-        if seen.at_least:
-            answer["runs_seen_by_spook_at_least"] = True
+        answer["runs_since_spook_started_at_least"] = seen
 
         # A run a condition turned down is traced, but never announced.
         answer["note"] = (
-            "runs_seen_by_spook counts the runs Spook saw start since Spook "
-            f"itself started, up to {MAX_RUNS_REMEMBERED}, leaving out runs "
-            "a condition turned down."
+            "runs_since_spook_started_at_least is a lower bound: Spook "
+            f"remembers the last {MAX_RUNS_REMEMBERED} runs of the "
+            f"{TRACKED_ENTITIES} automations that ran most recently, and "
+            "leaves out runs a condition turned down."
         )
 
     if not traces:

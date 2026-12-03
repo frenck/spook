@@ -205,11 +205,15 @@ def _window(
         )
 
     if max_window is not None and window.end - window.start > max_window:
+        # The start asked for stays in the next call, or the day before
+        # would be read from a default instead.
+        asked_start = window.start
         window.start = window.end - max_window
         window.notes.append(
             "An area or the whole house is read one day at a time, so the "
             f"window starts at {as_time(window.start)}. Ask again with "
-            f"end_time '{_exact_time(window.start)}' for the day before."
+            f"start_time '{_exact_time(asked_start)}' and end_time "
+            f"'{_exact_time(window.start)}' for the part before."
         )
     return window
 
@@ -320,8 +324,9 @@ def _entry_row(
 def _cut(entries: list[dict[str, Any]], limit: int) -> int:
     """Return where to cut the oldest off, keeping the most recent ones.
 
-    Never between two entries of the same moment: the next page starts
-    before the oldest shown, and would miss the other one.
+    Never between two entries of the same moment: the next page ends right
+    before the oldest shown, and would miss the others of that moment.
+    Fewer than the limit are shown rather than split a moment.
     """
     if len(entries) <= limit:
         return 0
@@ -329,20 +334,28 @@ def _cut(entries: list[dict[str, Any]], limit: int) -> int:
     cut = len(entries) - limit
     while cut < len(entries) and entries[cut]["when"] == entries[cut - 1]["when"]:
         cut += 1
+    if cut < len(entries):
+        return cut
 
-    # A moment with more entries than the limit: shown cut, better than none.
-    if cut == len(entries):
-        return len(entries) - limit
+    # The most recent moment alone has more entries than the limit. All of
+    # it, then, over the limit: half of it would be lost to every page.
+    cut = len(entries) - limit
+    while cut > 0 and entries[cut]["when"] == entries[cut - 1]["when"]:
+        cut -= 1
     return cut
 
 
-def _next(left_out: int, oldest_shown: dict[str, Any]) -> str:
-    """Return how to read the entries before the ones shown."""
+def _next(left_out: int, oldest_shown: dict[str, Any], window: _Window) -> str:
+    """Return how to read the entries before the ones shown.
+
+    With the start of this window: left out, the next call would count a
+    day back from its own end, and leave the window that was asked about.
+    """
     moment = _exact_time(_not_after(oldest_shown["when"]))
     return (
         f"{left_out} earlier entries are left out, the most recent are shown. "
-        f"Ask again with end_time '{moment}' for the ones before these, or "
-        "narrow the window."
+        f"Ask again with start_time '{_exact_time(window.start)}' and end_time "
+        f"'{moment}' for the ones before these, or narrow the window."
     )
 
 
@@ -438,7 +451,13 @@ async def async_timeline(  # noqa: PLR0913 # pylint: disable=too-many-arguments
         )
 
     if cut:
-        answer["next"] = _next(cut, shown[0])
+        answer["next"] = _next(cut, shown[0], window)
+
+    if len(shown) > limit:
+        answer["over_limit"] = (
+            f"{len(shown)} entries share the moment {as_time(_not_after(shown[0]['when']))}"
+            ", more than the limit. All of them are shown, so none is lost."
+        )
 
     if window.notes:
         answer["notes"] = window.notes

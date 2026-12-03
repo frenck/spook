@@ -22,7 +22,7 @@ from homeassistant.helpers.llm import ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools
+from custom_components.spook import automation_run_tools, llm_tools
 from custom_components.spook.run_history import async_setup_run_history
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import llm_context
@@ -335,7 +335,9 @@ async def _pages(
         pages.append([entry["state"] for entry in result.data["entries"]])
         if "next" not in result.data:
             return pages
+        [start_time] = re.findall(r"start_time '([^']+)'", result.data["next"])
         [end_time] = re.findall(r"end_time '([^']+)'", result.data["next"])
+        tool_args["start_time"] = start_time
         tool_args["end_time"] = end_time
 
 
@@ -355,6 +357,59 @@ async def test_pages_join_without_overlap_or_gap(
     # a change, so not in the logbook.
     read = [state for page in reversed(pages) for state in page]
     assert read == states[1:]
+
+
+async def test_next_keeps_the_start_of_the_window(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test next carries the start, so later pages stay in the window asked."""
+    for state in ("one", "two", "three"):
+        hass.states.async_set("sensor.word", state)
+        await hass.async_block_till_done()
+    await async_recorded(hass)
+
+    result = await _call(
+        hass, _TIMELINE, hass_admin_user, entity_id="sensor.word", limit=1
+    )
+
+    [start_time] = re.findall(r"start_time '([^']+)'", result.data["next"])
+    start = dt_util.parse_datetime(start_time)
+    assert start is not None
+    assert start.replace(microsecond=0) == dt_util.parse_datetime(
+        result.data["window"]["start"]
+    )
+
+
+async def test_a_moment_with_more_entries_than_the_limit(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test entries of one moment are shown together, over the limit if need be."""
+    area = ar.async_get(hass).async_create("Study")
+    registry = er.async_get(hass)
+    for name in ("word", "one", "two", "three"):
+        registry.async_get_or_create("sensor", "test", name, suggested_object_id=name)
+        registry.async_update_entity(f"sensor.{name}", area_id=area.id)
+
+    for name in ("word", "one", "two", "three"):
+        hass.states.async_set(f"sensor.{name}", "before")
+    hass.states.async_set("sensor.word", "earlier")
+    await hass.async_block_till_done()
+
+    # Three changes written at one and the same moment, after the earlier one.
+    moment = dt_util.utcnow().timestamp()
+    for state in ("one", "two", "three"):
+        hass.states.async_set(f"sensor.{state}", state, timestamp=moment)
+    await hass.async_block_till_done()
+    await async_recorded(hass)
+
+    pages = await _pages(hass, hass_admin_user, limit=2, area="Study")
+
+    assert sorted(pages[0]) == ["one", "three", "two"]
+    read = [state for page in pages for state in page]
+    assert sorted(read) == sorted(["earlier", "one", "two", "three"])
+
+    result = await _call(hass, _TIMELINE, hass_admin_user, area="Study", limit=2)
+    assert "none is lost" in result.data["over_limit"]
 
 
 async def test_the_house_is_read_a_day_at_a_time(
@@ -429,7 +484,8 @@ async def test_runs_that_finished(
     assert result.data["name"] == "Hallway motion"
     assert result.data["keeps_traces"] == 5  # noqa: PLR2004
     assert result.data["kept"] == 1
-    assert result.data["runs_seen_by_spook"] == 1
+    assert result.data["runs_since_spook_started_at_least"] == 1
+    assert "lower bound" in result.data["note"]
     [run] = result.data["runs"]
     assert run["ended"] == "finished"
     assert _MOTION in run["trigger"]
@@ -553,6 +609,47 @@ async def test_restored_and_live_runs_in_order(
     [newest] = result.data["runs"]
     assert newest["trace_id"] == f"automation:{live.run_id}"
     assert result.data["kept"] == 2  # noqa: PLR2004
+
+
+@pytest.mark.usefixtures("hallway")
+async def test_an_error_leaves_out_what_a_template_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an error keeps what went wrong, not the value or the template."""
+    await async_automations(
+        hass,
+        {
+            "id": "leaky",
+            "alias": "Leaky",
+            "triggers": [{"trigger": "event", "event_type": "leaky"}],
+            "actions": [
+                {
+                    "action": "light.turn_on",
+                    "target": {"entity_id": _HALLWAY},
+                    "data": {"brightness": "{{ 'secret-token' | float }}"},
+                }
+            ],
+        },
+    )
+    hass.bus.async_fire("leaky")
+    await hass.async_block_till_done()
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id="automation.leaky")
+
+    [run] = result.data["runs"]
+    assert run["ended"] == "error"
+    assert "secret-token" not in run["error"]
+    assert "float" in run["error"]
+
+
+def test_an_error_loses_a_secret_in_a_url() -> None:
+    """Test a login in a URL in an error goes, the way diagnostics lose it."""
+    message = automation_run_tools.safe_error_message(
+        "Cannot connect to http://admin:hunter2@192.168.1.2/api"
+    )
+
+    assert "hunter2" not in message
+    assert "Cannot connect to" in message
 
 
 async def test_an_automation_that_never_ran(
