@@ -85,10 +85,18 @@ _URL_LOGIN: Final = re.compile(
     r"(?P<scheme>(?:[a-z][a-z0-9+.-]*:)?//)[^/\s]*@", re.IGNORECASE
 )
 
-# A query value of a URL, `?access_token=abc`. Whether its name is a secret
-# is up to the same check as a key.
+# A query value of a URL, `?access_token=abc`, or one in its fragment,
+# `#access_token=abc`, where OAuth hands tokens back. Whether its name is a
+# secret is up to the same check as a key.
 _QUERY_VALUE: Final = re.compile(
-    r"(?P<lead>[?&;])(?P<name>[^=&;#\s]+)=(?P<value>[^&;#\s]*)"
+    r"(?P<lead>[?&;#])(?P<name>[^=&;#\s]+)=(?P<value>[^&;#\s]*)"
+)
+
+# A header line in a logged request, `X-Api-Key: abc`. Whether its name is a
+# secret is up to the same check as a key; the value goes to the end of
+# the line.
+_HEADER_LINE: Final = re.compile(
+    r"^(?P<lead>[ \t]*(?P<name>[\w-]+)[ \t]*:[ \t]*)\S[^\r\n]*", re.MULTILINE
 )
 
 # About 5,000 tokens. Big enough for most integrations whole, small enough
@@ -123,6 +131,13 @@ def _without_secrets_in_text(text: str) -> str:
 
     text = _SECRET_IN_TEXT.sub(_secret_in_text, text)
     text = _URL_LOGIN.sub(rf"\g<scheme>{REDACTED}@", text)
+
+    def _header_line(found: re.Match[str]) -> str:
+        if not _is_secret_key(found["name"]):
+            return found[0]
+        return f"{found['lead']}{REDACTED}"
+
+    text = _HEADER_LINE.sub(_header_line, text)
 
     def _query_value(found: re.Match[str]) -> str:
         # Judged decoded: `p%61ssword` is a password all the same.

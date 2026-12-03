@@ -809,6 +809,8 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "parsed": urlsplit("http://admin:hunter2@hub.local/api"),
             "relative": urlsplit("//alice:secret@hub.local/status"),
             "relative_text": "polled //alice:secret@hub.local/status",
+            "headers": "Host: hub.local\nX-Api-Key: abc123\nCookie: session=xyz",
+            "callback": "https://hub.local/callback#access_token=abc&state=on",
             "defragged": urldefrag("//alice:secret@hub.local/status#top"),
             "defragged_bytes": urldefrag(b"http://alice:secret@hub.local/"),
         },
@@ -828,6 +830,8 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "parsed": f"http://{REDACTED}@hub.local/api",
         "relative": f"//{REDACTED}@hub.local/status",
         "relative_text": f"polled //{REDACTED}@hub.local/status",
+        "headers": f"Host: hub.local\nX-Api-Key: {REDACTED}\nCookie: {REDACTED}",
+        "callback": f"https://hub.local/callback#access_token={REDACTED}&state=on",
         "defragged": f"//{REDACTED}@hub.local/status#top",
         "defragged_bytes": "<bytes of 30>",
     }
