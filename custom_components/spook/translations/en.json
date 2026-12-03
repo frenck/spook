@@ -5735,8 +5735,8 @@
       "description": "Spook's own page in Home Assistant: how happy Spook is with your home and why, its repairs, its rules, what it keeps out, and its settings. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
     },
     "discovery": {
-      "name": "Spook finds devices for the Marketplace",
-      "description": "Spook listens for devices on your network and over Bluetooth that need a custom integration from the Marketplace, and shows them as discovered under **Settings** > **Devices & services**. Spook only knows the devices on its own reviewed list, and nothing is installed until you select **Install**.",
+      "name": "Spook finds devices",
+      "description": "Spook listens for devices on your network and over Bluetooth that need a custom integration from the Marketplace, and to your infrared receivers for remote controls Home Assistant has an integration for. It shows them as discovered under **Settings** > **Devices & services**. Spook only knows the devices on its own reviewed list, and nothing is installed until you select **Install**.",
       "disable_confirmation": "Spook stops listening, and takes down the devices it found. Integrations you installed stay installed."
     }
   }

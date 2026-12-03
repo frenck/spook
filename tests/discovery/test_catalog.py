@@ -18,6 +18,7 @@ from homeassistant.generated.dhcp import DHCP
 from homeassistant.generated.ssdp import SSDP
 from homeassistant.generated.zeroconf import ZEROCONF
 
+from custom_components.spook.discovery import entries
 from custom_components.spook.discovery.entries import (
     CATALOG_PATH,
     CatalogEntry,
@@ -25,6 +26,7 @@ from custom_components.spook.discovery.entries import (
     DhcpRule,
     load_catalog,
 )
+from custom_components.spook.discovery.infrared import read_rule
 from custom_components.spook.discovery.matching import (
     bluetooth_claimed_by,
     bluetooth_entry_matches,
@@ -59,6 +61,15 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).parents[2]
 CATALOG_FILES = sorted(CATALOG_PATH.glob("*.json"))
 
+# Entries of integrations to install from the Marketplace, and of ones Home
+# Assistant has built in. Those have no repository, and only infrared rules.
+MARKETPLACE_FILES = [
+    file
+    for file in CATALOG_FILES
+    if "repository" in json.loads(file.read_text(encoding="utf-8"))
+]
+BUILT_IN_FILES = [file for file in CATALOG_FILES if file not in MARKETPLACE_FILES]
+
 
 def _generator() -> ModuleType:
     """Return the script that writes `catalog.schema.json`."""
@@ -79,6 +90,12 @@ def _raw(file: Path) -> dict[str, Any]:
 def _entry(domain: str) -> CatalogEntry:
     """Return an entry of the real catalog."""
     return load_catalog()[domain]
+
+
+def _home_assistant_has(domain: str) -> bool:
+    """Return whether the Home Assistant under test has an integration."""
+    components = Path(homeassistant.components.__file__).parent
+    return (components / domain / "manifest.json").is_file()
 
 
 def _ssdp_rule(match: dict[str, str]) -> dict[str, Any]:
@@ -114,8 +131,13 @@ def test_every_entry_points_at_the_generated_schema() -> None:
 
 
 def test_the_catalog_has_the_first_entries() -> None:
-    """Every entry loads, nothing left out."""
+    """Every entry loads, nothing left out.
+
+    One Home Assistant has built in only once Home Assistant has it.
+    """
     assert set(load_catalog()) == {
+        file.stem for file in BUILT_IN_FILES if _home_assistant_has(file.stem)
+    } | {
         "2n_intercom",
         "ab_ble_gateway",
         "acit",
@@ -293,7 +315,7 @@ def test_an_entry_is_named_after_its_domain(file: Path) -> None:
     assert _raw(file)["domain"] == file.stem
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_an_entry_is_not_for_a_built_in_integration(file: Path) -> None:
     """A custom integration with the name of a built-in one replaces it."""
     components = Path(homeassistant.components.__file__).parent
@@ -307,7 +329,7 @@ def test_every_rule_says_why(file: Path) -> None:
         assert rule.get("evidence"), f"{file.name}: a rule has no evidence"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_rule_matches_a_fixture(file: Path) -> None:
     """Every rule has a device it is for, as that device announces itself."""
     entry = _entry(file.stem)
@@ -319,7 +341,7 @@ def test_every_rule_matches_a_fixture(file: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_look_alike_matches(file: Path) -> None:
     """A device that only looks like it is never suggested."""
     entry = _entry(file.stem)
@@ -382,7 +404,7 @@ def test_a_device_that_fits_more_than_one_entry_is_known() -> None:
     assert shared == SHARED_MATCHES
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_built_in_integration_claims_a_match(file: Path) -> None:
     """Spook never suggests a device Home Assistant has an integration for."""
     for fixture in fixtures(file.stem, "matches"):
@@ -391,7 +413,7 @@ def test_no_built_in_integration_claims_a_match(file: Path) -> None:
         ]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_rule_takes_a_type_a_built_in_integration_takes_whole(file: Path) -> None:
     """A service type Home Assistant matches without any condition is not Spook's."""
     for rule in _entry(file.stem).zeroconf:
@@ -403,7 +425,7 @@ def test_no_rule_takes_a_type_a_built_in_integration_takes_whole(file: Path) -> 
         assert not unconditional, f"{rule.type} is taken by {unconditional}"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_ssdp_rule_matches_a_fixture(file: Path) -> None:
     """Every SSDP rule has a device it is for, as that device announces itself."""
     entry = _entry(file.stem)
@@ -417,7 +439,7 @@ def test_every_ssdp_rule_matches_a_fixture(file: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_ssdp_look_alike_matches(file: Path) -> None:
     """An SSDP device that only looks like it is never suggested."""
     entry = _entry(file.stem)
@@ -433,7 +455,7 @@ def _without(rule: Any, index: int) -> Any:
     return replace(rule, require=rule.require[:index] + rule.require[index + 1 :])
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_check_has_a_look_alike_only_it_turns_away(file: Path) -> None:
     """A check nothing fails on could sit in an entry and do nothing, unnoticed.
 
@@ -480,14 +502,14 @@ def test_every_check_has_a_look_alike_only_it_turns_away(file: Path) -> None:
                 ), f"{file.name}: no look-alike only the check {check} turns away"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_built_in_integration_claims_an_ssdp_match(file: Path) -> None:
     """Spook never suggests an SSDP device Home Assistant has an integration for."""
     for fixture in fixtures(file.stem, "matches", "ssdp"):
         assert ssdp_claimed_by(SSDP, ssdp_info(fixture)) is None, fixture["about"]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_bluetooth_rule_matches_a_fixture(file: Path) -> None:
     """Every Bluetooth rule has a device it is for, as that device advertises."""
     entry = _entry(file.stem)
@@ -502,7 +524,7 @@ def test_every_bluetooth_rule_matches_a_fixture(file: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_bluetooth_fixture_matches(file: Path) -> None:
     """A fixture that should match, and does not, is a test that tests nothing."""
     entry = _entry(file.stem)
@@ -511,7 +533,7 @@ def test_every_bluetooth_fixture_matches(file: Path) -> None:
         assert bluetooth_entry_matches(entry, bluetooth_info(fixture)), fixture["about"]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_bluetooth_look_alike_matches(file: Path) -> None:
     """A Bluetooth device that only looks like it is never suggested."""
     entry = _entry(file.stem)
@@ -526,7 +548,7 @@ def test_no_bluetooth_look_alike_matches(file: Path) -> None:
         ]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_built_in_integration_claims_a_bluetooth_match(file: Path) -> None:
     """Spook never suggests a Bluetooth device Home Assistant has an integration for."""
     for fixture in fixtures(file.stem, "matches", "bluetooth"):
@@ -534,7 +556,7 @@ def test_no_built_in_integration_claims_a_bluetooth_match(file: Path) -> None:
         assert claimed_by is None, f"{fixture['about']}: claimed by {claimed_by}"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_bluetooth_rule_is_one_of_a_built_in_integration(file: Path) -> None:
     """A Bluetooth matcher Home Assistant already has is not Spook's to suggest."""
     built_in = [
@@ -545,7 +567,7 @@ def test_no_bluetooth_rule_is_one_of_a_built_in_integration(file: Path) -> None:
         assert rule.matcher not in built_in, f"{rule.matcher} is built in"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_dhcp_rule_matches_a_fixture(file: Path) -> None:
     """Every DHCP rule has a device it is for, as that device asks for an address."""
     entry = _entry(file.stem)
@@ -559,7 +581,7 @@ def test_every_dhcp_rule_matches_a_fixture(file: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_dhcp_look_alike_matches(file: Path) -> None:
     """A device on the same block that is something else is never suggested."""
     entry = _entry(file.stem)
@@ -570,14 +592,14 @@ def test_no_dhcp_look_alike_matches(file: Path) -> None:
         assert not dhcp_entry_matches(entry, dhcp_info(fixture)), fixture["about"]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_built_in_integration_claims_a_dhcp_match(file: Path) -> None:
     """Spook never suggests a DHCP device Home Assistant has an integration for."""
     for fixture in fixtures(file.stem, "matches", "dhcp"):
         assert dhcp_claimed_by(DHCP, dhcp_info(fixture)) is None, fixture["about"]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_rule_takes_a_block_a_built_in_integration_takes_whole(file: Path) -> None:
     """A MAC block Home Assistant matches without a host name is not Spook's.
 
@@ -594,7 +616,7 @@ def test_no_rule_takes_a_block_a_built_in_integration_takes_whole(file: Path) ->
         assert not unconditional, f"{rule.macaddress} is taken by {unconditional}"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_every_apps_rule_matches_a_fixture(file: Path) -> None:
     """Every apps rule has an app it is for, as the Supervisor lists its message."""
     entry = _entry(file.stem)
@@ -608,7 +630,7 @@ def test_every_apps_rule_matches_a_fixture(file: Path) -> None:
         ), f"{file.name}: no fixture matches the apps rule for {rule.service}"
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_no_apps_look_alike_matches(file: Path) -> None:
     """An app that only looks like it is never suggested."""
     entry = _entry(file.stem)
@@ -619,7 +641,7 @@ def test_no_apps_look_alike_matches(file: Path) -> None:
         assert not apps_entry_matches(entry, *app_message(fixture)), fixture["about"]
 
 
-@pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", MARKETPLACE_FILES, ids=lambda file: file.stem)
 def test_an_app_names_the_integration_of_its_entry(file: Path) -> None:
     """An app asks for an integration by its domain, so a rule is for its own."""
     for rule in _entry(file.stem).apps:
@@ -1206,3 +1228,62 @@ def test_a_bluetooth_rule_hands_out_a_matcher_of_its_own() -> None:
         "manufacturer_data_start": [19, 72, 68, 51, 49],
         "manufacturer_id": 46517,
     }
+
+
+def test_the_built_in_entries() -> None:
+    """The integrations Home Assistant has for remote controls, so far."""
+    assert {file.stem for file in BUILT_IN_FILES} == {
+        "daikin_infrared",
+        "fujitsu_infrared",
+        "gree_infrared",
+        "lg_infrared",
+    }
+
+
+def _built_in_entries(monkeypatch: pytest.MonkeyPatch) -> dict[str, CatalogEntry]:
+    """Return every built-in entry, also for one this Home Assistant lacks yet."""
+    monkeypatch.setattr(entries, "_is_built_in", lambda _domain: True)
+    return load_catalog()
+
+
+@pytest.mark.parametrize("file", BUILT_IN_FILES, ids=lambda file: file.stem)
+def test_every_infrared_rule_reads_into_the_library(
+    file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In the version Home Assistant ships: a rule that cannot is off for good."""
+    for rule in _built_in_entries(monkeypatch)[file.stem].infrared:
+        assert read_rule(rule) is not None, f"{file.name}: {rule}"
+
+
+def _heard_by(entry: CatalogEntry, timings: list[int]) -> bool:
+    """Return whether a rule of the entry takes one frame, as the listener runs it."""
+    for rule in entry.infrared:
+        read = read_rule(rule)
+        assert read is not None
+        if any(found.from_raw_timings(timings) is not None for found in read.decoders):
+            return True
+    return False
+
+
+@pytest.mark.parametrize("file", BUILT_IN_FILES, ids=lambda file: file.stem)
+def test_every_infrared_fixture_matches(
+    file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every frame of the maker's remote is heard."""
+    entry = _built_in_entries(monkeypatch)[file.stem]
+    matches = fixtures(file.stem, "matches", "infrared")
+    assert matches
+    for fixture in matches:
+        assert _heard_by(entry, fixture["timings"]), fixture["about"]
+
+
+@pytest.mark.parametrize("file", BUILT_IN_FILES, ids=lambda file: file.stem)
+def test_no_infrared_look_alike_matches(
+    file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not another maker's air conditioner, not a television."""
+    entry = _built_in_entries(monkeypatch)[file.stem]
+    look_alikes = fixtures(file.stem, "look_alikes", "infrared")
+    assert look_alikes
+    for fixture in look_alikes:
+        assert not _heard_by(entry, fixture["timings"]), fixture["about"]
