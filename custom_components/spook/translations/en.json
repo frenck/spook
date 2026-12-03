@@ -1009,6 +1009,9 @@
     "fade_volume_not_a_media_player": {
       "message": "Cannot fade the volume of {entity_id}: only media players have a volume to fade."
     },
+    "file_check_failed": {
+      "message": "Nothing is deleted. {path} could not be checked: {error}."
+    },
     "file_delete_failed": {
       "message": "These files could not be deleted: {failures}. The others are deleted, or were not there to begin with."
     },

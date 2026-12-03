@@ -22,6 +22,11 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
 
 
+# Holding a folder, not reading it: on Linux, a folder Home Assistant may
+# write in and search, but not list, can still be held.
+_HOLD_FOLDER = getattr(os, "O_PATH", os.O_RDONLY) | os.O_DIRECTORY
+
+
 def _check(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
     """Return where each path is, once all of them are files it may delete.
 
@@ -29,35 +34,52 @@ def _check(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
     Deleting the link would leave what it points at, deleting that would
     reach past the name that was given. Neither is what a cleanup expects.
 
+    Two spellings of one file, like `/share/clip.mp4` and
+    `/share/./clip.mp4`, are both checked, and deleted once, by the first.
+
     This runs in the executor.
     """
     config_folder = ConfigFolder.of(hass)
     checked: dict[str, Path] = {}
+    seen: set[Path] = set()
     for each in given:
         path = resolve(hass, config_folder, each, follow=False)
 
         try:
             mode = path.lstat().st_mode
-        except OSError:
+        except FileNotFoundError, NotADirectoryError:
             # Not there: the delete says so, and it is no error.
-            checked[each] = path
-            continue
+            mode = None
+        # Not knowing what it is, it could be a folder or a link: nothing
+        # goes, as for any other path it refuses.
+        except OSError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="file_check_failed",
+                translation_placeholders={
+                    "path": each,
+                    "error": err.strerror or type(err).__name__,
+                },
+            ) from err
 
-        if S_ISLNK(mode):
+        if mode is not None and S_ISLNK(mode):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="file_is_a_link",
                 translation_placeholders={"path": each},
             )
 
-        if not S_ISREG(mode):
+        if mode is not None and not S_ISREG(mode):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="file_not_a_file",
                 translation_placeholders={"path": each},
             )
 
-        checked[each] = path
+        # One file, spelled twice, goes once: by the first spelling.
+        if path not in seen:
+            seen.add(path)
+            checked[each] = path
 
     return checked
 
@@ -73,7 +95,7 @@ def _delete_one(hass: HomeAssistant, config_folder: ConfigFolder, path: Path) ->
 
     This runs in the executor.
     """
-    folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    folder = os.open(path.parent, _HOLD_FOLDER)
     try:
         parent = path.parent.resolve()
         if (

@@ -67,6 +67,85 @@ async def test_deletes_several_and_what_is_not_there_is_no_error(
     assert not second.exists()
 
 
+async def test_two_spellings_of_one_file_go_once(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Deleted by the first spelling, and not also reported as not found."""
+    export = put(folders.allowed, "front.mp4")
+    (folders.allowed / "sub").mkdir()
+    spellings = [
+        str(export),
+        f"{folders.allowed}/./front.mp4",
+        f"{folders.allowed}/sub/../front.mp4",
+    ]
+
+    response = await async_call(hass, "delete", hass_admin_user, path=spellings)
+
+    assert response == {"deleted": [str(export)], "not_found": []}
+    assert not export.exists()
+
+
+async def test_hard_links_are_each_their_own_file(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Two names for the same data are two files: both go."""
+    export = put(folders.allowed, "front.mp4")
+    second = folders.allowed / "front-copy.mp4"
+    second.hardlink_to(export)
+
+    response = await async_call(
+        hass, "delete", hass_admin_user, path=[str(export), str(second)]
+    )
+
+    assert response == {"deleted": [str(export), str(second)], "not_found": []}
+    assert not second.exists()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root looks into every folder")
+async def test_a_path_it_cannot_check_stops_all_of_it(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Not knowing whether it is a file, nothing goes: also not the one before."""
+    export = put(folders.allowed, "front.mp4")
+    locked = folders.allowed / "locked"
+    put(locked, "clip.mp4")
+    locked.chmod(0o600)
+    given = str(locked / "clip.mp4")
+
+    try:
+        with pytest.raises(HomeAssistantError) as raised:
+            await async_call(hass, "delete", hass_admin_user, path=[str(export), given])
+    finally:
+        locked.chmod(0o755)
+
+    assert raised.value.translation_key == "file_check_failed"
+    assert raised.value.translation_placeholders == {
+        "path": given,
+        "error": "Permission denied",
+    }
+    assert export.exists()
+    assert (locked / "clip.mp4").exists()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every folder")
+@pytest.mark.skipif(not hasattr(os, "O_PATH"), reason="holding needs O_PATH")
+async def test_a_folder_it_may_not_list_still_deletes(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Write and search is all a delete needs, not reading the folder."""
+    drop = folders.allowed / "drop"
+    export = put(drop, "front.mp4")
+    drop.chmod(0o300)
+
+    try:
+        response = await async_call(hass, "delete", hass_admin_user, path=str(export))
+    finally:
+        drop.chmod(0o755)
+
+    assert response == {"deleted": [str(export)], "not_found": []}
+    assert not export.exists()
+
+
 async def test_without_a_response(
     hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
 ) -> None:

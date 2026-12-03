@@ -48,16 +48,21 @@ class ConfigFolder:
     def of(cls, hass: HomeAssistant) -> ConfigFolder:
         """Return the configuration folder of this Home Assistant."""
         config = Path(hass.config.config_dir).resolve()
+        storage = (config / STORAGE_FOLDER).resolve()
         allowed = (
             Path(folder).resolve() for folder in hass.config.allowlist_external_dirs
         )
+        # A folder in `.storage` on the allowlist opens nothing: not itself,
+        # and not the way down to it either.
         return cls(
             config,
-            (config / STORAGE_FOLDER).resolve(),
+            storage,
             tuple(
                 folder
                 for folder in allowed
-                if folder != config and folder.is_relative_to(config)
+                if folder != config
+                and folder.is_relative_to(config)
+                and not folder.is_relative_to(storage)
             ),
         )
 

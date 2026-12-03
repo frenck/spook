@@ -369,6 +369,35 @@ async def test_storage_moved_out_with_a_link_is_not_listed(
     assert raised.value.translation_key == "file_path_in_config"
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every folder")
+async def test_an_allowed_folder_in_storage_opens_nothing(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """`.storage` moved to a folder that is not hidden, one in it allowed.
+
+    The walk still does not go in there: the folder in it it may not read
+    does not stop the list, and nothing in there is listed.
+    """
+    root = folders.config.parent
+    storage = folders.config / "storage-real"
+    put(storage, "core.entity_registry")
+    locked = storage / "sub"
+    put(locked, "secret.mp4")
+    (folders.config / ".storage").symlink_to(storage, target_is_directory=True)
+    put(folders.config / "www", "front.jpg")
+    locked.chmod(0)
+    await async_set_up(hass, folders.config, root, folders.config / "www", locked)
+
+    try:
+        response = await async_call(
+            hass, "list", hass_admin_user, path=str(root), recursive=True
+        )
+    finally:
+        locked.chmod(0o755)
+
+    assert paths(response, root) == ["config/www/front.jpg"]
+
+
 async def test_touches_the_disk_off_the_event_loop(
     hass: HomeAssistant,
     folders: Folders,
