@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from http import HTTPStatus
+from io import SEEK_END
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohttp.web_request import FileField
@@ -69,9 +70,9 @@ ICON_UPLOAD_URL: Final = "/api/spook/browser_tab/icon"
 # start: a panel can have an icon uploaded that it did not set yet.
 _DATA_SET_UP_BEFORE: HassKey[bool] = HassKey(f"{DOMAIN}_browser_tab_set_up_before")
 
-# Set while Spook is removed, until it is added again: no upload goes on
-# the list that removing is deleting.
-_DATA_REMOVING: HassKey[bool] = HassKey(f"{DOMAIN}_browser_tab_removing")
+# What a request carries next to the image: the boundaries and headers of
+# the form, and the name of the file. Room for that on top of the image.
+_FORM_ROOM: Final = 64 * 1024
 
 #: The square sizes Home Assistant's image upload serves a smaller copy of
 #: an image in. The panel takes a square image of at least the biggest, so
@@ -183,7 +184,6 @@ async def async_remove_browser_tab_icons(hass: HomeAssistant) -> None:
 
     Before its settings go: they are what says which images are Spook's.
     """
-    hass.data[_DATA_REMOVING] = True
     settings = await async_read_settings(hass)
     for image_id in sorted(settings.icon_uploads):
         await _async_delete_icon(hass, settings, image_id)
@@ -215,9 +215,10 @@ class IconUploadView(HomeAssistantView):
             return self._not_set_up()
 
         # As big as Home Assistant's own image upload takes, set the way it
-        # sets it.
+        # sets it. That counts the whole request, so with room for the form
+        # around the image: the image itself is held to the limit below.
         # pylint: disable-next=protected-access
-        request._client_max_size = IMAGE_LARGEST  # noqa: SLF001
+        request._client_max_size = IMAGE_LARGEST + _FORM_ROOM  # noqa: SLF001
         data = dict(await request.post())
 
         if isinstance(file := data.get("file"), FileField) and (
@@ -227,7 +228,8 @@ class IconUploadView(HomeAssistantView):
 
         image = await images.async_create_item(data)
 
-        # Spook was removed while the image went in: nothing writes it down.
+        # Spook was disabled or removed while the image went in: nothing
+        # writes it down.
         if not _async_takes_uploads(hass, settings):
             await _async_delete_icon(hass, settings, image["id"])
             return self._not_set_up()
@@ -244,13 +246,15 @@ class IconUploadView(HomeAssistantView):
 def _async_takes_uploads(hass: HomeAssistant, settings: Settings) -> bool:
     """Return whether an upload can go on the list of Spook's icons now.
 
-    Not once Spook is being removed: what is on the list then is deleted,
+    Only while Spook is loaded. Not while it is disabled: nothing follows
+    the icons then, and one that is never set is never deleted either. Nor
+    while it unloads or is removed: removing deletes what is on the list,
     and the list with it.
     """
     return (
         settings.is_written_down
         and async_get_settings(hass) is settings
-        and not hass.data.get(_DATA_REMOVING, False)
+        and bool(hass.config_entries.async_loaded_entries(DOMAIN))
     )
 
 
@@ -260,10 +264,19 @@ def _icon_refusal(file: FileField) -> str | None:
     An image it cannot read is for Home Assistant's image upload to refuse,
     in its own words.
     """
+    file.file.seek(0, SEEK_END)
+    too_big = file.file.tell() > IMAGE_LARGEST
+    file.file.seek(0)
+    if too_big:
+        return f"An icon is at most {IMAGE_LARGEST // (1024 * 1024)} MB"
+
     try:
         with Image.open(file.file) as image:
             image_format = image.format
             width, height = image.size
+    # More pixels than Pillow agrees to read: no icon needs that many.
+    except Image.DecompressionBombError:
+        return "That image has more pixels than an icon needs"
     except UnidentifiedImageError, OSError:
         return None
     finally:
@@ -328,8 +341,6 @@ async def _async_tidy_icons_and_take_uploads(
     hass: HomeAssistant, settings: Settings
 ) -> None:
     """Tidy the icons up, and on the first set up of a run, take uploads."""
-    # Added again after it was removed: what removing deleted is done.
-    hass.data.pop(_DATA_REMOVING, None)
     starting = not hass.data.get(_DATA_SET_UP_BEFORE, False)
     await _async_tidy_icons(hass, settings, starting=starting)
     if not starting:

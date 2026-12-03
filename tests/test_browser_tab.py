@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from copy import deepcopy
+from datetime import timedelta
 from http import HTTPStatus
 from io import BytesIO
 import shutil
@@ -12,13 +13,17 @@ from typing import TYPE_CHECKING, Any
 import aiohttp
 from PIL import Image
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components.frontend import MANIFEST_JSON
-from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
+from homeassistant.components.image_upload import (
+    DOMAIN as IMAGE_UPLOAD_DOMAIN,
+    MAX_SIZE as IMAGE_LARGEST,
+)
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.setup import async_setup_component
 
+from custom_components import spook
 from custom_components.spook.browser_tab import ICON_UPLOAD_URL
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.settings import (
@@ -33,9 +38,10 @@ from tests.bare_spook_helpers import bare_spook
 from tests.conftest import png
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Awaitable, Callable, Generator
     from pathlib import Path
 
+    from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
@@ -72,6 +78,13 @@ def fixture_set_up_spook(
     """Return what sets Spook up, without its repairs, actions and platforms."""
     _ = skip_dependency_setup
     return bare_spook(hass, monkeypatch)
+
+
+async def _write_it_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Let the save delay of the settings pass, and the save land."""
+    freezer.tick(timedelta(minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
 
 
 def _home_assistant_own() -> dict[str, Any]:
@@ -268,6 +281,38 @@ async def test_a_reload_keeps_an_upload_not_set_yet(
     )
     assert (await client.receive_json())["success"]
     assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{image_id}/")
+
+
+async def test_an_icon_cleared_as_soon_as_it_can_be_is_deleted(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test an icon cleared the moment the commands are back is still deleted.
+
+    On a reload, the panel can clear it before Spook is done setting up.
+    Spook follows the icon before anything can change it.
+    """
+    entry = await set_up_spook()
+    image_id = await upload()
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
+    set_up_commands = spook.async_setup_websocket_commands
+
+    async def _set_up_commands_and_clear(hass: HomeAssistant) -> Any:
+        unload = await set_up_commands(hass)
+        async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: None})
+        return unload
+
+    monkeypatch.setattr(
+        spook, "async_setup_websocket_commands", _set_up_commands_and_clear
+    )
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
 
 
 async def test_an_icon_set_while_a_start_tidies_up_stays(
@@ -482,9 +527,10 @@ async def test_removing_spook_deletes_its_icons(
     assert set(_images(hass)) == {picture}
 
 
-async def test_removing_spook_without_a_folder_of_an_icon(
+async def test_removing_spook_without_a_folder_of_an_icon(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
     set_up_spook: Any,
     upload: Upload,
     tmp_path: Path,
@@ -498,6 +544,9 @@ async def test_removing_spook_without_a_folder_of_an_icon(
     gone, kept = sorted([await upload(), await upload()])
     async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: kept})
     shutil.rmtree(tmp_path / gone)
+    # On disk, so that it being gone after says removing took it.
+    await _write_it_down(hass, freezer)
+    assert STORAGE_KEY in hass_storage
 
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
@@ -509,6 +558,7 @@ async def test_removing_spook_without_a_folder_of_an_icon(
 async def test_removing_spook_past_an_icon_it_cannot_delete(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
     monkeypatch: pytest.MonkeyPatch,
     set_up_spook: Any,
     upload: Upload,
@@ -534,6 +584,8 @@ async def test_removing_spook_past_an_icon_it_cannot_delete(  # noqa: PLR0913, P
         raise PermissionError(msg)
 
     monkeypatch.setattr(images, "async_delete_item", _delete_refused)
+    await _write_it_down(hass, freezer)
+    assert STORAGE_KEY in hass_storage
 
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
@@ -543,43 +595,155 @@ async def test_removing_spook_past_an_icon_it_cannot_delete(  # noqa: PLR0913, P
     assert stuck in caplog.text
 
 
-async def test_an_upload_that_lands_while_spook_is_removed_is_deleted(
+async def _remove(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Remove Spook."""
+    assert await hass.config_entries.async_remove(entry.entry_id)
+
+
+async def _disable(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Disable Spook."""
+    assert await hass.config_entries.async_set_disabled_by(
+        entry.entry_id, ConfigEntryDisabler.USER
+    )
+
+
+async def _until_it_goes_in(
+    response: asyncio.Future[aiohttp.ClientResponse], going_in: asyncio.Event
+) -> None:
+    """Wait for an upload to reach the image going in, or fail saying why not.
+
+    An upload answered before that, like by a route that is not there, is
+    no race at all.
+    """
+    reached = asyncio.ensure_future(going_in.wait())
+    try:
+        done, _ = await asyncio.wait(
+            {response, reached}, timeout=10, return_when=asyncio.FIRST_COMPLETED
+        )
+    finally:
+        reached.cancel()
+
+    if reached not in done:
+        outcome = (
+            (response.exception() or response.result().status)
+            if response in done
+            else "no answer"
+        )
+        pytest.fail(f"The upload never reached the image going in: {outcome}")
+
+
+@pytest.mark.parametrize("leave", [_remove, _disable])
+async def test_an_upload_that_lands_while_spook_goes_is_deleted(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     monkeypatch: pytest.MonkeyPatch,
     set_up_spook: Any,
     upload: Upload,
+    leave: Callable[[HomeAssistant, MockConfigEntry], Awaitable[None]],
 ) -> None:
-    """Test an upload under way when Spook is removed leaves no image behind.
+    """Test an upload under way when Spook goes leaves no image behind.
 
     Removing deletes what Spook wrote down. An upload that lands after that
-    would be an image nobody knows is Spook's.
+    would be an image nobody knows is Spook's. Disabled, nothing follows
+    the icons: one never set would never be deleted.
     """
     _ = upload
     entry = await set_up_spook()
     images = hass.data[IMAGE_UPLOAD_DOMAIN]
     create = images.async_create_item
-    uploading = asyncio.Event()
-    removed = asyncio.Event()
+    going_in = asyncio.Event()
+    gone = asyncio.Event()
 
-    async def _create_once_removed(data: dict[str, Any]) -> dict[str, Any]:
-        uploading.set()
-        await removed.wait()
+    async def _create_once_gone(data: dict[str, Any]) -> dict[str, Any]:
+        going_in.set()
+        await gone.wait()
         return await create(data)
 
-    monkeypatch.setattr(images, "async_create_item", _create_once_removed)
+    monkeypatch.setattr(images, "async_create_item", _create_once_gone)
     client = await hass_client()
     form = aiohttp.FormData()
     form.add_field("file", png(), filename="icon.png", content_type="image/png")
     # Not a task of Home Assistant: waiting for those would wait for this.
     response = asyncio.ensure_future(client.post(ICON_UPLOAD_URL, data=form))
-    await uploading.wait()
+    try:
+        await _until_it_goes_in(response, going_in)
+
+        await leave(hass, entry)
+        gone.set()
+
+        assert (await response).status == HTTPStatus.SERVICE_UNAVAILABLE
+        assert not _images(hass)
+    finally:
+        # Never left hanging, also not by an assert that failed.
+        gone.set()
+        if not response.done():
+            response.cancel()
+
+
+async def test_removing_spook_past_a_step_that_fails(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    set_up_spook: Any,
+    upload: Upload,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a cleanup step that fails does not stop the ones after it.
+
+    Like the sidebar shortcuts, whose file will not go. Home Assistant
+    removes the entry all the same, so there is no trying again later.
+    """
+    entry = await set_up_spook()
+    picture = await upload(through_spook=False)
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: await upload()})
+    await _write_it_down(hass, freezer)
+    assert STORAGE_KEY in hass_storage
+
+    async def _remove_sidebar_shortcuts_refused(_hass: HomeAssistant) -> None:
+        msg = "Is a directory"
+        raise IsADirectoryError(msg)
+
+    monkeypatch.setattr(
+        spook, "async_remove_sidebar_shortcuts", _remove_sidebar_shortcuts_refused
+    )
 
     assert await hass.config_entries.async_remove(entry.entry_id)
-    removed.set()
+    await hass.async_block_till_done()
 
-    assert (await response).status == HTTPStatus.SERVICE_UNAVAILABLE
+    assert set(_images(hass)) == {picture}
+    assert STORAGE_KEY not in hass_storage
+    assert "_remove_sidebar_shortcuts_refused" in caplog.text
+
+
+async def test_spook_upload_waits_for_spook_to_be_enabled(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test a disabled Spook takes no upload, and enabled again, it does.
+
+    Nothing follows the icons while Spook is disabled: one uploaded then
+    and never set would never be deleted.
+    """
+    entry = await set_up_spook()
+    await _disable(hass, entry)
+    await hass.async_block_till_done()
+    client = await hass_client()
+    form = aiohttp.FormData()
+    form.add_field("file", png(), filename="icon.png", content_type="image/png")
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.SERVICE_UNAVAILABLE
     assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
+
+    assert await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    await hass.async_block_till_done()
+
+    assert await upload() in async_get_settings(hass).icon_uploads
 
 
 async def test_removing_a_spook_not_loaded_deletes_its_icons(
@@ -656,6 +820,61 @@ async def test_spook_upload_is_a_square_of_at_least_512_pixels(
     assert response.status == HTTPStatus.BAD_REQUEST
     assert not _images(hass)
     assert not async_get_settings(hass).icon_uploads
+
+
+@pytest.mark.usefixtures("upload")
+@pytest.mark.parametrize(
+    ("over", "status"), [(0, HTTPStatus.OK), (1, HTTPStatus.BAD_REQUEST)]
+)
+async def test_spook_upload_holds_the_image_to_the_limit(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    over: int,
+    status: HTTPStatus,
+) -> None:
+    """Test an image of exactly the limit goes in, and a byte more does not.
+
+    The limit is on the image, not on the request around it: the form adds
+    a few hundred bytes of its own.
+    """
+    await set_up_spook()
+    client = await hass_client()
+    image = png()
+    # Pillow reads up to the end of the PNG, and leaves what follows be.
+    image += bytes(IMAGE_LARGEST - len(image) + over)
+    form = aiohttp.FormData()
+    form.add_field("file", image, filename="icon.png", content_type="image/png")
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == status
+    assert len(_images(hass)) == (status == HTTPStatus.OK)
+
+
+@pytest.mark.usefixtures("upload")
+async def test_spook_upload_refuses_more_pixels_than_pillow_reads(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    monkeypatch: pytest.MonkeyPatch,
+    set_up_spook: Any,
+) -> None:
+    """Test an image with more pixels than Pillow agrees to read is refused.
+
+    With a reason, not a server error. Pillow's limit is lowered here, to
+    not make a test image of hundreds of millions of pixels.
+    """
+    await set_up_spook()
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100_000)
+    client = await hass_client()
+    form = aiohttp.FormData()
+    form.add_field("file", png(), filename="icon.png", content_type="image/png")
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.BAD_REQUEST
+    assert "pixels" in (await response.json())["message"]
+    assert not _images(hass)
 
 
 def _image_as(image_format: str) -> bytes:
@@ -754,8 +973,13 @@ async def test_the_manifest_served_changes_without_a_restart(
     assert manifest["name"] == "Home Assistant"
 
     # The icons of the manifest too, each the size it says.
-    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: await upload()})
+    image_id = await upload()
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
     manifest = await (await client.get("/manifest.json")).json(content_type=None)
+    assert [(icon["src"], icon["sizes"]) for icon in manifest["icons"]] == [
+        (f"/api/image/serve/{image_id}/256x256", "256x256"),
+        (f"/api/image/serve/{image_id}/512x512", "512x512"),
+    ]
     for icon in manifest["icons"]:
         response = await client.get(icon["src"])
         assert response.status == HTTPStatus.OK
