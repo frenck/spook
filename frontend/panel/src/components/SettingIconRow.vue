@@ -16,7 +16,8 @@ let newestChange = 0;
  * every size an icon is shown in. Spook deletes the image it replaces, and
  * the one it clears. One uploaded that Spook then refuses, this row
  * deletes again. One asked while Spook reloads goes again in a moment.
- * Left, the row stops what it still has on its way.
+ * Left, the row lets what is on its way go on, and sends one that waits
+ * right away, once.
  */
 import {
   deleteImage,
@@ -100,15 +101,15 @@ const problemWith = async (file: File): Promise<string | undefined> => {
   return undefined;
 };
 
-// Left: what the row still has on its way stops, and sets nothing.
+// The page went: a change refused while Spook reloads is not asked again.
 let gone = false;
-const aborter = new AbortController();
 
-/** Whether a change is still the one to make: the newest, and still here. */
-const isNewest = (change: number): boolean => !gone && change === newestChange;
+/** Whether a change is still the one to make: the newest of any visit. */
+const isNewest = (change: number): boolean => change === newestChange;
 
 // A change asked while Spook was not loaded, sent again in a moment.
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retry: (() => Promise<void>) | undefined;
 
 // A spinner while a retry waits: the icon is not set yet.
 const waiting = ref(false);
@@ -116,16 +117,18 @@ const waiting = ref(false);
 const stopRetry = () => {
   clearTimeout(retryTimer);
   retryTimer = undefined;
+  retry = undefined;
   waiting.value = false;
 };
 
 const retryLater = (change: number, again: () => Promise<void>) => {
-  if (!isNewest(change)) {
+  if (gone || !isNewest(change)) {
     return;
   }
 
   stopRetry();
   waiting.value = true;
+  retry = again;
   retryTimer = setTimeout(() => {
     stopRetry();
     void again();
@@ -156,7 +159,6 @@ const sendIcon = async (file: File, change: number) => {
         hass.value,
         file,
         BROWSER_TAB_ICON_NAME,
-        aborter.signal,
       ));
     } catch (error) {
       if (isNewest(change)) {
@@ -166,8 +168,8 @@ const sendIcon = async (file: File, change: number) => {
     }
 
     await inLine(async () => {
-      // A newer change, or the row was left, while this one uploaded. Not
-      // set, so nobody needs it.
+      // A newer change while this one uploaded, maybe on a later visit.
+      // Not set, so nobody needs it.
       if (!isNewest(change)) {
         void deleteImage(hass.value, imageId).catch(() => undefined);
         return;
@@ -246,13 +248,13 @@ const clear = async () => {
   await sendClear(++newestChange);
 };
 
-// Left while a change is on its way: it stops. Back on the page, the look
-// at the icon shows what is set, and one that did not make it is asked
-// again. Sent on anyway, it could land after a change asked on that visit.
+// Left while a change waits for Spook: it is still meant, so it goes now,
+// once. One that lands after a change of a later visit sets nothing.
 onScopeDispose(() => {
   gone = true;
+  const waitingChange = retry;
   stopRetry();
-  aborter.abort();
+  void waitingChange?.();
 });
 </script>
 

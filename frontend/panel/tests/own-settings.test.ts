@@ -1095,16 +1095,13 @@ describe("the browser tab", () => {
   it("lets no upload of a page that was left set the icon", async () => {
     const { hass, callWS, state, fetchWithAuth } = homeAssistant();
 
-    // The first upload takes its time, and answers even once it is stopped:
-    // its answer may already be on the way.
+    // The first upload takes its time, and goes on once the page is left.
     const answer = fetchWithAuth.getMockImplementation()!;
     let finish!: () => void;
     const slow = new Promise<void>((resolve) => {
       finish = resolve;
     });
-    let signal: AbortSignal | null | undefined;
     fetchWithAuth.mockImplementationOnce(async (path, init) => {
-      signal = init?.signal;
       await slow;
       return answer(path, init);
     });
@@ -1112,7 +1109,6 @@ describe("the browser tab", () => {
     const first = await mountPanel(hass, "/settings");
     await pick(first.wrapper, image("old.png", "image/png"));
     first.wrapper.unmount();
-    expect(signal?.aborted).toBe(true);
 
     // Back on the page, another icon.
     const second = await mountPanel(hass, "/settings");
@@ -1131,7 +1127,7 @@ describe("the browser tab", () => {
     expect(state.settings.browser_tab_icon).toBe(newer);
   });
 
-  it("drops an icon waiting for Spook once the page is left", async () => {
+  it("sends an icon waiting for Spook right away when the page is left", async () => {
     vi.useFakeTimers();
     const { hass, callWS, state } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
@@ -1140,11 +1136,37 @@ describe("the browser tab", () => {
     await pick(wrapper, image("tab.png", "image/png"));
     state.refuseSettingsUpdate = undefined;
 
+    // Not after the wait: the page is gone, and the icon still meant.
     wrapper.unmount();
-    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
     await flushPromises();
 
-    expect(updates(callWS)).toHaveLength(1);
+    const [imageId] = Object.keys(state.images);
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: expect.any(String) },
+      { type: "spook/settings/update", browser_tab_icon: imageId },
+    ]);
+    expect(state.settings.browser_tab_icon).toBe(imageId);
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+    expect(updates(callWS)).toHaveLength(2);
+  });
+
+  it("sends an icon waiting for Spook once more when the page is left, no more", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    wrapper.unmount();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER * 3);
+    await flushPromises();
+
+    // Refused again: deleted, like the first, and not asked a third time.
+    expect(updates(callWS)).toHaveLength(2);
     expect(state.images).toEqual({});
     expect(state.settings.browser_tab_icon).toBeNull();
   });

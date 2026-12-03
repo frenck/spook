@@ -36,13 +36,11 @@ export const imageUrl = (imageId: string, size: 256 | 512): string =>
 
 /**
  * Uploads an image under a name, and resolves with what Home Assistant kept.
- * The signal stops it on the way.
  */
 export const uploadImage = async (
   hass: Pick<HomeAssistant, "fetchWithAuth">,
   image: Blob,
   name: string,
-  signal?: AbortSignal,
 ): Promise<UploadedImage> => {
   const form = new FormData();
   form.append("file", image, name);
@@ -50,7 +48,6 @@ export const uploadImage = async (
   const response = await hass.fetchWithAuth("/api/image/upload", {
     method: "POST",
     body: form,
-    signal,
   });
   if (!response.ok) {
     throw new Error(
