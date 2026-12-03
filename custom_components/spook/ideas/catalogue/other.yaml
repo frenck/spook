@@ -231,11 +231,12 @@ server_rack_fan_by_temperature:
   what: Controls rack or network cabinet fans based on temperature.
   why: Cool, quiet equipment.
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), in the rack
     domain: sensor
     device_class:
     - temperature
-  - what: fan, or a switch with a fan on it
+    unverified: true
+  - what: 'fan: a fan, or a switch with a fan on it'
     any_of:
     - domain: fan
     - domain: switch

@@ -9,7 +9,9 @@
 # fix: an idea ID, and what to say instead of what the research says:
 #   title, what, why, category, caution, needs, or keywords to add.
 #   drop_spook lists names of Spook the research gave the idea that do
-#   not do what it says.
+#   not do what it says. building_blocks go before those of the research.
+#   narrow takes a need by its what, and says what it is about that its
+#   device class cannot prove: that need is unverified.
 # drop: a research title, and why it is no idea for the catalogue.
 # notes: what a note on a need of the research means, by "domain, note".
 #   A need with a note is unverified: Home Assistant cannot tell a sensor
@@ -986,6 +988,8 @@ merge:
 
 fix:
   preheat_on_the_way_home:
+    narrow:
+      "sensor (distance)": to home
     title: Get the house ready on the way home
     keywords: [cold house, warm house when I get home]
     caution: >-
@@ -1007,8 +1011,10 @@ fix:
   nightly_backup:
     keywords: [SD card, lost configuration]
   internet_down:
+    drop_spook: [switch.turn_off_for]
     keywords: [wifi]
   smoke_co_response:
+    drop_spook: [climate.turn_off_for]
     keywords: [fire]
     caution: >-
       Never instead of a certified smoke or carbon monoxide alarm: this
@@ -1023,9 +1029,14 @@ fix:
     caution: >-
       Never instead of a certified carbon monoxide alarm: this adds to one.
   Dryer exhaust and open window CO warning:
+    narrow:
+      "sensor (power)": of the gas dryer
     caution: >-
       Never instead of a certified carbon monoxide alarm: this adds to one.
   heater_or_iron_left_on:
+    drop_spook: [switch.turn_on_for]
+    narrow:
+      "sensor (power)": of the iron or heater
     caution: >-
       Switch a heater only through a plug rated for its load, and never
       rely on it as the only fire protection.
@@ -1038,6 +1049,8 @@ fix:
       A water heater draws more than most smart plugs take: switch it
       through a contactor rated for it, fitted by an electrician.
   Sauna ready and safety:
+    narrow:
+      "sensor (temperature)": in the sauna
     caution: >-
       Only for a sauna heater rated for remote control, with its own
       safety cut-off. Home Assistant adds a timer, it is no safety device.
@@ -1047,6 +1060,8 @@ fix:
       itself come first, and no dose is ever changed on what Home
       Assistant shows.
   Stove left on warning:
+    narrow:
+      "sensor (temperature)": at the stove
     caution: >-
       A reminder, not a fire protection: a certified smoke alarm in the
       kitchen still comes first.
@@ -1067,6 +1082,9 @@ fix:
       Make a backup first, read the release notes of a major update
       before it installs, and skip a day nobody is home to fix it.
   Heat tape after snowfall:
+    narrow:
+      "sensor (precipitation or temperature)": outdoor
+    drop_spook: [switch.turn_on_for]
     caution: >-
       Only heat tape made for roofs, on a circuit and plug rated for its
       load.
@@ -1082,15 +1100,16 @@ fix:
       its own working obstruction sensor: nobody watches the door come
       down.
     needs:
-      - what: garage door, as a cover or a sensor on the door
+      - what: "garage door: a cover or a sensor on the door"
         any_of:
           - domain: cover
             device_class: [garage]
           - domain: binary_sensor
             device_class: [garage_door]
   garage_light_with_the_door:
+    drop_spook: [light.turn_on_for]
     needs:
-      - what: garage door, as a cover or a sensor on the door
+      - what: "garage door: a cover or a sensor on the door"
         any_of:
           - domain: cover
             device_class: [garage]
@@ -1104,19 +1123,20 @@ fix:
         optional: true
   frost_protection:
     needs:
-      - what: temperature, from a sensor or the forecast
+      - what: "temperature outside: an outdoor sensor or the forecast"
         any_of:
           - domain: sensor
             device_class: [temperature]
+            unverified: true
           - domain: weather
-      - what: heating, a thermostat or a switched heater
+      - what: "heating: a thermostat or a switched heater"
         any_of:
           - domain: climate
           - domain: switch
             unverified: true
   power_outage_alert:
     needs:
-      - what: power, a sensor of the grid or a UPS
+      - what: "power: a sensor of the grid or a UPS"
         any_of:
           - domain: binary_sensor
             device_class: [power]
@@ -1124,16 +1144,19 @@ fix:
             device_class: [voltage]
   rain_alert:
     needs:
-      - what: rain, from the forecast or a rain sensor
+      - what: "rain: the forecast or a rain sensor outside"
         any_of:
           - domain: weather
+          # A moisture sensor is a leak sensor as often as a rain sensor.
           - domain: binary_sensor
             device_class: [moisture]
+            unverified: true
   switch_led_status:
     needs:
       - what: light, the LED of a smart switch
         domain: light
-      - what: something to show, like the garage, a lock or the alarm
+        unverified: true
+      - what: "something to show: the garage, a lock or the alarm"
         any_of:
           - domain: cover
             device_class: [garage]
@@ -1141,17 +1164,18 @@ fix:
           - domain: alarm_control_panel
   evening_house_check:
     needs:
-      - what: doors and windows, by their sensors or locks
+      - what: "doors and windows: their sensors or locks"
         any_of:
           - domain: binary_sensor
             device_class: [door, window]
           - domain: lock
   server_rack_fan_by_temperature:
     needs:
-      - what: sensor (temperature)
+      - what: sensor (temperature), in the rack
         domain: sensor
         device_class: [temperature]
-      - what: fan, or a switch with a fan on it
+        unverified: true
+      - what: "fan: a fan, or a switch with a fan on it"
         any_of:
           - domain: fan
           - domain: switch
@@ -1161,7 +1185,7 @@ fix:
       Only for a heated blanket or mattress made to be switched on
       remotely, with its own overheat protection.
     needs:
-      - what: the bed, a climate entity or a switched blanket
+      - what: "the bed: a climate entity or a switched blanket"
         any_of:
           - domain: climate
             unverified: true
@@ -1173,10 +1197,11 @@ fix:
         optional: true
   irrigation_freeze_protection:
     needs:
-      - what: sensor (temperature)
+      - what: sensor (temperature), outdoor
         domain: sensor
         device_class: [temperature]
-      - what: the water, a valve or a switched pump
+        unverified: true
+      - what: "the water: a valve or a switched pump"
         any_of:
           - domain: valve
           - domain: switch
@@ -1292,6 +1317,8 @@ fix:
       For medication, a scanned tag says the tag was scanned, not that the
       pill was taken. Not a medical device.
   fever_alert:
+    narrow:
+      "sensor (temperature)": body temperature
     caution: >-
       Not a medical device: a home thermometer tells you to look, not what
       to do. Call a doctor when in doubt.
@@ -1333,6 +1360,223 @@ fix:
     drop_spook: [spook.not_triggered_by_user]
   notify_who_is_home:
     drop_spook: [spook.triggered_by_user]
+
+  # A Spook action that holds a state for a while and then turns it
+  # back: no way to do something later.
+  voice_set_device_timers:
+    drop_spook: [light.turn_on_for, switch.turn_off_for]
+    building_blocks: [delay, timer helper, time trigger]
+  aquarium_lights:
+    drop_spook: [switch.turn_off_for]
+    narrow:
+      "sensor (temperature)": in the aquarium
+  seasonal_mode:
+    drop_spook: [automation.turn_on_for]
+
+  # A Spook action that holds a state for a while and then turns it
+  # back, for an idea that holds it until something happens.
+  guest_mode:
+    drop_spook: [automation.turn_on_for]
+  away_heating:
+    drop_spook: [climate.set_hvac_mode_for]
+  heating_schedule:
+    drop_spook: [climate.set_hvac_mode_for]
+  cooking_ventilation:
+    drop_spook: [climate.turn_off_for, fan.turn_off_for]
+  desk_powers_with_you:
+    drop_spook: [switch.turn_off_for]
+  humidity_control:
+    drop_spook: [humidifier.turn_on_for]
+  humidity_for_things:
+    narrow:
+      "sensor (humidity)": near the plants, piano or cellar
+    drop_spook: [humidifier.turn_on_for]
+  pool_pump:
+    drop_spook: [switch.turn_off_for]
+    narrow:
+      "sensor (temperature)": of the pool water
+  remote_vacation_property_control:
+    drop_spook: [climate.turn_off_for]
+  run_on_solar_surplus:
+    drop_spook: [switch.turn_on_for]
+  sleep_sounds:
+    drop_spook: [media_player.turn_off_for]
+  standby_killer:
+    drop_spook: [switch.turn_off_for]
+  vacation_mode:
+    drop_spook: [input_boolean.turn_on_for]
+
+  # The device class is right, but the idea needs one particular thing
+  # it cannot prove: a temperature sensor is no body temperature.
+  camping_fridge_monitor:
+    narrow:
+      "sensor (temperature)": in the camping fridge
+  hot_tub_ready:
+    narrow:
+      "sensor (temperature)": of the spa water
+  hot_water_ready:
+    narrow:
+      "sensor (temperature)": of the hot water
+  pellet_stove_fuel_monitoring:
+    narrow:
+      "sensor (temperature)": of the pellet burner
+  heated_pet_bed_by_temperature:
+    narrow:
+      "binary_sensor (occupancy)": the pet in its bed
+  greenhouse_climate:
+    narrow:
+      "sensor (humidity)": in the greenhouse
+      "sensor (temperature)": in the greenhouse
+  self_watering_plant:
+    narrow:
+      "sensor (moisture)": soil moisture
+  water_when_the_soil_is_dry:
+    narrow:
+      "sensor (moisture)": soil moisture
+  sump_pump:
+    narrow:
+      "binary_sensor (moisture)": water in the sump
+      "sensor (distance or power)": the sump pump or its water level
+  dehumidifier_tank_full:
+    narrow:
+      "binary_sensor (moisture)": in the dehumidifier
+      "sensor (power)": of the dehumidifier
+  ventilate_on_high_co2:
+    narrow:
+      "sensor (carbon_dioxide)": in a bedroom or office
+  whole_house_fan:
+    narrow:
+      "sensor (temperature)": in the attic and outdoor
+  adaptive_comfort_temperature:
+    narrow:
+      "sensor (temperature)": outdoor
+  heating_season:
+    narrow:
+      "sensor (temperature)": outdoor
+  heated_toilet_seat_by_outdoor_temperature:
+    narrow:
+      "sensor (temperature)": outdoor
+  patio_mister_on_hot_days:
+    narrow:
+      "sensor (temperature)": outdoor
+  outdoor_garden_climate_log:
+    narrow:
+      "sensor (temperature)": outdoor
+      "sensor (humidity)": outdoor
+  brightness_follows_daylight:
+    narrow:
+      "sensor (illuminance)": outdoor
+  drying_advice_for_laundry:
+    narrow:
+      "sensor (humidity)": outdoor
+  cellar_dew_point:
+    narrow:
+      "sensor (humidity or temperature)": indoor and outdoor
+  bathroom_alerts_with_humidity_and_outside_weather:
+    narrow:
+      "sensor (humidity or temperature)": in the bathroom and outdoor
+  appliance_not_started:
+    narrow:
+      "sensor (power)": of the appliance
+  dishwasher_clean_or_dirty:
+    narrow:
+      "sensor (power)": of the dishwasher
+      "binary_sensor (door)": the dishwasher door
+  chores_to_a_habit_tracker:
+    narrow:
+      "sensor (power)": of the appliance
+  cost_per_appliance_run:
+    narrow:
+      "sensor (power)": of the appliance
+      "sensor (energy)": of the appliance
+  coffee_counter:
+    narrow:
+      "sensor (power)": of the coffee machine
+  laundry_handoff:
+    narrow:
+      "sensor (power)": of the washer or dryer
+      "binary_sensor (vibration)": on the washer or dryer
+  laundry_not_emptied:
+    narrow:
+      "sensor (power)": of the washer
+      "binary_sensor (door)": the washer door
+  charger_done:
+    narrow:
+      "sensor (power)": of the charger
+  workshop_dust_collector_with_the_tool:
+    narrow:
+      "sensor (power)": of the tool
+  zero_export_control:
+    narrow:
+      "sensor (power)": of the grid connection
+  ev_charging_on_solar:
+    narrow:
+      "sensor (power)": of the solar export
+  fridge_door_open:
+    narrow:
+      "binary_sensor (door)": the fridge or freezer door
+  hot_water_cupboard_heater_pauses_when_open:
+    narrow:
+      "binary_sensor (door)": the cupboard door
+  mail_delivered:
+    narrow:
+      "binary_sensor (opening or vibration)": in the mailbox
+  mail_sticking_out_warning:
+    narrow:
+      "binary_sensor (opening)": the mailbox flap
+  litter_box_cleaning:
+    narrow:
+      "binary_sensor (motion)": at the litter box
+  litter_box_ventilation:
+    narrow:
+      "binary_sensor (motion)": at the litter box
+  cat_weight_from_a_scale_under_the_litter_box:
+    narrow:
+      "sensor (weight)": under the litter box
+  car_charging_done:
+    narrow:
+      "binary_sensor (battery_charging)": the car
+      "sensor (battery)": the car
+  ev_not_plugged_in:
+    narrow:
+      "binary_sensor (plug)": the charging cable
+      "sensor (battery)": the car
+  car_not_home_at_night:
+    narrow:
+      "binary_sensor (occupancy)": the parking spot
+  phone_battery_critical_while_away:
+    narrow:
+      "sensor (battery)": a phone
+  load_shedding:
+    narrow:
+      "sensor (battery)": the home battery
+  water_softener_salt:
+    narrow:
+      "sensor (distance)": in the softener
+  weather_briefing_when_coffee_is_made:
+    narrow:
+      "binary_sensor (opening)": the coffee maker
+  knock_detection_at_the_front_door:
+    narrow:
+      "binary_sensor (vibration)": on the front door
+  lightning_nearby:
+    narrow:
+      "sensor (distance)": a lightning sensor
+  bedtime_briefing:
+    narrow:
+      "binary_sensor (plug)": phone chargers
+  motion_direction_color_lamp:
+    narrow:
+      "binary_sensor (motion)": outdoor
+  ev_charging_by_house_load:
+    narrow:
+      "sensor (current)": of the main connection
+  keep_the_dog_off_the_couch:
+    narrow:
+      "binary_sensor (motion)": at the couch
+  everyone_awake_start_the_day:
+    narrow:
+      "binary_sensor (door or occupancy)": the bed or the bedroom door
 
 drop:
   Everything light: a pattern for any automation, not an idea

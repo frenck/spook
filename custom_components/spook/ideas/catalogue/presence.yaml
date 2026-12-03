@@ -244,11 +244,12 @@ everyone_awake_start_the_day:
     the house from night to day mode.
   why: Morning actions happen when people are up, not on a fixed clock.
   needs:
-  - what: binary_sensor (door or occupancy)
+  - what: binary_sensor (door or occupancy), the bed or the bedroom door
     domain: binary_sensor
     device_class:
     - door
     - occupancy
+    unverified: true
   building_blocks:
   - state condition on night mode
   spook:
@@ -434,7 +435,6 @@ guest_mode:
   - input_boolean helper as condition
   spook:
   - automation.snooze
-  - automation.turn_on_for
   - input_boolean.turn_on_for
   keywords:
   - guest mode
@@ -588,10 +588,11 @@ preheat_on_the_way_home:
   needs:
   - what: person
     domain: person
-  - what: sensor (distance)
+  - what: sensor (distance), to home
     domain: sensor
     device_class:
     - distance
+    unverified: true
   building_blocks:
   - proximity integration
   - numeric_state trigger
@@ -855,8 +856,7 @@ vacation_mode:
   - 'state trigger with for: 24 hours'
   - input_boolean helper
   - calendar trigger
-  spook:
-  - input_boolean.turn_on_for
+  spook: []
   keywords:
   - vacation mode
   - holiday mode

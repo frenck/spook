@@ -210,10 +210,11 @@ brightness_follows_daylight:
     again in the morning.
   why: Rooms stay evenly lit on cloudy days and at twilight.
   needs:
-  - what: sensor (illuminance)
+  - what: sensor (illuminance), outdoor
     domain: sensor
     device_class:
     - illuminance
+    unverified: true
   - what: light
     domain: light
   building_blocks:
@@ -580,7 +581,7 @@ garage_light_with_the_door:
     on, and off once the door closes and no motion is left.
   why: Light when parking or grabbing tools, without a switch.
   needs:
-  - what: garage door, as a cover or a sensor on the door
+  - what: 'garage door: a cover or a sensor on the door'
     any_of:
     - domain: cover
       device_class:
@@ -600,8 +601,7 @@ garage_light_with_the_door:
   - state trigger with for
   - event trigger
   - input_boolean helper
-  spook:
-  - light.turn_on_for
+  spook: []
   keywords:
   - garage light
   - garage door light
@@ -1926,7 +1926,8 @@ switch_led_status:
   needs:
   - what: light, the LED of a smart switch
     domain: light
-  - what: something to show, like the garage, a lock or the alarm
+    unverified: true
+  - what: 'something to show: the garage, a lock or the alarm'
     any_of:
     - domain: cover
       device_class:

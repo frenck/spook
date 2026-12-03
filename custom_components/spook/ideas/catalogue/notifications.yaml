@@ -420,7 +420,7 @@ evening_house_check:
     tomorrow's first appointment.
   why: Go to bed knowing the house is in order.
   needs:
-  - what: doors and windows, by their sensors or locks
+  - what: 'doors and windows: their sensors or locks'
     any_of:
     - domain: binary_sensor
       device_class:
@@ -483,10 +483,11 @@ lightning_nearby:
     has been quiet for a while.
   why: Time to get out of the pool or unplug sensitive gear.
   needs:
-  - what: sensor (distance)
+  - what: sensor (distance), a lightning sensor
     domain: sensor
     device_class:
     - distance
+    unverified: true
   building_blocks:
   - Blitzortung integration
   - numeric_state trigger
@@ -566,10 +567,11 @@ mail_sticking_out_warning:
     is stuck.
   why: Wet or stolen post avoided.
   needs:
-  - what: binary_sensor (opening)
+  - what: binary_sensor (opening), the mailbox flap
     domain: binary_sensor
     device_class:
     - opening
+    unverified: true
   building_blocks:
   - state trigger with for
   spook: []
@@ -817,10 +819,11 @@ phone_battery_critical_while_away:
   what: Warns family when someone's phone is nearly empty while they are out.
   why: Location sharing and reachability do not vanish silently.
   needs:
-  - what: sensor (battery)
+  - what: sensor (battery), a phone
     domain: sensor
     device_class:
     - battery
+    unverified: true
   - what: person
     domain: person
   building_blocks:
@@ -922,12 +925,13 @@ rain_alert:
     cushions and windows can be dealt with.
   why: No soaked laundry.
   needs:
-  - what: rain, from the forecast or a rain sensor
+  - what: 'rain: the forecast or a rain sensor outside'
     any_of:
     - domain: weather
     - domain: binary_sensor
       device_class:
       - moisture
+      unverified: true
   building_blocks:
   - weather.get_forecasts
   - rain sensor

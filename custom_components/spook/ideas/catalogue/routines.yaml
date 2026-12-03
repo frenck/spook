@@ -6,10 +6,11 @@ bedtime_briefing:
     alarm time, tomorrow's schedule and weather and says goodnight.
   why: A calm end of the day with what you need to know.
   needs:
-  - what: binary_sensor (plug)
+  - what: binary_sensor (plug), phone chargers
     domain: binary_sensor
     device_class:
     - plug
+    unverified: true
   - what: calendar
     domain: calendar
   - what: weather
@@ -578,7 +579,6 @@ seasonal_mode:
   - date template trigger
   spook:
   - automation.snooze
-  - automation.turn_on_for
   - spook.cron
   keywords:
   - seasonal
@@ -674,10 +674,11 @@ weather_briefing_when_coffee_is_made:
     on a display.
   why: News with your coffee.
   needs:
-  - what: binary_sensor (opening)
+  - what: binary_sensor (opening), the coffee maker
     domain: binary_sensor
     device_class:
     - opening
+    unverified: true
   - what: media_player
     domain: media_player
   building_blocks:

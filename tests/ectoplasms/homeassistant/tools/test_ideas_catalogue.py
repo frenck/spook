@@ -29,6 +29,12 @@ _START = "spook__start_idea"
 # A robot vacuum idea of the catalogue, not one Spook drafts.
 _VACUUM_IDEA = "vacuum_stuck_or_in_error"
 
+# An idea about the whole house: nothing it needs is in a room.
+_WHOLE_HOUSE_IDEA = "update_available"
+
+# An idea that takes the weather, which is in no area.
+_RAIN_IDEA = "rain_alert"
+
 # An idea whose sensor Home Assistant cannot tell from any other.
 _GLUCOSE_IDEA = "glucose_or_insulin_pump_readings_with_alerts"
 
@@ -355,6 +361,50 @@ async def test_start_idea_refuses_an_area_there_is_not(
 
     assert result.error
     assert "no area 'mars'" in result.data["error"]
+
+
+async def test_start_idea_refuses_an_area_for_the_whole_house(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    area_registry: ar.AreaRegistry,
+) -> None:
+    """Test an idea of the catalogue that cannot be about one area refuses one.
+
+    An update waiting is no thing of the kitchen: with an area, the answer
+    would look scoped to it and be about the whole house anyway.
+    """
+    kitchen = area_registry.async_create("Kitchen")
+    hass.states.async_set("update.router", "on", {"friendly_name": "Router"})
+
+    result = await call(
+        _START, hass_admin_user, idea=_WHOLE_HOUSE_IDEA, area=kitchen.id
+    )
+    whole_house = await call(_START, hass_admin_user, idea=_WHOLE_HOUSE_IDEA)
+
+    assert result.error
+    assert "about the whole house" in result.data["error"]
+    assert not whole_house.error
+    assert whole_house.data["fit"] != "none"
+
+
+async def test_a_need_of_the_whole_house_counts_in_any_area(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    area_registry: ar.AreaRegistry,
+) -> None:
+    """Test a person or the weather counts in an area, though in none of them."""
+    kitchen = area_registry.async_create("Kitchen")
+    hass.states.async_set("weather.home", "rainy", {"friendly_name": "Home"})
+
+    result = await call(_START, hass_admin_user, idea=_RAIN_IDEA, area=kitchen.id)
+
+    assert not result.error, result.data
+    rain = next(
+        need for need in result.data["needs"] if need["what"].startswith("rain")
+    )
+    assert rain["entities"][0]["entity_id"] == "weather.home"
 
 
 async def test_a_row_names_one_source(

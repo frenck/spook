@@ -601,10 +601,11 @@ dryer_exhaust_and_open_window_co_warning:
   why: Carbon monoxide safety tied to appliance use.
   caution: 'Never instead of a certified carbon monoxide alarm: this adds to one.'
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the gas dryer
     domain: sensor
     device_class:
     - power
+    unverified: true
   - what: binary_sensor (window)
     domain: binary_sensor
     device_class:
@@ -734,7 +735,7 @@ garage_door_left_open:
   caution: 'Close a garage door from Home Assistant only with an opener that has
     its own working obstruction sensor: nobody watches the door come down.'
   needs:
-  - what: garage door, as a cover or a sensor on the door
+  - what: 'garage door: a cover or a sensor on the door'
     any_of:
     - domain: cover
       device_class:
@@ -1006,10 +1007,11 @@ heater_or_iron_left_on:
   caution: Switch a heater only through a plug rated for its load, and never rely
     on it as the only fire protection.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the iron or heater
     domain: sensor
     device_class:
     - power
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -1018,8 +1020,7 @@ heater_or_iron_left_on:
   - switch.turn_off
   - actionable notification
   - state trigger with for
-  spook:
-  - switch.turn_on_for
+  spook: []
   keywords:
   - iron left on
   - fire safety
@@ -1090,10 +1091,11 @@ knock_detection_at_the_front_door:
     basement lights.
   why: Many visitors knock instead of ringing.
   needs:
-  - what: binary_sensor (vibration)
+  - what: binary_sensor (vibration), on the front door
     domain: binary_sensor
     device_class:
     - vibration
+    unverified: true
   - what: media_player
     domain: media_player
   - what: light
@@ -1183,11 +1185,12 @@ mail_delivered:
     post has arrived.
   why: No needless trips to the letterbox.
   needs:
-  - what: binary_sensor (opening or vibration)
+  - what: binary_sensor (opening or vibration), in the mailbox
     domain: binary_sensor
     device_class:
     - opening
     - vibration
+    unverified: true
   building_blocks:
   - state trigger
   - input_boolean helper
@@ -1256,10 +1259,11 @@ motion_direction_color_lamp:
     directions.
   why: See where someone walks without a camera.
   needs:
-  - what: binary_sensor (motion)
+  - what: binary_sensor (motion), outdoor
     domain: binary_sensor
     device_class:
     - motion
+    unverified: true
   - what: light, color
     domain: light
     unverified: true
@@ -1631,7 +1635,6 @@ smoke_co_response:
   - valve.close_valve
   - fan.turn_off
   spook:
-  - climate.turn_off_for
   - spook.state_changed
   keywords:
   - fire

@@ -24,7 +24,7 @@ from ....house_ideas import (
     placeholders,
 )
 from ....house_matching import area_id_of, describe
-from ....idea_catalogue import HouseLook, async_catalogue
+from ....idea_catalogue import HouseLook, async_catalogue, fits_an_area
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -149,6 +149,9 @@ def _place(
     also_called: dict[str, list[str]],
 ) -> _Place | str:
     """Return what to fill the idea in with, or why this house cannot."""
+    if args.get("area") is not None and not idea.about_an_area:
+        return f"{idea.id} is about the whole house, not one area: leave area out."
+
     match = match_idea(hass, idea, also_called)
     if match is None:
         needs = "; ".join(need.what for need in idea.needs)
@@ -358,6 +361,10 @@ def _catalogue_answer(
         return error(
             f"There is no area {area_id!r}. Leave area out for the whole house."
         )
+    if area_id is not None and not fits_an_area(idea):
+        return error(
+            f"{idea.id} is about the whole house, not one area: leave area out."
+        )
     return ToolResult(data=_inspiration(HouseLook(hass, area_id).match(idea), hass))
 
 
@@ -403,7 +410,8 @@ class SpookTool(AbstractSpookTool):
                 description=(
                     "The area ID to fill the idea in for: an idea about one "
                     "area defaults to the first area that has everything, "
-                    "any other idea to the whole house."
+                    "any other idea to the whole house. An idea about the whole "
+                    "house refuses one."
                 ),
             ): str,
             probatio.Optional(

@@ -11,10 +11,11 @@ aquarium_lights:
   - what: switch
     domain: switch
     unverified: true
-  - what: sensor (temperature)
+  - what: sensor (temperature), in the aquarium
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - time trigger
   - numeric_state trigger
@@ -22,7 +23,6 @@ aquarium_lights:
   - sun trigger
   spook:
   - light.fade
-  - switch.turn_off_for
   keywords:
   - aquarium
   - co2
@@ -214,10 +214,11 @@ cat_weight_from_a_scale_under_the_litter_box:
     over time per cat.
   why: Early sign of illness in pets.
   needs:
-  - what: sensor (weight)
+  - what: sensor (weight), under the litter box
     domain: sensor
     device_class:
     - weight
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - statistics helper
@@ -314,11 +315,12 @@ heated_pet_bed_by_temperature:
     domain: sensor
     device_class:
     - temperature
-  - what: binary_sensor (occupancy)
+  - what: binary_sensor (occupancy), the pet in its bed
     domain: binary_sensor
     device_class:
     - occupancy
     optional: true
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - switch.turn_on
@@ -364,10 +366,11 @@ keep_the_dog_off_the_couch:
     a sound or sprays a puff of water.
   why: Training with consistency.
   needs:
-  - what: binary_sensor (motion)
+  - what: binary_sensor (motion), at the couch
     domain: binary_sensor
     device_class:
     - motion
+    unverified: true
   - what: switch, sprayer or speaker
     domain: switch
     unverified: true
@@ -565,10 +568,11 @@ litter_box_cleaning:
     clean it after a number of uses.
   why: Clean box, happy cat, no guessing.
   needs:
-  - what: binary_sensor (motion)
+  - what: binary_sensor (motion), at the litter box
     domain: binary_sensor
     device_class:
     - motion
+    unverified: true
   building_blocks:
   - state trigger
   - counter.increment
@@ -602,10 +606,11 @@ litter_box_ventilation:
   what: Runs a fan for a while after the cat uses the litter box.
   why: Less smell.
   needs:
-  - what: binary_sensor (motion)
+  - what: binary_sensor (motion), at the litter box
     domain: binary_sensor
     device_class:
     - motion
+    unverified: true
   - what: fan, or switch
     any_of:
     - domain: fan

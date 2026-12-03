@@ -622,6 +622,24 @@ async def test_start_idea_refuses_what_it_cannot_fill(
 
 
 @pytest.mark.usefixtures("house")
+async def test_start_idea_refuses_an_area_for_the_whole_house(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an area for an idea about the whole house is refused, not ignored.
+
+    Everybody leaving is about the whole house: a draft for the living room
+    would still turn off every light, whatever the person asked for.
+    """
+    result = await call(
+        _START, hass_admin_user, idea="everyone_left", area="living_room"
+    )
+
+    assert result.error
+    assert "about the whole house" in result.data["error"]
+    assert "leave area out" in result.data["error"]
+
+
+@pytest.mark.usefixtures("house")
 async def test_ideas_are_for_administrators(paulus: User, call: CallTool) -> None:
     """Test somebody who is no administrator gets no ideas, nor drafts."""
     for name, args in ((_LIST, {}), (_START, {"idea": "leak_alert"})):

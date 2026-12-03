@@ -113,6 +113,18 @@ SET_UP_ONLY: Final = frozenset(
     {"mqtt", "proximity", "rest_command", "shell_command", "telegram_bot"}
 )
 
+# What belongs to the house, not to a room: a person, the weather, a
+# calendar. Looking in one area, these count wherever they are.
+HOUSE_WIDE: Final = SET_UP_ONLY | {
+    "ai_task",
+    "calendar",
+    "device_tracker",
+    "person",
+    "tts",
+    "update",
+    "weather",
+}
+
 # How well a word matched, by where: the title, the words people search an
 # idea by, what it does and why, its category, what it needs, and the
 # building blocks it is made of.
@@ -717,6 +729,19 @@ class CatalogueMatch:
     missing: list[str]
 
 
+def fits_an_area(idea: CatalogueIdea) -> bool:
+    """Return whether an idea can be about one area.
+
+    Only when something it needs lives in a room: an idea about the people
+    and the weather is about the whole house, whatever area is asked for.
+    """
+    return any(
+        kind.wanted.domain not in HOUSE_WIDE
+        for need in idea.needs
+        for kind in need.kinds
+    )
+
+
 class HouseLook:
     """What a house has, looked up once per answer.
 
@@ -736,7 +761,7 @@ class HouseLook:
 
         Not the ones about the device itself, like its signal strength, nor
         a setting of it: an idea is about what a device does. Looking in an
-        area, only those in it.
+        area, only those in it, unless they belong to the whole house.
         """
         if (found := self._found.get(wanted)) is None:
             found = self._found[wanted] = sorted(
@@ -749,6 +774,7 @@ class HouseLook:
                     )
                     and (
                         self._area_id is None
+                        or wanted.domain in HOUSE_WIDE
                         or area_id_of(self._hass, state.entity_id) == self._area_id
                     )
                 ),

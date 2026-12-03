@@ -428,7 +428,6 @@ internet_down:
   spook:
   - spook.flapping
   - spook.recovered
-  - switch.turn_off_for
   keywords:
   - wifi
   - internet down

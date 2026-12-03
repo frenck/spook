@@ -31,10 +31,11 @@ appliance_not_started:
   what: Reminds you if the dishwasher has not run by a set evening time.
   why: Clean dishes in the morning.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the appliance
     domain: sensor
     device_class:
     - power
+    unverified: true
   building_blocks:
   - time trigger
   - history_stats helper
@@ -60,10 +61,11 @@ chores_to_a_habit_tracker:
     a habit tracker or the family to-do list.
   why: Chores become tasks someone can claim.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the appliance
     domain: sensor
     device_class:
     - power
+    unverified: true
   building_blocks:
   - numeric_state trigger with for
   - todo.add_item
@@ -107,10 +109,11 @@ coffee_counter:
   what: Counts how many cups the coffee machine makes per day by power spikes.
   why: Fun stat, and a descaling reminder.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the coffee machine
     domain: sensor
     device_class:
     - power
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - counter.increment
@@ -200,15 +203,17 @@ dehumidifier_tank_full:
     full.
   why: It does not quietly stop working for days.
   needs:
-  - what: binary_sensor (moisture)
+  - what: binary_sensor (moisture), in the dehumidifier
     domain: binary_sensor
     device_class:
     - moisture
-  - what: sensor (power)
+    unverified: true
+  - what: sensor (power), of the dehumidifier
     domain: sensor
     device_class:
     - power
     optional: true
+    unverified: true
   building_blocks:
   - state trigger
   - numeric_state trigger with for
@@ -226,14 +231,16 @@ dishwasher_clean_or_dirty:
     turn it is to empty it.
   why: No more dirty plates put into a clean cupboard.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the dishwasher
     domain: sensor
     device_class:
     - power
-  - what: binary_sensor (door)
+    unverified: true
+  - what: binary_sensor (door), the dishwasher door
     domain: binary_sensor
     device_class:
     - door
+    unverified: true
   building_blocks:
   - input_select helper
   - state trigger on door opened after cycle
@@ -258,10 +265,11 @@ drying_advice_for_laundry:
   needs:
   - what: weather
     domain: weather
-  - what: sensor (humidity)
+  - what: sensor (humidity), outdoor
     domain: sensor
     device_class:
     - humidity
+    unverified: true
   building_blocks:
   - weather.get_forecasts
   - template condition
@@ -282,10 +290,11 @@ fridge_door_open:
     or two.
   why: Saves food and energy.
   needs:
-  - what: binary_sensor (door)
+  - what: binary_sensor (door), the fridge or freezer door
     domain: binary_sensor
     device_class:
     - door
+    unverified: true
   building_blocks:
   - state trigger with for
   spook:
@@ -393,15 +402,17 @@ laundry_handoff:
     over, with several detection methods.
   why: Laundry is a relay, not a sprint.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the washer or dryer
     domain: sensor
     device_class:
     - power
-  - what: binary_sensor (vibration)
+    unverified: true
+  - what: binary_sensor (vibration), on the washer or dryer
     domain: binary_sensor
     device_class:
     - vibration
     optional: true
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - input_select helper
@@ -434,14 +445,16 @@ laundry_not_emptied:
   what: Keeps reminding until the washer door has been opened after a finished cycle.
   why: The reminder that actually gets the laundry out.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the washer
     domain: sensor
     device_class:
     - power
-  - what: binary_sensor (door)
+    unverified: true
+  - what: binary_sensor (door), the washer door
     domain: binary_sensor
     device_class:
     - door
+    unverified: true
   building_blocks:
   - input_select helper
   - notification tag to clear
@@ -623,10 +636,11 @@ sauna_ready_and_safety:
   caution: Only for a sauna heater rated for remote control, with its own safety
     cut-off. Home Assistant adds a timer, it is no safety device.
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), in the sauna
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -805,10 +819,11 @@ water_softener_salt:
     tank.
   why: Soft water without peeking into the tank.
   needs:
-  - what: sensor (distance)
+  - what: sensor (distance), in the softener
     domain: sensor
     device_class:
     - distance
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - todo.add_item
@@ -836,10 +851,11 @@ workshop_dust_collector_with_the_tool:
     running a few seconds after.
   why: Clean air and no forgotten collector.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the tool
     domain: sensor
     device_class:
     - power
+    unverified: true
   - what: switch
     domain: switch
     unverified: true

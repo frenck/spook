@@ -295,6 +295,66 @@ def test_the_build_refuses_a_need_that_takes_anything(
     )
 
 
+def test_a_need_of_one_particular_thing_is_unverified() -> None:
+    """Test a device class that cannot prove what the idea is about is checked.
+
+    A temperature sensor is no proof of a body temperature, nor a power
+    sensor of the washing machine: the person has to say it is that one.
+    """
+    catalogue = load_catalogue(load_ideas())
+
+    for idea_id, what in (
+        ("fever_alert", "sensor (temperature), body temperature"),
+        ("camping_fridge_monitor", "sensor (temperature), in the camping fridge"),
+        ("water_when_the_soil_is_dry", "sensor (moisture), soil moisture"),
+        ("ventilate_on_high_co2", "sensor (carbon_dioxide), in a bedroom or office"),
+    ):
+        need = next(
+            need for need in catalogue.ideas[idea_id].needs if need.what == what
+        )
+        assert all(kind.unverified for kind in need.kinds), idea_id
+
+
+def test_the_build_refuses_a_narrowed_need_that_fits_fully(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a need that says what it is about cannot be counted as found unasked."""
+    builder = _builder()
+    curation = tmp_path / "curation.yaml"
+    curation.write_text(
+        builder.CURATION.read_text(encoding="utf-8").replace(
+            "fix:\n",
+            "fix:\n  plants_need_water:\n    needs:\n"
+            "      - what: sensor (moisture), soil moisture\n"
+            "        domain: sensor\n"
+            "        device_class: [moisture]\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(builder, "CURATION", curation)
+
+    with pytest.raises(builder.ResearchError, match="device class cannot prove"):
+        builder.build()
+
+    # A colon lists the kinds a need takes, and narrows nothing.
+    builder.check_needs(
+        "kinds",
+        [{"what": "garage door: a cover or a sensor", "domain": "cover"}],
+    )
+    builder.check_needs(
+        "unverified",
+        [
+            {
+                "what": "sensor (temperature), body temperature",
+                "domain": "sensor",
+                "device_class": ["temperature"],
+                "unverified": True,
+            }
+        ],
+    )
+
+
 def test_the_build_refuses_a_homepage_as_a_source(tmp_path: Path) -> None:
     """Test a source that is only a homepage stops the build: it shows nothing."""
     builder = _builder()

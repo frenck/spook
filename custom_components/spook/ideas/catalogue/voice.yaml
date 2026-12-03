@@ -296,10 +296,11 @@ voice_set_device_timers:
   - what: assist_satellite
     domain: assist_satellite
   building_blocks:
+  - delay
+  - timer helper
+  - time trigger
   - conversation trigger
-  spook:
-  - light.turn_on_for
-  - switch.turn_off_for
+  spook: []
   keywords:
   - voice timer
   - delayed command

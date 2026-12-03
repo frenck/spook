@@ -26,10 +26,11 @@ hot_water_ready:
   needs:
   - what: water_heater
     domain: water_heater
-  - what: sensor (temperature)
+  - what: sensor (temperature), of the hot water
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks: []
   spook:
   - spook.target_temperature_reached
@@ -73,11 +74,12 @@ irrigation_freeze_protection:
     winter.
   why: No ice on paths, no burst pipes.
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
-  - what: the water, a valve or a switched pump
+    unverified: true
+  - what: 'the water: a valve or a switched pump'
     any_of:
     - domain: valve
     - domain: switch
@@ -211,16 +213,18 @@ sump_pump:
     runs too long or too often, or a failing backup battery.
   why: A failed sump pump floods the basement.
   needs:
-  - what: sensor (distance or power)
+  - what: sensor (distance or power), the sump pump or its water level
     domain: sensor
     device_class:
     - distance
     - power
-  - what: binary_sensor (moisture)
+    unverified: true
+  - what: binary_sensor (moisture), water in the sump
     domain: binary_sensor
     device_class:
     - moisture
     optional: true
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - counter helper

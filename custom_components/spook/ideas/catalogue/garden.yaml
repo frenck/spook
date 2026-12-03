@@ -165,14 +165,16 @@ greenhouse_climate:
     or mushroom chamber.
   why: Reliable harvests.
   needs:
-  - what: sensor (humidity)
+  - what: sensor (humidity), in the greenhouse
     domain: sensor
     device_class:
     - humidity
-  - what: sensor (temperature)
+    unverified: true
+  - what: sensor (temperature), in the greenhouse
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -218,10 +220,11 @@ hot_tub_ready:
       unverified: true
     - domain: water_heater
       unverified: true
-  - what: sensor (temperature)
+  - what: sensor (temperature), of the spa water
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - template time trigger
   - climate.set_temperature
@@ -386,14 +389,16 @@ outdoor_garden_climate_log:
   what: Logs garden temperature and humidity locally for later comparison.
   why: Know your microclimate.
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
-  - what: sensor (humidity)
+    unverified: true
+  - what: sensor (humidity), outdoor
     domain: sensor
     device_class:
     - humidity
+    unverified: true
   building_blocks:
   - statistics helper
   spook: []
@@ -411,10 +416,11 @@ patio_mister_on_hot_days:
   - what: switch
     domain: switch
     unverified: true
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - numeric_state condition
   - repeat action
@@ -508,10 +514,11 @@ pool_pump:
   - what: switch
     domain: switch
     unverified: true
-  - what: sensor (temperature)
+  - what: sensor (temperature), of the pool water
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - schedule helper
   - numeric_state trigger
@@ -521,7 +528,6 @@ pool_pump:
   - counter helper
   spook:
   - spook.watchdog
-  - switch.turn_off_for
   - switch.turn_on_for
   keywords:
   - pool pump
@@ -609,10 +615,11 @@ self_watering_plant:
     and warns when the reservoir is empty.
   why: Plants survive holidays.
   needs:
-  - what: sensor (moisture)
+  - what: sensor (moisture), soil moisture
     domain: sensor
     device_class:
     - moisture
+    unverified: true
   - what: switch, pump
     domain: switch
     unverified: true
@@ -659,10 +666,11 @@ water_when_the_soil_is_dry:
   what: Opens a valve when soil moisture drops below a threshold.
   why: Plants get water when they need it.
   needs:
-  - what: sensor (moisture)
+  - what: sensor (moisture), soil moisture
     domain: sensor
     device_class:
     - moisture
+    unverified: true
   - what: valve, or switch
     any_of:
     - domain: valve

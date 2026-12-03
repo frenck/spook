@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -333,14 +334,38 @@ def _kinds(need: dict[str, Any]) -> list[dict[str, Any]]:
     return need.get("any_of", [need])
 
 
-def check_needs(idea_id: str, needs: list[dict[str, Any]]) -> None:
+def _narrows(what: str) -> bool:
+    """Return if a need says what it is about, after a comma."""
+    return ", " in what.split(": ", 1)[0]
+
+
+def check_needs(
+    idea_id: str, needs: list[dict[str, Any]], notes: dict[str, Any] | None = None
+) -> None:
     """Refuse a need that would count anything of its domain as found.
 
     A sensor, switch, binary sensor or event without a device class can be
     anything, so it is unverified, unless the need says in words it takes
-    any one.
+    any one. And a need that says what it is about after a comma, like
+    "sensor (temperature), body temperature", names something its device
+    class cannot prove: it is unverified, unless the curation explains the
+    note as one that narrows nothing. A colon instead lists the kinds the
+    need takes, like "garage door: a cover or a sensor on the door".
     """
     for need in needs:
+        if _narrows(need["what"]) and not all(
+            kind.get("unverified") for kind in _kinds(need)
+        ):
+            note = need["what"].split(", ", 1)[1]
+            key = f"{_kinds(need)[0]['domain']}, {note}".casefold()
+            if key not in (notes or {}):
+                message = (
+                    f"{idea_id}: {need['what']!r} is about {note!r}, which its "
+                    "device class cannot prove: mark it unverified, or explain "
+                    "the note in notes"
+                )
+                raise ResearchError(message)
+
         for kind in _kinds(need):
             if (
                 kind["domain"] in _SAYS_NOTHING
@@ -518,6 +543,29 @@ def _spook_of(title: str, spook: list[str], fix: dict[str, Any]) -> list[str]:
     return sorted(dict.fromkeys(name for name in spook if name not in not_spook))
 
 
+def _narrowed(
+    needs: list[dict[str, Any]], narrow: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Return the needs, with those the curation narrows unverified.
+
+    The device class is right, but the idea needs one particular thing it
+    cannot prove: a temperature sensor is no proof of a body temperature.
+    The needs can be the curation's own, so they are changed on a copy.
+    """
+    needs = copy.deepcopy(needs)
+    by_what = {need["what"]: need for need in needs}
+    if unknown := sorted(set(narrow) - set(by_what)):
+        message = f"narrow names needs there are none of: {', '.join(unknown)}"
+        raise ResearchError(message)
+
+    for what, note in narrow.items():
+        need = by_what[what]
+        need["what"] = f"{what}, {note}"
+        for kind in _kinds(need):
+            kind["unverified"] = True
+    return needs
+
+
 def _refuse_dashes(idea_id: str, idea: dict[str, Any]) -> None:
     """Refuse an idea with an em or en dash: Spook never writes one."""
     if _DASHES.search(json.dumps(idea, ensure_ascii=False)):
@@ -548,8 +596,12 @@ def build_idea(
     }
     if caution := fix.get("caution"):
         idea["caution"] = caution
-    idea["needs"] = fix.get("needs") or needs_of(pieces[0], *notes)
-    idea["building_blocks"] = _unique(blocks, _MOST_BUILDING_BLOCKS)
+    idea["needs"] = _narrowed(
+        fix.get("needs") or needs_of(pieces[0], *notes), fix.get("narrow", {})
+    )
+    idea["building_blocks"] = _unique(
+        [*fix.get("building_blocks", []), *blocks], _MOST_BUILDING_BLOCKS
+    )
     idea["spook"] = _spook_of(idea["title"], spook, fix)
     idea["keywords"] = _unique(
         [
@@ -605,7 +657,7 @@ def build() -> Built:
         if dropped:
             dropped_names[idea_id] = dropped
         if idea_id not in drafted:
-            check_needs(idea_id, idea["needs"])
+            check_needs(idea_id, idea["needs"], curation.notes)
         _refuse_dashes(idea_id, idea)
 
         # A drafted idea keeps its own words: what the research adds is where

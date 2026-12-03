@@ -110,10 +110,11 @@ fever_alert:
   caution: 'Not a medical device: a home thermometer tells you to look, not what
     to do. Call a doctor when in doubt.'
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), body temperature
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - numeric_state trigger
   spook: []
@@ -495,7 +496,6 @@ sleep_sounds:
   - device trigger
   spook:
   - media_player.fade_volume
-  - media_player.turn_off_for
   - media_player.turn_on_for
   keywords:
   - white noise
@@ -598,10 +598,11 @@ stove_left_on_warning:
   caution: 'A reminder, not a fire protection: a certified smoke alarm in the kitchen
     still comes first.'
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), at the stove
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   - what: binary_sensor (motion)
     domain: binary_sensor
     device_class:

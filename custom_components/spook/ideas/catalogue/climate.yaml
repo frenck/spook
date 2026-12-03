@@ -8,10 +8,11 @@ adaptive_comfort_temperature:
   needs:
   - what: climate
     domain: climate
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - statistics helper
   - template sensor
@@ -128,8 +129,7 @@ away_heating:
   - climate.set_preset_mode
   - calendar trigger with offset
   - climate.set_temperature
-  spook:
-  - climate.set_hvac_mode_for
+  spook: []
   keywords:
   - away temperature
   - eco mode
@@ -176,11 +176,12 @@ bathroom_alerts_with_humidity_and_outside_weather:
     temperature, earlier in winter.
   why: Ventilate at the right time without heat loss.
   needs:
-  - what: sensor (humidity or temperature)
+  - what: sensor (humidity or temperature), in the bathroom and outdoor
     domain: sensor
     device_class:
     - humidity
     - temperature
+    unverified: true
   - what: binary_sensor (window)
     domain: binary_sensor
     device_class:
@@ -261,11 +262,12 @@ cellar_dew_point:
     by dew point, to lower humidity and radon.
   why: Ventilating with humid air makes a damp basement worse.
   needs:
-  - what: sensor (humidity or temperature)
+  - what: sensor (humidity or temperature), indoor and outdoor
     domain: sensor
     device_class:
     - humidity
     - temperature
+    unverified: true
   - what: fan
     domain: fan
   building_blocks:
@@ -363,9 +365,7 @@ cooking_ventilation:
   - numeric_state trigger
   - derivative helper
   - numeric_state trigger with for
-  spook:
-  - climate.turn_off_for
-  - fan.turn_off_for
+  spook: []
   keywords:
   - cooking
   - extractor hood
@@ -675,13 +675,14 @@ frost_protection:
     forecast goes below zero.
   why: No burst pipes.
   needs:
-  - what: temperature, from a sensor or the forecast
+  - what: 'temperature outside: an outdoor sensor or the forecast'
     any_of:
     - domain: sensor
       device_class:
       - temperature
+      unverified: true
     - domain: weather
-  - what: heating, a thermostat or a switched heater
+  - what: 'heating: a thermostat or a switched heater'
     any_of:
     - domain: climate
     - domain: switch
@@ -733,16 +734,16 @@ heat_tape_after_snowfall:
   - what: switch
     domain: switch
     unverified: true
-  - what: sensor (precipitation or temperature)
+  - what: sensor (precipitation or temperature), outdoor
     domain: sensor
     device_class:
     - precipitation
     - temperature
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - time condition
-  spook:
-  - switch.turn_on_for
+  spook: []
   keywords:
   - heat tape
   - ice dam
@@ -764,10 +765,11 @@ heated_toilet_seat_by_outdoor_temperature:
       unverified: true
     - domain: select
       unverified: true
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - select.select_option
@@ -889,7 +891,6 @@ heating_schedule:
   - climate.set_temperature
   - calendar trigger
   spook:
-  - climate.set_hvac_mode_for
   - schedule.set_day
   - spook.cron
   - spook.target_temperature_reached
@@ -937,10 +938,11 @@ heating_season:
   needs:
   - what: climate
     domain: climate
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - statistics helper
   - input_select season
@@ -969,10 +971,11 @@ hot_water_cupboard_heater_pauses_when_open:
     if it was running before.
   why: Safety and saving with one door sensor.
   needs:
-  - what: binary_sensor (door)
+  - what: binary_sensor (door), the cupboard door
     domain: binary_sensor
     device_class:
     - door
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -1056,7 +1059,6 @@ humidity_control:
   - threshold helper with hysteresis
   - generic hygrostat
   spook:
-  - humidifier.turn_on_for
   - spook.watchdog
   keywords:
   - dehumidifier
@@ -1089,17 +1091,17 @@ humidity_for_things:
     or a cellar.
   why: Stable conditions for sensitive things.
   needs:
-  - what: sensor (humidity)
+  - what: sensor (humidity), near the plants, piano or cellar
     domain: sensor
     device_class:
     - humidity
+    unverified: true
   - what: humidifier
     domain: humidifier
   building_blocks:
   - numeric_state trigger
   - threshold helper
-  spook:
-  - humidifier.turn_on_for
+  spook: []
   keywords:
   - humidifier
   - plants humidity
@@ -1208,10 +1210,11 @@ pellet_stove_fuel_monitoring:
     run low or the price drops.
   why: Never run out of fuel in winter.
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), of the pellet burner
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - scrape sensor
@@ -1274,8 +1277,7 @@ remote_vacation_property_control:
   building_blocks:
   - state trigger with for
   - climate.turn_off
-  spook:
-  - climate.turn_off_for
+  spook: []
   keywords:
   - vacation home
   - rental
@@ -1634,10 +1636,11 @@ ventilate_on_high_co2:
     a set level.
   why: Better sleep and focus.
   needs:
-  - what: sensor (carbon_dioxide)
+  - what: sensor (carbon_dioxide), in a bedroom or office
     domain: sensor
     device_class:
     - carbon_dioxide
+    unverified: true
   - what: fan
     domain: fan
     optional: true
@@ -1725,7 +1728,7 @@ warm_bed:
   caution: Only for a heated blanket or mattress made to be switched on remotely,
     with its own overheat protection.
   needs:
-  - what: the bed, a climate entity or a switched blanket
+  - what: 'the bed: a climate entity or a switched blanket'
     any_of:
     - domain: climate
       unverified: true
@@ -1768,10 +1771,11 @@ whole_house_fan:
     is cooler.
   why: Lowers cooling load cheaply.
   needs:
-  - what: sensor (temperature)
+  - what: sensor (temperature), in the attic and outdoor
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   - what: fan
     domain: fan
   building_blocks:

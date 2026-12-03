@@ -6,10 +6,11 @@ charger_done:
     draw, and turns off the plug.
   why: Batteries last longer when not left on the charger.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the charger
     domain: sensor
     device_class:
     - power
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -38,14 +39,16 @@ cost_per_appliance_run:
   what: Records energy and cost per washing or dishwasher cycle.
   why: Know what a wash really costs.
   needs:
-  - what: sensor (energy)
+  - what: sensor (energy), of the appliance
     domain: sensor
     device_class:
     - energy
-  - what: sensor (power)
+    unverified: true
+  - what: sensor (power), of the appliance
     domain: sensor
     device_class:
     - power
+    unverified: true
   building_blocks:
   - state trigger on cycle start and end
   - template sensor
@@ -132,7 +135,6 @@ desk_powers_with_you:
   - workday condition
   spook:
   - spook.cooldown
-  - switch.turn_off_for
   keywords:
   - monitor
   - desk
@@ -190,10 +192,11 @@ ev_charging_by_house_load:
     fuse never trips.
   why: Charge fast without upgrading the connection.
   needs:
-  - what: sensor (current)
+  - what: sensor (current), of the main connection
     domain: sensor
     device_class:
     - current
+    unverified: true
   - what: number
     domain: number
   building_blocks:
@@ -227,10 +230,11 @@ ev_charging_on_solar:
     clouds come.
   why: Driving on sunshine.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the solar export
     domain: sensor
     device_class:
     - power
+    unverified: true
   - what: number
     domain: number
   - what: switch
@@ -450,10 +454,11 @@ load_shedding:
     device_class:
     - power
     unverified: true
-  - what: sensor (battery)
+  - what: sensor (battery), the home battery
     domain: sensor
     device_class:
     - battery
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -574,7 +579,7 @@ power_outage_alert:
     switches to battery, and again when power returns.
   why: Know about outages that could thaw a freezer or stop a sump pump.
   needs:
-  - what: power, a sensor of the grid or a UPS
+  - what: 'power: a sensor of the grid or a UPS'
     any_of:
     - domain: binary_sensor
       device_class:
@@ -771,7 +776,6 @@ run_on_solar_surplus:
   - spook.debounce
   - spook.flapping
   - spook.while
-  - switch.turn_on_for
   keywords:
   - solar excess
   - pv surplus
@@ -802,7 +806,6 @@ standby_killer:
   - label target
   spook:
   - spook_time_in_state
-  - switch.turn_off_for
   keywords:
   - standby detection
   - vampire power
@@ -1018,10 +1021,11 @@ zero_export_control:
     nothing goes to the grid.
   why: Required in some countries; uses all own production.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of the grid connection
     domain: sensor
     device_class:
     - power
+    unverified: true
   - what: number
     domain: number
   building_blocks:
