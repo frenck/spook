@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>trickle vent, open, ventilation</keywords>
+    <next-to>window-open-variant, air-filter, hvac</next-to>
+  </metadata>
+  <path d="M4 10H20V22H4ZM3 2H21C21.55 2 22 2.45 22 3V7C22 7.55 21.55 8 21 8H3C2.45 8 2 7.55 2 7V3C2 2.45 2.45 2 3 2ZM6 12V15H11V12ZM18 15V12H13V15ZM6 17V20H11V17ZM13 20H18V17H13ZM9 4H7V6H9ZM13 4H11V6H13ZM17 4H15V6H17ZM4 4V6H5V4ZM19 4V6H20V4H19Z"/>
+</svg>

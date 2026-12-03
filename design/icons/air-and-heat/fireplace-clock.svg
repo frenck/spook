@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fireplace, timer, schedule</keywords>
+    <next-to>fireplace, fan-clock, fireplace-off</next-to>
+  </metadata>
+  <path d="M17 22C14.2 22 12 19.8 12 17C12 14.2 14.2 12 17 12C19.8 12 22 14.2 22 17C22 19.8 19.8 22 17 22ZM20 7V10.64Q18.64 10 17 10Q15.81 10 14.77 10.34C13.94 10.15 12.97 10 12 10C9.5 10 7 11 7 11V19H4V7ZM22 6H2V3H22ZM10.64 20Q11.14 21.07 12.04 21.96Q12.05 21.98 12.07 22H2V20ZM16 14V17.7L19.1 19.5L19.9 18.2L17.5 16.8V14Z"/>
+</svg>

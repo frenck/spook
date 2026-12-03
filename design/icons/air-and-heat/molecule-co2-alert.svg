@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>co2, carbon dioxide, high, alert</keywords>
+    <next-to>molecule-co2, molecule-co, fridge-alert</next-to>
+  </metadata>
+  <path d="M9.2 7.5H11C11.99 7.5 12.8 8.31 12.8 9.3V14.7C12.8 15.69 11.99 16.5 11 16.5H9.2C8.21 16.5 7.4 15.69 7.4 14.7V9.3C7.4 8.31 8.21 7.5 9.2 7.5ZM3.8 7.5H6.5V9.3H3.8V14.7H6.5V16.5H3.8C2.81 16.5 2 15.69 2 14.7V9.3C2 8.31 2.81 7.5 3.8 7.5ZM13.7 10.65H16.4C17.15 10.65 17.75 11.25 17.75 12V13.35C17.75 14.1 17.15 14.7 16.4 14.7H15.05V16.05H17.75V17.4H13.7V14.7C13.7 13.95 14.3 13.35 15.05 13.35H16.4V12H13.7ZM20 7.5H22V13H20ZM9.2 9.3V14.7H11V9.3ZM20 15H22V17H20Z"/>
+</svg>

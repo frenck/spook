@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>mvhr, heat recovery, wtw, ventilation unit, filter, alert</keywords>
+    <next-to>air-filter, hvac, fan-alert</next-to>
+  </metadata>
+  <path d="M12.2 2H15.6V5H16C17.1 5 18 5.9 18 7V17C18 18.1 17.1 19 16 19H15.6V22H12.2V19H7.8V22H4.4V19H4C2.9 19 2 18.1 2 17V7C2 5.9 2.9 5 4 5H4.4V2H7.8V5H12.2ZM4 7V17H16V7ZM5.68 12L10 7.6L14.32 12L10 16.4ZM20 7H22V13H20ZM8.88 12L10 13.8L11.12 12L10 10.2ZM20 15H22V17H20Z"/>
+</svg>

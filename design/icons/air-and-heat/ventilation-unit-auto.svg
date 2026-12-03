@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>mvhr, heat recovery, wtw, ventilation unit, auto, demand</keywords>
+    <next-to>hvac, fan-auto, thermostat-auto</next-to>
+  </metadata>
+  <path d="M5 5V2H9V5H15V2H19V5H20C21.1 5 22 5.9 22 7V15.51L21.21 13.3Q20.89 12.4 20 12.31V7H4V17H15.07L14.36 19H9V22H5V19H4C2.9 19 2 18.1 2 17V7C2 5.9 2.9 5 4 5ZM17.4 12L12 16.4L6.6 12L12 7.6ZM19.8 13.8L23 22.8H21.1L20.4 20.8H17.2L16.5 22.8H14.6L17.8 13.8ZM9.8 12L12 13.8L14.2 12L12 10.2ZM17.6 19.5H20L18.8 15.8Z"/>
+</svg>

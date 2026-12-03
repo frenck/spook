@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>evaporative cooler, swamp cooler, air cooler, luftkühler, luchtkoeler, cooling</keywords>
+    <next-to>air-conditioner, air-humidifier, fan</next-to>
+  </metadata>
+  <path d="M6 2H18C19.1 2 20 2.9 20 4V19C20 20.1 19.1 21 18 21H6C4.9 21 4 20.1 4 19V4C4 2.9 4.9 2 6 2ZM6 4V19H18V4ZM9.73 15.65C9.73 14.13 12 11.59 12 11.59C12 11.59 14.27 14.13 14.27 15.65C14.27 16.9 13.25 17.91 12 17.91C10.75 17.91 9.73 16.9 9.73 15.65ZM7 5.5H17V7H7ZM7 8.5H17V10H7Z"/>
+</svg>
