@@ -88,7 +88,9 @@ const changes = computed((): SidebarItemChanges => {
 });
 
 const save = () => {
-  if (iconInvalid.value) {
+  // Enter in a field submits the form too, also while the save button
+  // waits for the one before.
+  if (props.busy || iconInvalid.value) {
     return;
   }
   emit("save", changes.value);
@@ -112,7 +114,11 @@ const save = () => {
           <span class="font-medium text-highlighted">
             {{ t("sidebar_page.fields.name") }}
           </span>
-          <UInput v-model="name" :disabled="item?.fixedName" data-name-field />
+          <UInput
+            v-model="name"
+            :disabled="busy || item?.fixedName"
+            data-name-field
+          />
           <span class="text-[12px] text-muted">
             {{
               item?.fixedName
@@ -132,6 +138,7 @@ const save = () => {
             class="font-mono"
             :color="iconInvalid ? 'error' : undefined"
             :highlight="iconInvalid"
+            :disabled="busy"
             data-icon-field
           />
           <span
@@ -158,6 +165,7 @@ const save = () => {
           <USwitch
             v-model="shown"
             :aria-label="t('sidebar_page.fields.shown')"
+            :disabled="busy"
             data-shown-field
           />
         </div>
@@ -174,6 +182,7 @@ const save = () => {
           <USwitch
             v-model="requireAdmin"
             :aria-label="t('sidebar_page.fields.admin_only')"
+            :disabled="busy"
             data-admin-field
           />
         </div>

@@ -219,6 +219,51 @@ describe("the sidebar page", () => {
     await vi.waitFor(() => expect(inDialog("[data-item-form]")).toBeNull());
   });
 
+  it("takes nothing in while a save is on its way", async () => {
+    const { hass, callWS } = homeAssistant();
+    const answer = callWS.getMockImplementation()!;
+    let release!: () => void;
+    callWS.mockImplementation(async (message: Record<string, unknown>) => {
+      if (message.type === "frontend/update_panel") {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return answer(message);
+    });
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Graphs");
+    await press("[data-save]");
+
+    // Whatever is typed now would never be sent: the dialog closes once
+    // Home Assistant answers.
+    const field = (selector: string) => {
+      const found = inDialog(selector)!;
+      return found instanceof HTMLInputElement ||
+        found instanceof HTMLButtonElement
+        ? found
+        : found.querySelector("input")!;
+    };
+    expect(field("[data-item-form] [data-name-field]").disabled).toBe(true);
+    expect(field("[data-item-form] [data-icon-field]").disabled).toBe(true);
+    expect(field("[data-item-form] [data-shown-field]").disabled).toBe(true);
+    expect(field("[data-item-form] [data-admin-field]").disabled).toBe(true);
+
+    // Enter in a field sends the form again, past the waiting button.
+    inDialog("[data-item-form]")!.dispatchEvent(new Event("submit"));
+    await flushPromises();
+    release();
+    await flushPromises();
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "frontend/update_panel",
+      ),
+    ).toHaveLength(1);
+    await vi.waitFor(() => expect(inDialog("[data-item-form]")).toBeNull());
+  });
+
   it("keeps what is typed when Home Assistant sends a new hass", async () => {
     const { hass } = homeAssistant();
     const { wrapper, hassRef } = await mountPanel(withPanels(hass), "/sidebar");
