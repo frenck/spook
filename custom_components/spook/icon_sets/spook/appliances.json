@@ -261,7 +261,7 @@
   "plancha": ["plancha", "teppanyaki", "griddle", "bakplaat"],
   "popcorn-maker": ["popcorn maker", "popcorn machine", "kitchen"],
   "pressure-cooker": ["pressure cooker", "snelkookpan", "schnellkochtopf", "cooker", "kitchen", "appliance"],
-  "pressure-cooker-off": ["pressure cooker", "multi cooker", "multicooker", "snelkookpan", "schnellkochtopf", "cooker", "kitchen", "appliance", "off"],
+  "pressure-cooker-off": ["pressure cooker", "snelkookpan", "schnellkochtopf", "cooker", "kitchen", "appliance", "off"],
   "raclette-grill": ["raclette", "gourmet", "gourmetstel"],
   "range-hood": ["range hood", "extractor hood", "cooker hood", "kitchen hood", "extractor fan", "vent", "afzuigkap", "dunstabzugshaube", "kitchen", "appliance"],
   "range-hood-alert": ["range hood", "extractor hood", "cooker hood", "afzuigkap", "dunstabzugshaube", "alert", "error", "grease filter full", "fault"],
