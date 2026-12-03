@@ -36,6 +36,9 @@ const PANELS: Record<string, HassPanel> = {
   profile: panel("profile", { title: null, icon: null }),
   notfound: panel("notfound", { title: null, icon: null }),
   _my_redirect: panel("_my_redirect", { component_name: "my", title: null }),
+  // The page of an app, on a Supervisor install: internal, without the
+  // underscore.
+  app: panel("app", { title: null, icon: null }),
   history: panel("history", { icon: "mdi:chart-box" }),
   lovelace: panel("lovelace", { title: null, icon: null }),
   map: panel("map", { component_name: "lovelace", title: "Map" }),
@@ -214,6 +217,51 @@ describe("the sidebar page", () => {
       title: "Graphs",
     });
     await vi.waitFor(() => expect(inDialog("[data-item-form]")).toBeNull());
+  });
+
+  it("keeps what is typed when Home Assistant sends a new hass", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper, hassRef } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Graphs");
+
+    // A light somewhere turns on: a new hass, with the same panels.
+    hassRef.value = { ...hassRef.value, panels: structuredClone(PANELS) };
+    await flushPromises();
+
+    const field = inDialog("[data-item-form] [data-name-field]")!;
+    const input =
+      field instanceof HTMLInputElement ? field : field.querySelector("input")!;
+    expect(input.value).toBe("Graphs");
+  });
+
+  it("keeps the Marketplace's name, and changes the rest", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper
+      .find('[data-item="marketplace"] [data-edit]')
+      .trigger("click");
+    await flushPromises();
+
+    const field = inDialog("[data-item-form] [data-name-field]")!;
+    const input =
+      field instanceof HTMLInputElement ? field : field.querySelector("input")!;
+    expect(input.disabled).toBe(true);
+    expect(inDialog("[data-item-form]")!.textContent).toContain(
+      "sidebar_page.items.name_fixed>",
+    );
+
+    await type("[data-item-form] [data-icon-field]", "mdi:shopping");
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "marketplace",
+      icon: "mdi:shopping",
+    });
   });
 
   it("gives an item its own name back with an empty field", async () => {

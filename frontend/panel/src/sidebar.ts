@@ -15,6 +15,15 @@ import { SIDEBAR_SHORTCUT_COMPONENT } from "@spook/shared/websocket/sidebar-shor
 const FIXED_PANELS = new Set(["config", "profile", "notfound"]);
 
 /**
+ * Panels the frontend uses on the inside, never for the sidebar: the one
+ * that shows an app's own page. Without a title it is in nobody's sidebar,
+ * and a name would put it there, as a link to nothing (`SYSTEM_PANELS`,
+ * `src/data/panel.ts` in the frontend). The other internal ones start with
+ * an underscore.
+ */
+const INTERNAL_PANELS = new Set(["app"]);
+
+/**
  * The panel Home Assistant hands out as the Marketplace. The frontend
  * names it itself, not by a translation (`getPanelTitle`).
  */
@@ -32,6 +41,11 @@ export interface SidebarItem {
   /** False when nobody gets it in their sidebar. */
   shown: boolean;
   requireAdmin: boolean;
+  /**
+   * True when the sidebar calls it the same whatever its title: the
+   * Marketplace. Another name would not show.
+   */
+  fixedName: boolean;
 }
 
 /**
@@ -53,14 +67,18 @@ export const nameOf = (hass: HomeAssistant, panel: HassPanel): string => {
 /**
  * Whether the page lets you edit this panel.
  *
- * Not the ones the sidebar draws by itself. Not the internal ones, whose
- * path starts with an underscore, like the redirect behind My Home
- * Assistant links: a name would put them in the sidebar, as a link to
- * nothing. And not Spook's own shortcuts: those have their own form, and a
- * change here would hide what that form says.
+ * Not the ones the sidebar draws by itself. Not the internal ones, like the
+ * redirect behind My Home Assistant links, whose path starts with an
+ * underscore: a name would put them in the sidebar, as a link to nothing.
+ * And not Spook's own shortcuts: those have their own form, and a change
+ * here would hide what that form says.
+ *
+ * The backend picks the same for Spook's tools for assistants
+ * (`custom_components/spook/sidebar_items.py`). Keep the two in step.
  */
 export const isEditable = (panel: HassPanel): boolean =>
   !FIXED_PANELS.has(panel.url_path) &&
+  !INTERNAL_PANELS.has(panel.url_path) &&
   !panel.url_path.startsWith("_") &&
   panel.component_name !== SIDEBAR_SHORTCUT_COMPONENT;
 
@@ -74,6 +92,7 @@ export const sidebarItems = (hass: HomeAssistant): SidebarItem[] =>
       icon: panel.icon ?? undefined,
       shown: panel.show_in_sidebar,
       requireAdmin: panel.require_admin,
+      fixedName: panel.url_path === MARKETPLACE_PANEL,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, hass.language));
 

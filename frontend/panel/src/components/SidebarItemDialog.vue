@@ -28,10 +28,13 @@ const icon = ref("");
 const shown = ref(true);
 const requireAdmin = ref(false);
 
-// Filled in again for each item the dialog opens on.
+// Filled in again for each item the dialog opens on. By its path, not the
+// item itself: that is made again with every `hass` Home Assistant sends,
+// for any state that changes, and would wipe what somebody is typing.
 watch(
-  () => [open.value, props.item] as const,
-  ([isOpen, item]) => {
+  [open, () => props.item?.urlPath],
+  ([isOpen]) => {
+    const item = props.item;
     if (!isOpen || !item) {
       return;
     }
@@ -55,7 +58,7 @@ const changes = computed((): SidebarItemChanges => {
 
   const changed: SidebarItemChanges = {};
   const newName = name.value.trim();
-  if (newName !== item.name) {
+  if (!item.fixedName && newName !== item.name) {
     changed.title = newName || null;
   }
   const newIcon = icon.value.trim();
@@ -96,9 +99,13 @@ const save = () => {
           <span class="font-medium text-highlighted">
             {{ t("sidebar_page.fields.name") }}
           </span>
-          <UInput v-model="name" data-name-field />
+          <UInput v-model="name" :disabled="item?.fixedName" data-name-field />
           <span class="text-[12px] text-muted">
-            {{ t("sidebar_page.items.name_help") }}
+            {{
+              item?.fixedName
+                ? t("sidebar_page.items.name_fixed")
+                : t("sidebar_page.items.name_help")
+            }}
           </span>
         </label>
 
