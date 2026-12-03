@@ -29,6 +29,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 
 from custom_components.spook import reference_fixing, reference_replacing
+from custom_components.spook.reference_replacing import Swap
 import pytest
 from tests.repair_helpers import async_delete_entity
 
@@ -44,8 +45,8 @@ _NAME = "spook__replace_reference"
 _OLD = "sensor.old_temperature"
 _NEW = "sensor.temperature"
 
-# The automation names the old sensor three times: in its trigger, and in
-# two templates, written out two ways. The dashboard in three cards.
+# The automation names the old sensor three times: in its trigger, its
+# condition and the target of an action. The dashboard in three cards.
 _SWAPS = 3
 _LIMIT = 2
 
@@ -85,12 +86,16 @@ _AUTOMATIONS = """
       entity_id: sensor.old_temperature
       above: 25
   conditions:
-    - condition: template
-      value_template: "{{ states('sensor.old_temperature') | float > 25 }}"
+    - condition: numeric_state
+      entity_id: sensor.old_temperature
+      above: 20
   actions:
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.old_temperature
     - action: notify.notify
       data:
-        message: "It is {{ states.sensor.old_temperature.state }} degrees"
+        message: It is too warm
 - id: "1700000000001"
   alias: Put together
   triggers:
@@ -316,7 +321,6 @@ async def test_confirm_swaps_every_kind_of_place(
     assert data["action"] == "replaced"
     places = _by_place(data)
 
-    # The automation: its trigger, and its templates written out both ways.
     automation = places["automation", "automation.too_warm"]
     assert automation["status"] == "changed"
     assert automation["count"] == _SWAPS
@@ -327,13 +331,11 @@ async def test_confirm_swaps_every_kind_of_place(
         if item["id"] == "1700000000000"
     )
     assert too_warm["triggers"][0]["entity_id"] == _NEW
-    assert _NEW in too_warm["conditions"][0]["value_template"]
-    assert (
-        "states.sensor.temperature.state" in too_warm["actions"][0]["data"]["message"]
-    )
+    assert too_warm["conditions"][0]["entity_id"] == _NEW
+    assert too_warm["actions"][0]["target"] == {"entity_id": _NEW}
     assert _OLD not in str(too_warm)
     # What it runs is untouched: an action is never an entity.
-    assert too_warm["actions"][0]["action"] == "notify.notify"
+    assert too_warm["actions"][1]["action"] == "notify.notify"
 
     # The script listed the new one already, so the old one just goes.
     assert places["script", "script.read_out"]["status"] == "changed"
@@ -858,7 +860,7 @@ async def test_a_name_of_the_template_own_is_never_swapped(
 
     place = _by_place(result.data)["automation", "automation.own_name"]
     assert place["status"] == "left_alone"
-    assert "not a reference" in place["why"]
+    assert "never changes a template" in place["why"]
     own_name = _automation(hass, "own_name")
     assert own_name["triggers"][0]["entity_id"] == _OLD
     assert own_name["actions"][0]["data"]["message"] == template
@@ -923,7 +925,91 @@ async def test_a_variable_named_states_is_no_lookup(
 
     place = _by_place(result.data)["automation", "automation.own_states"]
     assert place["status"] == "left_alone"
-    assert "not a reference" in place["why"]
+    assert "never changes a template" in place["why"]
     own_states = _automation(hass, "own_states")
     assert own_states["triggers"][0]["entity_id"] == _OLD
     assert own_states["actions"][0]["data"]["message"] == template
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # Written out, not looked up: a message naming the sensor.
+        "{{ 'sensor.old_temperature' }}",
+        # A lookup, and a string that only looks like one.
+        "{{ states.sensor.old_temperature.state ~ ' states.sensor.old_temperature' }}",
+        "{{ states('sensor.old_temperature') | float > 25 }}",
+    ],
+)
+async def test_a_template_naming_it_leaves_the_place_alone(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, template: str
+) -> None:
+    """Test a template naming the old ID is never changed, and holds the place.
+
+    What looks like the ID in a template can be a lookup, or text that only
+    looks like one. Spook does not guess: somebody looks, then changes it.
+    """
+    await _add_automation(
+        hass,
+        {
+            "id": "templated",
+            "alias": "Templated",
+            "triggers": [{"trigger": "state", "entity_id": _OLD}],
+            "actions": [{"action": "notify.notify", "data": {"message": template}}],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["automation", "automation.templated"]
+    assert place["status"] == "left_alone"
+    assert "spook__save_config" in place["why"]
+    templated = _automation(hass, "templated")
+    assert templated["triggers"][0]["entity_id"] == _OLD
+    assert templated["actions"][0]["data"]["message"] == template
+
+
+async def test_a_list_of_templates_keeps_its_length_and_its_place(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a list of templates loses nothing, and its place is left alone."""
+    listed = ["{{ 'sensor.old_temperature' }}", "{{ 'sensor.temperature' }}"]
+    await _add_automation(
+        hass,
+        {
+            "id": "listed",
+            "alias": "Listed",
+            "triggers": [{"trigger": "state", "entity_id": _OLD}],
+            "actions": [
+                {
+                    "action": "homeassistant.update_entity",
+                    "target": {"entity_id": listed},
+                }
+            ],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    assert _by_place(result.data)["automation", "automation.listed"]["status"] == (
+        "left_alone"
+    )
+    assert _automation(hass, "listed")["actions"][0]["target"]["entity_id"] == listed
+
+
+def test_only_a_list_of_ids_loses_the_old_one() -> None:
+    """Test a swap drops the old ID only from a list of IDs holding the new one.
+
+    Any other list keeps every item where it is: one going would move the
+    rest.
+    """
+    keys = frozenset({"entity_id"})
+
+    ids = Swap("entity", _OLD, _NEW, reference_keys=keys).apply(
+        {"entity_id": [_OLD, _NEW]}
+    )
+    assert ids == {"entity_id": [_NEW]}
+
+    mixed = [_OLD, "{{ 'sensor.outside' }}", _NEW]
+    kept = Swap("entity", _OLD, _NEW, reference_keys=keys).apply({"entity_id": mixed})
+    assert len(kept["entity_id"]) == len(mixed)

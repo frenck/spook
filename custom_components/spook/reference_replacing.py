@@ -13,13 +13,15 @@ A swap only happens where the ID is a reference: under a key the readers
 that found it take a reference from, like `entity_id`, `device_id`, a card's
 `entity` or a scene's entities. The same text under any other key is
 something else, like the state a condition compares with, and a place
-writing it out like that is left alone whole. Inside a template, it is
-swapped only where the template reader says it is a reference: looked up,
-compared, handed on or written out. Read with the names the configuration
-gives its templates, so `sensor.x` reading the member `x` of a variable
-called `sensor` is not taken for one. The ID of an area, floor or label is
-a plain word, like `kitchen`, that can mean anything anywhere else, so it
-is only swapped under its own keys, and left be everywhere else.
+writing it out like that is left alone whole.
+
+Templates are never changed. Text in one can be a lookup, a string that
+only looks like one, or a member of a variable of the template's own, and
+telling those apart well enough to rewrite them is more than a swap. A
+template naming the old entity or device ID leaves its place alone whole,
+for somebody to change after looking at it. The ID of an area, floor or
+label is a plain word, like `kitchen`, that can mean anything anywhere
+else, so it is only swapped under its own keys, and left be everywhere else.
 
 After the swap, the place is read again with the readers that found it.
 One that still names the old ID by any route, like a template looking an
@@ -52,7 +54,6 @@ from .helper_sources import (
     MIN_MAX_MINIMUM_MEMBERS,
     SOURCE_OPTION_KEYS,
 )
-from .reference_extraction import names_given_to_templates
 from .reference_fixing import (
     Change,
     Changed,
@@ -64,7 +65,7 @@ from .reference_fixing import (
     is_editor_kind,
 )
 from .removal_evidence import async_deleted_entry
-from .template_reading import is_template_string, read_template
+from .template_reading import is_template_string
 from .usage_finding import (
     DEVICE_USAGES_NOT_READ,
     Reread,
@@ -79,7 +80,6 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Context, HomeAssistant
 
-    from .template_reading import Span
     from .thing_tools import ThingKind
     from .usage_finding import Usage
 
@@ -119,9 +119,6 @@ _ENTRY_KINDS: Final = frozenset({"helper", "template", "group"})
 
 _MIN_MAX: Final = "min_max"
 
-# How the template reader says an entity is spelled out after `states.`.
-_SPELLED_OUT: Final = "states."
-
 _STILL_NAMED: Final = (
     "After swapping what is written out, it still names {old}: by its "
     "name, an alias, its entity registry ID, or in a way only a template "
@@ -159,7 +156,7 @@ NOT_LOOKED_AT: Final[dict[str, tuple[str, ...]]] = {
 
 
 def _whole_id(reference: str, kind: ThingKind) -> re.Pattern[str]:
-    """Return how an entity or device ID is written out in a template, as a whole.
+    """Return how an entity or device ID shows in a template, as a whole.
 
     `light.kitchen` is not `light.kitchen_2`. An entity is also looked up as
     `states.light.kitchen`, which the dot in front of it would otherwise
@@ -169,11 +166,6 @@ def _whole_id(reference: str, kind: ThingKind) -> re.Pattern[str]:
     if kind == "entity":
         return re.compile(rf"(?:(?<![\w.])|(?<=states\.)){escaped}(?!\w)")
     return re.compile(rf"(?<!\w){escaped}(?!\w)")
-
-
-def _inside(start: int, end: int, spans: list[Span]) -> bool:
-    """Return whether a stretch of a template sits inside one of these literals."""
-    return any(span.start <= start and end <= span.end for span in spans)
 
 
 def _holds_exactly(node: Any, values: frozenset[str]) -> bool:
@@ -214,15 +206,15 @@ class Swap:
     device_steps: int = 0
     #: The keys a value is a reference under.
     reference_keys: frozenset[str] = frozenset()
-    #: The names the configuration gives its templates.
-    shadowed: frozenset[str] = frozenset()
     #: Where the old ID is written out as something else, like the state a
-    #: condition compares with, or a member of a template's own variable.
+    #: condition compares with.
     not_references: int = 0
+    #: Templates naming the old entity or device ID, which are never changed.
+    templates: int = 0
     _pattern: re.Pattern[str] = field(init=False)
 
     def __post_init__(self) -> None:
-        """Work out how the old ID is written out in a template, once."""
+        """Work out how the old ID shows in a template, once."""
         self._pattern = _whole_id(self.old, self.kind)
 
     def apply(self, node: Any, key: Any = None) -> Any:
@@ -257,81 +249,49 @@ class Swap:
         return None
 
     def _text(self, value: str, key: Any) -> str:
-        """Return a value with the old ID swapped, a template included.
+        """Return a value with the old ID swapped, never inside a template.
 
-        An area, floor or label in a template is a word that can mean
-        anything there, so only an entity or device ID is swapped in one.
-        Whether a template still looks the old one up after, by any route,
-        is for reading the place again to tell.
+        A template naming an entity or device ID is counted, so the place is
+        left alone. An area, floor or label in a template is a word that can
+        mean anything there. Whether a template still looks the old one up
+        after, by its name for one, is for reading the place again to tell.
         """
         if (swapped := self._exactly(value, key)) is not None:
             self.swapped += 1
             return swapped
 
         if (
-            key in _ACTION_KEYS
-            or self.kind in _REGISTRY_KEYS
-            or not is_template_string(value)
+            self.kind not in _REGISTRY_KEYS
+            and is_template_string(value)
+            and self._pattern.search(value)
         ):
-            return value
-        return self._template(value)
-
-    def _template(self, template: str) -> str:
-        """Return a template with the old ID swapped where it is a reference.
-
-        Where the reader finds it: in a literal it looks up, compares, hands
-        on or writes out, or spelled out after `states.`. Written out
-        anywhere else, it is something else that only looks the same. Then
-        the template is handed back as it was, and counted, so the place is
-        left alone whole.
-        """
-        written_out = list(self._pattern.finditer(template))
-        if not written_out:
-            return template
-
-        reading = read_template(template, self.shadowed)
-        found = [
-            finding
-            for finding in (*reading.findings, *reading.written)
-            if finding.value == self.old
-        ]
-        spans = [
-            finding.span
-            for finding in found
-            if finding.span is not None and not finding.span.folded
-        ]
-        spelled_out = any(
-            finding.span is None and finding.lookup == _SPELLED_OUT for finding in found
-        )
-
-        for match in written_out:
-            if not (
-                _inside(match.start(), match.end(), spans)
-                or (spelled_out and template[: match.start()].endswith(_SPELLED_OUT))
-            ):
-                self.not_references += 1
-                return template
-
-        self.swapped += len(written_out)
-        return self._pattern.sub(lambda _: self.new, template)
+            self.templates += 1
+        return value
 
     def _list(self, values: list[Any], key: Any) -> list[Any]:
-        """Return a list with the old ID swapped.
+        """Return a list with the old ID swapped, as long as it was.
 
-        A list holding the new ID already does not get it twice: the old
-        one just goes, like the group repair replaces a member.
+        Except a list of IDs holding the new one already: it does not get it
+        twice, the old one just goes, like the group repair replaces a
+        member. Only a list of IDs, under a key holding references: in any
+        other list, an item that goes moves every one after it.
         """
-        swapped: list[Any] = []
-        for value in values:
-            new_value = self.apply(value, key)
-            if (
-                isinstance(value, str)
-                and new_value != value
-                and (new_value in values or new_value in swapped)
-            ):
+        swapped = [self.apply(value, key) for value in values]
+        if not self._is_list_of_ids(values, key):
+            return swapped
+
+        kept: list[Any] = []
+        for value, new_value in zip(values, swapped, strict=True):
+            if new_value != value and (new_value in values or new_value in kept):
                 continue
-            swapped.append(new_value)
-        return swapped
+            kept.append(new_value)
+        return kept
+
+    def _is_list_of_ids(self, values: list[Any], key: Any) -> bool:
+        """Return whether a list holds IDs only, under a key holding references."""
+        return key in self.reference_keys and all(
+            isinstance(value, str) and not is_template_string(value) for value in values
+        )
 
     def _mapping(self, mapping: dict[Any, Any], held_under: Any) -> dict[Any, Any]:
         """Return a mapping with the old ID swapped, in its keys too.
@@ -362,14 +322,25 @@ class Swap:
 
     def changed(self, config: Any) -> Changed:
         """Return what a place holds after the swap, or why it stays."""
+        if self.templates:
+            return Changed(
+                refusal=(
+                    f"A template in it names {self.old}. Spook never changes "
+                    "a template: what looks like the ID there can be "
+                    "something else. Nothing in it was changed. Show the "
+                    "person the template, and once they agree, change it with "
+                    "spook__save_config, spook__save_card for a dashboard, or "
+                    "spook__update_helper for a helper."
+                )
+            )
         if self.not_references:
             return Changed(
                 refusal=(
                     f"It writes out {self.old} where it is not a reference "
-                    "to it: like the state a condition compares with, or a "
-                    "member of a variable a template sets itself. Swapping "
-                    "it there changes what it means, and leaving it is half "
-                    "a fix, so nothing in it was changed. Change it by hand."
+                    "to it, like the state a condition compares with. "
+                    "Swapping it there changes what it means, and leaving it "
+                    "is half a fix, so nothing in it was changed. Change it "
+                    "by hand."
                 )
             )
         if self.conflicts:
@@ -407,8 +378,8 @@ class Replacing:
     old: str
     new: str
 
-    def swap(self, hass: HomeAssistant, usage: Usage, config: Any) -> Swap:
-        """Return a fresh swap, for the configuration of one place.
+    def swap(self, hass: HomeAssistant, usage: Usage) -> Swap:
+        """Return a fresh swap, for one place.
 
         A helper can keep an entity by its entity registry ID rather than
         its entity ID: while the old entity is still registered, that is
@@ -431,14 +402,7 @@ class Replacing:
         else:
             keys = _REGISTRY_KEYS[self.kind]
 
-        return Swap(
-            self.kind,
-            self.old,
-            self.new,
-            also,
-            reference_keys=keys,
-            shadowed=names_given_to_templates(config),
-        )
+        return Swap(self.kind, self.old, self.new, also, reference_keys=keys)
 
     def old_registry_ids(self, hass: HomeAssistant) -> frozenset[str]:
         """Return the entity registry IDs the old entity has, or had.
@@ -482,7 +446,7 @@ class Replacing:
         """
 
         async def _change(config: Any) -> Changed:
-            swap = self.swap(hass, usage, config)
+            swap = self.swap(hass, usage)
             if usage.kind in _ENTRY_KINDS:
                 swapped: Any = {
                     key: value if key == _HELPER_NAME else swap.apply(value, key)
