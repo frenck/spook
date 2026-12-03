@@ -1945,6 +1945,10 @@
       "description": "Spook has found a ghost in your settings 👻\n\nThe following icons do not exist in the Material Design Icons that come with Home Assistant (version {version}):\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, give each of these an icon that exists: an entity, helper or zone in its settings, an area, floor or label in the settings of your areas, labels and zones, a category where it is used, and `customize:` in your configuration.\n\nSpook 👻 Your homie.",
       "title": "Unknown icons in your settings"
     },
+    "unknown_integration_entities": {
+      "title": "Entities of an unknown integration: {domain}",
+      "description": "Spook has found a ghost in your entities 👻\n\nHome Assistant cannot find the integration `{domain}`, and still has the following entities of it:\n\n{entities}\n\nNothing provides these entities anymore, and Home Assistant keeps them until you remove them. One of these is the cause:\n\n- It was removed from `custom_components`.\n- Home Assistant blocks its version.\n- Its manifest cannot be read.\n\nFor the last two, Home Assistant logs an error at every start.\n\nStill using it? Install it again, or a version Home Assistant does not block, and restart Home Assistant. Done with it? Remove each of these entities on the [Entities page](/config/entities): select it, open its settings, and select **Delete**.\n\nSpook 👻 Your homie."
+    },
     "unknown_integration_option_references": {
       "title": "Unknown entities in integration options: {title}",
       "description": "Spook has found a ghost in your integrations 👻\n\nThe options of {title} ({integration}) name the following entities, which are gone:\n\n{entities}\n\nNothing tells an integration when an entity in its options is deleted or renamed. So it keeps working with one that is not there anymore, and says nothing about it.\n\nTo fix this, open the [{integration} integration](/config/integrations/integration/{domain}), select **Configure** on {title}, and pick the entities it should use now. Spook does not change the options of another integration.\n\nSpook only reports an entity here when Home Assistant deleted it, or Spook saw it being renamed. One that is just missing may be on its way still, or not be an entity at all.\n\nSpook 👻 Your homie."
@@ -5563,6 +5567,10 @@
       "unknown_icons": {
         "name": "Unknown icons",
         "description": "Finds entities, helpers, zones, areas, floors, labels and categories with an icon that does not exist."
+      },
+      "unknown_integration_entities": {
+        "name": "Entities of an unknown integration",
+        "description": "Finds entities of an integration that Home Assistant cannot find, like a custom integration that was removed."
       },
       "unknown_integration_option_references": {
         "name": "Unknown entities in integration options",

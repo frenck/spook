@@ -178,6 +178,7 @@ _SPOOK_RULES: Final = {
         "unknown_engines": WEIGHT_BROKEN,
         "unknown_helper_source_references": WEIGHT_BROKEN,
         "unknown_icons": WEIGHT_AMISS,
+        "unknown_integration_entities": WEIGHT_NOTICED,
         "unknown_integration_option_references": WEIGHT_BROKEN,
         "unknown_yaml_helper_sources": WEIGHT_BROKEN,
         "unused_labels": WEIGHT_NOTICED,

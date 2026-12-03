@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "dd1ac8ff65122d8f",
-      "source": "0a703f86035f177f",
+      "hash": "6c3596009bb329a5",
+      "source": "326f2bb64f078fe0",
       "glossary": {
         "Settings": "Instellingen",
         "area": "ruimte",
@@ -79,7 +79,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-area-sensors",
@@ -182,6 +182,29 @@
         "label": "label",
         "repair": "reparatie",
         "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "818e40422a1ad37b",
+      "source": "618ad4752863a8b6",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "Delete": "Verwijderen",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "restart": "herstarten"
       },
       "model": "manual",
       "date": "2026-12-03"
