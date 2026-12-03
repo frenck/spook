@@ -178,7 +178,14 @@ class SpookTool(AbstractSpookTool):
         )
         # A trigger can fire while another one of the list is still being
         # attached. That counts: it fired while Spook listened.
-        if not (await asyncio.wait({attaching}, timeout=seconds))[0]:
+        # Starting keeps going when the call itself is cancelled, so the
+        # cleanup goes with it, or what it attached stays attached for good.
+        try:
+            done, _ = await asyncio.wait({attaching}, timeout=seconds)
+        except asyncio.CancelledError:
+            attaching.add_done_callback(_stop_once_attached)
+            raise
+        if not done:
             attaching.add_done_callback(_stop_once_attached)
             return _did_fire(fired.result()) if fired.done() else _did_not_fire(seconds)
 

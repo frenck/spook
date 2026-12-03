@@ -559,6 +559,41 @@ async def test_starting_to_listen_counts_against_the_time(
     assert stopped == [True]
 
 
+async def test_a_cancelled_call_still_stops_listening(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a call cancelled while listening starts leaves nothing attached."""
+    attached = asyncio.Event()
+    starting = asyncio.Event()
+    stopped: list[bool] = []
+
+    async def _async_slow_start(*_args: Any, **_kwargs: Any) -> Any:
+        starting.set()
+        await attached.wait()
+        return lambda: stopped.append(True)
+
+    with patch.object(test_trigger, "async_initialize_triggers", _async_slow_start):
+        call = hass.async_create_task(
+            _call(
+                hass,
+                _TRIGGER,
+                hass_admin_user,
+                trigger={"trigger": "state", "entity_id": "light.kitchen"},
+                seconds=30,
+            )
+        )
+        await starting.wait()
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
+
+    assert not stopped
+
+    attached.set()
+    await hass.async_block_till_done()
+    assert stopped == [True]
+
+
 async def test_a_trigger_listens_for_a_short_while_only(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
