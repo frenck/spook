@@ -1,4 +1,4 @@
-"""Tests for loading Spook's dashboard bundle, switched on and off in Labs."""
+"""Tests for loading Spook's dashboard bundle on every page."""
 
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
-from homeassistant.components.labs import async_update_preview_feature
-from homeassistant.components.labs.const import LABS_DATA
 from homeassistant.core import CoreState
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
@@ -20,7 +18,10 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook import static_files
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dashboard_bundle import BUNDLE_URL, PREVIEW_FEATURE
+from custom_components.spook.dashboard_bundle import (
+    BUNDLE_URL,
+    async_has_dashboard_bundle,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -89,12 +90,6 @@ def _loaded(hass: HomeAssistant) -> set[str]:
     }
 
 
-async def _switch(hass: HomeAssistant, *, enabled: bool) -> None:
-    """Switch the dashboard elements in Labs, the way its page does."""
-    await async_update_preview_feature(hass, DOMAIN, PREVIEW_FEATURE, enabled)
-    await hass.async_block_till_done()
-
-
 @pytest.fixture(name="set_up_spook")
 async def fixture_set_up_spook(
     hass: HomeAssistant,
@@ -102,7 +97,7 @@ async def fixture_set_up_spook(
     tmp_path: Path,
     skip_dependency_setup: None,
 ) -> MockConfigEntry:
-    """Have Spook ready to set up, with Labs and the frontend it needs.
+    """Have Spook ready to set up, with the frontend it needs.
 
     The repairs, actions and platforms stay out: setting them up takes long,
     and loading a bundle does not care whether they are there.
@@ -116,7 +111,6 @@ async def fixture_set_up_spook(
     assert await async_setup_component(
         hass, "frontend", {"frontend": {"development_repo": str(tmp_path)}}
     )
-    assert await async_setup_component(hass, "labs", {})
 
     async def _async_forward_no_platforms(
         _hass: HomeAssistant, _entry: ConfigEntry
@@ -141,78 +135,44 @@ async def _set_up(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
-async def test_labs_knows_the_switch(
-    hass: HomeAssistant,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test Labs finds the switch in Spook's manifest, and starts it off.
-
-    Without this, every other test here switches something that does not
-    exist: Labs refuses to switch a feature no manifest names.
-    """
-    await _set_up(hass, set_up_spook)
-
-    assert f"{DOMAIN}.{PREVIEW_FEATURE}" in hass.data[LABS_DATA].preview_features
-    assert not hass.data[LABS_DATA].data.preview_feature_status
-
-
-async def test_off_loads_nothing(
+async def test_the_bundle_is_loaded_by_what_was_built(
     hass: HomeAssistant,
     hass_client_no_auth: ClientSessionGenerator,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test a built bundle is not loaded by anyone who did not switch it on.
-
-    It is still served, for the panel's sake. Off means no page asks for it.
-    """
-    _build()
-
-    await _set_up(hass, set_up_spook)
-
-    assert _loaded(hass) == set()
-    response = await (await hass_client_no_auth()).get(BUNDLE_URL)
-    assert response.status == HTTPStatus.OK
-
-
-async def test_on_loads_the_bundle_by_what_was_built(
-    hass: HomeAssistant,
-    hass_client_no_auth: ClientSessionGenerator,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test switched on, every page loads the bundle that is served.
+    """Test every page loads the bundle that is served, without a switch.
 
     A checkout says it is version 0.0.0, whatever was built, so the URL
     carries a hash of the bundle instead. A browser keeps the files for a
     month, and would otherwise hold on to the first build it saw.
     """
     _build()
-    await _switch(hass, enabled=True)
 
     await _set_up(hass, set_up_spook)
 
     assert _loaded(hass) == {_hashed_url()}
+    assert await async_has_dashboard_bundle(hass)
     response = await (await hass_client_no_auth()).get(_hashed_url())
     assert response.status == HTTPStatus.OK
     assert await response.read() == BUNDLE
 
 
-async def test_on_without_a_bundle_loads_nothing(
+async def test_without_a_bundle_nothing_is_loaded(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test switched on without a build, no page is told to load a bundle.
+    """Test without a build, no page is told to load a bundle.
 
     A URL with nothing behind it would be an error in every browser
     console, on every page. Only a debug line: most people who run Spook
     from git never built it, and do not need to.
     """
-    await _switch(hass, enabled=True)
-
     with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
         await _set_up(hass, set_up_spook)
 
     assert _loaded(hass) == set()
+    assert not await async_has_dashboard_bundle(hass)
     messages = [
         record
         for record in caplog.records
@@ -234,54 +194,23 @@ async def test_a_bundle_only_for_the_panel_is_not_loaded(
     """
     (static_files.STATIC_PATH / "panel").mkdir(parents=True)
     (static_files.STATIC_PATH / "dashboard" / "chunks").mkdir(parents=True)
-    await _switch(hass, enabled=True)
 
     await _set_up(hass, set_up_spook)
 
     assert _loaded(hass) == set()
-
-
-async def test_switching_needs_no_restart(
-    hass: HomeAssistant,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test switching it in Labs takes effect right away, both ways, and again.
-
-    The next page anybody opens follows the switch. Spook is not reloaded
-    for it, and neither is Home Assistant.
-    """
-    _build()
-    await _set_up(hass, set_up_spook)
-
-    await _switch(hass, enabled=True)
-    assert _loaded(hass) == {_hashed_url()}
-
-    await _switch(hass, enabled=False)
-    assert _loaded(hass) == set()
-
-    await _switch(hass, enabled=True)
-    assert _loaded(hass) == {_hashed_url()}
 
 
 async def test_unloading_takes_it_away(
     hass: HomeAssistant,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test a Spook that unloads leaves no page loading its bundle.
-
-    And it stops following Labs: switching it on while Spook is gone loads
-    nothing either.
-    """
+    """Test a Spook that unloads leaves no page loading its bundle."""
     _build()
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
+    assert _loaded(hass) == {_hashed_url()}
 
     assert await hass.config_entries.async_unload(set_up_spook.entry_id)
     await hass.async_block_till_done()
-    assert _loaded(hass) == set()
-
-    await _switch(hass, enabled=False)
-    await _switch(hass, enabled=True)
     assert _loaded(hass) == set()
 
 
@@ -295,7 +224,6 @@ async def test_a_reload_loads_what_was_built_since(
     page. The old URL has to go, or every page loads both.
     """
     _build()
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
 
     _build(b"// Boo, again!\n")
@@ -320,7 +248,6 @@ async def test_a_release_loads_the_bundle_by_its_version(
         integration, "manifest", {**integration.manifest, "version": "2026.12.0"}
     )
     _build()
-    await _switch(hass, enabled=True)
 
     await _set_up(hass, set_up_spook)
 

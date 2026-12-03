@@ -13,6 +13,7 @@ from ....const import DOMAIN
 from ....settings import (
     NUMBER_SETTINGS,
     SIGNAL_SETTINGS_CHANGED,
+    SWITCH_SETTINGS,
     async_get_settings,
 )
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
@@ -55,7 +56,10 @@ def _async_end_with_spook(
 def async_describe_settings(hass: HomeAssistant) -> dict[str, Any]:
     """Return Spook's own settings, the way a frontend reads them."""
     settings = async_get_settings(hass)
-    return {key: settings.number(key) for key in NUMBER_SETTINGS}
+    return {
+        **{key: settings.number(key) for key in NUMBER_SETTINGS},
+        **{key: settings.switch(key) for key in SWITCH_SETTINGS},
+    }
 
 
 class _SettingsSubscription:

@@ -10,13 +10,12 @@ on that list while the frontend still draws them, so being on it is exactly
 being drawn.
 
 A `spook:` icon is drawn by Spook's dashboard bundle, from the names in
-`icon_sets/spook/`, a file a family, generated with the drawings. Only while
-that bundle is switched on in Labs: without it nothing on the page knows the
-prefix.
+`icon_sets/spook/`, a file a family, generated with the drawings. Only when
+that bundle was built: without it nothing on the page knows the prefix.
 
 A `my:` icon is drawn by that same bundle, from the SVG files in
-`spook/icons/` of the configuration. Judged while the bundle is on and that
-folder exists: without the folder, nobody asked for the set.
+`spook/icons/` of the configuration. Judged when the bundle is there and
+that folder exists: without the folder, nobody asked for the set.
 """
 
 from __future__ import annotations
@@ -28,14 +27,13 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.components.labs import async_is_preview_feature_enabled
 from homeassistant.const import CONF_ACTION, CONF_ENABLED, CONF_SERVICE
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.util.hass_dict import HassKey
 
 from .attribute_checking import suggest_name
-from .const import DOMAIN, LOGGER
-from .dashboard_bundle import PREVIEW_FEATURE as DASHBOARD_BUNDLE
+from .const import LOGGER
+from .dashboard_bundle import async_has_dashboard_bundle
 from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
 from .reference_extraction import VALUE_KEYS
 from .repairs import CouldNotLook
@@ -268,12 +266,12 @@ async def async_require_mdi_icons(hass: HomeAssistant) -> MdiIcons:
         msg = "The icons of the frontend could not be read"
         raise CouldNotLook(msg)
 
-    # Spook's own icons are drawn while its dashboard bundle is on, which can
-    # change from one round to the next.
-    if not async_is_preview_feature_enabled(hass, DOMAIN, DASHBOARD_BUNDLE):
+    # Spook's own icons are drawn by its dashboard bundle. A checkout nobody
+    # built has none, and there the prefix is like any set somebody added.
+    if not await async_has_dashboard_bundle(hass):
         return replace(icons, spook_names=None)
 
-    # On, but without its names, what a repair reported about them may well
+    # There, but without its names, what a repair reported about them may well
     # still be wrong: the round could not look, rather than found nothing.
     if icons.spook_names is None:
         msg = "The names of Spook's own icons could not be read"

@@ -30,6 +30,7 @@ declare module 'vue' {
     RuleRow: typeof import('./src/components/RuleRow.vue')['default']
     SessionRow: typeof import('./src/components/SessionRow.vue')['default']
     SettingNumberRow: typeof import('./src/components/SettingNumberRow.vue')['default']
+    SettingSwitchRow: typeof import('./src/components/SettingSwitchRow.vue')['default']
     SidebarItemDialog: typeof import('./src/components/SidebarItemDialog.vue')['default']
     SidebarRow: typeof import('./src/components/SidebarRow.vue')['default']
     SidebarShortcutDialog: typeof import('./src/components/SidebarShortcutDialog.vue')['default']

@@ -1,4 +1,4 @@
-"""Tests for Spook's panel, and the Labs preview feature that switches it on."""
+"""Tests for Spook's panel, there whenever Spook is and a build of it exists."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.frontend import DATA_PANELS
-from homeassistant.components.labs import async_update_preview_feature
 from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 
@@ -83,7 +82,7 @@ async def fixture_set_up_spook(
     tmp_path: Path,
     skip_dependency_setup: None,
 ) -> MockConfigEntry:
-    """Have Spook ready to set up, with the frontend and Labs, and little else.
+    """Have Spook ready to set up, with the frontend, and little else.
 
     The repairs, actions and platforms stay out: setting them up takes long,
     and the panel does not care whether they are there.
@@ -98,7 +97,6 @@ async def fixture_set_up_spook(
     assert await async_setup_component(
         hass, "frontend", {"frontend": {"development_repo": str(tmp_path / "frontend")}}
     )
-    assert await async_setup_component(hass, "labs", {})
 
     async def _async_forward_no_platforms(
         _hass: HomeAssistant, _entry: ConfigEntry
@@ -123,52 +121,22 @@ async def _set_up(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
-async def _switch(hass: HomeAssistant, *, enabled: bool) -> None:
-    """Switch the panel's preview feature, the way the Labs page does."""
-    await async_update_preview_feature(hass, DOMAIN, panel.PREVIEW_FEATURE, enabled)
-    await hass.async_block_till_done()
-
-
 def _spook_panel(hass: HomeAssistant) -> Any:
     """Return the panel at /spook, or None."""
     return hass.data.get(DATA_PANELS, {}).get(panel.PANEL_URL_PATH)
 
 
-async def test_the_preview_feature_is_found_by_labs(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test Labs lists the panel's preview feature, switched off.
-
-    Off is the default, and off means no panel at all. Labs only lists the
-    features of integrations that are loaded.
-    """
-    await _set_up(hass, set_up_spook)
-    client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": "labs/list"})
-    response = await client.receive_json()
-
-    assert response["success"]
-    features = {
-        (feature["domain"], feature["preview_feature"]): feature
-        for feature in response["result"]["features"]
-    }
-    assert features[DOMAIN, panel.PREVIEW_FEATURE]["enabled"] is False
-
-
-async def test_switched_on_with_a_build(
+async def test_the_panel_is_there_with_a_build(
     hass: HomeAssistant,
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test the panel is there when the feature is on and there is a build.
+    """Test the panel is there when there is a build, without a switch.
 
     In an iframe, behind the gear on Spook's card, for administrators, and
     not in the sidebar.
     """
     _build(static_path)
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
 
     registered = _spook_panel(hass)
@@ -184,13 +152,12 @@ async def test_switched_on_with_a_build(
     assert config["module_url"].startswith(f"{PANEL_ENTRY}?v=")
 
 
-async def test_switched_on_without_a_build(
+async def test_no_panel_without_a_build(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     set_up_spook: MockConfigEntry,
 ) -> None:
     """Test a checkout nobody built shows no panel, and says why at debug."""
-    await _switch(hass, enabled=True)
     with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
         await _set_up(hass, set_up_spook)
 
@@ -201,51 +168,13 @@ async def test_switched_on_without_a_build(
     )
 
 
-async def test_switched_off(
-    hass: HomeAssistant,
-    static_path: Path,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test there is no panel while the feature is off, built or not."""
-    _build(static_path)
-    await _set_up(hass, set_up_spook)
-
-    assert _spook_panel(hass) is None
-
-
-async def test_switching_needs_no_reload(
-    hass: HomeAssistant,
-    static_path: Path,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test the panel comes and goes with the feature, both ways, live."""
-    _build(static_path)
-    await _set_up(hass, set_up_spook)
-    assert _spook_panel(hass) is None
-
-    await _switch(hass, enabled=True)
-    assert _spook_panel(hass) is not None
-
-    await _switch(hass, enabled=False)
-    assert _spook_panel(hass) is None
-
-    # And back once more, which would raise if the first one was still there.
-    await _switch(hass, enabled=True)
-    assert _spook_panel(hass) is not None
-
-
 async def test_an_unload_removes_the_panel(
     hass: HomeAssistant,
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test unloading Spook takes the panel away, and stops following Labs.
-
-    Switched on while Spook is not loaded, there is still no panel: nothing
-    is there to answer it.
-    """
+    """Test unloading Spook takes the panel away."""
     _build(static_path)
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
     assert _spook_panel(hass) is not None
 
@@ -253,8 +182,17 @@ async def test_an_unload_removes_the_panel(
     await hass.async_block_till_done()
     assert _spook_panel(hass) is None
 
-    await _switch(hass, enabled=False)
-    await _switch(hass, enabled=True)
+
+async def test_an_unload_without_a_build_has_nothing_to_remove(
+    hass: HomeAssistant,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test unloading a Spook that showed no panel does not trip over it."""
+    await _set_up(hass, set_up_spook)
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
     assert _spook_panel(hass) is None
 
 
@@ -265,7 +203,6 @@ async def test_a_reload_keeps_one_panel(
 ) -> None:
     """Test a reload of Spook puts the panel back, without a conflict."""
     _build(static_path)
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
 
     assert await hass.config_entries.async_reload(set_up_spook.entry_id)
@@ -283,7 +220,6 @@ async def test_only_administrators_get_the_panel(
 ) -> None:
     """Test the frontend hands the panel to administrators only."""
     _build(static_path)
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
 
     admin = await hass_ws_client(hass)
@@ -307,13 +243,12 @@ async def test_a_checkout_busts_the_cache_by_content(
     old one.
     """
     _build(static_path, "// Boo!\n")
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
     first = _spook_panel(hass).config["_panel_custom"]["module_url"]
 
     _build(static_path, "// Boo! Again.\n")
-    await _switch(hass, enabled=False)
-    await _switch(hass, enabled=True)
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
     second = _spook_panel(hass).config["_panel_custom"]["module_url"]
 
     assert first != second
@@ -336,7 +271,6 @@ async def test_a_release_busts_the_cache_by_version(
         panel, "async_get_loaded_integration", lambda _hass, _domain: _Released
     )
     _build(static_path)
-    await _switch(hass, enabled=True)
     await _set_up(hass, set_up_spook)
 
     assert (

@@ -82,7 +82,7 @@ SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
 )
 
 #: Sent after one of Spook's own settings changed, like the level a
-#: battery counts as low at. Not sent for a change that changed nothing.
+#: battery counts as low at, or discovery switched off. Not sent for a change that changed nothing.
 SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
 
 
@@ -152,6 +152,22 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
 
 #: A battery at or below this percentage is low, unless somebody set another.
 DEFAULT_LOW_BATTERY_LEVEL: Final = NUMBER_SETTINGS[LOW_BATTERY_LEVEL].default
+
+#: Forever once shipped, like the numbers above.
+#:
+#: Whether Spook listens, on the network, over Bluetooth and to infrared
+#: receivers, for devices that need an integration Home Assistant does not
+#: have set up.
+DISCOVERY: Final = "discovery"
+
+#: Every setting that is a switch, with where it is until somebody flips
+#: it. Adding one here is all it takes to store it, read it back, change it
+#: over the websocket and send it along.
+SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
+    # On: a device that needs a custom integration is only found by who
+    # listens for it. It listens, so somebody can say no.
+    DISCOVERY: True,
+}
 
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
@@ -241,6 +257,57 @@ def _read_numbers(stored: object) -> dict[str, int]:
     return read
 
 
+def _read_switches(stored: object) -> dict[str, bool]:
+    """Return every setting that is a switch, read back from disk.
+
+    The default for one without a value, or with anything but a yes or a no.
+    """
+    read: dict[str, bool] = {}
+    for key, default in SWITCH_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        if value is None:
+            read[key] = default
+            continue
+
+        if not isinstance(value, bool):
+            LOGGER.debug("Spook could not read its %s, using the default", key)
+            read[key] = default
+            continue
+
+        read[key] = value
+
+    return read
+
+
+def _check_values(values: Mapping[str, int | bool]) -> None:
+    """Raise for a setting Spook does not have, or a value it cannot be.
+
+    `TypeError` for a switch that gets anything but a yes or a no,
+    `ValueError` for everything else.
+    """
+    for key, value in values.items():
+        if key in SWITCH_SETTINGS:
+            if not isinstance(value, bool):
+                msg = f"{key} is on or off, not {value!r}"
+                raise TypeError(msg)
+            continue
+
+        if (setting := NUMBER_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not setting.lowest <= value <= setting.highest
+        ):
+            msg = (
+                f"{key} is a whole number from {setting.lowest} to "
+                f"{setting.highest}, not {value!r}"
+            )
+            raise ValueError(msg)
+
+
 def _read_exclusions(
     stored: object,
 ) -> tuple[dict[ExclusionKind, set[str]], dict[str, Any]]:
@@ -316,6 +383,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         self._exclusion_label_id = _read_exclusion_label_id(stored)
         self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
         self._numbers = _read_numbers(stored)
+        self._switches = _read_switches(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -437,26 +505,50 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         does not have, or a value outside what it can be, raises
         `ValueError`, and nothing changes.
         """
+        self.async_set(values)
+
+    @callback
+    def switch(self, key: str) -> bool:
+        """Return a setting that is a switch, by its key: whether it is on."""
+        return self._switches[key]
+
+    @callback
+    def async_set_switches(self, values: Mapping[str, bool]) -> None:
+        """Flip switch settings, and tell who follows them.
+
+        Like the numbers: several at once are one write and one signal, and
+        a switch that already is where it is asked to be is no change. A key
+        Spook does not have raises `ValueError`, anything but a yes or a no
+        raises `TypeError`, and nothing changes.
+        """
+        self.async_set(values)
+
+    @callback
+    def async_set(self, values: Mapping[str, int | bool]) -> None:
+        """Set numbers and flip switches together, as one change.
+
+        What the two above do, for a frontend that saves both at once: one
+        write, one signal, and all of it or none.
+        """
         # Checked before anything changes: all of them, or none.
-        for key, value in values.items():
-            if (setting := NUMBER_SETTINGS.get(key)) is None:
-                msg = f"Spook has no setting {key}"
-                raise ValueError(msg)
-            if (
-                not isinstance(value, int)
-                or isinstance(value, bool)
-                or not setting.lowest <= value <= setting.highest
-            ):
-                msg = (
-                    f"{key} is a whole number from {setting.lowest} to "
-                    f"{setting.highest}, not {value!r}"
-                )
-                raise ValueError(msg)
+        _check_values(values)
+
+        numbers = {
+            key: value for key, value in values.items() if key in NUMBER_SETTINGS
+        }
+        switches = {
+            key: value for key, value in values.items() if key in SWITCH_SETTINGS
+        }
 
         changed = False
-        for key, value in values.items():
-            if self._numbers[key] != value:
-                self._numbers[key] = value
+        for key, number in numbers.items():
+            if self._numbers[key] != number:
+                self._numbers[key] = number
+                changed = True
+
+        for key, flipped in switches.items():
+            if self._switches[key] != flipped:
+                self._switches[key] = flipped
                 changed = True
 
         if not changed:
@@ -544,6 +636,10 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         for key, setting in NUMBER_SETTINGS.items():
             if (value := self._numbers[key]) != setting.default:
                 data[key] = value
+
+        for key, default in SWITCH_SETTINGS.items():
+            if (flipped := self._switches[key]) != default:
+                data[key] = flipped
 
         return data
 

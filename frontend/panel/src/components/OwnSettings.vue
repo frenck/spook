@@ -6,6 +6,7 @@
  */
 import PanelCard from "./PanelCard.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
+import SettingSwitchRow from "./SettingSwitchRow.vue";
 import { useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
@@ -110,6 +111,20 @@ const { settings, problem, update, heard } = useSpookSettings();
           :unit="t('settings_page.units.days')"
           :update="update"
           :heard="heard"
+        />
+      </PanelCard>
+
+      <PanelCard
+        :title="t('settings_page.discovery.title')"
+        icon="i-mdi-radar"
+        data-discovery
+      >
+        <SettingSwitchRow
+          setting="discovery"
+          :saved="settings.discovery"
+          :name="t('settings_page.discovery.find_devices.name')"
+          :description="t('settings_page.discovery.find_devices.description')"
+          :update="update"
         />
       </PanelCard>
     </template>

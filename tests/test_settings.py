@@ -14,6 +14,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from custom_components.spook.settings import (
     DATA_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
+    DISCOVERY,
     LOW_BATTERY_LEVEL,
     SIGNAL_EXCLUSIONS_CHANGED,
     SIGNAL_RULES_CHANGED,
@@ -771,6 +772,87 @@ async def test_the_low_battery_level_is_one_signal_per_change(
     settings.async_set_numbers({LOW_BATTERY_LEVEL: 25})
 
     assert heard == [None]
+
+
+async def test_discovery_switched_off_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test off goes on disk, is read back, and on again leaves the disk.
+
+    On is the default, and a default is never written down: a home that
+    never touched the switch has nothing on disk that says so.
+    """
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert settings.switch(DISCOVERY)
+
+    settings.async_set_switches({DISCOVERY: False})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}, "discovery": False}
+
+    hass.data.pop(DATA_SETTINGS)
+    await async_setup_settings(hass)
+    assert not async_get_settings(hass).switch(DISCOVERY)
+
+    async_get_settings(hass).async_set_switches({DISCOVERY: True})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_a_switch_is_one_signal_per_flip(hass: HomeAssistant) -> None:
+    """Test a flip tells who follows, and the same again does not."""
+    heard: list[None] = []
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
+    settings = async_get_settings(hass)
+
+    settings.async_set_switches({DISCOVERY: False})
+    settings.async_set_switches({DISCOVERY: False})
+
+    assert heard == [None]
+
+
+@pytest.mark.parametrize("stored", [0, 1, "off", "no", [False], {}])
+async def test_a_stored_switch_that_makes_no_sense_is_the_default(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: Any,
+) -> None:
+    """Test anything but a yes or a no on disk reads as on, and costs no rule."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {"empty_areas": {"enabled": False}},
+            "discovery": stored,
+        },
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.switch(DISCOVERY)
+    assert not settings.is_enabled("empty_areas")
+
+
+@pytest.mark.parametrize("flip", [0, 1, "off", None])
+async def test_a_flip_that_is_no_yes_or_no_changes_nothing(
+    hass: HomeAssistant, flip: Any
+) -> None:
+    """Test a switch only takes a yes or a no, and a number set with it stays."""
+    settings = async_get_settings(hass)
+
+    with pytest.raises(TypeError, match="on or off"):
+        settings.async_set({LOW_BATTERY_LEVEL: 30, DISCOVERY: flip})
+
+    assert settings.switch(DISCOVERY)
+    assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
 
 
 @pytest.mark.parametrize("level", [0, 100, -5, 20.5, "30", True, None, [30]])

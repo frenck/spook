@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from itertools import count
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
@@ -11,13 +11,14 @@ from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 from homeassistant import config_entries, loader, setup
 from homeassistant.helpers import translation
 
+from custom_components import spook
 from custom_components.spook import static_files
 from custom_components.spook.const import DOMAIN
 
 from . import registry_reads
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Coroutine, Iterator
     from pathlib import Path
 
     from syrupy.assertion import SnapshotAssertion
@@ -85,6 +86,29 @@ def no_built_frontends(
     """
     directory = tmp_path_factory.getbasetemp() / f"static-{next(_STATIC_DIRECTORIES)}"
     monkeypatch.setattr(static_files, "STATIC_PATH", directory)
+
+
+@pytest.fixture(autouse=True)
+def no_listening_discovery(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a whole Spook set up in a test from listening on the network.
+
+    Discovery is on unless somebody switched it off, so setting Spook up
+    starts it: sockets, and a zeroconf browser of its own. The tests about
+    discovery set it up themselves, with listeners that hear what the test
+    says.
+    """
+
+    async def _async_setup_no_discovery(
+        _hass: HomeAssistant,
+    ) -> Callable[[], Coroutine[Any, Any, None]]:
+        """Set up no discovery."""
+
+        async def _async_unload() -> None:
+            """Stop nothing."""
+
+        return _async_unload
+
+    monkeypatch.setattr(spook, "async_setup_discovery", _async_setup_no_discovery)
 
 
 @pytest.fixture
