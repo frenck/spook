@@ -274,6 +274,33 @@ describe("the signed in page", () => {
     expect(wrapper.find('[data-session="heating"]').exists()).toBe(true);
   });
 
+  it("asks for the list again when a read passed a slow remove", async () => {
+    const { hass, state, holdSessionRemoves } = homeAssistant();
+    state.sessions = { users: household() };
+    const { wrapper } = await mountPanel(hass, "/sessions");
+    const [, reconnected] = vi
+      .mocked(hass.connection.addEventListener)
+      .mock.calls.find(([event]) => event === "ready")!;
+    const release = holdSessionRemoves();
+
+    await wrapper.find('[data-session="phone"] [data-remove]').trigger("click");
+    await flushPromises();
+    await press("[data-go]");
+
+    // While the answer is on its way, Wanda signs in on a tablet, and the
+    // connection comes back.
+    state.sessions.users[1]!.tokens.push(session({ id: "tablet" }));
+    (reconnected as () => void)();
+    await flushPromises();
+
+    // The remove answers last, with a list from before the tablet.
+    release();
+    await flushPromises();
+
+    expect(wrapper.find('[data-session="phone"]').exists()).toBe(false);
+    expect(wrapper.find('[data-session="tablet"]').exists()).toBe(true);
+  });
+
   it("says when Home Assistant refuses, and asks for the list again", async () => {
     const { hass, state, callWS } = homeAssistant();
     state.sessions = { users: household() };

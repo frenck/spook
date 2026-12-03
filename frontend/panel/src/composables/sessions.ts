@@ -90,17 +90,23 @@ export const useSpookSessions = () => {
 
   /**
    * Removes one, and shows what Home Assistant answers. A read under way
-   * is dropped: this answer is newer. A refusal is thrown on, and the list
-   * asked again: it may be gone already, removed in another tab.
+   * is dropped: this answer is newer. A read asked after it is not, and may
+   * have seen somebody sign in since, so then the list is asked once more.
+   * A refusal is thrown on, and the list asked again: it may be gone
+   * already, removed in another tab.
    */
   const remove = async (tokenId: string) => {
     busy.value = new Set([...busy.value, tokenId]);
+    const current = ++generation;
     try {
       const answer = await removeSpookSession(hass.value, tokenId);
       if (stopped) {
         return;
       }
-      ++generation;
+      if (current !== generation) {
+        void read();
+        return;
+      }
       clearTimeout(retryTimer);
       retryTimer = undefined;
       sessions.value = answer;

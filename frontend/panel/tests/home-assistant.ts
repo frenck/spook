@@ -327,6 +327,8 @@ export const homeAssistant = (
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
   let holdChange: Promise<void> | undefined;
+  // What the answer of `spook/sessions/remove` waits for, when a test holds it.
+  let holdSessionRemove: Promise<void> | undefined;
   // What `frontend/get_translations` waits for, when a test holds it.
   let holdTranslations: Promise<void> | undefined;
   // What `lovelace/dashboards/list` waits for, when a test holds it.
@@ -465,7 +467,11 @@ export const homeAssistant = (
         for (const user of state.sessions.users) {
           user.tokens = user.tokens.filter((token) => token !== found);
         }
-        return structuredClone(state.sessions);
+        // The list as it was when removed: a held answer arrives late, not
+        // with what happened meanwhile.
+        const answer = structuredClone(state.sessions);
+        await holdSessionRemove;
+        return answer;
       }
       case "spook/happiness/list_things":
         return { things: structuredClone(state.things) };
@@ -726,6 +732,17 @@ export const homeAssistant = (
       });
       return () => {
         holdChange = undefined;
+        release();
+      };
+    },
+    /** Holds every answer to `spook/sessions/remove` until the returned call lets go. */
+    holdSessionRemoves: () => {
+      let release!: () => void;
+      holdSessionRemove = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdSessionRemove = undefined;
         release();
       };
     },
