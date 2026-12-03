@@ -265,6 +265,8 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.automation_run_tools'\n"
         "    or name == 'custom_components.spook.voice_tools'\n"
         "    or name == 'custom_components.spook.sidebar_tools'\n"
+        "    or name == 'custom_components.spook.note_tools'\n"
+        "    or name == 'custom_components.spook.notes'\n"
         "    or '.tools.' in name and name.startswith('custom_components.spook.')))\n"
     )
     result = subprocess.run(  # noqa: S603
@@ -468,6 +470,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__test_trigger",
         "spook__exposure_audit",
         "spook__set_exposure",
+        "spook__notes",
+        "spook__add_note",
+        "spook__delete_note",
     }
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")
@@ -490,6 +495,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__update_sidebar_shortcut",
         "spook__delete_sidebar_shortcut",
         "spook__sign_out",
+        "spook__add_note",
+        "spook__delete_note",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
@@ -499,6 +506,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     assert tools["spook__delete_sidebar_shortcut"].annotations.destructive
     assert not tools["spook__update_sidebar_item"].annotations.destructive
     assert tools["spook__sign_out"].annotations.destructive
+    # Writing a note over loses what it said, a removed one does not come back.
+    assert tools["spook__add_note"].annotations.destructive
+    assert tools["spook__delete_note"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:

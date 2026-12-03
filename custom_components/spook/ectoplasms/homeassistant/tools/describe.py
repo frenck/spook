@@ -11,6 +11,12 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....issue_tools import IssueStrings
 from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....note_tools import (
+    async_get_house_notes,
+    async_note_row,
+    async_user_names,
+    note_target_of_thing,
+)
 from ....thing_tools import (
     THING_KINDS,
     ThingNotFoundError,
@@ -61,6 +67,29 @@ async def _async_usages(
     return usages, dashboards_not_read(unreadable)
 
 
+async def _async_notes(hass: HomeAssistant, thing: Thing, limit: int) -> JsonObjectType:
+    """Return the notes on why the thing is the way it is.
+
+    Only where somebody wrote one: an empty list on every answer says
+    nothing.
+    """
+    target = note_target_of_thing(hass, thing)
+    if not (
+        notes := (await async_get_house_notes(hass)).async_on(
+            target.kind, target.target
+        )
+    ):
+        return {}
+
+    user_names = await async_user_names(hass)
+    found: JsonObjectType = {
+        "notes": [async_note_row(hass, note, user_names) for note in notes[:limit]]
+    }
+    if len(notes) > limit:
+        found["notes_total"] = len(notes)
+    return found
+
+
 def _next(thing: Thing, shown: int, total: int, issues: int) -> str:
     """Return what to call now, for what this answer left out or found.
 
@@ -102,8 +131,9 @@ class SpookTool(AbstractSpookTool):
         "floor, labels, integration and config entry; for a device its "
         "entities, for an area what is in it, for a label what carries it. "
         "Where it is used, read the way Spook's repairs read it, and Spook's "
-        "open issues about it or naming it. Takes an ID, or the name of a "
-        "device, area, floor or label."
+        "open issues about it or naming it. The notes people wrote on why it "
+        "is the way it is. Takes an ID, or the name of a device, area, floor "
+        "or label."
     )
     prompt_hint = (
         "Use spook__describe for everything about one entity, device, area, "
@@ -184,6 +214,8 @@ class SpookTool(AbstractSpookTool):
         described["spook_issues"] = issues[:limit]
         if len(issues) > limit:
             described["spook_issues_total"] = len(issues)
+
+        described.update(await _async_notes(hass, thing, limit))
 
         described["next"] = _next(
             thing, min(len(usages), limit), len(usages), len(issues)

@@ -62,6 +62,10 @@ class ThingNotFoundError(Exception):
     """No thing, or more than one, goes by what was asked for."""
 
 
+class NothingFoundError(ThingNotFoundError):
+    """Nothing at all goes by what was asked for, as opposed to more than one."""
+
+
 @callback
 def _by_id(hass: HomeAssistant, kind: ThingKind, reference: str) -> Thing | None:
     """Return the thing of this kind with this ID, if there is one."""
@@ -190,7 +194,7 @@ def async_find_thing(
         f"Nothing in this house has the ID or the name {reference!r}. Use "
         "spook__search to find what is meant."
     )
-    raise ThingNotFoundError(msg)
+    raise NothingFoundError(msg)
 
 
 @callback
