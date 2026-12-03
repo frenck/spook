@@ -39,7 +39,7 @@ useHead({
 // The Chinese and the Japanese web font, only on pages in that language. As
 // a stylesheet of its own, linked here: in the site's stylesheet, every page
 // would load them. See `modules/cjk-fonts.ts`.
-const PAGE_FONTS: Record<string, string> = {
+const PAGE_FONTS: Partial<Record<string, string>> = {
   "zh-Hans": chineseFonts,
   ja: japaneseFonts,
 };

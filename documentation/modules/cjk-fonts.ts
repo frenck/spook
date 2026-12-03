@@ -11,12 +11,21 @@ const PAGE_FONTS = {
 const FONT_FACE = /@font-face\s*\{[^}]*\}/g;
 const FONT_FAMILY = /font-family:\s*['"]?([^'";]+)/;
 
-function familyOf(fontFace: string): string | undefined {
-  return FONT_FAMILY.exec(fontFace)?.[1]?.trim();
+// A rule whose family cannot be read would stay in the stylesheet every page
+// loads without anyone noticing, so that stops the build instead.
+function familyOf(fontFace: string): string {
+  const family = FONT_FAMILY.exec(fontFace)?.[1]?.trim();
+  if (!family) {
+    throw new Error(
+      `cjk-fonts: cannot read the font family of \`${fontFace.slice(0, 80)}\`.`,
+    );
+  }
+
+  return family;
 }
 
 /** The `@font-face` rules in a stylesheet that pass a test on their family. */
-function fontFaces(css: string, keep: (family?: string) => boolean): string {
+function fontFaces(css: string, keep: (family: string) => boolean): string {
   return (css.match(FONT_FACE) ?? [])
     .filter((fontFace) => keep(familyOf(fontFace)))
     .join("\n");
@@ -58,7 +67,7 @@ export default defineNuxtModule({
 
       const read = allFontFaces;
       global.getContents = async (data) =>
-        fontFaces(await read(data), (family) => !families.has(family ?? ""));
+        fontFaces(await read(data), (family) => !families.has(family));
     });
 
     for (const [language, family] of Object.entries(PAGE_FONTS)) {
@@ -103,8 +112,11 @@ export default defineNuxtModule({
         );
       }
 
+      // Vite lists a stylesheet under `assets` or under `css`, depending on
+      // how it was imported: out of both.
       for (const chunk of Object.values(manifest)) {
         chunk.assets = chunk.assets?.filter((file) => !stylesheets.has(file));
+        chunk.css = chunk.css?.filter((file) => !stylesheets.has(file));
       }
     });
   },
