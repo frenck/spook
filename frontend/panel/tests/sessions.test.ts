@@ -262,7 +262,25 @@ describe("the signed in page", () => {
     expect(document.body.textContent).toContain(
       `<${PANEL}.sessions_page.refused>`,
     );
+    // In the page's own words, not Home Assistant's English.
+    expect(document.body.textContent).toContain(
+      `<${PANEL}.sessions_page.refusals.not_found>`,
+    );
+    expect(document.body.textContent).not.toContain("Gone");
     expect(callWS).toHaveBeenCalledWith({ type: "spook/sessions/list" });
+  });
+
+  it("passes on Home Assistant's message for a refusal it has no words for", async () => {
+    const { hass, state } = homeAssistant();
+    state.sessions = { users: household() };
+    const { wrapper } = await mountPanel(hass, "/sessions");
+    state.refuseSessionRemove = { code: "unknown_error", message: "Boo" };
+
+    await wrapper.find('[data-session="phone"] [data-remove]').trigger("click");
+    await flushPromises();
+    await press("[data-go]");
+
+    expect(document.body.textContent).toContain("Boo");
   });
 
   it("says so while Spook is not loaded, and asks again", async () => {

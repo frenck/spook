@@ -13,7 +13,7 @@ import type {
 import { computed, ref } from "vue";
 import PanelCard from "../components/PanelCard.vue";
 import SessionRow from "../components/SessionRow.vue";
-import { useSpookSessions } from "../composables/sessions";
+import { sessionRefusalOf, useSpookSessions } from "../composables/sessions";
 import { useStrings } from "../composables/strings";
 import { clientOf, rolesOf } from "../sessions";
 
@@ -77,11 +77,14 @@ const confirm = async () => {
   try {
     await remove(asked.session.id);
   } catch (error) {
+    const refusal = sessionRefusalOf(error);
     toast.add({
       color: "error",
       icon: "i-mdi-alert-circle-outline",
       title: t("sessions_page.refused"),
-      description: (error as { message?: string } | undefined)?.message,
+      description: refusal
+        ? t(`sessions_page.refusals.${refusal}`)
+        : (error as { message?: string } | undefined)?.message,
     });
   }
 };

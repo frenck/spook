@@ -6023,6 +6023,11 @@
       "no_use": "No use on record",
       "remove": "Remove",
       "refused": "Home Assistant did not take that",
+      "refusals": {
+        "not_found": "It is gone already: removed somewhere else, or it ran out.",
+        "not_allowed": "That token belongs to Home Assistant itself, and stays.",
+        "current_session": "That is the session you are using. Sign out to end it."
+      },
       "confirm": {
         "session_title": "Sign {user} out of {client}?",
         "session_text": "They are signed out there at once, and sign in again to come back.",

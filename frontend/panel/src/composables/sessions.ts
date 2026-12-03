@@ -33,6 +33,19 @@ export const sessionsProblemOf = (error: unknown): SessionsProblem =>
     ? "not_loaded"
     : "failed";
 
+/** The refusals of a remove the page has its own words for. */
+const REFUSALS = ["not_found", "not_allowed", "current_session"] as const;
+
+export type SessionRefusal = (typeof REFUSALS)[number];
+
+/**
+ * Why a remove was refused, when the page knows the reason. Home Assistant
+ * sends its reason in English only, so the page says it in its own words.
+ * Undefined for anything else, which keeps Home Assistant's message.
+ */
+export const sessionRefusalOf = (error: unknown): SessionRefusal | undefined =>
+  REFUSALS.find((refusal) => refusal === codeOf(error));
+
 export const useSpookSessions = () => {
   const hass = useHass();
   const sessions = shallowRef<SpookSessions>();
