@@ -73,7 +73,7 @@ def _find(hass: HomeAssistant, wanted: str) -> _RunsOf | None:
         (
             agent
             for agent in _agents_used_as_pipelines(hass)
-            if wanted in (agent.pipeline_id, agent.name)
+            if wanted == agent.pipeline_id or wanted.casefold() == agent.name.casefold()
         ),
         None,
     )

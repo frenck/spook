@@ -39,7 +39,8 @@ async def async_call_tool(
 ) -> ToolResult:
     """Call one of Spook's tools the way Home Assistant would."""
     offered = llm_tools.async_get_spook_tools(hass)
-    tool = next(tool for tool in offered if tool.name == name)
+    tool = next((tool for tool in offered if tool.name == name), None)
+    assert tool is not None, f"{name} is not offered, only {[t.name for t in offered]}"
     return await tool.async_call(
         hass, ToolInput(tool_name=name, tool_args=tool_args), tool_context(user)
     )

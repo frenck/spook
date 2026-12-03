@@ -132,8 +132,9 @@ class SpookTool(AbstractSpookTool):
             for assistant, status in statuses.items()
             if status == CLOUD_NOT_SET_UP
         ]:
+            verb = "is" if len(missing) == 1 else "are"
             return error(
-                f"{', '.join(missing)} is not set up in this house: Home "
+                f"{', '.join(missing)} {verb} not set up in this house: Home "
                 "Assistant Cloud is not set up. Nothing was changed."
             )
 
