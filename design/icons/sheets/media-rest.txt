@@ -1,0 +1,5 @@
+speaker-subwoofer
+speaker-subwoofer-alert
+speaker-subwoofer-off
+speaker-subwoofer-wireless
+earbuds-case-open
