@@ -13,18 +13,22 @@ from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_floor_references import (
     SpookRepair,
 )
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+)
+from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import stored
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import (
-        area_registry as ar,
-        floor_registry as fr,
-        issue_registry as ir,
-    )
+    from homeassistant.helpers import issue_registry as ir
 
 _GHOST = "attic"
 _OTHER_GHOST = "basement"
@@ -337,8 +341,18 @@ def _markdown(content: str) -> dict[str, Any]:
         "{{ floor_areas('Attic') | count }}",
         "{{ floor_entities('Attic') | count }}",
         "{{ 'Attic' | floor_areas | count }}",
+        "{{ floor_id('Attic') }}",
+        "{{ floor_name('Attic') }}",
+        "{{ 'Attic' | floor_name }}",
     ],
-    ids=["floor-areas", "floor-entities", "filter"],
+    ids=[
+        "floor-areas",
+        "floor-entities",
+        "filter",
+        "floor-id",
+        "floor-name",
+        "floor-name-filter",
+    ],
 )
 async def test_a_missing_floor_in_a_markdown_card_is_reported(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
@@ -371,18 +385,16 @@ async def test_a_missing_floor_in_a_markdown_card_is_reported(
 @pytest.mark.parametrize(
     "content",
     [
-        "{{ floor_name('Attic') }}",
-        "{{ floor_id('Attic') }}",
         "{{ floor_areas(config.floor) }}",
+        "{{ floor_name(config.floor) }}",
         "{{ floor_areas('Att' ~ 'ic') }}",
         "{{ floor_areas('[[floor]]') }}",
         "{% raw %}{{ floor_areas('Attic') }}{% endraw %}",
         "No template, just Attic",
     ],
     ids=[
-        "floor-name",
-        "floor-id",
         "config",
+        "floor-name-config",
         "worked-out",
         "placeholder",
         "raw",
@@ -392,11 +404,7 @@ async def test_a_missing_floor_in_a_markdown_card_is_reported(
 async def test_what_a_markdown_card_is_not_sure_of_is_left_alone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry, content: str
 ) -> None:
-    """Test only a floor typed whole into a lookup that wants a floor is judged.
-
-    `floor_id` and `floor_name` take the name of an area too, so what they
-    are handed may be an area, and is no unknown floor.
-    """
+    """Test only a floor typed whole into a floor lookup is judged."""
     assert (
         await _floors_reported(
             hass, issue_registry, {"views": [{"cards": [_markdown(content)]}]}
@@ -478,8 +486,151 @@ async def test_an_area_name_shadows_a_floor_in_a_markdown_card(
     assert placeholders["floors"] == "- `Attic`"
 
 
-async def test_a_draft_is_checked_for_floors(hass: HomeAssistant) -> None:
+async def _build_house(hass: HomeAssistant) -> str:
+    """Build a house for `floor_id` and `floor_name` to find something in.
+
+    Upstairs, also called Boven, holds the living room, also called the
+    lounge. A lamp and its device are in the living room. The hallway sits
+    on no floor.
+
+    Returns the ID of the lamp's device.
+    """
+    upstairs = fr.async_get(hass).async_create("Upstairs", aliases={"Boven"})
+
+    area_registry = ar.async_get(hass)
+    living_room = area_registry.async_create(
+        "Living Room", aliases={"Lounge"}, floor_id=upstairs.floor_id
+    )
+    area_registry.async_create("Hallway")
+
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "lamp")}
+    )
+    dr.async_get(hass).async_update_device(device.id, area_id=living_room.id)
+    er.async_get(hass).async_get_or_create(
+        "light", "test", "lamp", device_id=device.id, suggested_object_id="lamp"
+    )
+    return device.id
+
+
+@pytest.mark.parametrize("function", ["floor_id", "floor_name"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        # Floors: a name or alias for `floor_id`, an ID for `floor_name`.
+        # Either is left out for both: handed the wrong one finds nothing,
+        # but it is no unknown floor.
+        "upstairs",
+        "Upstairs",
+        "UP STAIRS",
+        "Boven",
+        # Areas: by ID, name or alias, on a floor or on none.
+        "living_room",
+        "Living Room",
+        "Lounge",
+        "Hallway",
+        # An entity and a device on a floor, and ones nobody knows: those
+        # are the entity and device repairs' business.
+        "light.lamp",
+        "<device>",
+        "light.ghost",
+        "0123456789abcdef0123456789abcdef",
+    ],
+)
+async def test_what_floor_id_and_floor_name_find_is_fine(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    function: str,
+    value: str,
+) -> None:
+    """Test a markdown card hands `floor_id` and `floor_name` the way automations do.
+
+    Home Assistant finds a floor, or an area, for the value, by every kind
+    the lookup takes, in its own order. Only what none of them has is
+    reported. A ghost next to it in the same card shows the card is read.
+    """
+    device_id = await _build_house(hass)
+    value = value.replace("<device>", device_id)
+
+    placeholders = await _floors_reported(
+        hass,
+        issue_registry,
+        {
+            "views": [
+                {
+                    "cards": [
+                        _markdown(
+                            f"{{{{ {function}('{value}') }}}}"
+                            f"{{{{ {function}('Basement') }}}}"
+                        )
+                    ]
+                }
+            ]
+        },
+    )
+
+    assert placeholders
+    assert placeholders["floors"] == "- `Basement`"
+
+
+@pytest.mark.parametrize("function", ["floor_id", "floor_name"])
+async def test_the_premise_floor_id_and_floor_name_find_nothing(
+    hass: HomeAssistant, function: str
+) -> None:
+    """Test the premise: what is reported renders nothing, without a word.
+
+    The same lookup on a floor that exists shows it would find one.
+    """
+    await _build_house(hass)
+
+    assert Template(f"{{{{ {function}('Basement') }}}}", hass).async_render() is None
+    assert Template(f"{{{{ {function}('Lounge') }}}}", hass).async_render() in (
+        "upstairs",
+        "Upstairs",
+    )
+
+
+async def test_each_floor_lookup_is_judged_by_what_it_takes(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an area name is fine for `floor_name`, and no floor for `floor_areas`.
+
+    The edit link opens the view where it fails: the `floor_areas` on the
+    second view, not the `floor_name` on the first, which finds the area.
+    """
+    area_registry.async_create("Kitchen")
+
+    placeholders = await _floors_reported(
+        hass,
+        issue_registry,
+        {
+            "views": [
+                {"path": "home", "cards": [_markdown("{{ floor_name('Kitchen') }}")]},
+                {
+                    "path": "top",
+                    "cards": [
+                        _markdown("{{ floor_areas('Kitchen') }}{{ floor_id('Ghost') }}")
+                    ],
+                },
+            ],
+        },
+    )
+
+    assert placeholders
+    assert placeholders["floors"] == "- `Ghost`\n- `Kitchen`"
+    assert placeholders["edit"] == "/lovelace/top?edit=1"
+
+
+async def test_a_draft_is_checked_for_floors(
+    hass: HomeAssistant, area_registry: ar.AreaRegistry
+) -> None:
     """Test a draft card gets the same answer as the repair."""
+    area_registry.async_create("Hallway")
+
     found = await async_check_draft(
         hass,
         "dashboard",
@@ -488,11 +639,12 @@ async def test_a_draft_is_checked_for_floors(hass: HomeAssistant) -> None:
             "cards": [
                 _perform({"floor_id": _GHOST}),
                 _markdown("{{ floor_areas('Basement') }}"),
+                _markdown("{{ floor_name('Cellar') }}{{ floor_id('Hallway') }}"),
             ],
         },
     )
 
-    assert found["floors"] == ["Basement", _GHOST]
+    assert found["floors"] == ["Basement", "Cellar", _GHOST]
 
 
 @pytest.mark.parametrize(
