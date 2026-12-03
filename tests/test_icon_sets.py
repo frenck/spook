@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import functools
 import importlib.util
+import itertools
 import json
 from pathlib import Path
 import sys
@@ -323,6 +324,77 @@ def test_every_family_is_a_group_of_the_icon_browser() -> None:
     assert browser["groups"] == [
         family for family in generator.GROUPS if family in drawn
     ]
+
+
+def _shape(data: str) -> pathops.Path:
+    """Return path data as a shape, its windings settled."""
+    shape = pathops.Path()
+    parse_path(data, shape.getPen())
+    return pathops.simplify(shape, fix_winding=True)
+
+
+def _difference(first: str, second: str) -> float:
+    """Return how much two drawings differ, in square units of the grid."""
+    apart = pathops.op(_shape(first), _shape(second), pathops.PathOp.XOR)
+    return sum(abs(part.area) for part in apart.contours)
+
+
+def test_positions_are_what_the_step_draws() -> None:
+    """Every position file of a cover is drawn by the step, none by hand."""
+    generator = _generator()
+    drawn = {drawing.name: drawing.path for drawing in generator.drawings()}
+
+    stale = [
+        f"{cover.closed}-{position}"
+        for cover in generator.COVERS
+        for position in cover.positions
+        if drawn.get(f"{cover.closed}-{position}")
+        != generator.draw_position(cover, position)
+    ]
+    assert not stale
+
+
+@pytest.mark.parametrize("name", ["garage", "garage-variant"])
+def test_a_cover_rises_to_its_open_drawing(name: str) -> None:
+    """Without a housing, the whole way up is the open icon of the cover."""
+    generator = _generator()
+    cover = next(cover for cover in generator.COVERS if cover.closed == name)
+
+    assert _difference(
+        generator.draw_position(cover, 0), generator.mdi_path(cover.closed)
+    ) == pytest.approx(0, abs=0.01)
+    assert _difference(
+        generator.draw_position(cover, 100), generator.mdi_path(cover.open)
+    ) == pytest.approx(0, abs=0.01)
+
+
+def test_each_position_differs_from_the_next() -> None:
+    """At 24 pixels, a step looks different from the steps next to it.
+
+    Closed and open are the icons of Material Design Icons. Between two
+    steps, at least a row of pixels across the curtain changes.
+    """
+    generator = _generator()
+
+    alike = []
+    for cover in generator.COVERS:
+        for series in (generator.TENS, generator.QUARTERS):
+            if not set(series) <= set(cover.positions):
+                continue
+            pictures = [
+                generator.mdi_path(cover.closed),
+                *(generator.draw_position(cover, position) for position in series),
+                generator.mdi_path(cover.open),
+            ]
+            positions = (0, *series, 100)
+            alike += [
+                f"{cover.closed} {first} and {second}"
+                for (first, one), (second, other) in itertools.pairwise(
+                    zip(positions, pictures, strict=True)
+                )
+                if _difference(one, other) < 8  # noqa: PLR2004
+            ]
+    assert not alike
 
 
 def test_names_are_the_moods_of_the_sensor() -> None:

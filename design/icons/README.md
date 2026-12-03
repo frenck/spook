@@ -81,6 +81,23 @@ Like Material Design Icons: an arrow or a clock bottom right, an alert, account,
 
 A number in a name is a position the way Home Assistant counts it for a cover: how far open, in percent. `window-shutter-25` is open a quarter, mostly closed. Fully open and fully closed are Material Design Icons' own: `window-shutter-open` and `window-shutter`.
 
+Positions are not drawn by hand. `COVERS` in `icons.py` has a line per cover: its closed and open icon, where the curtain hangs, how far it rises, and the positions it gets. Then:
+
+```sh
+uv run design/icons/icons.py positions
+```
+
+That draws each position from the closed icon: the curtain rises into the top of the opening, and what rises past it is rolled in. The rise is rounded to whole units, so every edge lands on a pixel at 24. A test holds the files to what the step draws, and each step to looking different from the next one.
+
+Steps of ten need ten units of travel. The window shutter of Material Design Icons has nine, so its box goes two units deeper, the way a roll grows, and leaves ten. A garage door has six: enough for quarters, not for tens, so it stays at quarters. A quarter between two tens looks like the one further closed: `window-shutter-25` is `window-shutter-20`.
+
+Somebody who drives an icon from a position takes 0 and 100 from Material Design Icons, and the rest from here:
+
+```jinja
+{% set step = (position / 10) | round | int * 10 %}
+{{ 'mdi:window-shutter' if step == 0 else 'mdi:window-shutter-open' if step == 100 else 'spook:window-shutter-' ~ step }}
+```
+
 On a thing that fills, like a tank, the number is how full it is, the way `battery-50` counts. Full is the plain name, empty is the `-outline`, like `battery-outline`: `water-tank` and `water-tank-outline`.
 
 On a fan, the number is a step of its speed: `fan-speed-4` goes on after Material Design Icons' `fan-speed-1` to `fan-speed-3`.

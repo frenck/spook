@@ -62,6 +62,9 @@ Helpers for whoever draws:
         Icons never drew, and the twin goes in its family: `off
         pendant-lights` is enough. A start, not the end: look at it on the
         contact sheet. Needs skia-pathops, which `uv run` brings along.
+    uv run design/icons/icons.py positions
+        Draws every position of the covers in `COVERS` again, like
+        `covers/window-shutter-30`, from their closed icon in `mdi/`.
 
 `mdi` and `off` fetch from the npm registry.
 """
@@ -1373,6 +1376,149 @@ def derive_off(wanted: str) -> None:  # pylint: disable=too-many-locals
     print(f"Wrote {file.relative_to(ROOT)}: now look at it on a contact sheet")  # noqa: T201
 
 
+TENS = (10, 20, 30, 40, 50, 60, 70, 80, 90)
+QUARTERS = (25, 50, 75)
+
+# The family every position is drawn in.
+COVERS_FAMILY = "covers"
+
+
+@dataclass(frozen=True)
+class Cover:  # pylint: disable=too-many-instance-attributes
+    """A cover of Material Design Icons, drawn at the positions in between.
+
+    Its closed icon is position 0, its open icon 100: those stay `mdi:`.
+    In between, the curtain of the closed drawing rises into the top of
+    the opening, by whole units, so every edge lands on a pixel at 24.
+    """
+
+    # The Material Design Icons of the cover closed and open. The positions
+    # are named after the closed one, like `window-shutter-30`.
+    closed: str
+    open: str
+    # Where the curtain hangs in the closed drawing: left, top, right, bottom.
+    opening: tuple[float, float, float, float]
+    # How far the curtain rises from closed to open, in whole units.
+    travel: int
+    positions: tuple[int, ...]
+    keywords: str
+    next_to: str
+    # What the drawing gets deeper at the top, to take in what rolled up.
+    housing: tuple[float, float, float, float] | None = None
+
+
+# The window shutter of Material Design Icons travels 9 units, too few for
+# ten distinct steps. Its box goes two units deeper, like a roll grows, and
+# the curtain travels the 10 units left below it: one unit for every ten.
+# A garage door travels 6, which is enough for quarters, not for tens.
+COVERS = (
+    Cover(
+        "window-shutter",
+        "window-shutter-open",
+        opening=(7, 8, 17, 21),
+        housing=(3, 4, 21, 10),
+        travel=10,
+        positions=(*TENS, *QUARTERS),
+        keywords="window shutter, roller shutter, rolladen, cover, position",
+        next_to="window-shutter, window-shutter-open, window-shutter-auto",
+    ),
+    Cover(
+        "garage",
+        "garage-open",
+        opening=(7, 11, 17, 21),
+        travel=6,
+        positions=QUARTERS,
+        keywords="garage door, cover, position",
+        next_to="garage, garage-open, garage-alert",
+    ),
+    Cover(
+        "garage-variant",
+        "garage-open-variant",
+        opening=(4, 11, 20, 21),
+        travel=6,
+        positions=QUARTERS,
+        keywords="garage door, double garage, cover, position",
+        next_to="garage-variant, garage-open-variant, garage",
+    ),
+)
+
+
+def draw_position(cover: Cover, position: int) -> str:
+    """Return path data of a cover at a position, in percent open."""
+    # Only here, so writing the set needs nothing but Python.
+    # pylint: disable-next=import-error,import-outside-toplevel
+    from fontTools.svgLib.path import parse_path  # noqa: PLC0415
+    import pathops  # noqa: PLC0415  # pylint: disable=import-error,import-outside-toplevel
+
+    def rectangle(left: float, top: float, right: float, bottom: float) -> Any:
+        return _polygon(
+            pathops, (left, top), (right, top), (right, bottom), (left, bottom)
+        )
+
+    data = mdi_path(cover.closed)
+    assert data is not None  # noqa: S101
+    closed = pathops.Path()
+    parse_path(data, closed.getPen())
+    closed = pathops.simplify(closed, fix_winding=True)
+
+    operation = pathops.PathOp
+    opening = rectangle(*cover.opening)
+    frame = pathops.op(closed, opening, operation.DIFFERENCE)
+    curtain = pathops.op(closed, opening, operation.INTERSECTION)
+    if cover.housing:
+        frame = pathops.op(frame, rectangle(*cover.housing), operation.UNION)
+        opening = pathops.op(opening, rectangle(*cover.housing), operation.DIFFERENCE)
+
+    # Half a unit renders as a grey line at 24 pixels, so the rise is rounded
+    # to whole units, a half down: a quarter between two tens looks like the
+    # one further closed, and 75 keeps a slat hanging.
+    rise = math.ceil(cover.travel * position / 100 - 0.5)
+    risen = curtain.transform(1, 0, 0, 1, 0, -rise)
+
+    # What rose past the top of the opening is rolled in. A slat halfway
+    # there touches the top, and becomes one shape with it.
+    shown = pathops.op(risen, opening, operation.INTERSECTION)
+    drawing = pathops.op(frame, shown, operation.UNION)
+    return "".join(_path_data(part) for part in drawing.contours)
+
+
+def _position_words(position: int) -> str:
+    """Return the words people search a position by."""
+    half = 50
+    if position < half:
+        return f"{position}, mostly closed"
+    if position > half:
+        return f"{position}, mostly open"
+    return f"{position}, half open, half closed"
+
+
+def derive_positions() -> None:
+    """Draw every position of every cover again, keeping the words in the files."""
+    for cover in COVERS:
+        for position in cover.positions:
+            file = HERE / COVERS_FAMILY / f"{cover.closed}-{position}.svg"
+            metadata = _metadata(
+                f"{cover.keywords}, {_position_words(position)}", cover.next_to
+            )
+
+            # Drawn again, a position keeps the words somebody gave it.
+            if file.is_file() and (
+                found := re.search(
+                    r"  <metadata>.*</metadata>", file.read_text("utf-8"), re.DOTALL
+                )
+            ):
+                metadata = found.group()
+            file.parent.mkdir(exist_ok=True)
+            file.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">\n'
+                f"{metadata}\n"
+                f'  <path d="{draw_position(cover, position)}"/>\n'
+                "</svg>\n",
+                encoding="utf-8",
+            )
+            print(f"Wrote {file.relative_to(ROOT)}")  # noqa: T201
+
+
 def _git(*arguments: str) -> list[str]:
     """Return the lines git answers, or none without git or a checkout."""
     try:
@@ -1498,6 +1644,8 @@ def main(arguments: list[str]) -> None:
         case ["off", *bases] if bases:
             for base in bases:
                 derive_off(base)
+        case ["positions"]:
+            derive_positions()
         case _:
             print(__doc__)  # noqa: T201
             sys.exit(2)
