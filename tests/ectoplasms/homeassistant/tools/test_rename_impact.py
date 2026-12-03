@@ -9,6 +9,7 @@ And the ones that say a place breaks check it did not.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import patch
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pytest_homeassistant.common import MockConfigEntry
@@ -19,12 +20,20 @@ from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    floor_registry as fr,
     label_registry as lr,
 )
+from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.rename_tools import _async_helper_verdict, _mention_of
-from custom_components.spook.usage_finding import Usage, async_looked_up_by_name
+from custom_components.spook import usage_finding
+from custom_components.spook.usage_finding import (
+    LookedUpAgain,
+    ReadAgain,
+    Usage,
+    async_looked_up_again,
+)
 import pytest
 
 if TYPE_CHECKING:
@@ -481,11 +490,11 @@ async def test_rename_reads_a_helper_by_its_source_not_its_name(
     assert helper._sensor_source_id == "sensor.outside_temperature"  # noqa: SLF001
 
 
-async def test_rename_reads_the_templates_of_a_helper_too(hass: HomeAssistant) -> None:
-    """Test a template in a helper's settings breaks, though its source follows.
+def _history_stats_verdict(hass: HomeAssistant, start: str) -> tuple[str, str]:
+    """Return what renaming its source does to a history stats helper that is set up.
 
-    Home Assistant rewrites the source of a history stats helper on a
-    rename, but not the templates for its start and end.
+    Its end is `{{ now() }}`: a template that looks no entity up, so never
+    the reason it is not sure.
     """
     entry = MockConfigEntry(
         domain="history_stats",
@@ -495,7 +504,7 @@ async def test_rename_reads_the_templates_of_a_helper_too(hass: HomeAssistant) -
             "name": "Heating",
             "entity_id": "binary_sensor.heater",
             "state": ["on"],
-            "start": "{{ states.binary_sensor.heater.last_changed }}",
+            "start": start,
             "end": "{{ now() }}",
         },
     )
@@ -508,15 +517,64 @@ async def test_rename_reads_the_templates_of_a_helper_too(hass: HomeAssistant) -
         config_entry_id=entry.entry_id,
     )
 
-    verdict, why = _async_helper_verdict(
+    return _async_helper_verdict(
         hass,
         usage,
         _mention_of("binary_sensor.heater"),
         _mention_of("0123456789abcdef"),
     )
 
+
+@pytest.mark.parametrize(
+    "start",
+    [
+        "{{ states.binary_sensor.heater.last_changed }}",
+        "{{ states.binary_sensor['heater'].last_changed }}",
+        "{{ states['binary_sensor.' ~ 'heater'].last_changed }}",
+    ],
+)
+async def test_rename_reads_the_templates_of_a_helper_too(
+    hass: HomeAssistant, start: str
+) -> None:
+    """Test a template in a helper's settings breaks, though its source follows.
+
+    Home Assistant rewrites the source of a history stats helper on a
+    rename, but not the templates for its start and end. However the
+    template spells the entity out, it is the same one.
+    """
+    verdict, why = _history_stats_verdict(hass, start)
+
     assert verdict == "breaks"
     assert "(start)" in why
+
+
+@pytest.mark.parametrize(
+    "start",
+    [
+        "{{ states['binary_sensor.' ~ room].last_changed }}",
+        "{{ states.binary_sensor[room].last_changed }}",
+    ],
+)
+async def test_rename_is_not_sure_of_a_template_it_cannot_tell(
+    hass: HomeAssistant, start: str
+) -> None:
+    """Test a template looking up an entity only rendering tells is not sure.
+
+    It may well be the heater, and Home Assistant does not rewrite it.
+    """
+    verdict, why = _history_stats_verdict(hass, start)
+
+    assert verdict == "not_sure"
+    assert "(start)" in why
+
+
+async def test_rename_follows_a_helper_whose_templates_look_up_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template that looks no entity up leaves the source to follow."""
+    verdict, _why = _history_stats_verdict(hass, "{{ today_at('06:00') }}")
+
+    assert verdict == "follows"
 
 
 class _CountedDashboard:  # pylint: disable=too-few-public-methods
@@ -628,10 +686,109 @@ async def test_rename_an_area_looked_up_by_floor_name(
     assert _by_verdict(result.data)["breaks"] == {("automation", "automation.by_name")}
 
 
+def _says(name: str, template: str) -> dict[str, Any]:
+    """Return an automation that only sends a message a template makes."""
+    return _automation(name, {"action": "notify.notify", "data": {"message": template}})
+
+
+async def test_rename_an_area_a_floor_lookup_finds_a_floor_first(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test what a floor has, `floor_name()` and `floor_id()` find the floor by.
+
+    The kitchen floor and the kitchen area share the ID `kitchen` and the
+    name Kitchen. `floor_name('kitchen')` tries a floor ID first, and
+    `floor_id('Kitchen')` a floor's name: both find the floor, never the
+    area. Renaming the area does nothing to them. Next to a lookup of the
+    area by its name, it breaks all the same.
+    """
+    fr.async_get(hass).async_create("Kitchen")
+    ar.async_get(hass).async_create("Kitchen")
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                _says("floor_by_id", "{{ floor_name('kitchen') }}"),
+                _says("floor_by_name", "{{ floor_id('Kitchen') }}"),
+                _says(
+                    "and_the_area",
+                    "{{ floor_name('kitchen') }} {{ area_entities('Kitchen') }}",
+                ),
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="kitchen", kind="area")
+
+    places = _by_verdict(result.data)
+    assert places["follows"] == {
+        ("area_registry", "kitchen"),
+        ("automation", "automation.floor_by_id"),
+        ("automation", "automation.floor_by_name"),
+    }
+    assert places["breaks"] == {("automation", "automation.and_the_area")}
+
+    # Now the real thing: both still find the kitchen floor.
+    ar.async_get(hass).async_update("kitchen", name="Pantry")
+    assert Template("{{ floor_name('kitchen') }}", hass).async_render() == "Kitchen"
+    assert Template("{{ floor_id('Kitchen') }}", hass).async_render() == "kitchen"
+
+
+async def test_rename_puts_the_yaml_template_entities_together_once(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+) -> None:
+    """Test the template entities from YAML are read again once per rename.
+
+    Once to find where the area is used, once more for all of them to be
+    read again: not once for every one of them.
+    """
+    ar.async_get(hass).async_create("Kitchen")
+    assert await async_setup_component(
+        hass,
+        "template",
+        {
+            "template": [
+                {
+                    "sensor": [
+                        {
+                            "name": f"Kitchen {number}",
+                            "state": "{{ area_entities('Kitchen') | count }}",
+                        }
+                        for number in range(3)
+                    ]
+                }
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+    with patch.object(
+        usage_finding,
+        "async_get_yaml_template_entities",
+        wraps=usage_finding.async_get_yaml_template_entities,
+    ) as put_together:
+        result = await call(_NAME, hass_admin_user, reference="kitchen", kind="area")
+
+    assert _by_verdict(result.data)["breaks"] == {
+        ("template", "sensor.kitchen_0"),
+        ("template", "sensor.kitchen_1"),
+        ("template", "sensor.kitchen_2"),
+    }
+    assert put_together.call_count == 2  # noqa: PLR2004
+
+
 async def test_only_areas_floors_and_labels_are_looked_up_by_name(
     hass: HomeAssistant,
 ) -> None:
     """Test asking about another kind finds no lookups by name, no error."""
     usage = Usage(kind="automation", id="automation.x", name="x", matched_as="entity")
 
-    assert await async_looked_up_by_name(hass, usage, "entity", {}) == frozenset()
+    assert await async_looked_up_again(
+        hass, usage, "entity", ReadAgain()
+    ) == LookedUpAgain(frozenset())

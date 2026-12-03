@@ -341,6 +341,10 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     gets to. `read` are the bare names it reads, not calls, the same way:
     `{{ sensor.x }}`, `x != off`.
 
+    `entities_worked_out` are the lookups of an entity handed a value only
+    rendering tells, like `states('sensor.' ~ room)`: which entity that is,
+    the text does not say. Not a name left open, that is in `names`.
+
     `used_as_numbers` are the states it uses as a number as they are, text
     and all: `states('sensor.temperature') > 20`. Like `called`, only where
     the template gets to. `compared_with_numbers` the same for the states
@@ -372,6 +376,7 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     filtered: tuple[str, ...] = ()
     tested: tuple[str, ...] = ()
     read_deep: tuple[str, ...] = ()
+    entities_worked_out: tuple[str, ...] = ()
     used_as_numbers: tuple[StateAsNumber, ...] = ()
     compared_with_numbers: tuple[StateComparedWithNumber, ...] = ()
     output: Output = Output.WHOLE
@@ -1804,6 +1809,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._filtered: dict[tuple[_Context, str], None] = {}
         self._tested: dict[tuple[_Context, str], None] = {}
         self._read_deep: dict[tuple[_Context, str], None] = {}
+        # The lookups of an entity handed a value only rendering tells.
+        self._entities_worked_out: dict[tuple[_Context, str], None] = {}
         self._used_as_numbers: dict[tuple[_Context, StateAsNumber], None] = {}
         self._compared_with_numbers: dict[
             tuple[_Context, StateComparedWithNumber], None
@@ -1853,6 +1860,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             read_deep=tuple(
                 dict.fromkeys(
                     read for context, read in self._read_deep if context in reached
+                )
+            ),
+            entities_worked_out=tuple(
+                dict.fromkeys(
+                    lookup
+                    for context, lookup in self._entities_worked_out
+                    if context in reached
                 )
             ),
             used_as_numbers=tuple(
@@ -2984,6 +2998,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and (entity_id := _spelled_out_entity_id(node)) is not None
         ):
             self._found(entity_id, None, _STATES_OBJECT)
+        elif states_is_home_assistants and _is_worked_out_on_a_domain(node):
+            self._worked_out(_STATES_OBJECT)
 
         return node.iter_child_nodes()
 
@@ -3003,8 +3019,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if self._literal(node, env, use):
             return
 
-        for part, part_use in self._passed_on(node, env, use):
+        parts = self._passed_on(node, env, use)
+        if not parts:
+            self._worked_out(use)
+        for part, part_use in parts:
             self._reference(part, env, part_use)
+
+    def _worked_out(self, use: _Use) -> None:
+        """Note an entity looked up by a value only rendering tells.
+
+        Like `states('sensor.' ~ room)`, or `expand(area_entities('x'))`:
+        which entity that is, nobody can say from the text.
+        """
+        if use.how is How.LOOKED_UP and Kind.ENTITY_ID in use.kinds:
+            self._entities_worked_out.setdefault((self._context, use.lookup))
 
     def _literal(self, node: nodes.Node, env: _Env | None, use: _Use) -> bool:
         """Read a literal written here, or the part of it `use.path` takes.
@@ -4698,6 +4726,17 @@ def _spelled_out_entity_id(node: nodes.Getattr | nodes.Getitem) -> str | None:
     return f"{domain}.{object_id}"
 
 
+def _is_worked_out_on_a_domain(node: nodes.Getattr | nodes.Getitem) -> bool:
+    """Return whether this is `states.light[room]`: an object ID only rendering tells."""
+    domain_part = node.node
+    return (
+        isinstance(node, nodes.Getitem)
+        and isinstance(domain_part, (nodes.Getattr, nodes.Getitem))
+        and _is_name(domain_part.node, _STATES)
+        and _member_name(node) is None
+    )
+
+
 def _is_user_id_path(root: str, keys: tuple[str | None, ...]) -> bool:
     """Return whether a lookup from this root reads the user behind a context.
 
@@ -5713,12 +5752,17 @@ _REGISTRY_LOOKUPS: dict[str, frozenset[str]] = {
         }
     ),
     # The lookups that take a name or an alias, never an ID: what they are
-    # handed is a name, even when it is spelled like the ID. `floor_id`
-    # takes the name of an area too, and so does `floor_name` when what it
-    # is handed is no floor ID: an area ID it never takes.
-    "areas_by_name": frozenset({"area_id", "floor_id", "floor_name"}),
+    # handed is a name, even when it is spelled like the ID.
+    "areas_by_name": frozenset({"area_id"}),
     "floors_by_name": frozenset({"floor_id"}),
     "labels_by_name": frozenset({"label_id"}),
+    # The two that take an area's name, but only once no floor has what
+    # they are handed. `floor_name` tries a floor ID first, `floor_id` a
+    # floor's name and aliases. An area ID neither ever takes. Which floors
+    # there are is for the caller to ask: that changes, what a template says
+    # does not.
+    "floor_ids_first": frozenset({"floor_name"}),
+    "floor_names_first": frozenset({"floor_id"}),
 }
 
 

@@ -33,11 +33,19 @@ from homeassistant.helpers import (
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from .entity_renames import KEEP_RENAMES_FOR
+from .template_reading import (
+    How,
+    Kind,
+    entity_ids_in_reading,
+    is_template_string,
+    read_template,
+)
 from .usage_finding import (
     DEVICE_USAGES_NOT_READ,
+    ReadAgain,
     async_find_device_usages,
     async_find_usages,
-    async_looked_up_by_name,
+    async_looked_up_again,
     dashboards_not_read,
 )
 
@@ -50,6 +58,8 @@ if TYPE_CHECKING:
     from .usage_finding import ReferenceType, Usage
 
 type Verdict = Literal["follows", "breaks", "not_sure"]
+# Whether a setting names the reference: Spook may not be able to tell.
+type Mention = Literal["yes", "maybe", "no"]
 
 VERDICTS: Final[tuple[Verdict, ...]] = ("follows", "breaks", "not_sure")
 
@@ -127,25 +137,62 @@ def _usage_row(usage: Usage, why: str) -> JsonObjectType:
     return row
 
 
-def _mention_of(reference: str) -> re.Pattern[str]:
-    """Return how a setting names the reference, as written.
+@dataclass(frozen=True, slots=True)
+class _Mention:
+    """How a setting names the reference, made once per rename."""
 
-    A whole name only: `light.kitchen` is not named by `light.kitchen_2`.
-    Also the way a template reaches a state, `states.light.kitchen`. Made
-    once per rename, and handed to every setting of every helper.
+    reference: str
+    # A whole name only: `light.kitchen` is not named by `light.kitchen_2`.
+    as_written: re.Pattern[str]
+
+
+def _mention_of(reference: str) -> _Mention:
+    """Return how a setting names the reference, handed to every setting of every helper."""
+    return _Mention(reference, re.compile(rf"(?<![\w.]){re.escape(reference)}(?!\w)"))
+
+
+def _template_mentions(template: str, mention: _Mention) -> Mention:
+    """Return whether a template looks the reference up, read the way the repairs read it.
+
+    `states.light.kitchen`, `states['light.' ~ 'kitchen']` and the like are
+    all the same entity. Maybe, when it cannot be read, or looks up an
+    entity only rendering tells: `states('light.' ~ room)`.
     """
-    return re.compile(rf"(?:(?<![\w.])|(?<=\bstates\.)){re.escape(reference)}(?!\w)")
+    reading = read_template(template)
+    if mention.reference in entity_ids_in_reading(reading):
+        return "yes"
+    if (
+        reading.unread is not None
+        or reading.entities_worked_out
+        or any(
+            finding.how is How.LOOKED_UP and Kind.ENTITY_ID in finding.kinds
+            for finding in reading.names
+        )
+    ):
+        return "maybe"
+    return "no"
 
 
-def _mentions(value: Any, mention: re.Pattern[str]) -> bool:
-    """Return whether a setting names the reference anywhere in it."""
+def _mentions(value: Any, mention: _Mention, *, read_templates: bool) -> Mention:
+    """Return whether a setting names the reference anywhere in it.
+
+    With `read_templates`, a template is read for the entities it looks up,
+    rather than searched for the text.
+    """
     if isinstance(value, str):
-        return mention.search(value) is not None
+        if read_templates and is_template_string(value):
+            return _template_mentions(value, mention)
+        return "yes" if mention.as_written.search(value) else "no"
+
     if isinstance(value, Mapping):
-        return any(_mentions(each, mention) for each in value.values())
-    if isinstance(value, (list, tuple, set)):
-        return any(_mentions(each, mention) for each in value)
-    return False
+        value = list(value.values())
+    if not isinstance(value, (list, tuple, set)):
+        return "no"
+
+    found = {_mentions(each, mention, read_templates=read_templates) for each in value}
+    if "yes" in found:
+        return "yes"
+    return "maybe" if "maybe" in found else "no"
 
 
 def _followed_keys(domain: str) -> frozenset[str]:
@@ -159,30 +206,34 @@ def _followed_keys(domain: str) -> frozenset[str]:
     return frozenset(keys)
 
 
-def _settings_naming(entry: ConfigEntry, mention: re.Pattern[str]) -> set[str]:
-    """Return the settings of a helper that hold the reference.
+def _settings_naming(
+    entry: ConfigEntry, mention: _Mention, *, read_templates: bool = False
+) -> dict[Mention, set[str]]:
+    """Return the settings of a helper that hold the reference, and those that may.
 
     All but its name. The name is what it is called, like "Rate of
     sensor.temperature", and nothing reads an entity from it. Every other
     setting can: a history stats helper has its source, and templates for
     its start and end that Home Assistant does not rewrite on a rename.
+    Those are read as templates with `read_templates`: only an entity ID is
+    looked up in one, a registry ID never.
     """
-    return {
-        key
-        for key, value in entry.options.items()
-        if key != "name" and _mentions(value, mention)
-    }
+    naming: dict[Mention, set[str]] = {"yes": set(), "maybe": set(), "no": set()}
+    for key, value in entry.options.items():
+        if key != "name":
+            naming[_mentions(value, mention, read_templates=read_templates)].add(key)
+    return naming
 
 
 def _registry_id_verdict(
-    entry: ConfigEntry, registry_id_mention: re.Pattern[str], followed: frozenset[str]
+    entry: ConfigEntry, registry_id_mention: _Mention, followed: frozenset[str]
 ) -> tuple[Verdict, str]:
     """Return what a rename does to a helper that does not name the entity ID.
 
     Found all the same, so by its registry ID, or by something Spook cannot
     point at.
     """
-    by_registry_id = _settings_naming(entry, registry_id_mention)
+    by_registry_id = _settings_naming(entry, registry_id_mention)["yes"]
     if not by_registry_id:
         return (
             "not_sure",
@@ -213,8 +264,8 @@ def _registry_id_verdict(
 def _async_helper_verdict(
     hass: HomeAssistant,
     usage: Usage,
-    entity_id_mention: re.Pattern[str],
-    registry_id_mention: re.Pattern[str],
+    entity_id_mention: _Mention,
+    registry_id_mention: _Mention,
 ) -> tuple[Verdict, str]:
     """Return what a rename does to a helper using the entity, and why."""
     entry = (
@@ -226,10 +277,8 @@ def _async_helper_verdict(
         return "not_sure", "Spook could not read the settings of this helper again."
 
     followed = _followed_keys(entry.domain)
-    naming = _settings_naming(entry, entity_id_mention)
-    if not naming:
-        return _registry_id_verdict(entry, registry_id_mention, followed)
-
+    settings = _settings_naming(entry, entity_id_mention, read_templates=True)
+    naming = settings["yes"]
     if not naming <= followed:
         keys = ", ".join(sorted(naming - followed))
         return (
@@ -239,6 +288,22 @@ def _async_helper_verdict(
                 "Assistant does not rewrite them."
             ),
         )
+
+    # Home Assistant does not rewrite a template either, and which entity
+    # this one looks up is only told when it renders.
+    if maybe := settings["maybe"] - followed:
+        keys = ", ".join(sorted(maybe))
+        return (
+            "not_sure",
+            (
+                f"Its settings ({keys}) hold a template that looks up an "
+                "entity Spook cannot tell before it renders, and Home "
+                "Assistant does not rewrite it."
+            ),
+        )
+
+    if not naming:
+        return _registry_id_verdict(entry, registry_id_mention, followed)
 
     if entry.state is not ConfigEntryState.LOADED:
         return (
@@ -527,18 +592,36 @@ async def async_registry_rename_impact(
 
     name, aliases = _async_names_of(hass, kind, item_id)
     unreadable: set[str] = set()
-    dashboards: dict[str, Any] = {}
+    read_again = ReadAgain()
     for usage in await async_find_usages(
         hass, item_id, (kind,), unreadable_dashboards=unreadable
     ):
-        looked_up_by_name = (
-            await async_looked_up_by_name(hass, usage, kind, dashboards)
-            if item_id in usage.matched_values
-            else frozenset()
+        # An area can be what `floor_name()` and `floor_id()` are handed,
+        # which look for a floor first: so read again for every one.
+        looked_up = (
+            await async_looked_up_again(hass, usage, kind, read_again)
+            if kind == "area" or item_id in usage.matched_values
+            else None
         )
+        values = usage.matched_values
+        if looked_up is not None and looked_up.only_a_floor:
+            values -= looked_up.only_a_floor
+            if not values:
+                impact.add(
+                    "follows",
+                    _usage_row(
+                        usage,
+                        "Its templates only hand it to floor_name() or "
+                        "floor_id(), which find the floor that has it before "
+                        "they look at any area.",
+                    ),
+                )
+                continue
+
+        looked_up_by_name = None if looked_up is None else looked_up.by_name
         found_by = {
             _found_by(value, item_id, name, aliases, looked_up_by_name)
-            for value in usage.matched_values
+            for value in values
         }
         if "name" in found_by:
             impact.add(

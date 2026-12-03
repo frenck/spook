@@ -515,14 +515,25 @@ async def _async_find_in_automations_and_scripts(
     ]
 
 
-async def _async_config_of(
-    hass: HomeAssistant, usage: Usage, dashboards: dict[str, Any]
-) -> Any:
-    """Return the configuration a usage was found in, read again, or None.
+@dataclass(slots=True)
+class ReadAgain:
+    """What the usages of one search are read again from, gathered once.
 
-    The dashboards are read once for all usages that ask, into `dashboards`
-    by URL path: loading every one of them again for each would be slow.
+    Every dashboard is loaded, and every template entity from YAML has its
+    configuration put together anew: doing either again for each usage
+    that asks would be slow. So the first usage that needs them fills them
+    in, and every usage after it looks its own up. Hand the same one to
+    every usage of one search.
     """
+
+    dashboards: dict[str, Any] | None = None
+    yaml_template_entities: dict[str, Any] | None = None
+
+
+async def _async_config_of(
+    hass: HomeAssistant, usage: Usage, read_again: ReadAgain
+) -> Any:
+    """Return the configuration a usage was found in, read again, or None."""
     if usage.kind in (automation.DOMAIN, script.DOMAIN):
         component = hass.data.get(DATA_INSTANCES, {}).get(usage.kind)
         entity = None if component is None else component.get_entity(usage.id)
@@ -533,31 +544,29 @@ async def _async_config_of(
         return None if entry is None else options_to_read(entry)
 
     if usage.kind == "template":
-        return next(
-            (
-                template_entity.config
+        if read_again.yaml_template_entities is None:
+            read_again.yaml_template_entities = {
+                template_entity.entity_id: template_entity.config
                 for template_entity in async_get_yaml_template_entities(hass)
-                if template_entity.entity_id == usage.id
-            ),
-            None,
-        )
+            }
+        return read_again.yaml_template_entities.get(usage.id)
 
     if usage.kind != "dashboard":
         return None
 
-    # Still empty, as nothing asked yet: a dashboard usage means there is at
-    # least one dashboard to fill it with.
-    if not dashboards and (lovelace_data := hass.data.get(lovelace.DOMAIN)):
-        dashboards.update(
+    if read_again.dashboards is None:
+        read_again.dashboards = (
             {
                 url_path: config
                 async for _dashboard, url_path, config in async_dashboard_configs(
                     lovelace_data.dashboards
                 )
             }
+            if (lovelace_data := hass.data.get(lovelace.DOMAIN))
+            else {}
         )
 
-    return dashboards.get(usage.id)
+    return read_again.dashboards.get(usage.id)
 
 
 def _looked_up_on_dashboard(config: Any, lookups: str) -> frozenset[str] | None:
@@ -595,36 +604,110 @@ def _looked_up_on_dashboard(config: Any, lookups: str) -> frozenset[str] | None:
     return as_stored | as_drawn
 
 
-async def async_looked_up_by_name(
+def _looked_up_again(usage: Usage, config: Any, lookups: str) -> frozenset[str] | None:
+    """Return what the templates of a usage hand these lookups, read again.
+
+    On a dashboard only a markdown card has a template, see
+    `_looked_up_on_dashboard`.
+    """
+    if usage.kind == "dashboard":
+        return _looked_up_on_dashboard(config, lookups)
+    return registry_lookups_in_configuration(
+        config, lookups, names_given_to_templates(config)
+    )
+
+
+def _areas_as_targets(usage: Usage, config: Any) -> set[str]:
+    """Return the areas a usage names outside its templates: by their ID."""
+    if usage.kind == "dashboard":
+        return extract_areas_from_dashboard_node(config)
+    return set(extract_targets_from_config(config).area_ids)
+
+
+@dataclass(frozen=True, slots=True)
+class LookedUpAgain:
+    """What a usage hands the template lookups of an area, floor or label.
+
+    `by_name` is what goes to a lookup that only takes a name, like
+    `label_id('garden')`: that finds the label named garden, never the one
+    with the ID `garden`. So it is a name, however it is spelled. None when
+    a placeholder on a dashboard could stand for the ID or the name alike.
+
+    `only_a_floor` is, for an area, what only `floor_name()` and
+    `floor_id()` are handed, and a floor has. Those two try the floors
+    before any area, so they find that floor and never get to the areas.
+    """
+
+    by_name: frozenset[str] | None
+    only_a_floor: frozenset[str] = frozenset()
+
+
+@callback
+def _async_found_by_a_floor(
+    hass: HomeAssistant,
+    floor_ids_first: frozenset[str],
+    floor_names_first: frozenset[str],
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Return what a floor takes first, and what goes on to the areas.
+
+    The way Home Assistant does, with the floors there are now:
+    `floor_name()` tries a floor ID first, `floor_id()` the name and the
+    aliases of a floor (`extensions/floors.py`, `FloorExtension`). Handed
+    to both, a value one of them takes as an area's is an area's.
+    """
+    floor_registry = fr.async_get(hass)
+    floor_ids = {
+        value
+        for value in floor_ids_first
+        if floor_registry.async_get_floor(value) is not None
+    }
+    floor_names = {
+        value
+        for value in floor_names_first
+        if floor_registry.async_get_floor_by_name(value) is not None
+        or floor_registry.async_get_floors_by_alias(value)
+    }
+
+    to_the_areas = (floor_ids_first - floor_ids) | (floor_names_first - floor_names)
+    return frozenset((floor_ids | floor_names) - to_the_areas), to_the_areas
+
+
+async def async_looked_up_again(
     hass: HomeAssistant,
     usage: Usage,
     kind: ReferenceType,
-    dashboards: dict[str, Any],
-) -> frozenset[str] | None:
-    """Return what a usage hands the lookups that only take a name.
+    read_again: ReadAgain,
+) -> LookedUpAgain | None:
+    """Return what a usage hands the lookups of an area, floor or label.
 
-    Like `label_id('garden')`: that finds the label named garden, never the
-    one with the ID `garden`. So what it is handed is a name, however it is
-    spelled. Read again from the configuration the usage was found in. On a
-    dashboard only a markdown card has a template. None when it cannot be
-    read again.
-
-    Pass the same `dashboards` for every usage of one search, see
-    `_async_config_of`.
+    Read again from the configuration the usage was found in. None when it
+    cannot be read again. Nothing for any other kind: only an area, a floor
+    or a label is looked up by its name.
     """
-    # Only an area, a floor or a label is looked up by its name.
     if (lookups := _LOOKUPS_BY_NAME.get(kind)) is None:
-        return frozenset()
+        return LookedUpAgain(frozenset())
 
-    if (config := await _async_config_of(hass, usage, dashboards)) is None:
+    if (config := await _async_config_of(hass, usage, read_again)) is None:
         return None
 
     with read_once():
-        if usage.kind == "dashboard":
-            return _looked_up_on_dashboard(config, lookups)
-        return registry_lookups_in_configuration(
-            config, lookups, names_given_to_templates(config)
+        by_name = _looked_up_again(usage, config, lookups)
+        if kind != "area":
+            return LookedUpAgain(by_name)
+
+        floor_ids_first = _looked_up_again(usage, config, "floor_ids_first")
+        floor_names_first = _looked_up_again(usage, config, "floor_names_first")
+        if by_name is None or floor_ids_first is None or floor_names_first is None:
+            return LookedUpAgain(None)
+
+        only_a_floor, to_the_areas = _async_found_by_a_floor(
+            hass, floor_ids_first, floor_names_first
         )
+        # Named for an area elsewhere in it, it is the area's all the same.
+        named_for_an_area = (
+            _looked_up_again(usage, config, "areas") or frozenset()
+        ) | _areas_as_targets(usage, config)
+        return LookedUpAgain(by_name | to_the_areas, only_a_floor - named_for_an_area)
 
 
 # Where a device can be named, but `async_find_device_usages` does not look:
