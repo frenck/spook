@@ -80,6 +80,29 @@ def _vacuum_cleans_area(hass: HomeAssistant, area_id: str) -> bool:
     )
 
 
+# Spook's count helper counts what its target selects. Its keys are core's
+# target keys; the helper's own module is not imported, sub-integrations keep
+# to themselves.
+_COUNT_DOMAIN = "spook_count"
+_COUNT_TARGET = "target"
+_COUNT_EXCLUDE = "exclude"
+
+
+def _targeted_by_count(hass: HomeAssistant, key: str, item_id: str) -> bool:
+    """Return whether a count helper selects this, to count or to leave out.
+
+    An empty label a count is set to follow is a label waiting for its first
+    window. Deleting it would leave the count pointing at nothing.
+    """
+    for entry in hass.config_entries.async_entries(_COUNT_DOMAIN):
+        target = entry.options.get(_COUNT_TARGET) or {}
+        for selection in (target, target.get(_COUNT_EXCLUDE) or {}):
+            ids = selection.get(key) or ()
+            if item_id == ids or (not isinstance(ids, str) and item_id in ids):
+                return True
+    return False
+
+
 def async_area_in_use(
     hass: HomeAssistant,
     area_id: str,
@@ -95,6 +118,7 @@ def async_area_in_use(
         or _targeted_by_automation_or_script(hass, "areas", area_id)
         or area_id in mentioned
         or _vacuum_cleans_area(hass, area_id)
+        or _targeted_by_count(hass, "area_id", area_id)
     )
 
 
@@ -111,6 +135,7 @@ def async_floor_in_use(
         ar.async_entries_for_floor(ar.async_get(hass), floor_id)
         or _targeted_by_automation_or_script(hass, "floors", floor_id)
         or floor_id in mentioned
+        or _targeted_by_count(hass, "floor_id", floor_id)
     )
 
 
@@ -129,6 +154,7 @@ def async_label_in_use(
         or ar.async_entries_for_label(ar.async_get(hass), label_id)
         or _targeted_by_automation_or_script(hass, "labels", label_id)
         or label_id in mentioned
+        or _targeted_by_count(hass, "label_id", label_id)
     )
 
 

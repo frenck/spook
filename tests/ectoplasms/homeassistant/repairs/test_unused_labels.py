@@ -6,6 +6,8 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import MockConfigEntry
+
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import (
@@ -116,6 +118,26 @@ async def test_label_on_area_is_not_reported(
     label = lr.async_get(hass).async_create("Zone")
     area = ar.async_get(hass).async_create("Kitchen")
     ar.async_get(hass).async_update(area.id, labels={label.label_id})
+    freezer.tick(_AGED)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_label_a_count_helper_selects_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an unused label a count helper counts is left alone.
+
+    Nothing carries it yet: the count waits for the first window to get it.
+    """
+    label = lr.async_get(hass).async_create("Windows")
+    MockConfigEntry(
+        domain="spook_count", options={"target": {"label_id": [label.label_id]}}
+    ).add_to_hass(hass)
     freezer.tick(_AGED)
 
     await SpookRepair(hass).async_inspect()

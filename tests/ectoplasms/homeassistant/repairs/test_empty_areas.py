@@ -221,6 +221,29 @@ async def test_a_vacuum_cleaning_elsewhere_does_not_count(
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(area.id))
 
 
+async def test_area_a_count_helper_selects_is_not_reported(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an empty area a count helper counts, or leaves out, is left alone."""
+    counted = area_registry.async_create("Attic")
+    left_out = area_registry.async_create("Shed")
+    MockConfigEntry(
+        domain="spook_count",
+        options={
+            "target": {"area_id": [counted.id], "exclude": {"area_id": left_out.id}}
+        },
+    ).add_to_hass(hass)
+    freezer.tick(_AGED)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(counted.id)) is None
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(left_out.id)) is None
+
+
 def _flow_for(hass: HomeAssistant, area_id: str, area_name: str) -> EmptyAreaFixFlow:
     """Build an empty-area fix flow as the framework would wire it up."""
     flow = wire_fix_flow(hass, EmptyAreaFixFlow(), _issue_id(area_id))
