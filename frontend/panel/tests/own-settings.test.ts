@@ -1009,6 +1009,71 @@ describe("the browser tab", () => {
     expect(wrapper.find("[data-icon-clear]").exists()).toBe(false);
   });
 
+  it("uploads an icon again once Spook is back, when it reloads", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Spook's start deletes an upload that is not set, so this one goes.
+    expect(state.images).toEqual({});
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(
+      wrapper.find('[data-setting="browser_tab_icon"] [data-saving]').classes(),
+    ).not.toContain("invisible");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    const [imageId] = Object.keys(state.images);
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: expect.any(String) },
+      { type: "spook/settings/update", browser_tab_icon: imageId },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
+      `/api/image/serve/${imageId}/256x256`,
+    );
+  });
+
+  it("keeps the upload when the reply to setting it is lost", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    // What the connection rejects with once it drops: no answer at all.
+    state.refuseSettingsUpdate = { code: 3, message: "Connection lost" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Spook may have saved it right before. Its next start tidies it if not.
+    expect(Object.keys(state.images)).toHaveLength(1);
+    expect(updates(callWS)).toHaveLength(1);
+    expect(document.body.textContent).toContain("Connection lost");
+  });
+
+  it("clears the icon once Spook is back, when it reloads", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_icon: ICON_ID };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await wrapper.find("[data-icon-clear]").trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).not.toContain("Reloading");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: null },
+      { type: "spook/settings/update", browser_tab_icon: null },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+  });
+
   it("follows a title set elsewhere, like in another tab", async () => {
     const { hass, changeSettings } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");

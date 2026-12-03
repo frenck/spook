@@ -8,7 +8,7 @@
  * the type and the size Home Assistant takes, and a square big enough for
  * every size an icon is shown in. Spook deletes the image it replaces, and
  * the one it clears. One uploaded that Spook then refuses, this row
- * deletes again.
+ * deletes again. One asked while Spook reloads goes again in a moment.
  */
 import {
   deleteImage,
@@ -22,8 +22,9 @@ import {
   BROWSER_TAB_ICON_NAME,
   BROWSER_TAB_ICON_SMALLEST,
 } from "@spook/shared/websocket/settings-update";
-import { ref } from "vue";
+import { onScopeDispose, ref } from "vue";
 import { useHass } from "../hass";
+import { problemOf, RETRY_AFTER } from "../composables/rules";
 import { inLine } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
@@ -88,12 +89,44 @@ const problemWith = async (file: File): Promise<string | undefined> => {
   return undefined;
 };
 
-const upload = async (file: File | null | undefined) => {
-  picked.value = null;
-  if (!file || busy.value) {
+// Counts every change of the icon, an upload or a clear. A retry is for
+// the newest one only: one made after it wins.
+let changes = 0;
+
+// A change asked while Spook was not loaded, sent again in a moment.
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retry: (() => Promise<void>) | undefined;
+
+// A spinner while a retry waits: the icon is not set yet.
+const waiting = ref(false);
+
+const stopRetry = () => {
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+  retry = undefined;
+  waiting.value = false;
+};
+
+const retryLater = (change: number, again: () => Promise<void>) => {
+  if (change !== changes) {
     return;
   }
 
+  stopRetry();
+  retry = again;
+  waiting.value = true;
+  retryTimer = setTimeout(() => {
+    stopRetry();
+    void again();
+  }, RETRY_AFTER);
+};
+
+// Home Assistant answered, and said no. A connection lost on the way is no
+// answer: the change may be saved, only its reply lost.
+const isAnswer = (error: unknown): boolean =>
+  typeof (error as { code?: unknown } | null)?.code === "string";
+
+const sendIcon = async (file: File, change: number) => {
   busy.value = true;
   try {
     const problem = await problemWith(file);
@@ -118,9 +151,53 @@ const upload = async (file: File | null | undefined) => {
       try {
         await props.update({ browser_tab_icon: imageId });
       } catch (error) {
+        // Maybe set after all. If not, Spook deletes it at its next start.
+        if (!isAnswer(error)) {
+          refuse("refused", messageOf(error));
+          return;
+        }
+
         // Not set, so nobody sees it. Spook would tidy it away at its next
         // start, but there is no reason to wait for that.
         void deleteImage(hass.value, imageId).catch(() => undefined);
+
+        // Spook reloads, or Home Assistant starts: asked too early. Its start
+        // deletes an upload that is not set, so the whole upload goes again.
+        if (problemOf(error) === "not_loaded") {
+          retryLater(change, () => sendIcon(file, change));
+          return;
+        }
+
+        refuse("refused", messageOf(error));
+      }
+    });
+  } finally {
+    busy.value = false;
+  }
+};
+
+const upload = async (file: File | null | undefined) => {
+  picked.value = null;
+  if (!file || busy.value) {
+    return;
+  }
+
+  stopRetry();
+  await sendIcon(file, ++changes);
+};
+
+const sendClear = async (change: number) => {
+  busy.value = true;
+  try {
+    await inLine(async () => {
+      try {
+        await props.update({ browser_tab_icon: null });
+      } catch (error) {
+        if (problemOf(error) === "not_loaded") {
+          retryLater(change, () => sendClear(change));
+          return;
+        }
+
         refuse("refused", messageOf(error));
       }
     });
@@ -130,19 +207,18 @@ const upload = async (file: File | null | undefined) => {
 };
 
 const clear = async () => {
-  busy.value = true;
-  try {
-    await inLine(async () => {
-      try {
-        await props.update({ browser_tab_icon: null });
-      } catch (error) {
-        refuse("refused", messageOf(error));
-      }
-    });
-  } finally {
-    busy.value = false;
-  }
+  stopRetry();
+  await sendClear(++changes);
 };
+
+// Left while a change waits: it is still meant, so it goes once more now.
+onScopeDispose(() => {
+  const pending = retry;
+  stopRetry();
+  // Once more, not again and again: nobody is here to see it any more.
+  changes++;
+  void pending?.();
+});
 </script>
 
 <template>
@@ -208,7 +284,7 @@ const clear = async () => {
       <UIcon
         name="i-mdi-loading"
         class="size-4 animate-spin text-dimmed"
-        :class="{ invisible: !busy }"
+        :class="{ invisible: !busy && !waiting }"
         data-saving
       />
     </div>

@@ -271,7 +271,7 @@ export const homeAssistant = (
     refuseSettings: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/settings/update` fail with this error. */
     refuseSettingsUpdate: undefined as
-      { code: string; message: string } | undefined,
+      { code: string | number; message: string } | undefined,
     /** Spook's sidebar shortcuts, as `spook/sidebar_shortcuts/list` has them. */
     shortcuts: [] as SpookSidebarShortcut[],
     /** Set to make `spook/sidebar_shortcuts/list` fail with this error. */
