@@ -9,11 +9,14 @@ sensor of an area: the devices, entities and areas in an old area, on an
 old floor or carrying an old label are listed, never moved. Moving them
 would merge two, which is not swapping a reference.
 
-A swap only happens where the ID is written out as itself. An entity ID or
-a device ID is distinctive enough to be swapped inside a template as well.
-The ID of an area, floor or label is a plain word, like `kitchen`, that a
-template can use for anything, so it is only swapped where a setting holds
-one of those by its key.
+A swap only happens where the ID is written out as itself. Inside a
+template, an entity ID or a device ID is swapped only where the template
+reader says it is one: looked up, compared, handed on or written out. The
+same text can be something else there, like `sensor.x` reading the member
+`x` of a namespace called `sensor`. A template naming it that way as well
+leaves the place alone whole. The ID of an area, floor or label is a plain
+word, like `kitchen`, that a template can use for anything, so it is only
+swapped where a setting holds one of those by its key.
 
 After the swap, the place is read again with the readers that found it.
 One that still names the old ID by any route, like a template looking an
@@ -40,6 +43,7 @@ from homeassistant.helpers import (
 
 from .config_writing import async_as_run, kind_of
 from .draft_checking import DraftError, draft_entity
+from .helper_sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
 from .reference_fixing import (
     Change,
     Changed,
@@ -51,7 +55,7 @@ from .reference_fixing import (
     is_editor_kind,
 )
 from .removal_evidence import async_deleted_entry
-from .template_reading import is_template_string
+from .template_reading import is_template_string, read_template
 from .usage_finding import (
     DEVICE_USAGES_NOT_READ,
     Reread,
@@ -66,6 +70,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Context, HomeAssistant
 
+    from .template_reading import Span
     from .thing_tools import ThingKind
     from .usage_finding import Usage
 
@@ -89,11 +94,22 @@ _HELPER_NAME: Final = "name"
 # The places that keep their settings in a config entry.
 _ENTRY_KINDS: Final = frozenset({"helper", "template", "group"})
 
+_MIN_MAX: Final = "min_max"
+
+# How the template reader says an entity is spelled out after `states.`.
+_SPELLED_OUT: Final = "states."
+
 _STILL_NAMED: Final = (
     "After swapping what is written out, it still names {old}: by its "
     "name, an alias, its entity registry ID, or in a way only a template "
     "tells, like one putting the ID together. Half a fix is no fix, so "
     "nothing in it was changed. Change it by hand."
+)
+
+_BY_REGISTRY_ID: Final = (
+    "It keeps {old} by the entity registry ID it had, not by its entity "
+    "ID. That ID belonged to the deleted entity, and Spook does not swap "
+    "it, so nothing in it was changed. Change it by hand."
 )
 
 _NOT_READ_AGAIN: Final = (
@@ -132,6 +148,11 @@ def _whole_id(reference: str, kind: ThingKind) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){escaped}(?!\w)")
 
 
+def _inside(start: int, end: int, spans: list[Span]) -> bool:
+    """Return whether a stretch of a template sits inside one of these literals."""
+    return any(span.start <= start and end <= span.end for span in spans)
+
+
 def _holds_exactly(node: Any, values: frozenset[str]) -> bool:
     """Return whether any of these values is written out anywhere in a node."""
     if not values:
@@ -168,6 +189,9 @@ class Swap:
     conflicts: int = 0
     #: Device steps that also name an entity of the old device.
     device_steps: int = 0
+    #: Templates writing the old ID out as something else too, like the
+    #: member of a namespace of their own.
+    not_references: int = 0
     _pattern: re.Pattern[str] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -211,10 +235,46 @@ class Swap:
             or not is_template_string(value)
         ):
             return value
+        return self._template(value)
 
-        value, count = self._pattern.subn(lambda _: self.new, value)
-        self.swapped += count
-        return value
+    def _template(self, template: str) -> str:
+        """Return a template with the old ID swapped where it is a reference.
+
+        Where the reader finds it: in a literal it looks up, compares, hands
+        on or writes out, or spelled out after `states.`. Written out
+        anywhere else, it is something else that only looks the same. Then
+        the template is handed back as it was, and counted, so the place is
+        left alone whole.
+        """
+        written_out = list(self._pattern.finditer(template))
+        if not written_out:
+            return template
+
+        reading = read_template(template)
+        found = [
+            finding
+            for finding in (*reading.findings, *reading.written)
+            if finding.value == self.old
+        ]
+        spans = [
+            finding.span
+            for finding in found
+            if finding.span is not None and not finding.span.folded
+        ]
+        spelled_out = any(
+            finding.span is None and finding.lookup == _SPELLED_OUT for finding in found
+        )
+
+        for match in written_out:
+            if not (
+                _inside(match.start(), match.end(), spans)
+                or (spelled_out and template[: match.start()].endswith(_SPELLED_OUT))
+            ):
+                self.not_references += 1
+                return template
+
+        self.swapped += len(written_out)
+        return self._pattern.sub(lambda _: self.new, template)
 
     def _list(self, values: list[Any], key: Any) -> list[Any]:
         """Return a list with the old ID swapped.
@@ -260,6 +320,16 @@ class Swap:
 
     def changed(self, config: Any) -> Changed:
         """Return what a place holds after the swap, or why it stays."""
+        if self.not_references:
+            return Changed(
+                refusal=(
+                    f"A template writes out {self.old} as something that is "
+                    "not a reference to it, like the member of a namespace "
+                    "of its own. Swapping it there would break the template, "
+                    "and half a fix is no fix, so nothing in it was changed. "
+                    "Change it by hand."
+                )
+            )
         if self.conflicts:
             return Changed(
                 refusal=(
@@ -324,9 +394,26 @@ class Replacing:
         ids: set[str] = set()
         if (entry := er.async_get(hass).async_get(self.old)) is not None:
             ids.add(entry.id)
-        if (deleted := async_deleted_entry(hass, self.old)) is not None:
-            ids.add(deleted.id)
+        if (deleted := self._deleted_registry_id(hass)) is not None:
+            ids.add(deleted)
         return frozenset(ids)
+
+    def _deleted_registry_id(self, hass: HomeAssistant) -> str | None:
+        """Return the entity registry ID the old entity had, when it was deleted."""
+        if self.kind != "entity":
+            return None
+        deleted = async_deleted_entry(hass, self.old)
+        return deleted.id if deleted is not None else None
+
+    def written_as(self, hass: HomeAssistant) -> tuple[str, ...]:
+        """Return every way a place can keep the old one, to find them all by.
+
+        A helper keeps a deleted entity by the entity registry ID it had as
+        written, with nothing to resolve it to. A registered one resolves
+        to its entity ID, and is found by that.
+        """
+        deleted = self._deleted_registry_id(hass)
+        return (self.old,) if deleted is None else (self.old, deleted)
 
     def change(self, hass: HomeAssistant, usage: Usage) -> Change:
         """Return the change of the place a usage was found in.
@@ -345,9 +432,13 @@ class Replacing:
             else:
                 swapped = swap.apply(config)
 
+            if _holds_exactly(swapped, self.old_registry_ids(hass)):
+                return Changed(refusal=_BY_REGISTRY_ID.format(old=self.old))
             changed = swap.changed(swapped)
             if changed.refusal is not None:
                 return changed
+            if (refusal := self._too_few(hass, usage, swapped)) is not None:
+                return Changed(refusal=refusal)
             if (
                 refusal := await self._async_still_named(hass, usage, swapped)
             ) is not None:
@@ -356,13 +447,33 @@ class Replacing:
 
         return _change
 
+    def _too_few(self, hass: HomeAssistant, usage: Usage, swapped: Any) -> str | None:
+        """Return why a min/max helper cannot take the swap, if it cannot.
+
+        One holding both the old and the new one keeps only the new one
+        after the swap: below the members it works over.
+        """
+        entry_id = config_entry_id_of(hass, usage)
+        entry = (
+            None if entry_id is None else hass.config_entries.async_get_entry(entry_id)
+        )
+        if entry is None or entry.domain != _MIN_MAX:
+            return None
+
+        members = swapped.get(MIN_MAX_ENTITY_IDS) or []
+        if len(members) >= MIN_MAX_MINIMUM_MEMBERS:
+            return None
+        return (
+            f"After the swap it would have {len(members)} member, as it holds "
+            f"{self.new} already, and it needs at least "
+            f"{MIN_MAX_MINIMUM_MEMBERS}. Nothing in it was changed: add "
+            "another first, or delete it with spook__delete_helper."
+        )
+
     async def _async_still_named(
         self, hass: HomeAssistant, usage: Usage, swapped: Any
     ) -> str | None:
         """Return why a swapped place still names the old ID, if it does."""
-        if _holds_exactly(swapped, self.old_registry_ids(hass)):
-            return _STILL_NAMED.format(old=self.old)
-
         if (reread := await self._async_reread(hass, usage, swapped)) is None:
             return _NOT_READ_AGAIN
 
@@ -549,9 +660,13 @@ async def async_replace_reference(
         usages = await async_find_device_usages(hass, replacing.old)
         not_looked_at = NOT_LOOKED_AT["device"]
     else:
-        usages = await async_find_usages(
-            hass, replacing.old, (replacing.kind,), unreadable_dashboards=unreadable
-        )
+        usages = []
+        for written in replacing.written_as(hass):
+            usages.extend(
+                await async_find_usages(
+                    hass, written, (replacing.kind,), unreadable_dashboards=unreadable
+                )
+            )
         not_looked_at = NOT_LOOKED_AT[
             "entity" if replacing.kind == "entity" else "registry"
         ]

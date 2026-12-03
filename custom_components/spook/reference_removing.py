@@ -19,7 +19,7 @@ from homeassistant.const import CONF_ENTITIES
 
 from .entity_filtering import async_filter_known_entity_ids
 from .entity_renames import async_get_entity_renames
-from .helper_sources import MIN_MAX_ENTITY_IDS
+from .helper_sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
 from .reference_fixing import (
     Changed,
     Place,
@@ -35,12 +35,10 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Context, HomeAssistant
 
-    from .reference_fixing import Change
+    from .reference_fixing import Change, Precondition
     from .usage_finding import Usage
 
-# A min/max helper takes at least two members, like its repair keeps.
 _MIN_MAX: Final = "min_max"
-_MIN_MAX_MINIMUM_MEMBERS: Final = 2
 
 # Where a scene keeps its entities, and what the editor remembers of them.
 _SCENE_KEYS: Final = ("entities", "metadata")
@@ -99,20 +97,29 @@ def async_check_removed(hass: HomeAssistant, entity_id: str) -> Removed:
     return Removed(entity_id, frozenset(written_as))
 
 
-def _proven(
-    hass: HomeAssistant, entity_id: str, change: Callable[[Any, Removed], Changed]
-) -> Change:
-    """Return a change that asks for the proof again, right before it is made.
+def _still_proven(hass: HomeAssistant, entity_id: str) -> Precondition:
+    """Return what asks for the proof again, right before a place is written.
 
     The list can have sat in front of somebody for a while, and the entity
-    can have come back meanwhile: then it is not taken out of anything.
+    can come back while a place is read and checked: then it is not taken
+    out of anything. Asked after the last read, with nothing awaited in
+    between, so it is the answer of the moment of writing.
     """
 
-    async def _change(config: Any) -> Changed:
+    def _why_not() -> str | None:
         try:
-            removed = async_check_removed(hass, entity_id)
+            async_check_removed(hass, entity_id)
         except NoProofError as err:
-            return Changed(refusal=str(err))
+            return str(err)
+        return None
+
+    return _why_not
+
+
+def _taking_out(removed: Removed, change: Callable[[Any, Removed], Changed]) -> Change:
+    """Return a change taking the removed entity out of what a place holds."""
+
+    async def _change(config: Any) -> Changed:
         return change(config, removed)
 
     return _change
@@ -195,13 +202,15 @@ async def _async_place(
     context: Context,
 ) -> Place:
     """Return what taking the entity out does to one place, done when acting."""
+    still_proven = _still_proven(hass, removed.entity_id)
     if usage.kind == "scene":
         return await async_change_editor_place(
             hass,
             usage,
-            _proven(hass, removed.entity_id, _out_of_scene),
+            _taking_out(removed, _out_of_scene),
             act=act,
             context=context,
+            precondition=still_proven,
         )
 
     # A group made in the UI keeps its members in its config entry. One
@@ -210,8 +219,9 @@ async def _async_place(
         return await async_change_entry_place(
             hass,
             usage,
-            _proven(hass, removed.entity_id, _out_of_members(CONF_ENTITIES, 1)),
+            _taking_out(removed, _out_of_members(CONF_ENTITIES, 1)),
             act=act,
+            precondition=still_proven,
         )
 
     entry_id = config_entry_id_of(hass, usage)
@@ -220,12 +230,11 @@ async def _async_place(
         return await async_change_entry_place(
             hass,
             usage,
-            _proven(
-                hass,
-                removed.entity_id,
-                _out_of_members(MIN_MAX_ENTITY_IDS, _MIN_MAX_MINIMUM_MEMBERS),
+            _taking_out(
+                removed, _out_of_members(MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS)
             ),
             act=act,
+            precondition=still_proven,
         )
 
     return _left_alone(usage, removed)
@@ -237,10 +246,19 @@ async def async_remove_reference(
     """Find every place the removed entity is in, and take it out when acting.
 
     Found again on every call, so the call that acts acts on what is there.
+    By every way it is written: a helper can keep a deleted entity by the
+    entity registry ID it had, and only that.
     """
+    usages: list[Usage] = []
+    for written in (
+        removed.entity_id,
+        *sorted(removed.written_as - {removed.entity_id}),
+    ):
+        usages.extend(await async_find_usages(hass, written, ("entity",)))
+
     places: list[Place] = []
     seen: set[tuple[str, str]] = set()
-    for usage in await async_find_usages(hass, removed.entity_id, ("entity",)):
+    for usage in usages:
         if (usage.kind, usage.id) in seen:
             continue
         seen.add((usage.kind, usage.id))

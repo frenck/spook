@@ -28,7 +28,7 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 
-from custom_components.spook import reference_fixing
+from custom_components.spook import reference_fixing, reference_replacing
 import pytest
 from tests.repair_helpers import async_delete_entity
 
@@ -749,3 +749,116 @@ async def test_a_scene_holding_both_is_left_alone(
     assert place["status"] == "left_alone"
     assert "both" in place["why"]
     assert _file(hass, "scenes.yaml")[0]["entities"] == {_OLD: "20", _NEW: "21"}
+
+
+async def test_a_helper_saved_meanwhile_is_never_written_over(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a helper saved in its options flow while Spook checks it stays.
+
+    Spook's lock keeps Spook out, not the helper's own settings dialog.
+    """
+    still_names = reference_replacing.async_still_names
+
+    async def _saved_meanwhile(*args: Any) -> bool:
+        # Every place is read again: a save each time, so each is a change.
+        entry = _derivative(hass)
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, "round": entry.options["round"] + 1}
+        )
+        return await still_names(*args)
+
+    with patch.object(reference_replacing, "async_still_names", _saved_meanwhile):
+        result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["helper", _derivative(hass).entry_id]
+    assert place["status"] == "failed"
+    assert "changed while" in place["why"]
+    assert _derivative(hass).options["round"] > 1
+    assert _derivative(hass).options["source"] == _OLD
+
+
+async def test_a_min_max_helper_is_never_left_with_one_member(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a min/max helper over the old and the new one is left alone.
+
+    The swap would leave it with the new one only: one member, and nothing
+    to take the lowest or highest of.
+    """
+    both = MockConfigEntry(
+        domain="min_max",
+        title="Warmest",
+        options={"name": "Warmest", "entity_ids": [_OLD, _NEW], "type": "max"},
+    )
+    both.add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["helper", both.entry_id]
+    assert place["status"] == "left_alone"
+    assert "at least 2" in place["why"]
+    assert both.options["entity_ids"] == [_OLD, _NEW]
+
+
+async def test_a_helper_keeping_the_deleted_registry_id_is_listed(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a helper keeping a deleted entity by its registry ID is found.
+
+    Nothing resolves that ID any more, so the helper keeps it as written.
+    It is listed, and left alone saying so, never missed.
+    """
+    gone = async_delete_entity(hass, "sensor.gone")
+    by_id = MockConfigEntry(
+        domain="min_max",
+        title="Coldest",
+        options={
+            "name": "Coldest",
+            "entity_ids": [gone.id, "sensor.outside"],
+            "type": "min",
+        },
+    )
+    by_id.add_to_hass(hass)
+
+    result = await call(
+        _NAME, hass_admin_user, old="sensor.gone", new=_NEW, confirm=True
+    )
+
+    place = _by_place(result.data)["helper", by_id.entry_id]
+    assert place["status"] == "left_alone"
+    assert "registry ID" in place["why"]
+    assert by_id.options["entity_ids"] == [gone.id, "sensor.outside"]
+
+
+async def test_a_name_of_the_template_own_is_never_swapped(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test `sensor.old_temperature` reading a namespace keeps the place whole.
+
+    The template looks the sensor up, and reads a member of a namespace it
+    called `sensor` too. Swapping both breaks the second, swapping one is
+    half a fix.
+    """
+    template = (
+        "{% set sensor = namespace(old_temperature=5) %}"
+        "{{ states('sensor.old_temperature') }} {{ sensor.old_temperature }}"
+    )
+    await _add_automation(
+        hass,
+        {
+            "id": "own_name",
+            "alias": "Own name",
+            "triggers": [{"trigger": "state", "entity_id": _OLD}],
+            "actions": [{"action": "notify.notify", "data": {"message": template}}],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["automation", "automation.own_name"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    own_name = _automation(hass, "own_name")
+    assert own_name["triggers"][0]["entity_id"] == _OLD
+    assert own_name["actions"][0]["data"]["message"] == template

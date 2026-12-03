@@ -19,6 +19,11 @@ right before the write, so it can check again what it depends on. The dry run
 asks it once, on what is there. The real one asks it again, on what is
 there right then, read under the lock it is written under. Somebody
 editing in between is never written over.
+
+What a change depends on outside the place itself, like the proof an
+entity was removed, is a `Precondition`. Asked last, after the final read
+and with nothing awaited between it and the write: the world can move on
+while a change is worked out.
 """
 
 from __future__ import annotations
@@ -83,6 +88,14 @@ class Changed:
 
 type Change = Callable[[Any], Awaitable[Changed]]
 
+#: Why a place may not be written after all, asked right before the write.
+#: None when it may. Never awaits, so nothing can happen in between.
+type Precondition = Callable[[], str | None]
+
+_CHANGED_MEANWHILE: Final = (
+    "It changed while Spook was working on it. Nothing in it was changed: look again."
+)
+
 
 @dataclass(slots=True)
 # One row of the answer, with everything a model needs to word it.
@@ -106,14 +119,18 @@ class Place:
 
     def leave(self, why: str) -> Place:
         """Leave it as it is, saying why."""
-        self.status = "left_alone"
-        self.why = why
-        return self
+        return self._unchanged("left_alone", why)
 
     def fail(self, why: str) -> Place:
         """Say it could not be changed, and why."""
-        self.status = "failed"
+        return self._unchanged("failed", why)
+
+    def _unchanged(self, status: Status, why: str) -> Place:
+        """Say nothing in it changed: a change worked out first is not counted."""
+        self.status = status
         self.why = why
+        self.count = 0
+        self.extra.pop("check", None)
         return self
 
     def take(self, changed: Changed, *, act: bool) -> bool:
@@ -215,6 +232,7 @@ class _Write:
     key: str
     before: Any
     after: Any
+    precondition: Precondition | None = None
 
 
 async def _async_write(hass: HomeAssistant, place: Place, write: _Write) -> bool:
@@ -229,10 +247,11 @@ async def _async_write(hass: HomeAssistant, place: Place, write: _Write) -> bool
             place.fail(str(current.data["error"]))  # type: ignore[index]
             return False
         if stored(hass, kind, current, key) != write.before:
-            place.fail(
-                "It changed while Spook was working on it. Nothing in it was "
-                "changed: look again."
-            )
+            place.fail(_CHANGED_MEANWHILE)
+            return False
+
+        if write.precondition is not None and (why := write.precondition()):
+            place.leave(why)
             return False
 
         put(hass, kind, current, key, write.after)
@@ -263,13 +282,14 @@ async def _async_reloaded(
     return place
 
 
-async def async_change_editor_place(
+async def async_change_editor_place(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     usage: Usage,
     change: Change,
     *,
     act: bool,
     context: Context,
+    precondition: Precondition | None = None,
 ) -> Place:
     """Change an automation, script or scene through the editor's own view.
 
@@ -296,7 +316,8 @@ async def async_change_editor_place(
                 "Nothing in it was changed."
             )
 
-        if not await _async_write(hass, place, _Write(kind, key, before, after)):
+        write = _Write(kind, key, before, after, precondition)
+        if not await _async_write(hass, place, write):
             return place
 
     return await _async_reloaded(hass, place, kind, key, context)
@@ -349,13 +370,23 @@ def config_entry_id_of(hass: HomeAssistant, usage: Usage) -> str | None:
 
 
 async def async_change_entry_place(
-    hass: HomeAssistant, usage: Usage, change: Change, *, act: bool
+    hass: HomeAssistant,
+    usage: Usage,
+    change: Change,
+    *,
+    act: bool,
+    precondition: Precondition | None = None,
 ) -> Place:
     """Change the settings of a helper made in the UI, then reload it.
 
     The way the repairs about group members and helper sources do: a
     running helper carries on with what it was set up with, until it is
     reloaded. One set up in YAML is left alone.
+
+    Spook's lock keeps Spook's own writers out, not the helper's options
+    flow: somebody can save it, or delete it, while the change is worked
+    out. So right before the update, it has to be the same entry holding
+    the same settings, or nothing is written over.
     """
     place = Place.of(usage)
 
@@ -370,9 +401,18 @@ async def async_change_entry_place(
                 "it there, then reload."
             )
 
-        changed = await change(dict(entry.options))
+        before = dict(entry.options)
+        changed = await change(dict(before))
         if not place.take(changed, act=act):
             return place
+
+        if (
+            hass.config_entries.async_get_entry(entry.entry_id) is not entry
+            or dict(entry.options) != before
+        ):
+            return place.fail(_CHANGED_MEANWHILE)
+        if precondition is not None and (why := precondition()):
+            return place.leave(why)
 
         hass.config_entries.async_update_entry(entry, options=changed.config)
 

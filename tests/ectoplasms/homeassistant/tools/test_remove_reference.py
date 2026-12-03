@@ -20,7 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
-from custom_components.spook import reference_removing
+from custom_components.spook import reference_fixing, reference_removing
 from custom_components.spook.entity_renames import async_setup_entity_renames
 import pytest
 from tests.repair_helpers import async_delete_entity
@@ -309,3 +309,59 @@ async def test_the_proof_is_asked_again_before_each_place(
     assert _GONE in _group(hass).options["entities"]
     assert _GONE in _min_max(hass).options["entity_ids"]
     assert _GONE in _scenes(hass)[0]["entities"]
+
+
+async def test_one_that_comes_back_while_a_place_is_checked_stays(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the proof is asked last, after the scene is read under the lock.
+
+    The lamp comes back while Home Assistant validates the scene without it,
+    after every earlier check passed. It stays in the scene.
+    """
+    async_delete_entity(hass, _GONE)
+    validate = reference_fixing.async_validate
+
+    async def _comes_back(*args: Any, **kwargs: Any) -> Any:
+        er.async_get(hass).async_get_or_create(
+            "light", "spook_test", "old_lamp", suggested_object_id="old_lamp"
+        )
+        hass.states.async_set(_GONE, "on")
+        return await validate(*args, **kwargs)
+
+    with patch.object(reference_fixing, "async_validate", _comes_back):
+        result = await call(_NAME, hass_admin_user, entity_id=_GONE, confirm=True)
+
+    # Back, it is no longer removed: which check says so first is beside
+    # the point, only that it is asked after the scene was read.
+    place = _by_place(result.data)["scene", "scene.evening"]
+    assert place["status"] == "left_alone"
+    assert "Nothing was changed" in place["why"]
+    assert "count" not in place
+    assert _GONE in _scenes(hass)[0]["entities"]
+
+
+async def test_a_helper_keeping_only_the_registry_id_is_found(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a helper keeping the deleted lamp by its registry ID only.
+
+    A min/max helper keeps a member by its entity registry ID as well. Once
+    the entity is deleted that ID resolves to nothing, and is kept as written.
+    """
+    gone = async_delete_entity(hass, _GONE)
+    by_id = MockConfigEntry(
+        domain="min_max",
+        title="Darkest",
+        options={
+            "name": "Darkest",
+            "entity_ids": [gone.id, "sensor.one", "sensor.two"],
+            "type": "min",
+        },
+    )
+    by_id.add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_GONE, confirm=True)
+
+    assert _by_place(result.data)["helper", by_id.entry_id]["status"] == "changed"
+    assert by_id.options["entity_ids"] == ["sensor.one", "sensor.two"]

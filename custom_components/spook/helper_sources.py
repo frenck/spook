@@ -174,6 +174,9 @@ def _source_values(entry: ConfigEntry) -> set[str]:
 # registry IDs or entity IDs (both resolved via ``er.async_resolve_entity_id``).
 MIN_MAX_ENTITY_IDS = "entity_ids"
 
+# A min/max helper works over at least two members: with one, it is that one.
+MIN_MAX_MINIMUM_MEMBERS = 2
+
 
 def async_helper_sources(entry: ConfigEntry) -> set[str]:
     """Return every source reference a helper is configured with."""
