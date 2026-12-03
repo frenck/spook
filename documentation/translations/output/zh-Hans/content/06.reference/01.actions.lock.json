@@ -661,6 +661,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "entity-search",
+      "hash": "7275c0bae0436b8f",
+      "source": "3abfecfaeda06d85",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "floor": "楼层",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "d0231dffd9e9e0c2",
       "source": "0e764423d96cd0c0",

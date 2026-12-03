@@ -821,6 +821,24 @@ Data:
 
 Documentation: https://spook.boo/misc#restart
 
+### `homeassistant.search_entities`: Search entities
+
+Lists the entities that match everything you search by, like every battery sensor in the attic. Hidden, config and diagnostic entities included. The response goes straight into the target of another action.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `area_id` (optional, area, one or a list): In one of these areas. An entity without an area of its own is in the area of its device.
+- `floor_id` (optional, floor, one or a list): In an area on one of these floors.
+- `label_id` (optional, label, one or a list): With one of these labels, on the entity itself, on its device, or on its area.
+- `device_id` (optional, device, one or a list): Belonging to one of these devices.
+- `domain` (optional, text, one or a list): Of one of these domains, the part of the entity ID before the dot. Example: `sensor`.
+- `device_class` (optional, text, one or a list): With one of these device classes. Example: `battery`.
+- `integration` (optional, text, one or a list): Provided by one of these integrations. Example: `zha`.
+
+Documentation: https://spook.boo/entities#search-entities
+
 ### `homeassistant.set_area_aliases`: Sets aliases for an area
 
 Sets aliases for an area. Overwrites and removes any existing aliases, fully replacing them with the new ones.

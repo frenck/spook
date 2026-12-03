@@ -33,15 +33,15 @@
     },
     {
       "id": "actions",
-      "hash": "26103101a129dae2",
-      "source": "141df6b5d97b1095",
+      "hash": "8af19c4c6702f650",
+      "source": "586cd1f80a6c1b08",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-entity",
@@ -393,6 +393,40 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "search-entities",
+      "hash": "5b6b5809b587684f",
+      "source": "97940004e85f0b8f",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Device": "Gerät",
+        "Domain": "Domain",
+        "Integration": "Integration",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

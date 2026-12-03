@@ -33,15 +33,15 @@
     },
     {
       "id": "actions",
-      "hash": "6e0a2566b8ab5336",
-      "source": "141df6b5d97b1095",
+      "hash": "57261c4c7b3723c5",
+      "source": "586cd1f80a6c1b08",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-entity",
@@ -393,6 +393,40 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "search-entities",
+      "hash": "17081cedac7ac681",
+      "source": "97940004e85f0b8f",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Device": "Apparaat",
+        "Domain": "Domein",
+        "Integration": "Integratie",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

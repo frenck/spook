@@ -1082,6 +1082,9 @@
     "schedule_blocks_invalid": {
       "message": "Those time blocks do not work for {entity_id}: {error}. Nothing has been changed."
     },
+    "search_entities_without_filters": {
+      "message": "Search by at least one thing: an area, floor, label, device, domain, device class or integration."
+    },
     "sequence_attach_failed": {
       "message": "Could not attach the first step of a sequence trigger."
     },
@@ -3060,6 +3063,40 @@
     "homeassistant_list_orphaned_database_entities": {
       "name": "List all orphaned database entities",
       "description": "Lists all orphaned database entities unclaimed by any integration."
+    },
+    "homeassistant_search_entities": {
+      "name": "Search entities",
+      "description": "Lists the entities that match everything you search by, like every battery sensor in the attic. Hidden, config and diagnostic entities included. The response goes straight into the target of another action.",
+      "fields": {
+        "area_id": {
+          "name": "Area",
+          "description": "In one of these areas. An entity without an area of its own is in the area of its device."
+        },
+        "floor_id": {
+          "name": "Floor",
+          "description": "In an area on one of these floors."
+        },
+        "label_id": {
+          "name": "Label",
+          "description": "With one of these labels, on the entity itself, on its device, or on its area."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Belonging to one of these devices."
+        },
+        "domain": {
+          "name": "Domain",
+          "description": "Of one of these domains, the part of the entity ID before the dot."
+        },
+        "device_class": {
+          "name": "Device class",
+          "description": "With one of these device classes."
+        },
+        "integration": {
+          "name": "Integration",
+          "description": "Provided by one of these integrations."
+        }
+      }
     },
     "homeassistant_restart": {
       "name": "Restart",

@@ -608,6 +608,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "entity-search",
+      "hash": "646eb5d048ed445f",
+      "source": "3abfecfaeda06d85",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade",
+        "floor": "andar",
+        "label": "etiqueta"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "5a763659d073115c",
       "source": "0e764423d96cd0c0",

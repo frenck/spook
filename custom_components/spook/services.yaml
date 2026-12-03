@@ -1859,6 +1859,70 @@ homeassistant_list_orphaned_database_entities:
   description: >-
     Lists all orphaned database entities unclaimed by any integration.
 
+homeassistant_search_entities:
+  name: Search entities 👻
+  description: >-
+    Lists the entities that match everything you search by, like every
+    battery sensor in the attic. Hidden, config and diagnostic entities
+    included. The response goes straight into the target of another action.
+  fields:
+    area_id:
+      name: Area
+      description: >-
+        In one of these areas. An entity without an area of its own is in the
+        area of its device.
+      required: false
+      selector:
+        area:
+          multiple: true
+    floor_id:
+      name: Floor
+      description: In an area on one of these floors.
+      required: false
+      selector:
+        floor:
+          multiple: true
+    label_id:
+      name: Label
+      description: >-
+        With one of these labels, on the entity itself, on its device, or on
+        its area.
+      required: false
+      selector:
+        label:
+          multiple: true
+    device_id:
+      name: Device
+      description: Belonging to one of these devices.
+      required: false
+      selector:
+        device:
+          multiple: true
+    domain:
+      name: Domain
+      description: Of one of these domains, the part of the entity ID before the dot.
+      required: false
+      example: sensor
+      selector:
+        text:
+          multiple: true
+    device_class:
+      name: Device class
+      description: With one of these device classes.
+      required: false
+      example: battery
+      selector:
+        text:
+          multiple: true
+    integration:
+      name: Integration
+      description: Provided by one of these integrations.
+      required: false
+      example: zha
+      selector:
+        text:
+          multiple: true
+
 homeassistant_restart:
   name: Restart 👻
   description: Restarts Home Assistant.
