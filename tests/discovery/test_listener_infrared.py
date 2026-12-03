@@ -740,6 +740,34 @@ async def test_only_the_last_few_bursts_are_kept(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.usefixtures("_daikin_arc")
+async def test_every_burst_is_forgotten_after_its_own_half_second(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A burst after it does not keep the one before in memory any longer."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    listener, _ = await _listener(hass, DAIKIN_ARC)
+
+    _press(receiver, VOLUME_UP)
+    freezer.tick(timedelta(seconds=0.3))
+    _press(receiver, VOLUME_DOWN)
+    assert [burst for _, burst in listener._bursts[RECEIVER].heard] == [  # noqa: SLF001
+        VOLUME_UP,
+        VOLUME_DOWN,
+    ]
+
+    freezer.tick(timedelta(seconds=0.25))
+    async_fire_time_changed(hass)
+    assert [burst for _, burst in listener._bursts[RECEIVER].heard] == [  # noqa: SLF001
+        VOLUME_DOWN
+    ]
+
+    freezer.tick(timedelta(seconds=0.3))
+    async_fire_time_changed(hass)
+    assert not listener._bursts  # noqa: SLF001
+
+
+@pytest.mark.usefixtures("_daikin_arc")
 async def test_bursts_far_apart_are_not_one_press(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

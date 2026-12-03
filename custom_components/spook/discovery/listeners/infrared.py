@@ -113,9 +113,8 @@ class _Bursts:
     #: What forgets them before their time is up.
     forget: CALLBACK_TYPE
 
-    #: When the last one came, on the event loop's clock.
-    at: float
-    heard: list[list[int]] = field(default_factory=list)
+    #: Each burst with when it came, on the event loop's clock. Oldest first.
+    heard: list[tuple[float, list[int]]] = field(default_factory=list)
 
 
 # pylint: disable-next=too-many-instance-attributes
@@ -367,29 +366,60 @@ class InfraredListener:
         """Return the bursts a receiver heard just before this one, and remember it.
 
         Only while a rule can join them, and only the ones that came close
-        enough after each other to be one press.
+        enough before it to be one press.
         """
         if not self._joins:
             return []
 
         now = self._hass.loop.time()
-        earlier: list[list[int]] = []
-        if (bursts := self._bursts.pop(receiver, None)) is not None:
-            bursts.forget()
-            if now - bursts.at <= BURST_SECONDS:
-                earlier = bursts.heard
+        earlier = [
+            (at, burst)
+            for at, burst in self._async_forget_bursts(receiver)
+            if now - at <= BURST_SECONDS
+        ]
+
+        self._async_keep_bursts(
+            receiver, [*earlier, (now, timings)][-(MOST_BURSTS - 1) :]
+        )
+        return [burst for _, burst in earlier]
+
+    @callback
+    def _async_forget_bursts(self, receiver: str) -> list[tuple[float, list[int]]]:
+        """Forget the bursts of a receiver, and return what they were."""
+        if (bursts := self._bursts.pop(receiver, None)) is None:
+            return []
+
+        bursts.forget()
+        return bursts.heard
+
+    @callback
+    def _async_keep_bursts(
+        self, receiver: str, heard: list[tuple[float, list[int]]]
+    ) -> None:
+        """Remember bursts, each for its own half second, not one more."""
+        if not heard:
+            return
 
         @callback
         def _async_time_is_up(_now: datetime) -> None:
-            if self._bursts.get(receiver) is remembered:
-                del self._bursts[receiver]
+            if self._bursts.get(receiver) is not remembered:
+                return
 
+            # The oldest one's time is up, that is what this timer was for.
+            # The others keep what is left of theirs.
+            del self._bursts[receiver]
+            now = self._hass.loop.time()
+            self._async_keep_bursts(
+                receiver,
+                [(at, burst) for at, burst in heard[1:] if now - at < BURST_SECONDS],
+            )
+
+        oldest = heard[0][0]
+        delay = max(oldest + BURST_SECONDS - self._hass.loop.time(), 0)
         remembered = self._bursts[receiver] = _Bursts(
-            forget=async_call_later(self._hass, BURST_SECONDS, _async_time_is_up),
-            at=now,
-            heard=[*earlier, timings][-(MOST_BURSTS - 1) :],
+            forget=async_call_later(self._hass, delay, _async_time_is_up),
+            heard=heard,
         )
-        return earlier
 
     @callback
     def _async_count(
