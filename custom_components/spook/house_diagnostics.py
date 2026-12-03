@@ -80,8 +80,9 @@ _SECRET_IN_TEXT: Final = re.compile(
 # A user and password in a URL, `http://admin:hunter2@192.168.1.2`. Up to
 # the last `@` before the path: a password can hold an `@`, `?` or `#` of its
 # own. An `@` in a query cuts away more than a login, which is the safe side.
+# The scheme is optional: `//admin:hunter2@hub` is a URL too.
 _URL_LOGIN: Final = re.compile(
-    r"(?P<scheme>[a-z][a-z0-9+.-]*://)[^/\s]*@", re.IGNORECASE
+    r"(?P<scheme>(?:[a-z][a-z0-9+.-]*:)?//)[^/\s]*@", re.IGNORECASE
 )
 
 # A query value of a URL, `?access_token=abc`. Whether its name is a secret

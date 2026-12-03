@@ -808,6 +808,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "short": "retried with Basic dTpw after a 401",
             "parsed": urlsplit("http://admin:hunter2@hub.local/api"),
             "relative": urlsplit("//alice:secret@hub.local/status"),
+            "relative_text": "polled //alice:secret@hub.local/status",
             "defragged": urldefrag("//alice:secret@hub.local/status#top"),
             "defragged_bytes": urldefrag(b"http://alice:secret@hub.local/"),
         },
@@ -826,6 +827,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "short": f"retried with Basic {REDACTED} after a 401",
         "parsed": f"http://{REDACTED}@hub.local/api",
         "relative": f"//{REDACTED}@hub.local/status",
+        "relative_text": f"polled //{REDACTED}@hub.local/status",
         "defragged": f"//{REDACTED}@hub.local/status#top",
         "defragged_bytes": "<bytes of 30>",
     }
