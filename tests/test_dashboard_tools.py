@@ -1241,6 +1241,7 @@ async def test_what_would_not_show_is_refused(
 
     for args in (
         {"view": "home", "card": "cards.\u00b2", "expected_hash": "x"},
+        {"view": "\u00b2", "card": "cards.0", "expected_hash": "x"},
         {
             "view": "home",
             "config": {"type": "markdown", "visibility": [{"condition": []}]},

@@ -219,8 +219,11 @@ def find_view(
         if shown and isinstance(view, dict) and str(view.get("path", "")) == wanted:
             return index, view
 
+    # Only the digits 0 to 9: `isdigit` also takes a superscript two,
+    # which no int() reads.
     if (
-        wanted.isdigit()
+        wanted.isascii()
+        and wanted.isdigit()
         and int(wanted) < len(views)
         and isinstance(view := views[int(wanted)], dict)
     ):
