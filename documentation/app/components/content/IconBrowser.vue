@@ -257,12 +257,19 @@ function reveal(index: number): void {
   scrollTop.value = element.scrollTop;
 }
 
+// An icon from the address that the grid does not have yet. Searched for
+// in your language, it shows once those words are in: then the grid
+// scrolls to it.
+let revealWhenShown: string | undefined;
+
 function choose(index: number): void {
   const icon = shown.value[index];
   if (!icon) {
     return;
   }
 
+  // Picked by hand: the icon from the address is no longer waited for.
+  revealWhenShown = undefined;
   active.value = index;
   selected.value = icon.name;
   copied.value = false;
@@ -335,10 +342,6 @@ function onKeydown(event: KeyboardEvent): void {
   choose(Math.min(last, Math.max(0, target)));
 }
 
-// An icon from the address that the grid does not have yet. Searched for
-// in your language, it shows once those words are in: then the grid
-// scrolls to it.
-let revealWhenShown: string | undefined;
 let filterChanged = false;
 
 // The same search, with the words of your language in: the results can
