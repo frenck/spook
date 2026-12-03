@@ -7,13 +7,10 @@ was, and that is Spook following its settings, not the tool.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
-from homeassistant.core import Context
-from homeassistant.helpers.llm import LLMContext, ToolInput
 
-from custom_components.spook import llm_tools
 from custom_components.spook.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
@@ -21,12 +18,12 @@ from custom_components.spook.settings import (
 )
 import pytest
 from tests.bare_spook_helpers import bare_spook
+from tests.tool_helpers import async_call_tool
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.llm import ToolResult
 
     from tests.conftest import Upload
 
@@ -43,32 +40,12 @@ async def fixture_set_up_spook(
     await bare_spook(hass, monkeypatch)()
 
 
-async def _call(
-    hass: HomeAssistant, name: str, user: MockUser | None, **tool_args: Any
-) -> ToolResult:
-    """Call one of Spook's tools the way Home Assistant would."""
-    tool = next(
-        tool for tool in llm_tools.async_get_spook_tools(hass) if tool.name == name
-    )
-    return await tool.async_call(
-        hass,
-        ToolInput(tool_name=name, tool_args=tool_args),
-        LLMContext(
-            platform="test",
-            context=None if user is None else Context(user_id=user.id),
-            language="en",
-            assistant="conversation",
-            device_id=None,
-        ),
-    )
-
-
 @pytest.mark.usefixtures("set_up_spook")
 async def test_nothing_set_is_home_assistant_own(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a title and icon that are not set read as nothing."""
-    result = await _call(hass, "spook__get_browser_tab", hass_admin_user)
+    result = await async_call_tool(hass, "spook__get_browser_tab", hass_admin_user)
 
     assert not result.error
     assert result.data == {"title": None, "icon": None}
@@ -84,7 +61,7 @@ async def test_reading_tells_the_title_and_where_the_icon_is(
         {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: image_id}
     )
 
-    result = await _call(hass, "spook__get_browser_tab", hass_admin_user)
+    result = await async_call_tool(hass, "spook__get_browser_tab", hass_admin_user)
 
     assert result.data == {
         "title": "Beach house",
@@ -98,7 +75,7 @@ async def test_reading_tells_the_title_and_where_the_icon_is(
 @pytest.mark.usefixtures("set_up_spook")
 async def test_setting_a_title(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
     """Test a title is set tidied, and an empty one puts Home Assistant's back."""
-    result = await _call(
+    result = await async_call_tool(
         hass, "spook__set_browser_tab", hass_admin_user, title=" Beach house "
     )
 
@@ -106,7 +83,9 @@ async def test_setting_a_title(hass: HomeAssistant, hass_admin_user: MockUser) -
     assert result.data == {"title": "Beach house", "icon": None}
     assert async_get_settings(hass).text(BROWSER_TAB_TITLE) == "Beach house"
 
-    result = await _call(hass, "spook__set_browser_tab", hass_admin_user, title="")
+    result = await async_call_tool(
+        hass, "spook__set_browser_tab", hass_admin_user, title=""
+    )
 
     assert result.data == {"title": None, "icon": None}
 
@@ -116,7 +95,7 @@ async def test_a_title_that_makes_no_sense_changes_nothing(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a title Spook cannot use says why, and changes nothing."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__set_browser_tab",
         hass_admin_user,
@@ -139,7 +118,7 @@ async def test_clearing_the_icon_deletes_its_image(
         {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: image_id}
     )
 
-    result = await _call(
+    result = await async_call_tool(
         hass, "spook__set_browser_tab", hass_admin_user, clear_icon=True
     )
     await hass.async_block_till_done()
@@ -154,7 +133,9 @@ async def test_nothing_to_change_is_an_error(
 ) -> None:
     """Test a call that changes nothing says what it needs."""
     for args in ({}, {"clear_icon": False}):
-        result = await _call(hass, "spook__set_browser_tab", hass_admin_user, **args)
+        result = await async_call_tool(
+            hass, "spook__set_browser_tab", hass_admin_user, **args
+        )
         assert result.error
         assert "Nothing to change" in result.data["error"]
 
@@ -167,15 +148,17 @@ async def test_setting_needs_an_administrator(
 
     Reading without a user is fine: there is nothing personal in it.
     """
-    result = await _call(
+    result = await async_call_tool(
         hass, "spook__set_browser_tab", hass_read_only_user, title="Beach house"
     )
     assert result.error
     assert "administrators" in result.data["error"]
 
-    result = await _call(hass, "spook__set_browser_tab", None, title="Beach house")
+    result = await async_call_tool(
+        hass, "spook__set_browser_tab", None, title="Beach house"
+    )
     assert result.error
     assert "no user" in result.data["error"]
 
     assert async_get_settings(hass).text(BROWSER_TAB_TITLE) is None
-    assert not (await _call(hass, "spook__get_browser_tab", None)).error
+    assert not (await async_call_tool(hass, "spook__get_browser_tab", None)).error
