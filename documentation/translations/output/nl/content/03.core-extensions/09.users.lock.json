@@ -104,8 +104,8 @@
     },
     {
       "id": "list-users",
-      "hash": "a4ca935998178850",
-      "source": "2056888966a39d00",
+      "hash": "a994f9f8ab382fe3",
+      "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "Gebruikers",
         "Settings": "Instellingen",
@@ -130,8 +130,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "e9f1c59d7cf0528d",
-      "source": "3a0bb12cbd0a6a12",
+      "hash": "22e50b322d9b45a1",
+      "source": "8ba76e5fc6a4829e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "User ID": "Gebruiker-ID",
@@ -154,8 +154,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "0964ae6405bce8de",
-      "source": "eab75847d5010b0b",
+      "hash": "ebdccdd583b21041",
+      "source": "ab301af639ece964",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

@@ -143,8 +143,8 @@
     },
     {
       "id": "list-users",
-      "hash": "a54ec8e8d6cc1e39",
-      "source": "2056888966a39d00",
+      "hash": "b84310f4f2b93bc5",
+      "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "ユーザー",
         "Settings": "設定",
@@ -186,8 +186,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "f0b6e44891c20a19",
-      "source": "3a0bb12cbd0a6a12",
+      "hash": "19b9846060d4649f",
+      "source": "8ba76e5fc6a4829e",
       "glossary": {
         "Add action": "アクションを追加",
         "User ID": "ユーザー ID",
@@ -227,8 +227,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "1180f33b6a890525",
-      "source": "eab75847d5010b0b",
+      "hash": "769c809acce6e87e",
+      "source": "ab301af639ece964",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",

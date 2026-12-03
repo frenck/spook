@@ -163,7 +163,7 @@ Documentation: https://spook.boo/other-features#triggers-in-order
 
 ### `spook.signed_in`: Somebody signed in
 
-Fires when somebody signs in to Home Assistant, in a browser or an app. Spotted the moment that browser or app connects, which it does right away. Coming back, or staying signed in, does not count.
+Fires when somebody signs in to Home Assistant, in a browser or an app. Spotted when a browser or app connects, which it does right after signing in. A sign-in over the REST API only waits for the next one that connects. Sign-ins while the trigger is not listening are not reported afterwards. Coming back, or staying signed in, does not count.
 
 Options:
 

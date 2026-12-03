@@ -142,8 +142,8 @@
     },
     {
       "id": "list-users",
-      "hash": "59c5a17a232088f7",
-      "source": "2056888966a39d00",
+      "hash": "45be1db8b6d6b9b2",
+      "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "Utenti",
         "Settings": "Impostazioni",
@@ -185,8 +185,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "efc1009a57759fbe",
-      "source": "3a0bb12cbd0a6a12",
+      "hash": "5b14af81bf0f29e4",
+      "source": "8ba76e5fc6a4829e",
       "glossary": {
         "Add action": "Aggiungi azione",
         "User ID": "ID utente",
@@ -226,8 +226,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "54e9e8dbbce75119",
-      "source": "eab75847d5010b0b",
+      "hash": "a8e15588572b3a9f",
+      "source": "ab301af639ece964",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
