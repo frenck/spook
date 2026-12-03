@@ -17,7 +17,7 @@ from ....llm_tools import (
     error,
 )
 from ....timeline_tools import TimelineError, async_timeline
-from ....why_tools import entity_id_argument, time_argument
+from ....why_tools import WINDOW_ARGUMENTS, entity_id_argument
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -58,21 +58,7 @@ class SpookTool(AbstractSpookTool):
                 "area",
                 description="Only this area, by its ID or name.",
             ): str,
-            probatio.Optional(
-                "start_time",
-                description=(
-                    "Start of the window as an ISO 8601 datetime. Local time is "
-                    "used when no UTC offset is given (default: 24 hours before "
-                    "end_time). No earlier than the recorder keeps."
-                ),
-            ): probatio.All(str, time_argument),
-            probatio.Optional(
-                "end_time",
-                description=(
-                    "End of the window as an ISO 8601 datetime. Local time is "
-                    "used when no UTC offset is given (default: now)."
-                ),
-            ): probatio.All(str, time_argument),
+            **WINDOW_ARGUMENTS,
             probatio.Optional(
                 "limit",
                 description=(

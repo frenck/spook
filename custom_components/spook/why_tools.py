@@ -194,6 +194,26 @@ def time_argument(value: str) -> datetime:
     return dt_util.as_utc(moment)
 
 
+# The window a tool looks in, as both `why_not` and `timeline` take it.
+WINDOW_ARGUMENTS: Final = {
+    probatio.Optional(
+        "start_time",
+        description=(
+            "Start of the window as an ISO 8601 datetime. Local time is "
+            "used when no UTC offset is given (default: 24 hours before "
+            "end_time). No earlier than the recorder keeps."
+        ),
+    ): probatio.All(str, time_argument),
+    probatio.Optional(
+        "end_time",
+        description=(
+            "End of the window as an ISO 8601 datetime. Local time is "
+            "used when no UTC offset is given (default: now)."
+        ),
+    ): probatio.All(str, time_argument),
+}
+
+
 def as_time(moment: datetime) -> str:
     """Return a moment as a local ISO 8601 time, the way the history tool does."""
     return dt_util.as_local(moment).isoformat(timespec="seconds")
