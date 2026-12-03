@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "9d53feb964c3d1f2",
-      "source": "07209c41a22e6eb7",
+      "hash": "1093222720af50cc",
+      "source": "326f2bb64f078fe0",
       "glossary": {
         "Settings": "Paramètres",
         "area": "pièce",
@@ -206,8 +206,8 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "c9fb6a05b577f3ce",
-      "source": "48357882f32bd262",
+      "hash": "56bd2fa9f17dce9b",
+      "source": "618ad4752863a8b6",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",

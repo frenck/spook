@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "34c56a34e849dacd",
-      "source": "07209c41a22e6eb7",
+      "hash": "73d6720ade8a84f9",
+      "source": "326f2bb64f078fe0",
       "glossary": {
         "Settings": "设置",
         "area": "区域",
@@ -203,8 +203,8 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "8483297d63ed1574",
-      "source": "48357882f32bd262",
+      "hash": "a593eab45c9da0da",
+      "source": "618ad4752863a8b6",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",

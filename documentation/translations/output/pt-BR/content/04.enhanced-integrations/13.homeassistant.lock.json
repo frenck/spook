@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "18862adbdacdffae",
-      "source": "07209c41a22e6eb7",
+      "hash": "dbc5fac7c643a962",
+      "source": "326f2bb64f078fe0",
       "glossary": {
         "Settings": "Configurações",
         "area": "área",
@@ -188,8 +188,8 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "513b66b611f90235",
-      "source": "48357882f32bd262",
+      "hash": "8cd8afdbe8d67b63",
+      "source": "618ad4752863a8b6",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",

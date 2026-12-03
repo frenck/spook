@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "b99091f924ff40a7",
-      "source": "07209c41a22e6eb7",
+      "hash": "d59e34d7d91da4a3",
+      "source": "326f2bb64f078fe0",
       "glossary": {
         "Settings": "設定",
         "area": "エリア",
@@ -203,8 +203,8 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "77cff34e641cb886",
-      "source": "48357882f32bd262",
+      "hash": "ac93a15db92f9f1a",
+      "source": "618ad4752863a8b6",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",

@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "a8a7cb71410b7809",
-      "source": "07209c41a22e6eb7",
+      "hash": "6c3596009bb329a5",
+      "source": "326f2bb64f078fe0",
       "glossary": {
         "Settings": "Instellingen",
         "area": "ruimte",
@@ -188,8 +188,8 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "ea8e1530f54b0cd0",
-      "source": "48357882f32bd262",
+      "hash": "818e40422a1ad37b",
+      "source": "618ad4752863a8b6",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
