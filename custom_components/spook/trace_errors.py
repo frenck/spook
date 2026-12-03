@@ -72,8 +72,10 @@ def safe_error_message(message: str) -> str:
         message,
     )
     message = _NO_DEFAULT_UNSURE.sub("got invalid input <value>", message)
-    message = _MISSING_KEY.sub(r"\g<lead><name>", message)
+    # A state can hold the words of a missing key, so the state goes first:
+    # cut at those words, the start of the state would stay.
     message = _NUMERIC_STATE.sub(r"\g<lead><value>\g<tail>", message)
+    message = _MISSING_KEY.sub(r"\g<lead><name>", message)
     message = _TEMPLATE_SOURCE.sub("<template>", message)
     message = _PYTHON_VALUE.sub(r"\g<lead><value>", message)
     return str(without_secrets(message))[:_MESSAGE_LENGTH]
