@@ -362,8 +362,13 @@ watch(
 
     revealWhenShown = undefined;
     active.value = index;
+    // The selected icon, the grid follows. Any other moved out of sight:
+    // the grid stays put, and the active option comes back into view, as
+    // after a scroll.
     if (selected.value === name) {
       reveal(index);
+    } else {
+      keepActiveInView();
     }
   },
   { flush: "post" },
