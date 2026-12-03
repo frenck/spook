@@ -187,6 +187,25 @@
       "date": "2026-11-28"
     },
     {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "83415006fb613765",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "Configura",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "template": "modello",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "unknown-icons",
       "hash": "118e9cd40b524ca4",
       "source": "1fed23ec388d16ab",

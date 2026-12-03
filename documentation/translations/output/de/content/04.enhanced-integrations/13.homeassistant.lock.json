@@ -169,6 +169,23 @@
       "date": "2026-11-28"
     },
     {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "7db57dae395295f9",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "Konfigurieren",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "unknown-icons",
       "hash": "a279a1bf7b67f6e6",
       "source": "1fed23ec388d16ab",
