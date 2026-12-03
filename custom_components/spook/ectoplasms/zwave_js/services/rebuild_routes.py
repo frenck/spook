@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 
@@ -15,6 +15,8 @@ from homeassistant.helpers import config_validation as cv
 from ....const import DOMAIN, LOGGER
 from ....services import AbstractSpookAdminService
 from ..nodes import CONNECTION_DROPPED, ZWAVE_JS_DOMAIN, caller_cancelled
+
+NOT_LOADED: Final = "The Z-Wave JS network is no longer loaded"
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -47,6 +49,13 @@ class SpookService(AbstractSpookAdminService):
         failures: list[str] = []
 
         for entry in self._async_networks(call):
+            # Loaded when the networks were picked, but one can unload while
+            # the one before it waits for its answer, and take its runtime
+            # data with it.
+            if entry.state is not ConfigEntryState.LOADED:
+                failures.append(f"{entry.title} ({NOT_LOADED})")
+                continue
+
             driver = entry.runtime_data.client.driver
             if driver is None:
                 failures.append(f"{entry.title} (The Z-Wave JS driver is not ready)")

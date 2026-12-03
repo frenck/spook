@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 from zwave_js_server.exceptions import FailedZWaveCommand
@@ -136,6 +136,32 @@ async def test_a_dropped_connection_is_a_failure(
         "failures": "Z-Wave JS (The connection to Z-Wave JS dropped)"
     }
     assert len(upstairs_server.commands(BEGIN)) == 1
+
+
+async def test_a_network_unloaded_on_the_way_is_a_failure(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    server: FakeServer,
+    second_network: tuple[MockConfigEntry, FakeServer],
+) -> None:
+    """Unloaded while the one before waits for its answer: told, not a crash."""
+    upstairs, upstairs_server = second_network
+
+    async def _unload_upstairs(message: dict[str, Any]) -> dict[str, bool]:
+        _ = message
+        assert await hass.config_entries.async_unload(upstairs.entry_id)
+        return {"success": True}
+
+    server.answers[BEGIN] = _unload_upstairs
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "rebuild_routes", hass_admin_user)
+
+    assert raised.value.translation_placeholders == {
+        "failures": "Upstairs (The Z-Wave JS network is no longer loaded)"
+    }
+    assert len(server.commands(BEGIN)) == 1
+    assert upstairs_server.commands(BEGIN) == []
 
 
 @pytest.mark.parametrize("config_entry_id", ["not_there", "of_another_integration"])
