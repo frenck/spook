@@ -37,7 +37,17 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
-import { BROWSER_TAB_ICON_UPLOAD } from "@spook/shared/websocket/settings-update";
+import {
+  BROWSER_TAB_ICON_UPLOAD,
+  BROWSER_TAB_TITLE_LONGEST,
+} from "@spook/shared/websocket/settings-update";
+
+// What Python's `strip()` takes off both ends, which is a little more than
+// what `trim()` does, like the separators below a space and U+0085. Those
+// are control characters: that is the point.
+const PYTHON_SPACES =
+  // eslint-disable-next-line no-control-regex
+  /^[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -351,8 +361,11 @@ export const homeAssistant = (
         if (state.refuseSettingsUpdate) {
           throw state.refuseSettingsUpdate;
         }
-        // Every setting the message has, like the backend: text tidied,
-        // and empty is unset.
+        // Every setting the message has, like the backend: text tidied the
+        // way Python's `strip()` does, and empty is unset. Counted the way
+        // Python counts, by code point. A change that changes nothing tells
+        // nobody.
+        const before = state.settings;
         for (const key of Object.keys(state.settings)) {
           if (!(key in message)) {
             continue;
@@ -361,11 +374,24 @@ export const homeAssistant = (
           if (typeof value === "number" || typeof value === "boolean") {
             state.settings = { ...state.settings, [key]: value };
           } else if (typeof value === "string" || value === null) {
-            const text = value?.trim() || null;
+            const text = value?.replace(PYTHON_SPACES, "") || null;
+            if (text !== null && [...text].length > BROWSER_TAB_TITLE_LONGEST) {
+              state.settings = before;
+              throw {
+                code: "invalid_format",
+                message: `A title is ${BROWSER_TAB_TITLE_LONGEST} characters at most`,
+              };
+            }
             state.settings = { ...state.settings, [key]: text };
           }
         }
-        onSettings?.({ settings: { ...state.settings } });
+        if (
+          Object.entries(state.settings).some(
+            ([key, value]) => before[key as keyof SpookSettings] !== value,
+          )
+        ) {
+          onSettings?.({ settings: { ...state.settings } });
+        }
         return { settings: { ...state.settings } };
       }
       case "spook/info":

@@ -4,7 +4,6 @@
  * live: changed in another tab, or by another administrator, the field
  * shows it.
  */
-import { BROWSER_TAB_TITLE_LONGEST } from "@spook/shared/websocket/settings-update";
 import PanelCard from "./PanelCard.vue";
 import SettingIconRow from "./SettingIconRow.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
@@ -147,7 +146,6 @@ const { settings, problem, update, heard } = useSpookSettings();
           :name="t('settings_page.browser_tab.tab_title.name')"
           :description="t('settings_page.browser_tab.tab_title.description')"
           placeholder="Home Assistant"
-          :maxlength="BROWSER_TAB_TITLE_LONGEST"
           :update="update"
           :heard="heard"
         />

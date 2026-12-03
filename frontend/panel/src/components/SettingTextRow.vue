@@ -5,7 +5,9 @@
  * Saved once the field takes it, on Enter or when it loses focus (the
  * browser's `change`), never while it is typed. Empty unsets it. Every save of the page waits its
  * turn, like the numbers do, and what comes back never overwrites an edit
- * that is newer. Spook refusing it says why, in Spook's words.
+ * that is newer. Spook refusing it says why, in Spook's words. Too long
+ * too: the field has no limit of its own, a browser counts an emoji as two
+ * characters where Spook counts one.
  */
 import type {
   SpookSettings,
@@ -24,7 +26,6 @@ const props = defineProps<{
   description: string;
   /** What the field shows while empty: what goes when nothing is set. */
   placeholder: string;
-  maxlength?: number;
   /** Changes settings, and resolves once Home Assistant answered. */
   update: (changes: Partial<SpookSettings>) => Promise<void>;
   /** What Spook holds, and how many events told it, read right now. */
@@ -80,14 +81,12 @@ const saveEdit = async (edit: number) => {
   const current = known === undefined ? held : known;
   if (wanted !== current) {
     saving.value = true;
-    const before = props.heard().events;
     try {
       await props.update({ [props.setting]: wanted });
-      const now = props.heard();
-      held =
-        now.events === before
-          ? wanted
-          : (now.settings?.[props.setting] ?? null);
+      // As Spook saved it, which tidies a little more than the browser
+      // does. From the answer, unless an event came in meanwhile: then
+      // from that, which is newer.
+      held = props.heard().settings?.[props.setting] ?? null;
     } catch (error) {
       // Spook reloads, or Home Assistant starts: asked too early. The edit
       // stays, and is saved again in a moment.
@@ -165,7 +164,6 @@ onScopeDispose(() => {
         :id="id"
         :model-value="draft"
         :placeholder="placeholder"
-        :maxlength="maxlength"
         size="sm"
         class="w-56"
         autocomplete="off"

@@ -865,7 +865,6 @@ describe("the browser tab", () => {
 
     expect(title(wrapper).element.value).toBe("");
     expect(title(wrapper).attributes("placeholder")).toBe("Home Assistant");
-    expect(title(wrapper).attributes("maxlength")).toBe("64");
     expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
     expect(wrapper.find("[data-no-icon]").exists()).toBe(true);
     expect(wrapper.find("[data-icon-clear]").exists()).toBe(false);
@@ -888,6 +887,44 @@ describe("the browser tab", () => {
     ]);
     expect(state.settings.browser_tab_title).toBe("Beach house");
     expect(title(wrapper).element.value).toBe("Beach house");
+  });
+
+  it("shows the title as Spook saved it, tidied its own way", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // A browser leaves U+0085 on the end, Spook takes it off: the same
+    // title, and Spook tells nobody about a change that is none.
+    await enter(title(wrapper), "Beach house\u0085");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house\u0085" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Beach house");
+    expect(title(wrapper).element.value).toBe("Beach house");
+  });
+
+  it("counts a title the way Spook does, an emoji as one", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    // 64 characters to Spook, 65 to a browser.
+    const longest = `${"a".repeat(63)}👻`;
+
+    expect(title(wrapper).attributes("maxlength")).toBeUndefined();
+    await enter(title(wrapper), longest);
+
+    expect(state.settings.browser_tab_title).toBe(longest);
+    expect(title(wrapper).element.value).toBe(longest);
+
+    // One more is too long, and Spook says so.
+    await enter(title(wrapper), `${longest}a`);
+
+    expect(updates(callWS)).toHaveLength(2);
+    expect(state.settings.browser_tab_title).toBe(longest);
+    expect(document.body.textContent).toContain(
+      "A title is 64 characters at most",
+    );
   });
 
   it("unsets a title left empty", async () => {
