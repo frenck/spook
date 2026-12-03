@@ -767,6 +767,8 @@ async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
             "client": _Client("hub.local", "hunter2"),
             "stream": "http://admin:s3cr3t@tailsecret@hub/live",
             "camera": "rtsp://admin:pa#ss?word@cam/stream",
+            "header": "Basic YWRtaW46aHVudGVyMg==",
+            "challenge": 'Digest username="admin", response="6629fae4"',
         },
     )
 
@@ -778,6 +780,8 @@ async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
         "client": {"host": "hub.local", "password": REDACTED},
         "stream": f"http://{REDACTED}@hub/live",
         "camera": f"rtsp://{REDACTED}@cam/stream",
+        "header": REDACTED,
+        "challenge": REDACTED,
     }
 
 
@@ -830,3 +834,29 @@ async def test_health_does_not_call_an_unreadable_battery_fine(
     assert batteries["items"] == []
     assert batteries["unreadable"] == 1
     assert "could be read" in batteries["hint"]
+
+    # A sibling that reads fine does not make the device fine: one battery
+    # nobody can read still leaves it unknown, the rule of happiness.
+    sibling = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zigbee",
+        "lock_battery_2",
+        config_entry=entry,
+        device_id=device.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(sibling.entity_id, "80")
+
+    result = await _call(hass, "spook__health", hass_admin_user, section="batteries")
+
+    assert result.data["batteries"]["unreadable"] == 1
+
+    # One that says low makes it low, whatever its sibling would have said.
+    hass.states.async_set(sibling.entity_id, "5")
+
+    result = await _call(hass, "spook__health", hass_admin_user, section="batteries")
+
+    batteries = result.data["batteries"]
+    assert [row["entity_id"] for row in batteries["items"]] == [sibling.entity_id]
+    assert "unreadable" not in batteries

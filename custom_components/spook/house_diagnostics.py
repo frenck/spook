@@ -50,10 +50,10 @@ SECRET_PARTS: Final = frozenset({"pin", "otp", "psk", "pwd"})
 
 _KEY_PARTS: Final = re.compile(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])")
 
-# Not a key, but a value that is one: a JSON web token or a bearer header,
-# under a key nobody would think to look at.
+# Not a key, but a value that is one: a JSON web token or an authorization
+# header (Bearer, Basic, Digest), under a key nobody would think to look at.
 _SECRET_VALUE: Final = re.compile(
-    r"^(Bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+)$", re.IGNORECASE
+    r"^((Bearer|Basic|Digest)\s+\S.*|eyJ[\w-]+\.[\w-]+\.[\w-]+)$", re.IGNORECASE
 )
 
 # A user and password in a URL, `http://admin:hunter2@192.168.1.2`. Up to

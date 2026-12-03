@@ -330,7 +330,7 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
         # that says low has no number to go with it.
         low: list[tuple[str, float | str]]
         if battery.low_sensors:
-            readable = any(
+            readable = all(
                 (state := hass.states.get(entity_id))
                 and state.state in (STATE_ON, STATE_OFF)
                 for entity_id in battery.low_sensors
@@ -341,7 +341,7 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
                 if (state := hass.states.get(entity_id)) and state.state == STATE_ON
             ]
         else:
-            readable = any(
+            readable = all(
                 _level(hass, entity_id) is not None
                 for entity_id in battery.level_sensors
             )
@@ -350,7 +350,10 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
                 for entity_id in battery.level_sensors
                 if (level := _level(hass, entity_id)) is not None and level <= below
             ]
-        if not readable:
+        # The rule of happiness: one battery that says low makes the device
+        # low, whatever a sibling would have said. Without one, a battery
+        # that gives no reading leaves the device unknown, not fine.
+        if not low and not readable:
             unreadable += 1
             continue
 

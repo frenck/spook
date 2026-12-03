@@ -183,9 +183,10 @@ class SpookTool(AbstractSpookTool):
             if batteries.unreadable:
                 section["unreadable"] = batteries.unreadable
                 section["unreadable_note"] = (
-                    f"{batteries.unreadable} devices with a battery gave no "
-                    "reading: their battery entities are unavailable or "
-                    "unknown, so how their battery is doing is not known."
+                    f"{batteries.unreadable} devices with a battery have one "
+                    "or more battery entities that are unavailable or "
+                    "unknown, and none that says low, so how their battery is "
+                    "doing is not known."
                 )
             data[_BATTERIES] = section
 
