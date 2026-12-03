@@ -61,7 +61,7 @@ body:
     attributes:
       label: Which remote did you press?
       description: >-
-        For a card about a remote control. The make and model of the remote, the buttons you pressed in the minute before the card came up, and the receiver the card says heard it. Spook keeps nothing it hears, so this is all there is to go on.
+        For a card about a remote control. The make and model of the remote, the buttons you pressed in the few minutes before the card came up, and the receiver the card says heard it. Spook forgets the buttons it heard, so this is all there is to go on.
       placeholder: like "The remote of my LG soundbar, model AKB75595301. Volume up, volume down and mute, heard by the living room receiver"
 
   - type: textarea
