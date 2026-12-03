@@ -181,3 +181,17 @@ async def test_a_network_that_is_not_one_is_refused(hass: HomeAssistant) -> None
     """Test a typo in a network fails validation instead of never passing."""
     with pytest.raises(vol.Invalid):
         await _check(hass, {"network": "192.168.1.0/33"})
+
+
+async def test_a_network_that_is_not_one_is_refused_unvalidated(
+    hass: HomeAssistant,
+) -> None:
+    """Test a config that skipped validation fails the same way on a typo."""
+    with pytest.raises(vol.Invalid):
+        await condition.async_from_config(
+            hass,
+            {
+                "condition": "spook.is_signed_in",
+                "options": {"network": "192.168.1.0/33"},
+            },
+        )

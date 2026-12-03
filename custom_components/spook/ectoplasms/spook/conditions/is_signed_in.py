@@ -130,8 +130,10 @@ class SpookCondition(Condition):
         network = options.get(CONF_NETWORK)
         if isinstance(network, str):
             network = [network]
+        # Through the validator again, for the same unvalidated config: a typo
+        # then fails as it would in validation, instead of as a bare ValueError.
         self._networks = (
-            [ip_network(value, strict=False) for value in network] if network else None
+            [ip_network(_network(value)) for value in network] if network else None
         )
 
     def _user_ids(self) -> set[str]:
