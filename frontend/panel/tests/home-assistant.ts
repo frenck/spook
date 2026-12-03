@@ -49,6 +49,10 @@ const PYTHON_SPACES =
   // eslint-disable-next-line no-control-regex
   /^[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
 
+// What Python's `isprintable()` refuses: every control, format and
+// separator character but the plain space. Like U+FEFF.
+const PYTHON_NOT_PRINTABLE = /(?! )[\p{C}\p{Z}]/u;
+
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
   issue_id: "automation_unknown_entity_references_automation.lights",
@@ -316,6 +320,8 @@ export const homeAssistant = (
     images: {} as Record<string, { name: string; content_type: string }>,
     /** Set to make an image upload fail with this HTTP status. */
     refuseUpload: undefined as number | undefined,
+    /** Set to say why, in the answer of a refused upload, like Spook does. */
+    refuseUploadMessage: undefined as string | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -363,8 +369,8 @@ export const homeAssistant = (
         }
         // Every setting the message has, like the backend: text tidied the
         // way Python's `strip()` does, and empty is unset. Counted the way
-        // Python counts, by code point. A change that changes nothing tells
-        // nobody.
+        // Python counts, by code point, and printable the way Python says.
+        // A change that changes nothing tells nobody.
         const before = state.settings;
         for (const key of Object.keys(state.settings)) {
           if (!(key in message)) {
@@ -380,6 +386,13 @@ export const homeAssistant = (
               throw {
                 code: "invalid_format",
                 message: `A title is ${BROWSER_TAB_TITLE_LONGEST} characters at most`,
+              };
+            }
+            if (text !== null && PYTHON_NOT_PRINTABLE.test(text)) {
+              state.settings = before;
+              throw {
+                code: "invalid_format",
+                message: "A title is one line of plain text",
               };
             }
             state.settings = { ...state.settings, [key]: text };
@@ -584,7 +597,12 @@ export const homeAssistant = (
       throw new Error(`Not faked: ${path}`);
     }
     if (state.refuseUpload) {
-      return new Response("", { status: state.refuseUpload });
+      return new Response(
+        state.refuseUploadMessage === undefined
+          ? ""
+          : JSON.stringify({ message: state.refuseUploadMessage }),
+        { status: state.refuseUpload },
+      );
     }
 
     const file = (init?.body as FormData).get("file") as File;

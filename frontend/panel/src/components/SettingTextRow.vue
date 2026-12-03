@@ -15,6 +15,7 @@ import type {
 } from "@spook/shared/websocket/settings-subscribe";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
+import { tidyText } from "@spook/shared/websocket/settings-update";
 import { inLine, lastKnown } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
@@ -74,8 +75,9 @@ const saveEdit = async (edit: number) => {
     return;
   }
 
-  // Spook tidies the same way: spaces around it go, and empty is unset.
-  const wanted = draft.value.trim() || null;
+  // Tidied the way Spook tidies: spaces around it go, and empty is unset.
+  // Not more: what Spook refuses has to reach Spook, never clear the title.
+  const wanted = tidyText(draft.value) || null;
   // Compared with the newest word of any page, where unset is a word too.
   const known = lastKnown(props.setting);
   const current = known === undefined ? held : known;
@@ -104,6 +106,13 @@ const saveEdit = async (edit: number) => {
         title: t("settings_page.own.refused"),
         description: (error as { message?: string } | undefined)?.message,
       });
+
+      // Back to what Spook holds, by the newest word of any page: an
+      // earlier visit can have saved one this row never heard of.
+      const newest = lastKnown(props.setting);
+      if (newest !== undefined) {
+        held = newest;
+      }
     } finally {
       saving.value = false;
     }

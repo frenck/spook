@@ -889,20 +889,25 @@ describe("the browser tab", () => {
     expect(title(wrapper).element.value).toBe("Beach house");
   });
 
-  it("shows the title as Spook saved it, tidied its own way", async () => {
+  it("tidies a title the way Spook does, not the way a browser does", async () => {
     const { hass, callWS, state } = homeAssistant();
     state.settings = { ...state.settings, browser_tab_title: "Beach house" };
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    // A browser leaves U+0085 on the end, Spook takes it off: the same
-    // title, and Spook tells nobody about a change that is none.
+    // A browser's `trim()` leaves U+0085 on the end, Spook takes it off:
+    // the same title, so nothing to save.
     await enter(title(wrapper), "Beach house\u0085");
 
-    expect(updates(callWS)).toEqual([
-      { type: "spook/settings/update", browser_tab_title: "Beach house\u0085" },
-    ]);
-    expect(state.settings.browser_tab_title).toBe("Beach house");
+    expect(updates(callWS)).toEqual([]);
     expect(title(wrapper).element.value).toBe("Beach house");
+
+    await enter(title(wrapper), "Cabin\u0085");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Cabin" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+    expect(title(wrapper).element.value).toBe("Cabin");
   });
 
   it("counts a title the way Spook does, an emoji as one", async () => {
@@ -925,6 +930,53 @@ describe("the browser tab", () => {
     expect(document.body.textContent).toContain(
       "A title is 64 characters at most",
     );
+  });
+
+  it("hands Spook a title it refuses, never clears the one it has", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Cabin" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // A browser's `trim()` takes U+FEFF off, which leaves nothing: unset.
+    // Spook keeps it, and refuses it as no plain text.
+    await enter(title(wrapper), "\ufeff");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "\ufeff" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+    expect(title(wrapper).element.value).toBe("Cabin");
+    expect(document.body.textContent).toContain(
+      "A title is one line of plain text",
+    );
+  });
+
+  it("shows the newest title Spook holds after it refuses one", async () => {
+    const { hass, state, holdSettingsUpdates, settingsUnloaded } =
+      homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const first = await mountPanel(hass, "/settings");
+
+    // Cabin is on its way when the page goes. Opened again, the page still
+    // hears Beach house, and then loses its subscription: Cabin is only in
+    // the answer, which this row never hears of.
+    const release = holdSettingsUpdates();
+    await enter(title(first.wrapper), "Cabin");
+    first.wrapper.unmount();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(title(wrapper).element.value).toBe("Beach house");
+    settingsUnloaded();
+    await flushPromises();
+    release();
+    await flushPromises();
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+
+    await enter(title(wrapper), "a".repeat(65));
+
+    expect(document.body.textContent).toContain(
+      "A title is 64 characters at most",
+    );
+    expect(title(wrapper).element.value).toBe("Cabin");
   });
 
   it("unsets a title left empty", async () => {
@@ -1081,6 +1133,22 @@ describe("the browser tab", () => {
 
     expect(updates(callWS)).toEqual([]);
     expect(document.body.textContent).toContain("413");
+  });
+
+  it("says why Spook did not take the upload, in Spook's words", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseUpload = 400;
+    state.refuseUploadMessage =
+      "An icon is a PNG, JPEG or GIF image, and named as one";
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    expect(updates(callWS)).toEqual([]);
+    expect(document.body.textContent).toContain(
+      "An icon is a PNG, JPEG or GIF image, and named as one",
+    );
+    expect(document.body.textContent).not.toContain("400");
   });
 
   it("clears the icon", async () => {

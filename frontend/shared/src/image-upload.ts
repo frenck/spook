@@ -35,6 +35,20 @@ export const imageUrl = (imageId: string, size: 256 | 512): string =>
   `/api/image/serve/${imageId}/${size}x${size}`;
 
 /**
+ * Why the place an image went to did not take it, in its own words: the
+ * `message` of a JSON answer, like Spook's. Nothing for an answer without
+ * one, like a request too big for the web server.
+ */
+const refusalOf = async (response: Response): Promise<string | undefined> => {
+  try {
+    const { message } = (await response.json()) as { message?: unknown };
+    return typeof message === "string" && message ? message : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Uploads an image under a name, and resolves with what Home Assistant kept.
  * To Home Assistant's own image upload, or to another place that takes the
  * same form and answers the same, like Spook's for the browser tab icon.
@@ -54,7 +68,8 @@ export const uploadImage = async (
   });
   if (!response.ok) {
     throw new Error(
-      `Home Assistant did not take the image (${response.status})`,
+      (await refusalOf(response)) ??
+        `Home Assistant did not take the image (${response.status})`,
     );
   }
 

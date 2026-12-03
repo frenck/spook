@@ -27,6 +27,20 @@ export const SETTING_LIMITS: Record<
 /** The most characters a browser tab title can have, like Spook has it. */
 export const BROWSER_TAB_TITLE_LONGEST = 64;
 
+// What Python's `strip()` takes off both ends. Not what `trim()` does: that
+// takes U+FEFF too, which Spook keeps, and refuses as no plain text. And it
+// leaves the separators below a space and U+0085, which Spook takes off.
+const SPOOK_SPACES =
+  // eslint-disable-next-line no-control-regex
+  /^[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+
+/**
+ * Text as Spook tidies it before it keeps it: the spaces around it off.
+ * Empty after that is unset.
+ */
+export const tidyText = (text: string): string =>
+  text.replace(SPOOK_SPACES, "");
+
 /**
  * Where an icon for the browser tab is uploaded: through Spook, into Home
  * Assistant's own image upload. Spook writes down what it uploaded, and only
