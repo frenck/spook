@@ -11,7 +11,9 @@ from unittest.mock import patch
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, STATE_UNAVAILABLE
 from homeassistant.core import Context, CoreState, ServiceRegistry
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 
 from custom_components.spook.scheduled_runs import (
@@ -262,6 +264,124 @@ async def test_a_script_renamed_while_it_starts_runs_once(
 
     assert ran(events) == [("dryer_reminder", "nothing", None)]
     assert async_get_scheduled_runs(hass).async_runs() == {}
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+
+async def test_a_run_starts_before_its_save_is_done(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test an unload while the record is saved cannot start it afterwards.
+
+    The script starts first, and the unload lands after: never the other
+    way round.
+    """
+    events = await async_set_up_scripts(hass)
+    await async_set_up_actions(hass)
+    await async_schedule(hass, "run_in", entity_id=DRYER, duration="01:00:00")
+
+    save = Store.async_save
+    saving = asyncio.Event()
+    saved = asyncio.Event()
+
+    async def _async_save_slowly(store: Store[Any], data: Any) -> None:
+        if store.key == STORAGE_KEY:
+            saving.set()
+            await saved.wait()
+        await save(store, data)
+
+    with patch.object(Store, "async_save", _async_save_slowly):
+        try:
+            freezer.tick(AN_HOUR)
+            async_fire_time_changed(hass)
+            for _ in range(100):
+                if events:
+                    break
+                await asyncio.sleep(0)
+
+            assert saving.is_set()
+            assert ran(events) == [("dryer_reminder", "nothing", None)]
+
+            async_get_scheduled_runs(hass).async_stop()
+        finally:
+            saved.set()
+
+        await hass.async_block_till_done()
+
+    assert ran(events) == [("dryer_reminder", "nothing", None)]
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+
+async def test_a_run_on_its_way_when_stopped_stays_written_down(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a wait already on its way at an unload starts nothing.
+
+    Stopping cancels the waits, which does not recall a callback that is
+    already on its way. The run is left for the next start.
+    """
+    events = await async_set_up_scripts(hass)
+    spook = Spook()
+    scheduled_runs = await spook.async_start(hass)
+    run = ScheduledRun(
+        at=dt_util.utcnow() + AN_HOUR, variables={}, user_id=None, skip_if_missed=False
+    )
+    await scheduled_runs.async_schedule(DRYER, run)
+    on_its_way = scheduled_runs._async_due(DRYER, run)  # noqa: SLF001  # pylint: disable=protected-access
+
+    scheduled_runs.async_stop()
+    await on_its_way(dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert not events
+    assert DRYER in hass_storage[STORAGE_KEY]["data"]
+
+    restarted = await spook.async_restart(hass)
+    assert DRYER in restarted.async_runs()
+
+
+@pytest.mark.parametrize(
+    ("skip_if_missed", "expected"),
+    [
+        pytest.param(True, [], id="skipped"),
+        pytest.param(False, [("dryer_reminder", "nothing", None)], id="started"),
+    ],
+)
+async def test_a_script_renamed_while_starting_up_is_caught_up_on_start(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entity_registry: er.EntityRegistry,
+    skip_if_missed: bool,  # noqa: FBT001
+    expected: list[tuple[str, str, str | None]],
+) -> None:
+    """Test a rename before Home Assistant has started arms nothing yet.
+
+    A missed run is skipped or started once Home Assistant has started, the
+    same as one that was not renamed.
+    """
+    on_disk(
+        hass_storage,
+        {DRYER: record(dt_util.utcnow() - AN_HOUR, skip_if_missed=skip_if_missed)},
+    )
+    hass.set_state(CoreState.starting)
+    events = await async_set_up_scripts(hass)
+    scheduled_runs = await Spook().async_start(hass, running=False)
+
+    renamed = "script.laundry"
+    entity_registry.async_update_entity(DRYER, new_entity_id=renamed)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not events
+    assert list(scheduled_runs.async_runs()) == [renamed]
+
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+    assert ran(events) == expected
+    assert scheduled_runs.async_runs() == {}
     assert hass_storage[STORAGE_KEY]["data"] == {}
 
 

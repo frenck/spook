@@ -193,6 +193,7 @@ def _write_run(run: ScheduledRun) -> dict[str, Any]:
     }
 
 
+# pylint: disable-next=too-many-instance-attributes
 class ScheduledRuns:
     """Starts scripts once, later, and remembers them across a restart.
 
@@ -216,6 +217,7 @@ class ScheduledRuns:
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._unsub_started: CALLBACK_TYPE | None = None
         self._unsub_registry: CALLBACK_TYPE | None = None
+        self._caught_up = False
         self._stopped = False
 
     async def async_start(self) -> CALLBACK_TYPE:
@@ -343,6 +345,7 @@ class ScheduledRuns:
         once, unless it said to skip a missed run. Several start in the
         order of their times, the way they would have.
         """
+        self._caught_up = True
         now = dt_util.utcnow()
 
         for entity_id, run in sorted(self._runs.items(), key=lambda item: item[1].at):
@@ -413,7 +416,7 @@ class ScheduledRuns:
         """
 
         async def _start(_now: datetime) -> None:
-            if self._stopped or self._runs.get(entity_id) is not run:
+            if self._runs.get(entity_id) is not run:
                 return
 
             self._timers.pop(entity_id, None)
@@ -429,13 +432,22 @@ class ScheduledRuns:
         whose rights the actions in the script are checked against, the same
         as if they had started it themselves.
 
-        The record goes, and is written down, before the run is started. A
+        The record goes before the run is started, not once it is done. A
         script can run for hours, and a restart in the middle of one is not
         a reason to start it again. A record still there while the script
         starts would also follow a rename in that moment, and start it twice.
+
+        Nothing is awaited between the check for an unload and the start, the
+        save included: an unload in between would start a script for a Spook
+        that is gone.
         """
+        if self._stopped:
+            # Unloaded, with this one already on its way. It stays written
+            # down, for the next start to pick up.
+            return
+
         self._async_drop(entity_id, run)
-        await self._async_save()
+        self._hass.async_create_task(self._async_save())
 
         state = self._hass.states.get(entity_id)
         if state is None or state.state == STATE_UNAVAILABLE:
@@ -484,7 +496,12 @@ class ScheduledRuns:
 
         self._async_cancel_timer(old_entity_id)
         self._runs[entity_id] = run
-        self._async_arm(entity_id)
+
+        # Before catching up, a run may be overdue, and one that said to skip
+        # a missed run would start anyway. Catching up arms or skips it.
+        if self._caught_up:
+            self._async_arm(entity_id)
+
         self._hass.async_create_task(self._async_save())
 
     @callback
