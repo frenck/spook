@@ -106,7 +106,7 @@ On a thing that counts, the number is how many: `advent-candles-2` has two of it
 
 ## Protocols and open projects
 
-The protocols and open projects of the Home Assistant world are in: Thread, KNX, Zigbee2MQTT, Node-RED. Each is the project's own mark, redrawn as one filled path at the size and weight of `mdi:zigbee` and `mdi:z-wave`. Take the shape from the project's mark, not from another icon set. A mark that needs its colours, or detail finer than 24 pixels holds, gets simplified the way Material Design Icons simplified its brand icons. Words under a mark go. When nothing recognisable is left, it stays out.
+The protocols and open projects of the Home Assistant world are in, like Thread, KNX, Zigbee2MQTT and Node-RED. Each is the project's own mark, redrawn as one filled path at the size and weight of `mdi:zigbee` and `mdi:z-wave`. Take the shape from the project's mark, not from another icon set. A mark that needs its colours, or detail finer than 24 pixels holds, gets simplified the way Material Design Icons simplified its brand icons. Words under a mark go. When nothing recognisable is left, it stays out.
 
 ## What stays out
 
