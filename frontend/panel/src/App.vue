@@ -59,6 +59,11 @@ const tabs = computed(() => [
     value: "/sessions",
   },
   {
+    label: t("shell.tabs.browser"),
+    icon: "i-mdi-tablet-dashboard",
+    value: "/browser",
+  },
+  {
     label: t("shell.tabs.settings"),
     icon: "i-mdi-cog-outline",
     value: "/settings",
