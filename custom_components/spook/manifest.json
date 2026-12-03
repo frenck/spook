@@ -44,7 +44,8 @@
     "update",
     "valve",
     "water_heater",
-    "zeroconf"
+    "zeroconf",
+    "zwave_js"
   ],
   "codeowners": ["@frenck"],
   "config_flow": true,

@@ -4248,3 +4248,89 @@ todo_move_item:
           options:
             - top
             - bottom
+
+zwave_js_rebuild_node_routes:
+  name: Rebuild device routes 👻
+  description: >-
+    Rebuilds the routes of Z-Wave devices, one device at a time, the way
+    Rebuild routes on a device page does. One that fails does not stop the
+    rest.
+  fields:
+    area_id:
+      name: Areas
+      description: The Z-Wave devices in these areas.
+      example: living_room
+      selector:
+        area:
+          device:
+            - integration: zwave_js
+          multiple: true
+    device_id:
+      name: Devices
+      description: The Z-Wave devices.
+      example: "8f4219cfa57e23f6f669c4616c2205e2"
+      selector:
+        device:
+          filter:
+            - integration: zwave_js
+          multiple: true
+    entity_id:
+      name: Entities
+      description: The Z-Wave devices of these entities.
+      example: sensor.living_room_temperature
+      selector:
+        entity:
+          filter:
+            - integration: zwave_js
+          multiple: true
+
+zwave_js_rebuild_routes:
+  name: Rebuild network routes 👻
+  description: >-
+    Starts rebuilding the routes of every device in a Z-Wave network, the way
+    Rebuild on the Z-Wave settings page does. It does not wait for the rebuild
+    to finish, which takes minutes to hours.
+  fields:
+    config_entry_id:
+      name: Network
+      description: >-
+        The Z-Wave network to rebuild. Without one, every Z-Wave network that
+        is loaded.
+      selector:
+        config_entry:
+          integration: zwave_js
+
+zwave_js_reinterview_node:
+  name: Re-interview devices 👻
+  description: >-
+    Asks Z-Wave devices to be interviewed again, one device at a time, the
+    way Re-interview on a device page does. It does not wait for the
+    interviews to finish.
+  fields:
+    area_id:
+      name: Areas
+      description: The Z-Wave devices in these areas.
+      example: living_room
+      selector:
+        area:
+          device:
+            - integration: zwave_js
+          multiple: true
+    device_id:
+      name: Devices
+      description: The Z-Wave devices.
+      example: "8f4219cfa57e23f6f669c4616c2205e2"
+      selector:
+        device:
+          filter:
+            - integration: zwave_js
+          multiple: true
+    entity_id:
+      name: Entities
+      description: The Z-Wave devices of these entities.
+      example: sensor.living_room_temperature
+      selector:
+        entity:
+          filter:
+            - integration: zwave_js
+          multiple: true

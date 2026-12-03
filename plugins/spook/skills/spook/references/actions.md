@@ -2161,3 +2161,43 @@ Data:
 - `passive` (optional, boolean): A passive zone is only there for automations: it is not shown on the map, and does not change where people and device trackers are.
 
 Documentation: https://spook.boo/zone#update-a-zone
+
+## zwave_js
+
+### `zwave_js.rebuild_node_routes`: Rebuild device routes
+
+Rebuilds the routes of Z-Wave devices, one device at a time, the way Rebuild routes on a device page does. One that fails does not stop the rest.
+
+Response: on request.
+
+Data:
+
+- `area_id` (optional, area, one or a list): The Z-Wave devices in these areas. Example: `living_room`.
+- `device_id` (optional, device, one or a list): The Z-Wave devices. Example: `8f4219cfa57e23f6f669c4616c2205e2`.
+- `entity_id` (optional, entity, one or a list): The Z-Wave devices of these entities. Example: `sensor.living_room_temperature`.
+
+Documentation: https://spook.boo/z-wave#rebuild-device-routes
+
+### `zwave_js.rebuild_routes`: Rebuild network routes
+
+Starts rebuilding the routes of every device in a Z-Wave network, the way Rebuild on the Z-Wave settings page does. It does not wait for the rebuild to finish, which takes minutes to hours.
+
+Data:
+
+- `config_entry_id` (optional, config_entry): The Z-Wave network to rebuild. Without one, every Z-Wave network that is loaded.
+
+Documentation: https://spook.boo/z-wave#rebuild-network-routes
+
+### `zwave_js.reinterview_node`: Re-interview devices
+
+Asks Z-Wave devices to be interviewed again, one device at a time, the way Re-interview on a device page does. It does not wait for the interviews to finish.
+
+Response: on request.
+
+Data:
+
+- `area_id` (optional, area, one or a list): The Z-Wave devices in these areas. Example: `living_room`.
+- `device_id` (optional, device, one or a list): The Z-Wave devices. Example: `8f4219cfa57e23f6f669c4616c2205e2`.
+- `entity_id` (optional, entity, one or a list): The Z-Wave devices of these entities. Example: `sensor.living_room_temperature`.
+
+Documentation: https://spook.boo/z-wave#re-interview-devices

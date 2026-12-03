@@ -1137,6 +1137,33 @@
     },
     "zone_not_editable": {
       "message": "This zone is not editable: {entity_id}."
+    },
+    "zwave_js_driver_not_ready": {
+      "message": "Z-Wave JS is not connected to its network yet. Try again once it is."
+    },
+    "zwave_js_network_not_loaded": {
+      "message": "The Z-Wave network {title} is not loaded. Its routes can be rebuilt once it is."
+    },
+    "zwave_js_no_networks_loaded": {
+      "message": "No Z-Wave network is loaded, so there are no routes to rebuild."
+    },
+    "zwave_js_no_nodes": {
+      "message": "The target has no Z-Wave devices. Pick Z-Wave devices or entities, or areas that hold them."
+    },
+    "zwave_js_node_not_found": {
+      "message": "A Z-Wave device in the target is not known to its network: {error}"
+    },
+    "zwave_js_not_a_network": {
+      "message": "{config_entry_id} is not a Z-Wave network. Pick the integration entry of one."
+    },
+    "zwave_js_rebuild_node_routes_failed": {
+      "message": "Not every device had its routes rebuilt: {failures}. The other devices still had their turn."
+    },
+    "zwave_js_rebuild_routes_failed": {
+      "message": "Not every Z-Wave network started rebuilding its routes: {failures}."
+    },
+    "zwave_js_reinterview_node_failed": {
+      "message": "Not every device could be asked for a re-interview: {failures}. The other devices still had their turn."
     }
   },
   "issues": {
@@ -4291,6 +4318,52 @@
         "position": {
           "name": "Position",
           "description": "Move it to the top or the bottom of the list. Give this or an item to put it after."
+        }
+      }
+    },
+    "zwave_js_rebuild_node_routes": {
+      "name": "Rebuild device routes",
+      "description": "Rebuilds the routes of Z-Wave devices, one device at a time, the way Rebuild routes on a device page does. One that fails does not stop the rest.",
+      "fields": {
+        "area_id": {
+          "name": "Areas",
+          "description": "The Z-Wave devices in these areas."
+        },
+        "device_id": {
+          "name": "Devices",
+          "description": "The Z-Wave devices."
+        },
+        "entity_id": {
+          "name": "Entities",
+          "description": "The Z-Wave devices of these entities."
+        }
+      }
+    },
+    "zwave_js_rebuild_routes": {
+      "name": "Rebuild network routes",
+      "description": "Starts rebuilding the routes of every device in a Z-Wave network, the way Rebuild on the Z-Wave settings page does. It does not wait for the rebuild to finish, which takes minutes to hours.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Network",
+          "description": "The Z-Wave network to rebuild. Without one, every Z-Wave network that is loaded."
+        }
+      }
+    },
+    "zwave_js_reinterview_node": {
+      "name": "Re-interview devices",
+      "description": "Asks Z-Wave devices to be interviewed again, one device at a time, the way Re-interview on a device page does. It does not wait for the interviews to finish.",
+      "fields": {
+        "area_id": {
+          "name": "Areas",
+          "description": "The Z-Wave devices in these areas."
+        },
+        "device_id": {
+          "name": "Devices",
+          "description": "The Z-Wave devices."
+        },
+        "entity_id": {
+          "name": "Entities",
+          "description": "The Z-Wave devices of these entities."
         }
       }
     }

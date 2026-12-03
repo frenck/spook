@@ -2155,15 +2155,52 @@
     },
     {
       "id": "zone-delete",
-      "hash": "df2fb11b81941045",
-      "source": "4af7f899353def9e",
+      "hash": "79b50a548f668875",
+      "source": "fee36a14c667a010",
       "glossary": {
         "action": "アクション",
         "zone": "ゾーン",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-device-routes",
+      "hash": "b2e7d9a0698e204f",
+      "source": "10553cf96be4bb79",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-network-routes",
+      "hash": "4be3480ee9a973e3",
+      "source": "43f27ee447f6ae24",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "z-wave-re-interview-devices",
+      "hash": "bed5e3c11b30545e",
+      "source": "e2a4187b44b03923",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "repair": "修復",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

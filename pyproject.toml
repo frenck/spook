@@ -177,6 +177,7 @@ dev = [
   "serialx==1.15.1",  # Required by usb, which the Bluetooth tests import
   "skia-pathops==0.9.2",  # Cuts the slash of an off icon in design/icons/icons.py
   "zizmor==1.33.1",
+  "zwave-js-server-python==0.74.0",  # Required by Z-Wave JS, which the zwave_js tests set up
 ]
 
 [build-system]
