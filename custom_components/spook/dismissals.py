@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from homeassistant.core import callback
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
@@ -78,7 +78,7 @@ def _read_dismissed(stored: object) -> dict[str, dict[str, set[str]]]:
     return dismissed
 
 
-class Dismissals:
+class Dismissals:  # pylint: disable=too-many-instance-attributes
     """The findings somebody ignored, per repair and per thing they were in.
 
     Home Assistant remembers that an issue was ignored, but it remembers it on
@@ -122,6 +122,12 @@ class Dismissals:
         # they were about, as happens in the minutes after a start. Taken
         # back for real once it does.
         self._taken_back: set[str] = set()
+
+        # The repairs that file their issues under an entity, by its entity
+        # ID. Not known until the repairs are loaded, and renames heard
+        # before then wait for it.
+        self._owned_by_entities: frozenset[str] | None = None
+        self._renames_waiting: list[tuple[str, str]] = []
 
     @property
     def is_written_down(self) -> bool:
@@ -233,6 +239,91 @@ class Dismissals:
             self.async_undismiss_offered(issue_id)
         else:
             self._taken_back.add(issue_id)
+
+    @callback
+    def async_owned_by_entities(self, repairs: Iterable[str]) -> None:
+        """Say which repairs file their issues under an entity, by its entity ID.
+
+        Only what these ignored moves along with a rename. Other repairs file
+        under names that can look just like an entity ID, like a folder in
+        `www` called `camera.front`, and that is not the camera.
+
+        Renames heard before this are moved now, for an entity renamed while
+        Home Assistant was still starting.
+        """
+        self._owned_by_entities = frozenset(repairs)
+
+        waiting, self._renames_waiting = self._renames_waiting, []
+        for old_entity_id, new_entity_id in waiting:
+            self._async_move_owner(old_entity_id, new_entity_id)
+
+    @callback
+    def async_entity_registry_updated(
+        self,
+        event: Event[er.EventEntityRegistryUpdatedData],
+    ) -> None:
+        """Move what was ignored in an entity along with its new entity ID.
+
+        Most repairs file their issues under the automation, script or group
+        they found something in, by its entity ID. Without this, giving one a
+        new entity ID brought back everything ignored in it, as new.
+        """
+        data = event.data
+        if data["action"] != "update" or "old_entity_id" not in data:
+            return
+
+        if self._owned_by_entities is None:
+            self._renames_waiting.append((data["old_entity_id"], data["entity_id"]))
+            return
+
+        self._async_move_owner(data["old_entity_id"], data["entity_id"])
+
+    @callback
+    def _async_move_owner(self, old_owner: str, new_owner: str) -> None:
+        """Move what was ignored from one entity ID to another.
+
+        Added to what the new one has already, as both were said by somebody.
+        Moving what is no longer there does nothing, so hearing a rename
+        twice moves it once.
+        """
+        repairs = self._owned_by_entities or frozenset()
+
+        moved = False
+        for repair in repairs:
+            owners = self._dismissed.get(repair, {})
+            if (dismissed := owners.pop(old_owner, None)) is None:
+                continue
+
+            owners.setdefault(new_owner, set()).update(dismissed)
+            moved = True
+
+        # An issue up under the old ID can still have its fix flow open, and
+        # choosing ignore there writes down what it was about. Under the old
+        # ID, nothing would ever read that again.
+        for issue_id, offered in self._offered.items():
+            if offered.repair in repairs and offered.owner == old_owner:
+                self._offered[issue_id] = replace(offered, owner=new_owner)
+
+        # And what went last goes along, or it is never forgotten: the next
+        # one to go is about the new ID. The one coming along is the one
+        # that went last, as the new ID was free to take: what went under it
+        # before is older, and is forgotten unless it is up again.
+        issue_registry = ir.async_get(self._hass)
+        for repair in repairs:
+            if (went := self._went_last.pop((repair, old_owner), None)) is None:
+                continue
+
+            went_before = self._went_last.get((repair, new_owner))
+            self._went_last[(repair, new_owner)] = went
+            if (
+                went_before is not None
+                and went_before != went
+                and issue_registry.async_get_issue(DOMAIN, went_before) is None
+            ):
+                self._offered.pop(went_before, None)
+
+        if moved:
+            self._async_schedule_save()
 
     @callback
     def _async_forget_what_went_before(self, issue_id: str) -> None:
@@ -381,10 +472,28 @@ async def async_setup_dismissals(hass: HomeAssistant) -> CALLBACK_TYPE:
         )
         await _async_take_over_kept_statistics(hass, dismissals)
 
-    return hass.bus.async_listen(
-        ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
-        dismissals.async_issue_registry_updated,
-    )
+    unsubscribes = [
+        hass.bus.async_listen(
+            ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
+            dismissals.async_issue_registry_updated,
+        ),
+        # A callback, so it runs the moment the rename is announced. Repairs
+        # hear the same news, but put off their look for a few seconds, so
+        # what was ignored is under the new ID before they file anything
+        # under it.
+        hass.bus.async_listen(
+            er.EVENT_ENTITY_REGISTRY_UPDATED,
+            dismissals.async_entity_registry_updated,
+        ),
+    ]
+
+    @callback
+    def _async_unsubscribe() -> None:
+        """Stop following both."""
+        for unsubscribe in unsubscribes:
+            unsubscribe()
+
+    return _async_unsubscribe
 
 
 async def async_remove_dismissals(hass: HomeAssistant) -> None:

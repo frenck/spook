@@ -2190,6 +2190,14 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
                 else:
                     self._async_switched_off(rule_id)
 
+            # Switched off ones included: what somebody ignored while a rule
+            # was on still has to follow a rename while it is off.
+            async_get_dismissals(self.hass).async_owned_by_entities(
+                rule_id
+                for rule_id, module in self._modules.items()
+                if _owned_by_entities(module.SpookRepair)
+            )
+
             first_inspection_delays = (
                 _first_inspection_delays(switched_on)
                 if spread_first_inspections
@@ -2484,6 +2492,18 @@ def _rule_of(module: ModuleType) -> str | None:
     """Return the rule a repair module is, which is the name of its repair."""
     rule_id = getattr(getattr(module, "SpookRepair", None), "repair", None)
     return rule_id if isinstance(rule_id, str) else None
+
+
+def _owned_by_entities(repair_class: type | None) -> bool:
+    """Return whether a repair files issues under an entity, by its entity ID.
+
+    Some file under an entity and under something else, like a template
+    helper set up in YAML or in the UI. The something else is a config entry
+    ID, which is never an entity ID, so a rename never takes it along.
+    """
+    return getattr(repair_class, "excluded_by_label", None) == "entity" or (
+        "entity" in getattr(repair_class, "excluded_as_well", ())
+    )
 
 
 def _takes_a_turn(repair_class: type | None) -> bool:
