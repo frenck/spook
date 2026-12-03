@@ -1,0 +1,258 @@
+<script setup lang="ts">
+/**
+ * Sidebar: Home Assistant's sidebar items to rename, give another icon,
+ * hide or keep for administrators, and Spook's shortcuts to any page inside
+ * Home Assistant.
+ *
+ * Both are for everybody. Each user can still hide and move items for
+ * themselves under Edit sidebar in Home Assistant.
+ */
+import type { SpookSidebarShortcutFields } from "@spook/shared/websocket/sidebar-shortcuts-create";
+import type {
+  SpookSidebarPathProblem,
+  SpookSidebarShortcut,
+} from "@spook/shared/websocket/sidebar-shortcuts-list";
+import { computed, ref } from "vue";
+import PanelCard from "../components/PanelCard.vue";
+import SidebarItemDialog from "../components/SidebarItemDialog.vue";
+import SidebarRow from "../components/SidebarRow.vue";
+import SidebarShortcutDialog from "../components/SidebarShortcutDialog.vue";
+import { useSidebar, type SidebarItemChanges } from "../composables/sidebar";
+import { useStrings } from "../composables/strings";
+import type { SidebarItem } from "../sidebar";
+
+const PATH_PROBLEMS: readonly string[] = [
+  "invalid",
+  "one_part",
+  "unknown_page",
+  "taken",
+] satisfies SpookSidebarPathProblem[];
+
+const t = useStrings();
+const toast = useToast();
+const {
+  items,
+  shortcuts,
+  loaded,
+  problem,
+  createShortcut,
+  updateShortcut,
+  deleteShortcut,
+  updateItem,
+} = useSidebar();
+
+const busy = ref(false);
+
+const refused = (error: unknown) => {
+  toast.add({
+    color: "error",
+    icon: "i-mdi-alert-circle-outline",
+    title: t("sidebar_page.refused"),
+    description: (error as { message?: string } | undefined)?.message,
+  });
+};
+
+// The sidebar item being edited. Kept by its path, so a change Home
+// Assistant sends meanwhile shows in the dialog's title.
+const editingPath = ref<string>();
+const editing = computed<SidebarItem | undefined>(() =>
+  items.value.find((item) => item.urlPath === editingPath.value),
+);
+const itemOpen = computed({
+  get: () => editing.value !== undefined,
+  set: (open: boolean) => {
+    if (!open) {
+      editingPath.value = undefined;
+    }
+  },
+});
+
+const saveItem = async (changes: SidebarItemChanges) => {
+  const item = editing.value;
+  if (!item) {
+    return;
+  }
+  if (Object.keys(changes).length === 0) {
+    itemOpen.value = false;
+    return;
+  }
+
+  busy.value = true;
+  try {
+    await updateItem(item.urlPath, changes);
+    itemOpen.value = false;
+  } catch (error) {
+    refused(error);
+  } finally {
+    busy.value = false;
+  }
+};
+
+// The shortcut being added or changed: null while adding one.
+const shortcutEditing = ref<SpookSidebarShortcut | null>();
+const shortcutOpen = computed({
+  get: () => shortcutEditing.value !== undefined,
+  set: (open: boolean) => {
+    if (!open) {
+      shortcutEditing.value = undefined;
+      refusal.value = undefined;
+    }
+  },
+});
+const refusal = ref<{ path: string; problem: SpookSidebarPathProblem }>();
+
+const codeOf = (error: unknown): string | undefined =>
+  (error as { code?: string } | undefined)?.code;
+
+const saveShortcut = async (fields: SpookSidebarShortcutFields) => {
+  const current = shortcutEditing.value;
+  busy.value = true;
+  try {
+    if (current) {
+      await updateShortcut(current.shortcut_id, fields);
+    } else {
+      await createShortcut(fields);
+    }
+    shortcutOpen.value = false;
+  } catch (error) {
+    const code = codeOf(error);
+    if (code && PATH_PROBLEMS.includes(code)) {
+      refusal.value = {
+        path: fields.path,
+        problem: code as SpookSidebarPathProblem,
+      };
+      return;
+    }
+    refused(error);
+  } finally {
+    busy.value = false;
+  }
+};
+
+const removeShortcut = async () => {
+  const current = shortcutEditing.value;
+  if (!current) {
+    return;
+  }
+
+  busy.value = true;
+  try {
+    await deleteShortcut(current.shortcut_id);
+    shortcutOpen.value = false;
+  } catch (error) {
+    refused(error);
+  } finally {
+    busy.value = false;
+  }
+};
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-muted">{{ t("sidebar_page.intro") }}</p>
+
+    <UAlert
+      color="info"
+      variant="soft"
+      icon="i-mdi-account-group-outline"
+      :title="t('sidebar_page.everybody')"
+      data-everybody
+    />
+
+    <PanelCard
+      :title="t('sidebar_page.shortcuts.title')"
+      icon="i-mdi-link-variant"
+      data-shortcuts
+    >
+      <template #aside>
+        <UButton
+          size="xs"
+          variant="soft"
+          icon="i-mdi-plus"
+          :disabled="!loaded || problem !== undefined"
+          data-add
+          @click="shortcutEditing = null"
+        >
+          {{ t("sidebar_page.shortcuts.add") }}
+        </UButton>
+      </template>
+
+      <p
+        class="border-b border-muted px-4 py-3 text-[13px]/snug text-muted sm:px-5"
+      >
+        {{ t("sidebar_page.shortcuts.intro") }}
+      </p>
+
+      <UAlert
+        v-if="problem"
+        color="warning"
+        variant="soft"
+        icon="i-mdi-ghost-off-outline"
+        class="rounded-none"
+        :title="t(`sidebar_page.problems.${problem}`)"
+        data-problem
+      />
+
+      <SidebarRow
+        v-for="shortcut in shortcuts"
+        :key="shortcut.shortcut_id"
+        :name="shortcut.title"
+        :icon="shortcut.icon"
+        :path="shortcut.path"
+        :require-admin="shortcut.require_admin"
+        :not-in-sidebar="!shortcut.registered"
+        :edit-label="t('sidebar_page.shortcuts.edit_title')"
+        :data-shortcut="shortcut.shortcut_id"
+        @edit="shortcutEditing = shortcut"
+      />
+
+      <p
+        v-if="loaded && !problem && shortcuts.length === 0"
+        class="px-4 py-6 text-center text-[13px] text-muted sm:px-5"
+        data-no-shortcuts
+      >
+        {{ t("sidebar_page.shortcuts.empty") }}
+      </p>
+    </PanelCard>
+
+    <PanelCard
+      :title="t('sidebar_page.items.title')"
+      icon="i-mdi-menu"
+      data-items
+    >
+      <p
+        class="border-b border-muted px-4 py-3 text-[13px]/snug text-muted sm:px-5"
+      >
+        {{ t("sidebar_page.items.intro") }}
+      </p>
+
+      <SidebarRow
+        v-for="item in items"
+        :key="item.urlPath"
+        :name="item.name"
+        :icon="item.icon"
+        :path="item.urlPath"
+        :hidden="!item.shown"
+        :require-admin="item.requireAdmin"
+        :edit-label="t('sidebar_page.items.edit_title', { name: item.name })"
+        @edit="editingPath = item.urlPath"
+      />
+    </PanelCard>
+
+    <SidebarItemDialog
+      v-model:open="itemOpen"
+      :item="editing"
+      :busy="busy"
+      @save="saveItem"
+    />
+
+    <SidebarShortcutDialog
+      v-model:open="shortcutOpen"
+      :shortcut="shortcutEditing ?? undefined"
+      :busy="busy"
+      :refusal="refusal"
+      @save="saveShortcut"
+      @remove="removeShortcut"
+    />
+  </div>
+</template>

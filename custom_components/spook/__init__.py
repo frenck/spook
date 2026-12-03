@@ -49,6 +49,10 @@ from .run_history import async_setup_run_history
 from .services import SpookServiceManager
 from .settings import async_remove_settings, async_setup_settings
 from .setup_helpers import async_forward_setup_entry
+from .sidebar_shortcuts import (
+    async_remove_sidebar_shortcuts,
+    async_setup_sidebar_shortcuts,
+)
 from .static_files import async_setup_static_files
 from .statistics_sources import async_setup_abandoned_statistics_watching
 from .themes import async_setup_themes
@@ -280,6 +284,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # contexts. Same reason it cannot wait to be asked.
     entry.async_on_unload(async_setup_run_history(hass))
 
+    # The sidebar shortcuts made in Spook's panel. Not behind the panel's
+    # preview feature: they are items of Home Assistant's sidebar, the panel
+    # is only where they are made. Before the websocket commands that change
+    # them.
+    entry.async_on_unload(await async_setup_sidebar_shortcuts(hass))
+
     # The websocket commands, for Spook's own panel and cards. Last, so a
     # command is only answered once everything it can ask about is in place.
     entry.async_on_unload(await async_setup_websocket_commands(hass))
@@ -319,6 +329,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)
     await async_remove_settings(hass)
+    await async_remove_sidebar_shortcuts(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)
     await async_remove_timeline(hass)

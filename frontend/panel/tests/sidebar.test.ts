@@ -1,0 +1,359 @@
+import type { HassPanel } from "@spook/shared/hass";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fakeHass } from "../../shared/tests/fake-hass";
+import { RETRY_AFTER } from "../src/composables/rules";
+import {
+  isIcon,
+  normalizePath,
+  shortcutTargets,
+  sidebarItems,
+} from "../src/sidebar";
+import { homeAssistant, mountPanel } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+enableAutoUnmount(afterEach);
+
+const panel = (
+  urlPath: string,
+  overrides: Partial<HassPanel> = {},
+): HassPanel => ({
+  component_name: urlPath,
+  icon: `mdi:${urlPath}`,
+  title: urlPath,
+  url_path: urlPath,
+  require_admin: false,
+  show_in_sidebar: true,
+  ...overrides,
+});
+
+/** The panels of a fresh Home Assistant, more or less, and a shortcut. */
+const PANELS: Record<string, HassPanel> = {
+  config: panel("config", { require_admin: true }),
+  profile: panel("profile", { title: null, icon: null }),
+  notfound: panel("notfound", { title: null, icon: null }),
+  _my_redirect: panel("_my_redirect", { component_name: "my", title: null }),
+  history: panel("history", { icon: "mdi:chart-box" }),
+  lovelace: panel("lovelace", { title: null, icon: null }),
+  map: panel("map", { component_name: "lovelace", title: "Map" }),
+  marketplace: panel("marketplace", {
+    require_admin: true,
+    show_in_sidebar: false,
+  }),
+  "config/tools": panel("config/tools", {
+    component_name: "spook-shortcut",
+    title: "Tools",
+  }),
+};
+
+/** Home Assistant's own names for its panels, like the frontend has them. */
+const PANEL_NAMES: Record<string, string> = {
+  "panel.history": "History",
+  "panel.config": "Settings",
+};
+
+const withPanels = (hass: ReturnType<typeof homeAssistant>["hass"]) => {
+  hass.panels = structuredClone(PANELS);
+  hass.localize = ((key: string, values?: Record<string, unknown>) =>
+    PANEL_NAMES[key] ??
+    (key.startsWith("panel.")
+      ? ""
+      : values
+        ? `<${key} ${JSON.stringify(values)}>`
+        : `<${key}>`)) as typeof hass.localize;
+  return hass;
+};
+
+/** Where the dialogs end up: outside the page, like in Home Assistant. */
+const inDialog = <Found extends Element = HTMLElement>(selector: string) =>
+  document.body.querySelector<Found>(selector);
+
+/** Types into a field of a dialog, the way somebody does. */
+const type = async (selector: string, value: string) => {
+  const found = inDialog(selector)!;
+  const input =
+    found instanceof HTMLInputElement ? found : found.querySelector("input")!;
+  input.value = value;
+  input.dispatchEvent(new Event("input"));
+  await flushPromises();
+};
+
+const press = async (selector: string) => {
+  inDialog<HTMLButtonElement>(selector)!.click();
+  await flushPromises();
+};
+
+describe("which sidebar items can be edited", () => {
+  const hass = withPanels(homeAssistant().hass);
+
+  it("leaves out what the sidebar draws by itself, and the internal ones", () => {
+    expect(sidebarItems(hass).map((item) => item.urlPath)).toEqual([
+      "history",
+      "lovelace",
+      "map",
+      "marketplace",
+    ]);
+  });
+
+  it("names them the way the sidebar does", () => {
+    const names = Object.fromEntries(
+      sidebarItems(hass).map((item) => [item.urlPath, item.name]),
+    );
+
+    expect(names).toEqual({
+      // A key Home Assistant translates.
+      history: "History",
+      // A name of its own.
+      map: "Map",
+      // Named by the frontend itself.
+      marketplace: "Marketplace",
+      // No title at all: by its path, so it is still on the page.
+      lovelace: "lovelace",
+    });
+  });
+
+  it("says what is hidden, and what is for administrators", () => {
+    const marketplace = sidebarItems(hass).find(
+      (item) => item.urlPath === "marketplace",
+    );
+
+    expect(marketplace).toMatchObject({ shown: false, requireAdmin: true });
+  });
+});
+
+describe("the ready-made pages", () => {
+  it("offers the apps only where Home Assistant has them", () => {
+    const keys = (panels: Record<string, HassPanel>) =>
+      shortcutTargets(fakeHass({ panels })).map((target) => target.key);
+
+    expect(keys({})).not.toContain("apps");
+    expect(keys({ app: panel("app") })).toContain("apps");
+  });
+
+  it("goes to pages inside Settings, never one of its own", () => {
+    for (const target of shortcutTargets(
+      fakeHass({ panels: { app: panel("app") } }),
+    )) {
+      expect(target.path).toMatch(/^config\/[a-z/-]+$/);
+      expect(isIcon(target.icon)).toBe(true);
+    }
+  });
+});
+
+describe("a path the way somebody pastes it", () => {
+  it.each([
+    ["/config/tools", "config/tools"],
+    ["  /config/tools/ ", "config/tools"],
+    ["config/logs", "config/logs"],
+  ])("%j is %j", (typed, normalized) => {
+    expect(normalizePath(typed)).toBe(normalized);
+  });
+
+  it.each([
+    ["mdi:hammer", true],
+    ["hammer", false],
+    ["mdi:", false],
+    ["mdi: hammer", false],
+  ])("%j is an icon: %j", (icon, expected) => {
+    expect(isIcon(icon)).toBe(expected);
+  });
+});
+
+describe("the sidebar page", () => {
+  it("lists the shortcuts, and the items to edit", async () => {
+    const { hass, state } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: false,
+      },
+    ];
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    const shortcut = wrapper.find('[data-shortcut="one"]');
+    expect(shortcut.find("[data-name]").text()).toBe("Logs");
+    expect(shortcut.find("[data-detail]").text()).toBe(
+      "/config/logs · mdi:math-log",
+    );
+    expect(shortcut.find("[data-admin]").exists()).toBe(true);
+    expect(shortcut.find("[data-not-in-sidebar]").exists()).toBe(true);
+
+    const items = wrapper.findAll("[data-items] [data-item]");
+    expect(items.map((item) => item.attributes("data-item"))).toEqual([
+      "history",
+      "lovelace",
+      "map",
+      "marketplace",
+    ]);
+    expect(
+      wrapper
+        .find('[data-items] [data-item="marketplace"] [data-hidden]')
+        .exists(),
+    ).toBe(true);
+  });
+
+  it("renames an item, and sends only that", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Graphs");
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "history",
+      title: "Graphs",
+    });
+    await vi.waitFor(() => expect(inDialog("[data-item-form]")).toBeNull());
+  });
+
+  it("gives an item its own name back with an empty field", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", " ");
+    await type("[data-item-form] [data-icon-field]", "");
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "history",
+      title: null,
+      icon: null,
+    });
+  });
+
+  it("puts all of an item back with one button", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="map"] [data-edit]').trigger("click");
+    await flushPromises();
+    await press("[data-reset]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "map",
+      title: null,
+      icon: null,
+      require_admin: null,
+      show_in_sidebar: null,
+    });
+  });
+
+  it("keeps the dialog open when Home Assistant refuses", async () => {
+    const { hass, state, callWS } = homeAssistant();
+    state.refuseUpdatePanel = { code: "not_found", message: "Panel not found" };
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="map"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Where");
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "frontend/update_panel" }),
+    );
+    expect(inDialog("[data-item-form]")).not.toBeNull();
+  });
+
+  it("adds a shortcut to a ready-made page", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find("[data-add]").trigger("click");
+    await flushPromises();
+    await press('[data-target="tools"]');
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/sidebar_shortcuts/create",
+      title: "<component.spook.config_panel.sidebar_page.targets.tools>",
+      icon: "mdi:hammer",
+      path: "config/tools",
+      require_admin: true,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-item="config/tools"]').exists()).toBe(true),
+    );
+  });
+
+  it("says why it refused a path, under the field, until it changes", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseShortcutChange = { code: "one_part", message: "one_part" };
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find("[data-add]").trigger("click");
+    await flushPromises();
+    await type("[data-shortcut-form] [data-path-field]", "/history");
+    await type("[data-shortcut-form] [data-name-field]", "History");
+    await type("[data-shortcut-form] [data-icon-field]", "mdi:chart-box");
+    await press("[data-save]");
+
+    const help = () => inDialog("[data-path-help]")!.textContent!.trim();
+    expect(help()).toBe(
+      "<component.spook.config_panel.sidebar_page.shortcuts.problems.one_part>",
+    );
+
+    await type("[data-shortcut-form] [data-path-field]", "/history/all");
+    expect(help()).toBe(
+      "<component.spook.config_panel.sidebar_page.shortcuts.path_help>",
+    );
+  });
+
+  it("removes a shortcut", async () => {
+    const { hass, state, callWS } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-shortcut="one"] [data-edit]').trigger("click");
+    await flushPromises();
+    await press("[data-remove]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/sidebar_shortcuts/delete",
+      shortcut_id: "one",
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-shortcut="one"]').exists()).toBe(false),
+    );
+  });
+
+  it("asks again while Spook is away, and edits items meanwhile", async () => {
+    vi.useFakeTimers();
+    const { hass, state } = homeAssistant();
+    state.refuseShortcuts = { code: "not_loaded", message: "Not loaded" };
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    expect(wrapper.find("[data-problem]").exists()).toBe(true);
+    expect(wrapper.find("[data-add]").attributes("disabled")).toBeDefined();
+    expect(wrapper.findAll("[data-items] [data-item]")).toHaveLength(4);
+
+    state.refuseShortcuts = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(wrapper.find("[data-problem]").exists()).toBe(false);
+    expect(wrapper.find("[data-no-shortcuts]").exists()).toBe(true);
+  });
+});

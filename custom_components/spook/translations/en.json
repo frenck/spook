@@ -4606,6 +4606,7 @@
         "exclusions": "Exclusions",
         "timeline": "Timeline",
         "things": "Things",
+        "sidebar": "Sidebar",
         "settings": "Settings"
       }
     },
@@ -5821,6 +5822,73 @@
       "panel_off": {
         "title": "Switch off Spook's panel?",
         "text": "This page goes away the moment you do, for every administrator. I take you to Labs, where you can switch it back on. Your rules and exclusions stay as they are."
+      }
+    },
+    "sidebar_page": {
+      "intro": "Home Assistant's sidebar, the way you want it. Rename an item, give it another icon, hide it, or keep it for administrators. And add shortcuts to any page inside Home Assistant.",
+      "everybody": "What you change here is for everybody who uses this Home Assistant. Each person can still hide and move items for themselves, with Edit sidebar in Home Assistant.",
+      "refused": "Home Assistant did not take that change. The page shows how things are now.",
+      "hidden": "Hidden",
+      "admin_only": "Admin only",
+      "save": "Save",
+      "cancel": "Cancel",
+      "problems": {
+        "not_set_up": "Home Assistant is still starting. I show the shortcuts once it runs.",
+        "not_loaded": "Spook is not loaded right now. I show the shortcuts again once it is back.",
+        "failed": "I could not ask Home Assistant for the shortcuts. Reload this page to try again."
+      },
+      "fields": {
+        "name": "Name",
+        "icon": "Icon",
+        "icon_help": "A set and a name, like mdi:hammer.",
+        "icon_invalid": "That is no icon. Write a set and a name, like mdi:hammer.",
+        "path": "Page",
+        "shown": "Show in the sidebar",
+        "admin_only": "Admin only",
+        "admin_only_help": "Only administrators get it in their sidebar."
+      },
+      "items": {
+        "title": "Sidebar items",
+        "intro": "Every item Home Assistant has, also the ones nobody sees right now. Settings and your profile are not here: the sidebar always shows those the same way.",
+        "edit_title": "Edit {name}",
+        "edit_description": "For everybody. Leave the name or the icon empty to have the one Home Assistant gives it.",
+        "name_help": "A name of your own is the same in every language.",
+        "shown_help": "Off, and it is in nobody's sidebar. The page itself stays where it is.",
+        "reset": "Back to default"
+      },
+      "shortcuts": {
+        "title": "Shortcuts",
+        "intro": "A shortcut is an item in the sidebar that opens a page inside Home Assistant, like Tools under Settings. It works like any other item: each person can hide or move it.",
+        "empty": "No shortcuts yet.",
+        "add": "Add shortcut",
+        "add_title": "Add a shortcut",
+        "edit_title": "Edit shortcut",
+        "dialog_description": "Pick a page, or write the path of any page inside Home Assistant.",
+        "ready_made": "Ready-made",
+        "path_help": "The path, the way the address bar shows it. Open the page and copy everything after the address of your Home Assistant.",
+        "remove": "Remove",
+        "not_in_sidebar": "Not in the sidebar",
+        "problems": {
+          "invalid": "That is no page inside Home Assistant. Write a path like /config/tools, without the address in front and without anything after a ? or #.",
+          "one_part": "A path of one part is a page of its own. A shortcut goes to a page inside one, like /config/tools.",
+          "unknown_page": "Home Assistant has no page that starts like that.",
+          "taken": "The sidebar has an item for that page already."
+        }
+      },
+      "targets": {
+        "tools": "Tools",
+        "templates": "Templates",
+        "states": "States",
+        "actions": "Actions",
+        "logs": "Logs",
+        "automations": "Automations",
+        "scripts": "Scripts",
+        "scenes": "Scenes",
+        "helpers": "Helpers",
+        "devices": "Devices",
+        "entities": "Entities",
+        "integrations": "Integrations",
+        "apps": "Apps"
       }
     }
   },

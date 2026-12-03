@@ -34,6 +34,7 @@ import App from "../src/App.vue";
 import { HASS } from "../src/hass";
 import type { PreviewFeature } from "../src/labs";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
+import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -283,6 +284,16 @@ export const homeAssistant = (
     /** Set to make `spook/settings/update` fail with this error. */
     refuseSettingsUpdate: undefined as
       { code: string; message: string } | undefined,
+    /** Spook's sidebar shortcuts, as `spook/sidebar_shortcuts/list` has them. */
+    shortcuts: [] as SpookSidebarShortcut[],
+    /** Set to make `spook/sidebar_shortcuts/list` fail with this error. */
+    refuseShortcuts: undefined as { code: string; message: string } | undefined,
+    /** Set to make a change to the shortcuts fail with this error. */
+    refuseShortcutChange: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to make `frontend/update_panel` fail with this error. */
+    refuseUpdatePanel: undefined as
+      { code: string; message: string } | undefined,
     /** What `frontend/get_translations` answers, by full key. */
     translations: {} as Record<string, string>,
     /** Set to make `frontend/get_translations` fail with this error. */
@@ -367,6 +378,47 @@ export const homeAssistant = (
       }
       case "spook/info":
         return { version: "4.0.0" };
+      case "spook/sidebar_shortcuts/list":
+        if (state.refuseShortcuts) {
+          throw state.refuseShortcuts;
+        }
+        return { shortcuts: structuredClone(state.shortcuts) };
+      case "spook/sidebar_shortcuts/create":
+      case "spook/sidebar_shortcuts/update":
+      case "spook/sidebar_shortcuts/delete": {
+        if (state.refuseShortcutChange) {
+          throw state.refuseShortcutChange;
+        }
+        const { type, shortcut_id: shortcutId, ...fields } = message;
+        if (type === "spook/sidebar_shortcuts/create") {
+          state.shortcuts.push({
+            ...(fields as Omit<
+              SpookSidebarShortcut,
+              "shortcut_id" | "registered"
+            >),
+            shortcut_id: `shortcut-${state.shortcuts.length + 1}`,
+            registered: true,
+          });
+          return { shortcuts: structuredClone(state.shortcuts) };
+        }
+        const index = state.shortcuts.findIndex(
+          (shortcut) => shortcut.shortcut_id === shortcutId,
+        );
+        if (index === -1) {
+          throw { code: "not_found", message: "Shortcut not found" };
+        }
+        if (type === "spook/sidebar_shortcuts/delete") {
+          state.shortcuts.splice(index, 1);
+        } else {
+          state.shortcuts[index] = { ...state.shortcuts[index]!, ...fields };
+        }
+        return { shortcuts: structuredClone(state.shortcuts) };
+      }
+      case "frontend/update_panel":
+        if (state.refuseUpdatePanel) {
+          throw state.refuseUpdatePanel;
+        }
+        return null;
       case "spook/happiness/list_things":
         return { things: structuredClone(state.things) };
       case "spook/happiness/list_moves":
