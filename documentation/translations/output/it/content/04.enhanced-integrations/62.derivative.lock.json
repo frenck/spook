@@ -40,8 +40,8 @@
     },
     {
       "id": "set-time-window",
-      "hash": "838ae9c406b95291",
-      "source": "fb5d13aa793e771d",
+      "hash": "774afa60ada4a750",
+      "source": "0a849c352ccf492c",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -75,6 +75,7 @@
         "string": "stringa",
         "list": "lista",
         "number": "numero",
+        "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
       "model": "manual",

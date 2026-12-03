@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "885155ae27d99666",
-      "source": "b43be2ce059cbf4a",
+      "hash": "71da47453804fb67",
+      "source": "7ced2d085c1421e4",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -77,6 +77,7 @@
         "list": "lista",
         "integer": "intero",
         "boolean": "booleano",
+        "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
       "model": "manual",

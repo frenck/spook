@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Context
@@ -256,6 +257,52 @@ async def test_every_trend_is_checked_before_the_first_changes(
         "max_samples": 3.0,
     }
     watched.assert_untouched()
+
+
+async def test_each_trend_is_checked_again_right_before_it_changes(
+    hass: HomeAssistant,
+    warming_up: MockConfigEntry,
+    hass_admin_user: MockUser,
+) -> None:
+    """Another call lowers the second trend's maximum while the first reloads.
+
+    Five samples suited it when the call came in, not by its turn.
+    """
+    second = await async_add_trend(hass, {**WARMING_UP_OPTIONS, "name": "Second"})
+    entries = hass.config_entries
+    set_up = entries.async_setup
+
+    async def _async_set_up_while_another_call_changes(
+        entry_id: str, **kwargs: Any
+    ) -> bool:
+        if entry_id == warming_up.entry_id:
+            entries.async_update_entry(
+                second, options={**second.options, "max_samples": 4.0}
+            )
+        return await set_up(entry_id, **kwargs)
+
+    with (
+        patch.object(entries, "async_setup", _async_set_up_while_another_call_changes),
+        pytest.raises(ServiceValidationError) as raised,
+    ):
+        await async_set_sampling(
+            hass,
+            hass_admin_user,
+            entity_id=[WARMING_UP, "binary_sensor.second"],
+            min_samples=5,
+        )
+
+    assert raised.value.translation_placeholders == {
+        "entity_id": "binary_sensor.second",
+        "min_samples": "5",
+        "max_samples": "4",
+    }
+    assert dict(warming_up.options) == {**WARMING_UP_OPTIONS, "min_samples": 5}
+    assert dict(second.options) == {
+        **WARMING_UP_OPTIONS,
+        "name": "Second",
+        "max_samples": 4.0,
+    }
 
 
 async def test_needing_as_many_as_it_keeps_is_fine(

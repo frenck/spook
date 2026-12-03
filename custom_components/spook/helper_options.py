@@ -187,6 +187,9 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
             self._check(change.entity_id, _after(change.entry.options, changes, clear))
 
         for change in planned:
+            # Again on what it has now: while the one before reloaded,
+            # another call may have changed this one.
+            self._check(change.entity_id, _after(change.entry.options, changes, clear))
             await self._async_change(change, changes, clear)
 
     @callback
