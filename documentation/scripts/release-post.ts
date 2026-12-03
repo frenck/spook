@@ -134,13 +134,14 @@ export function sectionTitles(config: string): string[] {
 
 /**
  * Links the mentions of people and pull requests. GitHub does that by itself
- * in release notes, the website does not. Code blocks are left alone.
+ * in release notes, the website does not. Code is left alone, in blocks and
+ * inline: `npm install @scope/tool` or `color: #123456` is no reference.
  */
 export function linkReferences(markdown: string): string {
   return markdown
-    .split(/(^```[\s\S]*?^```)/m)
+    .split(/(^```[\s\S]*?^```|`[^`\n]+`)/m)
     .map((part, index) => {
-      // The odd parts are the code blocks the split kept.
+      // The odd parts are the code the split kept.
       if (index % 2 === 1) {
         return part;
       }

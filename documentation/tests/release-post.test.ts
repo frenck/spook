@@ -84,6 +84,14 @@ test("people and pull requests become links, code stays as it is", () => {
     "@[renovate[bot]](https://github.com/apps/renovate)",
   );
   assert.equal(
+    linkReferences("Run `npm install @example/tool` with `color: #123456`"),
+    "Run `npm install @example/tool` with `color: #123456`",
+  );
+  assert.equal(
+    linkReferences("`code` then @frenck"),
+    "`code` then [@frenck](https://github.com/frenck)",
+  );
+  assert.equal(
     linkReferences("```yaml\n# @not-a-person #12\n```"),
     "```yaml\n# @not-a-person #12\n```",
   );
