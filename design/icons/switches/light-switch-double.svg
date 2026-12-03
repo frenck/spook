@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>light switch, wall switch, switch, rocker, double, two gang, 2 gang, double rocker, dual switch, wisselschakelaar, serieschakelaar</keywords>
+    <next-to>light-switch, light-switch-off, dip-switch</next-to>
+  </metadata>
+  <path d="M4 2H20C21.1 2 22 2.9 22 4V20C22 21.1 21.1 22 20 22H4C2.9 22 2 21.1 2 20V4C2 2.9 2.9 2 4 2ZM4 4V20H20V4ZM6 6H11V18H6ZM13 6H18V18H13ZM7.5 8V10H9.5V8ZM14.5 8V10H16.5V8Z"/>
+</svg>
