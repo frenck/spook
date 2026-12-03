@@ -365,3 +365,81 @@ async def test_a_helper_keeping_only_the_registry_id_is_found(
 
     assert _by_place(result.data)["helper", by_id.entry_id]["status"] == "changed"
     assert by_id.options["entity_ids"] == ["sensor.one", "sensor.two"]
+
+
+async def test_members_are_counted_by_the_entity_they_are(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test one entity written two ways is one member, for the minimum.
+
+    An entity ID and its entity registry ID are the same sensor. Without the
+    lamp, the helper would work over that one only.
+    """
+    async_delete_entity(hass, _GONE)
+    one = er.async_get(hass).async_get_or_create(
+        "sensor", "spook_test", "one", suggested_object_id="one"
+    )
+    twice = MockConfigEntry(
+        domain="min_max",
+        title="Twice",
+        options={
+            "name": "Twice",
+            "entity_ids": [one.entity_id, one.id, _GONE],
+            "type": "max",
+        },
+    )
+    twice.add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_GONE, confirm=True)
+
+    place = _by_place(result.data)["helper", twice.entry_id]
+    assert place["status"] == "left_alone"
+    assert "1 distinct members" in place["why"]
+    assert twice.options["entity_ids"] == [one.entity_id, one.id, _GONE]
+
+
+async def test_a_registry_id_that_is_back_is_never_taken_out(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the registry ID the lamp had is not taken out once it is in use again.
+
+    The lamp comes back under another entity ID while Spook works, with the
+    entity registry ID it had. The helper keeping that ID keeps it.
+    """
+    gone = async_delete_entity(hass, _GONE)
+    by_id = MockConfigEntry(
+        domain="min_max",
+        title="Darkest",
+        options={
+            "name": "Darkest",
+            "entity_ids": [gone.id, "sensor.one", "sensor.two"],
+            "type": "min",
+        },
+    )
+    by_id.add_to_hass(hass)
+
+    proven = reference_removing.async_check_removed(hass, _GONE)
+    registry = er.async_get(hass)
+
+    def _back_under_another_name(*_args: Any) -> reference_removing.Removed:
+        if (
+            registry.async_get(_GONE) is None
+            and registry.async_get("light.lamp_back") is None
+        ):
+            back = registry.async_get_or_create(
+                "light", "spook_test", "old_lamp", suggested_object_id="old_lamp"
+            )
+            assert back.id == gone.id
+            registry.async_update_entity(_GONE, new_entity_id="light.lamp_back")
+        # The entity ID it had is proven gone still: only the registry ID is back.
+        return proven
+
+    with patch.object(
+        reference_removing, "async_check_removed", side_effect=_back_under_another_name
+    ):
+        result = await call(_NAME, hass_admin_user, entity_id=_GONE, confirm=True)
+
+    place = _by_place(result.data)["helper", by_id.entry_id]
+    assert place["status"] == "left_alone"
+    assert "there again" in place["why"]
+    assert by_id.options["entity_ids"] == [gone.id, "sensor.one", "sensor.two"]

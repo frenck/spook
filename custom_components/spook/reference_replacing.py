@@ -237,6 +237,8 @@ class Swap:
     device_steps: int = 0
     #: The keys a value is a reference under.
     reference_keys: frozenset[str] = frozenset()
+    #: Whether this is a scene, which keeps its entities as keys.
+    entities_as_keys: bool = False
     #: Where the old ID is written out as something else, like the state a
     #: condition compares with.
     not_references: int = 0
@@ -393,7 +395,7 @@ class Swap:
         """Return one key and its value of a mapping, with the old ID swapped."""
         new_key = key
         if self.kind == "entity" and key == self.old:
-            if held_under not in _SCENE_ENTITY_MAPPINGS:
+            if not (self.entities_as_keys and held_under in _SCENE_ENTITY_MAPPINGS):
                 self.not_references += 1
             elif self.new in mapping:
                 self.conflicts += 1
@@ -490,6 +492,7 @@ class Replacing:
             self.new,
             also,
             reference_keys=keys,
+            entities_as_keys=usage.kind == "scene",
             identity=partial(identity_of, hass),
         )
 
@@ -549,6 +552,8 @@ class Replacing:
             changed = swap.changed(swapped)
             if changed.refusal is not None:
                 return changed
+            if (refusal := self._reads_itself(hass, usage)) is not None:
+                return Changed(refusal=refusal)
             if (refusal := self._too_few(hass, usage, swapped)) is not None:
                 return Changed(refusal=refusal)
             if (
@@ -558,6 +563,31 @@ class Replacing:
             return changed
 
         return _change
+
+    def _reads_itself(self, hass: HomeAssistant, usage: Usage) -> str | None:
+        """Return why a helper or group cannot take the new one, if it is itself.
+
+        A helper reading its own entity, or a group holding itself, feeds on
+        what it puts out. By identity: the new one can be named by its entity
+        registry ID.
+        """
+        if self.kind != "entity" or usage.kind not in _ENTRY_KINDS:
+            return None
+        if (entry_id := config_entry_id_of(hass, usage)) is None:
+            return None
+
+        own = {
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(hass), entry_id
+            )
+        }
+        if identity_of(hass, self.new) not in own:
+            return None
+        return (
+            f"{self.new} is this one's own entity: it would read what it puts "
+            "out itself. Nothing in it was changed."
+        )
 
     def _too_few(self, hass: HomeAssistant, usage: Usage, swapped: Any) -> str | None:
         """Return why a min/max helper cannot take the swap, if it cannot.

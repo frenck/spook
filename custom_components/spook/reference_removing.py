@@ -16,9 +16,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import CONF_ENTITIES
+from homeassistant.helpers import entity_registry as er
 
 from .entity_filtering import async_filter_known_entity_ids
 from .entity_renames import async_get_entity_renames
+from .group_members import identity_of
 from .helper_sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
 from .reference_fixing import (
     Changed,
@@ -97,20 +99,37 @@ def async_check_removed(hass: HomeAssistant, entity_id: str) -> Removed:
     return Removed(entity_id, frozenset(written_as))
 
 
-def _still_proven(hass: HomeAssistant, entity_id: str) -> Precondition:
+def _still_proven(hass: HomeAssistant, removed: Removed) -> Precondition:
     """Return what asks for the proof again, right before a place is written.
 
     The list can have sat in front of somebody for a while, and the entity
     can come back while a place is read and checked: then it is not taken
     out of anything. Asked after the last read, with nothing awaited in
     between, so it is the answer of the moment of writing.
+
+    For every way it was written too: the entity registry ID it had can
+    belong to an entity that is there again, under another entity ID.
     """
 
     def _why_not() -> str | None:
         try:
-            async_check_removed(hass, entity_id)
+            async_check_removed(hass, removed.entity_id)
         except NoProofError as err:
             return str(err)
+
+        registry = er.async_get(hass)
+        back = sorted(
+            written
+            for written in removed.written_as - {removed.entity_id}
+            if er.async_resolve_entity_id(registry, written) is not None
+        )
+        if back:
+            return (
+                f"The entity registry ID {', '.join(back)} that "
+                f"{removed.entity_id} had belongs to an entity that is there "
+                "again. Spook only takes out what Home Assistant removed. "
+                "Nothing was changed."
+            )
         return None
 
     return _why_not
@@ -150,7 +169,9 @@ def _out_of_scene(config: Any, removed: Removed) -> Changed:
     return Changed(config=changed, count=1)
 
 
-def _out_of_members(key: str, minimum: int) -> Callable[[Any, Removed], Changed]:
+def _out_of_members(
+    hass: HomeAssistant, key: str, minimum: int
+) -> Callable[[Any, Removed], Changed]:
     """Return what takes the entity out of the members of a helper."""
 
     def _change(options: Any, removed: Removed) -> Changed:
@@ -158,12 +179,19 @@ def _out_of_members(key: str, minimum: int) -> Callable[[Any, Removed], Changed]
         left = [member for member in members if member not in removed.written_as]
         if left == members:
             return Changed(refusal=f"It does not hold {removed.entity_id} any more.")
-        if len(left) < minimum:
+
+        # By the entity they are: one can be in it twice, by its entity ID
+        # and by its entity registry ID.
+        entities = {
+            identity_of(hass, member) for member in left if isinstance(member, str)
+        }
+        if len(entities) < minimum:
             return Changed(
                 refusal=(
-                    f"Without {removed.entity_id} it would have {len(left)} "
-                    f"members, and needs at least {minimum}. Add another "
-                    "first, or delete it with spook__delete_helper."
+                    f"Without {removed.entity_id} it would have "
+                    f"{len(entities)} distinct members, and needs at least "
+                    f"{minimum}. Add another first, or delete it with "
+                    "spook__delete_helper."
                 )
             )
         return Changed(config={**options, key: left}, count=len(members) - len(left))
@@ -202,7 +230,7 @@ async def _async_place(
     context: Context,
 ) -> Place:
     """Return what taking the entity out does to one place, done when acting."""
-    still_proven = _still_proven(hass, removed.entity_id)
+    still_proven = _still_proven(hass, removed)
     if usage.kind == "scene":
         return await async_change_editor_place(
             hass,
@@ -219,7 +247,7 @@ async def _async_place(
         return await async_change_entry_place(
             hass,
             usage,
-            _taking_out(removed, _out_of_members(CONF_ENTITIES, 1)),
+            _taking_out(removed, _out_of_members(hass, CONF_ENTITIES, 1)),
             act=act,
             precondition=still_proven,
         )
@@ -231,7 +259,8 @@ async def _async_place(
             hass,
             usage,
             _taking_out(
-                removed, _out_of_members(MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS)
+                removed,
+                _out_of_members(hass, MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS),
             ),
             act=act,
             precondition=still_proven,

@@ -1228,3 +1228,76 @@ async def test_a_card_in_the_options_of_a_filter_is_swapped(
         "type": "entity",
         "entity": _NEW,
     }
+
+
+async def test_a_helper_never_reads_itself(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the swap is refused where the new one is the place's own entity.
+
+    A derivative reading its own output, or a group holding itself, feeds on
+    what it puts out.
+    """
+    registry = er.async_get(hass)
+    derivative = _derivative(hass)
+    registry.async_get_or_create(
+        "sensor",
+        "derivative",
+        derivative.entry_id,
+        config_entry=derivative,
+        suggested_object_id="temperature_change",
+    )
+    hass.states.async_set("sensor.temperature_change", "0")
+
+    group = MockConfigEntry(
+        domain="group",
+        title="Temperatures",
+        options={
+            "group_type": "sensor",
+            "name": "Temperatures",
+            "entities": [_OLD, "sensor.outside"],
+            "hide_members": False,
+            "type": "mean",
+        },
+    )
+    group.add_to_hass(hass)
+    hass.states.async_set("sensor.outside", "12")
+    # Sets up the group's entry with it.
+    assert await async_setup_component(hass, "group", {})
+    await hass.async_block_till_done()
+
+    for new, place in (
+        ("sensor.temperature_change", ("helper", "sensor.temperature_change")),
+        ("sensor.temperatures", ("group", "sensor.temperatures")),
+    ):
+        # A dry run: acting would swap the other one in where it can.
+        result = await call(_NAME, hass_admin_user, old=_OLD, new=new)
+
+        found = _by_place(result.data)[place]
+        assert found["status"] == "left_alone", place
+        assert "own entity" in found["why"], place
+
+    assert derivative.options["source"] == _OLD
+    assert group.options["entities"] == [_OLD, "sensor.outside"]
+
+
+async def test_a_key_is_only_renamed_in_a_scene(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a card keying something by the old ID keeps the dashboard whole.
+
+    A scene keeps its entities as keys. A custom card keying its own settings
+    by an entity ID is not read for references, so it is not renamed, and a
+    dashboard renamed around it would be half a fix.
+    """
+    dashboard = hass.data["lovelace"].dashboards["dashboard-climate"]
+    keyed = {"type": "custom:keyed-card", "entities": {_OLD: "Living room"}}
+    config = {"views": [{"cards": [{"type": "tile", "entity": _OLD}, keyed]}]}
+    await dashboard.async_save(config)
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["dashboard", "dashboard-climate"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    assert await _dashboard(hass) == config
