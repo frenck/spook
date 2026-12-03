@@ -2289,6 +2289,43 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-list-sessions",
+      "hash": "f77026052660406a",
+      "source": "4ee1197b45b8e4fd",
+      "glossary": {
+        "action": "アクション",
+        "user": "ユーザー",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-a-session",
+      "hash": "1fa42cd4ce425888",
+      "source": "94d326f60e4b2d14",
+      "glossary": {
+        "action": "アクション",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-everywhere",
+      "hash": "4773a7daa1b4471f",
+      "source": "278a2cd3b0044f4d",
+      "glossary": {
+        "action": "アクション",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "5f745056fa709fe3",
       "source": "f2f4e45d5feab91b",

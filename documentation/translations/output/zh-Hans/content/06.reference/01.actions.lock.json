@@ -2288,6 +2288,43 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-list-sessions",
+      "hash": "71029849bd24545e",
+      "source": "4ee1197b45b8e4fd",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-a-session",
+      "hash": "22a4ed097e5f3e47",
+      "source": "94d326f60e4b2d14",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-everywhere",
+      "hash": "6a728f0d7ee18da7",
+      "source": "278a2cd3b0044f4d",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "e99c55dd9d432282",
       "source": "f2f4e45d5feab91b",

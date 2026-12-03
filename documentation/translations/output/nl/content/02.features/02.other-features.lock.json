@@ -544,6 +544,29 @@
       "date": "2026-11-26"
     },
     {
+      "id": "somebody-signed-in",
+      "hash": "34ce30a1d007efa8",
+      "source": "3cbb7743e43cb9bf",
+      "glossary": {
+        "When": "Wanneer",
+        "Add trigger": "Trigger toevoegen",
+        "People": "Personen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "all-of-these-happened",
       "hash": "edcf09821d905cbe",
       "source": "27e57dd10b4766a9",
@@ -811,6 +834,27 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "b9c64cf0874a5e0f",
+      "source": "f5471b0771ba3648",
+      "glossary": {
+        "And if": "En als",
+        "Add condition": "Voorwaarde toevoegen",
+        "People": "Personen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "label": "label",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

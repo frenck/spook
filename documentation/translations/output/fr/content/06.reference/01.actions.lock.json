@@ -2297,6 +2297,43 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-list-sessions",
+      "hash": "cf7f1d4cf0f11f94",
+      "source": "4ee1197b45b8e4fd",
+      "glossary": {
+        "action": "action",
+        "user": "utilisateur",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-a-session",
+      "hash": "0740d8363e948b75",
+      "source": "94d326f60e4b2d14",
+      "glossary": {
+        "action": "action",
+        "user": "utilisateur",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-everywhere",
+      "hash": "7d6c4ef380e5f964",
+      "source": "278a2cd3b0044f4d",
+      "glossary": {
+        "action": "action",
+        "user": "utilisateur",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "77effe3de15d9a07",
       "source": "f2f4e45d5feab91b",
