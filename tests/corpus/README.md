@@ -161,10 +161,11 @@ purpose, and a case showing one says so with `out_of_scope`:
   `area_entities('kitchen')`;
 - `for_each` items, apart from a list written out whose own sequence looks
   an item up through `repeat.item`, or hands it whole to `entity_id`. Only
-  that sequence: a repeat inside it has a `repeat` of its own, and a
-  variable set from `repeat.item` is not followed. A templated `for_each`
-  is whatever it renders to. Plain `variables:` a template uses are
-  followed.
+  that sequence: a repeat inside it has a `repeat` of its own. A variable
+  set in that sequence to `{{ repeat.item }}`, or one key of it, and
+  nothing else, holds the items there too; one with a filter, text or an
+  `if` in it is not followed. A templated `for_each` is whatever it
+  renders to. Plain `variables:` a template uses are followed.
 
 A case whose note says a real reference is not read has either a
 `known_issue` or an `out_of_scope`, never neither.

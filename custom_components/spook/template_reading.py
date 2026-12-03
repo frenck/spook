@@ -37,7 +37,7 @@ from __future__ import annotations
 import asyncio
 import bisect
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum, StrEnum
 from functools import cache, lru_cache
 import re
@@ -5241,7 +5241,9 @@ def template_tree(template: str) -> nodes.Template | None:
         if environment.preprocess(template) != template:
             return None
         return environment.parse(template)
-    except RecursionError, TemplateError:
+    # The lexer turns a number into an int, which Python refuses past 4300
+    # digits. Home Assistant cannot compile that template either.
+    except RecursionError, TemplateError, ValueError:
         return None
 
 
@@ -6254,11 +6256,18 @@ class _TemplatesInLoops:
 
     `found` is the template, whether its output is a reference, and the
     loop: an index into `loops`, or `None` outside of any. A loop is the
-    items its `for_each` lists, empty for any other repeat.
+    items its `for_each` lists, empty for any other repeat, and `around`
+    holds the loop each one sits in, by the same index.
+
+    `handed_on` are the variables a step in a loop sets from a template:
+    the loop, the name, and the template. One that is `repeat.item` and
+    nothing else holds the items of that loop (`_handed_on_in_loop`).
     """
 
-    found: list[tuple[str, bool, int | None]]
-    loops: list[tuple[Any, ...]]
+    found: list[tuple[str, bool, int | None]] = field(default_factory=list)
+    loops: list[tuple[Any, ...]] = field(default_factory=list)
+    around: list[int | None] = field(default_factory=list)
+    handed_on: list[tuple[int, str, str]] = field(default_factory=list)
 
 
 @per_configuration
@@ -6269,7 +6278,7 @@ def _templates_in_loops(config: Any) -> _TemplatesInLoops:
     """
     responses: set[str] = set()
     _collect_responses(config, responses)
-    found = _TemplatesInLoops([], [])
+    found = _TemplatesInLoops()
     _collect_templates(config, None, _Collecting(frozenset(responses), found))
     return found
 
@@ -6348,6 +6357,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             in_data=in_data,
         )
         in_loop = _in_loop(node, key, inside)
+        _collect_handed_on(node, collecting, inside)
         for name, value in node.items():
             if keys_rendered and isinstance(name, str) and is_template_string(name):
                 collecting.into.found.append((name, inside.handed_out, inside.loop))
@@ -6369,7 +6379,33 @@ def _in_loop(node: dict[Any, Any], key: Any, inside: _Collecting) -> _Collecting
 
     loops = inside.into.loops
     loops.append(_loop_items(node.get(_FOR_EACH)))
+    inside.into.around.append(inside.loop)
     return replace(inside, loop=len(loops) - 1)
+
+
+def _collect_handed_on(
+    node: dict[Any, Any], around: _Collecting, inside: _Collecting
+) -> None:
+    """Collect the variables a variable block in a loop sets from a template.
+
+    Only those set to a template as a whole: one inside a list or a mapping
+    is part of a value, not the value. Never one called `repeat`: every
+    repeat inside sets a `repeat` of its own (`_given_in_loop`).
+
+    `around` is where the block itself sits: in somebody's data, like the
+    value of a variable, a `variables` key is part of that data.
+    """
+    if not inside.in_variables or around.in_data or inside.loop is None:
+        return
+
+    inside.into.handed_on.extend(
+        (inside.loop, name, value)
+        for name, value in node.items()
+        if isinstance(name, str)
+        and name != _REPEAT
+        and isinstance(value, str)
+        and is_template_string(value)
+    )
 
 
 def _loop_items(for_each: Any) -> tuple[Any, ...]:
@@ -6386,7 +6422,9 @@ def _loop_items(for_each: Any) -> tuple[Any, ...]:
 
 
 def _given_in_loop(
-    given: Mapping[str, tuple[Any, ...]], items: tuple[Any, ...]
+    given: Mapping[str, tuple[Any, ...]],
+    items: tuple[Any, ...],
+    handed_on: Mapping[str, tuple[Any, ...]],
 ) -> dict[str, tuple[Any, ...]]:
     """Return what the templates a repeat runs in its loop are given.
 
@@ -6394,11 +6432,121 @@ def _given_in_loop(
     `repeat.item`. A repeat sets `repeat` for its loop, whatever the
     configuration calls `repeat` itself, and a repeat inside another sets
     it again, so the items of the one around it never reach in there.
+
+    `handed_on` is what the variables set from `repeat.item` hold here, on
+    top of what the configuration gives them anywhere else.
     """
     in_loop = {name: values for name, values in given.items() if name != _REPEAT}
     if items:
         in_loop[_REPEAT] = tuple({_ITEM: item} for item in items)
+    for name, values in handed_on.items():
+        in_loop[name] = in_loop.get(name, ()) + values
     return in_loop
+
+
+def _handed_on_in_loop(
+    in_loops: _TemplatesInLoops,
+) -> list[dict[str, tuple[Any, ...]]]:
+    """Return what the variables set from `repeat.item` hold, by the loop they are in.
+
+    Only a variable whose template is `repeat.item`, or one key of it, and
+    nothing else: `{{ repeat.item }}` or `{{ repeat.item.entity }}`. Then
+    it holds what the loop it is set in goes over, as written. A filter,
+    text around it, or a branch, and it is whatever that makes of it.
+
+    A variable step sets its variables for what comes after it in the
+    sequence it is in, and in the blocks in there, loops inside included.
+    So the variable holds in its own loop, and in every loop inside that
+    one; never outside, and never in a loop next to it.
+    """
+    handed_on: list[defaultdict[str, list[Any]]] = [
+        defaultdict(list) for _ in in_loops.loops
+    ]
+    for loop, name, template in in_loops.handed_on:
+        if not (path := _item_path(template)):
+            continue
+        # Step by step, like a template that picks the same off `repeat`.
+        values = [{_ITEM: item} for item in in_loops.loops[loop]]
+        for step in path:
+            values = [part for each in values for part in _given_parts(each, step)]
+        # The variable holds what the template renders, and Home Assistant
+        # strips that. A list in there keeps its members as they are.
+        values = [
+            value.strip() if isinstance(value, str) else value for value in values
+        ]
+        if not values:
+            continue
+
+        # Into each loop inside this one too, wherever it is.
+        for inner, items in enumerate(handed_on):
+            if _is_within(in_loops.around, inner, loop):
+                items[name].extend(values)
+
+    return [{name: tuple(held) for name, held in each.items()} for each in handed_on]
+
+
+def _is_within(around: list[int | None], loop: int, outer: int) -> bool:
+    """Return whether a loop is the outer one, or sits inside it at any depth."""
+    current: int | None = loop
+    while current is not None:
+        if current == outer:
+            return True
+        current = around[current]
+    return False
+
+
+def _item_path(template: str) -> tuple[_Step, ...]:
+    """Return the path of `repeat.item` in a template that writes it out and nothing else.
+
+    `(item,)` for `{{ repeat.item }}`, `(item, entity)` for
+    `{{ repeat.item.entity }}` or `{{ repeat.item['entity'] }}`. Empty for
+    anything else: a filter, text around it, another value next to it, or
+    an `if`. The reading alone tells none of those from the bare name, so
+    the tree has to be one name with members picked off it, and nothing
+    more. The reading then says which name, and which members.
+    """
+    if not _is_one_name_written_out(template):
+        return ()
+
+    reading = _remembered_reading(template, frozenset())
+    if len(reading.names) != 1:
+        return ()
+
+    # A member of `repeat` other than `item` is no member of the
+    # `{"item": ...}` the path is walked from, so it holds nothing.
+    name = reading.names[0]
+    if (
+        name.value != _REPEAT
+        or not 1 <= len(name.path) <= 2  # noqa: PLR2004 - the item, and one key of it
+        or not all(
+            isinstance(step, _Key) and isinstance(step.key, str) for step in name.path
+        )
+    ):
+        return ()
+    return name.path
+
+
+def _is_one_name_written_out(template: str) -> bool:
+    """Return whether a template is one expression: a name, with members picked off it."""
+    tree = template_tree(template)
+    if tree is None or len(tree.body) != 1:
+        return False
+    if not isinstance(output := tree.body[0], nodes.Output):
+        return False
+
+    # Home Assistant strips the whitespace around what it renders.
+    expressions = [
+        node
+        for node in output.nodes
+        if not (isinstance(node, nodes.TemplateData) and not node.data.strip())
+    ]
+    if len(expressions) != 1:
+        return False
+
+    node = expressions[0]
+    while isinstance(node, (nodes.Getattr, nodes.Getitem)):
+        node = node.node
+    return isinstance(node, nodes.Name)
 
 
 def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
@@ -6538,8 +6686,14 @@ def _read_one_by_one[T](
     given = configuration_gives.values_of(config)
 
     # Each loop gives `repeat.item` to what it runs, and nothing else.
+    # And what a variable set from it holds, in that loop and the ones inside.
     in_loops = _templates_in_loops(config)
-    given_in_loop = [_given_in_loop(given, items) for items in in_loops.loops]
+    given_in_loop = [
+        _given_in_loop(given, items, handed_on)
+        for items, handed_on in zip(
+            in_loops.loops, _handed_on_in_loop(in_loops), strict=True
+        )
+    ]
 
     read: set[tuple[str, bool, int | None]] = set()
     for template, written_is_reference, loop in in_loops.found:
