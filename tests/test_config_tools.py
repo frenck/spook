@@ -1,0 +1,852 @@
+"""Tests for the tools that save and delete automations, scripts and scenes.
+
+A configuration folder the way Home Assistant makes one: `configuration.yaml`
+including the editor's three files, and one automation written by hand next
+to them, in a package. Home Assistant loads it all, and reloads it from
+there, so every save here is read back by Home Assistant itself.
+"""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import async_mock_service
+
+from homeassistant.config import async_hass_config_yaml
+from homeassistant.core import Context
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers.llm import LLMContext, ToolInput
+from homeassistant.setup import async_setup_component
+from homeassistant.util.yaml import load_yaml
+
+from custom_components.spook import config_writing, llm_tools
+from custom_components.spook.const import DOMAIN
+import pytest
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import ToolResult
+
+_SAVE = "spook__save_config"
+_DELETE = "spook__delete_config"
+
+_CONFIGURATION = """
+homeassistant:
+  packages:
+    hallway: !include hallway.yaml
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+"""
+
+_HALLWAY = """
+automation:
+  - id: hallway_light
+    alias: Hallway light
+    triggers:
+      - trigger: state
+        entity_id: light.kitchen
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.kitchen
+"""
+
+_AUTOMATIONS = """
+- id: "1700000000000"
+  alias: Wake up
+  triggers:
+    - trigger: state
+      entity_id: light.kitchen
+      to: "on"
+  actions:
+    - action: script.morning
+- id: "1700000000002"
+  alias: Bedtime
+  triggers:
+    - trigger: state
+      entity_id: light.kitchen
+      to: "off"
+  actions:
+    - action: script.evening
+"""
+
+_SCRIPTS = """
+morning:
+  alias: Morning
+  sequence:
+    - action: light.turn_on
+      target:
+        entity_id: light.kitchen
+evening:
+  alias: Evening
+  sequence:
+    - action: light.turn_off
+      target:
+        entity_id: light.kitchen
+"""
+
+_SCENES = """
+- id: "1700000000001"
+  name: Evening
+  entities:
+    light.kitchen: "on"
+- id: "1700000000003"
+  name: Night
+  entities:
+    light.kitchen: "off"
+"""
+
+_NEW_AUTOMATION = {
+    "alias": "Lights out",
+    "triggers": [{"trigger": "state", "entity_id": "light.kitchen", "to": "off"}],
+    "actions": [{"action": "light.turn_off", "target": {"entity_id": "light.kitchen"}}],
+}
+
+
+@pytest.fixture
+def hass_config_dir(tmp_path: Path) -> str:
+    """Give each test a configuration folder of its own, to write in."""
+    for name, contents in {
+        "configuration.yaml": _CONFIGURATION,
+        "hallway.yaml": _HALLWAY,
+        "automations.yaml": _AUTOMATIONS,
+        "scripts.yaml": _SCRIPTS,
+        "scenes.yaml": _SCENES,
+    }.items():
+        (tmp_path / name).write_text(contents, encoding="utf-8")
+    return str(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+async def house(hass: HomeAssistant) -> None:
+    """Load the configuration the way Home Assistant starts, and Spook's tools."""
+    hass.states.async_set("light.kitchen", "off")
+    for action in ("turn_on", "turn_off"):
+        async_mock_service(hass, "light", action)
+    config = await async_hass_config_yaml(hass)
+    for domain in ("homeassistant", "automation", "script", "scene"):
+        assert await async_setup_component(hass, domain, config)
+    await hass.async_block_till_done()
+
+    hass.config.components.add(DOMAIN)
+    await llm_tools.async_setup_spook_tools(hass)
+
+
+async def _call(
+    hass: HomeAssistant, name: str, user: MockUser | None, **tool_args: Any
+) -> ToolResult:
+    """Call one of Spook's tools the way Home Assistant would."""
+    offered = llm_tools.async_get_spook_tools(hass)
+    tool = next(tool for tool in offered if tool.name == name)
+    result = await tool.async_call(
+        hass,
+        ToolInput(tool_name=name, tool_args=tool_args),
+        LLMContext(
+            platform="test",
+            context=None if user is None else Context(user_id=user.id),
+            language="en",
+            assistant="conversation",
+            device_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    return result
+
+
+def _text(hass: HomeAssistant, name: str) -> str:
+    """Return one of the files in the configuration folder, as written."""
+    return Path(hass.config.path(name)).read_text(encoding="utf-8")
+
+
+def _write(hass: HomeAssistant, name: str, contents: str) -> None:
+    """Write one of the files in the configuration folder, the way a person does."""
+    Path(hass.config.path(name)).write_text(contents, encoding="utf-8")
+
+
+def _write_blueprint(hass: HomeAssistant, kind: str, contents: str) -> None:
+    """Write a blueprint to the configuration folder, the way a person adds one."""
+    blueprint = Path(hass.config.path("blueprints", kind, "frenck", "lamp.yaml"))
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(contents, encoding="utf-8")
+
+
+def _stored(hass: HomeAssistant, name: str, key: str) -> Any:
+    """Return the one stored under this key in one of the editor's files."""
+    contents = _file(hass, name)
+    if isinstance(contents, dict):
+        return contents.get(key)
+    return next((item for item in contents if item.get("id") == key), None)
+
+
+def _file(hass: HomeAssistant, name: str) -> Any:
+    """Return what one of the editor's files holds now."""
+    return load_yaml(hass.config.path(name))
+
+
+async def test_save_a_new_automation(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a new automation is written, reloaded and running."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={**_NEW_AUTOMATION, "id": "picked_by_the_model"},
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "created"
+    assert result.data["loaded"] is True
+    assert result.data["entity_id"] == "automation.lights_out"
+    assert result.data["state"] == "on"
+    assert "automations.yaml" in result.data["note"]
+
+    # The ID is Spook's to pick, like the editor picks it.
+    key = result.data["id"]
+    assert key != "picked_by_the_model"
+    saved = _file(hass, "automations.yaml")
+    assert [item["id"] for item in saved] == ["1700000000000", "1700000000002", key]
+    assert saved[2]["alias"] == "Lights out"
+
+
+async def test_change_an_automation_keeps_its_id_and_entity_id(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a change replaces the configuration, and nothing is renamed."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.wake_up",
+        config={**_NEW_AUTOMATION, "alias": "Wake up gently", "id": "other"},
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "changed"
+    assert result.data["id"] == "1700000000000"
+    assert result.data["entity_id"] == "automation.wake_up"
+    assert result.data["loaded"] is True
+
+    saved = _file(hass, "automations.yaml")
+    assert [item["id"] for item in saved] == ["1700000000000", "1700000000002"]
+    assert saved[0]["alias"] == "Wake up gently"
+    assert hass.states.get("automation.wake_up").name == "Wake up gently"
+
+
+async def test_saving_what_is_there_saves_nothing(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a save of the same configuration leaves the file alone."""
+    before = _text(hass, "scripts.yaml")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        entity_id="script.morning",
+        config=_file(hass, "scripts.yaml")["morning"],
+    )
+
+    assert result.data["action"] == "unchanged"
+    assert _text(hass, "scripts.yaml") == before
+
+
+async def test_a_new_script_takes_its_id_from_its_alias(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a new script is stored by its alias, the way the editor does."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        config={"alias": "Good night", "sequence": [{"delay": 1}]},
+    )
+
+    assert not result.error, result.data
+    assert result.data["id"] == "good_night"
+    assert result.data["entity_id"] == "script.good_night"
+    assert "good_night" in _file(hass, "scripts.yaml")
+
+
+async def test_a_new_script_by_a_taken_alias_is_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a new script never overwrites one with the same ID."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        config={"alias": "Morning", "sequence": [{"delay": 1}]},
+    )
+
+    assert result.error
+    assert "already" in result.data["error"]
+    assert _file(hass, "scripts.yaml")["morning"]["sequence"][0]["action"] == (
+        "light.turn_on"
+    )
+
+
+async def test_a_scene_is_saved(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
+    """Test a scene is changed in scenes.yaml, and loaded."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        entity_id="scene.evening",
+        config={"name": "Evening", "entities": {"light.kitchen": "off"}},
+    )
+
+    assert not result.error, result.data
+    assert result.data["loaded"] is True
+    assert _file(hass, "scenes.yaml")[0]["entities"] == {"light.kitchen": "off"}
+
+
+async def test_what_home_assistant_does_not_take_is_not_saved(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test Home Assistant's own validation runs before anything is written."""
+    before = _text(hass, "automations.yaml")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+    )
+
+    assert result.error
+    assert "does not take" in result.data["error"]
+    assert _text(hass, "automations.yaml") == before
+
+
+async def test_a_ghost_is_not_saved_unless_asked(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test Spook's check stops a save naming what does not exist."""
+    ghostly = {
+        **_NEW_AUTOMATION,
+        "actions": [
+            {"action": "light.turn_off", "target": {"entity_id": "light.kitchn"}}
+        ],
+    }
+
+    result = await _call(
+        hass, _SAVE, hass_admin_user, kind="automation", config=ghostly
+    )
+
+    assert result.error
+    assert result.data["found"]["entities"][0]["entity_id"] == "light.kitchn"
+    assert len(_file(hass, "automations.yaml")) == 2  # noqa: PLR2004
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config=ghostly,
+        save_anyway=True,
+    )
+
+    assert not result.error, result.data
+    assert result.data["found"]["entities"][0]["entity_id"] == "light.kitchn"
+    assert "Saved anyway" in result.data["note"]
+    assert len(_file(hass, "automations.yaml")) == 3  # noqa: PLR2004
+
+
+_LAMP_BLUEPRINTS = {
+    "automation": """
+blueprint:
+  name: Lamp off
+  domain: automation
+  input:
+    lamp:
+      selector:
+        entity:
+triggers:
+  - trigger: state
+    entity_id: light.kitchen
+    to: "off"
+actions:
+  - action: light.turn_off
+    target:
+      entity_id: !input lamp
+""",
+    "script": """
+blueprint:
+  name: Lamp off
+  domain: script
+  input:
+    lamp:
+      selector:
+        entity:
+sequence:
+  - action: light.turn_off
+    target:
+      entity_id: !input lamp
+""",
+}
+
+
+@pytest.mark.parametrize("kind", ["automation", "script"])
+async def test_a_ghost_in_blueprint_inputs_is_not_saved_unless_asked(
+    hass: HomeAssistant, hass_admin_user: MockUser, kind: str
+) -> None:
+    """Test the check reads one made from a blueprint filled in.
+
+    As written, it holds only the blueprint and its inputs: no steps that
+    name anything. What is written to the file stays just that.
+    """
+    _write_blueprint(hass, kind, _LAMP_BLUEPRINTS[kind])
+    config = {
+        "alias": "Lamp off",
+        "use_blueprint": {
+            "path": "frenck/lamp.yaml",
+            "input": {"lamp": "light.kitchn"},
+        },
+    }
+
+    result = await _call(hass, _SAVE, hass_admin_user, kind=kind, config=config)
+
+    assert result.error, result.data
+    assert result.data["found"]["entities"][0]["entity_id"] == "light.kitchn"
+
+    result = await _call(
+        hass, _SAVE, hass_admin_user, kind=kind, config=config, save_anyway=True
+    )
+
+    assert not result.error, result.data
+    stored = (
+        _stored(hass, "scripts.yaml", "lamp_off")
+        if kind == "script"
+        else _file(hass, "automations.yaml")[-1]
+    )
+    assert stored["use_blueprint"] == config["use_blueprint"]
+    assert "actions" not in stored
+    assert "sequence" not in stored
+
+    # The ghost it has already is not held against a change that leaves it.
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind=kind,
+        entity_id=f"{kind}.lamp_off",
+        config={**config, "description": "Turns the lamp off."},
+    )
+
+    assert not result.error, result.data
+
+
+async def test_what_a_blueprint_switches_off_is_not_held_against_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a step a blueprint turns off with a template is left out.
+
+    Like the repairs leave it out of one that is saved: whoever uses the
+    blueprint cannot fix it anyway.
+    """
+    switched = (
+        _LAMP_BLUEPRINTS["automation"]
+        + """
+  - action: ghost.boo
+    enabled: "{{ false }}"
+"""
+    )
+    _write_blueprint(hass, "automation", switched)
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Lamp off",
+            "use_blueprint": {
+                "path": "frenck/lamp.yaml",
+                "input": {"lamp": "light.kitchen"},
+            },
+        },
+    )
+
+    assert not result.error, result.data
+
+
+async def test_hand_written_yaml_is_left_alone(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an automation in a package is refused, with the file and line."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.hallway_light",
+        config=_NEW_AUTOMATION,
+    )
+
+    assert result.error
+    assert "hallway.yaml, line" in result.data["error"]
+    assert len(_file(hass, "automations.yaml")) == 2  # noqa: PLR2004
+
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id="automation.hallway_light"
+    )
+
+    assert result.error
+    assert "hallway.yaml" in result.data["error"]
+
+
+async def test_writes_need_a_signed_in_administrator(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test nothing is saved or deleted for anyone else."""
+    for user in (None, hass_read_only_user):
+        result = await _call(
+            hass, _SAVE, user, kind="automation", config=_NEW_AUTOMATION
+        )
+        assert result.error
+
+        result = await _call(
+            hass, _DELETE, user, entity_id="automation.wake_up", confirm=True
+        )
+        assert result.error
+
+    assert len(_file(hass, "automations.yaml")) == 2  # noqa: PLR2004
+
+
+async def test_delete_shows_what_uses_it_first(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the first call deletes nothing, and names what uses the script."""
+    result = await _call(hass, _DELETE, hass_admin_user, entity_id="script.morning")
+
+    assert not result.error, result.data
+    assert result.data["action"] == "nothing_deleted"
+    assert result.data["used_by_total"] == 1
+    assert result.data["used_by"][0]["id"] == "automation.wake_up"
+    assert "morning" in _file(hass, "scripts.yaml")
+    assert hass.states.get("script.morning") is not None
+
+
+@dataclass(frozen=True, slots=True)
+class _Delete:
+    """One delete: what goes, from which file, and what stays next to it."""
+
+    entity_id: str
+    file: str
+    deleted: str
+    kept: str
+    kept_entity_id: str
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        _Delete(
+            "automation.wake_up",
+            "automations.yaml",
+            "1700000000000",
+            "1700000000002",
+            "automation.bedtime",
+        ),
+        _Delete(
+            "script.morning", "scripts.yaml", "morning", "evening", "script.evening"
+        ),
+        _Delete(
+            "scene.evening",
+            "scenes.yaml",
+            "1700000000001",
+            "1700000000003",
+            "scene.night",
+        ),
+    ],
+    ids=lambda case: case.file,
+)
+async def test_delete_once_confirmed(
+    hass: HomeAssistant, hass_admin_user: MockUser, case: _Delete
+) -> None:
+    """Test a confirmed delete takes out that one, and its entity, only."""
+    kept_before = _stored(hass, case.file, case.kept)
+
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id=case.entity_id, confirm=True
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "deleted"
+    assert case.file in result.data["note"]
+    assert _stored(hass, case.file, case.deleted) is None
+    assert _stored(hass, case.file, case.kept) == kept_before
+    assert hass.states.get(case.entity_id) is None
+    assert er.async_get(hass).async_get(case.entity_id) is None
+    assert hass.states.get(case.kept_entity_id) is not None
+
+
+async def test_a_stored_automation_that_does_not_validate_can_be_fixed(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a broken automation is not held against the save that fixes it."""
+    _write(
+        hass,
+        "automations.yaml",
+        _AUTOMATIONS
+        + """- id: "1700000000004"
+  alias: Broken
+  triggers:
+    - trigger: state
+      entity_id: light.kitchen
+  actions:
+    - delay: not a delay
+""",
+    )
+    await hass.services.async_call("automation", "reload", blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("automation.broken").state == "unavailable"
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.broken",
+        config={**_NEW_AUTOMATION, "alias": "Broken"},
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "changed"
+    assert result.data["loaded"] is True
+    assert hass.states.get("automation.broken").state == "on"
+
+
+async def test_a_scene_of_another_integration_is_left_alone(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a scene another integration provides is named as that one's."""
+    er.async_get(hass).async_get_or_create(
+        "scene", "hue", "living_room_relax", suggested_object_id="relax"
+    )
+    hass.states.async_set("scene.relax", "unknown")
+
+    result = await _call(hass, _DELETE, hass_admin_user, entity_id="scene.relax")
+
+    assert result.error
+    assert "comes from the hue integration" in result.data["error"]
+
+
+async def test_a_scene_without_an_id_is_not_called_hand_written(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a scene with no registry entry is said to be one of two things.
+
+    Made by scene.create, or written by hand without an ID: Home Assistant
+    does not say which, so neither does Spook.
+    """
+    await hass.services.async_call(
+        "scene",
+        "create",
+        {"scene_id": "on_the_fly", "entities": {"light.kitchen": "on"}},
+        blocking=True,
+    )
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        entity_id="scene.on_the_fly",
+        config={"name": "On the fly", "entities": {"light.kitchen": "off"}},
+    )
+
+    assert result.error
+    assert "scene.create" in result.data["error"]
+    assert "does not say which" in result.data["error"]
+
+
+async def test_delete_of_something_unknown(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test there is nothing to delete for an entity that is not there."""
+    result = await _call(hass, _DELETE, hass_admin_user, entity_id="automation.nope")
+    assert result.error
+    assert "There is no automation" in result.data["error"]
+
+    result = await _call(hass, _DELETE, hass_admin_user, entity_id="light.kitchen")
+    assert result.error
+    assert "not an automation, script or scene" in result.data["error"]
+
+
+async def test_a_save_that_does_not_load_says_so(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a save Home Assistant does not pick up is reported, not hidden.
+
+    Like a scenes.yaml that configuration.yaml no longer includes.
+    """
+    _write(
+        hass,
+        "configuration.yaml",
+        _CONFIGURATION.replace("scene: !include scenes.yaml\n", ""),
+    )
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        config={"name": "Movie", "entities": {"light.kitchen": "off"}},
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "created"
+    assert result.data["loaded"] is False
+    assert "scenes.yaml" in result.data["load_error"]
+    assert "did not load" in result.data["note"]
+
+
+class _ToldLock(asyncio.Lock):
+    """A lock that says when somebody asks for it while it is held."""
+
+    def __init__(self) -> None:
+        """Start with nobody waiting."""
+        super().__init__()
+        self.asked = asyncio.Event()
+
+    async def acquire(self) -> bool:
+        """Say that somebody asks, then wait for the lock like any other."""
+        if self.locked():
+            self.asked.set()
+        return await super().acquire()
+
+
+async def test_a_save_waits_for_the_editor_and_loses_nothing(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the final read and write share the editor's own lock.
+
+    A save in the editor that holds the lock while Spook wants to write is
+    waited for, and then seen: Spook refuses rather than write over it.
+    """
+    assert await async_setup_component(hass, "config", {})
+    view = config_writing.registered_view(hass, config_writing.kind_of("automation"))
+    assert view is not None
+    view.mutation_lock = lock = _ToldLock()
+
+    async with lock:
+        call = asyncio.create_task(
+            _call(
+                hass,
+                _SAVE,
+                hass_admin_user,
+                kind="automation",
+                entity_id="automation.wake_up",
+                config={**_NEW_AUTOMATION, "alias": "Wake up"},
+            )
+        )
+        # Spook asks for the lock the editor holds, and waits for it.
+        async with asyncio.timeout(5):
+            await lock.asked.wait()
+        assert not call.done()
+
+        # The editor saves a change of its own, under its lock.
+        _write(
+            hass,
+            "automations.yaml",
+            _AUTOMATIONS.replace("alias: Wake up", "alias: Wake up early"),
+        )
+
+    result = await call
+
+    assert result.error
+    assert "changed while Spook was checking" in result.data["error"]
+    assert _stored(hass, "automations.yaml", "1700000000000")["alias"] == (
+        "Wake up early"
+    )
+
+
+async def test_saving_what_is_stored_reloads_what_runs(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a retry after a failed reload loads what is stored.
+
+    The first save is written, but the reload fails on a configuration.yaml
+    that does not read. Saving the same again writes nothing, and reloads.
+    """
+    scene = {
+        "name": "Evening",
+        "entities": {"light.kitchen": "off", "light.hall": "on"},
+    }
+    hass.states.async_set("light.hall", "off")
+    _write(hass, "configuration.yaml", _CONFIGURATION + "broken: [\n")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        entity_id="scene.evening",
+        config=scene,
+    )
+
+    assert result.data["action"] == "changed"
+    assert result.data["loaded"] is False
+    assert "reload failed" in result.data["load_error"]
+    assert "light.hall" not in hass.states.get("scene.evening").attributes["entity_id"]
+
+    _write(hass, "configuration.yaml", _CONFIGURATION)
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        entity_id="scene.evening",
+        config=scene,
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "unchanged"
+    assert result.data["loaded"] is True
+    assert "light.hall" in hass.states.get("scene.evening").attributes["entity_id"]
+
+
+async def test_a_load_error_leaves_out_what_a_template_read(
+    hass: HomeAssistant,
+) -> None:
+    """Test the error Home Assistant keeps of a broken one is cleaned too."""
+    ir.async_create_issue(
+        hass,
+        "automation",
+        "validation_failed_automation.leaky",
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="validation_failed",
+        translation_placeholders={
+            "entity_id": "automation.leaky",
+            "error": (
+                "float got invalid input 'hunter2' when rendering template "
+                "'{{ states(\"input_text.api_key\") | float }}' but no default "
+                "was specified"
+            ),
+        },
+    )
+
+    error = config_writing.load_error(
+        hass, config_writing.kind_of("automation"), "automation.leaky"
+    )
+
+    assert error is not None
+    assert "hunter2" not in error
+    assert "api_key" not in error
