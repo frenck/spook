@@ -13,6 +13,14 @@ import SpookGhost from "./SpookGhost.vue";
 const hass = useHass();
 const t = useStrings();
 const { asking, answer } = useStarAsk();
+
+// A middle click opens the link in a tab too, but is no `click`. It is an
+// answer all the same.
+const answerOnMiddleClick = (event: MouseEvent) => {
+  if (event.button === 1) {
+    answer();
+  }
+};
 </script>
 
 <template>
@@ -37,6 +45,7 @@ const { asking, answer } = useStarAsk();
         icon="i-mdi-star-outline"
         data-star
         @click="answer"
+        @auxclick="answerOnMiddleClick"
       >
         {{ t("overview.star_ask.star") }}
       </UButton>

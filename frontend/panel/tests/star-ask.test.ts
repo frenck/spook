@@ -156,6 +156,21 @@ describe("the ask on the overview", () => {
     },
   );
 
+  it("goes for good with a middle click on the star, not a right click", async () => {
+    const { hass, state } = provenHome();
+    const { wrapper } = await mountPanel(hass);
+    const star = wrapper.find("[data-star-ask] [data-star]");
+
+    await star.trigger("auxclick", { button: 2 });
+    await flushPromises();
+    expect(wrapper.find("[data-star-ask]").exists()).toBe(true);
+
+    await star.trigger("auxclick", { button: 1 });
+    await flushPromises();
+    expect(wrapper.find("[data-star-ask]").exists()).toBe(false);
+    expect(state.starAsk.answered).toBe(true);
+  });
+
   it("goes from the page even when Spook did not hear the answer", async () => {
     const { hass, state } = provenHome();
     state.refuseStarAnswer = { code: "not_loaded", message: "Not loaded" };
