@@ -444,6 +444,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_helpers",
         "spook__manifest",
         "spook__health",
+        "spook__describe",
+        "spook__rename_impact",
     }
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")

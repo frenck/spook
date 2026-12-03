@@ -1,0 +1,324 @@
+"""Tests for the spook__rename_impact tool.
+
+A "follows" is a promise somebody renames on. So the tests that say a place
+follows also do the rename, the real one, and check Home Assistant kept it.
+And the ones that say a place breaks check it did not.
+"""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import MockConfigEntry
+
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.setup import async_setup_component
+
+import pytest
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.core import HomeAssistant
+
+    from tests.ectoplasms.homeassistant.tools.conftest import CallTool
+
+_NAME = "spook__rename_impact"
+
+_DERIVATIVE_OPTIONS = {
+    "name": "Temperature change",
+    "round": 1.0,
+    "source": "sensor.temperature",
+    "time_window": {"seconds": 0.0},
+    "unit_prefix": "k",
+    "unit_time": "min",
+}
+
+
+def _by_verdict(data: dict[str, Any]) -> dict[str, set[tuple[str, str]]]:
+    """Return the places of each verdict, by kind and ID."""
+    return {
+        verdict: {(place["kind"], place["id"]) for place in data[verdict]}
+        for verdict in ("follows", "breaks", "not_sure")
+    }
+
+
+@pytest.fixture
+async def temperature(hass: HomeAssistant) -> er.RegistryEntry:
+    """Return a temperature sensor, used every way the tool sorts.
+
+    A derivative helper that is set up, and one that is not. One more that
+    is set up, keeping it by its registry ID. An automation and a template
+    helper naming it as written, a min/max helper by its registry ID, which
+    Home Assistant does not reload on a rename, and the kitchen taking it as
+    its temperature sensor.
+    """
+    entity_registry = er.async_get(hass)
+    sensor = entity_registry.async_get_or_create(
+        "sensor", "meter", "temperature", suggested_object_id="temperature"
+    )
+    hass.states.async_set(
+        "sensor.temperature",
+        "21",
+        {"device_class": "temperature", "unit_of_measurement": "°C"},
+    )
+
+    loaded = MockConfigEntry(
+        domain="derivative", title="Temperature change", options=_DERIVATIVE_OPTIONS
+    )
+    loaded.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(loaded.entry_id)
+
+    by_registry_id = MockConfigEntry(
+        domain="derivative",
+        title="By registry ID",
+        options={**_DERIVATIVE_OPTIONS, "name": "By registry ID", "source": sensor.id},
+    )
+    by_registry_id.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(by_registry_id.entry_id)
+
+    MockConfigEntry(
+        domain="derivative",
+        title="Temperature change, switched off",
+        options={**_DERIVATIVE_OPTIONS, "name": "Switched off"},
+    ).add_to_hass(hass)
+    MockConfigEntry(
+        domain="template",
+        title="Temperature in words",
+        options={"state": "{{ states.sensor.temperature.state }} degrees"},
+    ).add_to_hass(hass)
+    MockConfigEntry(
+        domain="min_max",
+        title="Warmest",
+        options={"entity_ids": [sensor.id], "type": "max"},
+    ).add_to_hass(hass)
+
+    ar.async_get(hass).async_create(
+        "Kitchen", temperature_entity_id="sensor.temperature"
+    )
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "too_warm",
+                    "alias": "Too warm",
+                    "triggers": [
+                        {
+                            "trigger": "numeric_state",
+                            "entity_id": "sensor.temperature",
+                            "above": 30,
+                        }
+                    ],
+                    "actions": [],
+                }
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+    return sensor
+
+
+async def test_rename_an_entity_id(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    temperature: er.RegistryEntry,
+) -> None:
+    """Test each place is sorted, and the rename then does what was said."""
+    result = await call(_NAME, hass_admin_user, reference="sensor.temperature")
+
+    assert not result.error
+    assert result.data["renaming"] == {"kind": "entity", "id": "sensor.temperature"}
+    places = _by_verdict(result.data)
+    loaded, _, switched_off = hass.config_entries.async_entries("derivative")
+    min_max = hass.config_entries.async_entries("min_max")[0]
+    assert places["follows"] == {
+        ("entity_registry", "sensor.temperature"),
+        ("area", "kitchen"),
+        ("helper", "sensor.temperature_change"),
+        ("helper", "sensor.by_registry_id"),
+    }
+    assert places["breaks"] == {
+        ("automation", "automation.too_warm"),
+        ("helper", switched_off.entry_id),
+        ("template", hass.config_entries.async_entries("template")[0].entry_id),
+    }
+    assert places["not_sure"] == {("helper", min_max.entry_id)}
+    assert result.data["totals"] == {"follows": 4, "breaks": 3, "not_sure": 1}
+    assert "spook_after_the_rename" in result.data
+    assert result.data["not_looked_at"]
+
+    # Now the real thing. What was said to follow, followed.
+    er.async_get(hass).async_update_entity(
+        "sensor.temperature", new_entity_id="sensor.outside_temperature"
+    )
+    await hass.async_block_till_done()
+
+    assert loaded.options["source"] == "sensor.outside_temperature"
+    assert ar.async_get(hass).async_get_area("kitchen").temperature_entity_id == (
+        "sensor.outside_temperature"
+    )
+    by_registry_id = hass.data["entity_components"]["sensor"].get_entity(
+        "sensor.by_registry_id"
+    )
+    # pylint: disable-next=protected-access
+    assert by_registry_id._sensor_source_id == "sensor.outside_temperature"  # noqa: SLF001
+    assert min_max.options["entity_ids"] == [temperature.id]
+
+    # And what was said to break, still names the old one.
+    assert switched_off.options["source"] == "sensor.temperature"
+    automation = hass.data["entity_components"]["automation"].get_entity(
+        "automation.too_warm"
+    )
+    assert automation.raw_config["triggers"][0]["entity_id"] == "sensor.temperature"
+
+
+async def test_rename_an_entity_without_a_unique_id(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an entity Home Assistant cannot rename is refused, saying why."""
+    hass.states.async_set("sensor.from_yaml", "1")
+
+    result = await call(_NAME, hass_admin_user, reference="sensor.from_yaml")
+
+    assert result.error
+    assert "no unique ID" in result.data["error"]
+
+
+def _automation(name: str, *actions: dict[str, Any]) -> dict[str, Any]:
+    """Return an automation that only runs the actions, on an event."""
+    return {
+        "id": name,
+        "alias": name,
+        "triggers": [{"trigger": "event", "event_type": "go"}],
+        "actions": list(actions),
+    }
+
+
+def _template_target(lookup: str) -> dict[str, Any]:
+    """Return an action whose target a template looks up by an area."""
+    return {
+        "action": "light.turn_on",
+        "target": {"entity_id": f"{{{{ area_entities('{lookup}') }}}}"},
+    }
+
+
+async def test_rename_an_area(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test by ID follows, by name anywhere breaks, by alias is not sure."""
+    ar.async_get(hass).async_create("Living room", aliases={"Lounge"})
+    by_id = {"action": "light.turn_on", "target": {"area_id": "living_room"}}
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                _automation("by_id", by_id),
+                _automation("by_name", _template_target("Living room")),
+                _automation("by_alias", _template_target("lounge")),
+                _automation("by_both", by_id, _template_target("living ROOM")),
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="living_room")
+
+    assert result.data["renaming"] == {"kind": "area", "id": "living_room"}
+    places = _by_verdict(result.data)
+    assert places["follows"] == {
+        ("area_registry", "living_room"),
+        ("automation", "automation.by_id"),
+    }
+    assert places["breaks"] == {
+        ("automation", "automation.by_name"),
+        ("automation", "automation.by_both"),
+    }
+    assert places["not_sure"] == {("automation", "automation.by_alias")}
+
+
+async def test_rename_an_area_named_like_its_id(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the ID as written is the ID, even where it is the name too."""
+    ar.async_get(hass).async_create("Kitchen")
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                _automation("by_id", _template_target("kitchen")),
+                _automation("by_name", _template_target("Kitchen")),
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="kitchen")
+
+    places = _by_verdict(result.data)
+    assert ("automation", "automation.by_id") in places["follows"]
+    assert places["breaks"] == {("automation", "automation.by_name")}
+
+
+async def test_rename_a_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test what names the device by its ID follows, and its entity names change."""
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    lamp = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+    )
+    er.async_get(hass).async_get_or_create(
+        "light",
+        "hue",
+        "lamp",
+        suggested_object_id="lamp",
+        config_entry=entry,
+        device_id=lamp.id,
+        has_entity_name=True,
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "lamp_off",
+                    "alias": "Lamp off",
+                    "triggers": [{"trigger": "event", "event_type": "go"}],
+                    "actions": [
+                        {
+                            "action": "light.turn_off",
+                            "target": {"device_id": lamp.id},
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference=lamp.id)
+
+    assert _by_verdict(result.data)["follows"] == {
+        ("automation", "automation.lamp_off"),
+        ("entity_name", "light.lamp"),
+    }
+    assert "spook__rename_impact" in result.data["next"]

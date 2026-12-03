@@ -47,6 +47,10 @@ from .dashboard_extraction import (
     extract_labels_from_dashboard_node,
     extract_markdown_registry_lookups_from_dashboard_node,
 )
+from .device_references import (
+    device_ids_named_in,
+    event_trigger_device_ids_in_triggers,
+)
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
@@ -147,8 +151,15 @@ class Usage:
     kind: str
     id: str
     name: str
-    matched_as: ReferenceType
+    matched_as: ReferenceType | Literal["device"]
     edit_url: str | None = None
+    #: The config entry of a helper, for who wants to read it again. Not
+    #: handed over: the ID of the helper says which one it is.
+    config_entry_id: str | None = None
+    #: What it was found by, as written: the reference itself, or a name or
+    #: an alias of an area, floor or label. Not handed over either: it is
+    #: for telling a lookup by ID from one by name, like a rename has to.
+    matched_values: frozenset[str] = frozenset()
 
     def as_dict(self) -> dict[str, str]:
         """Return the usage the way a tool hands it over."""
@@ -421,21 +432,22 @@ def _matches(
     named: dict[ReferenceType, set[str]],
     reference: str,
     also_called: dict[ReferenceType, frozenset[str]],
-) -> list[ReferenceType]:
-    """Return what the reference was found as, in the order it was asked.
+) -> dict[ReferenceType, frozenset[str]]:
+    """Return what the reference was found as, with the values that matched.
 
-    An area, floor or label is found by its name or an alias too, which is
-    how a template can name one.
+    In the order it was asked. An area, floor or label is found by its name
+    or an alias too, which is how a template can name one.
     """
-    return [
-        kind
-        for kind, found in named.items()
-        if reference in found
-        or (
-            (names := also_called.get(kind))
-            and any(normalize_name(value) in names for value in found)
-        )
-    ]
+    matched: dict[ReferenceType, frozenset[str]] = {}
+    for kind, found in named.items():
+        names = also_called.get(kind, frozenset())
+        if values := frozenset(
+            value
+            for value in found
+            if value == reference or (names and normalize_name(value) in names)
+        ):
+            matched[kind] = values
+    return matched
 
 
 async def _async_read_automations_and_scripts(
@@ -483,12 +495,55 @@ async def _async_find_in_automations_and_scripts(
             name=entity.name or entity.entity_id,
             matched_as=matched_as,
             edit_url=_edit_url(domain, entity),
+            matched_values=matched_values,
         )
         async for domain, entity, named in _async_read_automations_and_scripts(
             hass, wanted, known_services
         )
-        for matched_as in _matches(named, reference, also_called)
+        for matched_as, matched_values in _matches(
+            named, reference, also_called
+        ).items()
     ]
+
+
+async def async_find_device_usages(hass: HomeAssistant, device_id: str) -> list[Usage]:
+    """Return the automations and scripts that name a device.
+
+    Read the way the repairs about unknown devices read them: what Home
+    Assistant says they reference, the device functions in their templates,
+    and not what only a disabled step names. An event trigger filtering on a
+    `device_id` is left out, the way that repair leaves it out: that is
+    whatever the integration puts in its events.
+    """
+    instances = hass.data.get(DATA_INSTANCES, {})
+
+    usages: list[Usage] = []
+    for domain, leave_out in (
+        (automation.DOMAIN, event_trigger_device_ids_in_triggers),
+        (script.DOMAIN, None),
+    ):
+        if (component := instances.get(domain)) is None:
+            continue
+
+        for index, entity in enumerate(list(component.entities)):
+            if index and index % INSPECTION_YIELD_INTERVAL == 0:
+                await asyncio.sleep(0)
+
+            with reading_for(entity):
+                named = device_ids_named_in(entity, leave_out=leave_out)
+
+            if device_id in named:
+                usages.append(
+                    Usage(
+                        kind=domain,
+                        id=entity.entity_id,
+                        name=entity.name or entity.entity_id,
+                        matched_as="device",
+                        edit_url=_edit_url(domain, entity),
+                    )
+                )
+
+    return usages
 
 
 def _find_in_scenes(hass: HomeAssistant, reference: str) -> list[Usage]:
@@ -767,10 +822,14 @@ async def _async_find_in_dashboards(
     usages: list[Usage] = []
     async for dashboard, url_path, views in _async_read_dashboards(hass, wanted):
         title = (dashboard.config or {}).get("title", url_path)
-        found: dict[ReferenceType, int | str] = {}
+        first_view: dict[ReferenceType, int | str] = {}
+        matched_by: dict[ReferenceType, frozenset[str]] = {}
         for view_path, named in views:
-            for matched_as in _matches(named, reference, also_called):
-                found.setdefault(matched_as, view_path)
+            for matched_as, values in _matches(named, reference, also_called).items():
+                first_view.setdefault(matched_as, view_path)
+                matched_by[matched_as] = (
+                    matched_by.get(matched_as, frozenset()) | values
+                )
 
         usages.extend(
             Usage(
@@ -779,8 +838,9 @@ async def _async_find_in_dashboards(
                 name=title,
                 matched_as=matched_as,
                 edit_url=f"/{url_path}/{view_path}?edit=1",
+                matched_values=matched_by[matched_as],
             )
-            for matched_as, view_path in found.items()
+            for matched_as, view_path in first_view.items()
         )
 
     return usages
@@ -878,9 +938,13 @@ async def _async_find_in_helpers(
             id=async_name_helper_in_the_registry(hass, entry.entry_id),
             name=entry.title,
             matched_as=matched_as,
+            config_entry_id=entry.entry_id,
+            matched_values=matched_values,
         )
         async for entry, named in _async_read_helpers(hass, wanted, known_services)
-        for matched_as in _matches(named, reference, also_called)
+        for matched_as, matched_values in _matches(
+            named, reference, also_called
+        ).items()
     ]
 
 
@@ -958,11 +1022,14 @@ async def _async_find_in_yaml_template_entities(
             id=template_entity.entity_id,
             name=template_entity.name,
             matched_as=matched_as,
+            matched_values=matched_values,
         )
         async for template_entity, named in _async_read_yaml_template_entities(
             hass, wanted
         )
-        for matched_as in _matches(named, reference, also_called)
+        for matched_as, matched_values in _matches(
+            named, reference, also_called
+        ).items()
     ]
 
 
