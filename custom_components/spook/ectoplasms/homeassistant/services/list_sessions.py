@@ -33,7 +33,9 @@ class SpookService(AbstractSpookAdminService):
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Handle the service call."""
-        user_ids: list[str] | None = call.data.get("user_id")
+        # An empty list is no filter, the same as leaving it out: everybody.
+        # Read as a filter, it would list nobody, which is never the question.
+        user_ids: list[str] | None = call.data.get("user_id") or None
 
         # A user that is not there is a mistake in the automation, not a user
         # signed in nowhere. Saying nothing would read as the latter.

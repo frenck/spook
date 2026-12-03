@@ -34,7 +34,9 @@ class SpookService(AbstractSpookAdminService):
     domain = DOMAIN
     service = "sign_out_user"
     schema = {
-        vol.Required("user_id"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Required("user_id"): vol.All(
+            cv.ensure_list, [cv.string], vol.Length(min=1)
+        ),
         vol.Optional(CONF_INCLUDE_LONG_LIVED_TOKENS, default=False): cv.boolean,
     }
 

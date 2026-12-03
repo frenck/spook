@@ -313,3 +313,17 @@ async def test_only_the_people_named(hass: HomeAssistant, client: Any) -> None:
         await websocket.close()
 
     assert [(run["name"], run["person"]) for run in ran] == [("Anna", "person.anna")]
+
+
+async def test_an_empty_list_of_people_is_anybody(
+    hass: HomeAssistant, client: Any
+) -> None:
+    """Test an empty person list is no filter, the same as leaving it out."""
+    _user_of(hass, await _sign_in(client, "anna"))
+    ran = await _automation(hass, {"person": []})
+
+    tokens = await _sign_in(client, "anna")
+    websocket = await _connect(hass, client, tokens["access_token"])
+    await websocket.close()
+
+    assert [run["name"] for run in ran] == ["Anna"]

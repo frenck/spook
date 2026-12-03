@@ -70,6 +70,7 @@ class SpookTrigger(Trigger):
             # Config validation turns a single entity ID into a list, and a
             # trigger can be built from a config that never went through it.
             person = [person]
+        # An empty list is no filter, the same as leaving it out: anybody.
         self._person_entity_ids = list(person) if person else None
 
     @classmethod

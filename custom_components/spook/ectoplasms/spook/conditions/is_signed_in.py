@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from ipaddress import IPv4Network, IPv6Address, IPv6Network, ip_address, ip_network
+from ipaddress import (
+    IPv4Address,
+    IPv4Network,
+    IPv6Address,
+    IPv6Network,
+    ip_address,
+    ip_network,
+)
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -61,7 +68,9 @@ def _is_in(address: str | None, networks: list[IPv4Network | IPv6Network]) -> bo
     """Return whether an address falls inside one of the networks.
 
     An IPv4 address can reach Home Assistant dressed up as IPv6, like
-    `::ffff:192.168.1.23`. It is still that IPv4 address.
+    `::ffff:192.168.1.23`. That is one address with two spellings, and a
+    network can be written in either. So both spellings are tried: the
+    address matches when either one is in a network.
     """
     if address is None:
         return False
@@ -71,10 +80,13 @@ def _is_in(address: str | None, networks: list[IPv4Network | IPv6Network]) -> bo
     except ValueError:
         return False
 
+    spellings: list[IPv4Address | IPv6Address] = [parsed]
     if isinstance(parsed, IPv6Address) and parsed.ipv4_mapped is not None:
-        parsed = parsed.ipv4_mapped
+        spellings.append(parsed.ipv4_mapped)
+    elif isinstance(parsed, IPv4Address):
+        spellings.append(IPv6Address(f"::ffff:{parsed}"))
 
-    return any(parsed in network for network in networks)
+    return any(spelling in network for spelling in spellings for network in networks)
 
 
 class SpookCondition(Condition):
@@ -123,6 +135,7 @@ class SpookCondition(Condition):
             # Config validation turns a single entity ID into a list, and a
             # condition can be built from a config that never went through it.
             person = [person]
+        # An empty list is no filter, the same as leaving it out: anybody.
         self._person_entity_ids = list(person) if person else None
 
         self._within = options.get(CONF_WITHIN)

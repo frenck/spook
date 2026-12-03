@@ -30,7 +30,11 @@ class SpookService(AbstractSpookAdminService):
 
     domain = DOMAIN
     service = "sign_out_session"
-    schema = {vol.Required("session_id"): vol.All(cv.ensure_list, [cv.string])}
+    schema = {
+        vol.Required("session_id"): vol.All(
+            cv.ensure_list, [cv.string], vol.Length(min=1)
+        )
+    }
 
     async def async_handle_service(self, call: ServiceCall) -> None:
         """Handle the service call."""

@@ -20,6 +20,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.setup import async_setup_component
 import pytest
+import voluptuous as vol
 
 from custom_components.spook.ectoplasms.homeassistant.services import (
     list_sessions,
@@ -104,6 +105,16 @@ async def test_lists_only_the_users_asked_for(hass: HomeAssistant) -> None:
     response = await _call(hass, "list_sessions", user_id=user.id)
 
     assert [row["id"] for row in response["users"]] == [user.id]
+
+
+async def test_an_empty_list_of_users_lists_everybody(hass: HomeAssistant) -> None:
+    """Test an empty user ID list is no filter, the same as leaving it out."""
+    user, _, _ = await _wanda(hass)
+    casper = await hass.auth.async_create_user("Casper")
+
+    response = await _call(hass, "list_sessions", user_id=[])
+
+    assert {row["id"] for row in response["users"]} == {user.id, casper.id}
 
 
 async def test_a_user_that_is_not_there_is_an_error(hass: HomeAssistant) -> None:
@@ -242,4 +253,20 @@ async def test_signs_out_nobody_when_one_is_not_there(hass: HomeAssistant) -> No
         await _call(hass, "sign_out_user", user_id=[user.id, "nobody"])
 
     assert error.value.translation_key == "user_not_found"
+    assert hass.auth.async_get_refresh_token(phone.id) is phone
+
+
+@pytest.mark.parametrize(
+    ("service", "field"),
+    [("sign_out_session", "session_id"), ("sign_out_user", "user_id")],
+)
+async def test_signing_out_nothing_is_refused(
+    hass: HomeAssistant, service: str, field: str
+) -> None:
+    """Test an empty list is refused, not read as everybody or as nobody."""
+    _, phone, _ = await _wanda(hass)
+
+    with pytest.raises(vol.Invalid):
+        await _call(hass, service, **{field: []})
+
     assert hass.auth.async_get_refresh_token(phone.id) is phone

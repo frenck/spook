@@ -152,6 +152,15 @@ async def test_used_within(hass: HomeAssistant, freezer: FrozenDateTimeFactory) 
     assert await _check(hass, {"within": "01:00:00"})
 
 
+async def test_empty_lists_are_no_filter(hass: HomeAssistant) -> None:
+    """Test an empty person or network list is the same as leaving it out."""
+    anna = await hass.auth.async_create_user("Anna")
+    await _signed_in(hass, anna)
+
+    assert await _check(hass, {"person": []})
+    assert await _check(hass, {"network": []})
+
+
 @pytest.mark.parametrize(
     ("address", "network", "passes"),
     [
@@ -159,7 +168,13 @@ async def test_used_within(hass: HomeAssistant, freezer: FrozenDateTimeFactory) 
         ("192.168.1.23", "192.168.1.23", True),
         ("192.168.1.23", ["10.0.0.0/8", "192.168.0.0/16"], True),
         ("8.8.8.8", "192.168.1.0/24", False),
+        # One address, two spellings: either matches a network in either.
         ("::ffff:192.168.1.23", "192.168.1.0/24", True),
+        ("::ffff:192.168.1.23", "::ffff:192.168.1.0/120", True),
+        ("::ffff:192.168.1.23", "::ffff:0:0/96", True),
+        ("192.168.1.23", "::ffff:192.168.1.0/120", True),
+        ("::ffff:8.8.8.8", "::ffff:192.168.1.0/120", False),
+        ("::ffff:8.8.8.8", "192.168.1.0/24", False),
         ("fd00::1", "fd00::/8", True),
         ("fd00::1", "192.168.1.0/24", False),
     ],
