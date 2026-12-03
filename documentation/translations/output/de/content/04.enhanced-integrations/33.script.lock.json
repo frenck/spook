@@ -19,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "c34af8b257f114e3",
-      "source": "eaee9ba80092baf1",
+      "hash": "f1c816bd18f3db0a",
+      "source": "f3aded3eca3ed224",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "882c09901dfb4936",
-      "source": "461e67d863f4341a",
+      "hash": "0ad451f36c65dca7",
+      "source": "7ecc796d156ee246",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -125,6 +125,30 @@
         "automation": "Automation",
         "label": "Label",
         "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-traces",
+      "hash": "1dd444e48507706a",
+      "source": "2e31224269bdef31",
+      "glossary": {
+        "Limit": "Limit",
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
         "user": "Benutzer"
       },
       "model": "manual",

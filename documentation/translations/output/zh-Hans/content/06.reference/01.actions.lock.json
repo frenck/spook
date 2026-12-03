@@ -153,6 +153,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "automation-get-traces",
+      "hash": "ebfb08e6da155ecd",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "state": "状态",
+        "trigger": "触发条件",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "automation-run",
       "hash": "d9e13d9400f60755",
       "source": "7a03c59f033d8cef",
@@ -2382,6 +2396,19 @@
         "action": "动作",
         "script": "脚本",
         "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "3b5837cab46e0afa",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "state": "状态",
         "try this action": "试试这个动作"
       },
       "model": "manual",

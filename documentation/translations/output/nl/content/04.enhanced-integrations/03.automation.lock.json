@@ -20,8 +20,8 @@
     },
     {
       "id": "intro",
-      "hash": "6f7f47896aaa2901",
-      "source": "9fec7e541f6198c9",
+      "hash": "1348727d113f4623",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -31,18 +31,18 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "b0c5ff0e4f63975b",
-      "source": "d97f1524503e9b4c",
+      "hash": "68b5a2b6c02f1775",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "actie",
         "automation": "automatisering"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -122,6 +122,31 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "88774079aeb0c4b9",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "Limiet",
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

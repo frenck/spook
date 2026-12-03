@@ -153,6 +153,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "automation-get-traces",
+      "hash": "07677d32bf8ea1d6",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "state": "stato",
+        "trigger": "attivazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "automation-run",
       "hash": "db64e3a15f566f6b",
       "source": "7a03c59f033d8cef",
@@ -2403,6 +2417,19 @@
         "action": "azione",
         "script": "script",
         "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "4bdc73a76b67004f",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "azione",
+        "script": "script",
+        "state": "stato",
         "try this action": "prova questa azione"
       },
       "model": "manual",

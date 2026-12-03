@@ -142,6 +142,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "automation-get-traces",
+      "hash": "452710dd81bfd85b",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "state": "estado",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "automation-run",
       "hash": "22cecde77dcda598",
       "source": "7a03c59f033d8cef",
@@ -2169,6 +2182,18 @@
       "glossary": {
         "action": "ação",
         "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "2375f8788f44cde4",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "ação",
+        "script": "script",
+        "state": "estado"
       },
       "model": "manual",
       "date": "2026-12-03"

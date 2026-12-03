@@ -20,8 +20,8 @@
     },
     {
       "id": "intro",
-      "hash": "37b5b92ae03903ef",
-      "source": "9fec7e541f6198c9",
+      "hash": "16f8d91002220fdb",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -31,18 +31,18 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "bcdb14f2c98d8ace",
-      "source": "d97f1524503e9b4c",
+      "hash": "51f728f18bf763ef",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -122,6 +122,31 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "6f8804a48c493182",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "Limit",
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

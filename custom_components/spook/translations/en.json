@@ -2199,6 +2199,20 @@
         }
       }
     },
+    "automation_get_traces": {
+      "name": "Get traces",
+      "description": "Returns a summary of the last runs of an automation: when, the trigger that started it, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.",
+      "fields": {
+        "limit": {
+          "name": "Limit",
+          "description": "How many runs to return at most, the newest first."
+        },
+        "only_failed": {
+          "name": "Only failed runs",
+          "description": "Only returns the runs that ended in an error, a stop with an error included."
+        }
+      }
+    },
     "automation_snooze": {
       "name": "Snooze",
       "description": "Turns an automation off for a while, and turns it back on when the time is up.",
@@ -4538,6 +4552,20 @@
         "snapshot_id": {
           "name": "Snapshot ID",
           "description": "The ID the snapshot was stored under."
+        }
+      }
+    },
+    "script_get_traces": {
+      "name": "Get traces",
+      "description": "Returns a summary of the last runs of a script: when, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.",
+      "fields": {
+        "limit": {
+          "name": "Limit",
+          "description": "How many runs to return at most, the newest first."
+        },
+        "only_failed": {
+          "name": "Only failed runs",
+          "description": "Only returns the runs that ended in an error, a stop with an error included."
         }
       }
     },

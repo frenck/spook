@@ -19,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "9332876640bee463",
-      "source": "eaee9ba80092baf1",
+      "hash": "7ba7c68e257ec6be",
+      "source": "f3aded3eca3ed224",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "e11c8b10cdff65f7",
-      "source": "461e67d863f4341a",
+      "hash": "c3aa3ec08379b4f9",
+      "source": "7ecc796d156ee246",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -125,6 +125,30 @@
         "automation": "automatisering",
         "label": "label",
         "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-traces",
+      "hash": "836e235c8fc68777",
+      "source": "2e31224269bdef31",
+      "glossary": {
+        "Limit": "Limiet",
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "state": "status",
         "user": "gebruiker"
       },
       "model": "manual",

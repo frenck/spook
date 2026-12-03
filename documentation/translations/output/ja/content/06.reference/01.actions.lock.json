@@ -153,6 +153,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "automation-get-traces",
+      "hash": "91ace99a0fcc8ef4",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "state": "状態",
+        "trigger": "トリガー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "automation-run",
       "hash": "9da1cca433ddbb01",
       "source": "7a03c59f033d8cef",
@@ -2383,6 +2397,19 @@
         "action": "アクション",
         "script": "スクリプト",
         "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "97d1a9cff1f0ad70",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "アクション",
+        "script": "スクリプト",
+        "state": "状態",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
