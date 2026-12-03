@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>tv, television, idle, on, home screen, apps</keywords>
+    <next-to>television, television-play, television-pause</next-to>
+  </metadata>
+  <path d="M21 3C22.1 3 23 3.9 23 5V17C23 18.1 22.1 19 21 19H16V21H8V19H3C1.9 19 1 18.1 1 17V5C1 3.9 1.9 3 3 3ZM21 17V5H3V17ZM5 8.5H8C8.28 8.5 8.5 8.72 8.5 9V13C8.5 13.28 8.28 13.5 8 13.5H5C4.72 13.5 4.5 13.28 4.5 13V9C4.5 8.72 4.72 8.5 5 8.5ZM10.5 8.5H13.5C13.78 8.5 14 8.72 14 9V13C14 13.28 13.78 13.5 13.5 13.5H10.5C10.22 13.5 10 13.28 10 13V9C10 8.72 10.22 8.5 10.5 8.5ZM16 8.5H19C19.28 8.5 19.5 8.72 19.5 9V13C19.5 13.28 19.28 13.5 19 13.5H16C15.72 13.5 15.5 13.28 15.5 13V9C15.5 8.72 15.72 8.5 16 8.5Z"/>
+</svg>

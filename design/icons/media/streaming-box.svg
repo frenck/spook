@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>streaming box, media player, puck, streamer</keywords>
+    <next-to>television-box, cast, remote-tv</next-to>
+  </metadata>
+  <path d="M4.5 7H19.5C20.88 7 22 8.12 22 9.5V14.5C22 15.88 20.88 17 19.5 17V18.5H16.5V17H7.5V18.5H4.5V17C3.12 17 2 15.88 2 14.5V9.5C2 8.12 3.12 7 4.5 7ZM4.5 9C4.22 9 4 9.22 4 9.5V14.5C4 14.78 4.22 15 4.5 15H19.5C19.78 15 20 14.78 20 14.5V9.5C20 9.22 19.78 9 19.5 9ZM15.75 12C15.75 11.31 16.31 10.75 17 10.75C17.69 10.75 18.25 11.31 18.25 12C18.25 12.69 17.69 13.25 17 13.25C16.31 13.25 15.75 12.69 15.75 12Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>headphones, earphones, koptelefoon, alert, battery, error</keywords>
+    <next-to>headphones, headphones-off, headphones-settings</next-to>
+  </metadata>
+  <path d="M3 10V9.99C3.01 5.02 7.03 1 12 1C16.97 1 20.99 5.02 21 9.99V20H19V19.83C18.69 19.94 18.35 20 18 20H15V12H19V10V9.99C18.99 6.13 15.86 3 12 3C8.14 3 5.01 6.13 5 9.99V12H9V20H6C5.65 20 5.31 19.94 5 19.83V20H3ZM11 7H13V14H11ZM11 16H13V18H11Z"/>
+</svg>

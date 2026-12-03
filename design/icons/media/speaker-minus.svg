@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>speaker, unjoin, remove, ungroup, multiroom</keywords>
+    <next-to>speaker, speaker-multiple, minus</next-to>
+  </metadata>
+  <path d="M16 2C17.1 2 18 2.89 18 4V15H16C16 12.24 13.76 10 11 10C8.24 10 6 12.24 6 15C6 17.76 8.24 20 11 20C11.39 20 11.76 19.96 12.12 19.87Q12.5 21 14 21H17.73C17.39 21.6 16.74 22 16 22H6C4.9 22 4 21.1 4 20V4C4 2.89 4.89 2 6 2ZM11 12C12.66 12 14 13.34 14 15Q12 15 12 17V17.83C11.69 17.94 11.35 18 11 18C9.34 18 8 16.66 8 15C8 13.34 9.34 12 11 12ZM14 17H22V19H14ZM11 4C9.89 4 9 4.89 9 6C9 7.1 9.89 8 11 8C12.1 8 13 7.1 13 6C13 4.9 12.1 4 11 4Z"/>
+</svg>

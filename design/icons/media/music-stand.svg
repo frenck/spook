@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>music stand, sheet music, lessenaar, notenstandaard</keywords>
+    <next-to>music-clef-treble, file-music, presentation</next-to>
+  </metadata>
+  <path d="M4 2.5H20C20.55 2.5 21 2.95 21 3.5V10C21 10.55 20.55 11 20 11H4C3.45 11 3 10.55 3 10V3.5C3 2.95 3.45 2.5 4 2.5ZM2.75 11.5H21.25C21.66 11.5 22 11.84 22 12.25C22 12.66 21.66 13 21.25 13H13V16.95L19.54 21.16L18.46 22.84L13 19.33V22H11V19.33L5.54 22.84L4.46 21.16L11 16.95V13H2.75C2.34 13 2 12.66 2 12.25C2 11.84 2.34 11.5 2.75 11.5ZM12 3.15V7.37C11.76 7.23 11.49 7.15 11.2 7.15C10.32 7.15 9.6 7.87 9.6 8.75C9.6 9.63 10.32 10.35 11.2 10.35C12.08 10.35 12.8 9.63 12.8 8.75V4.75H14.4V3.15Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>record player, turntable, vinyl, paused</keywords>
+    <next-to>record-player, pause, speaker-pause</next-to>
+  </metadata>
+  <path d="M5 17.5C5 17.78 4.78 18 4.5 18H3.5C3.22 18 3 17.78 3 17.5V17H2C1.45 17 1 16.55 1 16V13C1 12.45 1.45 12 2 12H19V10H7L6 11V9C6 8.45 6.45 8 7 8H19V7H21V8C21.55 8 22 8.45 22 9V10H21V12H22C22.55 12 23 12.45 23 13V15Q23 13 21 13H19Q18.41 13 18 13.17Q17.59 13 17 13H15Q13 13 13 15V17H5ZM15 15H17V21H15ZM19 15H21V21H19ZM3 14V15H5V14ZM6 14V15H8V14Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>media server, plex, jellyfin, library</keywords>
+    <next-to>server, multimedia, play-network</next-to>
+  </metadata>
+  <path d="M3 10H21C21.55 10 22 10.45 22 11V21C22 21.55 21.55 22 21 22H3C2.45 22 2 21.55 2 21V11C2 10.45 2.45 10 3 10ZM4 12V20H20V12ZM3 2H21C21.55 2 22 2.45 22 3V7C22 7.55 21.55 8 21 8H3C2.45 8 2 7.55 2 7V3C2 2.45 2.45 2 3 2ZM10 13.5L14.5 16L10 18.5ZM4 4V6H6V4ZM8 4V6H9V4Z"/>
+</svg>

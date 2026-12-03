@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>music, music note, song, alert, error, playback failed</keywords>
+    <next-to>music-note, music-note-off, alert</next-to>
+  </metadata>
+  <path d="M11 3H17V7H13V17C13 19.21 11.21 21 9 21C6.79 21 5 19.21 5 17C5 14.79 6.79 13 9 13C9.73 13 10.41 13.21 11 13.55ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

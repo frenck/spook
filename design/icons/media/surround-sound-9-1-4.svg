@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>surround, 9.1.4, atmos, height</keywords>
+    <next-to>surround-sound-7-1, surround-sound-5-1-2, surround-sound</next-to>
+  </metadata>
+  <path d="M3 7H5C6.1 7 7 7.9 7 9V15C7 16.1 6.1 17 5 17H1V15H5V13H3C1.9 13 1 12.1 1 11V9C1 7.9 1.9 7 3 7ZM17 7H19V11H21V7H23V17H21V13H17ZM9.75 7H13.5V17H11.5V9H9.75ZM3 9V11H5V9ZM7.75 15H9.75V17H7.75ZM14.25 15H16.25V17H14.25Z"/>
+</svg>
