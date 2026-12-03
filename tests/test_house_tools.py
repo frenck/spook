@@ -370,6 +370,18 @@ async def test_diagnostics_strip_secrets_however_deep(
 
 
 @pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_need_a_signed_in_user(hass: HomeAssistant) -> None:
+    """Test a request without a user, like a voice satellite, gets nothing."""
+    entry = _entry(hass, "leaky")
+    _with_diagnostics(hass, "leaky", {"config": {"host": "192.168.1.2"}})
+
+    result = await _call(hass, "spook__get_diagnostics", None, entry_id=entry.entry_id)
+
+    assert result.error
+    assert "192.168.1.2" not in str(result.data)
+
+
+@pytest.mark.usefixtures("diagnostics")
 async def test_diagnostics_drill_into_a_part(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

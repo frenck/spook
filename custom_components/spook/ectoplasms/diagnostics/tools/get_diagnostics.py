@@ -91,6 +91,10 @@ class SpookTool(AbstractSpookTool):
         "every integration has diagnostics."
     )
     annotations = READ_ONLY
+    # Diagnostics carry addresses, serial numbers and where devices are, so
+    # a request without a signed-in user, like one from a voice satellite,
+    # gets nothing.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Optional(
