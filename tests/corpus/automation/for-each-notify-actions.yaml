@@ -1,0 +1,23 @@
+source: https://github.com/bieniu/home-assistant-config/blob/f5ca7b30b0afeee3068b9dc273fc7ebca912575a/automations.yaml
+note: >-
+  for_each over notify action names, called as action: repeat.item. They
+  look exactly like entity IDs and are none: a trap for any rule that takes
+  entity-shaped items without asking where repeat.item goes.
+expect:
+  entities:
+    not_find: [notify.mobile_app_phone_one, notify.mobile_app_phone_two]
+---
+alias: Washing machine done
+triggers:
+  - trigger: state
+    entity_id: sensor.washing_machine_status
+    to: finished
+actions:
+  - repeat:
+      for_each:
+        - notify.mobile_app_phone_one
+        - notify.mobile_app_phone_two
+      sequence:
+        - action: "{{ repeat.item }}"
+          data:
+            message: The washing is done.

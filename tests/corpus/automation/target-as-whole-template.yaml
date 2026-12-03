@@ -5,9 +5,9 @@ note: >-
   as a value of a variable.
 out_of_scope: >-
   Variables and for_each items are values somebody hands over. A literal
-  under a reference key like entity_id is read; a plain string under a key
-  of somebody's own is data until a template uses it, and Spook does not
-  follow that use.
+  under a reference key like entity_id is read, and so is one a template
+  looks up or hands whole to entity_id. One handed whole to target is not
+  followed.
 expect:
   services:
     find: [light.turn_on]

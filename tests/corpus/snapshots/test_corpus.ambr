@@ -1809,6 +1809,61 @@
     ]),
   })
 # ---
+# name: test_automation_case[for-each-items-only-in-text]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'persistent_notification.dismiss',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'time',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
 # name: test_automation_case[for-each-mappings-entities-under-own-keys]
   dict({
     'areas': list([
@@ -1822,6 +1877,12 @@
     'devices': list([
     ]),
     'entities': list([
+      'input_number.hallway_dark_lux',
+      'input_number.landing_dark_lux',
+      'input_text.hallway_light_level',
+      'input_text.landing_light_level',
+      'sensor.hallway_illuminance',
+      'sensor.landing_illuminance',
     ]),
     'floors': list([
     ]),
@@ -1915,6 +1976,420 @@
     ]),
     'triggers': list([
       'sun',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-mappings-own-keys-followed]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+      'template',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'sensor.printer_black',
+      'sensor.printer_cyan',
+      'todo.shopping_list',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'todo.add_item',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'time',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-notify-actions]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'sensor.washing_machine_status',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+      'sensor.washing_machine_status: finished',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-person-with-notify]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+      'template',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'binary_sensor.front_door',
+      'person.alex',
+      'person.sam',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+      'binary_sensor.front_door: on',
+      'person.alex: home',
+      'person.sam: home',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'state',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-plain-list-lookups]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+      'light.kitchen: brightness',
+      'light.terrace: brightness',
+    ]),
+    'conditions': list([
+      'template',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'light.kitchen',
+      'light.terrace',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'persistent_notification.create',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+      'light.kitchen: on',
+      'light.terrace: on',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'time',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-plain-list-target]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'light.hallway',
+      'light.kitchen',
+      'light.porch',
+      'sun.sun',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'light.turn_on',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'sun',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-states-subscript]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+      'template',
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'timer.lounge_manual_reset',
+      'timer.office_manual_reset',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'input_select.select_option',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+      'timer.lounge_manual_reset: idle',
+      'timer.office_manual_reset: idle',
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'time',
+    ]),
+    'users': list([
+    ]),
+    'variables': list([
+    ]),
+  })
+# ---
+# name: test_automation_case[for-each-two-loops-kept-apart]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'light.hallway',
+      'light.kitchen',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'light.turn_off',
+    ]),
+    'split_device_event_triggers': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'trigger_ids': list([
+    ]),
+    'triggers': list([
+      'time',
     ]),
     'users': list([
     ]),
@@ -13461,6 +13936,102 @@
     ]),
   })
 # ---
+# name: test_script_case[for-each-action-and-entity-prefix]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'input_number.zone_count',
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_script_case[for-each-item-through-a-variable]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'cover.close_cover',
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_script_case[for-each-mappings-condition-key]
   dict({
     'areas': list([
@@ -13474,6 +14045,8 @@
     'devices': list([
     ]),
     'entities': list([
+      'scene.bright',
+      'scene.cosy',
       'weather.home',
     ]),
     'floors': list([
@@ -13491,6 +14064,54 @@
     ]),
     'services': list([
       'scene.turn_on',
+    ]),
+    'split_devices': list([
+    ]),
+    'states': list([
+    ]),
+    'states_as_numbers': list([
+    ]),
+    'states_compared': list([
+    ]),
+    'targets': list([
+    ]),
+    'templates': list([
+    ]),
+    'triggers': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
+# name: test_script_case[for-each-nested-repeat-rebinds-item]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'conditions': list([
+    ]),
+    'config_entries': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+    ]),
+    'floors': list([
+    ]),
+    'functions': list([
+    ]),
+    'icons': list([
+    ]),
+    'labels': list([
+    ]),
+    'limited_functions': list([
+    ]),
+    'loaded': True,
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+      'light.toggle',
     ]),
     'split_devices': list([
     ]),

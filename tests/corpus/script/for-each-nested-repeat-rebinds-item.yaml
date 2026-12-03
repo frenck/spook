@@ -1,0 +1,23 @@
+source: https://community.home-assistant.io/t/scripting-with-repeat-index-undefinederror-dict-object-has-no-attribute-item/650399
+note: >-
+  An outer for_each over notify actions with an inner counted repeat. Inside
+  the inner repeat, repeat is the inner loop's and has no item, so the
+  outer items never reach the entity_id in there. Only the repeat a step
+  sits in directly gives it repeat.item.
+expect:
+  entities:
+    not_find: [notify.mobile_app_phone_one, notify.mobile_app_phone_two]
+---
+alias: Nag three times
+sequence:
+  - repeat:
+      for_each:
+        - notify.mobile_app_phone_one
+        - notify.mobile_app_phone_two
+      sequence:
+        - repeat:
+            count: 3
+            sequence:
+              - action: light.toggle
+                target:
+                  entity_id: "{{ repeat.item }}"

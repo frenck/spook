@@ -5,9 +5,10 @@ note: >-
   which never exists: repeat is a valid domain name to the states object.
   Reported, so the mistake is seen (plan 5.4, ruling 1).
 out_of_scope: >-
-  for_each items are values somebody hands over. A literal under a
-  reference key like entity_id is read; repeat.item is filled in by the run,
-  and Spook does not follow that use yet.
+  for_each items are values somebody hands over. They are read where the
+  sequence looks one up through repeat.item, or hands it whole to
+  entity_id. This sequence never uses repeat.item, so the switches are
+  only data.
 expect:
   entities:
     find: [input_text.expected_relay_state, counter.relay_mismatch, repeat.state]

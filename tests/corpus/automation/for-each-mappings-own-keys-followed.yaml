@@ -1,0 +1,29 @@
+source: https://github.com/GrumpyBusted/HomeAssistant/blob/7abc502fdd25fc84a9f274336b18a61a6f36abd9/automations/living_room_todo_printer.yaml
+note: >-
+  for_each over mappings that pair a sensor with a todo item text, under
+  keys of the person's own choosing. Only the key a lookup reads is a
+  reference: repeat.item.sensor in states(), not repeat.item.summary.
+expect:
+  entities:
+    find: [sensor.printer_cyan, sensor.printer_black]
+    not_find: [cyan.cartridge]
+---
+alias: Printer ink to the shopping list
+triggers:
+  - trigger: time
+    at: "08:00:00"
+actions:
+  - repeat:
+      for_each:
+        - sensor: sensor.printer_cyan
+          summary: cyan.cartridge
+        - sensor: sensor.printer_black
+          summary: black.cartridge
+      sequence:
+        - condition: template
+          value_template: "{{ states(repeat.item.sensor) | int(100) < 10 }}"
+        - action: todo.add_item
+          target:
+            entity_id: todo.shopping_list
+          data:
+            item: "{{ repeat.item.summary }}"

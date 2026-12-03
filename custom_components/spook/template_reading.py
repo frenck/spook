@@ -6204,6 +6204,14 @@ _PAYLOAD_KEYS = frozenset(
 
 # Where Home Assistant takes what a template writes out as entity IDs.
 _ENTITY_ID_KEY = "entity_id"
+# A repeat, the items it goes over, and the name each item gets: `repeat.item`
+# (`_async_do_step_repeat`, helpers/script.py). Its steps, and its `while` and
+# `until`, are run with the `repeat` of the loop; its `for_each` and `count`
+# are rendered before that.
+_REPEAT = "repeat"
+_FOR_EACH = "for_each"
+_ITEM = "item"
+_IN_LOOP = frozenset({"sequence", "until", "while"})
 # `stop` with `response_variable` hands that variable to whoever called the
 # script (`_async_step_stop`, helpers/script.py). What it holds is used out
 # of sight, like what is handed to a macro.
@@ -6219,7 +6227,7 @@ TEMPLATE_ENTITY_DATA_KEYS = frozenset({"attributes"})
 # Keys that hold somebody's own values, all the way down: data, variables,
 # the items a repeat goes over, and the attributes of a template entity.
 # Never a trigger or a condition.
-_DATA_KEYS = _PAYLOAD_KEYS | _VARIABLE_BLOCKS | TEMPLATE_ENTITY_DATA_KEYS | {"for_each"}
+_DATA_KEYS = _PAYLOAD_KEYS | _VARIABLE_BLOCKS | TEMPLATE_ENTITY_DATA_KEYS | {_FOR_EACH}
 
 
 @per_configuration
@@ -6234,9 +6242,34 @@ def templates_in_configuration(config: Any) -> list[tuple[str, bool]]:
     Remembered per configuration (`per_configuration`): what is handed out
     is shared, so whoever gets it reads it and never changes it.
     """
+    return [
+        (template, reference)
+        for template, reference, _ in _templates_in_loops(config).found
+    ]
+
+
+@dataclass(frozen=True, slots=True)
+class _TemplatesInLoops:
+    """Each template of a configuration, with the loop it sits in.
+
+    `found` is the template, whether its output is a reference, and the
+    loop: an index into `loops`, or `None` outside of any. A loop is the
+    items its `for_each` lists, empty for any other repeat.
+    """
+
+    found: list[tuple[str, bool, int | None]]
+    loops: list[tuple[Any, ...]]
+
+
+@per_configuration
+def _templates_in_loops(config: Any) -> _TemplatesInLoops:
+    """Return each template of a configuration, with the loop it sits in.
+
+    Remembered per configuration, like `templates_in_configuration`.
+    """
     responses: set[str] = set()
     _collect_responses(config, responses)
-    found: list[tuple[str, bool]] = []
+    found = _TemplatesInLoops([], [])
     _collect_templates(config, None, _Collecting(frozenset(responses), found))
     return found
 
@@ -6266,7 +6299,7 @@ class _Collecting:
     """What the walk over a configuration collects into, and where it is."""
 
     responses: frozenset[str]
-    found: list[tuple[str, bool]]
+    into: _TemplatesInLoops
     in_variables: bool = False
     # Under the data of an action or an event, which is somebody's own: a
     # `variables` in there holds no variables.
@@ -6276,6 +6309,8 @@ class _Collecting:
     # Anywhere under data, a variable block or the items a repeat goes over,
     # however deep: somebody's own values, never a trigger or a condition.
     in_data: bool = False
+    # The repeat whose loop this runs in, as an index into its `loops`.
+    loop: int | None = None
 
 
 def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
@@ -6290,7 +6325,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
     if isinstance(node, str):
         if is_template_string(node):
             reference = key == _ENTITY_ID_KEY or collecting.handed_out
-            collecting.found.append((node, reference))
+            collecting.into.found.append((node, reference, collecting.loop))
     elif isinstance(node, dict):
         in_data = collecting.in_data or key in _DATA_KEYS
 
@@ -6303,7 +6338,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
         # Home Assistant renders the keys of data too, at any depth
         # (`template_complex`). Not the names of a variable block, nor those
         # of the attributes of a template entity: those are plain text.
-        keys_rendered = collecting.in_data or key in _PAYLOAD_KEYS or key == "for_each"
+        keys_rendered = collecting.in_data or key in _PAYLOAD_KEYS or key == _FOR_EACH
 
         # The values of a variable block are the variables, by name.
         inside = replace(
@@ -6312,13 +6347,58 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             in_payload=collecting.in_payload or key in _PAYLOAD_KEYS,
             in_data=in_data,
         )
+        in_loop = _in_loop(node, key, inside)
         for name, value in node.items():
             if keys_rendered and isinstance(name, str) and is_template_string(name):
-                collecting.found.append((name, inside.handed_out))
-            _collect_templates(value, name, inside)
+                collecting.into.found.append((name, inside.handed_out, inside.loop))
+            _collect_templates(value, name, in_loop if name in _IN_LOOP else inside)
     elif isinstance(node, (list, tuple)):
         for item in node:
             _collect_templates(item, key, collecting)
+
+
+def _in_loop(node: dict[Any, Any], key: Any, inside: _Collecting) -> _Collecting:
+    """Return where what a repeat runs in its loop is, like its `sequence`.
+
+    A repeat gives `repeat.item` to its own loop only, never to its
+    `for_each`, which is rendered before the loop starts. In somebody's
+    data, a `repeat` is that somebody's own.
+    """
+    if key != _REPEAT or inside.in_data:
+        return inside
+
+    loops = inside.into.loops
+    loops.append(_loop_items(node.get(_FOR_EACH)))
+    return replace(inside, loop=len(loops) - 1)
+
+
+def _loop_items(for_each: Any) -> tuple[Any, ...]:
+    """Return the items a repeat goes over, as far as the configuration says.
+
+    Only a list written out. A template, or a blueprint input, is whatever
+    it renders to; a repeat that counts or waits has no items at all.
+    Either way the loop still has a `repeat` of its own, with no item
+    anybody can tell.
+    """
+    if isinstance(for_each, list):
+        return tuple(for_each)
+    return ()
+
+
+def _given_in_loop(
+    given: Mapping[str, tuple[Any, ...]], items: tuple[Any, ...]
+) -> dict[str, tuple[Any, ...]]:
+    """Return what the templates a repeat runs in its loop are given.
+
+    What the configuration gives, with `repeat` its own: each item as
+    `repeat.item`. A repeat sets `repeat` for its loop, whatever the
+    configuration calls `repeat` itself, and a repeat inside another sets
+    it again, so the items of the one around it never reach in there.
+    """
+    in_loop = {name: values for name, values in given.items() if name != _REPEAT}
+    if items:
+        in_loop[_REPEAT] = tuple({_ITEM: item} for item in items)
+    return in_loop
 
 
 def values_given_to_templates(config: Any) -> dict[str, tuple[Any, ...]]:
@@ -6457,13 +6537,17 @@ def _read_one_by_one[T](
             _remembered_reading(template, frozenset())
     given = configuration_gives.values_of(config)
 
-    read: set[tuple[str, bool]] = set()
-    for template, written_is_reference in templates_in_configuration(config):
-        # The same template under the same kind of key says the same, and a
-        # large configuration repeats itself a lot.
-        if (template, written_is_reference) in read:
+    # Each loop gives `repeat.item` to what it runs, and nothing else.
+    in_loops = _templates_in_loops(config)
+    given_in_loop = [_given_in_loop(given, items) for items in in_loops.loops]
+
+    read: set[tuple[str, bool, int | None]] = set()
+    for template, written_is_reference, loop in in_loops.found:
+        # The same template under the same kind of key, in the same loop,
+        # says the same, and a large configuration repeats itself a lot.
+        if (template, written_is_reference, loop) in read:
             continue
-        read.add((template, written_is_reference))
+        read.add((template, written_is_reference, loop))
 
         yield
 
@@ -6474,7 +6558,7 @@ def _read_one_by_one[T](
                 view(
                     _remembered_reading(template, shadowed),
                     written_is_reference,
-                    given,
+                    given if loop is None else given_in_loop[loop],
                 )
             )
         # pylint: disable-next=broad-exception-caught
