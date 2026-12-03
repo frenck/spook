@@ -37,7 +37,8 @@ def _sign_out_session(hass: HomeAssistant, session_id: str) -> ToolResult:
     if token is None:
         return error(
             f"There is no session or long-lived access token with the ID "
-            f"{session_id}. spook__list_sessions lists them."
+            f"{session_id}. It may be signed out already; "
+            "spook__list_sessions lists what is left."
         )
     if not is_shown(token):
         return error(
@@ -97,7 +98,8 @@ class SpookTool(AbstractSpookTool):
         "Sign out one session, or remove one long-lived access token, by the "
         "session_id spook__list_sessions gives. Or sign one user out of every "
         "browser and app with user_id, which leaves their long-lived access "
-        "tokens alone unless include_long_lived_tokens is true. Give one of "
+        "tokens alone unless include_long_lived_tokens is true; that option "
+        "goes with user_id only. Give one of "
         "session_id and user_id. Whoever used it is signed out on the spot. "
         "A removed long-lived access token does not come back, and whatever "
         "used it stops working, so only do this when the person asked for it. "
@@ -105,7 +107,9 @@ class SpookTool(AbstractSpookTool):
         "the person asking everywhere, which would end this conversation."
     )
     # Signing in again brings a session back. A long-lived access token is
-    # gone for good.
+    # gone for good. Idempotent as MCP means it: the same call again changes
+    # nothing more. By session_id it answers that the ID is not there, since
+    # a session signed out already and a mistyped ID look the same.
     annotations = ToolAnnotations(
         read_only=False, destructive=True, idempotent=True, open_world=False
     )
@@ -141,6 +145,14 @@ class SpookTool(AbstractSpookTool):
         user_id: str | None = args.get("user_id")
 
         if session_id is not None and user_id is None:
+            # Quietly ignoring it would let the caller believe the
+            # long-lived access tokens are gone.
+            if args["include_long_lived_tokens"]:
+                return error(
+                    "include_long_lived_tokens goes with user_id. By "
+                    "session_id, give the ID of the long-lived access token "
+                    "itself."
+                )
             return _sign_out_session(hass, session_id)
 
         if user_id is not None and session_id is None:

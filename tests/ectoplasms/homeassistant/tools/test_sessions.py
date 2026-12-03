@@ -87,6 +87,38 @@ async def test_signs_out_a_session(
     assert session.token not in json.dumps(result.data)
 
 
+async def test_signing_out_again_changes_nothing(
+    hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
+) -> None:
+    """Test the same call again leaves the rest alone, and says why."""
+    session = await used_token(hass, paulus)
+    other = await used_token(hass, paulus)
+
+    await call(_SIGN_OUT, hass_admin_user, session_id=session.id)
+    result = await call(_SIGN_OUT, hass_admin_user, session_id=session.id)
+
+    assert result.error
+    assert "signed out already" in result.data["error"]
+    assert hass.auth.async_get_refresh_token(other.id) is other
+
+
+async def test_long_lived_tokens_go_with_a_user(
+    hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
+) -> None:
+    """Test the option is refused by session_id, where it would do nothing."""
+    session = await used_token(hass, paulus)
+
+    result = await call(
+        _SIGN_OUT,
+        hass_admin_user,
+        session_id=session.id,
+        include_long_lived_tokens=True,
+    )
+
+    assert result.error
+    assert hass.auth.async_get_refresh_token(session.id) is session
+
+
 async def test_signs_a_user_out_everywhere(
     hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
 ) -> None:
