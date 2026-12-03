@@ -352,8 +352,8 @@
     },
     {
       "id": "delete-all-orphaned-entities",
-      "hash": "30477031831c338a",
-      "source": "b04a6ce27129c5ae",
+      "hash": "b9495229d2f3b2b6",
+      "source": "a0d5156719cdb7e6",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -381,8 +381,8 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "list-all-orphaned-database-entities",

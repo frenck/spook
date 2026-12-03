@@ -1,0 +1,9 @@
+{
+  "domain": "screenshots_leftovers",
+  "name": "Leftovers for the screenshots",
+  "codeowners": [],
+  "documentation": "https://spook.boo",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "version": "1.0.0"
+}

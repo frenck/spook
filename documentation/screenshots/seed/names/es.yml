@@ -55,6 +55,8 @@ sensor:
   energy_meter: Contador de energía
   living_room_thermometer: Temperatura del salón
   basement_humidity: Humedad del sótano
+  garage_temperature: Temperatura del garaje
+  garage_sensor_battery: Batería del sensor del garaje
 
 select:
   ghost_mood:
@@ -211,6 +213,7 @@ user:
 
 binary_sensor:
   front_door: Puerta principal
+  garage_door_contact: Contacto de la puerta del garaje
 
 climate:
   bedroom_thermostat: Termostato del dormitorio

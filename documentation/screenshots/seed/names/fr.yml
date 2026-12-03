@@ -56,6 +56,8 @@ sensor:
   energy_meter: Compteur d'énergie
   living_room_thermometer: Température du salon
   basement_humidity: Humidité de la cave
+  garage_temperature: Température du garage
+  garage_sensor_battery: Batterie du capteur du garage
 
 select:
   ghost_mood:
@@ -212,6 +214,7 @@ user:
 
 binary_sensor:
   front_door: Porte d'entrée
+  garage_door_contact: Contact de la porte du garage
 
 climate:
   bedroom_thermostat: Thermostat de la chambre

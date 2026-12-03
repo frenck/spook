@@ -188,12 +188,13 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "8cd8afdbe8d67b63",
-      "source": "618ad4752863a8b6",
+      "hash": "a1c413d0ffceeee0",
+      "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Delete": "Excluir",
+        "cover": "cobertura",
         "custom integration": "integração personalizada",
         "dashboard": "dashboard",
         "device": "dispositivo",
@@ -206,7 +207,7 @@
         "repairs dashboard": "página de reparos",
         "restart": "reiniciar"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

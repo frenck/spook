@@ -239,6 +239,11 @@ generic_hygrostat:
     min_humidity: 30
     max_humidity: 80
 
+# What a garage sensor integration, removed long ago, left behind: three
+# entities nothing provides anymore. Written by a small integration of our
+# own, in custom_components/, and named by the setup.
+screenshots_leftovers:
+
 # No YAML valve in Home Assistant has a position, so this one comes from a
 # small integration of our own, in custom_components/. Named by the setup too.
 valve:

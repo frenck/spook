@@ -187,8 +187,8 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "99f47ad54b7f56d9",
-      "source": "618ad4752863a8b6",
+      "hash": "67d72ecdf7ee8096",
+      "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -205,7 +205,7 @@
         "repairs dashboard": "Reparaturen-Dashboard",
         "restart": "neu starten"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

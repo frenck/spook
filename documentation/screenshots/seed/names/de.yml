@@ -55,6 +55,8 @@ sensor:
   energy_meter: Stromzähler
   living_room_thermometer: Temperatur Wohnzimmer
   basement_humidity: Luftfeuchtigkeit Keller
+  garage_temperature: Temperatur Garage
+  garage_sensor_battery: Batterie Garagensensor
 
 select:
   ghost_mood:
@@ -211,6 +213,7 @@ user:
 
 binary_sensor:
   front_door: Haustür
+  garage_door_contact: Kontakt Garagentor
 
 climate:
   bedroom_thermostat: Thermostat Schlafzimmer
