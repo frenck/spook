@@ -6355,7 +6355,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             in_data=in_data,
         )
         in_loop = _in_loop(node, key, inside)
-        _collect_handed_on(node, inside)
+        _collect_handed_on(node, collecting, inside)
         for name, value in node.items():
             if keys_rendered and isinstance(name, str) and is_template_string(name):
                 collecting.into.found.append((name, inside.handed_out, inside.loop))
@@ -6381,19 +6381,26 @@ def _in_loop(node: dict[Any, Any], key: Any, inside: _Collecting) -> _Collecting
     return replace(inside, loop=len(loops) - 1)
 
 
-def _collect_handed_on(node: dict[Any, Any], inside: _Collecting) -> None:
+def _collect_handed_on(
+    node: dict[Any, Any], around: _Collecting, inside: _Collecting
+) -> None:
     """Collect the variables a variable block in a loop sets from a template.
 
     Only those set to a template as a whole: one inside a list or a mapping
-    is part of a value, not the value.
+    is part of a value, not the value. Never one called `repeat`: every
+    repeat inside sets a `repeat` of its own (`_given_in_loop`).
+
+    `around` is where the block itself sits: in somebody's data, like the
+    value of a variable, a `variables` key is part of that data.
     """
-    if not inside.in_variables or inside.loop is None:
+    if not inside.in_variables or around.in_data or inside.loop is None:
         return
 
     inside.into.handed_on.extend(
         (inside.loop, name, value)
         for name, value in node.items()
         if isinstance(name, str)
+        and name != _REPEAT
         and isinstance(value, str)
         and is_template_string(value)
     )

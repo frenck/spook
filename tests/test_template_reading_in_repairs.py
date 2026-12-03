@@ -454,6 +454,40 @@ _HANDED_ON = {
         },
         set(),
     ),
+    "never from a key called variables in the value of a variable": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    {
+                        "variables": {
+                            "payload": {"variables": {"lamp": "{{ repeat.item }}"}}
+                        }
+                    },
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+    "never a variable called repeat into a repeat inside": (
+        {
+            "sequence": [
+                _loop(
+                    [{"item": "light.outer"}],
+                    {"variables": {"repeat": "{{ repeat.item }}"}},
+                    _loop(["light.inner"], _turn_on("{{ repeat.item }}")),
+                    {
+                        "repeat": {
+                            "count": 2,
+                            "sequence": [_turn_on("{{ repeat.item }}")],
+                        }
+                    },
+                )
+            ]
+        },
+        {"light.inner"},
+    ),
     "never outside the loop, to a variable of the same name": (
         {
             "variables": {"lamp": "light.porch"},
