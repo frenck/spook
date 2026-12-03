@@ -13,17 +13,15 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
-from homeassistant.core import Context
-from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
 from custom_components.spook.sidebar_shortcuts import (
     COMPONENT_NAME,
     async_get_sidebar_shortcuts,
 )
 import pytest
 from tests.bare_spook_helpers import bare_spook
+from tests.tool_helpers import async_call_tool
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,7 +30,6 @@ if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.llm import ToolResult
 
 TOOLS = {"title": "Tools", "icon": "mdi:hammer", "path": "config/tools"}
 
@@ -67,26 +64,6 @@ async def fixture_set_up_spook(
     await bare_spook(hass, monkeypatch)()
 
 
-async def _call(
-    hass: HomeAssistant, name: str, user: MockUser | None, **tool_args: Any
-) -> ToolResult:
-    """Call one of Spook's tools the way Home Assistant would."""
-    tool = next(
-        tool for tool in llm_tools.async_get_spook_tools(hass) if tool.name == name
-    )
-    return await tool.async_call(
-        hass,
-        ToolInput(tool_name=name, tool_args=tool_args),
-        LLMContext(
-            platform="test",
-            context=None if user is None else Context(user_id=user.id),
-            language="en",
-            assistant="conversation",
-            device_id=None,
-        ),
-    )
-
-
 def _panel_changes(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     """Return what Home Assistant keeps of the changes to its panels."""
     return hass.data[frontend.DATA_PANELS_CONFIG]
@@ -103,7 +80,7 @@ async def test_listing_the_sidebar(
     """
     async_get_sidebar_shortcuts(hass).async_create(**TOOLS, require_admin=True)
 
-    result = await _call(hass, "spook__list_sidebar", hass_admin_user)
+    result = await async_call_tool(hass, "spook__list_sidebar", hass_admin_user)
 
     assert not result.error
     items = {item["url_path"]: item for item in result.data["items"]}
@@ -154,7 +131,7 @@ async def test_changing_an_item_is_what_home_assistant_does(
     )
     assert (await client.receive_json())["success"]
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -190,7 +167,7 @@ async def test_putting_an_item_back(
 
     Nothing is kept of a part that is back to what the item came with.
     """
-    await _call(
+    await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -200,7 +177,7 @@ async def test_putting_an_item_back(
         show_in_sidebar=False,
     )
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -212,7 +189,7 @@ async def test_putting_an_item_back(
     assert result.data["item"]["show_in_sidebar"] is True
     assert _panel_changes(hass)["history"] == {"icon": "mdi:chart-line"}
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -223,7 +200,7 @@ async def test_putting_an_item_back(
     assert result.data["item"]["icon"] == "mdi:chart-box"
     assert _panel_changes(hass)["history"] == {"require_admin": True}
 
-    await _call(
+    await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -258,7 +235,7 @@ async def test_a_change_an_item_cannot_take(
     would put it there, as a link to nothing. The Marketplace is always
     called that, whatever its title.
     """
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -276,7 +253,7 @@ async def test_the_marketplace_takes_another_icon(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test only the Marketplace's name is fixed, and empty is still fine."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -296,7 +273,7 @@ async def test_a_shortcut_is_no_item_to_change(
     """Test a shortcut sends a model to the tool for shortcuts."""
     async_get_sidebar_shortcuts(hass).async_create(**TOOLS, require_admin=True)
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_item",
         hass_admin_user,
@@ -314,7 +291,7 @@ async def test_creating_a_shortcut(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a shortcut is in the sidebar, tidied, and for administrators."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__create_sidebar_shortcut",
         hass_admin_user,
@@ -353,7 +330,7 @@ async def test_a_shortcut_that_cannot_be(
     says: str,
 ) -> None:
     """Test a shortcut that cannot be says why, and what to do instead."""
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__create_sidebar_shortcut",
         hass_admin_user,
@@ -374,7 +351,7 @@ async def test_changing_a_shortcut(
         **TOOLS, require_admin=True
     )
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_shortcut",
         hass_admin_user,
@@ -395,7 +372,7 @@ async def test_changing_a_shortcut(
     assert "config/tools" not in panels
     assert panels["config/logs"].sidebar_title == "Tools"
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_shortcut",
         hass_admin_user,
@@ -425,7 +402,7 @@ async def test_a_change_a_shortcut_cannot_take(
     created = async_get_sidebar_shortcuts(hass).async_create(
         **TOOLS, require_admin=True
     )
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__update_sidebar_shortcut",
         hass_admin_user,
@@ -446,7 +423,7 @@ async def test_deleting_a_shortcut(
         **TOOLS, require_admin=True
     )
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__delete_sidebar_shortcut",
         hass_admin_user,
@@ -456,7 +433,7 @@ async def test_deleting_a_shortcut(
     assert not result.error
     assert "config/tools" not in hass.data[frontend.DATA_PANELS]
 
-    result = await _call(
+    result = await async_call_tool(
         hass,
         "spook__delete_sidebar_shortcut",
         hass_admin_user,
@@ -486,14 +463,14 @@ async def test_changing_needs_an_administrator(
 
     Reading without a user is fine, the same as the sidebar itself.
     """
-    result = await _call(hass, name, hass_read_only_user, **args)
+    result = await async_call_tool(hass, name, hass_read_only_user, **args)
     assert result.error
     assert "administrators" in result.data["error"]
 
-    result = await _call(hass, name, None, **args)
+    result = await async_call_tool(hass, name, None, **args)
     assert result.error
     assert "no user" in result.data["error"]
 
     assert _panel_changes(hass) == {}
     assert async_get_sidebar_shortcuts(hass).shortcuts() == []
-    assert not (await _call(hass, "spook__list_sidebar", None)).error
+    assert not (await async_call_tool(hass, "spook__list_sidebar", None)).error
