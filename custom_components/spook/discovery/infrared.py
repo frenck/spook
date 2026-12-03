@@ -43,6 +43,13 @@ class InfraredServiceInfo:
     #: The receiver that heard it, its entity ID.
     receiver: str
 
+    #: What the rule that heard it found, when it says more than the entry:
+    #: one integration can be for an air conditioner and a TV of one maker.
+    device: str | None = None
+
+    #: Whether the integration needs an infrared emitter to set it up.
+    emitter: bool = True
+
 
 def decoder(name: str) -> Any | None:
     """Return a decoder of the library, by its name in the catalog.

@@ -9,11 +9,13 @@
     "manifest_sha256": "af7dcb790c69724b6aed7b446ec2897fb58c880e0425a46af882b59d0b5baee0",
     "config_flow_sha256": "4c43664af7bc76aa371789bba7c09a01b046cb66036e5db337dccc1a4bf868dc",
     "other_files_sha256": {
-      "climate.py": "90fd4ec64a733a0c4183ada7e237156ce7fb7b5ec1177b74ec901747426231c1"
+      "climate.py": "90fd4ec64a733a0c4183ada7e237156ce7fb7b5ec1177b74ec901747426231c1",
+      "event.py": "fc966a5f3c72c58c1cf89628c7b124789a6de34907fe6555670418550bfa43c0",
+      "media_player.py": "2d2c390b19dd57f45c72cb7cb0c09c97b43e858de6462f5f16b9b9ae4c754791"
     },
     "date": "2026-12-03",
     "by": "frenck",
-    "evidence": "config_flow.py:154-168 sets up from the user step, a menu that offers the air conditioner only with an infrared emitter (160 aborts without emitter and receiver). climate.py:370 and climate.py:391 decode what a receiver hears with LgAcCommand and LgAcFixedCommand"
+    "evidence": "config_flow.py:154-168 sets up from the user step, a menu that offers the air conditioner only with an infrared emitter (160 aborts without emitter and receiver). climate.py:370 and climate.py:391 decode what a receiver hears with LgAcCommand and LgAcFixedCommand. config_flow.py:158-165 offer the TV also without an emitter, a receiver alone is enough, and config_flow.py:170-189 set it up with the emitter optional. media_player.py:6 and media_player.py:68-113 send the codes of LGTVCode, NEC commands on address 0xFB04, and event.py:110-118 read what a receiver hears on that address with the same table"
   },
   "rules": [
     {
@@ -22,7 +24,29 @@
       "match": {
         "decoders": ["LgAcCommand", "LgAcFixedCommand"]
       },
+      "device": "Air conditioner (LG protocol)",
       "evidence": "LgAcCommand/LgAcFixedCommand accepts 12 SmartIR@3dca407 climate files (2 makers: lg 11, friedrich 1) and 4 Flipper-IRDB@d126fb1 AC files (lg 3, friedrich 1), 0 outside air conditioners. Rule F, 1 frame. infrared-protocols 10.8.0."
+    },
+    {
+      "protocol": "infrared",
+      "kind": "B",
+      "match": {
+        "decoder": "NECCommand",
+        "address": "0xFB04",
+        "codes": ["lg.tv.LGTVCode"],
+        "exclusive": [
+          "HDMI_2",
+          "HDMI_3",
+          "HDMI_4",
+          "IN_START",
+          "POWER_OFF",
+          "POWER_ON"
+        ]
+      },
+      "commands": 3,
+      "device": "LG TV",
+      "emitter": false,
+      "evidence": "NEC 0xFB04. Flipper-IRDB@d126fb1: 41 of 78 files lg, 1 universal remote, 36 others (vizio 13, hisense 6, skyvue 2); SmartIR@3dca407: LG 3, Silvercrest 1, Sony 1. Rule B, 3 codes, one exclusive. infrared-protocols 10.8.0."
     }
   ]
 }

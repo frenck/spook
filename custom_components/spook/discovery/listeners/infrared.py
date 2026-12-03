@@ -156,12 +156,8 @@ class InfraredListener:
         self._receivers: dict[str, CALLBACK_TYPE] = {}
         self._unsubscribe: list[CALLBACK_TYPE] = []
 
-        # The counting per receiver and rule, and the shared-address rules a
-        # receiver heard a command outside the table for: those stay silent
-        # there, until discovery stops. Also when the receiver drops off the
-        # network for a moment: the other maker's remote is still in the room.
+        # The counting, per receiver and rule.
         self._windows: dict[tuple[str, int], _Window] = {}
-        self._vetoed: set[tuple[str, int]] = set()
 
         # The bursts each receiver heard just now, for the joining decoders.
         self._bursts: dict[str, _Bursts] = {}
@@ -202,7 +198,6 @@ class InfraredListener:
         for window in self._windows.values():
             window.forget()
         self._windows.clear()
-        self._vetoed.clear()
 
         for bursts in self._bursts.values():
             bursts.forget()
@@ -354,7 +349,7 @@ class InfraredListener:
             read = rule.read
             if read.rule.kind == KIND_FRAME:
                 if signal.takes_frame(read):
-                    self._found(rule.entry, InfraredServiceInfo(receiver))
+                    self._found(rule.entry, _heard(receiver, rule))
                 continue
 
             command = signal.decode(read.decoders[0])
@@ -428,25 +423,19 @@ class InfraredListener:
     def _async_count(
         self, receiver: str, index: int, rule: _Rule, command: int
     ) -> None:
-        """Count a command on a rule's address, and report once there are enough."""
-        key = (receiver, index)
-        if key in self._vetoed:
-            return
+        """Count a command on a rule's address, and report once there are enough.
 
-        # A button on this address the maker's table does not have. On an
-        # address one maker has, that is the maker's own remote: real ones
-        # have more buttons than the library knows. On an address makers
-        # share, it is another maker's remote: not this maker, for as long
-        # as discovery runs.
+        A button on the address the maker's table does not have is passed
+        over, also on an address makers share. A maker's own remotes send
+        many more buttons than the library knows, so one of those says
+        nothing about who made it. What keeps another maker out of a shared
+        address is a button only this maker's remote has.
+        """
         read = rule.read
         if command not in read.commands:
-            if read.rule.kind != KIND_EXCLUSIVE:
-                return
-            if (window := self._windows.pop(key, None)) is not None:
-                window.forget()
-            self._vetoed.add(key)
             return
 
+        key = (receiver, index)
         if (window := self._windows.get(key)) is None:
             window = self._windows[key] = self._async_open_window(key, read)
 
@@ -457,7 +446,7 @@ class InfraredListener:
             return
 
         self._windows.pop(key).forget()
-        self._found(rule.entry, InfraredServiceInfo(receiver))
+        self._found(rule.entry, _heard(receiver, rule))
 
     @callback
     def _async_open_window(self, key: tuple[str, int], read: ReadRule) -> _Window:
@@ -474,6 +463,14 @@ class InfraredListener:
             )
         )
         return window
+
+
+def _heard(receiver: str, rule: _Rule) -> InfraredServiceInfo:
+    """Return what discovery is told: the receiver, and what its rule found."""
+    found = rule.read.rule
+    return InfraredServiceInfo(
+        receiver=receiver, device=found.device, emitter=found.emitter
+    )
 
 
 def _signed(timings: list[int]) -> list[int]:

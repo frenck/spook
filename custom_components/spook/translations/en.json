@@ -506,7 +506,7 @@
       },
       "explain_built_in": {
         "title": "Found: {device}",
-        "description": "**{receiver}** heard a remote control: **{device}**. Home Assistant has an integration for it built in, **{name}**. Nothing to install.\n\nSpook recognised what the remote speaks, not the device itself. Makers build for other brands too, so a remote can speak the language of another maker than the one on its label. If it fits what you have, set it up.\n\nSelect **Set up** to start the setup of {name}. It asks which emitter sends its commands.\n\n[How Spook finds devices like this]({documentation_url})",
+        "description": "**{receiver}** heard a remote control: **{device}**. Home Assistant has an integration for it built in, **{name}**. Nothing to install.\n\nSpook recognised what the remote speaks, not the device itself. Makers build for other brands too, so a remote can speak the language of another maker than the one on its label. If it fits what you have, set it up.\n\nSelect **Set up** to start the setup of {name}. It asks which emitter or receiver to use.\n\n[How Spook finds devices like this]({documentation_url})",
         "submit": "Set up"
       },
       "accept_marketplace_warning": {

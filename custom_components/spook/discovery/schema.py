@@ -88,6 +88,11 @@ CHECK_CONFIG_PRESENT: Final = "config_present"
 # frame its integration decodes is enough. A: an address only one maker
 # uses, and a few distinct commands from its code table. B: an address more
 # makers use, so more commands, one of them a command only that maker has.
+# Any of them can have a `device`, for a rule that finds something else than
+# the entry's other rules do: an LG air conditioner, or an LG TV. And
+# `emitter` false, for a device its integration sets up with the receiver
+# alone, like LG's TV, whose buttons it hears as events. Left out, the
+# integration needs an emitter to send its commands through.
 KIND_FRAME: Final = "F"
 KIND_ADDRESS: Final = "A"
 KIND_EXCLUSIVE: Final = "B"
@@ -117,8 +122,20 @@ INFRARED_ADDRESS_DECODERS: Final = {
 # tables the integrations send their commands from.
 INFRARED_CODE_TABLES: Final = (
     "benq.projector.BenQProjectorCode",
+    "edifier.r1280db.EdifierR1280DBCode",
+    "edifier.r1280t.EdifierR1280TCode",
+    "edifier.r1380db.EdifierR1380DBCode",
+    "edifier.r1700bt_2017.EdifierR1700BT2017Code",
+    "edifier.r1700bt_pre_2017.EdifierR1700BTPre2017Code",
+    "edifier.r1700bts.EdifierR1700BTsCode",
+    "edifier.r2000db.EdifierR2000DBCode",
     "edifier.r2600.EdifierR2600Code",
+    "edifier.r2730db.EdifierR2730DBCode",
+    "edifier.rc20g.EdifierRC20GCode",
+    "edifier.rc80b.EdifierRC80BCode",
+    "edifier.s3000pro.EdifierS3000ProCode",
     "edifier.s360db.EdifierS360DBCode",
+    "lg.tv.LGTVCode",
     "nad.amplifier.NADAmplifierCode",
     "nad.cd.NADCDCode",
     "nad.tape.NADTapeCode",
@@ -493,6 +510,9 @@ _APPS_RULE = probatio.Any(
     ),
 )
 
+# Only ever false: needing an emitter is what a rule says by leaving it out.
+_NO_EMITTER = probatio.All(bool, False)  # noqa: FBT003
+
 _INFRARED_FRAME_RULE = probatio.Schema(
     {
         probatio.Required("protocol"): PROTOCOL_INFRARED,
@@ -503,6 +523,8 @@ _INFRARED_FRAME_RULE = probatio.Schema(
                 probatio.Length(min=1),
             ),
         },
+        probatio.Optional("device"): _TEXT,
+        probatio.Optional("emitter"): _NO_EMITTER,
         probatio.Required("evidence"): _TEXT,
     }
 )
@@ -527,6 +549,8 @@ _INFRARED_ADDRESS_RULE = probatio.Schema(
         probatio.Required("kind"): KIND_ADDRESS,
         probatio.Required("match"): _INFRARED_ADDRESS_MATCH,
         probatio.Required("commands"): probatio.All(int, probatio.Range(min=2, max=3)),
+        probatio.Optional("device"): _TEXT,
+        probatio.Optional("emitter"): _NO_EMITTER,
         probatio.Required("evidence"): _TEXT,
     }
 )
@@ -545,6 +569,8 @@ _INFRARED_EXCLUSIVE_RULE = probatio.Schema(
             ),
         },
         probatio.Required("commands"): 3,
+        probatio.Optional("device"): _TEXT,
+        probatio.Optional("emitter"): _NO_EMITTER,
         probatio.Required("evidence"): _TEXT,
     }
 )

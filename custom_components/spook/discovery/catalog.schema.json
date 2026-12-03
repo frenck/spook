@@ -1235,6 +1235,14 @@
                       "decoders"
                     ]
                   },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "emitter": {
+                    "type": "boolean",
+                    "const": false
+                  },
                   "evidence": {
                     "type": "string",
                     "minLength": 1
@@ -1277,8 +1285,20 @@
                         "items": {
                           "enum": [
                             "benq.projector.BenQProjectorCode",
+                            "edifier.r1280db.EdifierR1280DBCode",
+                            "edifier.r1280t.EdifierR1280TCode",
+                            "edifier.r1380db.EdifierR1380DBCode",
+                            "edifier.r1700bt_2017.EdifierR1700BT2017Code",
+                            "edifier.r1700bt_pre_2017.EdifierR1700BTPre2017Code",
+                            "edifier.r1700bts.EdifierR1700BTsCode",
+                            "edifier.r2000db.EdifierR2000DBCode",
                             "edifier.r2600.EdifierR2600Code",
+                            "edifier.r2730db.EdifierR2730DBCode",
+                            "edifier.rc20g.EdifierRC20GCode",
+                            "edifier.rc80b.EdifierRC80BCode",
+                            "edifier.s3000pro.EdifierS3000ProCode",
                             "edifier.s360db.EdifierS360DBCode",
+                            "lg.tv.LGTVCode",
                             "nad.amplifier.NADAmplifierCode",
                             "nad.cd.NADCDCode",
                             "nad.tape.NADTapeCode",
@@ -1301,6 +1321,14 @@
                     "type": "integer",
                     "minimum": 2,
                     "maximum": 3
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "emitter": {
+                    "type": "boolean",
+                    "const": false
                   },
                   "evidence": {
                     "type": "string",
@@ -1345,8 +1373,20 @@
                         "items": {
                           "enum": [
                             "benq.projector.BenQProjectorCode",
+                            "edifier.r1280db.EdifierR1280DBCode",
+                            "edifier.r1280t.EdifierR1280TCode",
+                            "edifier.r1380db.EdifierR1380DBCode",
+                            "edifier.r1700bt_2017.EdifierR1700BT2017Code",
+                            "edifier.r1700bt_pre_2017.EdifierR1700BTPre2017Code",
+                            "edifier.r1700bts.EdifierR1700BTsCode",
+                            "edifier.r2000db.EdifierR2000DBCode",
                             "edifier.r2600.EdifierR2600Code",
+                            "edifier.r2730db.EdifierR2730DBCode",
+                            "edifier.rc20g.EdifierRC20GCode",
+                            "edifier.rc80b.EdifierRC80BCode",
+                            "edifier.s3000pro.EdifierS3000ProCode",
                             "edifier.s360db.EdifierS360DBCode",
+                            "lg.tv.LGTVCode",
                             "nad.amplifier.NADAmplifierCode",
                             "nad.cd.NADCDCode",
                             "nad.tape.NADTapeCode",
@@ -1376,6 +1416,14 @@
                   },
                   "commands": {
                     "const": 3
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "emitter": {
+                    "type": "boolean",
+                    "const": false
                   },
                   "evidence": {
                     "type": "string",

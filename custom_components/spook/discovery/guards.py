@@ -26,6 +26,7 @@ from homeassistant.loader import (
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import LOGGER
+from .infrared import InfraredServiceInfo
 from .listeners.dhcp import running_matchers as dhcp_running_matchers
 from .matching import (
     bluetooth_claimed_by,
@@ -118,10 +119,11 @@ async def async_reason_to_stay_quiet(  # noqa: PLR0911
     if async_integration_has_app_message(hass, device):
         return f"{domain} has a flow for the app's message already"
 
-    # Every integration for a remote control sends its commands through an
-    # emitter, and its setup stops right away without one. A card that
-    # leads to that only gets in the way.
-    if device.protocol == PROTOCOL_INFRARED and not async_has_infrared_emitter(hass):
+    # Most integrations for a remote control send their commands through an
+    # emitter, and their setup stops right away without one. A card that
+    # leads to that only gets in the way. The rule that heard it says when
+    # the receiver alone is enough, like for LG's TV.
+    if async_needs_infrared_emitter(hass, device):
         return "there is no infrared emitter to set it up with"
 
     # Installed, and known to the loader: through the Marketplace at once,
@@ -151,6 +153,16 @@ def async_has_config_entry(hass: HomeAssistant, device: DiscoveredDevice) -> boo
             device.domain, include_ignore=True, include_disabled=True
         )
     )
+
+
+@callback
+def async_needs_infrared_emitter(hass: HomeAssistant, device: DiscoveredDevice) -> bool:
+    """Return whether a remote control needs an emitter Home Assistant lacks."""
+    info = device.service_info
+    if not isinstance(info, InfraredServiceInfo) or not info.emitter:
+        return False
+
+    return not async_has_infrared_emitter(hass)
 
 
 @callback

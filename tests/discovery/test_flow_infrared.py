@@ -363,3 +363,194 @@ async def test_ignoring_the_card_sticks_and_taking_it_back_shows_it_again(
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert [each["context"]["unique_id"] for each in gree.flows()] == [UNIQUE_ID]
+
+
+@pytest.mark.usefixtures("emitter")
+async def test_the_card_names_what_the_rule_found(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """LG Infrared is for an air conditioner and a TV: the remote heard decides."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    hass.data[DATA_DISCOVERY]._async_found_infrared(  # noqa: SLF001
+        LG, InfraredServiceInfo(receiver=RECEIVER, device="LG TV")
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    [flow] = discovery.flows()
+    assert flow["context"]["title_placeholders"]["device"] == "LG TV"
+
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert result["description_placeholders"]["device"] == "LG TV"
+
+
+@pytest.mark.usefixtures("emitter")
+async def test_a_rule_without_a_device_leaves_the_entry_s_word(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Nothing more to say than the entry does: the entry says it."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    hass.data[DATA_DISCOVERY]._async_found_infrared(LG, HEARD)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    [flow] = discovery.flows()
+    assert flow["context"]["title_placeholders"]["device"] == LG.device
+
+
+TV_HEARD = InfraredServiceInfo(receiver=RECEIVER, device="LG TV", emitter=False)
+AC_HEARD = InfraredServiceInfo(receiver=RECEIVER, device="Air conditioner")
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_a_tv_its_integration_hears_alone_gets_a_card_without_an_emitter(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """LG sets its TV up with the receiver alone, so the card needs no emitter."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    hass.data[DATA_DISCOVERY]._async_found_infrared(LG, TV_HEARD)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    [flow] = discovery.flows()
+    assert flow["context"]["title_placeholders"]["device"] == "LG TV"
+
+    await hass.config_entries.flow.async_configure(flow["flow_id"])
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "handed_off"
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_an_air_conditioner_gets_no_card_without_an_emitter(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """The same integration, but this device needs an emitter: no card."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    hass.data[DATA_DISCOVERY]._async_found_infrared(LG, AC_HEARD)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert discovery.flows() == []
+
+
+BEDROOM = "infrared.bedroom_receiver"
+
+
+async def _add_bedroom_receiver(hass: HomeAssistant) -> None:
+    """Add a second receiver, in another room."""
+    await hass.data[DATA_COMPONENT].async_add_entities(
+        [MockInfraredReceiverEntity("bedroom", name="Bedroom receiver")]
+    )
+    await hass.async_block_till_done()
+
+
+async def _hear_lg(hass: HomeAssistant, info: InfraredServiceInfo) -> None:
+    """Have a receiver hear one of LG's remotes, and wait for discovery to act."""
+    hass.data[DATA_DISCOVERY]._async_found_infrared(LG, info)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_a_tv_heard_after_an_air_conditioner_without_an_emitter_gets_a_card(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """The air conditioner in one room cannot be set up: the TV in the other can."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+    await _add_bedroom_receiver(hass)
+
+    await _hear_lg(hass, AC_HEARD)
+    assert discovery.flows() == []
+    await _hear_lg(
+        hass, InfraredServiceInfo(receiver=BEDROOM, device="LG TV", emitter=False)
+    )
+
+    [flow] = discovery.flows()
+    assert flow["context"]["title_placeholders"]["device"] == "LG TV"
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert result["description_placeholders"]["device"] == "LG TV"
+    assert result["description_placeholders"]["receiver"] == "Bedroom receiver"
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_the_card_goes_with_the_tv_when_only_an_air_conditioner_is_left(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """No emitter: a card for the air conditioner left would lead nowhere."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+    await _add_bedroom_receiver(hass)
+
+    await _hear_lg(hass, TV_HEARD)
+    await _hear_lg(
+        hass, InfraredServiceInfo(receiver=BEDROOM, device="Air conditioner")
+    )
+    assert len(discovery.flows()) == 1
+
+    hass.data[DATA_DISCOVERY]._async_gone(RECEIVER)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert discovery.flows() == []
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_a_card_open_when_the_tv_left_says_why_instead_of_a_dead_end(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Somebody had it open, so it stays: opened again, it says what is missing."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+    await _add_bedroom_receiver(hass)
+
+    await _hear_lg(hass, TV_HEARD)
+    await _hear_lg(
+        hass, InfraredServiceInfo(receiver=BEDROOM, device="Air conditioner")
+    )
+    [flow] = discovery.flows()
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert result["description_placeholders"]["device"] == "LG TV"
+
+    hass.data[DATA_DISCOVERY]._async_gone(RECEIVER)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_infrared_emitter"
+
+
+@pytest.mark.usefixtures("emitter")
+async def test_with_an_emitter_the_card_names_the_device_heard_first(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Both can be set up: the first heard, in the title and on the card."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+    await _add_bedroom_receiver(hass)
+
+    await _hear_lg(hass, AC_HEARD)
+    await _hear_lg(
+        hass, InfraredServiceInfo(receiver=BEDROOM, device="LG TV", emitter=False)
+    )
+
+    [flow] = discovery.flows()
+    assert flow["context"]["title_placeholders"]["device"] == "Air conditioner"
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert result["description_placeholders"]["device"] == "Air conditioner"
+    assert result["description_placeholders"]["receiver"] == "Test IR receiver"
+
+
+@pytest.mark.usefixtures("infrared")
+async def test_an_emitter_that_comes_later_brings_the_air_conditioner_s_card(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Heard without one: no card. Heard again once there is one: a card."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    await _hear_lg(hass, AC_HEARD)
+    assert discovery.flows() == []
+
+    await hass.data[DATA_COMPONENT].async_add_entities(
+        [MockInfraredEmitterEntity("emitter")]
+    )
+    await hass.async_block_till_done()
+    await _hear_lg(hass, AC_HEARD)
+
+    [flow] = discovery.flows()
+    assert flow["context"]["title_placeholders"]["device"] == "Air conditioner"

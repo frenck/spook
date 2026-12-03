@@ -52,6 +52,7 @@ from .guards import (
     async_candidates_to_offer,
     async_has_config_entry,
     async_integration_has_app_message,
+    async_needs_infrared_emitter,
     async_remember_installed,
 )
 from .infrared import InfraredServiceInfo
@@ -616,6 +617,7 @@ class SpookDiscovery:
                 protocol=PROTOCOL_INFRARED,
                 service_info=info,
                 card_per_integration=entry.card_per_integration,
+                device=info.device,
             )
         )
 
@@ -774,11 +776,22 @@ class SpookDiscovery:
         candidates: dict[str, DiscoveredDevice] = {}
         for other in self.present.values():
             if (
-                other.unique_id == device.unique_id
-                and other.domain in self.catalog
-                and other.suggestion not in self.refused
+                other.unique_id != device.unique_id
+                or other.domain not in self.catalog
+                or other.suggestion in self.refused
             ):
-                candidates.setdefault(other.domain, other)
+                continue
+
+            # One card for an integration can stand for more devices: LG's
+            # air conditioner on one receiver, its TV on another. The first
+            # heard that can be set up right now, so the card never leads
+            # to a setup that stops for want of an emitter. None that can:
+            # the first heard, and the guards keep the card away.
+            chosen = candidates.setdefault(other.domain, other)
+            if async_needs_infrared_emitter(
+                self.hass, chosen
+            ) and not async_needs_infrared_emitter(self.hass, other):
+                candidates[other.domain] = other
 
         return sorted(
             candidates.values(),
@@ -820,7 +833,15 @@ class SpookDiscovery:
             self._offers.pop(key).cancel()
 
         gone = [self.present.pop(key) for key in list(self.present) if _is_gone(key)]
-        still_there = {device.unique_id for device in self.present.values()}
+
+        # A remote control that needs an emitter Home Assistant lacks keeps
+        # no card up: the TV's receiver left, the air conditioner that is
+        # left would lead to a setup that stops right away.
+        still_there = {
+            device.unique_id
+            for device in self.present.values()
+            if not async_needs_infrared_emitter(self.hass, device)
+        }
         gone_ids = {device.unique_id for device in gone} - still_there
 
         self.hass.config_entries.flow.async_dismiss_discovery_flows(

@@ -23,7 +23,7 @@ from homeassistant.loader import async_get_custom_components, async_get_integrat
 
 from .const import DOMAIN, LOGGER, NEWSLETTER_URL, REPOSITORY_URL, SPONSOR_URL
 from .discovery import DATA_DISCOVERY, marketplace
-from .discovery.guards import async_candidates_to_offer, async_has_infrared_emitter
+from .discovery.guards import async_candidates_to_offer, async_needs_infrared_emitter
 from .discovery.infrared import InfraredServiceInfo
 
 if TYPE_CHECKING:
@@ -295,15 +295,18 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             candidates = await self._async_candidates()
             if candidates:
                 self._pick(candidates[0])
-            return self._async_show_explain()
 
-        # Its setup stops right away without an emitter. Gone since the card
-        # went up: say so, instead of a setup that ends before it starts.
-        if not async_has_infrared_emitter(self.hass):
+        # Its setup stops right away without an emitter, when it needs one.
+        # Gone since the card went up, or the device it is left with needs
+        # one: say so, instead of a setup that ends before it starts.
+        if async_needs_infrared_emitter(self.hass, self._device):
             return self.async_abort(
                 reason="no_infrared_emitter",
                 description_placeholders=self._discovery_placeholders(),
             )
+
+        if user_input is None:
+            return self._async_show_explain()
 
         await self._async_start_integration()
         return await self.async_step_finish()
@@ -328,6 +331,13 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         """Go on with one integration for the device."""
         self._device = device
         self._entry = self.hass.data[DATA_DISCOVERY].catalog[device.domain]
+
+        # One card for an integration can stand for more than one device,
+        # and the one to go on with can change while it is up. Its title
+        # follows, so it never says something else than the card does.
+        placeholders = self.context.get("title_placeholders")
+        if device.card_per_integration and placeholders:
+            placeholders["device"] = device.device or self._entry.device
 
     async def _async_candidates(self) -> list[DiscoveredDevice]:
         """Return the integrations to offer for the device, as things are now.
