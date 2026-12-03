@@ -172,7 +172,7 @@ dev = [
   "pymicro-vad==1.0.2",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "pyqrcode==1.2.1",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
   "pytest-cov==7.1.0",
-  "pyspeex-noise==1.0.2",  # Required by the mobile app integration, which the mobile_app.ask tests set up
+  "pyspeex-noise==2.0.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "pyturbojpeg==2.6.1",  # Required by camera, which HomeKit Bridge imports
   "ruff==0.17.6",
   "serialx==1.15.1",  # Required by usb, which the Bluetooth tests import
