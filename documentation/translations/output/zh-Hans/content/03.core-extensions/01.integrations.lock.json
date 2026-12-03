@@ -48,8 +48,8 @@
     },
     {
       "id": "disable-an-integration",
-      "hash": "605aa353f80e01ee",
-      "source": "3bec61591d688b8b",
+      "hash": "172ee0ae15b459af",
+      "source": "37e6c291a6de2393",
       "glossary": {
         "Settings": "设置",
         "Add action": "添加动作",
@@ -86,8 +86,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-integration",
