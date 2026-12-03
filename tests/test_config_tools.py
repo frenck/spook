@@ -18,7 +18,7 @@ from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.config import async_hass_config_yaml
 from homeassistant.core import Context
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
@@ -820,3 +820,33 @@ async def test_saving_what_is_stored_reloads_what_runs(
     assert result.data["action"] == "unchanged"
     assert result.data["loaded"] is True
     assert "light.hall" in hass.states.get("scene.evening").attributes["entity_id"]
+
+
+async def test_a_load_error_leaves_out_what_a_template_read(
+    hass: HomeAssistant,
+) -> None:
+    """Test the error Home Assistant keeps of a broken one is cleaned too."""
+    ir.async_create_issue(
+        hass,
+        "automation",
+        "validation_failed_automation.leaky",
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="validation_failed",
+        translation_placeholders={
+            "entity_id": "automation.leaky",
+            "error": (
+                "float got invalid input 'hunter2' when rendering template "
+                "'{{ states(\"input_text.api_key\") | float }}' but no default "
+                "was specified"
+            ),
+        },
+    )
+
+    error = config_writing.load_error(
+        hass, config_writing.kind_of("automation"), "automation.leaky"
+    )
+
+    assert error is not None
+    assert "hunter2" not in error
+    assert "api_key" not in error

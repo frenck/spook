@@ -70,6 +70,7 @@ from homeassistant.util.yaml import dump
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
 from .llm_tools import error
+from .trace_errors import safe_error_message
 from .usage_finding import async_find_usages, reference_types_for
 
 if TYPE_CHECKING:
@@ -457,7 +458,8 @@ def load_error(hass: HomeAssistant, kind: Kind, entity_id: str) -> str | None:
             and placeholders.get("entity_id") == entity_id
             and "error" in placeholders
         ):
-            return placeholders["error"]
+            # The error can quote a template of it, and what it read.
+            return safe_error_message(str(placeholders["error"]))
     return None
 
 
