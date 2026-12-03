@@ -127,6 +127,53 @@ describe("the browser tab", () => {
     tab.stop();
   });
 
+  it("follows a page whose title reads the same as Spook's", async () => {
+    // A title somebody set that looks like one of the frontend's. Opening
+    // that page writes the very text Spook wrote: still a navigation.
+    const own = `Settings ${DASH} Home Assistant`;
+    const tab = new BrowserTab();
+    tab.set({ title: own, icon: null });
+    expect(document.title).toBe(own);
+
+    await navigate("Settings");
+    expect(document.title).toBe(`Settings ${DASH} ${own}`);
+
+    tab.set({ title: null, icon: null });
+    expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
+    tab.stop();
+  });
+
+  it("keeps a navigation that lands right before a change of the title", async () => {
+    const tab = new BrowserTab();
+    tab.set({ title: "Beach house", icon: null });
+
+    // The frontend writes, and the new title arrives before the observer
+    // passed the write on.
+    document.title = `Energy ${DASH} Home Assistant`;
+    tab.set({ title: "Cabin", icon: null });
+    expect(document.title).toBe(`Energy ${DASH} Cabin`);
+
+    await observed();
+    tab.set({ title: null, icon: null });
+    expect(document.title).toBe(`Energy ${DASH} Home Assistant`);
+    tab.stop();
+  });
+
+  it("is not fooled by another change in the head", async () => {
+    const tab = new BrowserTab();
+    await navigate("Settings");
+    tab.set({ title: "Beach house", icon: null });
+
+    // Like a style a card adds.
+    document.head.append(document.createElement("style"));
+    await observed();
+    expect(document.title).toBe(`Settings ${DASH} Beach house`);
+
+    tab.set({ title: null, icon: null });
+    expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
+    tab.stop();
+  });
+
   it("settles on a title with spaces the browser collapses", async () => {
     // A browser reads `document.title` back with its runs of spaces
     // collapsed. happy-dom does not, so the test does it the browser's way.
@@ -157,9 +204,17 @@ describe("the browser tab", () => {
       expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
       tab.stop();
     } finally {
+      // The spy first: it puts back what it found, which is this test's.
+      vi.restoreAllMocks();
       // @ts-expect-error The instance property goes, the prototype's stays.
       delete document.title;
     }
+  });
+
+  it("finds the title the way the test before left it: the document's own", () => {
+    // The test before swaps the title for one that reads like a browser.
+    // Nothing of that may reach the tests after it.
+    expect(Object.prototype.hasOwnProperty.call(document, "title")).toBe(false);
   });
 
   it("swaps the icon of the tab, and leaves the home screen's alone", () => {

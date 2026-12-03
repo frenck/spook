@@ -12,7 +12,9 @@
  * page, a separator, and "Home Assistant" (`setPageTitle` in
  * `src/state/panel-title-mixin.ts`). Spook keeps the name of the page and
  * swaps the "Home Assistant" part for the title somebody set, right after
- * every write: it watches the title, it never polls it.
+ * every write: it watches the title, it never polls it. Spook's own writes
+ * it does not hear: it takes those from the watcher as it makes them. So
+ * any write it hears is the frontend's, even one that reads the same.
  *
  * The installed app, its name and its icon in the manifest, is the
  * integration's half (`custom_components/spook/browser_tab.py`).
@@ -68,10 +70,12 @@ export class BrowserTab {
   // set, or to put back once none is.
   private _frontendTitle: string;
 
-  // The newest title Spook wrote, as the browser reads it back: with its
-  // runs of spaces collapsed. Writing it is a change of the title too, and
-  // this tells that one apart from one of the frontend.
-  private _written?: string;
+  // Whether the title showing is one Spook wrote, to put the frontend's
+  // back once none is set.
+  private _showing = false;
+
+  // The title Spook last wrote, as it wrote it.
+  private _wanted?: string;
 
   // The icons of the page as Home Assistant had them, to put back.
   private readonly _frontendIcons = new Map<HTMLLinkElement, string | null>();
@@ -84,7 +88,11 @@ export class BrowserTab {
     // The frontend writes `document.title`, which swaps the text inside
     // `<title>`. The whole head, in case a page puts a `<title>` of its own
     // in place of that one.
-    this._observer = new MutationObserver(() => this._titleChanged());
+    this._observer = new MutationObserver((records) => {
+      if (this._heard(records)) {
+        this._writeTitle();
+      }
+    });
     this._observer.observe(_document.head, {
       childList: true,
       characterData: true,
@@ -101,43 +109,58 @@ export class BrowserTab {
 
   /** Stops watching, and puts Home Assistant's own title and icon back. */
   public stop(): void {
+    // A write of the frontend not passed on yet is the one to put back.
+    this._heard(this._observer.takeRecords());
     this._observer.disconnect();
     this._settings = { title: null, icon: null };
     this._writeTitle();
     this._writeIcon();
   }
 
-  private _titleChanged(): void {
-    const title = this._document.title;
-    if (title === this._written) {
-      return;
+  /**
+   * Takes in what the watcher saw, and returns whether the frontend wrote
+   * the title. Spook's own writes are never in there.
+   */
+  private _heard(records: MutationRecord[]): boolean {
+    if (!records.some(isOfTheTitle)) {
+      return false;
     }
 
-    this._frontendTitle = title;
-    this._written = undefined;
-    this._writeTitle();
+    this._frontendTitle = this._document.title;
+    this._showing = false;
+    return true;
   }
 
   private _writeTitle(): void {
+    // A write of the frontend the watcher did not pass on yet comes first:
+    // after Spook's own, it would be taken for one of Spook's.
+    this._heard(this._observer.takeRecords());
+
     const own = this._settings.title;
     const wanted = own ? ownTitle(this._frontendTitle, own) : undefined;
 
     // Nothing set: the frontend's title, if Spook's is still showing.
     if (wanted === undefined) {
-      if (
-        this._written !== undefined &&
-        this._document.title === this._written
-      ) {
-        this._written = undefined;
-        this._document.title = this._frontendTitle;
+      if (this._showing) {
+        this._showing = false;
+        this._write(this._frontendTitle);
       }
       return;
     }
 
-    if (this._document.title !== wanted) {
-      this._document.title = wanted;
-      this._written = this._document.title;
+    // Compared as written: a browser reads a title back with its runs of
+    // spaces collapsed, so the same title can read different.
+    if (!this._showing || this._wanted !== wanted) {
+      this._write(wanted);
+      this._showing = true;
+      this._wanted = wanted;
     }
+  }
+
+  /** Writes the title, and keeps the watcher from passing that write on. */
+  private _write(title: string): void {
+    this._document.title = title;
+    this._observer.takeRecords();
   }
 
   private _writeIcon(): void {
@@ -164,6 +187,23 @@ export class BrowserTab {
     }
   }
 }
+
+/**
+ * Whether a change in the head is one of the title: the text inside the
+ * `<title>`, or a `<title>` put in or taken out.
+ */
+const isOfTheTitle = (record: MutationRecord): boolean => {
+  const isTitle = (node: Node | null): boolean => node?.nodeName === "TITLE";
+
+  if (record.type === "characterData") {
+    return isTitle(record.target.parentNode);
+  }
+
+  return (
+    isTitle(record.target) ||
+    [...record.addedNodes, ...record.removedNodes].some(isTitle)
+  );
+};
 
 // What Home Assistant answers while Spook has not registered its commands
 // yet, like right after Home Assistant started.
