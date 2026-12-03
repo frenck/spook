@@ -371,8 +371,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "08ebe2d75c3322fa",
-      "source": "456bc017d190bdf6",
+      "hash": "b152227c3607513d",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -383,7 +383,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

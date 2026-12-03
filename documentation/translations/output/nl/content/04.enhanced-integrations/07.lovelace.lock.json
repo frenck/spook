@@ -177,8 +177,8 @@
     },
     {
       "id": "unknown-actions",
-      "hash": "60a9bb9d59e29907",
-      "source": "c88b3f0332201693",
+      "hash": "7657ba67b86d95b4",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "Opslaan",
         "action": "actie",
@@ -191,7 +191,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",

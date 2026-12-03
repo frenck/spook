@@ -187,8 +187,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "f0b38255b08af448",
-      "source": "8efb129ad2e0df26",
+      "hash": "d8c7965e34fc7684",
+      "source": "52add5cd700c0b7f",
       "glossary": {
         "action": "actie",
         "integration": "integratie",
@@ -197,7 +197,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

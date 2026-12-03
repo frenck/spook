@@ -305,8 +305,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "316d95ce57f98083",
-      "source": "456bc017d190bdf6",
+      "hash": "0cb421bd59b87262",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -315,7 +315,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
