@@ -1,0 +1,13 @@
+laundry-basket-outline
+multi-cooker-clock
+multi-cooker-keep-warm
+multi-cooker-pressure
+multi-cooker-rice
+multi-cooker-saute
+multi-cooker-slow-cook
+multi-cooker-steam
+multi-cooker-yogurt
+slow-cooker-clock
+slow-cooker-off
+sous-vide-check
+fridge-variant-open
