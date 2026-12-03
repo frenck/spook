@@ -183,6 +183,25 @@
       "date": "2026-11-28"
     },
     {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "cea0ecebc9c1f2b2",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "設定",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "template": "テンプレート",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "unknown-icons",
       "hash": "d0d55bc7e41658dc",
       "source": "1fed23ec388d16ab",

@@ -183,6 +183,25 @@
       "date": "2026-11-28"
     },
     {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "e2f1dfa28a41d641",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "配置",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "template": "模板",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "unknown-icons",
       "hash": "0284ae68afc1ee22",
       "source": "1fed23ec388d16ab",
