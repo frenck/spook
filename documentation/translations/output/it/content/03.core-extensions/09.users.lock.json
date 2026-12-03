@@ -185,8 +185,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "b77d625bb1aff589",
-      "source": "10ab7bdf7f26f424",
+      "hash": "efc1009a57759fbe",
+      "source": "3a0bb12cbd0a6a12",
       "glossary": {
         "Add action": "Aggiungi azione",
         "User ID": "ID utente",
@@ -226,8 +226,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "fd1486755b1bb765",
-      "source": "6dc441c0acc815ac",
+      "hash": "54e9e8dbbce75119",
+      "source": "eab75847d5010b0b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",

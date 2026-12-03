@@ -764,8 +764,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "99edf86e83cd017f",
-      "source": "3cbb7743e43cb9bf",
+      "hash": "008484dab973c262",
+      "source": "21b62ce9d296223d",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1185,8 +1185,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "a6648b983e75b064",
-      "source": "f5471b0771ba3648",
+      "hash": "2f21339260963e51",
+      "source": "f29e88d3a22cf014",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",

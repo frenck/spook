@@ -538,8 +538,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "0057519e3fb088a6",
-      "source": "3cbb7743e43cb9bf",
+      "hash": "0c115f16868573c3",
+      "source": "21b62ce9d296223d",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -827,8 +827,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "e915c22046a86d26",
-      "source": "f5471b0771ba3648",
+      "hash": "38922c4782adcb4b",
+      "source": "f29e88d3a22cf014",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",

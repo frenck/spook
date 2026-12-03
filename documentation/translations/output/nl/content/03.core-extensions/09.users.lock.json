@@ -130,8 +130,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "17a991e1e856c9c8",
-      "source": "10ab7bdf7f26f424",
+      "hash": "e9f1c59d7cf0528d",
+      "source": "3a0bb12cbd0a6a12",
       "glossary": {
         "Add action": "Actie toevoegen",
         "User ID": "Gebruiker-ID",
@@ -154,8 +154,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "27437ffdd25fa152",
-      "source": "6dc441c0acc815ac",
+      "hash": "0964ae6405bce8de",
+      "source": "eab75847d5010b0b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

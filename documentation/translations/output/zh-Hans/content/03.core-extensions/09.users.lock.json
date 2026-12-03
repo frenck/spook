@@ -185,8 +185,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "96c81e83ca464e61",
-      "source": "10ab7bdf7f26f424",
+      "hash": "683031871490613b",
+      "source": "3a0bb12cbd0a6a12",
       "glossary": {
         "Add action": "添加动作",
         "User ID": "用户 ID",
@@ -226,8 +226,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "31fe8a784379d7d0",
-      "source": "6dc441c0acc815ac",
+      "hash": "7ebba8bfd34687a8",
+      "source": "eab75847d5010b0b",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
