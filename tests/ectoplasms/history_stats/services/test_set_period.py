@@ -372,6 +372,28 @@ async def test_the_same_period_again_does_not_reload(
     watched.assert_untouched()
 
 
+async def test_a_cleared_part_is_gone_for_the_next_change(
+    hass: HomeAssistant, console_time: MockConfigEntry, hass_admin_user: MockUser
+) -> None:
+    """Clearing takes the setting away, so the next call counts two parts."""
+    await async_set_period(
+        hass, hass_admin_user, entity_id=CONSOLE_TIME, start=None, duration="168:00:00"
+    )
+    assert "start" not in console_time.options
+
+    await async_set_period(
+        hass, hass_admin_user, entity_id=CONSOLE_TIME, duration="48:00:00"
+    )
+
+    assert "start" not in console_time.options
+    assert console_time.options["duration"] == {
+        "days": 2,
+        "hours": 0,
+        "minutes": 0,
+        "seconds": 0,
+    }
+
+
 async def test_the_same_duration_in_another_shape_does_not_reload(
     hass: HomeAssistant, console_time: MockConfigEntry, hass_admin_user: MockUser
 ) -> None:
@@ -380,9 +402,12 @@ async def test_the_same_duration_in_another_shape_does_not_reload(
     entry = await async_add_history_stats(
         hass,
         {
-            **CONSOLE_TIME_OPTIONS,
+            **{
+                key: value
+                for key, value in CONSOLE_TIME_OPTIONS.items()
+                if key != "start"
+            },
             "name": "Console day",
-            "start": None,
             "duration": {"hours": 24},
         },
     )
