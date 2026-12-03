@@ -658,6 +658,72 @@ async def test_spook_upload_is_a_square_of_at_least_512_pixels(
     assert not async_get_settings(hass).icon_uploads
 
 
+def _image_as(image_format: str) -> bytes:
+    """Return a square image of 512 pixels, in a format Pillow writes."""
+    with BytesIO() as file:
+        Image.new("RGB", (512, 512), "purple").save(file, format=image_format)
+        return file.getvalue()
+
+
+@pytest.mark.usefixtures("upload")
+@pytest.mark.parametrize(
+    ("image_format", "content_type"),
+    [("WEBP", "image/png"), ("JPEG", "image/png"), ("PNG", "image/gif")],
+)
+async def test_spook_upload_is_the_format_it_says(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    image_format: str,
+    content_type: str,
+) -> None:
+    """Test an image that is not the format its name says is refused.
+
+    The type comes from the browser, which takes it from the name of the
+    file. Home Assistant keeps it, and serves the image as that.
+    """
+    await set_up_spook()
+    client = await hass_client()
+    form = aiohttp.FormData()
+    form.add_field(
+        "file", _image_as(image_format), filename="icon.png", content_type=content_type
+    )
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.BAD_REQUEST
+    assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
+
+
+@pytest.mark.usefixtures("upload")
+@pytest.mark.parametrize(
+    ("image_format", "content_type"),
+    [("PNG", "image/png"), ("JPEG", "image/jpeg"), ("GIF", "image/gif")],
+)
+async def test_spook_upload_takes_each_format_home_assistant_takes(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    image_format: str,
+    content_type: str,
+) -> None:
+    """Test a PNG, a JPEG and a GIF that say what they are go in."""
+    await set_up_spook()
+    client = await hass_client()
+    form = aiohttp.FormData()
+    form.add_field(
+        "file", _image_as(image_format), filename="icon", content_type=content_type
+    )
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.OK
+    image_id = (await response.json())["id"]
+    assert _images(hass)[image_id]["content_type"] == content_type
+    assert async_get_settings(hass).icon_uploads == {image_id}
+
+
 async def test_the_manifest_served_changes_without_a_restart(
     hass: HomeAssistant,
     hass_client_no_auth: ClientSessionGenerator,

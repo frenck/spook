@@ -78,6 +78,14 @@ _DATA_REMOVING: HassKey[bool] = HassKey(f"{DOMAIN}_browser_tab_removing")
 #: each copy is exactly the size the manifest says.
 ICON_SIZES: Final = (256, 512)
 
+# The formats Home Assistant's image upload takes, as Pillow names them, with
+# the type Home Assistant serves each as.
+_ICON_FORMATS: Final[dict[str | None, str]] = {
+    "GIF": "image/gif",
+    "JPEG": "image/jpeg",
+    "PNG": "image/png",
+}
+
 # The keys of the manifest Spook changes. `id` stays what it is: it is how a
 # browser knows an installed app is still the same one.
 _NAME: Final = "name"
@@ -212,15 +220,10 @@ class IconUploadView(HomeAssistantView):
         request._client_max_size = IMAGE_LARGEST  # noqa: SLF001
         data = dict(await request.post())
 
-        # Home Assistant serves an image smaller, never bigger: a smaller one
-        # would not be the size the manifest says.
         if isinstance(file := data.get("file"), FileField) and (
-            await hass.async_add_executor_job(_too_small_for_an_icon, file)
+            refusal := await hass.async_add_executor_job(_icon_refusal, file)
         ):
-            return self.json_message(
-                f"An icon is a square image of at least {ICON_SIZES[-1]} pixels",
-                HTTPStatus.BAD_REQUEST,
-            )
+            return self.json_message(refusal, HTTPStatus.BAD_REQUEST)
 
         image = await images.async_create_item(data)
 
@@ -251,21 +254,33 @@ def _async_takes_uploads(hass: HomeAssistant, settings: Settings) -> bool:
     )
 
 
-def _too_small_for_an_icon(file: FileField) -> bool:
-    """Return whether an uploaded image is not square, or smaller than an icon.
+def _icon_refusal(file: FileField) -> str | None:
+    """Return why an uploaded image is no icon, or None when it is one.
 
     An image it cannot read is for Home Assistant's image upload to refuse,
     in its own words.
     """
     try:
         with Image.open(file.file) as image:
+            image_format = image.format
             width, height = image.size
     except UnidentifiedImageError, OSError:
-        return False
+        return None
     finally:
         file.file.seek(0)
 
-    return width != height or width < ICON_SIZES[-1]
+    # The type is what the browser says, from the name of the file. Home
+    # Assistant keeps it, and serves the image as that: a WebP named
+    # `icon.png` would be a PNG that is not one.
+    if _ICON_FORMATS.get(image_format) != file.content_type:
+        return "An icon is a PNG, JPEG or GIF image, and named as one"
+
+    # Home Assistant serves an image smaller, never bigger: a smaller one
+    # would not be the size the manifest says.
+    if width != height or width < ICON_SIZES[-1]:
+        return f"An icon is a square image of at least {ICON_SIZES[-1]} pixels"
+
+    return None
 
 
 def _icons(image_id: str, image: dict[str, Any]) -> list[dict[str, str]]:
