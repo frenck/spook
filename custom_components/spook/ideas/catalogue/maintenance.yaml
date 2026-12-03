@@ -84,10 +84,11 @@ certificate_expiry:
   what: Warns days before the TLS certificate expires, or renews it on schedule.
   why: Remote access keeps working.
   needs:
-  - what: sensor (timestamp)
+  - what: sensor (timestamp), when the certificate expires
     domain: sensor
     device_class:
     - timestamp
+    unverified: true
   building_blocks:
   - Certificate Expiry integration
   - numeric_state trigger
@@ -137,8 +138,9 @@ container_updates:
     are updated.
   why: Keep self-hosted services current.
   needs:
-  - what: update
+  - what: update, of a Docker container
     domain: update
+    unverified: true
   - what: sensor
     domain: sensor
     unverified: true
@@ -339,8 +341,7 @@ home_assistant_down:
   - heartbeat to external monitor
   - time_pattern trigger
   - rest_command
-  spook:
-  - spook.watchdog
+  spook: []
   keywords:
   - ha down
   - heartbeat
@@ -412,10 +413,11 @@ internet_down:
   what: Logs and notifies when the router reports WAN down or speed tests stay low.
   why: Know when the ISP is the problem.
   needs:
-  - what: binary_sensor (connectivity)
+  - what: binary_sensor (connectivity), the internet connection
     domain: binary_sensor
     device_class:
     - connectivity
+    unverified: true
   - what: sensor (data_rate), speedtest
     domain: sensor
     device_class:
@@ -425,9 +427,7 @@ internet_down:
   - numeric_state trigger
   - Ping integration
   - state trigger with for
-  spook:
-  - spook.flapping
-  - spook.recovered
+  spook: []
   keywords:
   - wifi
   - internet down
@@ -486,8 +486,6 @@ maintenance_mode:
   - labels for exclusion
   spook:
   - automation.snooze
-  - spook.is_available
-  - spook.recovered
   keywords:
   - suppress alerts
   - maintenance mode
@@ -513,7 +511,6 @@ nightly_backup:
   - backup.create_automatic
   spook:
   - spook.cron
-  - spook.watchdog
   keywords:
   - SD card
   - lost configuration
@@ -581,8 +578,6 @@ power_cycle_stuck_device:
   spook:
   - spook.cooldown
   - spook.quota
-  - spook.recovered
-  - spook.stale
   - switch.turn_off_for
   keywords:
   - internet down
@@ -710,8 +705,9 @@ self_healing_integrations:
     integration and reports it.
   why: Self-healing mesh.
   needs:
-  - what: light
+  - what: light, on Zigbee
     domain: light
+    unverified: true
   building_blocks:
   - template trigger counting unavailable
   - hassio.addon_restart

@@ -16,8 +16,8 @@ can show the same ones. A file holds:
   dashboard would show it by. Entities with an entity category are left
   out, unless `diagnostic` lets the diagnostic ones in, like a battery
   level. `with_attribute` wants an attribute that holds something, like the
-  device trackers of a person, and `holding` a value it has to hold, like
-  the heat mode of a thermostat. `by_device_class` is for a draft that picks
+  device trackers of a person, and `holding` the values it has to hold one
+  of, like a mode of a thermostat that heats. `by_device_class` is for a draft that picks
   entities by their device class: that goes by the entity registry, so the
   role does too, and an entity that is not in it does not count.
 - `draft` for an automation or script, or `helper` with its `domain` and
@@ -93,7 +93,7 @@ _NEED_SCHEMA: Final = probatio.Schema(
         ),
         probatio.Optional("diagnostic", default=False): bool,
         probatio.Optional("with_attribute"): str,
-        probatio.Optional("holding"): str,
+        probatio.Optional("holding", default=[]): [str],
         probatio.Optional("by_device_class", default=False): bool,
         probatio.Optional("guess"): {
             probatio.Required("as"): str,
@@ -137,7 +137,7 @@ class Need:
     guess_words: tuple[str, ...]
     diagnostic: bool = False
     with_attribute: str | None = None
-    holding: str | None = None
+    holding: tuple[str, ...] = ()
     by_device_class: bool = False
 
 
@@ -249,7 +249,7 @@ def _read_idea(path: Path) -> Idea:
             ),
             diagnostic=need["diagnostic"],
             with_attribute=need.get("with_attribute"),
-            holding=need.get("holding"),
+            holding=tuple(need["holding"]),
             by_device_class=need["by_device_class"],
         )
         for role, need in config["needs"].items()
@@ -338,8 +338,8 @@ def _counts(hass: HomeAssistant, need: Need, state: State) -> bool:
         return False
 
     # A thermostat that only cools is never heating, whatever a draft about
-    # heating waits for.
-    if need.holding and need.holding not in (held or ()):
+    # heating waits for. One that heats in heat_cool or auto does.
+    if need.holding and not set(need.holding) & set(held or ()):
         return False
 
     # Picked by device class, Spook's state trigger reads it from the entity

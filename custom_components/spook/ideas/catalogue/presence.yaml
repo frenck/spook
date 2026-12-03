@@ -147,7 +147,6 @@ bedtime_detection:
   - light.turn_off
   spook:
   - light.fade
-  - spook.all_of
   - spook.condition_met
   - spook.debounce
   keywords:
@@ -252,8 +251,7 @@ everyone_awake_start_the_day:
     unverified: true
   building_blocks:
   - state condition on night mode
-  spook:
-  - spook.all_of
+  spook: []
   keywords:
   - house is awake
   - everyone up
@@ -316,8 +314,9 @@ forgotten_phone_at_home:
   needs:
   - what: person
     domain: person
-  - what: device_tracker
+  - what: device_tracker, the car or a watch
     domain: device_tracker
+    unverified: true
   building_blocks:
   - template condition
   - actionable notification
@@ -350,9 +349,7 @@ garage_opens_on_arrival:
   - cover.close_cover
   - condition that the person is driving
   - cover.open_cover
-  spook:
-  - spook.all_of
-  - spook.position_reached
+  spook: []
   keywords:
   - garage door
   - auto close
@@ -401,7 +398,6 @@ gate_opens_on_arrival:
   - state trigger with for
   spook:
   - spook.all_of
-  - spook.position_reached
   keywords:
   - gate opener
   - arrival
@@ -780,8 +776,6 @@ steadier_presence:
   - person entity combining trackers
   spook:
   - spook.debounce
-  - spook.flapping
-  - spook.sequence
   keywords:
   - presence glitch
   - false away
@@ -829,7 +823,6 @@ tracker_that_stopped_reporting:
   building_blocks: []
   spook:
   - spook.stale
-  - spook.watchdog
   keywords:
   - tracker not updating
   - stale gps

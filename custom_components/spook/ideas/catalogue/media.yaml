@@ -49,8 +49,9 @@ dim_lights_when_gaming:
   what: When a console starts playing, dims lights and closes blinds.
   why: Better gaming atmosphere.
   needs:
-  - what: media_player
+  - what: media_player, the game console
     domain: media_player
+    unverified: true
   - what: light
     domain: light
   building_blocks:
@@ -281,8 +282,9 @@ media_playback_alert:
     are away.
   why: Know who uses your Plex or Jellyfin.
   needs:
-  - what: media_player, or sensor
+  - what: media_player, or sensor, of the media server
     domain: media_player
+    unverified: true
   building_blocks:
   - state trigger with for
   spook: []

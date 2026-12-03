@@ -5,8 +5,9 @@ exercise_the_water_valves:
   what: Closes and reopens the main shutoff valve monthly so it does not seize.
   why: Valve works when there is a real leak.
   needs:
-  - what: valve
+  - what: valve, the main water shutoff
     domain: valve
+    unverified: true
   building_blocks:
   - valve.close_valve then open
   spook:
@@ -79,9 +80,10 @@ irrigation_freeze_protection:
     device_class:
     - temperature
     unverified: true
-  - what: 'the water: a valve or a switched pump'
+  - what: 'the irrigation water: a valve or a switched pump'
     any_of:
     - domain: valve
+      unverified: true
     - domain: switch
       unverified: true
   building_blocks:
@@ -164,8 +166,9 @@ shut_off_water_on_leak:
     domain: binary_sensor
     device_class:
     - moisture
-  - what: valve
+  - what: valve, the main water shutoff
     domain: valve
+    unverified: true
   building_blocks:
   - state trigger
   - valve.close_valve
@@ -230,7 +233,6 @@ sump_pump:
   - counter helper
   spook:
   - spook.flapping
-  - spook.stale
   - spook.watchdog
   keywords:
   - sump pump

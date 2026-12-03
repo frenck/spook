@@ -207,10 +207,11 @@ medication_double_dose_guard:
     a closed one that it was not. What the doctor or pharmacist says about a missed
     or double dose comes first.'
   needs:
-  - what: binary_sensor (opening)
+  - what: binary_sensor (opening), on the pill box
     domain: binary_sensor
     device_class:
     - opening
+    unverified: true
   building_blocks:
   - state trigger
   - input_datetime.set_datetime
@@ -394,7 +395,6 @@ no_activity_check_in:
   - time trigger
   - history_stats helper
   spook:
-  - spook.stale
   - spook.watchdog
   keywords:
   - elderly
@@ -570,10 +570,11 @@ smart_scale_to_the_right_person:
     by weight range and logs it.
   why: Personal weight tracking from one scale.
   needs:
-  - what: sensor (weight)
+  - what: sensor (weight), a bathroom scale
     domain: sensor
     device_class:
     - weight
+    unverified: true
   building_blocks:
   - template trigger
   - input_number per person

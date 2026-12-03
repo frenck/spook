@@ -101,7 +101,6 @@ bin_day_reminder:
   spook:
   - light.set_color
   - spook.cron
-  - spook.sequence
   - spook.while
   keywords:
   - bin day

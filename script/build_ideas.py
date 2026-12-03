@@ -136,6 +136,12 @@ _SAYS_NOTHING = frozenset({"binary_sensor", "event", "sensor", "switch"})
 # How a need that takes any entity of such a domain says so, on purpose.
 _ANY = "any "
 
+# What is always one in a particular role, never any one of its kind: a
+# number is the height of a desk or the current of a charger, a valve the
+# main shutoff or an irrigation zone, a timestamp a departure or an expiry.
+_ALWAYS_A_ROLE = frozenset({"button", "number", "select", "valve"})
+_SENSOR_ALWAYS_A_ROLE = frozenset({"duration", "monetary", "timestamp"})
+
 # Spook's helpers, by what people call them.
 _HELPER_PHRASES = (
     ("time in state", "spook_time_in_state"),
@@ -339,6 +345,20 @@ def _narrows(what: str) -> bool:
     return ", " in what.split(": ", 1)[0]
 
 
+def _role_unproven(kind: dict[str, Any]) -> bool:
+    """Return whether a verified kind is one that never proves its role."""
+    if kind.get("unverified"):
+        return False
+    if kind["domain"] in _ALWAYS_A_ROLE:
+        return True
+    device_classes = set(kind.get("device_class") or ())
+    return (
+        kind["domain"] == "sensor"
+        and bool(device_classes)
+        and device_classes <= _SENSOR_ALWAYS_A_ROLE
+    )
+
+
 def check_needs(
     idea_id: str, needs: list[dict[str, Any]], notes: dict[str, Any] | None = None
 ) -> None:
@@ -350,7 +370,9 @@ def check_needs(
     "sensor (temperature), body temperature", names something its device
     class cannot prove: it is unverified, unless the curation explains the
     note as one that narrows nothing. A colon instead lists the kinds the
-    need takes, like "garage door: a cover or a sensor on the door".
+    need takes, like "garage door: a cover or a sensor on the door". And a
+    number, button, select or valve, or a timestamp, duration or price, is
+    always one in a particular role: verified, any one of them would do.
     """
     for need in needs:
         if _narrows(need["what"]) and not all(
@@ -367,6 +389,14 @@ def check_needs(
                 raise ResearchError(message)
 
         for kind in _kinds(need):
+            if _role_unproven(kind) and not need["what"].startswith(_ANY):
+                message = (
+                    f"{idea_id}: {need['what']!r} counts any {kind['domain']} "
+                    "as found, while the idea needs one in a particular role: "
+                    "narrow it, or say "
+                    f"{_ANY!r}{kind['domain']} if any one is meant"
+                )
+                raise ResearchError(message)
             if (
                 kind["domain"] in _SAYS_NOTHING
                 and not kind.get("device_class")

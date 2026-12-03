@@ -996,9 +996,12 @@ fix:
       Open the gate only on more than one signal, so a tracker glitch never
       opens it.
   run_in_cheap_hours:
+    narrow:
+      "sensor (monetary)": the electricity price
     keywords: [dishwasher, washing machine, dryer]
   # How people say it when it went wrong, not how a title says it.
   fridge_temperature_alarm:
+    drop_spook: [spook.stale, spook_time_in_state]
     keywords: [freezer broke, food thawed, melted]
   doorbell_notification:
     keywords: [hear the doorbell anywhere, doorbell in the garden]
@@ -1009,9 +1012,12 @@ fix:
   light_left_on_too_long:
     keywords: [stays on all night]
   nightly_backup:
+    drop_spook: [spook.watchdog]
     keywords: [SD card, lost configuration]
   internet_down:
-    drop_spook: [switch.turn_off_for]
+    narrow:
+      "binary_sensor (connectivity)": the internet connection
+    drop_spook: [switch.turn_off_for, spook.flapping, spook.recovered]
     keywords: [wifi]
   smoke_co_response:
     drop_spook: [climate.turn_off_for]
@@ -1021,6 +1027,8 @@ fix:
       adds to one. Unlocking doors on an alarm also unlocks them for
       anybody outside.
   gas_leak_alert:
+    narrow:
+      "valve": the gas valve
     caution: >-
       A certified gas detector raises the alarm, Home Assistant only adds
       to it. Close a gas valve only with a valve made for it, fitted by a
@@ -1070,10 +1078,12 @@ fix:
       Unlock only on more than one signal, like the phone's location and
       its Bluetooth, so a tracker glitch never unlocks the door.
   garage_opens_on_arrival:
+    drop_spook: [spook.all_of, spook.position_reached]
     caution: >-
       Open only on more than one signal, like the location and the car's
       Bluetooth, so a tracker glitch never opens the garage.
   gate_opens_on_arrival:
+    drop_spook: [spook.position_reached]
     caution: >-
       Open only on more than one signal, so a tracker glitch never opens
       the gate.
@@ -1095,6 +1105,7 @@ fix:
 
   # Needs where the research means one or the other, not both.
   garage_door_left_open:
+    drop_spook: [spook.position_reached]
     caution: >-
       Close a garage door from Home Assistant only with an opener that has
       its own working obstruction sensor: nobody watches the door come
@@ -1135,6 +1146,7 @@ fix:
           - domain: switch
             unverified: true
   power_outage_alert:
+    drop_spook: [spook.watchdog]
     needs:
       - what: "power: a sensor of the grid or a UPS"
         any_of:
@@ -1175,9 +1187,10 @@ fix:
         domain: sensor
         device_class: [temperature]
         unverified: true
-      - what: "fan: a fan, or a switch with a fan on it"
+      - what: "the fan in the rack: a fan, or a switch with a fan on it"
         any_of:
           - domain: fan
+            unverified: true
           - domain: switch
             unverified: true
   warm_bed:
@@ -1201,9 +1214,10 @@ fix:
         domain: sensor
         device_class: [temperature]
         unverified: true
-      - what: "the water: a valve or a switched pump"
+      - what: "the irrigation water: a valve or a switched pump"
         any_of:
           - domain: valve
+            unverified: true
           - domain: switch
             unverified: true
 
@@ -1246,6 +1260,7 @@ fix:
       A disabled gate stays shut for everybody, also in an emergency: keep
       a way to open it by hand.
   disarm_on_arrival_or_keypad_unlock:
+    drop_spook: [spook.sequence]
     caution: >-
       Disarm only on more than one signal, like the location and a code on
       the keypad: a tracker glitch should never switch the alarm off.
@@ -1295,6 +1310,8 @@ fix:
 
   # Health: Home Assistant helps to remember, it is no medical device.
   medication_double_dose_guard:
+    narrow:
+      "binary_sensor (opening)": on the pill box
     what: >-
       A contact sensor on the pill box notes when it was opened; opening it
       again too soon gives a warning that the box was already opened today.
@@ -1323,6 +1340,7 @@ fix:
       Not a medical device: a home thermometer tells you to look, not what
       to do. Call a doctor when in doubt.
   no_activity_check_in:
+    drop_spook: [spook.stale]
     caution: >-
       Not an emergency alarm: a quiet morning can be a late one, and a fall
       can come after the check. For somebody at real risk, a certified
@@ -1369,6 +1387,7 @@ fix:
   aquarium_lights:
     drop_spook: [switch.turn_off_for]
     narrow:
+      "light": the aquarium light
       "sensor (temperature)": in the aquarium
   seasonal_mode:
     drop_spook: [automation.turn_on_for]
@@ -1380,29 +1399,33 @@ fix:
   away_heating:
     drop_spook: [climate.set_hvac_mode_for]
   heating_schedule:
-    drop_spook: [climate.set_hvac_mode_for]
+    drop_spook: [climate.set_hvac_mode_for, spook.target_temperature_reached]
   cooking_ventilation:
+    narrow:
+      "fan": the cooker hood
     drop_spook: [climate.turn_off_for, fan.turn_off_for]
   desk_powers_with_you:
     drop_spook: [switch.turn_off_for]
   humidity_control:
-    drop_spook: [humidifier.turn_on_for]
+    drop_spook: [humidifier.turn_on_for, spook.watchdog]
   humidity_for_things:
     narrow:
       "sensor (humidity)": near the plants, piano or cellar
     drop_spook: [humidifier.turn_on_for]
   pool_pump:
-    drop_spook: [switch.turn_off_for]
+    drop_spook: [switch.turn_off_for, spook.watchdog]
     narrow:
       "sensor (temperature)": of the pool water
   remote_vacation_property_control:
     drop_spook: [climate.turn_off_for]
   run_on_solar_surplus:
-    drop_spook: [switch.turn_on_for]
+    drop_spook: [switch.turn_on_for, spook.flapping]
   sleep_sounds:
     drop_spook: [media_player.turn_off_for]
   standby_killer:
-    drop_spook: [switch.turn_off_for]
+    narrow:
+      "sensor (power)": of a plug
+    drop_spook: [switch.turn_off_for, spook_time_in_state]
   vacation_mode:
     drop_spook: [input_boolean.turn_on_for]
 
@@ -1432,8 +1455,10 @@ fix:
       "sensor (moisture)": soil moisture
   water_when_the_soil_is_dry:
     narrow:
+      "valve, or switch": the watering
       "sensor (moisture)": soil moisture
   sump_pump:
+    drop_spook: [spook.stale]
     narrow:
       "binary_sensor (moisture)": water in the sump
       "sensor (distance or power)": the sump pump or its water level
@@ -1446,6 +1471,7 @@ fix:
       "sensor (carbon_dioxide)": in a bedroom or office
   whole_house_fan:
     narrow:
+      "fan": the attic or whole-house fan
       "sensor (temperature)": in the attic and outdoor
   adaptive_comfort_temperature:
     narrow:
@@ -1508,9 +1534,11 @@ fix:
       "sensor (power)": of the tool
   zero_export_control:
     narrow:
+      "number": the output limit of the inverter
       "sensor (power)": of the grid connection
   ev_charging_on_solar:
     narrow:
+      "number": the charging current of the EV charger
       "sensor (power)": of the solar export
   fridge_door_open:
     narrow:
@@ -1539,10 +1567,12 @@ fix:
       "sensor (battery)": the car
   ev_not_plugged_in:
     narrow:
+      "device_tracker": the car
       "binary_sensor (plug)": the charging cable
       "sensor (battery)": the car
   car_not_home_at_night:
     narrow:
+      "device_tracker": the car
       "binary_sensor (occupancy)": the parking spot
   phone_battery_critical_while_away:
     narrow:
@@ -1563,6 +1593,7 @@ fix:
     narrow:
       "sensor (distance)": a lightning sensor
   bedtime_briefing:
+    drop_spook: [spook.all_of]
     narrow:
       "binary_sensor (plug)": phone chargers
   motion_direction_color_lamp:
@@ -1570,13 +1601,182 @@ fix:
       "binary_sensor (motion)": outdoor
   ev_charging_by_house_load:
     narrow:
+      "number": the charging current of the EV charger
       "sensor (current)": of the main connection
   keep_the_dog_off_the_couch:
     narrow:
       "binary_sensor (motion)": at the couch
   everyone_awake_start_the_day:
+    drop_spook: [spook.all_of]
     narrow:
       "binary_sensor (door or occupancy)": the bed or the bedroom door
+
+  # A Spook trigger or helper that means something else than the idea:
+  # spook.stale is a device gone silent, not nothing happening, and time
+  # in state is since when, not how long in total.
+  power_cycle_stuck_device:
+    drop_spook: [spook.stale, spook.recovered]
+  home_assistant_down:
+    drop_spook: [spook.watchdog]
+  robot_mower:
+    drop_spook: [spook.watchdog]
+  tracker_that_stopped_reporting:
+    drop_spook: [spook.watchdog]
+  steadier_presence:
+    drop_spook: [spook.flapping, spook.sequence]
+  maintenance_mode:
+    drop_spook: [spook.recovered, spook.is_available]
+  guest_proof_alarm_via_presence_and_wifi:
+    drop_spook: [spook.all_of]
+  bedtime_detection:
+    drop_spook: [spook.all_of]
+  high_power_alert:
+    drop_spook: [spook.wait_for_condition]
+  filter_change_reminder:
+    drop_spook: [spook_time_in_state]
+  kids_screen_time:
+    drop_spook: [spook_time_in_state]
+  standing_desk_presets:
+    narrow:
+      "cover": the desk
+      "number": the desk height
+    drop_spook: [spook_time_in_state]
+  bin_day_reminder:
+    drop_spook: [spook.sequence]
+  good_morning_routine:
+    drop_spook: [spook.sequence]
+  oven_ready:
+    drop_spook: [spook.target_temperature_reached]
+  prewarm_before_waking:
+    drop_spook: [spook.target_temperature_reached]
+  curtains_morning_and_evening:
+    drop_spook: [spook.position_reached]
+  shade_against_the_sun:
+    drop_spook: [spook.position_reached]
+  smarter_curtain_positions:
+    drop_spook: [spook.position_reached]
+
+  # The domain is right, but the idea needs one in a particular role it
+  # cannot prove: a lock is no proof of the car's lock, a valve of the
+  # main shutoff, a number of the height of the desk.
+  air_freshener_with_use:
+    narrow:
+      "binary_sensor (door)": the toilet door
+  beehive_monitoring:
+    narrow:
+      "sensor (temperature or weight)": of the beehive
+  car_left_unlocked:
+    narrow:
+      "lock": of the car
+      "device_tracker": the car
+  car_preheat:
+    narrow:
+      "climate": of the car
+      "button": preheating the car
+  certificate_expiry:
+    narrow:
+      "sensor (timestamp)": when the certificate expires
+  container_updates:
+    narrow:
+      "update": of a Docker container
+  daily_price_summary:
+    narrow:
+      "sensor (monetary)": the electricity price
+  desktop_notifications_and_pc_control:
+    narrow:
+      "button": locking or sleeping the PC
+  dim_lights_when_gaming:
+    narrow:
+      "media_player": the game console
+  exercise_the_water_valves:
+    narrow:
+      "valve": the main water shutoff
+  expensive_power_turn_down:
+    narrow:
+      "sensor (monetary)": the electricity price
+  forgotten_phone_at_home:
+    narrow:
+      "device_tracker": the car or a watch
+  fountain_or_pond_pump_by_weather:
+    narrow:
+      "sensor (temperature)": outdoor
+  gate_left_open_after_sunset:
+    narrow:
+      "binary_sensor (opening)": the front gate
+  heat_pump_cheap_hours:
+    narrow:
+      "sensor (monetary)": the electricity price
+  home_battery_by_price:
+    narrow:
+      "sensor (battery or energy)": of the home battery
+      "number": how far the home battery charges
+      "select": the mode of the home battery
+  irrigation_by_weather:
+    narrow:
+      "valve (water), or switches": the irrigation zones
+  irrigation_ran_or_skipped_notice:
+    narrow:
+      "valve": an irrigation zone
+  leave_now:
+    narrow:
+      "sensor (timestamp)": the next departure
+  media_playback_alert:
+    narrow:
+      "media_player, or sensor": of the media server
+  mould_risk_warning:
+    narrow:
+      "sensor (humidity)": from a mould indicator
+  pause_watering_when_kids_play_or_after_mowing:
+    narrow:
+      "valve": an irrigation zone
+  pet_at_the_door:
+    narrow:
+      "device_tracker": the pet
+  plan_home_energy_around_price_and_forecast:
+    narrow:
+      "sensor (monetary or power)": the prices and the solar forecast
+  price_alert:
+    narrow:
+      "sensor (monetary)": the electricity price
+  printer_3d_done:
+    narrow:
+      "camera": on the 3D printer
+  safe_drawer_or_cabinet_opened:
+    narrow:
+      "binary_sensor (opening)": on the safe, cabinet or drawer
+  self_healing_integrations:
+    narrow:
+      "light": on Zigbee
+  shut_off_water_on_leak:
+    narrow:
+      "valve": the main water shutoff
+  silence_a_beeping_microwave:
+    narrow:
+      "button": of the microwave
+  smart_scale_to_the_right_person:
+    narrow:
+      "sensor (weight)": a bathroom scale
+  sprinklers_at_sunset:
+    narrow:
+      "valve, or switch": the sprinklers
+  switch_tariff_for_the_energy_meter:
+    narrow:
+      "select": the tariff of a utility meter
+  thermostat_external_sensor:
+    narrow:
+      "number": the temperature offset of the valve
+  traffic_warning:
+    narrow:
+      "sensor (duration)": the travel time
+  ventilation_on_demand:
+    narrow:
+      "fan": the house ventilation
+  voice_started_cooking_mode:
+    narrow:
+      "fan": the cooker hood
+  wall_display_wakes_on_motion:
+    narrow:
+      "light": the tablet screen
 
 drop:
   Everything light: a pattern for any automation, not an idea

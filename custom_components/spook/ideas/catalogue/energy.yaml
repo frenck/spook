@@ -100,10 +100,11 @@ daily_price_summary:
   what: Each evening, sends tomorrow's cheapest and most expensive hours.
   why: Plan heavy loads yourself.
   needs:
-  - what: sensor (monetary)
+  - what: sensor (monetary), the electricity price
     domain: sensor
     device_class:
     - monetary
+    unverified: true
   building_blocks:
   - time trigger
   spook: []
@@ -197,8 +198,9 @@ ev_charging_by_house_load:
     device_class:
     - current
     unverified: true
-  - what: number
+  - what: number, the charging current of the EV charger
     domain: number
+    unverified: true
   building_blocks:
   - template trigger
   - numeric_state trigger
@@ -235,8 +237,9 @@ ev_charging_on_solar:
     device_class:
     - power
     unverified: true
-  - what: number
+  - what: number, the charging current of the EV charger
     domain: number
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -274,10 +277,11 @@ expensive_power_turn_down:
   what: When prices spike, turns down the thermostat or pauses non-essential loads.
   why: Avoid the worst hours.
   needs:
-  - what: sensor (monetary)
+  - what: sensor (monetary), the electricity price
     domain: sensor
     device_class:
     - monetary
+    unverified: true
   - what: climate
     domain: climate
   building_blocks:
@@ -311,10 +315,11 @@ heat_pump_cheap_hours:
   needs:
   - what: climate
     domain: climate
-  - what: sensor (monetary)
+  - what: sensor (monetary), the electricity price
     domain: sensor
     device_class:
     - monetary
+    unverified: true
   building_blocks:
   - state trigger on price level
   - template binary sensor on price
@@ -359,7 +364,6 @@ high_power_alert:
   - numeric_state condition
   spook:
   - spook.cooldown
-  - spook.wait_for_condition
   keywords:
   - overload
   - breaker
@@ -394,15 +398,18 @@ home_battery_by_price:
     the home battery from the grid.
   why: Get the most from the battery without guesswork.
   needs:
-  - what: sensor (battery or energy)
+  - what: sensor (battery or energy), of the home battery
     domain: sensor
     device_class:
     - battery
     - energy
-  - what: number
+    unverified: true
+  - what: number, how far the home battery charges
     domain: number
-  - what: select
+    unverified: true
+  - what: select, the mode of the home battery
     domain: select
+    unverified: true
   building_blocks:
   - Solcast or Forecast.Solar integration
   - input_select helper
@@ -524,11 +531,12 @@ plan_home_energy_around_price_and_forecast:
     from tomorrow's prices and solar forecast.
   why: The biggest savings in a dynamic tariff home.
   needs:
-  - what: sensor (monetary or power)
+  - what: sensor (monetary or power), the prices and the solar forecast
     domain: sensor
     device_class:
     - monetary
     - power
+    unverified: true
   - what: number, battery setpoints
     domain: number
     unverified: true
@@ -594,7 +602,6 @@ power_outage_alert:
   - numeric_state trigger
   spook:
   - spook.recovered
-  - spook.watchdog
   keywords:
   - power outage
   - ups
@@ -619,10 +626,11 @@ price_alert:
   what: Notifies when a best price period starts or the price drops below a threshold.
   why: Time to start the washer.
   needs:
-  - what: sensor (monetary)
+  - what: sensor (monetary), the electricity price
     domain: sensor
     device_class:
     - monetary
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - template trigger
@@ -691,10 +699,11 @@ run_in_cheap_hours:
     in the cheapest hours of the day.
   why: Same use, lower bill.
   needs:
-  - what: sensor (monetary)
+  - what: sensor (monetary), the electricity price
     domain: sensor
     device_class:
     - monetary
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -774,7 +783,6 @@ run_on_solar_surplus:
   - numeric_state trigger with for
   spook:
   - spook.debounce
-  - spook.flapping
   - spook.while
   keywords:
   - solar excess
@@ -795,17 +803,17 @@ standby_killer:
     hours.
   why: Find the devices quietly wasting energy.
   needs:
-  - what: sensor (power)
+  - what: sensor (power), of a plug
     domain: sensor
     device_class:
     - power
+    unverified: true
   building_blocks:
   - numeric_state trigger with for
   - time trigger
   - state trigger on zone.home
   - label target
-  spook:
-  - spook_time_in_state
+  spook: []
   keywords:
   - standby detection
   - vampire power
@@ -910,8 +918,9 @@ switch_tariff_for_the_energy_meter:
     domain: sensor
     device_class:
     - energy
-  - what: select
+  - what: select, the tariff of a utility meter
     domain: select
+    unverified: true
   building_blocks:
   - utility_meter with tariffs
   - time trigger
@@ -1026,8 +1035,9 @@ zero_export_control:
     device_class:
     - power
     unverified: true
-  - what: number
+  - what: number, the output limit of the inverter
     domain: number
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - number.set_value

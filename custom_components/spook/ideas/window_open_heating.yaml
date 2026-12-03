@@ -22,7 +22,7 @@ needs:
     what: a thermostat in the same area
     domain: climate
     with_attribute: hvac_modes
-    holding: heat
+    holding: [heat, heat_cool, auto]
     same_area: true
 draft:
   alias: Window open in ${area.name} while heating

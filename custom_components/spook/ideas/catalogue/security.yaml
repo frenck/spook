@@ -443,8 +443,7 @@ disarm_on_arrival_or_keypad_unlock:
   building_blocks:
   - zone trigger
   - lock event with user code
-  spook:
-  - spook.sequence
+  spook: []
   keywords:
   - auto disarm
   - disarm when home
@@ -751,8 +750,7 @@ garage_door_left_open:
   - time condition
   - state trigger
   - state condition on motion
-  spook:
-  - spook.position_reached
+  spook: []
   keywords:
   - garage door open
   - garagedeur
@@ -848,8 +846,9 @@ gas_leak_alert:
     domain: binary_sensor
     device_class:
     - gas
-  - what: valve
+  - what: valve, the gas valve
     domain: valve
+    unverified: true
   building_blocks:
   - state trigger
   - valve.close_valve
@@ -879,10 +878,11 @@ gate_left_open_after_sunset:
     it is closed.
   why: Keeps pets and kids in.
   needs:
-  - what: binary_sensor (opening)
+  - what: binary_sensor (opening), the front gate
     domain: binary_sensor
     device_class:
     - opening
+    unverified: true
   - what: media_player
     domain: media_player
   building_blocks:
@@ -989,8 +989,7 @@ guest_proof_alarm_via_presence_and_wifi:
     - motion
   building_blocks:
   - state trigger
-  spook:
-  - spook.all_of
+  spook: []
   keywords:
   - alarm
   - wifi presence
@@ -1563,10 +1562,11 @@ safe_drawer_or_cabinet_opened:
     opened.
   why: Know who goes where they should not.
   needs:
-  - what: binary_sensor (opening)
+  - what: binary_sensor (opening), on the safe, cabinet or drawer
     domain: binary_sensor
     device_class:
     - opening
+    unverified: true
   building_blocks:
   - state trigger
   - actionable notification

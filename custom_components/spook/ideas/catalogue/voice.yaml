@@ -316,8 +316,9 @@ voice_started_cooking_mode:
   needs:
   - what: light
     domain: light
-  - what: fan
+  - what: fan, the cooker hood
     domain: fan
+    unverified: true
   building_blocks:
   - conversation sentence trigger
   - input_boolean helper

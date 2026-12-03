@@ -308,6 +308,17 @@ def test_a_need_of_one_particular_thing_is_unverified() -> None:
         ("camping_fridge_monitor", "sensor (temperature), in the camping fridge"),
         ("water_when_the_soil_is_dry", "sensor (moisture), soil moisture"),
         ("ventilate_on_high_co2", "sensor (carbon_dioxide), in a bedroom or office"),
+        # A role the domain cannot prove: any opening sensor, lock or valve
+        # would otherwise count as the one the idea is about.
+        ("medication_double_dose_guard", "binary_sensor (opening), on the pill box"),
+        ("car_left_unlocked", "lock, of the car"),
+        ("car_left_unlocked", "device_tracker, the car"),
+        ("shut_off_water_on_leak", "valve, the main water shutoff"),
+        ("standing_desk_presets", "number, the desk height"),
+        ("standing_desk_presets", "cover, the desk"),
+        ("desktop_notifications_and_pc_control", "button, locking or sleeping the PC"),
+        ("leave_now", "sensor (timestamp), the next departure"),
+        ("traffic_warning", "sensor (duration), the travel time"),
     ):
         need = next(
             need for need in catalogue.ideas[idea_id].needs if need.what == what
@@ -353,6 +364,53 @@ def test_the_build_refuses_a_narrowed_need_that_fits_fully(
             }
         ],
     )
+
+
+def test_the_build_refuses_a_role_its_domain_cannot_prove() -> None:
+    """Test a number, valve or departure time counted as found unasked stops the build.
+
+    Each is always one in a particular role: the irrigation valve is no main
+    shutoff to close on a leak.
+    """
+    builder = _builder()
+
+    for need in (
+        {"what": "valve", "domain": "valve"},
+        {"what": "number", "domain": "number"},
+        {
+            "what": "sensor (timestamp)",
+            "domain": "sensor",
+            "device_class": ["timestamp"],
+        },
+    ):
+        with pytest.raises(builder.ResearchError, match="particular role"):
+            builder.check_needs("role", [need])
+
+    builder.check_needs(
+        "narrowed",
+        [
+            {
+                "what": "valve, the main water shutoff",
+                "domain": "valve",
+                "unverified": True,
+            }
+        ],
+    )
+    builder.check_needs("on_purpose", [{"what": "any number", "domain": "number"}])
+
+
+def test_spook_triggers_say_what_the_idea_means() -> None:
+    """Test a Spook name that means something else is not offered for an idea.
+
+    Spook's stale trigger is about a device that stopped reporting: a motion
+    sensor that keeps reporting "off" is no sign of life, so it is no check
+    for nobody moving.
+    """
+    catalogue = load_catalogue(load_ideas())
+
+    assert "spook.stale" not in catalogue.ideas["no_activity_check_in"].spook
+    assert "spook.stale" in catalogue.ideas["tracker_that_stopped_reporting"].spook
+    assert "spook_time_in_state" not in catalogue.ideas["filter_change_reminder"].spook
 
 
 def test_the_build_refuses_a_homepage_as_a_source(tmp_path: Path) -> None:

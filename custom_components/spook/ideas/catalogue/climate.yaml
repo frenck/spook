@@ -359,8 +359,9 @@ cooking_ventilation:
     device_class:
     - temperature
     unverified: true
-  - what: fan
+  - what: fan, the cooker hood
     domain: fan
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - derivative helper
@@ -467,8 +468,7 @@ curtains_morning_and_evening:
   - state trigger
   - sun condition
   - workday condition
-  spook:
-  - spook.position_reached
+  spook: []
   keywords:
   - curtains
   - gordijnen
@@ -569,7 +569,6 @@ filter_change_reminder:
   - todo list item
   spook:
   - spook.cron
-  - spook_time_in_state
   keywords:
   - filter change
   - furnace filter
@@ -893,7 +892,6 @@ heating_schedule:
   spook:
   - schedule.set_day
   - spook.cron
-  - spook.target_temperature_reached
   keywords:
   - heating schedule
   - trv
@@ -1058,8 +1056,7 @@ humidity_control:
   - numeric_state trigger
   - threshold helper with hysteresis
   - generic hygrostat
-  spook:
-  - spook.watchdog
+  spook: []
   keywords:
   - dehumidifier
   - ontvochtiger
@@ -1146,10 +1143,11 @@ mould_risk_warning:
     device_class:
     - temperature
     unverified: true
-  - what: sensor (humidity)
+  - what: sensor (humidity), from a mould indicator
     domain: sensor
     device_class:
     - humidity
+    unverified: true
   building_blocks:
   - mold indicator integration
   - numeric_state trigger
@@ -1240,7 +1238,6 @@ prewarm_before_waking:
   building_blocks:
   - time trigger
   spook:
-  - spook.target_temperature_reached
   - switch.turn_on_for
   keywords:
   - bathroom heating
@@ -1371,7 +1368,6 @@ shade_against_the_sun:
   spook:
   - cover.decrease_position
   - spook.not_triggered_by_user
-  - spook.position_reached
   keywords:
   - blinds
   - shutters
@@ -1504,8 +1500,7 @@ smarter_curtain_positions:
   building_blocks:
   - input_select helper
   - script
-  spook:
-  - spook.position_reached
+  spook: []
   keywords:
   - curtains
   - shades
@@ -1551,8 +1546,9 @@ thermostat_external_sensor:
     domain: sensor
     device_class:
     - temperature
-  - what: number
+  - what: number, the temperature offset of the valve
     domain: number
+    unverified: true
   building_blocks:
   - number.set_value on the offset
   - state trigger
@@ -1681,8 +1677,9 @@ ventilation_on_demand:
     domain: sensor
     device_class:
     - carbon_dioxide
-  - what: fan
+  - what: fan, the house ventilation
     domain: fan
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - derivative helper
@@ -1776,8 +1773,9 @@ whole_house_fan:
     device_class:
     - temperature
     unverified: true
-  - what: fan
+  - what: fan, the attic or whole-house fan
     domain: fan
+    unverified: true
   building_blocks:
   - template trigger
   - numeric_state condition

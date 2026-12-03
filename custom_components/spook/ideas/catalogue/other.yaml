@@ -106,8 +106,9 @@ desktop_notifications_and_pc_control:
     or sleep the computer when you leave the desk.
   why: The PC becomes part of the home.
   needs:
-  - what: button
+  - what: button, locking or sleeping the PC
     domain: button
+    unverified: true
   building_blocks:
   - state trigger
   - button.press
@@ -236,9 +237,10 @@ server_rack_fan_by_temperature:
     device_class:
     - temperature
     unverified: true
-  - what: 'fan: a fan, or a switch with a fan on it'
+  - what: 'the fan in the rack: a fan, or a switch with a fan on it'
     any_of:
     - domain: fan
+      unverified: true
     - domain: switch
       unverified: true
   building_blocks:
@@ -276,14 +278,15 @@ standing_desk_presets:
   what: Moves the standing desk to presets by time or voice, and logs standing time.
   why: Healthier working.
   needs:
-  - what: cover
+  - what: cover, the desk
     domain: cover
-  - what: number
+    unverified: true
+  - what: number, the desk height
     domain: number
+    unverified: true
   building_blocks:
   - script
-  spook:
-  - spook_time_in_state
+  spook: []
   keywords:
   - standing desk
   - desk height
@@ -375,8 +378,9 @@ wall_display_wakes_on_motion:
   - what: switch
     domain: switch
     unverified: true
-  - what: light
+  - what: light, the tablet screen
     domain: light
+    unverified: true
   building_blocks:
   - state trigger
   - Fully Kiosk integration

@@ -112,10 +112,12 @@ car_left_unlocked:
     while you are away from it.
   why: Fewer break-ins.
   needs:
-  - what: lock
+  - what: lock, of the car
     domain: lock
-  - what: device_tracker
+    unverified: true
+  - what: device_tracker, the car
     domain: device_tracker
+    unverified: true
   building_blocks:
   - state trigger with for
   - time condition
@@ -147,8 +149,9 @@ car_not_home_at_night:
     sensor sees no car.
   why: Spot a stolen car or a forgotten pickup early.
   needs:
-  - what: device_tracker
+  - what: device_tracker, the car
     domain: device_tracker
+    unverified: true
   - what: binary_sensor (occupancy), the parking spot
     domain: binary_sensor
     device_class:
@@ -175,10 +178,12 @@ car_preheat:
     or workday departure.
   why: Comfortable car and clear windows.
   needs:
-  - what: climate
+  - what: climate, of the car
     domain: climate
-  - what: button
+    unverified: true
+  - what: button, preheating the car
     domain: button
+    unverified: true
   - what: calendar
     domain: calendar
   building_blocks:
@@ -328,8 +333,9 @@ ev_not_plugged_in:
     device_class:
     - battery
     unverified: true
-  - what: device_tracker
+  - what: device_tracker, the car
     domain: device_tracker
+    unverified: true
   building_blocks:
   - time trigger
   - numeric_state condition
@@ -388,10 +394,11 @@ leave_now:
     based on live departures.
   why: Catch the train without checking an app.
   needs:
-  - what: sensor (timestamp)
+  - what: sensor (timestamp), the next departure
     domain: sensor
     device_class:
     - timestamp
+    unverified: true
   building_blocks:
   - time trigger
   - template condition on departures
@@ -477,10 +484,11 @@ traffic_warning:
     longer than usual.
   why: Leave earlier or take another route.
   needs:
-  - what: sensor (duration)
+  - what: sensor (duration), the travel time
     domain: sensor
     device_class:
     - duration
+    unverified: true
   building_blocks:
   - Waze or Google travel time integrations
   - numeric_state trigger

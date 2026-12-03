@@ -34,11 +34,12 @@ beehive_monitoring:
     signs or theft.
   why: Beekeepers spot problems without opening the hive.
   needs:
-  - what: sensor (temperature or weight)
+  - what: sensor (temperature or weight), of the beehive
     domain: sensor
     device_class:
     - temperature
     - weight
+    unverified: true
   building_blocks:
   - numeric_state trigger
   - derivative helper
@@ -104,10 +105,11 @@ fountain_or_pond_pump_by_weather:
   - what: switch
     domain: switch
     unverified: true
-  - what: sensor (temperature)
+  - what: sensor (temperature), outdoor
     domain: sensor
     device_class:
     - temperature
+    unverified: true
   building_blocks:
   - state trigger
   - numeric_state condition
@@ -273,11 +275,12 @@ irrigation_by_weather:
     and skipped after rain or before forecast rain.
   why: Healthy garden, lower water bill.
   needs:
-  - what: valve (water), or switches
+  - what: valve (water), or switches, the irrigation zones
     any_of:
     - domain: valve
       device_class:
       - water
+      unverified: true
     - domain: switch
       unverified: true
   - what: weather
@@ -348,8 +351,9 @@ irrigation_ran_or_skipped_notice:
   what: Notifies after each zone runs or is skipped, with the reason.
   why: Trust the system and spot faults.
   needs:
-  - what: valve
+  - what: valve, an irrigation zone
     domain: valve
+    unverified: true
   building_blocks:
   - state trigger
   spook: []
@@ -439,8 +443,9 @@ pause_watering_when_kids_play_or_after_mowing:
   what: A voice command or the mower finishing delays watering.
   why: No soaked kids or clumped grass.
   needs:
-  - what: valve
+  - what: valve, an irrigation zone
     domain: valve
+    unverified: true
   - what: lawn_mower
     domain: lawn_mower
     optional: true
@@ -527,7 +532,6 @@ pool_pump:
   - template condition
   - counter helper
   spook:
-  - spook.watchdog
   - switch.turn_on_for
   keywords:
   - pool pump
@@ -594,8 +598,7 @@ robot_mower:
   - state trigger
   - lawn_mower.dock
   - state trigger with for
-  spook:
-  - spook.watchdog
+  spook: []
   keywords:
   - robot mower
   - lawn mower
@@ -644,9 +647,10 @@ sprinklers_at_sunset:
   what: Runs sprinklers on a plug or valve at sunset.
   why: Less evaporation.
   needs:
-  - what: valve, or switch
+  - what: valve, or switch, the sprinklers
     any_of:
     - domain: valve
+      unverified: true
     - domain: switch
       unverified: true
   building_blocks:
@@ -671,9 +675,10 @@ water_when_the_soil_is_dry:
     device_class:
     - moisture
     unverified: true
-  - what: valve, or switch
+  - what: valve, or switch, the watering
     any_of:
     - domain: valve
+      unverified: true
     - domain: switch
       unverified: true
   building_blocks:

@@ -1024,6 +1024,25 @@ async def test_a_thermostat_that_only_cools_does_not_fit(
 
 
 @pytest.mark.usefixtures("areas")
+@pytest.mark.parametrize("modes", [["off", "heat_cool"], ["off", "cool", "auto"]])
+async def test_a_thermostat_that_heats_in_another_mode_fits(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool, modes: list[str]
+) -> None:
+    """Test a heat pump without a plain heat mode is heating all the same."""
+    _put(
+        hass,
+        "binary_sensor.office_window",
+        "off",
+        {"device_class": "window"},
+        "office",
+    )
+    _put(hass, "climate.office", modes[-1], {"hvac_modes": modes}, "office")
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", draft=True))
+    assert rows["window_open_heating"]["fit"] == "full"
+
+
+@pytest.mark.usefixtures("areas")
 async def test_a_draft_watches_what_is_unavailable_now_too(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:

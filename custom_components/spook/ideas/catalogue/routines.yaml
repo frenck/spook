@@ -21,8 +21,7 @@ bedtime_briefing:
   - calendar.get_events
   - weather.get_forecasts
   - tts.speak
-  spook:
-  - spook.all_of
+  spook: []
   keywords:
   - bedtime
   - briefing
@@ -138,7 +137,6 @@ good_morning_routine:
   - companion app next alarm sensor
   spook:
   - spook.cron
-  - spook.sequence
   - switch.turn_on_for
   keywords:
   - good morning

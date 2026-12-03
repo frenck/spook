@@ -6,8 +6,9 @@ aquarium_lights:
     hours and alerts on temperature drift.
   why: Healthy fish and plants with no manual timers.
   needs:
-  - what: light
+  - what: light, the aquarium light
     domain: light
+    unverified: true
   - what: switch
     domain: switch
     unverified: true
@@ -510,7 +511,6 @@ kids_screen_time:
   - delay
   spook:
   - media_player.turn_off_for
-  - spook_time_in_state
   keywords:
   - screen time
   - parental control
@@ -720,8 +720,9 @@ pet_at_the_door:
     it gets dark or roaming when away.
   why: Pets safe at night.
   needs:
-  - what: device_tracker
+  - what: device_tracker, the pet
     domain: device_tracker
+    unverified: true
   - what: binary_sensor
     domain: binary_sensor
     unverified: true
