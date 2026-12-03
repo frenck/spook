@@ -4,12 +4,20 @@ name: HACS Validation
 on:
   pull_request:
   push:
+    branches:
+      - main
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # A new push to a pull request replaces its runs. Main groups by commit,
+  # as one group holds only one waiting run: every commit gets its own.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   hacs:
