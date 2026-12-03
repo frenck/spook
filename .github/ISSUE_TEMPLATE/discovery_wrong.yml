@@ -1,5 +1,5 @@
 name: Spook suggested an integration for my device and it was wrong
-description: A discovered card from Spook put the wrong integration from the Marketplace next to your device.
+description: A discovered card from Spook put the wrong integration next to your device, or heard a remote control that is not there.
 labels: ["discovery"]
 body:
   - type: markdown
@@ -44,25 +44,32 @@ body:
         - SSDP (UPnP)
         - Bluetooth
         - DHCP
+        - Infrared (a remote control)
         - An app
         - I am not sure
 
   - type: textarea
     id: announcement
-    validations:
-      required: true
     attributes:
       label: What the device announces
       description: >-
-        Home Assistant shows what it hears on the network. Find the device in the [Zeroconf browser](https://my.home-assistant.io/redirect/config_zeroconf/), the [SSDP browser](https://my.home-assistant.io/redirect/config_ssdp/), the [DHCP browser](https://my.home-assistant.io/redirect/config_dhcp/) or the [Bluetooth advertisement monitor](https://my.home-assistant.io/redirect/bluetooth_advertisement_monitor/), open it, and paste its discovery information here. Strip out anything private, like a serial number you would rather keep to yourself; tell us what you replaced.
+        For a device on your network. A remote control? Skip this one, the next one is yours. Home Assistant shows what it hears on the network. Find the device in the [Zeroconf browser](https://my.home-assistant.io/redirect/config_zeroconf/), the [SSDP browser](https://my.home-assistant.io/redirect/config_ssdp/), the [DHCP browser](https://my.home-assistant.io/redirect/config_dhcp/) or the [Bluetooth advertisement monitor](https://my.home-assistant.io/redirect/bluetooth_advertisement_monitor/), open it, and paste its discovery information here. Strip out anything private, like a serial number you would rather keep to yourself; tell us what you replaced.
       render: plain text
+
+  - type: textarea
+    id: remote
+    attributes:
+      label: Which remote did you press?
+      description: >-
+        For a card about a remote control. The make and model of the remote, the buttons you pressed in the minute before the card came up, and the receiver the card says heard it. Spook keeps nothing it hears, so this is all there is to go on.
+      placeholder: like "The remote of my LG soundbar, model AKB75595301. Volume up, volume down and mute, heard by the living room receiver"
 
   - type: textarea
     id: logs
     attributes:
       label: Spook's debug log
       description: >-
-        On the Spook page under [**Settings** > **Devices & services**](https://my.home-assistant.io/redirect/integration/?domain=spook), turn on debug logging, restart Home Assistant, wait for the card, and turn it off again. Paste the lines that start with "Discovery".
+        On the Spook page under [**Settings** > **Devices & services**](https://my.home-assistant.io/redirect/integration/?domain=spook), turn on debug logging, restart Home Assistant, wait for the card, and turn it off again. Paste the lines that start with "Discovery". For a remote control, they show what Spook could listen for and why it stayed quiet, never a button.
       render: plain text
 
   - type: input
