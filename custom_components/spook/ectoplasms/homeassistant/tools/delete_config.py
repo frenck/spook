@@ -1,0 +1,175 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import probatio
+
+from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.llm import ToolAnnotations, ToolResult
+
+from ....config_writing import (
+    Kind,
+    async_read,
+    async_stored_key,
+    async_used_by,
+    async_write,
+    domain_of,
+    kind_of,
+    remove,
+    stored,
+    writing,
+)
+from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import LLMContext
+
+
+async def _async_lookup(
+    hass: HomeAssistant, entity_id: str
+) -> tuple[Kind, str] | ToolResult:
+    """Return the kind and the ID it is stored under, or why it cannot go.
+
+    Only what the editor's file holds. Anything else is written by hand.
+    """
+    if (domain := domain_of(entity_id)) is None:
+        return error(
+            f"{entity_id} is not an automation, script or scene. Nothing was deleted."
+        )
+
+    kind = kind_of(domain)
+    if kind.domain not in hass.config.components:
+        return error(
+            f"Home Assistant has no {domain} set up here. Nothing was deleted."
+        )
+
+    if isinstance(current := await async_read(hass, kind), ToolResult):
+        return current
+    if isinstance(
+        key := await async_stored_key(hass, kind, entity_id, current), ToolResult
+    ):
+        return key
+    return kind, key
+
+
+# A tool does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookTool(AbstractSpookTool):
+    """Delete one automation, script or scene, after showing what uses it."""
+
+    domain = DOMAIN
+    name = "spook__delete_config"
+    title = "Delete an automation, script or scene"
+    description = (
+        "Delete one automation, script or scene made in the UI, the way the "
+        "editor deletes it. Two steps: called without confirm, it deletes "
+        "nothing, and returns every automation, script, scene, dashboard "
+        "and helper that uses it. Show that to the person. Only after they "
+        "agree, call again with confirm set to true, which looks again and "
+        "deletes. Anything that used it then points at something that is "
+        "not there. One written by hand in YAML is refused, with where it is."
+    )
+    prompt_hint = (
+        "Before deleting an automation, script or scene, call "
+        "spook__delete_config without confirm and show the person what uses it."
+    )
+    # A deleted automation does not come back.
+    annotations = ToolAnnotations(
+        read_only=False, destructive=True, idempotent=False, open_world=False
+    )
+    parameters = probatio.Schema(
+        {
+            probatio.Required(
+                "entity_id",
+                description="The one to delete, like 'automation.wake_up'.",
+            ): str,
+            probatio.Optional(
+                "confirm",
+                description=(
+                    "True to delete, once the person has seen what uses it "
+                    "(default: false, which only shows that)."
+                ),
+                default=False,
+                # Pylint reads the validator factory as the validator itself.
+                # pylint: disable-next=no-value-for-parameter
+            ): probatio.All(probatio.Boolean(), bool),
+        }
+    )
+
+    @override
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
+    ) -> ToolResult:
+        """Show what uses it, or delete it when that is confirmed."""
+        entity_id: str = args["entity_id"].strip().lower()
+
+        # Looked up again on the confirming call, right before the delete:
+        # what the person agreed to may have changed in between.
+        async with writing(hass):
+            if isinstance(found := await _async_lookup(hass, entity_id), ToolResult):
+                return found
+            kind, key = found
+
+            used_by = await async_used_by(hass, entity_id)
+            described = {
+                "kind": kind.domain,
+                "entity_id": entity_id,
+                "id": key,
+                "file": kind.file,
+                "used_by_total": len(used_by),
+                "used_by": used_by[:DEFAULT_LIMIT],
+            }
+
+            if not args["confirm"]:
+                return ToolResult(
+                    data={
+                        "action": "nothing_deleted",
+                        **described,
+                        "next": (
+                            "Show the person what uses it. Only when they "
+                            "agree, call again with confirm set to true."
+                        ),
+                    }
+                )
+
+            # Read once more right before the write: finding the usages
+            # waited, and the editor can have saved meanwhile.
+            if isinstance(current := await async_read(hass, kind), ToolResult):
+                return current
+            if stored(hass, kind, current, key) is None:
+                return error(f"{entity_id} was deleted just now. Nothing was deleted.")
+
+            remove(hass, kind, current, key)
+            try:
+                await async_write(hass, kind, current)
+            except (HomeAssistantError, OSError) as err:
+                return error(
+                    f"Could not write {kind.file}: {err}. Nothing was deleted."
+                )
+
+            # What the editor's view does after a delete: the registry entry
+            # goes, and the entity with it. No reload needed.
+            registry = er.async_get(hass)
+            if registry.async_get(entity_id) is not None:
+                registry.async_remove(entity_id)
+
+        return ToolResult(
+            data={
+                "action": "deleted",
+                **described,
+                "note": (
+                    f"The {kind.domain} {entity_id} was deleted from "
+                    f"{kind.file}. Nothing else changed"
+                    + (
+                        ", so what used it now points at something that is not there."
+                        if used_by
+                        else "."
+                    )
+                ),
+            }
+        )

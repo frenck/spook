@@ -1,0 +1,462 @@
+"""Spook - Your homie. What the tools that save and delete automations share.
+
+Automations, scripts and scenes made in the UI live in `automations.yaml`,
+`scripts.yaml` and `scenes.yaml`. The editor saves them through Home
+Assistant's config views, which validate, write the file and reload. These
+tools go through the very same views, so the file looks exactly like the
+editor left it: same key order, same IDs, same validation.
+
+Not through the views over HTTP, which want a request: their own methods,
+on an instance of the same class. That instance has a lock of its own, so
+a save in the editor at the very same moment is not held off by it. Both
+read the file and write it straight back, the window is that short.
+
+Anything written by hand elsewhere, in `configuration.yaml`, a package or
+another included file, is left alone and reported with where it is.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from contextlib import suppress
+from dataclasses import dataclass
+from pathlib import PurePath
+import time
+from typing import TYPE_CHECKING, Any, Final
+
+import probatio
+
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.components.automation.config import (
+    async_validate_config_item as async_validate_automation,
+)
+from homeassistant.components.config.automation import EditAutomationConfigView
+from homeassistant.components.config.scene import (
+    PLATFORM_SCHEMA as SCENE_SCHEMA,
+    EditSceneConfigView,
+)
+from homeassistant.components.config.script import EditScriptConfigView
+from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
+from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
+from homeassistant.components.script.config import (
+    async_validate_config_item as async_validate_script,
+)
+from homeassistant.config import (
+    AUTOMATION_CONFIG_PATH,
+    SCENE_CONFIG_PATH,
+    SCRIPT_CONFIG_PATH,
+    async_hass_config_yaml,
+    config_per_platform,
+)
+from homeassistant.const import CONF_ID, SERVICE_RELOAD, STATE_UNAVAILABLE
+from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, split_entity_id
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import (
+    config_validation as cv,
+    entity_registry as er,
+    issue_registry as ir,
+)
+from homeassistant.helpers.llm import ToolResult
+from homeassistant.util import slugify
+from homeassistant.util.file import write_utf8_file_atomic
+from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.yaml import dump
+
+from .draft_checking import (
+    DraftError,
+    async_check_draft,
+    async_describe_unknown_entities,
+)
+from .llm_tools import error
+from .usage_finding import async_find_usages, reference_types_for
+
+if TYPE_CHECKING:
+    from homeassistant.components.config.view import BaseEditConfigView
+    from homeassistant.core import Context, HomeAssistant
+
+KINDS: Final = (AUTOMATION_DOMAIN, SCRIPT_DOMAIN, SCENE_DOMAIN)
+
+SAVE_ANYWAY_DESCRIPTION: Final = (
+    "Save even though the check found something that does not exist. Only "
+    "when the person said so."
+)
+
+_WRITING: HassKey[asyncio.Lock] = HassKey("spook_config_writing")
+_VIEWS: HassKey[dict[str, BaseEditConfigView[Any]]] = HassKey("spook_config_views")
+
+
+@dataclass(frozen=True, slots=True)
+class Kind:
+    """One kind of thing the editor saves, and where."""
+
+    domain: str
+    #: The file the editor keeps them in.
+    file: str
+    #: The integration that makes their entities, in the entity registry.
+    platform: str
+
+
+_KINDS: Final = {
+    AUTOMATION_DOMAIN: Kind(
+        AUTOMATION_DOMAIN, AUTOMATION_CONFIG_PATH, AUTOMATION_DOMAIN
+    ),
+    SCRIPT_DOMAIN: Kind(SCRIPT_DOMAIN, SCRIPT_CONFIG_PATH, SCRIPT_DOMAIN),
+    SCENE_DOMAIN: Kind(SCENE_DOMAIN, SCENE_CONFIG_PATH, HOMEASSISTANT_DOMAIN),
+}
+
+
+def kind_of(domain: str) -> Kind:
+    """Return the kind by its domain, one of `KINDS`."""
+    return _KINDS[domain]
+
+
+def writing(hass: HomeAssistant) -> asyncio.Lock:
+    """Return the lock these tools hold from looking up to writing."""
+    return hass.data.setdefault(_WRITING, asyncio.Lock())
+
+
+def _view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any]:
+    """Return the editor's view for this kind, set up the way Home Assistant does.
+
+    The same class, file, ID check and validation the config integration
+    registers, so a save here validates and writes like a save there.
+    """
+    views = hass.data.setdefault(_VIEWS, {})
+    if (view := views.get(kind.domain)) is not None:
+        return view
+
+    if kind.domain == AUTOMATION_DOMAIN:
+        view = EditAutomationConfigView(
+            AUTOMATION_DOMAIN,
+            "config",
+            AUTOMATION_CONFIG_PATH,
+            cv.string,
+            data_validator=async_validate_automation,
+        )
+    elif kind.domain == SCRIPT_DOMAIN:
+        view = EditScriptConfigView(
+            SCRIPT_DOMAIN,
+            "config",
+            SCRIPT_CONFIG_PATH,
+            cv.slug,
+            data_validator=async_validate_script,
+        )
+    else:
+        view = EditSceneConfigView(
+            SCENE_DOMAIN,
+            "config",
+            SCENE_CONFIG_PATH,
+            cv.string,
+            data_schema=SCENE_SCHEMA,
+        )
+
+    views[kind.domain] = view
+    return view
+
+
+async def async_read(hass: HomeAssistant, kind: Kind) -> Any | ToolResult:
+    """Return what the editor's file holds now, or why it could not be read."""
+    try:
+        return await _view(hass, kind).read_config(hass)
+    except HomeAssistantError as err:
+        return error(f"Could not read {kind.file}: {err}. Nothing changed.")
+
+
+def stored(hass: HomeAssistant, kind: Kind, current: Any, key: str) -> Any:
+    """Return the one stored under this key in the file, None if it is not there."""
+    # pylint: disable-next=protected-access
+    return _view(hass, kind)._get_value(hass, current, key)  # noqa: SLF001
+
+
+def _write(path: str, current: Any) -> None:
+    """Dump the file contents to YAML and write them, the way the editor does.
+
+    Dumped before the file is opened, so a dump that fails leaves the file
+    as it was. A big file takes a while to dump, so both run off the event
+    loop.
+    """
+    contents = dump(current)
+    write_utf8_file_atomic(path, contents)
+
+
+async def async_write(hass: HomeAssistant, kind: Kind, current: Any) -> None:
+    """Write the file back, the way the editor's view writes it."""
+    await hass.async_add_executor_job(_write, hass.config.path(kind.file), current)
+
+
+def put(hass: HomeAssistant, kind: Kind, current: Any, key: str, config: Any) -> None:
+    """Put one in the file contents, the way the editor's view does."""
+    # pylint: disable-next=protected-access
+    _view(hass, kind)._write_value(hass, current, key, config)  # noqa: SLF001
+
+
+def remove(hass: HomeAssistant, kind: Kind, current: Any, key: str) -> None:
+    """Take one out of the file contents, the way the editor's view does."""
+    # pylint: disable-next=protected-access
+    _view(hass, kind)._delete_value(hass, current, key)  # noqa: SLF001
+
+
+async def async_validate(
+    hass: HomeAssistant, kind: Kind, key: str, config: dict[str, Any]
+) -> str | None:
+    """Return why Home Assistant would not take this, None if it would.
+
+    The checks the editor's view runs before it writes anything.
+    """
+    view = _view(hass, kind)
+    try:
+        view.key_schema(key)
+        if view.data_validator is not None:
+            await view.data_validator(hass, key, config)
+        elif view.data_schema is not None:
+            view.data_schema(config)
+    except (probatio.Invalid, HomeAssistantError) as err:
+        return str(err)
+    return None
+
+
+def new_key(kind: Kind, config: dict[str, Any]) -> str | None:
+    """Return the ID a new one is stored under, None if it cannot have one.
+
+    An automation and a scene get a number, like the editor gives them. A
+    script is stored by its object ID, made from its alias like the editor
+    does, so a script without an alias cannot be made here.
+    """
+    if kind.domain != SCRIPT_DOMAIN:
+        return str(int(time.time() * 1000))
+    if not isinstance(alias := config.get("alias"), str) or not alias.strip():
+        return None
+    return slugify(alias)
+
+
+def entity_id_of(hass: HomeAssistant, kind: Kind, key: str) -> str | None:
+    """Return the entity of the one stored under this key, if there is one."""
+    return er.async_get(hass).async_get_entity_id(kind.domain, kind.platform, key)
+
+
+def domain_of(entity_id: str) -> str | None:
+    """Return the kind an entity ID is of, None if it is none of them."""
+    try:
+        domain = split_entity_id(entity_id)[0]
+    except ValueError:
+        return None
+    return domain if domain in KINDS else None
+
+
+def _relative(file: str, config_dir: str) -> str:
+    """Return a file the way a person finds it: from the configuration folder."""
+    try:
+        return str(PurePath(file).relative_to(config_dir))
+    except ValueError:
+        return file
+
+
+async def async_where_written(hass: HomeAssistant, kind: Kind, key: str) -> str:
+    """Return where the one stored under this key is written by hand.
+
+    Read from the configuration Home Assistant itself loads, packages and
+    includes and all, which remembers the file and line of everything in it.
+    """
+    try:
+        config = await async_hass_config_yaml(hass)
+    except HomeAssistantError:
+        return "in YAML Home Assistant could not read just now"
+
+    for _, block in config_per_platform(config, kind.domain):
+        # Scripts are a mapping by their object ID, the others a list.
+        items = (
+            block.items()
+            if kind.domain == SCRIPT_DOMAIN and isinstance(block, dict)
+            else [(block.get(CONF_ID), block)]
+            if isinstance(block, dict)
+            else []
+        )
+        for item_key, item in items:
+            if item_key != key or not (file := getattr(item, "__config_file__", None)):
+                continue
+            where = _relative(file, hass.config.config_dir)
+            if (line := getattr(item, "__line__", None)) is not None:
+                return f"in {where}, line {line}"
+            return f"in {where}"
+
+    return "in YAML, in a file Home Assistant does not say"
+
+
+async def async_stored_key(
+    hass: HomeAssistant, kind: Kind, entity_id: str, current: Any
+) -> str | ToolResult:
+    """Return the ID an entity is stored under in the editor's file.
+
+    Or why it is not there, saying only what Home Assistant knows: there is
+    no such entity, another integration provides it, or it is written by
+    hand, and then where.
+    """
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is None:
+        return _without_registry_entry(hass, kind, entity_id)
+
+    if entry.platform != kind.platform:
+        return error(
+            f"{entity_id} comes from the {entry.platform} integration, not "
+            f"from the {kind.domain} editor. Only that integration changes "
+            "it. Nothing changed."
+        )
+
+    if stored(hass, kind, current, entry.unique_id) is None:
+        where = await async_where_written(hass, kind, entry.unique_id)
+        return hand_written(entity_id, where)
+    return entry.unique_id
+
+
+def _without_registry_entry(
+    hass: HomeAssistant, kind: Kind, entity_id: str
+) -> ToolResult:
+    """Return why an entity without a registry entry is not changed here.
+
+    Without a unique ID it is not one the editor made. A scene can also be
+    made by `scene.create`, which leaves no trace of where it came from, so
+    that is said as one of two, not as fact.
+    """
+    if hass.states.get(entity_id) is None:
+        return error(f"There is no {kind.domain} {entity_id}. Nothing changed.")
+
+    if kind.domain == SCENE_DOMAIN:
+        return error(
+            f"{entity_id} has no ID, so the editor did not make it. Either it "
+            "was made with scene.create, and is gone after a restart, or it "
+            "is written by hand in YAML without an ID. Home Assistant does "
+            "not say which. Spook leaves both alone. Nothing changed."
+        )
+    return hand_written(
+        entity_id,
+        "without an ID, in configuration.yaml or a file it includes "
+        "(Home Assistant does not say which)",
+    )
+
+
+def hand_written(entity_id: str, where: str) -> ToolResult:
+    """Return why a hand-written one is left alone, and where it is."""
+    return error(
+        f"{entity_id} is written by hand, {where}. Spook leaves hand-written "
+        "YAML alone: only that file changes it, and a reload then picks it "
+        "up. Nothing changed."
+    )
+
+
+async def async_new_findings(
+    hass: HomeAssistant, kind: Kind, before: Any, after: dict[str, Any]
+) -> dict[str, list[Any]] | ToolResult:
+    """Return what the new configuration names that does not exist.
+
+    With the check spook__check_references runs, the way the repairs look
+    at a saved one. Only what is new: a ghost it had already is not the
+    caller's doing, and should not stop a change that has nothing to do
+    with it.
+    """
+    try:
+        found = await async_check_draft(hass, kind.domain, after)
+    except DraftError as err:
+        return error(f"{err}. Nothing was saved.")
+
+    # What is stored now may not validate at all: that is what the save may
+    # be fixing. It then had no references worth holding against the fix.
+    had: dict[str, list[str]] = {}
+    if isinstance(before, dict):
+        with suppress(DraftError):
+            had = await async_check_draft(hass, kind.domain, before)
+
+    new: dict[str, list[Any]] = {}
+    for label, references in found.items():
+        if fresh := [ref for ref in references if ref not in had.get(label, [])]:
+            new[label] = fresh
+
+    if entities := new.get("entities"):
+        new["entities"] = await async_describe_unknown_entities(hass, entities)
+    return new
+
+
+def refuse_findings(found: dict[str, list[Any]]) -> ToolResult:
+    """Return the refusal for a configuration that names what does not exist."""
+    return ToolResult(
+        data={
+            "error": (
+                "Nothing was saved: this names things that do not exist, "
+                "and Spook would report it as a repair the moment it is "
+                "saved. Fix it, or ask the person whether to save it anyway "
+                "with save_anyway."
+            ),
+            "found": found,
+        },
+        error=True,
+    )
+
+
+async def async_reload(
+    hass: HomeAssistant, kind: Kind, key: str, context: Context
+) -> None:
+    """Reload what changed, the way the editor's view does after a save.
+
+    Waited for, unlike the view, to say whether it loaded.
+    """
+    data = {CONF_ID: key} if kind.domain == AUTOMATION_DOMAIN else {}
+    await hass.services.async_call(
+        kind.domain, SERVICE_RELOAD, data, blocking=True, context=context
+    )
+
+
+def load_error(hass: HomeAssistant, kind: Kind, entity_id: str) -> str | None:
+    """Return why Home Assistant could not set this one up, if it says.
+
+    An automation or script that does not validate is set up unavailable,
+    with a repair issue of Home Assistant's own that holds the error.
+    """
+    for (domain, _), issue in ir.async_get(hass).issues.items():
+        placeholders = issue.translation_placeholders or {}
+        if (
+            domain == kind.domain
+            and issue.active
+            and placeholders.get("entity_id") == entity_id
+            and "error" in placeholders
+        ):
+            return placeholders["error"]
+    return None
+
+
+def loaded(hass: HomeAssistant, kind: Kind, key: str) -> dict[str, Any]:
+    """Return whether the one under this key runs now, and if not, why not."""
+    if (entity_id := entity_id_of(hass, kind, key)) is None:
+        return {
+            "loaded": False,
+            "load_error": (
+                f"Home Assistant did not set it up. Check that "
+                f"configuration.yaml includes {kind.file} under "
+                f"'{kind.domain}:', and the log."
+            ),
+        }
+
+    state = hass.states.get(entity_id)
+    answer: dict[str, Any] = {
+        "entity_id": entity_id,
+        "state": state.state if state is not None else None,
+        "loaded": state is not None and state.state != STATE_UNAVAILABLE,
+    }
+    if not answer["loaded"]:
+        answer["load_error"] = load_error(hass, kind, entity_id) or (
+            "Home Assistant did not say why. Check the log."
+        )
+    return answer
+
+
+async def async_used_by(hass: HomeAssistant, entity_id: str) -> list[dict[str, str]]:
+    """Return what uses this one, the way spook__find_usages finds it.
+
+    A script is used as an entity and as an action, `script.wake_up` both.
+    What it uses itself, like an automation turning itself off, goes with it.
+    """
+    used_by: dict[tuple[str, str], dict[str, str]] = {}
+    for usage in await async_find_usages(
+        hass, entity_id, reference_types_for(entity_id)
+    ):
+        if usage.id != entity_id:
+            used_by.setdefault((usage.kind, usage.id), usage.as_dict())
+    return list(used_by.values())
