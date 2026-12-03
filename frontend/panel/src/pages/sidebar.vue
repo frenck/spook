@@ -76,12 +76,16 @@ const shortcutEditing = ref<SpookSidebarShortcut | null>();
 // item, and a save waiting to be sent again is not sent.
 let session = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
+// A shortcut save or remove waits to be sent again. The dialog stays busy
+// meanwhile, so nothing typed in it is lost to the older values.
+const waiting = ref(false);
 watch(
   [editingPath, shortcutEditing],
   () => {
     session++;
     clearTimeout(retryTimer);
     retryTimer = undefined;
+    waiting.value = false;
   },
   // At once, not before the next render: an answer must not slip in
   // between closing a dialog and counting it closed.
@@ -100,9 +104,13 @@ onBeforeUnmount(() => {
  */
 const sendAgainLater = (again: () => Promise<void>) => {
   clearTimeout(retryTimer);
+  waiting.value = true;
   retryTimer = setTimeout(() => {
     retryTimer = undefined;
-    void again();
+    void again().finally(() => {
+      // Unless that one waits again.
+      waiting.value = retryTimer !== undefined;
+    });
   }, RETRY_AFTER);
 };
 
@@ -308,7 +316,7 @@ const removeShortcut = async () => {
     <SidebarShortcutDialog
       v-model:open="shortcutOpen"
       :shortcut="shortcutEditing ?? undefined"
-      :busy="busy"
+      :busy="busy || waiting"
       :refusal="refusal"
       @save="saveShortcut"
       @remove="removeShortcut"

@@ -25,7 +25,10 @@ import {
 const props = defineProps<{
   /** The shortcut to change, or undefined to add one. */
   shortcut: SpookSidebarShortcut | undefined;
-  /** Whether a change is on its way to Home Assistant. */
+  /**
+   * Whether a change is on its way to Home Assistant, or waits to be sent
+   * again. The fields hold still meanwhile: what is sent is what they show.
+   */
   busy: boolean;
   /** The path Spook refused the last time, and why. */
   refusal: { path: string; problem: SpookSidebarPathProblem } | undefined;
@@ -133,6 +136,7 @@ const save = () => {
               :variant="picked?.key === target.key ? 'solid' : 'soft'"
               :color="picked?.key === target.key ? 'primary' : 'neutral'"
               :data-target="target.key"
+              :disabled="busy"
               @click="pick(target)"
             >
               {{ t(`sidebar_page.targets.${target.key}`) }}
@@ -150,6 +154,7 @@ const save = () => {
             class="font-mono"
             :color="problem ? 'error' : undefined"
             :highlight="problem !== undefined"
+            :disabled="busy"
             data-path-field
           />
           <span
@@ -169,7 +174,7 @@ const save = () => {
           <span class="font-medium text-highlighted">
             {{ t("sidebar_page.fields.name") }}
           </span>
-          <UInput v-model="title" data-name-field />
+          <UInput v-model="title" :disabled="busy" data-name-field />
         </label>
 
         <label class="flex flex-col gap-1.5 text-sm">
@@ -182,6 +187,7 @@ const save = () => {
             class="font-mono"
             :color="iconInvalid ? 'error' : undefined"
             :highlight="iconInvalid"
+            :disabled="busy"
             data-icon-field
           />
           <span
@@ -208,6 +214,7 @@ const save = () => {
           <USwitch
             v-model="requireAdmin"
             :aria-label="t('sidebar_page.fields.admin_only')"
+            :disabled="busy"
             data-admin-field
           />
         </div>

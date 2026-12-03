@@ -495,6 +495,11 @@ describe("the sidebar page", () => {
 
     expect(refusals()).toBe(before);
     expect(inDialog("[data-save]")).not.toBeNull();
+    // What waits to be sent is what the fields show: they hold still.
+    const name = inDialog("[data-shortcut-form] [data-name-field]")!;
+    const input =
+      name instanceof HTMLInputElement ? name : name.querySelector("input")!;
+    expect(input.disabled).toBe(true);
 
     state.refuseShortcutChange = undefined;
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
