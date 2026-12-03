@@ -77,8 +77,12 @@ export class BrowserTab {
   // The title Spook last wrote, as it wrote it.
   private _wanted?: string;
 
-  // The icons of the page as Home Assistant had them, to put back.
-  private readonly _frontendIcons = new Map<HTMLLinkElement, string | null>();
+  // The icons of the page as Home Assistant had them, to put back. Weak: a
+  // link the frontend drops goes with it.
+  private readonly _frontendIcons = new WeakMap<
+    HTMLLinkElement,
+    string | null
+  >();
 
   private readonly _observer: MutationObserver;
 
