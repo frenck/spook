@@ -146,6 +146,33 @@ def test_a_state_holding_the_words_of_a_missing_key() -> None:
     )
 
 
+def test_a_value_home_assistant_could_not_convert() -> None:
+    """Test the value today_at() could not read goes, quotes in it and all."""
+    message = safe_error_message(
+        "TemplateError: could not convert str to datetime: 'hunter2' it's'"
+    )
+
+    assert "hunter2" not in message
+    assert message == "TemplateError: could not convert str to datetime: <value>"
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        '{"authToken": "hunter2", "room": "hallway"}',
+        "{'api_key': 'hunter2', 'room': 'hallway'}",
+        '{"password": hunter2, "room": "hallway"}',
+    ],
+)
+def test_a_credential_field_in_text(reason: str) -> None:
+    """Test a field holding a credential loses its value, not the rest."""
+    message = safe_error_message(reason)
+
+    assert "hunter2" not in message
+    assert "<secret>" in message
+    assert "hallway" in message
+
+
 def test_an_ordinary_message_stays_readable() -> None:
     """Test a message without anything a template read is left as it is."""
     assert safe_error_message("Nobody home") == "Nobody home"

@@ -96,8 +96,12 @@ def _run_row(trace: BaseTrace) -> JsonObjectType:
         None,
     )
 
+    # An error that ended the run goes before a stop: in parallel, another
+    # branch can have stopped on its own while this one failed.
     if short.get("state") == "running":
         row["ended"] = "still_running"
+    elif error and not (stop is not None and stop.get("error")):
+        row["ended"] = "error"
     elif stop is not None:
         # A stop action, which says why in its own words. Those words can
         # quote what went wrong, a URL with a login in it among them.

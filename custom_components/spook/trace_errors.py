@@ -46,6 +46,23 @@ _PYTHON_VALUE: Final = re.compile(
 )
 
 
+# Home Assistant's own conversions say it shorter, like "could not convert
+# str to datetime: 'hunter2'", and do not escape the value. Nothing after
+# it marks its end, so the rest of the message goes with it.
+_CONVERSION_VALUE: Final = re.compile(
+    r"(?P<lead>could not convert str to \w+: ).*", re.DOTALL
+)
+
+# A field that holds a credential, written as JSON or as Python writes a
+# dictionary, like {"authToken": "abc"}. Its value goes, its name stays.
+_CREDENTIAL_FIELD: Final = re.compile(
+    r"(?P<lead>(?P<quote>['\"])[^'\"]*(?:token|password|passwd|secret|api_?key"
+    r"|auth\w*)(?P=quote)\s*:\s*)(?P<value>'(?:[^'\\]|\\.)*'"
+    r"|\"(?:[^\"\\]|\\.)*\"|[^\s,}]+)",
+    re.IGNORECASE,
+)
+
+
 # A numeric state condition quotes the state it could not read as a number,
 # unescaped too. The words after it mark where it ends.
 _NUMERIC_STATE: Final = re.compile(
@@ -78,4 +95,6 @@ def safe_error_message(message: str) -> str:
     message = _MISSING_KEY.sub(r"\g<lead><name>", message)
     message = _TEMPLATE_SOURCE.sub("<template>", message)
     message = _PYTHON_VALUE.sub(r"\g<lead><value>", message)
+    message = _CONVERSION_VALUE.sub(r"\g<lead><value>", message)
+    message = _CREDENTIAL_FIELD.sub(r"\g<lead><secret>", message)
     return str(without_secrets(message))[:_MESSAGE_LENGTH]

@@ -848,6 +848,36 @@ async def test_the_step_that_ended_the_run(
     assert failed["at_step"] == "action/1"
 
 
+async def test_an_error_goes_before_a_stop_in_parallel(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a branch that failed ended the run, though another one stopped."""
+
+    async def _fail(_call: Any) -> None:
+        message = "The bulb flickered"
+        raise HomeAssistantError(message)
+
+    hass.services.async_register("test", "fail", _fail)
+    await async_automations(
+        hass,
+        {
+            "id": "both",
+            "alias": "Both",
+            "triggers": [{"trigger": "event", "event_type": "both"}],
+            "actions": [{"parallel": [{"action": "test.fail"}, {"stop": "Done here"}]}],
+        },
+    )
+    hass.bus.async_fire("both")
+    await hass.async_block_till_done()
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id="automation.both")
+
+    [failed] = result.data["runs"]
+    assert failed["ended"] == "error"
+    assert failed["error"] == "The bulb flickered"
+    assert "reason" not in failed
+
+
 async def test_more_runs_than_can_be_asked_for(
     hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
