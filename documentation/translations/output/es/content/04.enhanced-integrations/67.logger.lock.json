@@ -1,0 +1,87 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/67.logger.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/67.logger.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2a0ec36901ca38d4",
+      "source": "1f4895241ef44237",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "debug logging": "registro de depuración",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "8ef3afaf9e5d180f",
+      "source": "d5c1ec12942f7c92",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "debug logging": "registro de depuración",
+        "integration": "integración",
+        "trigger": "disparador"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "fea3fdf0a3ae84e8",
+      "source": "6a61f4bc07bb9c66",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-integration-log-level",
+      "hash": "8c1027dd5e2df352",
+      "source": "9a8e773f0a97d3a6",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Integration": "Integración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "custom integration": "integración personalizada",
+        "debug logging": "registro de depuración",
+        "integration": "integración",
+        "label": "etiqueta",
+        "logs": "registros",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

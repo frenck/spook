@@ -1913,6 +1913,20 @@ Data:
 
 Documentation: https://spook.boo/light#turn-on-for
 
+## logger
+
+### `logger.set_integration_level`: Set integration log level
+
+Sets how much an integration logs, like Enable debug logging on its integration page does. Set it back to Default to stop.
+
+Data:
+
+- `integration` (required, text): The integration to set the log level of, by domain. Example: `hue`.
+- `level` (optional, one of `debug`, `info`, `warning`, `error`, `critical`, `notset`): How much the integration logs. Default puts it back to the level it would have had without this. Default: `debug`.
+- `persistence` (optional, one of `none`, `once`, `permanent`): How long the level stays. Default: `once`.
+
+Documentation: https://spook.boo/logger#set-integration-log-level
+
 ## media_player
 
 ### `media_player.decrease_volume`: Decrease volume
@@ -2497,6 +2511,22 @@ Data:
 - `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
 
 Documentation: https://spook.boo/switch#turn-on-for
+
+## system_log
+
+### `system_log.list`: List errors and warnings
+
+Lists the errors and warnings of the logs page, the most recent first, with the integration each is about, how often it happened and when.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `level` (optional, list, each one of `critical`, `error`, `warning`): Only list the entries of these levels.
+- `integration` (optional, text, one or a list): Only list the entries about these integrations, by domain. Example: `hue`.
+- `limit` (optional, number): At most this many entries, the most recent ones. Leave it empty for all of them. Example: `10`.
+
+Documentation: https://spook.boo/system-log#list-errors-and-warnings
 
 ## threshold
 

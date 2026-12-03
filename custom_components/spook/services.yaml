@@ -2879,6 +2879,87 @@ persistent_notification_list:
     Notifications in the sidebar, with their ID, title, message and when they
     were created.
 
+logger_set_integration_level:
+  name: Set integration log level 👻
+  description: >-
+    Sets how much an integration logs, like Enable debug logging on its
+    integration page does. Set it back to Default to stop.
+  fields:
+    integration:
+      name: Integration
+      description: The integration to set the log level of, by domain.
+      required: true
+      example: hue
+      selector:
+        text:
+    level:
+      name: Log level
+      description: >-
+        How much the integration logs. Default puts it back to the level it
+        would have had without this.
+      required: false
+      default: debug
+      selector:
+        select:
+          translation_key: logger_level
+          options:
+            - debug
+            - info
+            - warning
+            - error
+            - critical
+            - notset
+    persistence:
+      name: Keep
+      description: How long the level stays.
+      required: false
+      default: once
+      selector:
+        select:
+          translation_key: logger_persistence
+          options:
+            - none
+            - once
+            - permanent
+
+system_log_list:
+  name: List errors and warnings 👻
+  description: >-
+    Lists the errors and warnings of the logs page, the most recent first,
+    with the integration each is about, how often it happened and when.
+  fields:
+    level:
+      name: Log level
+      description: Only list the entries of these levels.
+      required: false
+      selector:
+        select:
+          multiple: true
+          translation_key: system_log_level
+          options:
+            - critical
+            - error
+            - warning
+    integration:
+      name: Integration
+      description: Only list the entries about these integrations, by domain.
+      required: false
+      example: hue
+      selector:
+        text:
+          multiple: true
+    limit:
+      name: Limit
+      description: >-
+        At most this many entries, the most recent ones. Leave it empty for all
+        of them.
+      required: false
+      example: 10
+      selector:
+        number:
+          min: 1
+          mode: box
+
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-

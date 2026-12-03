@@ -1,0 +1,73 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/67.logger.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/67.logger.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "368341d13ecc0b07",
+      "source": "1f4895241ef44237",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "debug logging": "log de depuração",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "5ba91b2bb341f27f",
+      "source": "d5c1ec12942f7c92",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "debug logging": "log de depuração",
+        "integration": "integração",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "ed396dd46bcc31e9",
+      "source": "6a61f4bc07bb9c66",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-integration-log-level",
+      "hash": "eff27d57b3154839",
+      "source": "9a8e773f0a97d3a6",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Integration": "Integração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "custom integration": "integração personalizada",
+        "debug logging": "log de depuração",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

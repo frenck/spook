@@ -1,0 +1,75 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/68.system-log.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/68.system-log.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "dfa5f5b2832eff43",
+      "source": "04d1be3d1d3f7213",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "integration": "integratie",
+        "logs": "logboeken"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "09410e35cf25143f",
+      "source": "4498d27c19ad957a",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem",
+        "Logs": "Logboeken",
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "logs": "logboeken"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "5e23ef6d0580764d",
+      "source": "2cd03fba886a4d4b",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-errors-and-warnings",
+      "hash": "5c0946ec7662343a",
+      "source": "2760244fa2f87aa1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Integration": "Integratie",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

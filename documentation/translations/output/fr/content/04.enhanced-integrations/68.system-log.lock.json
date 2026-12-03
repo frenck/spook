@@ -1,0 +1,97 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/68.system-log.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/68.system-log.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3a40b0c2f8a50449",
+      "source": "04d1be3d1d3f7213",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "integration": "intégration",
+        "logs": "journaux",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "93be5ec429e85bab",
+      "source": "4498d27c19ad957a",
+      "glossary": {
+        "Settings": "Paramètres",
+        "System": "Système",
+        "Logs": "Journaux",
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "integration": "intégration",
+        "logs": "journaux",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "92f10a9a0b4cc4ca",
+      "source": "2cd03fba886a4d4b",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-errors-and-warnings",
+      "hash": "9967675bf2226b18",
+      "source": "2760244fa2f87aa1",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Integration": "Intégration",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "restart": "redémarrer",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "integer": "entier",
+        "list": "liste",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

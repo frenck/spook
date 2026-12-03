@@ -1,0 +1,71 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/67.logger.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/67.logger.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "66ea7524c144bcac",
+      "source": "1f4895241ef44237",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "debug logging": "Debug-Protokoll",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "8c64c22d47792655",
+      "source": "d5c1ec12942f7c92",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "debug logging": "Debug-Protokoll",
+        "integration": "Integration",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "638c0075e94b61c1",
+      "source": "6a61f4bc07bb9c66",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-integration-log-level",
+      "hash": "b00e745aed66db06",
+      "source": "9a8e773f0a97d3a6",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Integration": "Integration",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "custom integration": "benutzerdefinierte Integration",
+        "debug logging": "Debug-Protokoll",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

@@ -628,6 +628,12 @@
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
     },
+    "logger_set_integration_level": {
+      "service": "mdi:bug-check"
+    },
+    "system_log_list": {
+      "service": "mdi:format-list-bulleted-type"
+    },
     "person_add_device_tracker": {
       "service": "mdi:account-plus"
     },

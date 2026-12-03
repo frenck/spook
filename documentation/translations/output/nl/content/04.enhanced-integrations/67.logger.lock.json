@@ -1,0 +1,71 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/67.logger.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/67.logger.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "573ee22bf5a05c5b",
+      "source": "1f4895241ef44237",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "debug logging": "debug-logging",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "a5a7211d56205c54",
+      "source": "d5c1ec12942f7c92",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "debug logging": "debug-logging",
+        "integration": "integratie",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "77176dd898b88b15",
+      "source": "6a61f4bc07bb9c66",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-integration-log-level",
+      "hash": "5278e92937c3bc81",
+      "source": "9a8e773f0a97d3a6",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Integration": "Integratie",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "custom integration": "aangepaste integratie",
+        "debug logging": "debug-logging",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

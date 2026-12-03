@@ -361,6 +361,30 @@
         "bottom": "Bottom",
         "top": "Top"
       }
+    },
+    "logger_level": {
+      "options": {
+        "debug": "Debug",
+        "info": "Info",
+        "warning": "Warning",
+        "error": "Error",
+        "critical": "Critical",
+        "notset": "Default"
+      }
+    },
+    "logger_persistence": {
+      "options": {
+        "none": "Until Home Assistant restarts",
+        "once": "Also through the next restart",
+        "permanent": "Until you change it"
+      }
+    },
+    "system_log_level": {
+      "options": {
+        "critical": "Critical",
+        "error": "Error",
+        "warning": "Warning"
+      }
     }
   },
   "conditions": {
@@ -942,6 +966,9 @@
     },
     "config_entry_not_found": {
       "message": "Integration entry {config_entry_id} not found."
+    },
+    "logger_integration_not_found": {
+      "message": "Integration {integration} not found. Use its domain, like hue."
     },
     "cycle_options_unsupported": {
       "message": "{entity_id} does not have {options}, so it cannot step through them. It has: {values}."
@@ -3831,6 +3858,42 @@
     "persistent_notification_list": {
       "name": "List notifications",
       "description": "Lists the persistent notifications, oldest first: the ones under Notifications in the sidebar, with their ID, title, message and when they were created."
+    },
+    "logger_set_integration_level": {
+      "name": "Set integration log level",
+      "description": "Sets how much an integration logs, like Enable debug logging on its integration page does. Set it back to Default to stop.",
+      "fields": {
+        "integration": {
+          "name": "Integration",
+          "description": "The integration to set the log level of, by domain."
+        },
+        "level": {
+          "name": "Log level",
+          "description": "How much the integration logs. Default puts it back to the level it would have had without this."
+        },
+        "persistence": {
+          "name": "Keep",
+          "description": "How long the level stays."
+        }
+      }
+    },
+    "system_log_list": {
+      "name": "List errors and warnings",
+      "description": "Lists the errors and warnings of the logs page, the most recent first, with the integration each is about, how often it happened and when.",
+      "fields": {
+        "level": {
+          "name": "Log level",
+          "description": "Only list the entries of these levels."
+        },
+        "integration": {
+          "name": "Integration",
+          "description": "Only list the entries about these integrations, by domain."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "At most this many entries, the most recent ones. Leave it empty for all of them."
+        }
+      }
     },
     "recorder_import_statistics": {
       "name": "Import statistics",
