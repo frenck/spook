@@ -70,8 +70,8 @@
     },
     {
       "id": "enable-an-integration-again",
-      "hash": "65869b195ece301e",
-      "source": "24ea64e7507d3c00",
+      "hash": "15707a751c7864ab",
+      "source": "d8ae75a80544f8a7",
       "glossary": {
         "automation": "Automation",
         "device": "Gerät",
@@ -110,8 +110,8 @@
     },
     {
       "id": "restart-an-integration-that-failed",
-      "hash": "f78d8c7910b81f38",
-      "source": "c1a3f4d12ca8d89f",
+      "hash": "9445a2ef9ecfa380",
+      "source": "59fc3ee84580e5ae",
       "glossary": {
         "action": "Aktion",
         "condition": "Bedingung",

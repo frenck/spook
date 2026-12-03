@@ -70,8 +70,8 @@
     },
     {
       "id": "enable-an-integration-again",
-      "hash": "1c4726e9392215a8",
-      "source": "24ea64e7507d3c00",
+      "hash": "0341b3ba57765d2c",
+      "source": "d8ae75a80544f8a7",
       "glossary": {
         "automation": "自动化",
         "device": "设备",
@@ -111,8 +111,8 @@
     },
     {
       "id": "restart-an-integration-that-failed",
-      "hash": "122f8c0a5a878248",
-      "source": "c1a3f4d12ca8d89f",
+      "hash": "e64cbd664c75e389",
+      "source": "59fc3ee84580e5ae",
       "glossary": {
         "action": "动作",
         "condition": "条件",

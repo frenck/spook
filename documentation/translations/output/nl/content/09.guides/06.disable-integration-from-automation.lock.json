@@ -70,8 +70,8 @@
     },
     {
       "id": "enable-an-integration-again",
-      "hash": "bfd50939b480f1f9",
-      "source": "24ea64e7507d3c00",
+      "hash": "2d77144afa68ea03",
+      "source": "d8ae75a80544f8a7",
       "glossary": {
         "automation": "automatisering",
         "device": "apparaat",
@@ -110,8 +110,8 @@
     },
     {
       "id": "restart-an-integration-that-failed",
-      "hash": "eb36f258787fdc0d",
-      "source": "c1a3f4d12ca8d89f",
+      "hash": "b738f5bf3609aedd",
+      "source": "59fc3ee84580e5ae",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",

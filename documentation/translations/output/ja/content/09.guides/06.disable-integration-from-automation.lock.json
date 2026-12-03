@@ -70,8 +70,8 @@
     },
     {
       "id": "enable-an-integration-again",
-      "hash": "da67f70c3f942a1f",
-      "source": "24ea64e7507d3c00",
+      "hash": "05474fd42abf4d19",
+      "source": "d8ae75a80544f8a7",
       "glossary": {
         "automation": "オートメーション",
         "device": "デバイス",
@@ -111,8 +111,8 @@
     },
     {
       "id": "restart-an-integration-that-failed",
-      "hash": "9c8abf98143e2ab4",
-      "source": "c1a3f4d12ca8d89f",
+      "hash": "382eb71bc99b635c",
+      "source": "59fc3ee84580e5ae",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
