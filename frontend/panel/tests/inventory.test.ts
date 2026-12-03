@@ -12,6 +12,7 @@ import {
   saveFile,
   toCsv,
 } from "../src/inventory";
+import { RETRY_AFTER } from "../src/composables/rules";
 import { homeAssistant, mountPanel } from "./home-assistant";
 
 afterEach(() => {
@@ -204,7 +205,7 @@ describe("the export on the things page", () => {
   it("says so when the list cannot be had, and saves nothing", async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click");
     const { hass, state } = homeAssistant();
-    state.refuseInventory = { code: "not_loaded", message: "Spook went" };
+    state.refuseInventory = { code: "unknown_error", message: "Broken" };
 
     const { wrapper } = await mountPanel(hass, "/things");
     await wrapper.find('[data-inventory-format="json"]').trigger("click");
@@ -219,6 +220,69 @@ describe("the export on the things page", () => {
     );
     // A toast closes itself on a timer: not into an environment that went.
     wrapper.unmount();
+  });
+
+  it("asks again while Spook reloads, and saves the file once it is back", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:spook/file");
+    vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    const { hass, state, callWS } = homeAssistant();
+    state.refuseInventory = { code: "not_loaded", message: "Spook went" };
+
+    const { wrapper } = await mountPanel(hass, "/things");
+    const button = () => wrapper.find('[data-inventory-format="json"]');
+    await button().trigger("click");
+    await flushPromises();
+
+    // Not refused, only too early: no toast, and the button keeps waiting.
+    expect(saved).toEqual([]);
+    expect(document.body.textContent).not.toContain("Spook went");
+    expect(
+      wrapper.find('[data-inventory-format="entities"]').attributes("disabled"),
+    ).toBeDefined();
+
+    state.refuseInventory = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/inventory/list",
+      ),
+    ).toHaveLength(2);
+    expect(saved).toEqual([
+      expect.stringMatching(
+        /^home-assistant-devices-and-entities-\d{4}-\d{2}-\d{2}\.json$/,
+      ),
+    ]);
+    expect(
+      wrapper.find('[data-inventory-format="entities"]').attributes("disabled"),
+    ).toBeUndefined();
+  });
+
+  it("stops asking once the page is gone", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS } = homeAssistant();
+    state.refuseInventory = { code: "not_loaded", message: "Spook went" };
+
+    const { wrapper } = await mountPanel(hass, "/things");
+    await wrapper.find('[data-inventory-format="json"]').trigger("click");
+    await flushPromises();
+    wrapper.unmount();
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER * 2);
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/inventory/list",
+      ),
+    ).toHaveLength(1);
   });
 
   it("is there when Spook's happiness is not", async () => {

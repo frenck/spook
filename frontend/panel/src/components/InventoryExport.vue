@@ -5,8 +5,9 @@
  * at that moment.
  */
 import { fetchInventory } from "@spook/shared/websocket/inventory-list";
-import { ref } from "vue";
+import { onScopeDispose, ref } from "vue";
 import PanelCard from "./PanelCard.vue";
+import { problemOf, RETRY_AFTER } from "../composables/rules";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
 import {
@@ -28,22 +29,40 @@ const FORMATS: { format: InventoryFormat; icon: string }[] = [
 
 // The format being made right now: one at a time, the buttons wait.
 const making = ref<InventoryFormat>();
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let gone = false;
 
 const download = async (format: InventoryFormat) => {
+  retryTimer = undefined;
   making.value = format;
   try {
     saveFile(inventoryFile(await fetchInventory(hass.value), format));
   } catch (error) {
-    toast.add({
-      color: "error",
-      icon: "i-mdi-alert-circle-outline",
-      title: t("inventory.failed"),
-      description: (error as { message?: string } | undefined)?.message,
-    });
-  } finally {
-    making.value = undefined;
+    // Spook reloads, or Home Assistant starts: asked too early, not
+    // refused. The button keeps spinning and asks again in a moment,
+    // unless the page went.
+    if (problemOf(error) === "not_loaded") {
+      if (!gone) {
+        retryTimer = setTimeout(() => void download(format), RETRY_AFTER);
+        return;
+      }
+    } else {
+      toast.add({
+        color: "error",
+        icon: "i-mdi-alert-circle-outline",
+        title: t("inventory.failed"),
+        description: (error as { message?: string } | undefined)?.message,
+      });
+    }
   }
+
+  making.value = undefined;
 };
+
+onScopeDispose(() => {
+  gone = true;
+  clearTimeout(retryTimer);
+});
 </script>
 
 <template>
