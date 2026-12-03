@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import EVENT_COMPONENT_LOADED
+from homeassistant.const import (
+    EVENT_COMPONENT_LOADED,
+    EVENT_SERVICE_REGISTERED,
+    EVENT_SERVICE_REMOVED,
+)
 from homeassistant.core import valid_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import Integration, async_get_integrations
@@ -14,6 +18,7 @@ from ....entity_filtering import (
     async_drop_existing_action_names,
     async_get_all_entity_ids,
     async_is_gone_on_record,
+    async_is_ignored_entity_id,
 )
 from ....entity_suggestions import async_describe_unknown_entities
 from ....helper_sources import SOURCE_OPTION_KEYS
@@ -76,6 +81,10 @@ class SpookRepair(AbstractSpookRepair):
     inspect_events = {
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
+        # An existing action is left alone, so an action coming or going
+        # changes the answer.
+        EVENT_SERVICE_REGISTERED,
+        EVENT_SERVICE_REMOVED,
     }
     inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = True
@@ -110,6 +119,9 @@ class SpookRepair(AbstractSpookRepair):
                 for value in _strings_in(dict(entry.options))
                 if value not in known_entity_ids
                 and valid_entity_id(value)
+                # A notification is never reported, gone on record or not:
+                # it has no state, so naming one points at nothing anyway.
+                and not async_is_ignored_entity_id(self.hass, value)
                 and async_is_gone_on_record(self.hass, value)
             }
             # An action has the shape of an entity ID too. `notify.phone` in

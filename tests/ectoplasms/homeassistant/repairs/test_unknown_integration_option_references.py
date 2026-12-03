@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.const import EVENT_SERVICE_REGISTERED, EVENT_SERVICE_REMOVED
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_integration_option_references import (
@@ -141,6 +142,49 @@ async def test_an_existing_action_with_a_gone_entity_id_is_not_reported(
     } == {"notify.phone"}, "the premise"
 
     entry = _adaptive_lighting(hass, ["notify.phone"])
+    await _async_look(hass)
+
+    assert async_issue_about(issue_registry, _issue_id(entry)) is None
+
+
+async def test_an_action_coming_and_going_changes_the_answer(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test registering or removing the action is watched for."""
+    assert EVENT_SERVICE_REGISTERED in SpookRepair.inspect_events
+    assert EVENT_SERVICE_REMOVED in SpookRepair.inspect_events
+
+    async_delete_entity(hass, "notify.phone")
+    entry = _adaptive_lighting(hass, ["notify.phone"])
+    await _async_look(hass)
+    assert async_issue_about(issue_registry, _issue_id(entry)) is not None
+
+    hass.services.async_register("notify", "phone", lambda _call: None)
+    await _async_look(hass)
+    assert async_issue_about(issue_registry, _issue_id(entry)) is None
+
+    hass.services.async_remove("notify", "phone")
+    await _async_look(hass)
+    assert async_issue_about(issue_registry, _issue_id(entry)) is not None
+
+
+async def test_a_notification_is_never_reported(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a deleted notification is left alone, evidence or not.
+
+    Home Assistant gives a notification no state, so naming one points at
+    nothing either way.
+    """
+    async_delete_entity(hass, "persistent_notification.gone")
+    assert {
+        deleted.entity_id for deleted in entity_registry.deleted_entities.values()
+    } == {"persistent_notification.gone"}, "the premise"
+
+    entry = _adaptive_lighting(hass, ["persistent_notification.gone"])
     await _async_look(hass)
 
     assert async_issue_about(issue_registry, _issue_id(entry)) is None
