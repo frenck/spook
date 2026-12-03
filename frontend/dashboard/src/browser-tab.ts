@@ -265,6 +265,46 @@ export const followBrowserTab = (
 // the same one.
 const STARTED = Symbol.for("spook.browser-tab");
 
+type PageConnection = Promise<{ conn: Connection }>;
+
+/**
+ * The connection the frontend opens for every page, once it has one.
+ *
+ * The page loads the frontend's core, which sets `window.hassConnection`,
+ * and its app, which loads this bundle, side by side. The app can be first
+ * (the frontend handles that case itself, in `_initializeHass`), so the
+ * connection may not be there yet. Then this waits for the frontend to set
+ * it: a setter in its place, swapped back for the plain property on the
+ * first write.
+ */
+export const pageConnection = (): PageConnection => {
+  const page = window as unknown as { hassConnection?: PageConnection };
+  if (page.hassConnection) {
+    return page.hassConnection;
+  }
+
+  return new Promise((resolve) => {
+    // Somebody else may be waiting the same way. They hear about it too.
+    const waiting = Object.getOwnPropertyDescriptor(window, "hassConnection");
+
+    Object.defineProperty(window, "hassConnection", {
+      configurable: true,
+      enumerable: true,
+      get: () => waiting?.get?.call(window),
+      set: (connection: PageConnection) => {
+        Object.defineProperty(window, "hassConnection", {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          value: connection,
+        });
+        waiting?.set?.call(window, connection);
+        resolve(connection);
+      },
+    });
+  });
+};
+
 /**
  * Starts following, over the connection the frontend opens for every page.
  * The bundle has no `hass` of its own: that only reaches elements.
@@ -279,14 +319,8 @@ export const startBrowserTab = (): void => {
   }
   page[STARTED] = true;
 
-  // The `my:` icons declare it with the one method they use. This needs the
-  // connection as `hass` has it, which is the same object.
-  const connection = (
-    window as unknown as { hassConnection?: Promise<{ conn: Connection }> }
-  ).hassConnection;
-
-  connection
-    ?.then(({ conn }) => followBrowserTab(conn))
+  pageConnection()
+    .then(({ conn }) => followBrowserTab(conn))
     .catch(() => {
       // No connection, no settings: the tab stays Home Assistant's own.
     });

@@ -4,6 +4,7 @@ import {
   BrowserTab,
   followBrowserTab,
   ownTitle,
+  pageConnection,
   RETRY_AFTER,
   startBrowserTab,
 } from "../src/browser-tab";
@@ -330,6 +331,57 @@ describe("starting", () => {
       delete (window as unknown as Record<symbol, unknown>)[
         Symbol.for("spook.browser-tab")
       ];
+    }
+  });
+
+  it("waits for a connection the frontend sets after the bundle ran", async () => {
+    const fake = fakeConnection();
+    const page = window as unknown as {
+      hassConnection?: Promise<{ conn: HomeAssistant["connection"] }>;
+    };
+
+    try {
+      // The app of the frontend, and so this bundle, ran before its core.
+      startBrowserTab();
+      await observed();
+      expect(fake.subscribeMessage).not.toHaveBeenCalled();
+
+      const connection = Promise.resolve({ conn: fake.connection });
+      page.hassConnection = connection;
+      await observed();
+
+      expect(fake.subscribeMessage).toHaveBeenCalledTimes(1);
+      // The frontend reads back what it set, as a plain property again.
+      expect(page.hassConnection).toBe(connection);
+      expect(
+        Object.getOwnPropertyDescriptor(window, "hassConnection")?.writable,
+      ).toBe(true);
+    } finally {
+      delete page.hassConnection;
+      delete (window as unknown as Record<symbol, unknown>)[
+        Symbol.for("spook.browser-tab")
+      ];
+    }
+  });
+
+  it("lets somebody else waiting for the connection hear about it too", async () => {
+    const fake = fakeConnection();
+    const page = window as unknown as {
+      hassConnection?: Promise<{ conn: HomeAssistant["connection"] }>;
+    };
+
+    try {
+      const first = pageConnection();
+      const second = pageConnection();
+
+      const connection = Promise.resolve({ conn: fake.connection });
+      page.hassConnection = connection;
+
+      await expect(first).resolves.toEqual({ conn: fake.connection });
+      await expect(second).resolves.toEqual({ conn: fake.connection });
+      expect(page.hassConnection).toBe(connection);
+    } finally {
+      delete page.hassConnection;
     }
   });
 });
