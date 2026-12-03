@@ -2229,7 +2229,7 @@
         },
         "options": {
           "name": "Options",
-          "description": "Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through all of each light's own effects."
+          "description": "Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect."
         }
       }
     },
@@ -2243,7 +2243,7 @@
         },
         "options": {
           "name": "Options",
-          "description": "Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through all of each light's own effects."
+          "description": "Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect."
         }
       }
     },

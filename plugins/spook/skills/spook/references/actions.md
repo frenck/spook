@@ -1784,7 +1784,7 @@ Target: `light` entities, or the devices, areas, floors and labels holding them.
 Data:
 
 - `cycle` (optional, boolean): Go round to the first after the last. Turned off, a light at the last stays there. Default: `true`.
-- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through all of each light's own effects. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
 
 Documentation: https://spook.boo/light#next-and-previous-effect
 
@@ -1797,7 +1797,7 @@ Target: `light` entities, or the devices, areas, floors and labels holding them.
 Data:
 
 - `cycle` (optional, boolean): Go round to the last before the first. Turned off, a light at the first stays there. Default: `true`.
-- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through all of each light's own effects. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
 
 Documentation: https://spook.boo/light#next-and-previous-effect
 
