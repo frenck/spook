@@ -20,6 +20,7 @@ BRAND_DIRECTORIES = [
             "spook_attribute_as_sensor",
             "spook_calibration",
             "spook_count",
+            "spook_device_note",
             "spook_inverse",
             "spook_read_only",
             "spook_recurring_task",

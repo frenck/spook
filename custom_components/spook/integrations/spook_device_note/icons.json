@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "text": {
+      "note": {
+        "default": "mdi:note-text-outline"
+      }
+    }
+  }
+}

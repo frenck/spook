@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "33272ce7c9112d4a",
-      "source": "9178f55f4d6e8482",
+      "hash": "f6a22dbb4c6c16b8",
+      "source": "ae1c3d1e3edfb755",
       "glossary": {
         "attribute": "属性",
+        "device": "设备",
         "entity": "实体",
         "helper": "辅助元素",
         "state": "状态"
@@ -18,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "755e74204ae4890f",
-      "source": "968535e40bcd6c50",
+      "hash": "fb97611a9eaaa400",
+      "source": "612c727e87e59a4b",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",

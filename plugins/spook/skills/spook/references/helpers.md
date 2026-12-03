@@ -2,7 +2,7 @@
 
 # Spook helpers
 
-Each helper is an integration of its own, made under Settings > Devices & services > Helpers, or by starting its config flow by the domain below. Most read a source entity and make a new entity out of it. A recurring task needs no source: it counts days on its own, unless you give it a sensor to count with.
+Each helper is an integration of its own, made under Settings > Devices & services > Helpers, or by starting its config flow by the domain below. Most read a source entity and make a new entity out of it. A recurring task needs no source: it counts days on its own, unless you give it a sensor to count with. A device note takes a device, and puts a text entity holding the note on it.
 
 ### `spook_attribute_as_sensor`: Attribute as sensor 👻
 
@@ -47,6 +47,17 @@ Options:
 - `target`: What to count. Entities, devices, areas, floors or labels. Hidden, config and diagnostic entities only count when picked by hand, or as a member of a group in the selection. A group counts its members, never itself.
 
 Documentation: https://spook.boo/count
+
+### `spook_device_note`: Device note 👻
+
+A note on a device, shown on its page: the battery it takes, where it is, when you bought it. Write it, change it, right there on the device page.
+
+Options:
+
+- `device_id`: Device. The device the note is about. The note shows up on its page.
+- `note`: Note. Like "CR2032, spare in the hallway cupboard". Optional: you can write it on the device page too.
+
+Documentation: https://spook.boo/device-note
 
 ### `spook_inverse`: Inverse 👻
 

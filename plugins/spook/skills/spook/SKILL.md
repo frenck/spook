@@ -9,7 +9,7 @@ license: MIT
 Spook is a custom integration for Home Assistant. It does two things:
 
 - **Finds ghosts.** It watches automations, scripts, dashboards, helpers, groups, scenes, the energy dashboard and more for references to entities, devices, areas, floors, labels, actions, triggers and conditions that do not exist. It also points out leftovers: empty areas and floors, unused labels and blueprints, orphaned statistics. Every finding is an issue in Repairs, under the `spook` domain.
-- **Adds the tools Home Assistant leaves out.** Actions, automation triggers and conditions, and a few helpers (attribute as sensor, calibration, count, inverse, read-only copy, recurring task, time in state).
+- **Adds the tools Home Assistant leaves out.** Actions, automation triggers and conditions, and a few helpers (attribute as sensor, calibration, count, device note, inverse, read-only copy, recurring task, time in state).
 
 Reach for this skill when Spook is installed and the job is cleaning up a Home Assistant instance, managing its registries (areas, floors, labels, categories, entity IDs) from an agent, or writing automations that need something core does not offer.
 

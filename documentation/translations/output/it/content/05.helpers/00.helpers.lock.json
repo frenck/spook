@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6436a181fee6204e",
-      "source": "9178f55f4d6e8482",
+      "hash": "55b13a287841038f",
+      "source": "ae1c3d1e3edfb755",
       "glossary": {
         "attribute": "attributo",
+        "device": "dispositivo",
         "entity": "entità",
         "helper": "aiutante",
         "state": "stato"
@@ -18,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "1f7c365c24dcb630",
-      "source": "968535e40bcd6c50",
+      "hash": "73f854d1e3cd90b4",
+      "source": "612c727e87e59a4b",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",

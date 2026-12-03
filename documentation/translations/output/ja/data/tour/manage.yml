@@ -10,7 +10,7 @@ description: Spookは、すでに使っているHome Assistantの場所にアク
 hero:
   headline: 道具箱のその他 🧰
   title: 👻と入力。全部見えます。
-  description: Spookは{actions}個のアクション、6つのヘルパー、そして家の中のあらゆるものを数えるセンサーを追加します。覚えるリストはありません。アクションやヘルパーを追加するときにゴーストで検索すれば、Spookが持ってくるものだけが出てきます。どの言語でも使えます。
+  description: Spookは{actions}個のアクション、8つのヘルパー、そして家の中のあらゆるものを数えるセンサーを追加します。覚えるリストはありません。アクションやヘルパーを追加するときにゴーストで検索すれば、Spookが持ってくるものだけが出てきます。どの言語でも使えます。
   screenshot: actions-ghost-search
   alt: Home Assistantの「アクションを追加」ダイアログ。ゴーストの絵文字で検索し、スヌーズ、温度を上げる、位置を上げるなどのSpookのアクションが一覧になっています。
 
@@ -52,6 +52,9 @@ sections:
       - title: 定期タスク
         description: フィルターを90日ごとに交換。期限、次の期限、そして終わったら押すボタン。
         icon: i-mdi-calendar-refresh
+      - title: デバイスメモ
+        description: 煙感知器に使う電池をデバイスに書いておけば、そのページでいつでも確認できます。
+        icon: i-mdi-note-text-outline
 
 more:
   title: 道具箱を掘り下げる
@@ -65,7 +68,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: ヘルパー
-      description: 反転、キャリブレーション、読み取り専用コピー、状態の継続時間、属性をセンサーに、定期タスクの説明。
+      description: 反転、キャリブレーション、読み取り専用コピー、状態の継続時間、属性をセンサーに、カウント、定期タスク、デバイスメモの説明。
       icon: i-mdi-tools
       to: /helpers
     - title: 統合

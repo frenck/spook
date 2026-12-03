@@ -24,9 +24,9 @@
       "date": "2026-11-25"
     },
     "hero.description": {
-      "hash": "38339fff35e9fd61",
+      "hash": "328c31a157ed9358",
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     "hero.alt": {
       "hash": "4f160a43f264487c",
@@ -153,6 +153,16 @@
       "model": "manual",
       "date": "2026-12-02"
     },
+    "sections.1.features.5.title": {
+      "hash": "b06d33b35a692361",
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    "sections.1.features.5.description": {
+      "hash": "ef4fbd4cba738cd4",
+      "model": "manual",
+      "date": "2026-12-03"
+    },
     "more.title": {
       "hash": "de937667d5818b6f",
       "model": "manual",
@@ -184,9 +194,9 @@
       "date": "2026-11-25"
     },
     "more.links.2.description": {
-      "hash": "4415dfadc8ece68e",
+      "hash": "6905284c15db1c50",
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     "more.links.3.title": {
       "hash": "4ce673e0c685545f",

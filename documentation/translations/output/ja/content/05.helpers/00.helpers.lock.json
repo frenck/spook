@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4f1ba5c57d53ebc7",
-      "source": "9178f55f4d6e8482",
+      "hash": "f7845b910d798647",
+      "source": "ae1c3d1e3edfb755",
       "glossary": {
         "attribute": "属性",
+        "device": "デバイス",
         "entity": "エンティティ",
         "helper": "ヘルパー",
         "state": "状態"
@@ -18,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "135b877e4b6e8eb0",
-      "source": "968535e40bcd6c50",
+      "hash": "e16784a8e4d6b799",
+      "source": "612c727e87e59a4b",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",

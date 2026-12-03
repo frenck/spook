@@ -202,6 +202,24 @@ HELPERS: tuple[Helper, ...] = (
             "that is on when any of them does."
         ),
     ),
+    Helper(
+        domain="spook_device_note",
+        name="Device note",
+        made_by=SPOOK,
+        setup=CONFIG_FLOW,
+        makes=("text",),
+        needs=(
+            "write a note on a device",
+            "remember which battery a device takes",
+            "where a device is, or when it was bought",
+            "a note on the device page",
+        ),
+        words=("note", "notes", "notitie", "Notiz", "comment", "memo"),
+        why=(
+            "A free text note on a device, shown and edited on the device "
+            "page: the battery it takes, where it hangs, when it was bought."
+        ),
+    ),
     # Home Assistant's, made in the helper dialog.
     Helper(
         domain="input_boolean",

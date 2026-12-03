@@ -1,0 +1,46 @@
+{
+  "config": {
+    "error": {
+      "device_has_a_note": "This device has a note already. Open that one, from the device page.",
+      "note_too_long": "A note holds 255 characters at most."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "device_id": "Device",
+          "note": "Note"
+        },
+        "data_description": {
+          "device_id": "The device the note is about. The note shows up on its page.",
+          "note": "Like \"CR2032, spare in the hallway cupboard\". Optional: you can write it on the device page too."
+        },
+        "description": "A note on a device, shown on its page: the battery it takes, where it is, when you bought it. Write it, change it, right there on the device page.",
+        "title": "Device note 👻"
+      }
+    }
+  },
+  "entity": {
+    "text": {
+      "note": {
+        "name": "Note"
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "device_has_a_note": "This device has a note already. Open that one, from the device page."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "device_id": "Device"
+        },
+        "data_description": {
+          "device_id": "Move the note to another device, like the one that replaced it."
+        },
+        "title": "Device note 👻"
+      }
+    }
+  },
+  "title": "Device note 👻"
+}

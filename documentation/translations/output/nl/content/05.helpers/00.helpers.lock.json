@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "fa53d328feeeb83e",
-      "source": "9178f55f4d6e8482",
+      "hash": "a30b75535c363400",
+      "source": "ae1c3d1e3edfb755",
       "glossary": {
         "attribute": "attribuut",
+        "device": "apparaat",
         "entity": "entiteit",
         "helper": "helper",
         "state": "status"
@@ -18,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "a26fe92d2175b9e7",
-      "source": "968535e40bcd6c50",
+      "hash": "2e32a6051fbafe36",
+      "source": "612c727e87e59a4b",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",

@@ -770,6 +770,13 @@ CASES: list[Case] = [
     _case(
         "helper",
         "en",
+        ["write a note on a device"],
+        "helper:spook_device_note",
+        3,
+    ),
+    _case(
+        "helper",
+        "en",
         ["average of several temperature sensors"],
         "helper:min_max",
         3,

@@ -10,7 +10,7 @@ description: Spook fügt Aktionen, Helfer und Sensoren an den Stellen von Home A
 hero:
   headline: Der Rest des Werkzeugkastens 🧰
   title: Tippe 👻. Sieh alles.
-  description: Spook fügt {actions} Aktionen, sechs Helfer und einen Sensor für alles in deinem Zuhause hinzu. Keine Liste zum Auswendiglernen. Such nach dem Geist, wenn du eine Aktion oder einen Helfer hinzufügst, und du bekommst genau das, was Spook mitbringt. Das funktioniert auch in jeder Sprache.
+  description: Spook fügt {actions} Aktionen, acht Helfer und einen Sensor für alles in deinem Zuhause hinzu. Keine Liste zum Auswendiglernen. Such nach dem Geist, wenn du eine Aktion oder einen Helfer hinzufügst, und du bekommst genau das, was Spook mitbringt. Das funktioniert auch in jeder Sprache.
   screenshot: actions-ghost-search
   alt: Der Dialog Aktion hinzufügen von Home Assistant, gesucht nach dem Geister-Emoji, mit den Aktionen von Spook wie Schlummern, Temperatur erhöhen und Position erhöhen.
 
@@ -52,6 +52,9 @@ sections:
       - title: Wiederkehrende Aufgabe
         description: Wechsle den Filter alle 90 Tage. Fällig, nächste Fälligkeit, und eine Taste zum Drücken, wenn es erledigt ist.
         icon: i-mdi-calendar-refresh
+      - title: Gerätenotiz
+        description: Die Batterie, die der Rauchmelder braucht, am Gerät notiert und dort auf seiner Seite.
+        icon: i-mdi-note-text-outline
 
 more:
   title: Tauch in den Werkzeugkasten ein
@@ -65,7 +68,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Helfer
-      description: Umkehren, Kalibrierung, schreibgeschützte Kopie, Zeit im Zustand, Attribut als Sensor und wiederkehrende Aufgabe, erklärt.
+      description: Umkehren, Kalibrierung, schreibgeschützte Kopie, Zeit im Zustand, Attribut als Sensor, Zählen, wiederkehrende Aufgabe und Gerätenotiz, erklärt.
       icon: i-mdi-tools
       to: /helpers
     - title: Die Integrationen

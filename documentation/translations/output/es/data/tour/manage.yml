@@ -10,7 +10,7 @@ description: Spook añade acciones, ayudantes y sensores en los sitios de Home A
 hero:
   headline: El resto de la caja de herramientas 🧰
   title: Escribe 👻. Lo verás todo.
-  description: Spook añade {actions} acciones, seis ayudantes y un sensor para todo lo que hay en tu casa. Sin lista que memorizar. Busca el fantasma cuando añadas una acción o un ayudante, y te sale justo lo que trae Spook. Y funciona en todos los idiomas.
+  description: Spook añade {actions} acciones, ocho ayudantes y un sensor para todo lo que hay en tu casa. Sin lista que memorizar. Busca el fantasma cuando añadas una acción o un ayudante, y te sale justo lo que trae Spook. Y funciona en todos los idiomas.
   screenshot: actions-ghost-search
   alt: El cuadro de diálogo Añadir acción de Home Assistant, con la búsqueda del emoji del fantasma, que lista acciones de Spook como Posponer, Subir la temperatura y Aumentar la posición.
 
@@ -52,6 +52,9 @@ sections:
       - title: Tarea recurrente
         description: Cambia el filtro cada 90 días. Pendiente, próxima vez, y un botón para pulsar cuando esté hecho.
         icon: i-mdi-calendar-refresh
+      - title: Nota de dispositivo
+        description: La pila que lleva el detector de humo, escrita en el dispositivo y ahí en su página.
+        icon: i-mdi-note-text-outline
 
 more:
   title: Explora la caja de herramientas
@@ -65,7 +68,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Ayudantes
-      description: Invertir, calibración, copia de solo lectura, tiempo en estado, atributo como sensor y tarea recurrente, explicados.
+      description: Invertir, calibración, copia de solo lectura, tiempo en estado, atributo como sensor, contar, tarea recurrente y nota de dispositivo, explicados.
       icon: i-mdi-tools
       to: /helpers
     - title: Las integraciones

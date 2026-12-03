@@ -530,7 +530,8 @@ def render_helpers() -> str:
         "Devices & services > Helpers, or by starting its config flow by the "
         "domain below. Most read a source entity and make a new entity out "
         "of it. A recurring task needs no source: it counts days on its own, "
-        "unless you give it a sensor to count with.",
+        "unless you give it a sensor to count with. A device note takes a "
+        "device, and puts a text entity holding the note on it.",
         lines,
     )
 
