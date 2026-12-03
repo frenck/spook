@@ -2,7 +2,7 @@ import type {
   SpookSession,
   SpookSessionUser,
 } from "@spook/shared/websocket/sessions-list";
-import { flushPromises } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RETRY_AFTER } from "../src/composables/rules";
 import {
@@ -17,6 +17,8 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+
+enableAutoUnmount(afterEach);
 
 const PANEL = "component.spook.config_panel";
 
