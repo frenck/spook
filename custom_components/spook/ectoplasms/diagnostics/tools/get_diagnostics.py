@@ -16,6 +16,7 @@ from ....house_diagnostics import (
     async_entry_diagnostics,
     at_path,
     fitted,
+    short_key,
     without_secrets,
 )
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
@@ -159,6 +160,11 @@ class SpookTool(AbstractSpookTool):
         except KeyError as nowhere:
             return error(str(nowhere.args[0]))
 
-        data: dict[str, Any] = {"entry": _entry_row(entry), "path": args["path"]}
+        # A key can be as long as an integration likes: the path it was
+        # asked by comes back cut, or it alone could pass the cap.
+        data: dict[str, Any] = {
+            "entry": _entry_row(entry),
+            "path": [short_key(step) for step in args["path"]],
+        }
         data.update(fitted(part))
         return ToolResult(data=data)

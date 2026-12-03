@@ -324,7 +324,7 @@ def _longest_fitting_start(text: str, cap: int = MAX_CHARACTERS) -> str:
 _LONG_KEY: Final = 80
 
 
-def _short(key: str) -> str:
+def short_key(key: str) -> str:
     """Return a key cut to a length that fits in a list of keys."""
     if len(key) <= _LONG_KEY:
         return key
@@ -367,13 +367,13 @@ def at_path(value: Any, path: list[str]) -> Any:
         where = "/".join(path[:depth]) or "the top"
         if isinstance(value, dict):
             choices = (
-                f"its keys are: {', '.join(_short(key) for key in list(value)[:50])}"
+                f"its keys are: {', '.join(short_key(key) for key in list(value)[:50])}"
             )
         elif isinstance(value, list):
             choices = f"it is a list of {len(value)}, pick one by its position"
         else:
             choices = "it is a single value, there is nothing below it"
-        msg = f"There is no {_short(step)!r} at {_short(where)}: {choices}."
+        msg = f"There is no {short_key(step)!r} at {short_key(where)}: {choices}."
         # Keys full of characters JSON escapes grow once handed over. Half
         # the cap leaves room for what the answer wraps around it.
         raise KeyError(_longest_fitting_start(msg, MAX_CHARACTERS // 2))

@@ -850,6 +850,18 @@ async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
     assert result.error
     assert len(json.dumps(result.data)) <= MAX_CHARACTERS
 
+    # Found, the huge key is not handed back whole as the path it was asked by.
+    result = await _call(
+        hass,
+        "spook__get_diagnostics",
+        hass_admin_user,
+        domain="huge_keys",
+        path=["k" * (MAX_CHARACTERS * 5)],
+    )
+    assert not result.error
+    assert result.data["diagnostics"] == 1
+    assert len(json.dumps(result.data)) <= MAX_CHARACTERS
+
     for path in (
         ["x" * (MAX_CHARACTERS * 5)],
         ["list", "\u00b2"],
