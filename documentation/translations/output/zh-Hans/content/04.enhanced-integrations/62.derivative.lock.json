@@ -1,0 +1,83 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/62.derivative.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/62.derivative.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "858ffaa4f40f9681",
+      "source": "e9f04bc41a6b4556",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "27931b34bbb35d7b",
+      "source": "fa5c76889a764aed",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "087ea73add20eb87",
+      "source": "346beb644763ed3e",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-time-window",
+      "hash": "7e0ed0a3c9b5366d",
+      "source": "fb5d13aa793e771d",
+      "glossary": {
+        "Add action": "添加动作",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no targets": "无目标",
+        "string": "字符串",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/62.derivative.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/62.derivative.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a45f0d1d3625bd66",
+      "source": "e9f04bc41a6b4556",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "0f1ac92693d903f0",
+      "source": "fa5c76889a764aed",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "ef35796dd5437b1e",
+      "source": "346beb644763ed3e",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-time-window",
+      "hash": "c6619bb0718b685a",
+      "source": "fb5d13aa793e771d",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

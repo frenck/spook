@@ -414,6 +414,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "derivative-set-time-window",
+      "hash": "bbdbce1226b9b0f5",
+      "source": "dc9043ce7d261c30",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "device-disable",
       "hash": "ef51d72d37b28699",
       "source": "2d65b54df3adf0cc",
@@ -1861,6 +1872,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "statistics-set-sampling",
+      "hash": "ff799234ed6be2a9",
+      "source": "6d027a539e029f38",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "switch-turn-on-for",
       "hash": "08482604131e560a",
       "source": "1e085159091cc5aa",
@@ -1948,6 +1971,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "trend-set-sampling",
+      "hash": "4420d3696a0643f1",
+      "source": "0453edf64fb3eff0",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "update-install-all-updates",

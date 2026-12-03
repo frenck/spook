@@ -279,6 +279,19 @@ Data:
 
 Documentation: https://spook.boo/cover#increase-position
 
+## derivative
+
+### `derivative.set_time_window`: Set time window
+
+Changes the time window derivative sensors smooth their value over, like their options dialog does. The rest of their settings stay as they are. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The derivative sensors to change, made in the UI. Example: `sensor.house_power_change`.
+- `time_window` (required, duration): The window the sensor averages its value over. 0 for none: every change of the source counts on its own. Example: `00:05:00`.
+
+Documentation: https://spook.boo/derivative#set-time-window
+
 ## fan
 
 ### `fan.turn_off_for`: Turn off for
@@ -2054,6 +2067,22 @@ Data:
 
 Documentation: https://spook.boo/other-features#wait-for-a-condition
 
+## statistics
+
+### `statistics.set_sampling`: Set sampling
+
+Changes which samples statistics helpers keep, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The statistics helpers to change, made in the UI. Example: `sensor.bathroom_humidity_average`.
+- `sampling_size` (optional, number): The most samples the helper keeps. Use null in YAML to clear it, so only the maximum age counts. Example: `20`.
+- `max_age` (optional, duration): How old a sample may get before the helper drops it. Use null in YAML to clear it, so only the sampling size counts. Example: `00:05:00`.
+- `keep_last_sample` (optional, boolean): Keep the last sample past the maximum age, so the helper always has one. Takes a maximum age. Example: `true`.
+- `percentile` (optional, number, 1 to 99): The percentile the helper works out, when that is what it measures. Example: `90`.
+
+Documentation: https://spook.boo/statistics#set-sampling
+
 ## switch
 
 ### `switch.turn_off_for`: Turn off for
@@ -2164,6 +2193,22 @@ Data:
 - `position` (optional, one of `top`, `bottom`): Move it to the top or the bottom of the list. Give this or an item to put it after.
 
 Documentation: https://spook.boo/todo#move-item
+
+## trend
+
+### `trend.set_sampling`: Set sampling
+
+Changes how trend helpers decide, like their options dialog does: how steep the trend has to be, over how long and over how many samples. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The trend helpers to change, made in the UI. Example: `binary_sensor.living_room_warming_up`.
+- `min_gradient` (optional, number): How steep the trend has to be before the helper turns on, in units of the source per second. Negative for a falling trend. Example: `0.0005`.
+- `sample_duration` (optional, number): How long a sample counts, in seconds. 0 keeps samples until there are more than the maximum. Example: `1800`.
+- `max_samples` (optional, number): The most samples the helper keeps. The oldest goes when a new one comes in. Example: `30`.
+- `min_samples` (optional, number): The least samples the helper needs before it decides. No more than the maximum. Example: `5`.
+
+Documentation: https://spook.boo/trend#set-sampling
 
 ## update
 

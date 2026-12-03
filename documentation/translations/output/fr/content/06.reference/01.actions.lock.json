@@ -451,6 +451,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "derivative-set-time-window",
+      "hash": "a729ee6b0feef255",
+      "source": "dc9043ce7d261c30",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "device-disable",
       "hash": "4fb4634d64867b93",
       "source": "2d65b54df3adf0cc",
@@ -2056,6 +2068,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "statistics-set-sampling",
+      "hash": "d31b384377753ccb",
+      "source": "6d027a539e029f38",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "helper": "entrée",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "switch-turn-on-for",
       "hash": "668b5fc8c4afdf39",
       "source": "1e085159091cc5aa",
@@ -2152,6 +2177,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "trend-set-sampling",
+      "hash": "58897635128a2c88",
+      "source": "0453edf64fb3eff0",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "helper": "entrée",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "update-install-all-updates",

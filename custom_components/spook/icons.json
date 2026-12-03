@@ -160,6 +160,9 @@
     "cover_increase_position": {
       "service": "mdi:arrow-up-box"
     },
+    "derivative_set_time_window": {
+      "service": "mdi:timeline-clock-outline"
+    },
     "fan_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },
@@ -598,6 +601,9 @@
     "siren_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "statistics_set_sampling": {
+      "service": "mdi:sigma"
+    },
     "switch_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },
@@ -621,6 +627,9 @@
     },
     "todo_move_item": {
       "service": "mdi:swap-vertical-bold"
+    },
+    "trend_set_sampling": {
+      "service": "mdi:trending-up"
     },
     "update_get_release_notes": {
       "service": "mdi:text-box-search"

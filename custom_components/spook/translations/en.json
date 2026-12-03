@@ -1224,6 +1224,21 @@
     },
     "threshold_needs_a_limit": {
       "message": "{entity_id} needs a lower limit, an upper limit, or both. Clearing the only one it has leaves it nothing to compare with."
+    },
+    "helper_options_same_as_another": {
+      "message": "Home Assistant did not take the new settings of {entity_id}: another helper has these settings already."
+    },
+    "trend_min_samples_above_max": {
+      "message": "{entity_id} would need {min_samples} samples, but keep only {max_samples}. It would never decide again. Keep at least as many samples as it needs."
+    },
+    "statistics_needs_size_or_age": {
+      "message": "{entity_id} needs a sampling size, a maximum age, or both. Without either, it would keep every sample forever."
+    },
+    "statistics_keep_last_sample_needs_age": {
+      "message": "{entity_id} can only keep its last sample with a maximum age: keeping it means keeping it past that age."
+    },
+    "derivative_source_missing": {
+      "message": "{entity_id} cannot change while its source {source} is not there: Home Assistant's dialog does not keep a source it cannot see. Try again once {source} is back."
     }
   },
   "issues": {
@@ -4590,6 +4605,72 @@
         "wet_tolerance": {
           "name": "Wet tolerance",
           "description": "How far above the target the humidity may rise before the dehumidifier turns on, or the humidifier turns off."
+        }
+      }
+    },
+    "trend_set_sampling": {
+      "name": "Set sampling",
+      "description": "Changes how trend helpers decide, like their options dialog does: how steep the trend has to be, over how long and over how many samples. What you leave out stays as it is. Each helper that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Trend helpers",
+          "description": "The trend helpers to change, made in the UI."
+        },
+        "min_gradient": {
+          "name": "Minimum gradient",
+          "description": "How steep the trend has to be before the helper turns on, in units of the source per second. Negative for a falling trend."
+        },
+        "sample_duration": {
+          "name": "Sample duration",
+          "description": "How long a sample counts, in seconds. 0 keeps samples until there are more than the maximum."
+        },
+        "max_samples": {
+          "name": "Maximum samples",
+          "description": "The most samples the helper keeps. The oldest goes when a new one comes in."
+        },
+        "min_samples": {
+          "name": "Minimum samples",
+          "description": "The least samples the helper needs before it decides. No more than the maximum."
+        }
+      }
+    },
+    "statistics_set_sampling": {
+      "name": "Set sampling",
+      "description": "Changes which samples statistics helpers keep, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Statistics helpers",
+          "description": "The statistics helpers to change, made in the UI."
+        },
+        "sampling_size": {
+          "name": "Sampling size",
+          "description": "The most samples the helper keeps. Use null in YAML to clear it, so only the maximum age counts."
+        },
+        "max_age": {
+          "name": "Maximum age",
+          "description": "How old a sample may get before the helper drops it. Use null in YAML to clear it, so only the sampling size counts."
+        },
+        "keep_last_sample": {
+          "name": "Keep last sample",
+          "description": "Keep the last sample past the maximum age, so the helper always has one. Takes a maximum age."
+        },
+        "percentile": {
+          "name": "Percentile",
+          "description": "The percentile the helper works out, when that is what it measures."
+        }
+      }
+    },
+    "derivative_set_time_window": {
+      "name": "Set time window",
+      "description": "Changes the time window derivative sensors smooth their value over, like their options dialog does. The rest of their settings stay as they are. Each helper that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Derivative sensors",
+          "description": "The derivative sensors to change, made in the UI."
+        },
+        "time_window": {
+          "name": "Time window",
+          "description": "The window the sensor averages its value over. 0 for none: every change of the source counts on its own."
         }
       }
     }
