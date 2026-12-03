@@ -12,7 +12,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....helper_writing import caller
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
-from ....reference_fixing import places_data
+from ....reference_fixing import more_than_listed, places_data
 from ....reference_removing import (
     NoProofError,
     async_check_removed,
@@ -70,7 +70,8 @@ class SpookTool(AbstractSpookTool):
                 description=(
                     "Maximum number of places listed "
                     f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT}). The "
-                    "totals count them all, and confirm changes them all."
+                    "totals count them all. A confirm is refused when there "
+                    "are more places than this: it only changes what was shown."
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
@@ -96,14 +97,23 @@ class SpookTool(AbstractSpookTool):
             return error(str(err))
 
         act: bool = args["confirm"]
-        places = await async_remove_reference(
-            hass, removed, act=act, context=caller(llm_context)
-        )
+        limit: int = args["limit"]
+        context = caller(llm_context)
+        if act:
+            # Looked at first without changing anything: a confirm never
+            # changes a place the list did not show.
+            shown = await async_remove_reference(
+                hass, removed, act=False, context=context
+            )
+            if (refusal := more_than_listed(shown, limit, MAX_LIMIT)) is not None:
+                return error(f"{refusal} Nothing was changed.")
+
+        places = await async_remove_reference(hass, removed, act=act, context=context)
 
         data: dict[str, Any] = {
             "action": "removed" if act else "nothing_changed",
             "removing": entity_id,
-            **places_data(places, args["limit"]),
+            **places_data(places, limit),
         }
         if not places:
             data["note"] = (
@@ -114,6 +124,8 @@ class SpookTool(AbstractSpookTool):
                 "Each place says what happened to it: changed, left alone, "
                 "or failed, with why. Nothing else changed."
             )
+        elif (cut := more_than_listed(places, limit, MAX_LIMIT)) is not None:
+            data["next"] = cut
         else:
             data["next"] = (
                 "Show the person the places, and what is left alone and why. "

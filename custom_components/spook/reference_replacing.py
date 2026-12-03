@@ -126,6 +126,8 @@ _HELPER_ENTITY_KEYS: Final = frozenset(
 
 # A scene keeps its entities as keys, in these.
 _SCENE_ENTITY_MAPPINGS: Final = frozenset({"entities", "metadata"})
+#: Where those mappings are: right under the scene's configuration.
+_SCENE_MEMBERS_DEPTH: Final = 2
 
 # A helper's name is what it is called, like "Rate of sensor.temperature".
 # Nothing reads a reference from it.
@@ -253,6 +255,8 @@ class Swap:
     #: a card's matcher, and the configuration reader never does.
     _in_payload: int = field(default=0, init=False)
     _in_matcher: int = field(default=0, init=False)
+    #: How many mappings deep the swap is: the configuration itself is one.
+    _depth: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         """Work out how the old ID shows in a template, once."""
@@ -358,10 +362,16 @@ class Swap:
             self.device_steps += 1
 
         swapped: dict[Any, Any] = {}
-        for key, value in mapping.items():
-            with self._reading(key):
-                swapped_key, swapped_value = self._pair(mapping, key, value, held_under)
-            swapped[swapped_key] = swapped_value
+        self._depth += 1
+        try:
+            for key, value in mapping.items():
+                with self._reading(key):
+                    swapped_key, swapped_value = self._pair(
+                        mapping, key, value, held_under
+                    )
+                swapped[swapped_key] = swapped_value
+        finally:
+            self._depth -= 1
         return swapped
 
     @property
@@ -395,7 +405,14 @@ class Swap:
         """Return one key and its value of a mapping, with the old ID swapped."""
         new_key = key
         if self.kind == "entity" and key == self.old:
-            if not (self.entities_as_keys and held_under in _SCENE_ENTITY_MAPPINGS):
+            # Only the scene's own `entities` and `metadata`: a mapping by
+            # that name inside the attributes of an entity is its state.
+            is_member = (
+                self.entities_as_keys
+                and held_under in _SCENE_ENTITY_MAPPINGS
+                and self._depth == _SCENE_MEMBERS_DEPTH
+            )
+            if not is_member:
                 self.not_references += 1
             elif self.new in mapping:
                 self.conflicts += 1

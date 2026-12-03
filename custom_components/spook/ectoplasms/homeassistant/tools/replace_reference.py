@@ -12,7 +12,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....helper_writing import caller
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
-from ....reference_fixing import places_data
+from ....reference_fixing import more_than_listed, places_data
 from ....reference_replacing import Replacing, async_replace_reference
 from ....thing_tools import THING_KINDS, ThingNotFoundError, async_find_thing
 
@@ -140,7 +140,8 @@ class SpookTool(AbstractSpookTool):
                 description=(
                     "Maximum number of places listed "
                     f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT}). The "
-                    "totals count them all, and confirm changes them all."
+                    "totals count them all. A confirm is refused when there "
+                    "are more places than this: it only changes what was shown."
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
@@ -156,8 +157,21 @@ class SpookTool(AbstractSpookTool):
             return replacing
 
         act: bool = args["confirm"]
+        limit: int = args["limit"]
+        context = caller(llm_context)
+        if act:
+            # Looked at first without changing anything: a confirm never
+            # changes a place the list did not show.
+            shown = await async_replace_reference(
+                hass, replacing, act=False, context=context
+            )
+            if (
+                refusal := more_than_listed(shown.places, limit, MAX_LIMIT)
+            ) is not None:
+                return error(f"{refusal} Nothing was changed.")
+
         replacement = await async_replace_reference(
-            hass, replacing, act=act, context=caller(llm_context)
+            hass, replacing, act=act, context=context
         )
 
         data: dict[str, Any] = {
@@ -167,7 +181,7 @@ class SpookTool(AbstractSpookTool):
                 "old": replacing.old,
                 "new": replacing.new,
             },
-            **places_data(replacement.places, args["limit"]),
+            **places_data(replacement.places, limit),
             "not_looked_at": list(replacement.not_looked_at),
         }
 
@@ -180,6 +194,10 @@ class SpookTool(AbstractSpookTool):
                 "Each place says what happened to it: changed, left alone, "
                 "or failed, with why. Nothing else changed."
             )
+        elif (
+            cut := more_than_listed(replacement.places, limit, MAX_LIMIT)
+        ) is not None:
+            data["next"] = cut
         else:
             data["next"] = (
                 "Show the person the places, and what is left alone and why. "

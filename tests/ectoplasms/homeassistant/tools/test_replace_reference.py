@@ -408,6 +408,70 @@ async def test_the_limit_cuts_the_list_but_not_the_totals(
 
     assert len(result.data["places"]) == _LIMIT
     assert sum(result.data["totals"].values()) > _LIMIT
+    assert "list again with a limit" in result.data["next"]
+
+
+async def test_a_confirm_never_changes_what_the_list_did_not_show(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm with a list cut at the limit is refused, whole."""
+    automations = _text(hass, "automations.yaml")
+
+    result = await call(
+        _NAME, hass_admin_user, old=_OLD, new=_NEW, limit=_LIMIT, confirm=True
+    )
+
+    assert result.error
+    assert "list again with a limit" in result.data["error"]
+    assert _text(hass, "automations.yaml") == automations
+    assert _derivative(hass).options["source"] == _OLD
+
+
+async def test_an_automation_without_an_id_is_left_without_one(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test writing one automation gives no other one an ID.
+
+    The automation editor hands every automation without an ID one on a
+    save. Nobody asked for that here.
+    """
+    by_hand = {"alias": "By hand", "triggers": [], "actions": []}
+    _write(hass, "automations.yaml", dump([*_file(hass, "automations.yaml"), by_hand]))
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["automation", "automation.too_warm"]
+    assert place["status"] == "changed"
+    written = _file(hass, "automations.yaml")
+    assert written[0]["triggers"][0]["entity_id"] == _NEW
+    assert written[-1] == by_hand
+
+
+async def test_an_attribute_named_like_a_scene_mapping_is_no_member(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a key under the attributes of an entity in a scene is no member.
+
+    A `metadata` mapping in the state of a light is that light's attribute,
+    not the scene's own, whatever its keys look like.
+    """
+    scene = {
+        "id": "1700000000002",
+        "name": "Evening",
+        "entities": {
+            _OLD: "20",
+            "light.hall": {"state": "on", "metadata": {_OLD: "channel A"}},
+        },
+    }
+    _write(hass, "scenes.yaml", dump([scene]))
+    await hass.services.async_call("scene", "reload", blocking=True)
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["scene", "scene.evening"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    assert _file(hass, "scenes.yaml") == [scene]
 
 
 async def test_another_domain_is_refused(

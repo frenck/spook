@@ -281,6 +281,22 @@ async def test_the_limit_cuts_the_list_but_not_the_totals(
 
     assert len(result.data["places"]) == 1
     assert sum(result.data["totals"].values()) > 1
+    assert "list again with a limit" in result.data["next"]
+
+
+async def test_a_confirm_never_changes_what_the_list_did_not_show(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm with a list cut at the limit is refused, whole."""
+    async_delete_entity(hass, _GONE)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_GONE, limit=1, confirm=True)
+
+    assert result.error
+    assert "list again with a limit" in result.data["error"]
+    assert _GONE in _group(hass).options["entities"]
+    assert _GONE in _min_max(hass).options["entity_ids"]
+    assert _GONE in _scenes(hass)[0]["entities"]
 
 
 async def test_the_proof_is_asked_again_before_each_place(

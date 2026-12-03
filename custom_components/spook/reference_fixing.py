@@ -193,6 +193,30 @@ def places_data(places: list[Place], limit: int) -> JsonObjectType:
     }
 
 
+def more_than_listed(places: list[Place], limit: int, most: int) -> str | None:
+    """Return why a list cut at the limit cannot be confirmed, if it is cut.
+
+    A confirm changes only what the person was shown. A list cut at the
+    limit did not show them every place.
+    """
+    if len(places) <= limit:
+        return None
+
+    if len(places) > most:
+        return (
+            f"There are {len(places)} places, more than the {most} one list "
+            "can show. A confirm only changes what the person saw, so it is "
+            "refused. Change some of them by hand first."
+        )
+    return (
+        f"There are {len(places)} places, and a list of {limit} does not show "
+        "them all. A confirm only changes what the person saw, so it is "
+        f"refused until the list shows every place: list again with a limit of "
+        f"at least {len(places)}, show the person all of it, and confirm with "
+        "that limit."
+    )
+
+
 def is_editor_kind(kind: str) -> bool:
     """Return whether a usage is in an automation, script or scene."""
     return kind in _EDITOR_KINDS
@@ -248,6 +272,25 @@ class _Write:
     precondition: Precondition | None = None
 
 
+def _put_only(
+    hass: HomeAssistant, kind: Kind, current: Any, key: str, after: Any
+) -> None:
+    """Put one place in the editor's file, and change nothing else in it.
+
+    The automation editor hands every automation in the file without an ID
+    a new one on any save. The person approved a change of one place, so
+    those IDs are taken out again before the file is written.
+    """
+    without_id = (
+        [row for row in current if isinstance(row, dict) and CONF_ID not in row]
+        if isinstance(current, list)
+        else []
+    )
+    put(hass, kind, current, key, after)
+    for row in without_id:
+        row.pop(CONF_ID, None)
+
+
 async def _async_write(hass: HomeAssistant, place: Place, write: _Write) -> bool:
     """Write the change to the editor's file, unless it changed since it was read.
 
@@ -267,7 +310,7 @@ async def _async_write(hass: HomeAssistant, place: Place, write: _Write) -> bool
             place.leave(why)
             return False
 
-        put(hass, kind, current, key, write.after)
+        _put_only(hass, kind, current, key, write.after)
         try:
             await async_write(hass, kind, current)
         except (HomeAssistantError, OSError) as err:
