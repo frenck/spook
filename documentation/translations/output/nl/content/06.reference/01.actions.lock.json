@@ -1861,6 +1861,18 @@
       "date": "2026-11-29"
     },
     {
+      "id": "threshold-set-limits",
+      "hash": "c3a3b3da304f7932",
+      "source": "3e33986b63093327",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "timer-create",
       "hash": "b54177d94029f7d8",
       "source": "00844ea89714d0d8",

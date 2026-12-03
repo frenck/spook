@@ -2048,6 +2048,19 @@
       "date": "2026-11-29"
     },
     {
+      "id": "threshold-set-limits",
+      "hash": "63496b2efaa998c0",
+      "source": "3e33986b63093327",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "timer-create",
       "hash": "2a2afbbb6c265d64",
       "source": "00844ea89714d0d8",

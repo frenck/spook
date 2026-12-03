@@ -2056,6 +2056,19 @@
       "date": "2026-11-29"
     },
     {
+      "id": "threshold-set-limits",
+      "hash": "02ad480315e1136e",
+      "source": "3e33986b63093327",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "helper": "entrée",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "timer-create",
       "hash": "61b127f548988b90",
       "source": "00844ea89714d0d8",
