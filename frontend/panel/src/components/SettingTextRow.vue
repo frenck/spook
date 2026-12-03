@@ -31,11 +31,6 @@ const props = defineProps<{
   heard: () => { settings: SpookSettings | undefined; events: number };
 }>();
 
-defineSlots<{
-  /** Next to the field, like a look at the icon that is set. */
-  aside?: () => unknown;
-}>();
-
 const t = useStrings();
 const toast = useToast();
 
@@ -158,7 +153,6 @@ onScopeDispose(() => {
     </div>
 
     <div class="flex shrink-0 items-center gap-2">
-      <slot name="aside" />
       <UInput
         :id="id"
         :model-value="draft"

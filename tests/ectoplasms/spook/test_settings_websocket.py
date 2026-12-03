@@ -16,6 +16,7 @@ import pytest
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 
+from custom_components.spook.browser_tab import ICON_IMAGE_NAME, ICON_SIZES
 from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe import (
     async_describe_settings,
 )
@@ -38,6 +39,8 @@ if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
+
+    from tests.conftest import Upload
 
 SUBSCRIBE = "spook/settings/subscribe"
 UPDATE = "spook/settings/update"
@@ -280,30 +283,18 @@ async def test_a_level_that_makes_no_sense_is_refused(
     assert async_get_settings(hass).low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
 
 
-def _put_in_www(hass: HomeAssistant, name: str) -> None:
-    """Put a file in the `www` folder of the configuration."""
-    www = Path(hass.config.path("www"))
-    www.mkdir(exist_ok=True)
-    (www / name).write_bytes(b"not really an image")
-
-
-def _take_out_of_www(hass: HomeAssistant, name: str) -> None:
-    """Take a file out of the `www` folder again.
-
-    The configuration folder is one for every test of this process.
-    """
-    (Path(hass.config.path("www")) / name).unlink()
-
-
 async def test_an_administrator_sets_a_browser_tab_title_and_icon(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
 ) -> None:
-    """Test a title and an icon in the `www` folder are taken, and followed.
+    """Test a title and an uploaded icon are taken, and followed.
 
     And an empty field clears one: what the panel sends for it.
     """
-    await hass.async_add_executor_job(_put_in_www, hass, "beach.png")
     await set_up_spook()
+    image_id = await upload()
     client = await hass_ws_client(hass)
     msg_id = await _subscribe(client)
     await _next_event(client, msg_id)
@@ -312,49 +303,73 @@ async def test_an_administrator_sets_a_browser_tab_title_and_icon(
         {
             "type": UPDATE,
             BROWSER_TAB_TITLE: " Beach house ",
-            BROWSER_TAB_ICON: "/local/beach.png",
+            BROWSER_TAB_ICON: image_id,
         }
     )
 
-    expected = _settings(
-        browser_tab_title="Beach house", browser_tab_icon="/local/beach.png"
-    )
+    expected = _settings(browser_tab_title="Beach house", browser_tab_icon=image_id)
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
 
     await client.send_json_auto_id({"type": UPDATE, BROWSER_TAB_TITLE: ""})
 
-    expected = _settings(browser_tab_icon="/local/beach.png")
+    expected = _settings(browser_tab_icon=image_id)
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
 
-    await hass.async_add_executor_job(_take_out_of_www, hass, "beach.png")
-
 
 async def test_an_icon_that_is_not_there_is_refused(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
 ) -> None:
-    """Test an icon without a file is refused, and says which file it missed.
+    """Test an icon that is not an uploaded image is refused, and says which.
 
     It would show as a broken image in every tab, for everybody.
     """
     await set_up_spook()
+    await upload()
     client = await hass_ws_client(hass)
+    nowhere = "0123456789abcdef0123456789abcdef"
 
     await client.send_json_auto_id(
         {
             "type": UPDATE,
             BROWSER_TAB_TITLE: "Beach house",
-            BROWSER_TAB_ICON: "/local/nowhere.png",
+            BROWSER_TAB_ICON: nowhere,
         }
     )
     response = await client.receive_json()
 
     assert not response["success"]
     assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
-    assert "/local/nowhere.png" in response["error"]["message"]
+    assert nowhere in response["error"]["message"]
     # Refused as a whole: the title is not set either.
     assert async_get_settings(hass).text(BROWSER_TAB_TITLE) is None
+
+
+async def test_an_image_of_somebody_else_is_refused_as_icon(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test an uploaded image that is not Spook's icon is refused.
+
+    Like the picture of a person. Spook deletes the icon it replaces, and
+    that is not Spook's to delete.
+    """
+    await set_up_spook()
+    picture = await upload("me.png")
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": UPDATE, BROWSER_TAB_ICON: picture})
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
+    assert async_get_settings(hass).text(BROWSER_TAB_ICON) is None
 
 
 @pytest.mark.parametrize(
@@ -362,9 +377,9 @@ async def test_an_icon_that_is_not_there_is_refused(
     [
         (BROWSER_TAB_TITLE, "x" * 65, "64 characters"),
         (BROWSER_TAB_TITLE, 42, "expected text"),
-        (BROWSER_TAB_ICON, "https://example.com/tab.png", "www folder"),
-        (BROWSER_TAB_ICON, "/local/../secrets.yaml", "plain path"),
-        (BROWSER_TAB_ICON, "/local/tab.gif", "PNG, SVG"),
+        (BROWSER_TAB_ICON, "/local/tab.png", "uploaded"),
+        (BROWSER_TAB_ICON, "https://example.com/tab.png", "uploaded"),
+        (BROWSER_TAB_ICON, "../../secrets.yaml", "uploaded"),
     ],
 )
 async def test_a_text_that_makes_no_sense_is_refused(
@@ -471,3 +486,13 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     longest = re.search(r"BROWSER_TAB_TITLE_LONGEST = (\d+);", update)
     assert longest
     assert int(longest.group(1)) == BROWSER_TAB_TITLE_LONGEST
+
+    # The name the panel uploads an icon under, the only one Spook takes,
+    # and the smallest it takes: the biggest copy the manifest names.
+    name = re.search(r'BROWSER_TAB_ICON_NAME = "([^"]+)";', update)
+    assert name
+    assert name.group(1) == ICON_IMAGE_NAME
+
+    smallest = re.search(r"BROWSER_TAB_ICON_SMALLEST = (\d+);", update)
+    assert smallest
+    assert int(smallest.group(1)) == max(ICON_SIZES)

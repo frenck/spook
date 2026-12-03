@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import timedelta
-from pathlib import PurePosixPath
+import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
@@ -175,26 +175,17 @@ SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
 #: Home Assistant installed as an app. Not set: "Home Assistant".
 BROWSER_TAB_TITLE: Final = "browser_tab_title"
 #: The image a browser tab shows, and the icon of Home Assistant installed
-#: as an app, by its path under `/local/`. Not set: Home Assistant's own.
+#: as an app: one uploaded in Spook's panel, by the ID Home Assistant's
+#: image upload keeps it under. Not set: Home Assistant's own.
 BROWSER_TAB_ICON: Final = "browser_tab_icon"
 
 #: Long enough for "Beach house, upstairs tablet", short enough to leave
 #: room for the name of the page in a tab.
 BROWSER_TAB_TITLE_LONGEST: Final = 64
-_BROWSER_TAB_ICON_LONGEST: Final = 255
 
-#: The images a browser tab and an installed app both show, by extension,
-#: with the type the manifest says they are.
-BROWSER_TAB_ICON_TYPES: Final[Mapping[str, str]] = {
-    ".ico": "image/x-icon",
-    ".jpeg": "image/jpeg",
-    ".jpg": "image/jpeg",
-    ".png": "image/png",
-    ".svg": "image/svg+xml",
-    ".webp": "image/webp",
-}
-
-_LOCAL_URL: Final = "/local/"
+# What Home Assistant's image upload names an image by: 32 hexadecimal
+# characters, from `secrets.token_hex(16)`.
+_IMAGE_ID: Final = re.compile(r"[0-9a-f]{32}")
 
 
 def check_browser_tab_title(title: str) -> str:
@@ -214,36 +205,18 @@ def check_browser_tab_title(title: str) -> str:
     return title
 
 
-def check_browser_tab_icon(icon: str) -> str:
-    """Return the path as Spook keeps it, or raise `ValueError` with why not.
+def check_browser_tab_icon(image_id: str) -> str:
+    """Return the image ID as Spook keeps it, or raise `ValueError` with why not.
 
-    A file in the `www` folder of the configuration, the way Home Assistant
-    serves it: `/local/` and its path in there. Nothing else: an image from
-    elsewhere on the internet would tell that site every time a page of Home
-    Assistant opens, and a path out of that folder is a path to a secret.
+    Only the shape of it. Whether Home Assistant holds that image, and whether
+    it is Spook's, is for who sets it to check: that needs `hass`.
     """
-    icon = icon.strip()
-    if (
-        len(icon) > _BROWSER_TAB_ICON_LONGEST
-        or not icon.isprintable()
-        or not icon.startswith(_LOCAL_URL)
-    ):
-        msg = "An icon is a file in your www folder, like /local/tab.png"
+    image_id = image_id.strip()
+    if not _IMAGE_ID.fullmatch(image_id):
+        msg = "An icon is an image uploaded in Spook's panel"
         raise ValueError(msg)
 
-    # Plain names only, so the path is the file it says it is.
-    names = icon.removeprefix(_LOCAL_URL).split("/")
-    if any(name in ("", ".", "..") or "\\" in name for name in names) or any(
-        character in icon for character in "?#%"
-    ):
-        msg = "An icon is a plain path to a file in your www folder"
-        raise ValueError(msg)
-
-    if PurePosixPath(icon).suffix.lower() not in BROWSER_TAB_ICON_TYPES:
-        msg = "An icon is a PNG, SVG, ICO, WebP or JPEG image"
-        raise ValueError(msg)
-
-    return icon
+    return image_id
 
 
 #: Every setting that is text, with what makes it one Spook can use. Same as

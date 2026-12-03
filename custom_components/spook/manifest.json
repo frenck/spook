@@ -67,6 +67,7 @@
     "frontend",
     "homeassistant",
     "http",
+    "image_upload",
     "input_number",
     "input_select",
     "logbook",

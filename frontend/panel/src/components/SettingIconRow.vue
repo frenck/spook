@@ -1,0 +1,216 @@
+<script setup lang="ts">
+/**
+ * The icon of the browser tab: what it is, a look at it, and a field to
+ * drop or select another image in.
+ *
+ * Uploaded through Home Assistant's own image upload, the one the picture
+ * of a person goes through, and set right after. Checked before it goes:
+ * the type and the size Home Assistant takes, and a square big enough for
+ * every size an icon is shown in. Spook deletes the image it replaces, and
+ * the one it clears. One uploaded that Spook then refuses, this row
+ * deletes again.
+ */
+import {
+  deleteImage,
+  IMAGE_LARGEST,
+  IMAGE_TYPES,
+  imageUrl,
+  uploadImage,
+} from "@spook/shared/image-upload";
+import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
+import {
+  BROWSER_TAB_ICON_NAME,
+  BROWSER_TAB_ICON_SMALLEST,
+} from "@spook/shared/websocket/settings-update";
+import { ref } from "vue";
+import { useHass } from "../hass";
+import { inLine } from "../composables/settings";
+import { useStrings } from "../composables/strings";
+
+const props = defineProps<{
+  /** The ID of the image Spook holds now, `null` while it is not set. */
+  saved: string | null;
+  name: string;
+  description: string;
+  /** Changes settings, and resolves once Home Assistant answered. */
+  update: (changes: Partial<SpookSettings>) => Promise<void>;
+}>();
+
+const t = useStrings();
+const toast = useToast();
+const hass = useHass();
+
+// The file just dropped or selected. Emptied again right away: the look at
+// the icon is what shows what is set.
+const picked = ref<File | null>(null);
+
+// An upload, or a save, is on its way.
+const busy = ref(false);
+
+const ACCEPT = IMAGE_TYPES.join(",");
+
+const refuse = (reason: string, description?: string) => {
+  toast.add({
+    color: "error",
+    icon: "i-mdi-alert-circle-outline",
+    title: t(`settings_page.browser_tab.icon.${reason}`),
+    description,
+  });
+};
+
+const messageOf = (error: unknown): string | undefined =>
+  (error as { message?: string } | undefined)?.message;
+
+/** Returns why the image will not do as an icon, or nothing if it does. */
+const problemWith = async (file: File): Promise<string | undefined> => {
+  if (!IMAGE_TYPES.includes(file.type)) {
+    return "wrong_type";
+  }
+
+  if (file.size > IMAGE_LARGEST) {
+    return "too_large";
+  }
+
+  let width: number;
+  let height: number;
+  try {
+    const bitmap = await createImageBitmap(file);
+    ({ width, height } = bitmap);
+    bitmap.close();
+  } catch {
+    return "unreadable";
+  }
+
+  if (width !== height || width < BROWSER_TAB_ICON_SMALLEST) {
+    return "wrong_shape";
+  }
+
+  return undefined;
+};
+
+const upload = async (file: File | null | undefined) => {
+  picked.value = null;
+  if (!file || busy.value) {
+    return;
+  }
+
+  busy.value = true;
+  try {
+    const problem = await problemWith(file);
+    if (problem) {
+      refuse(problem);
+      return;
+    }
+
+    let imageId: string;
+    try {
+      ({ id: imageId } = await uploadImage(
+        hass.value,
+        file,
+        BROWSER_TAB_ICON_NAME,
+      ));
+    } catch (error) {
+      refuse("upload_failed", messageOf(error));
+      return;
+    }
+
+    await inLine(async () => {
+      try {
+        await props.update({ browser_tab_icon: imageId });
+      } catch (error) {
+        // Not set, so nobody sees it. Spook would tidy it away at its next
+        // start, but there is no reason to wait for that.
+        void deleteImage(hass.value, imageId).catch(() => undefined);
+        refuse("refused", messageOf(error));
+      }
+    });
+  } finally {
+    busy.value = false;
+  }
+};
+
+const clear = async () => {
+  busy.value = true;
+  try {
+    await inLine(async () => {
+      try {
+        await props.update({ browser_tab_icon: null });
+      } catch (error) {
+        refuse("refused", messageOf(error));
+      }
+    });
+  } finally {
+    busy.value = false;
+  }
+};
+</script>
+
+<template>
+  <div
+    class="flex flex-col gap-3 border-b border-muted px-4 py-3.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-6 sm:px-5"
+    data-setting="browser_tab_icon"
+  >
+    <div class="min-w-0 flex-1">
+      <span class="mb-0.5 block text-sm font-medium text-highlighted">
+        {{ name }}
+      </span>
+      <p class="text-[13px]/snug text-muted">{{ description }}</p>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <!-- The icon as a tab shows it, served the way the tab gets it. -->
+      <div
+        class="flex size-10 shrink-0 items-center justify-center rounded-md border border-muted bg-elevated"
+      >
+        <img
+          v-if="saved"
+          :src="imageUrl(saved, 256)"
+          alt=""
+          class="size-8 object-contain"
+          data-icon-preview
+        />
+        <UIcon
+          v-else
+          name="i-mdi-image-outline"
+          class="size-5 text-dimmed"
+          data-no-icon
+        />
+      </div>
+
+      <UFileUpload
+        :model-value="picked"
+        :accept="ACCEPT"
+        :preview="false"
+        :disabled="busy"
+        :label="t('settings_page.browser_tab.icon.upload')"
+        :description="t('settings_page.browser_tab.icon.types')"
+        icon="i-mdi-image-plus-outline"
+        layout="list"
+        size="sm"
+        class="w-44"
+        :ui="{ base: 'min-h-0 px-3 py-2', avatar: 'hidden' }"
+        data-icon-upload
+        @update:model-value="upload"
+        @reject="refuse('wrong_type')"
+      />
+
+      <UButton
+        v-if="saved"
+        icon="i-mdi-close"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        :disabled="busy"
+        :aria-label="t('settings_page.browser_tab.icon.clear')"
+        data-icon-clear
+        @click="clear"
+      />
+      <UIcon
+        name="i-mdi-loading"
+        class="size-4 animate-spin text-dimmed"
+        :class="{ invisible: !busy }"
+        data-saving
+      />
+    </div>
+  </div>
+</template>

@@ -56,8 +56,8 @@ export interface SpookTextSettings {
   browser_tab_title: string | null;
   /**
    * The image a browser tab shows, and the icon of Home Assistant installed
-   * as an app: a file in the `www` folder, like `/local/tab.png`. `null`
-   * unless set.
+   * as an app: the ID of an image uploaded in Spook's panel, through Home
+   * Assistant's image upload. `null` unless set.
    */
   browser_tab_icon: string | null;
 }

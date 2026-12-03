@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
+# An image uploaded as the icon, by the ID Home Assistant gave it.
+_IMAGE_ID = "0123456789abcdef0123456789abcdef"
+
 
 async def _write_it_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     """Let the save delay pass, and the save land."""
@@ -921,20 +924,20 @@ async def test_a_browser_tab_title_and_icon_are_written_down(
     settings = async_get_settings(hass)
 
     settings.async_set_texts(
-        {BROWSER_TAB_TITLE: "  Beach house ", BROWSER_TAB_ICON: "/local/tab.png"}
+        {BROWSER_TAB_TITLE: "  Beach house ", BROWSER_TAB_ICON: _IMAGE_ID}
     )
     await _write_it_down(hass, freezer)
     assert hass_storage[STORAGE_KEY]["data"] == {
         "rules": {},
         "browser_tab_title": "Beach house",
-        "browser_tab_icon": "/local/tab.png",
+        "browser_tab_icon": _IMAGE_ID,
     }
 
     hass.data.pop(DATA_SETTINGS)
     await async_setup_settings(hass)
     settings = async_get_settings(hass)
     assert settings.text(BROWSER_TAB_TITLE) == "Beach house"
-    assert settings.text(BROWSER_TAB_ICON) == "/local/tab.png"
+    assert settings.text(BROWSER_TAB_ICON) == _IMAGE_ID
 
     # Nothing but spaces is no title, same as none at all.
     settings.async_set_texts({BROWSER_TAB_TITLE: "   ", BROWSER_TAB_ICON: None})
@@ -968,15 +971,12 @@ async def test_a_browser_tab_title_is_one_signal_per_change(
         {"haunting_title": "Boo"},
         {BROWSER_TAB_TITLE: "x" * 65},
         {BROWSER_TAB_TITLE: "Beach\nhouse"},
-        {BROWSER_TAB_ICON: "tab.png"},
+        {BROWSER_TAB_ICON: "/local/tab.png"},
         {BROWSER_TAB_ICON: "https://example.com/tab.png"},
-        {BROWSER_TAB_ICON: "/local/../secrets.yaml"},
-        {BROWSER_TAB_ICON: "/local/icons//tab.png"},
-        {BROWSER_TAB_ICON: "/local/%2e%2e/tab.png"},
-        {BROWSER_TAB_ICON: "/local/tab.png?v=2"},
-        {BROWSER_TAB_ICON: "/local/tab.gif"},
-        {BROWSER_TAB_ICON: "/local/"},
-        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: "/static/tab.png"},
+        {BROWSER_TAB_ICON: _IMAGE_ID.upper()},
+        {BROWSER_TAB_ICON: _IMAGE_ID[:-1]},
+        {BROWSER_TAB_ICON: f"{_IMAGE_ID}/../secrets.yaml"},
+        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: "/local/tab.png"},
     ],
 )
 async def test_a_text_that_makes_no_sense_changes_nothing(
@@ -984,8 +984,8 @@ async def test_a_text_that_makes_no_sense_changes_nothing(
 ) -> None:
     """Test an unknown setting or a value Spook cannot use is refused, all of it.
 
-    An icon is a file in the `www` folder, and nothing that could be another
-    site or a path out of that folder.
+    An icon is the ID of an uploaded image, and nothing that could be another
+    site or a path.
     """
     settings = async_get_settings(hass)
 
@@ -1002,8 +1002,8 @@ async def test_a_text_that_makes_no_sense_changes_nothing(
         (BROWSER_TAB_TITLE, 42),
         (BROWSER_TAB_TITLE, ""),
         (BROWSER_TAB_TITLE, "x" * 65),
-        (BROWSER_TAB_ICON, "/local/../secrets.yaml"),
-        (BROWSER_TAB_ICON, ["/local/tab.png"]),
+        (BROWSER_TAB_ICON, "/local/tab.png"),
+        (BROWSER_TAB_ICON, [_IMAGE_ID]),
     ],
 )
 async def test_a_text_on_disk_that_makes_no_sense_is_unset(
@@ -1014,8 +1014,8 @@ async def test_a_text_on_disk_that_makes_no_sense_is_unset(
 ) -> None:
     """Test a value Spook would not take from a frontend is not read from disk.
 
-    The file can be edited by hand. A path out of the `www` folder in there
-    is no icon either.
+    The file can be edited by hand. A path in there is no icon either: that
+    is what an icon was, before it was an upload.
     """
     hass_storage[STORAGE_KEY] = {
         "version": 1,

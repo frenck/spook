@@ -301,6 +301,10 @@ export const homeAssistant = (
     /** Set to make `spook/star_ask/answer` fail with this error. */
     refuseStarAnswer: undefined as
       { code: string; message: string } | undefined,
+    /** Every image uploaded, by ID, like Home Assistant's image upload. */
+    images: {} as Record<string, { name: string; content_type: string }>,
+    /** Set to make an image upload fail with this HTTP status. */
+    refuseUpload: undefined as number | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -338,6 +342,9 @@ export const homeAssistant = (
         }
         return null;
       }
+      case "image/delete":
+        delete state.images[message.image_id as string];
+        return null;
       case "spook/settings/update": {
         await holdSettingsUpdate;
         if (state.refuseSettingsUpdate) {
@@ -542,8 +549,29 @@ export const homeAssistant = (
     }
   });
 
+  // Home Assistant's image upload: keeps the file under a new ID, with the
+  // name and type it was handed.
+  let uploads = 0;
+  const fetchWithAuth = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path !== "/api/image/upload") {
+      throw new Error(`Not faked: ${path}`);
+    }
+    if (state.refuseUpload) {
+      return new Response("", { status: state.refuseUpload });
+    }
+
+    const file = (init?.body as FormData).get("file") as File;
+    const id = String(++uploads).padStart(32, "0");
+    state.images[id] = { name: file.name, content_type: file.type };
+    return new Response(
+      JSON.stringify({ id, name: file.name, content_type: file.type }),
+      { status: 200 },
+    );
+  });
+
   const hass = fakeHass({
     callWS: callWS as unknown as HomeAssistant["callWS"],
+    fetchWithAuth,
     connection: {
       ...fakeHass().connection,
       subscribeEvents: vi.fn(
@@ -612,6 +640,7 @@ export const homeAssistant = (
   return {
     hass,
     callWS,
+    fetchWithAuth,
     state,
     /** Fires the event Home Assistant fires when any issue changes. */
     fireIssueRegistryUpdated: () => listeners.get(ISSUE_REGISTRY_UPDATED)?.(),

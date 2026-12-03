@@ -2,25 +2,35 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+from http import HTTPStatus
+from io import BytesIO
 from itertools import count
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
+import aiohttp
+from PIL import Image
 import pytest
 from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 
 from homeassistant import config_entries, loader, setup
+from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
 from homeassistant.helpers import translation
+from homeassistant.setup import async_setup_component
 
 from custom_components import spook
 from custom_components.spook import static_files
+from custom_components.spook.browser_tab import ICON_IMAGE_NAME
 from custom_components.spook.const import DOMAIN
 
 from . import registry_reads
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Coroutine, Iterator
+    from collections.abc import Coroutine, Iterator
     from pathlib import Path
 
+    from pytest_homeassistant.typing import ClientSessionGenerator
     from syrupy.assertion import SnapshotAssertion
 
     from homeassistant.core import HomeAssistant
@@ -163,3 +173,42 @@ def private_config_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def hass_config_dir(private_config_dir: Path) -> str:  # pylint: disable=redefined-outer-name
     """Give Home Assistant the config dir of this test process."""
     return str(private_config_dir)
+
+
+#: Uploads an image the way the panel does, by the name of its file, and
+#: returns the ID Home Assistant keeps it under.
+type Upload = Callable[..., Awaitable[str]]
+
+
+def png() -> bytes:
+    """Return a square PNG of 512 pixels, the smallest the panel takes."""
+    with BytesIO() as file:
+        Image.new("RGB", (512, 512), "purple").save(file, format="PNG")
+        return file.getvalue()
+
+
+@pytest.fixture
+async def upload(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    tmp_path: Path,
+) -> Upload:
+    """Return what uploads an image the way the panel does.
+
+    Through Home Assistant's own image upload, set up the way it is next to
+    Spook. Its images go in a folder of the test. Named Spook's icon unless
+    told otherwise, like `me.png` for the picture of a person.
+    """
+    assert await async_setup_component(hass, "http", {})
+    with patch.object(hass.config, "path", return_value=str(tmp_path)):
+        assert await async_setup_component(hass, IMAGE_UPLOAD_DOMAIN, {})
+    client = await hass_client()
+
+    async def _upload(name: str = ICON_IMAGE_NAME) -> str:
+        form = aiohttp.FormData()
+        form.add_field("file", png(), filename=name, content_type="image/png")
+        response = await client.post("/api/image/upload", data=form)
+        assert response.status == HTTPStatus.OK
+        return str((await response.json())["id"])
+
+    return _upload

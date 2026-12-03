@@ -6,6 +6,7 @@
  */
 import { BROWSER_TAB_TITLE_LONGEST } from "@spook/shared/websocket/settings-update";
 import PanelCard from "./PanelCard.vue";
+import SettingIconRow from "./SettingIconRow.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
 import SettingSwitchRow from "./SettingSwitchRow.vue";
 import SettingTextRow from "./SettingTextRow.vue";
@@ -150,27 +151,12 @@ const { settings, problem, update, heard } = useSpookSettings();
           :update="update"
           :heard="heard"
         />
-        <SettingTextRow
-          setting="browser_tab_icon"
+        <SettingIconRow
           :saved="settings.browser_tab_icon"
           :name="t('settings_page.browser_tab.icon.name')"
           :description="t('settings_page.browser_tab.icon.description')"
-          placeholder="/local/tab.png"
           :update="update"
-          :heard="heard"
-        >
-          <template #aside>
-            <!-- The icon as the tab shows it: a file that is not there, or
-                 not an image, shows as broken here too. -->
-            <img
-              v-if="settings.browser_tab_icon"
-              :src="settings.browser_tab_icon"
-              alt=""
-              class="size-5 object-contain"
-              data-icon-preview
-            />
-          </template>
-        </SettingTextRow>
+        />
       </PanelCard>
     </template>
   </div>

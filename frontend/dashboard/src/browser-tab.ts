@@ -18,6 +18,7 @@
  * integration's half (`custom_components/spook/browser_tab.py`).
  */
 import type { HomeAssistant } from "@spook/shared/hass";
+import { imageUrl } from "@spook/shared/image-upload";
 import { isNotLoaded } from "@spook/shared/websocket/command";
 import {
   isSettingsNotLoaded,
@@ -29,6 +30,7 @@ type Connection = HomeAssistant["connection"];
 /** What the tab shows, as Spook has it set: `null` for Home Assistant's own. */
 export interface BrowserTabSettings {
   title: string | null;
+  /** Where the icon is served, a copy of the uploaded image. */
   icon: string | null;
 }
 
@@ -223,9 +225,12 @@ export const followBrowserTab = (
         return;
       }
 
+      // A tab shows 16 or 32 pixels, or a few times that on a sharp screen.
+      // The smallest copy Home Assistant serves is plenty.
+      const icon = event.settings.browser_tab_icon;
       tab.set({
         title: event.settings.browser_tab_title,
-        icon: event.settings.browser_tab_icon,
+        icon: icon === null ? null : imageUrl(icon, 256),
       });
     }).catch((error: unknown) => {
       if (current !== generation) {

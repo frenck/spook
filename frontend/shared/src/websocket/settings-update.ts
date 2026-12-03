@@ -27,6 +27,19 @@ export const SETTING_LIMITS: Record<
 /** The most characters a browser tab title can have, like Spook has it. */
 export const BROWSER_TAB_TITLE_LONGEST = 64;
 
+/**
+ * The name an icon for the browser tab is uploaded under. Spook only takes
+ * an image with this name as the icon, and only ever deletes one with it.
+ */
+export const BROWSER_TAB_ICON_NAME = "spook-browser-tab-icon";
+
+/**
+ * The smallest an icon is, in pixels, both ways: the biggest size Home
+ * Assistant serves a smaller copy of an image in. Smaller, and that copy is
+ * smaller than the manifest says.
+ */
+export const BROWSER_TAB_ICON_SMALLEST = 512;
+
 /** Changes these settings, and resolves with every setting as it is now. */
 export const updateSpookSettings = (
   hass: HomeAssistant,

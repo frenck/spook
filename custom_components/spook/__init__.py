@@ -18,7 +18,7 @@ from homeassistant.core import (
 from homeassistant.helpers import issue_registry as ir
 
 from .automation_runs import async_setup_automation_runs
-from .browser_tab import async_setup_browser_tab
+from .browser_tab import async_remove_browser_tab_icons, async_setup_browser_tab
 from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
 from .dashboard_bundle import async_setup_dashboard_bundle
@@ -355,6 +355,9 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await async_remove_settings(hass)
     await async_remove_star_ask(hass)
     await async_remove_sidebar_shortcuts(hass)
+    # The browser tab icon is an uploaded image, which only Spook knows is
+    # its own: left behind, nobody would find it again.
+    await async_remove_browser_tab_icons(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)
     await async_remove_timeline(hass)

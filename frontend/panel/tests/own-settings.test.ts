@@ -3,7 +3,7 @@ import {
   flushPromises,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAVE_AFTER } from "../src/composables/settings";
 import { RETRY_AFTER } from "../src/composables/rules";
 import { homeAssistant, mountPanel } from "./home-assistant";
@@ -798,8 +798,39 @@ describe("the low battery level", () => {
 describe("the browser tab", () => {
   const title = (wrapper: VueWrapper) =>
     wrapper.find<HTMLInputElement>('[data-setting="browser_tab_title"] input');
-  const icon = (wrapper: VueWrapper) =>
-    wrapper.find<HTMLInputElement>('[data-setting="browser_tab_icon"] input');
+  const ICON_ID = "0123456789abcdef0123456789abcdef";
+
+  // The size `createImageBitmap` reads off an image, per test. Not in
+  // happy-dom, which draws nothing.
+  let bitmapSize = { width: 512, height: 512 };
+  beforeEach(() => {
+    bitmapSize = { width: 512, height: 512 };
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ ...bitmapSize, close: () => undefined })),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** An image file of a type, this many bytes. */
+  function image(name: string, type: string, size = 2048): File {
+    return new File([new Uint8Array(size)], name, { type });
+  }
+
+  /** Selects a file in the icon's field, the way the file dialog does. */
+  const pick = async (wrapper: VueWrapper, file: File) => {
+    const input = wrapper.find<HTMLInputElement>(
+      '[data-setting="browser_tab_icon"] input[type="file"]',
+    );
+    Object.defineProperty(input.element, "files", {
+      value: [file],
+      configurable: true,
+    });
+    await input.trigger("change");
+    await flushPromises();
+  };
 
   /**
    * Types into a field, without leaving it. Not `setValue`: that sends a
@@ -824,8 +855,9 @@ describe("the browser tab", () => {
     expect(title(wrapper).element.value).toBe("");
     expect(title(wrapper).attributes("placeholder")).toBe("Home Assistant");
     expect(title(wrapper).attributes("maxlength")).toBe("64");
-    expect(icon(wrapper).element.value).toBe("");
     expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+    expect(wrapper.find("[data-no-icon]").exists()).toBe(true);
+    expect(wrapper.find("[data-icon-clear]").exists()).toBe(false);
   });
 
   it("saves a title once the field takes it, tidied", async () => {
@@ -871,34 +903,110 @@ describe("the browser tab", () => {
     expect(updates(callWS)).toEqual([]);
   });
 
-  it("saves an icon, and shows it next to the field", async () => {
-    const { hass, callWS } = homeAssistant();
+  it("uploads an icon, sets it, and shows it", async () => {
+    const { hass, callWS, state } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    await enter(icon(wrapper), "/local/tab.png");
+    await pick(wrapper, image("tab.png", "image/png"));
 
+    // Uploaded under Spook's name for it, so Spook knows it is its own.
+    const [imageId] = Object.keys(state.images);
+    expect(state.images[imageId]).toEqual({
+      name: "spook-browser-tab-icon",
+      content_type: "image/png",
+    });
     expect(updates(callWS)).toEqual([
-      { type: "spook/settings/update", browser_tab_icon: "/local/tab.png" },
+      { type: "spook/settings/update", browser_tab_icon: imageId },
     ]);
     expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
-      "/local/tab.png",
+      `/api/image/serve/${imageId}/256x256`,
     );
   });
 
-  it("says why Spook refuses an icon, and shows what it goes by", async () => {
+  it.each([
+    [
+      "a type Home Assistant does not take",
+      "wrong_type",
+      image("tab.svg", "image/svg+xml"),
+    ],
+    [
+      "a file that is too large",
+      "too_large",
+      image("tab.png", "image/png", 10 * 1024 * 1024 + 1),
+    ],
+    [
+      "an image that is not square",
+      "wrong_shape",
+      image("tab.png", "image/png"),
+      { width: 512, height: 256 },
+    ],
+    [
+      "an image that is too small",
+      "wrong_shape",
+      image("tab.png", "image/png"),
+      { width: 256, height: 256 },
+    ],
+  ])(
+    "refuses %s before uploading it",
+    async (_what, reason, file, size = { width: 512, height: 512 }) => {
+      bitmapSize = size;
+      const { hass, callWS, fetchWithAuth } = homeAssistant();
+      const { wrapper } = await mountPanel(hass, "/settings");
+
+      await pick(wrapper, file);
+
+      expect(fetchWithAuth).not.toHaveBeenCalled();
+      expect(updates(callWS)).toEqual([]);
+      expect(document.body.textContent).toContain(
+        `<component.spook.config_panel.settings_page.browser_tab.icon.${reason}>`,
+      );
+    },
+  );
+
+  it("deletes an upload Spook refuses, and says why", async () => {
     const { hass, state } = homeAssistant();
     state.refuseSettingsUpdate = {
       code: "not_found",
-      message: "There is no file /local/nowhere.png in your www folder",
+      message: "There is no icon uploaded in Spook's panel",
     };
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    await enter(icon(wrapper), "/local/nowhere.png");
+    await pick(wrapper, image("tab.png", "image/png"));
 
+    expect(state.images).toEqual({});
     expect(document.body.textContent).toContain(
-      "There is no file /local/nowhere.png in your www folder",
+      "There is no icon uploaded in Spook's panel",
     );
-    expect(icon(wrapper).element.value).toBe("");
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+  });
+
+  it("sets nothing when Home Assistant does not take the upload", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseUpload = 413;
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    expect(updates(callWS)).toEqual([]);
+    expect(document.body.textContent).toContain("413");
+  });
+
+  it("clears the icon", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_icon: ICON_ID };
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
+      `/api/image/serve/${ICON_ID}/256x256`,
+    );
+
+    await wrapper.find("[data-icon-clear]").trigger("click");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: null },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+    expect(wrapper.find("[data-icon-clear]").exists()).toBe(false);
   });
 
   it("follows a title set elsewhere, like in another tab", async () => {

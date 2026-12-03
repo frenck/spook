@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from http import HTTPStatus
+from io import BytesIO
 from typing import TYPE_CHECKING, Any
 
+from PIL import Image
 import pytest
 
 from homeassistant.components.frontend import MANIFEST_JSON
+from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.settings import (
@@ -26,7 +30,14 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
+    from tests.conftest import Upload
+
 _KEYS = ("name", "short_name", "icons")
+
+
+def _images(hass: HomeAssistant) -> dict[str, Any]:
+    """Return every uploaded image Home Assistant holds, by ID."""
+    return dict(hass.data[IMAGE_UPLOAD_DOMAIN].data)
 
 
 @pytest.fixture(autouse=True)
@@ -82,62 +93,139 @@ async def test_a_title_names_the_app(hass: HomeAssistant, set_up_spook: Any) -> 
     assert MANIFEST_JSON["id"] == "/?homescreen=1"
 
 
-@pytest.mark.parametrize(
-    ("icon", "media_type"),
-    [
-        ("/local/tab.png", "image/png"),
-        ("/local/icons/Beach.SVG", "image/svg+xml"),
-        ("/local/tab.ico", "image/x-icon"),
-    ],
-)
-async def test_an_icon_is_the_icon_of_the_app(
-    hass: HomeAssistant, set_up_spook: Any, icon: str, media_type: str
+async def test_an_uploaded_icon_is_the_icon_of_the_app(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
-    """Test an icon replaces Home Assistant's, with the type it is."""
+    """Test an icon replaces Home Assistant's, in both sizes it is served in."""
     own = _home_assistant_own()
     await set_up_spook()
+    image_id = await upload()
 
-    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: icon})
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
 
     assert MANIFEST_JSON["icons"] == [
-        {"src": icon, "sizes": "any", "type": media_type, "purpose": "any"}
+        {
+            "src": f"/api/image/serve/{image_id}/256x256",
+            "sizes": "256x256",
+            "type": "image/png",
+            "purpose": "any",
+        },
+        {
+            "src": f"/api/image/serve/{image_id}/512x512",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any",
+        },
     ]
     assert MANIFEST_JSON["name"] == own["name"]
 
 
+async def test_a_replaced_icon_is_deleted(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test the icon another replaces leaves no image behind."""
+    await set_up_spook()
+    settings = async_get_settings(hass)
+    first = await upload()
+    settings.async_set_texts({BROWSER_TAB_ICON: first})
+
+    second = await upload()
+    settings.async_set_texts({BROWSER_TAB_ICON: second})
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {second}
+    assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{second}/")
+
+
 async def test_clearing_puts_home_assistant_own_back(
-    hass: HomeAssistant, set_up_spook: Any
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
     """Test a title and icon set and then cleared leave nothing behind."""
     own = _home_assistant_own()
     await set_up_spook()
     settings = async_get_settings(hass)
     settings.async_set_texts(
-        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: "/local/tab.png"}
+        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: await upload()}
     )
 
     settings.async_set_texts({BROWSER_TAB_TITLE: None, BROWSER_TAB_ICON: "  "})
+    await hass.async_block_till_done()
 
     assert {key: MANIFEST_JSON[key] for key in _KEYS} == own
+    assert not _images(hass)
+
+
+async def test_an_image_of_somebody_else_is_never_deleted(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test only an image uploaded as Spook's icon is ever deleted.
+
+    Like the picture of a person, uploaded the same way. Not taken as an
+    icon, not deleted on a start, and not deleted once it is replaced.
+    """
+    picture = await upload("me.png")
+    await set_up_spook()
+    settings = async_get_settings(hass)
+
+    # Straight into the settings, past the websocket that refuses it.
+    settings.async_set_texts({BROWSER_TAB_ICON: picture})
+    assert MANIFEST_JSON["icons"] == _home_assistant_own()["icons"]
+
+    settings.async_set_texts({BROWSER_TAB_ICON: None})
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {picture}
+
+
+async def test_an_icon_left_unset_is_deleted_on_a_start(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test an icon uploaded but never set, like when setting it failed, goes."""
+    left_over = await upload()
+    picture = await upload("me.png")
+
+    await set_up_spook()
+
+    assert set(_images(hass)) == {picture}
+    assert left_over not in _images(hass)
+
+
+async def test_an_icon_deleted_elsewhere_is_let_go(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test an icon deleted in the media browser is no longer set, or shown."""
+    own = _home_assistant_own()
+    await set_up_spook()
+    image_id = await upload()
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
+
+    await hass.data[IMAGE_UPLOAD_DOMAIN].async_delete_item(image_id)
+    await hass.async_block_till_done()
+
+    assert async_get_settings(hass).text(BROWSER_TAB_ICON) is None
+    assert MANIFEST_JSON["icons"] == own["icons"]
 
 
 async def test_unloading_puts_home_assistant_own_back(
-    hass: HomeAssistant, set_up_spook: Any
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
     """Test a Spook that goes takes its title and icon with it.
 
-    And set up again, they come back: they are settings, kept on disk.
+    And set up again, they come back: they are settings, kept on disk, and
+    the icon stays uploaded meanwhile.
     """
     own = _home_assistant_own()
     entry = await set_up_spook()
+    image_id = await upload()
     async_get_settings(hass).async_set_texts(
-        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: "/local/tab.png"}
+        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: image_id}
     )
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
 
     assert {key: MANIFEST_JSON[key] for key in _KEYS} == own
+    assert set(_images(hass)) == {image_id}
 
     # Changed while Spook is gone, the manifest stays Home Assistant's.
     async_get_settings(hass).async_set_texts({BROWSER_TAB_TITLE: "Cabin"})
@@ -147,13 +235,28 @@ async def test_unloading_puts_home_assistant_own_back(
     await hass.async_block_till_done()
 
     assert MANIFEST_JSON["name"] == "Cabin"
-    assert MANIFEST_JSON["icons"][0]["src"] == "/local/tab.png"
+    assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{image_id}/")
+
+
+async def test_removing_spook_deletes_its_icons(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test Spook removed takes its icon along, and nobody else's image."""
+    entry = await set_up_spook()
+    picture = await upload("me.png")
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: await upload()})
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {picture}
 
 
 async def test_the_manifest_served_changes_without_a_restart(
     hass: HomeAssistant,
     hass_client_no_auth: ClientSessionGenerator,
     set_up_spook: Any,
+    upload: Upload,
     tmp_path: Path,
 ) -> None:
     """Test the manifest a browser fetches says what was set, right away.
@@ -162,7 +265,7 @@ async def test_the_manifest_served_changes_without_a_restart(
     """
     # The frontend's own files are not installed for the tests, so it gets
     # an empty development checkout. The manifest does not care.
-    (tmp_path / "hass_frontend").mkdir()
+    (tmp_path / "hass_frontend").mkdir(exist_ok=True)
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(
         hass, "frontend", {"frontend": {"development_repo": str(tmp_path)}}
@@ -177,3 +280,13 @@ async def test_the_manifest_served_changes_without_a_restart(
     async_get_settings(hass).async_set_texts({BROWSER_TAB_TITLE: None})
     manifest = await (await client.get("/manifest.json")).json(content_type=None)
     assert manifest["name"] == "Home Assistant"
+
+    # The icons of the manifest too, each the size it says.
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: await upload()})
+    manifest = await (await client.get("/manifest.json")).json(content_type=None)
+    for icon in manifest["icons"]:
+        response = await client.get(icon["src"])
+        assert response.status == HTTPStatus.OK
+        assert response.content_type == icon["type"]
+        with Image.open(BytesIO(await response.read())) as image:
+            assert f"{image.width}x{image.height}" == icon["sizes"]

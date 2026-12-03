@@ -7,6 +7,11 @@ import {
   RETRY_AFTER,
 } from "../src/browser-tab";
 
+// An image uploaded as the icon, and where Home Assistant serves its copies.
+const IMAGE_ID = "0123456789abcdef0123456789abcdef";
+const TAB_ICON = `/api/image/serve/${IMAGE_ID}/256x256`;
+const OTHER_ICON = "/api/image/serve/fedcba9876543210fedcba9876543210/256x256";
+
 const DASH = "\u2013";
 
 // The head the frontend serves, with what matters here.
@@ -123,12 +128,12 @@ describe("the browser tab", () => {
   it("swaps the icon of the tab, and leaves the home screen's alone", () => {
     const tab = new BrowserTab();
 
-    tab.set({ title: null, icon: "/local/tab.png" });
-    expect(icon()).toBe("/local/tab.png");
+    tab.set({ title: null, icon: TAB_ICON });
+    expect(icon()).toBe(TAB_ICON);
     expect(appleIcon()).toBe("/static/icons/favicon-apple-180x180.png");
 
-    tab.set({ title: null, icon: "/local/other.svg" });
-    expect(icon()).toBe("/local/other.svg");
+    tab.set({ title: null, icon: OTHER_ICON });
+    expect(icon()).toBe(OTHER_ICON);
 
     tab.set({ title: null, icon: null });
     expect(icon()).toBe("/static/icons/favicon.ico");
@@ -138,7 +143,7 @@ describe("the browser tab", () => {
   it("puts Home Assistant's own back once it stops", async () => {
     const tab = new BrowserTab();
     await navigate("Settings");
-    tab.set({ title: "Beach house", icon: "/local/tab.png" });
+    tab.set({ title: "Beach house", icon: TAB_ICON });
 
     tab.stop();
 
@@ -201,9 +206,10 @@ describe("following Spook's settings", () => {
     await navigate("Settings");
     const stop = followBrowserTab(fake.connection);
 
-    fake.send(settings("Beach house", "/local/tab.png"));
+    fake.send(settings("Beach house", IMAGE_ID));
     expect(document.title).toBe(`Settings ${DASH} Beach house`);
-    expect(icon()).toBe("/local/tab.png");
+    // The smallest copy Home Assistant serves of the uploaded image.
+    expect(icon()).toBe(TAB_ICON);
 
     fake.send(settings(null));
     expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
@@ -256,7 +262,7 @@ describe("following Spook's settings", () => {
   it("stops following, and gives the tab back", async () => {
     const fake = fakeConnection();
     const stop = followBrowserTab(fake.connection);
-    fake.send(settings("Beach house", "/local/tab.png"));
+    fake.send(settings("Beach house", IMAGE_ID));
     await Promise.resolve();
 
     stop();

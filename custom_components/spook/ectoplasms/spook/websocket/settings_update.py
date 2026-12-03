@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
 
+from ....browser_tab import async_icon_image
 from ....settings import (
     BROWSER_TAB_ICON,
     NUMBER_SETTINGS,
@@ -75,16 +75,6 @@ def _text(check: Callable[[str], str]) -> Callable[[Any], str | None]:
     return _validate
 
 
-def _local_file_is_there(hass: HomeAssistant, url: str) -> bool:
-    """Return whether a `/local/` URL is a file in the `www` folder.
-
-    The URL is checked already: plain names under `/local/`, nothing that
-    climbs out of the folder.
-    """
-    www = Path(hass.config.path("www"))
-    return (www / url.removeprefix("/local/")).is_file()
-
-
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
@@ -116,15 +106,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         A setting left out stays as it is.
         """
-        # An icon that is not there shows as a broken image in every tab.
-        # Refused now, while somebody is looking, rather than found out later.
-        if (icon := msg.get(BROWSER_TAB_ICON)) is not None and not (
-            await hass.async_add_executor_job(_local_file_is_there, hass, icon)
+        # Only an image the panel uploaded as an icon. One that is not there
+        # would be a broken image in every tab. And one of somebody else, like
+        # the picture of a person, Spook would delete once it is replaced.
+        if (icon := msg.get(BROWSER_TAB_ICON)) is not None and (
+            async_icon_image(hass, icon) is None
         ):
             connection.send_error(
                 msg["id"],
                 websocket_api.ERR_NOT_FOUND,
-                f"There is no file {icon} in your www folder",
+                f"There is no icon {icon} uploaded in Spook's panel",
             )
             return
 

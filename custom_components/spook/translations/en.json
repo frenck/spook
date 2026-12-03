@@ -6960,7 +6960,16 @@
         },
         "icon": {
           "name": "Icon",
-          "description": "An image in the www folder of your configuration, by its path under /local/. A square PNG or SVG of 512 pixels or more looks good everywhere. Empty keeps Home Assistant's own."
+          "description": "A square image of at least 512 by 512 pixels, up to 10 MB. Home Assistant keeps it with its other uploaded images, and replaced or cleared, I delete it. None uploaded keeps Home Assistant's own.",
+          "upload": "Drop or select an image",
+          "types": "PNG, JPEG or GIF",
+          "clear": "Clear the icon",
+          "wrong_type": "That is not a PNG, JPEG or GIF image.",
+          "too_large": "That image is over 10 MB.",
+          "unreadable": "I could not read that image.",
+          "wrong_shape": "That image is not square, or smaller than 512 by 512 pixels.",
+          "upload_failed": "Home Assistant did not take that image.",
+          "refused": "I could not set that icon."
         }
       },
       "units": {
