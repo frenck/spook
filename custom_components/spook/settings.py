@@ -360,19 +360,31 @@ def _read_texts(stored: object) -> dict[str, str | None]:
     return read
 
 
-def _check_values(values: Mapping[str, int | bool]) -> None:
-    """Raise for a setting Spook does not have, or a value it cannot be.
+def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
+    """Return switch settings as Spook stores them, or refuse them all.
 
-    `TypeError` for a switch that gets anything but a yes or a no,
-    `ValueError` for everything else.
+    A key Spook does not have raises `ValueError`, anything but a yes or a
+    no raises `TypeError`.
     """
     for key, value in values.items():
-        if key in SWITCH_SETTINGS:
-            if not isinstance(value, bool):
-                msg = f"{key} is on or off, not {value!r}"
-                raise TypeError(msg)
-            continue
+        if key not in SWITCH_SETTINGS:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
 
+        if not isinstance(value, bool):
+            msg = f"{key} is on or off, not {value!r}"
+            raise TypeError(msg)
+
+    return dict(values)
+
+
+def _check_numbers(values: Mapping[str, Any]) -> dict[str, int]:
+    """Return whole number settings as Spook stores them, or refuse them all.
+
+    A key Spook does not have, or a value outside what it can be, raises
+    `ValueError`.
+    """
+    for key, value in values.items():
         if (setting := NUMBER_SETTINGS.get(key)) is None:
             msg = f"Spook has no setting {key}"
             raise ValueError(msg)
@@ -387,6 +399,36 @@ def _check_values(values: Mapping[str, int | bool]) -> None:
                 f"{setting.highest}, not {value!r}"
             )
             raise ValueError(msg)
+
+    return dict(values)
+
+
+def _check_texts(values: Mapping[str, Any]) -> dict[str, str | None]:
+    """Return text settings as Spook stores them, or refuse them all.
+
+    `None` or nothing but spaces is unset. A key Spook does not have, or a
+    value it cannot use, raises `ValueError`. Not text at all is one it
+    cannot use: a caller that passes a list gets the same error as one that
+    passes a title too long.
+    """
+    checked: dict[str, str | None] = {}
+    for key, value in values.items():
+        if (check := TEXT_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if value is None:
+            checked[key] = None
+            continue
+
+        if not isinstance(value, str):
+            # A value it cannot use, same as the others: one error to catch.
+            msg = f"{key} is text, not {value!r}"
+            raise ValueError(msg)  # noqa: TRY004
+
+        checked[key] = check(value) if value.strip() else None
+
+    return checked
 
 
 def _read_exclusions(
@@ -582,12 +624,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def async_set_numbers(self, values: Mapping[str, int]) -> None:
         """Set whole number settings, and tell who follows them.
 
-        Several at once are one write and one signal. A value that already is
-        what it is asked to be is no change, and nobody is told. A key Spook
-        does not have, or a value outside what it can be, raises
-        `ValueError`, and nothing changes.
+        The same as `async_set`, with only numbers.
         """
-        self.async_set(values)
+        self.async_set(numbers=values)
 
     @callback
     def switch(self, key: str) -> bool:
@@ -598,46 +637,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def async_set_switches(self, values: Mapping[str, bool]) -> None:
         """Flip switch settings, and tell who follows them.
 
-        Like the numbers: several at once are one write and one signal, and
-        a switch that already is where it is asked to be is no change. A key
-        Spook does not have raises `ValueError`, anything but a yes or a no
-        raises `TypeError`, and nothing changes.
+        The same as `async_set`, with only switches.
         """
-        self.async_set(values)
-
-    @callback
-    def async_set(self, values: Mapping[str, int | bool]) -> None:
-        """Set numbers and flip switches together, as one change.
-
-        What the two above do, for a frontend that saves both at once: one
-        write, one signal, and all of it or none.
-        """
-        # Checked before anything changes: all of them, or none.
-        _check_values(values)
-
-        numbers = {
-            key: value for key, value in values.items() if key in NUMBER_SETTINGS
-        }
-        switches = {
-            key: value for key, value in values.items() if key in SWITCH_SETTINGS
-        }
-
-        changed = False
-        for key, number in numbers.items():
-            if self._numbers[key] != number:
-                self._numbers[key] = number
-                changed = True
-
-        for key, flipped in switches.items():
-            if self._switches[key] != flipped:
-                self._switches[key] = flipped
-                changed = True
-
-        if not changed:
-            return
-
-        self._async_schedule_save()
-        async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
+        self.async_set(switches=values)
 
     @callback
     def text(self, key: str) -> str | None:
@@ -648,28 +650,46 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def async_set_texts(self, values: Mapping[str, str | None]) -> None:
         """Set text settings, and tell who follows them.
 
-        `None` or nothing but spaces unsets one. Several at once are one write
-        and one signal. A value that already is what it is asked to be is no
-        change, and nobody is told. A key Spook does not have, or a value it
-        cannot use, raises `ValueError`, and nothing changes.
+        The same as `async_set`, with only texts.
+        """
+        self.async_set(texts=values)
+
+    @callback
+    def async_set(
+        self,
+        *,
+        numbers: Mapping[str, int] | None = None,
+        switches: Mapping[str, bool] | None = None,
+        texts: Mapping[str, str | None] | None = None,
+    ) -> None:
+        """Set whole number, switch and text settings, and tell who follows them.
+
+        A text of `None` or nothing but spaces unsets it. All of them at once
+        are one write and one signal. A value that already is what it is
+        asked to be is no change, and nobody is told. A key Spook does not
+        have, or a value it cannot use, raises `ValueError`, a switch that
+        gets anything but a yes or a no raises `TypeError`, and nothing
+        changes.
         """
         # Checked before anything changes: all of them, or none.
-        checked: dict[str, str | None] = {}
-        for key, value in values.items():
-            if (check := TEXT_SETTINGS.get(key)) is None:
-                msg = f"Spook has no setting {key}"
-                raise ValueError(msg)
-
-            if value is None or not value.strip():
-                checked[key] = None
-                continue
-
-            checked[key] = check(value)
+        checked_numbers = _check_numbers(numbers or {})
+        checked_switches = _check_switches(switches or {})
+        checked_texts = _check_texts(texts or {})
 
         changed = False
-        for key, value in checked.items():
-            if self._texts[key] != value:
-                self._texts[key] = value
+        for key, number in checked_numbers.items():
+            if self._numbers[key] != number:
+                self._numbers[key] = number
+                changed = True
+
+        for key, flipped in checked_switches.items():
+            if self._switches[key] != flipped:
+                self._switches[key] = flipped
+                changed = True
+
+        for key, text in checked_texts.items():
+            if self._texts[key] != text:
+                self._texts[key] = text
                 changed = True
 
         if not changed:

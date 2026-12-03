@@ -119,14 +119,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             )
             return
 
-        settings = async_get_settings(hass)
-        settings.async_set(
-            {
-                key: msg[key]
-                for key in (*NUMBER_SETTINGS, *SWITCH_SETTINGS)
-                if key in msg
-            }
+        # One message is one change: one save, and followers hear it once.
+        async_get_settings(hass).async_set(
+            numbers={key: msg[key] for key in NUMBER_SETTINGS if key in msg},
+            switches={key: msg[key] for key in SWITCH_SETTINGS if key in msg},
+            texts={key: msg[key] for key in TEXT_SETTINGS if key in msg},
         )
-        settings.async_set_texts({key: msg[key] for key in TEXT_SETTINGS if key in msg})
 
         connection.send_result(msg["id"], {"settings": async_describe_settings(hass)})

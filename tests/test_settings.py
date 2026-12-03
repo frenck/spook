@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.storage import Store
 
 from custom_components.spook.settings import (
     BROWSER_TAB_ICON,
@@ -34,6 +36,9 @@ if TYPE_CHECKING:
 
 # An image uploaded as the icon, by the ID Home Assistant gave it.
 _IMAGE_ID = "0123456789abcdef0123456789abcdef"
+
+# A level somebody set, other than the default.
+_SET_LEVEL = 30
 
 
 async def _write_it_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -854,7 +859,7 @@ async def test_a_flip_that_is_no_yes_or_no_changes_nothing(
     settings = async_get_settings(hass)
 
     with pytest.raises(TypeError, match="on or off"):
-        settings.async_set({LOW_BATTERY_LEVEL: 30, DISCOVERY: flip})
+        settings.async_set(numbers={LOW_BATTERY_LEVEL: 30}, switches={DISCOVERY: flip})
 
     assert settings.switch(DISCOVERY)
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
@@ -965,10 +970,53 @@ async def test_a_browser_tab_title_is_one_signal_per_change(
     assert heard == [None]
 
 
+async def test_numbers_and_texts_together_are_one_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test a number and a text set together are one save, and one signal."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    heard: list[None] = []
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
+
+    with patch.object(Store, "async_delay_save") as delay_save:
+        settings.async_set(
+            numbers={LOW_BATTERY_LEVEL: _SET_LEVEL},
+            texts={BROWSER_TAB_TITLE: "Beach house"},
+        )
+
+    assert delay_save.call_count == 1
+    assert heard == [None]
+    assert settings.low_battery_level == _SET_LEVEL
+    assert settings.text(BROWSER_TAB_TITLE) == "Beach house"
+
+
+async def test_a_text_that_makes_no_sense_leaves_the_numbers_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test one refused value refuses the lot, numbers asked along with it too."""
+    settings = async_get_settings(hass)
+
+    with pytest.raises(ValueError, match="title"):
+        settings.async_set(
+            numbers={LOW_BATTERY_LEVEL: _SET_LEVEL},
+            texts={BROWSER_TAB_TITLE: "x" * 65},
+        )
+
+    assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+
+
 @pytest.mark.parametrize(
     "values",
     [
         {"haunting_title": "Boo"},
+        {BROWSER_TAB_TITLE: 42},
+        {BROWSER_TAB_ICON: [_IMAGE_ID]},
         {BROWSER_TAB_TITLE: "x" * 65},
         {BROWSER_TAB_TITLE: "Beach\nhouse"},
         {BROWSER_TAB_ICON: "/local/tab.png"},
@@ -985,7 +1033,8 @@ async def test_a_text_that_makes_no_sense_changes_nothing(
     """Test an unknown setting or a value Spook cannot use is refused, all of it.
 
     An icon is the ID of an uploaded image, and nothing that could be another
-    site or a path.
+    site or a path. Not text at all is the same error as any other value
+    Spook cannot use, not a crash on the way to checking it.
     """
     settings = async_get_settings(hass)
 

@@ -209,6 +209,29 @@ async def test_a_number_and_a_switch_are_one_change(
     assert await _nothing_sent(client)
 
 
+async def test_a_number_and_a_text_are_one_change(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a number and a text asked together are heard about once, as one."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    await _next_event(client, msg_id)
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            "low_battery_level": SET_LEVEL,
+            BROWSER_TAB_TITLE: "Beach house",
+        }
+    )
+
+    expected = _settings(low_battery_level=SET_LEVEL, browser_tab_title="Beach house")
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+    assert await _nothing_sent(client)
+
+
 @pytest.mark.parametrize("switch", [0, 1, "off", "false", None])
 async def test_a_switch_that_is_no_yes_or_no_is_refused(
     hass: HomeAssistant,
@@ -461,10 +484,14 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     subscribe = (shared / "settings-subscribe.ts").read_text(encoding="utf-8")
     update = (shared / "settings-update.ts").read_text(encoding="utf-8")
 
-    # The numbers and the switches each have an interface of their own, and
-    # `SpookSettings` is the two together.
+    # The numbers, the switches and the texts each have an interface of their
+    # own, and `SpookSettings` is the three together.
     keys: list[str] = []
-    for interface in ("SpookNumberSettings", "SpookSwitchSettings"):
+    for interface in (
+        "SpookNumberSettings",
+        "SpookSwitchSettings",
+        "SpookTextSettings",
+    ):
         match = re.search(
             rf"export interface {interface} \{{(.*?)\}}", subscribe, re.DOTALL
         )
