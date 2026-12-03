@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
@@ -22,6 +23,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.rename_tools import _async_helper_verdict, _mention_of
 from custom_components.spook.usage_finding import Usage, async_looked_up_by_name
 import pytest
 
@@ -477,6 +479,44 @@ async def test_rename_reads_a_helper_by_its_source_not_its_name(
     helper = hass.data["entity_components"]["sensor"].get_entity("sensor.rate")
     # pylint: disable-next=protected-access
     assert helper._sensor_source_id == "sensor.outside_temperature"  # noqa: SLF001
+
+
+async def test_rename_reads_the_templates_of_a_helper_too(hass: HomeAssistant) -> None:
+    """Test a template in a helper's settings breaks, though its source follows.
+
+    Home Assistant rewrites the source of a history stats helper on a
+    rename, but not the templates for its start and end.
+    """
+    entry = MockConfigEntry(
+        domain="history_stats",
+        title="Heating",
+        state=ConfigEntryState.LOADED,
+        options={
+            "name": "Heating",
+            "entity_id": "binary_sensor.heater",
+            "state": ["on"],
+            "start": "{{ states.binary_sensor.heater.last_changed }}",
+            "end": "{{ now() }}",
+        },
+    )
+    entry.add_to_hass(hass)
+    usage = Usage(
+        kind="helper",
+        id="sensor.heating",
+        name="Heating",
+        matched_as="entity_id",
+        config_entry_id=entry.entry_id,
+    )
+
+    verdict, why = _async_helper_verdict(
+        hass,
+        usage,
+        _mention_of("binary_sensor.heater"),
+        _mention_of("0123456789abcdef"),
+    )
+
+    assert verdict == "breaks"
+    assert "(start)" in why
 
 
 class _CountedDashboard:  # pylint: disable=too-few-public-methods

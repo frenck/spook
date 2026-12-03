@@ -33,7 +33,6 @@ from homeassistant.helpers import (
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from .entity_renames import KEEP_RENAMES_FOR
-from .helper_sources import SOURCE_OPTION_KEYS
 from .usage_finding import (
     DEVICE_USAGES_NOT_READ,
     async_find_device_usages,
@@ -163,17 +162,15 @@ def _followed_keys(domain: str) -> frozenset[str]:
 def _settings_naming(entry: ConfigEntry, mention: re.Pattern[str]) -> set[str]:
     """Return the settings of a helper that hold the reference.
 
-    Only where it keeps what it runs on. For a helper with sources, those;
-    for a template helper and the rest, all but its name. The name is what
-    it is called, like "Rate of sensor.temperature", and nothing reads an
-    entity from it.
+    All but its name. The name is what it is called, like "Rate of
+    sensor.temperature", and nothing reads an entity from it. Every other
+    setting can: a history stats helper has its source, and templates for
+    its start and end that Home Assistant does not rewrite on a rename.
     """
-    source_keys = SOURCE_OPTION_KEYS.get(entry.domain)
     return {
         key
         for key, value in entry.options.items()
-        if (key in source_keys if source_keys is not None else key != "name")
-        and _mentions(value, mention)
+        if key != "name" and _mentions(value, mention)
     }
 
 
