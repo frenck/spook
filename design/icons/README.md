@@ -102,6 +102,8 @@ On a thing that fills, like a tank, the number is how full it is, the way `batte
 
 On a fan, the number is a step of its speed: `fan-speed-4` goes on after Material Design Icons' `fan-speed-1` to `fan-speed-3`.
 
+On a thing that counts, the number is how many: `advent-candles-2` has two of its four candles burning.
+
 ## What stays out
 
 - Brands and logos, and the shape of one company's product. A pendant light is a thing, a lamp by its product name is not.

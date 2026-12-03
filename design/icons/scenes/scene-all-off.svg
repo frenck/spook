@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>scene, all off, everything off, power off, shut down, alles uit, alles aus</keywords>
+    <next-to>power, heart-circle, lightning-bolt-circle</next-to>
+  </metadata>
+  <path d="M22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2C17.52 2 22 6.48 22 12ZM14.83 7.93L13.93 8.83C15 9.48 15.72 10.65 15.72 12C15.72 14.05 14.05 15.72 12 15.72C9.95 15.72 8.28 14.05 8.28 12C8.28 10.65 9 9.48 10.07 8.83L9.17 7.93C7.88 8.83 7.04 10.31 7.04 12C7.04 14.74 9.26 16.96 12 16.96C14.74 16.96 16.96 14.74 16.96 12C16.96 10.31 16.12 8.83 14.83 7.93ZM12.62 6.42H11.38V12.62H12.62Z"/>
+</svg>
