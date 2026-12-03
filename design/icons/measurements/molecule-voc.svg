@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>volatile organic compounds, voc, tvoc, volatile_organic_compounds, volatile_organic_compounds_parts, air quality, indoor air, vluchtige organische stoffen, fluechtige organische verbindungen, molecule</keywords>
-    <next-to>molecule-co, molecule-co2, molecule</next-to>
-  </metadata>
-  <path d="M11 7H13C14.1 7 15 7.9 15 9V15C15 16.1 14.1 17 13 17H11C9.9 17 9 16.1 9 15V9C9 7.9 9.9 7 11 7ZM18 7H20C21.1 7 22 7.9 22 9V10H20V9H18V15H20V14H22V15C22 16.1 21.1 17 20 17H18C16.9 17 16 16.1 16 15V9C16 7.9 16.9 7 18 7ZM2 7H4L5 12L6 7H8L6 17H4ZM11 9V15H13V9Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata><keywords>volatile organic compounds, voc, tvoc, volatile_organic_compounds, volatile_organic_compounds_parts, air quality, indoor air, vluchtige organische stoffen, fluechtige organische verbindungen, molecule</keywords><next-to>molecule-co, molecule-co2, molecule</next-to></metadata><path d="M11 7H13C14.1 7 15 7.9 15 9V15C15 16.1 14.1 17 13 17H11C9.9 17 9 16.1 9 15V9C9 7.9 9.9 7 11 7ZM18 7H20C21.1 7 22 7.9 22 9V10H20V9H18V15H20V14H22V15C22 16.1 21.1 17 20 17H18C16.9 17 16 16.1 16 15V9C16 7.9 16.9 7 18 7ZM2 7H4L5 12L6 7H8L6 17H4ZM11 9V15H13V9Z"/></svg>

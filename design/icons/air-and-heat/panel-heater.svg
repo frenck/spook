@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>panel heater, convector heater, electric heater, heater, heating, radiator</keywords>
-    <next-to>radiator, heating-coil, water-boiler</next-to>
-  </metadata>
-  <path d="M20 4C21.1 4 22 4.9 22 6V16C22 17.1 21.1 18 20 18V20H21V22H17V20H18V18H6V20H7V22H3V20H4V18C2.9 18 2 17.1 2 16V6C2 4.9 2.9 4 4 4H20ZM4 16H20V10H4V16ZM4 8H20V6H4V8ZM17 15.25C16.31 15.25 15.75 14.69 15.75 14C15.75 13.31 16.31 12.75 17 12.75C17.69 12.75 18.25 13.31 18.25 14C18.25 14.69 17.69 15.25 17 15.25Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata><keywords>panel heater, convector heater, electric heater, heater, heating, radiator</keywords><next-to>radiator, heating-coil, water-boiler</next-to></metadata><path d="M20 4C21.1 4 22 4.9 22 6V16C22 17.1 21.1 18 20 18V20H21V22H17V20H18V18H6V20H7V22H3V20H4V18C2.9 18 2 17.1 2 16V6C2 4.9 2.9 4 4 4H20ZM4 16H20V10H4V16ZM4 8H20V6H4V8ZM17 15.25C16.31 15.25 15.75 14.69 15.75 14C15.75 13.31 16.31 12.75 17 12.75C17.69 12.75 18.25 13.31 18.25 14C18.25 14.69 17.69 15.25 17 15.25Z"/></svg>

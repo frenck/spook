@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>mirror light, lit mirror, backlit mirror, illuminated mirror, bathroom, vanity, makeup, lamp</keywords>
-    <next-to>mirror, vanity-light, mirror-rectangle</next-to>
-  </metadata>
-  <path d="M17.5 12C17.5 16.42 15.04 20 12 20C8.96 20 6.5 16.42 6.5 12C6.5 7.58 8.96 4 12 4C15.04 4 17.5 7.58 17.5 12ZM15.5 12C15.5 8.69 13.93 6 12 6C10.07 6 8.5 8.69 8.5 12C8.5 15.31 10.07 18 12 18C13.93 18 15.5 15.31 15.5 12ZM11.09 15.09L10.11 14.11L13.31 10.91L14.29 11.89ZM4.78 17.21L6.19 18.62L4.42 20.39L3.01 18.98ZM17.81 18.62L19.22 17.21L20.99 18.98L19.58 20.39ZM6.19 5.38L4.78 6.79L3.01 5.02L4.42 3.61ZM2.25 13V11H4.75V13ZM19.25 13V11H21.75V13ZM19.22 6.79L17.81 5.38L19.58 3.61L20.99 5.02ZM10.69 11.99L9.71 11.01L12.11 8.61L13.09 9.59Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata><keywords>mirror light, lit mirror, backlit mirror, illuminated mirror, bathroom, vanity, makeup, lamp</keywords><next-to>mirror, vanity-light, mirror-rectangle</next-to></metadata><path d="M17.5 12C17.5 16.42 15.04 20 12 20C8.96 20 6.5 16.42 6.5 12C6.5 7.58 8.96 4 12 4C15.04 4 17.5 7.58 17.5 12ZM15.5 12C15.5 8.69 13.93 6 12 6C10.07 6 8.5 8.69 8.5 12C8.5 15.31 10.07 18 12 18C13.93 18 15.5 15.31 15.5 12ZM11.09 15.09L10.11 14.11L13.31 10.91L14.29 11.89ZM4.78 17.21L6.19 18.62L4.42 20.39L3.01 18.98ZM17.81 18.62L19.22 17.21L20.99 18.98L19.58 20.39ZM6.19 5.38L4.78 6.79L3.01 5.02L4.42 3.61ZM2.25 13V11H4.75V13ZM19.25 13V11H21.75V13ZM19.22 6.79L17.81 5.38L19.58 3.61L20.99 5.02ZM10.69 11.99L9.71 11.01L12.11 8.61L13.09 9.59Z"/></svg>

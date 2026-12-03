@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>power socket, outlet, wall socket, type g, smart plug, off, no power</keywords>
-    <next-to>power-socket-uk, power-plug-off, power-socket-au</next-to>
-  </metadata>
-  <path d="M2 3.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20.11 22C20.07 22 20.04 22 20 22H4C2.9 22 2 21.1 2 20V4C2 3.96 2 3.93 2 3.89ZM14.5 16.39L4 5.89V20H18.11L15.11 17H14.5ZM7.2 4L5.2 2H20C21.1 2 22 2.9 22 4V18.8L20 16.8V4ZM6 14.75H9.5V17H6ZM11 7H13V9.8L11 7.8Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata><keywords>power socket, outlet, wall socket, type g, smart plug, off, no power</keywords><next-to>power-socket-uk, power-plug-off, power-socket-au</next-to></metadata><path d="M2 3.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20.11 22C20.07 22 20.04 22 20 22H4C2.9 22 2 21.1 2 20V4C2 3.96 2 3.93 2 3.89ZM14.5 16.39L4 5.89V20H18.11L15.11 17H14.5ZM7.2 4L5.2 2H20C21.1 2 22 2.9 22 4V18.8L20 16.8V4ZM6 14.75H9.5V17H6ZM11 7H13V9.8L11 7.8Z"/></svg>

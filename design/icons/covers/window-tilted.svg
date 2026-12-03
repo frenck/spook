@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>window, tilted, tilt and turn, ajar, kiepstand, gekippt, ventilating, contact sensor, open window</keywords>
-    <next-to>window-closed-variant, window-open-variant, window-open</next-to>
-  </metadata>
-  <path d="M3 2H21V20H23V23H1V20H3ZM7.06 20H16.94L15.3 10H8.7ZM5 4V20L7 8H17L19 20V4Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata><keywords>window, tilted, tilt and turn, ajar, kiepstand, gekippt, ventilating, contact sensor, open window</keywords><next-to>window-closed-variant, window-open-variant, window-open</next-to></metadata><path d="M3 2H21V20H23V23H1V20H3ZM7.06 20H16.94L15.3 10H8.7ZM5 4V20L7 8H17L19 20V4Z"/></svg>

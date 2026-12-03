@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 4 480 480" role="img" aria-label="Spook: Blep">
-<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"></ellipse>
-<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"></ellipse>
-<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd"></path>
-<circle cx="201.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></circle>
-<circle cx="301.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></circle>
-<path d="M237 258V272A14.5 15 0 0 0 266 272V258Z" fill="#ec1b24" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
-<path d="M222 248Q251.5 274 281 248" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="Spook: Blep" role="img" viewBox="16 4 480 480"><ellipse cx="108.4" cy="263" fill="#24fefd" rx="43.2" ry="82.6" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"/><ellipse cx="400.6" cy="263" fill="#24fefd" rx="43.2" ry="82.6" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"/><path fill="#24fefd" d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z"/><circle cx="201.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"/><circle cx="301.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"/><path fill="#ec1b24" d="M237 258V272A14.5 15 0 0 0 266 272V258Z" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"/><path fill="none" stroke="#17191b" stroke-linecap="round" stroke-linejoin="miter" stroke-width="14" d="M222 248Q251.5 274 281 248" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"/></svg>
