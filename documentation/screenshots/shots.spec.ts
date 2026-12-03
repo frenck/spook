@@ -1299,6 +1299,46 @@ const more: Shot[] = [
     viewport: { width: 760, height: 800 },
   },
   {
+    // The settings of an entity, with the Enabled switch ringed: the way by
+    // hand in the guide to disable an entity.
+    name: "entity-settings-enabled",
+    path: "/config/entities",
+    async prepare(page) {
+      await page.evaluate(() =>
+        document.querySelector("home-assistant")!.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: "sensor.basement_humidity" },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
+      );
+      const dialog = page.locator("ha-more-info-dialog");
+      await dialog.getByRole("dialog").waitFor();
+      const settings = await localize(
+        page,
+        "ui.dialogs.more_info_control.settings",
+      );
+      await dialog.getByRole("button", { name: settings, exact: true }).click();
+      const enabled = dialog.locator("ha-list-item-switch").filter({
+        hasText: await localize(
+          page,
+          "ui.dialogs.entity_registry.editor.enabled_label",
+        ),
+      });
+      await enabled.first().waitFor();
+      await highlight(enabled.first());
+      // The row has no padding of its own: give the ring room around the text.
+      await enabled.first().evaluate((element) => {
+        element.style.outlineOffset = "8px";
+      });
+      await page.waitForTimeout(800);
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    cutout: true,
+    viewport: { width: 1000, height: 1200 },
+  },
+  {
     // A time in state sensor at work, with what it remembers.
     name: "time-in-state-sensor",
     path: "/config/entities",
