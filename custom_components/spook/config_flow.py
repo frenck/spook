@@ -293,9 +293,14 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         # Shown again, as when somebody opens the card once more, or set up
         # from a form that stood open while receivers came and went: go on
         # with what is there right now.
+        # Nothing left that it heard: the receiver went too. Handing over
+        # now would end in the integration turning it away, which Spook
+        # takes as a refusal, also for when the receiver is back.
         candidates = await self._async_candidates()
-        if candidates:
-            self._pick(candidates[0])
+        if not candidates:
+            return self.async_abort(reason="not_needed")
+
+        self._pick(candidates[0])
 
         # Its setup stops right away without an emitter, when it needs one.
         # Gone since the card went up, or the device it is left with needs
@@ -350,8 +355,10 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         if (discovery := self.hass.data.get(DATA_DISCOVERY)) is None:
             return []
 
-        candidates = discovery.async_candidates(self._device)
+        # The scan can take a while: what was heard is read after it, so a
+        # receiver that left meanwhile is not on the list.
         installed = await async_get_custom_components(self.hass)
+        candidates = discovery.async_candidates(self._device)
         return [
             candidate for candidate in candidates if candidate.domain in installed
         ] or candidates

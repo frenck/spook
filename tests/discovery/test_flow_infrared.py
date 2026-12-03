@@ -541,6 +541,29 @@ async def test_set_up_from_a_form_open_when_the_tv_left_says_why(
 
 
 @pytest.mark.usefixtures("infrared")
+async def test_set_up_from_a_form_open_when_its_only_receiver_left_is_not_a_refusal(
+    hass: HomeAssistant, discovery: Discovery
+) -> None:
+    """Nothing left to set up: the card says so, and hears the TV again later."""
+    hass.data[DATA_DISCOVERY].catalog[LG.domain] = LG
+
+    await _hear_lg(hass, TV_HEARD)
+    [flow] = discovery.flows()
+    await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+    hass.data[DATA_DISCOVERY]._async_gone(RECEIVER)  # noqa: SLF001
+    await hass.async_block_till_done(wait_background_tasks=True)
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "not_needed"
+    assert hass.data[DATA_DISCOVERY].refused == set()
+
+    await _hear_lg(hass, TV_HEARD)
+    assert len(discovery.flows()) == 1
+
+
+@pytest.mark.usefixtures("infrared")
 async def test_one_receiver_hearing_the_air_conditioner_after_the_tv_keeps_both(
     hass: HomeAssistant, discovery: Discovery
 ) -> None:
