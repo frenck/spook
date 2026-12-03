@@ -2144,7 +2144,7 @@ Changes when Times of the Day helpers turn on and off, like their options dialog
 Data:
 
 - `entity_id` (required, entity, one or a list): The Times of the Day helpers to change, made in the UI. Example: `binary_sensor.quiet_hours`.
-- `after` (optional, time): The time the helper turns on. A time earlier than the off time spans midnight. Example: `22:00:00`.
+- `after` (optional, time): The time the helper turns on. A time later than the off time spans midnight. Example: `22:00:00`.
 - `before` (optional, time): The time the helper turns off. A time earlier than the on time is on the next day. Example: `07:00:00`.
 
 Documentation: https://spook.boo/tod#set-times

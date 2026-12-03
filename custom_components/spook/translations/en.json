@@ -4549,7 +4549,7 @@
         },
         "after": {
           "name": "On after",
-          "description": "The time the helper turns on. A time earlier than the off time spans midnight."
+          "description": "The time the helper turns on. A time later than the off time spans midnight."
         },
         "before": {
           "name": "Off before",

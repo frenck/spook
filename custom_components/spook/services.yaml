@@ -4560,7 +4560,7 @@ tod_set_times:
     after:
       name: On after
       description: >-
-        The time the helper turns on. A time earlier than the off time spans
+        The time the helper turns on. A time later than the off time spans
         midnight.
       example: "22:00:00"
       selector:
