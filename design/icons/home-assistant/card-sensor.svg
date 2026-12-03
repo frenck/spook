@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sensor card, graph, card, dashboard</keywords>
+    <next-to>card-outline, card-text-outline, chart-areaspline</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM4.54 15.16L8.04 12.41Q8.43 12.1 8.87 12.35L11.95 14.11L15.06 11.89Q15.41 11.64 15.8 11.81L19.3 13.31L18.7 14.69L15.59 13.36L12.44 15.61Q12.05 15.89 11.63 15.65L8.57 13.9L5.46 16.34ZM5 7H11V10H5Z"/>
+</svg>

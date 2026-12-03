@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>entity, unavailable, problem, alert</keywords>
+    <next-to>shape, shape-plus, shape-outline</next-to>
+  </metadata>
+  <path d="M2 2H11V11H2ZM22 6.5C22 8.27 20.98 9.8 19.49 10.54Q19.26 10.5 19 10.5H17Q16.35 10.5 15.91 10.71C14.21 10.07 13 8.43 13 6.5C13 4.01 15.01 2 17.5 2C19.99 2 22 4.01 22 6.5ZM6.5 14L11 22H2ZM17 12.5H19V18.5H17ZM17 20.5H19V22.5H17Z"/>
+</svg>

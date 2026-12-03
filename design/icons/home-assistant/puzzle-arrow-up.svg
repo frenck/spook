@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>integration, app, add-on, update, upgrade</keywords>
+    <next-to>puzzle, puzzle-plus, account-arrow-up</next-to>
+  </metadata>
+  <path d="M20.5 11C21.88 11 23 12.12 23 13.5C23 13.98 22.87 14.42 22.63 14.8L20.41 12.59Q19.71 11.88 19 11.88Q18.29 11.88 17.59 12.59L14.59 15.59Q14 16.17 14 17Q14 19 16 19V22H13.2V20.5C13.2 19 12 17.8 10.5 17.8C9 17.8 7.8 19 7.8 20.5V22H4C2.9 22 2 21.1 2 20V16.2H3.5C5 16.2 6.2 15 6.2 13.5C6.2 12 5 10.8 3.5 10.8H2V7C2 5.9 2.9 5 4 5H8V3.5C8 2.12 9.12 1 10.5 1C11.88 1 13 2.12 13 3.5V5H17C18.1 5 19 5.89 19 7V11ZM19 14L22 17H20V22H18V17H16Z"/>
+</svg>

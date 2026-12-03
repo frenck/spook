@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>integration, setup error, failed, app, alert</keywords>
+    <next-to>puzzle, puzzle-remove, file-alert</next-to>
+  </metadata>
+  <path d="M18 20C18 21.1 17.1 22 16 22H13.2V20.5C13.2 19 12 17.8 10.5 17.8C9 17.8 7.8 19 7.8 20.5V22H4C2.9 22 2 21.1 2 20V16.2H3.5C5 16.2 6.2 15 6.2 13.5C6.2 12 5 10.8 3.5 10.8H2V7C2 5.9 2.9 5 4 5H8V3.5C8 2.12 9.12 1 10.5 1C11.88 1 13 2.12 13 3.5V5H16C17.1 5 18 5.89 18 7ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

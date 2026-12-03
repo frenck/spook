@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>plant status, card, dashboard, plant</keywords>
+    <next-to>card-outline, card-text-outline, sprout</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM11.25 11.68C10.58 12.08 9.23 11.78 7.98 10.91C6.53 9.9 5.77 8.49 6.28 7.76C6.79 7.04 8.37 7.28 9.82 8.29C11.01 9.13 11.74 10.23 11.67 11H12.28C11.81 10.22 12.62 8.76 14.12 7.71C15.66 6.63 17.35 6.38 17.89 7.15C18.42 7.92 17.61 9.42 16.08 10.49C14.84 11.36 13.5 11.69 12.75 11.38V17H11.25Z"/>
+</svg>

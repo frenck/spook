@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>entity, rename, edit, entity id</keywords>
+    <next-to>shape, shape-plus, file-edit</next-to>
+  </metadata>
+  <path d="M2 2H11V11H2ZM22 6.5C22 8.99 19.99 11 17.5 11C15.01 11 13 8.99 13 6.5C13 4.01 15.01 2 17.5 2C19.99 2 22 4.01 22 6.5ZM6.5 14L11 22H2ZM19.07 13.88L21.12 15.93L15.06 22H13V19.94ZM21.04 12.13C21.18 12.13 21.31 12.19 21.42 12.3L22.7 13.58C22.92 13.79 22.92 14.14 22.7 14.35L21.7 15.35L19.65 13.3L20.65 12.3C20.76 12.19 20.9 12.13 21.04 12.13Z"/>
+</svg>

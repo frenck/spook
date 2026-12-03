@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>min max, minimum, maximum, helper, range</keywords>
+    <next-to>chart-line, chart-box-outline, chart-bell-curve</next-to>
+  </metadata>
+  <path d="M2 3H4V19H22V21H2ZM11.2 3H14.8V5H14V12H14.8V14H11.2V12H12V5H11.2ZM6.2 8H9.8V10H9V15H9.8V17H6.2V15H7V10H6.2ZM16.2 6H19.8V8H19V13H19.8V15H16.2V13H17V8H16.2Z"/>
+</svg>
