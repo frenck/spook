@@ -13,7 +13,9 @@ import pytest
 
 from custom_components.spook.ectoplasms.light.services import (
     decrease_brightness,
+    decrease_color_temperature,
     increase_brightness,
+    increase_color_temperature,
     set_brightness,
     set_color,
     set_color_temperature,
@@ -39,7 +41,9 @@ _FULL = 255
 
 _ACTIONS = (
     decrease_brightness,
+    decrease_color_temperature,
     increase_brightness,
+    increase_color_temperature,
     set_brightness,
     set_color,
     set_color_temperature,
@@ -61,6 +65,8 @@ async def _setup(hass: HomeAssistant) -> None:
     [
         ("decrease_brightness", {"step_pct": 10}, DIM),
         ("increase_brightness", {"step_pct": 10}, DIM),
+        ("decrease_color_temperature", {"step_kelvin": 500}, WHITES),
+        ("increase_color_temperature", {"step_kelvin": 500}, WHITES),
         ("set_brightness", {"brightness_pct": 50}, DIM),
         ("set_color", {"rgb_color": [255, 0, 0]}, COLOUR),
         ("set_color_temperature", {"kelvin": 3000}, WHITES),

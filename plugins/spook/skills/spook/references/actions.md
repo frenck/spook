@@ -1776,6 +1776,19 @@ Data:
 
 Documentation: https://spook.boo/light#decrease-brightness
 
+### `light.decrease_color_temperature`: Decrease color temperature
+
+Makes the white of the lights that are already on a step warmer, and leaves the ones that are off alone.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step_kelvin` (required, number, 50 to 4500 K): How many kelvin warmer to go. Each light steps from its own color temperature and stops at the warmest it goes. A light showing a color, not white, is left as it is. Default: `500`. Example: `500`.
+- `transition` (optional, number, 0 to 300 seconds): How long the change should take, in seconds. Example: `2`.
+
+Documentation: https://spook.boo/light#decrease-color-temperature
+
 ### `light.fade`: Fade
 
 Fades lights from where they are to a brightness or color temperature, in steps, over minutes or hours.
@@ -1803,6 +1816,19 @@ Data:
 - `transition` (optional, number, 0 to 300 seconds): How long the change should take, in seconds. Example: `2`.
 
 Documentation: https://spook.boo/light#increase-brightness
+
+### `light.increase_color_temperature`: Increase color temperature
+
+Makes the white of the lights that are already on a step cooler, and leaves the ones that are off alone.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step_kelvin` (required, number, 50 to 4500 K): How many kelvin cooler to go. Each light steps from its own color temperature and stops at the coolest it goes. A light showing a color, not white, is left as it is. Default: `500`. Example: `500`.
+- `transition` (optional, number, 0 to 300 seconds): How long the change should take, in seconds. Example: `2`.
+
+Documentation: https://spook.boo/light#increase-color-temperature
 
 ### `light.next_effect`: Next effect
 

@@ -9,12 +9,16 @@ import voluptuous as vol
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
+    ATTR_COLOR_TEMP_KELVIN,
+    ATTR_MAX_COLOR_TEMP_KELVIN,
+    ATTR_MIN_COLOR_TEMP_KELVIN,
     ATTR_TRANSITION,
     DOMAIN,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.helpers import config_validation as cv
 
+from ...setpoints import moved_setpoint
 from . import async_lights_that_are_on
 from .adjusting import AbstractAdjustLightService
 
@@ -24,6 +28,7 @@ if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, State
 
 CONF_STEP_PCT = "step_pct"
+CONF_STEP_KELVIN = "step_kelvin"
 
 # Full brightness in the numbers the light platform actually uses.
 _FULL = 255
@@ -86,3 +91,65 @@ class AbstractStepBrightnessService(AbstractAdjustLightService):
                 if light.attributes.get(ATTR_BRIGHTNESS) is not None
             )
         )
+
+
+class AbstractStepColorTemperatureService(AbstractAdjustLightService):
+    """Shared half of stepping colour temperature up and down.
+
+    Per light, for the same reason as brightness: stepping a group entity
+    steps the average of its members. And per light because every light has
+    its own range, so the step stops where each one stops.
+    """
+
+    schema = cv.make_entity_service_schema(
+        {
+            vol.Required(CONF_STEP_KELVIN): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+        }
+    )
+
+    #: Which way this one goes. Up is cooler: more kelvin is bluer light.
+    direction: int
+
+    async def async_adjust(self, entity_id: str, call: ServiceCall) -> None:
+        """Step the lights behind one target."""
+        step = call.data[CONF_STEP_KELVIN] * self.direction
+        transition = call.data.get(ATTR_TRANSITION)
+
+        def _call(light: State, kelvin: int) -> Coroutine[Any, Any, Any]:
+            """Return the call that sets one light to its next temperature."""
+            data: dict[str, Any] = {
+                ATTR_ENTITY_ID: light.entity_id,
+                ATTR_COLOR_TEMP_KELVIN: kelvin,
+            }
+
+            if transition is not None:
+                data[ATTR_TRANSITION] = transition
+
+            return self.hass.services.async_call(
+                DOMAIN, SERVICE_TURN_ON, data, blocking=True, context=call.context
+            )
+
+        calls: list[Coroutine[Any, Any, Any]] = []
+        for light in async_lights_that_are_on(self.hass, entity_id):
+            # Only a light showing white has a temperature to step from. One
+            # showing a colour reports none, even when it can do white, and
+            # stepping it would swap the colour for white: a different change
+            # than the one asked for.
+            if (kelvin := light.attributes.get(ATTR_COLOR_TEMP_KELVIN)) is None:
+                continue
+
+            # Nothing to send for a light already at the end of its range, or
+            # past it, which some report: pulled back inside, "cooler" would
+            # make it warmer.
+            moved = moved_setpoint(
+                kelvin,
+                step,
+                light.attributes.get(ATTR_MIN_COLOR_TEMP_KELVIN),
+                light.attributes.get(ATTR_MAX_COLOR_TEMP_KELVIN),
+                decimals=0,
+            )
+            if moved is not None:
+                calls.append(_call(light, int(moved)))
+
+        await asyncio.gather(*calls)

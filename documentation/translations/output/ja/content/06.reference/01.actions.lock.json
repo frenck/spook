@@ -1770,6 +1770,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-increase-color-temperature",
+      "hash": "c9cb6825b996fbbe",
+      "source": "9769fcd24e39ef55",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-decrease-color-temperature",
+      "hash": "77997cde790610aa",
+      "source": "4dd98f9b5f4716f7",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
       "id": "light-set-effect",
       "hash": "e5c3062538f04750",
       "source": "a389ea5f3ddbcd1d",

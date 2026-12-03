@@ -593,10 +593,12 @@ async function leaveTraces(
     ],
   });
 
-  for (let copy = 0; copy < 2; copy++) {
+  // Behind two cache busters, so the browser loads the card twice. The
+  // same URL listed twice is loaded once, and Spook leaves that alone.
+  for (const version of [1, 2]) {
     await connection.call("lovelace/resources/create", {
       res_type: "module",
-      url: "/local/ghost-card.js",
+      url: `/local/ghost-card.js?v=${version}`,
     });
   }
 
