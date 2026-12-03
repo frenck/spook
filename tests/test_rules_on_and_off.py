@@ -18,14 +18,14 @@ from weakref import WeakKeyDictionary
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
 from custom_components.spook import configuration_cache
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dismissals import async_setup_dismissals
+from custom_components.spook.dismissals import DATA_DISMISSALS, async_setup_dismissals
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     RepairModuleState,
@@ -802,5 +802,53 @@ async def test_switching_off_lets_go_of_what_the_rule_read(
     (last,) = manager.repairs
     assert last._remembered in owned[automation]
     assert len(owned[automation]) == readers_kept
+
+    await manager.async_on_unload()
+
+
+class _EntityOwnedRepair(_QuietRepair):
+    """A repair that files its issues under an entity, by its entity ID."""
+
+    repair = "mock_entity_owned"
+    excluded_by_label = "entity"
+
+
+class _WithEntityOwnedRepairManager(SpookRepairManager):
+    """Repair manager with a repair that files under entities."""
+
+    async def _async_load_repair_modules(self) -> list[ModuleType]:
+        """Return the stand-in repair modules."""
+        return [_module(_EntityOwnedRepair), _QUIET]  # type: ignore[list-item]
+
+
+async def test_an_ignore_of_a_rule_off_follows_a_rename(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test what was ignored while a rule was on moves while it is off.
+
+    Switched on again, it finds the entity under its new ID, and what was
+    ignored in it has to be there.
+    """
+    _switched_off_on_disk(hass_storage, "mock_entity_owned")
+    await async_setup_dismissals(hass)
+    await async_setup_settings(hass)
+    manager = _WithEntityOwnedRepairManager(hass)
+    await manager.async_setup()
+    await _come_due(hass, freezer)
+    await hass.async_block_till_done()
+
+    dismissals = hass.data[DATA_DISMISSALS]
+    entry = entity_registry.async_get_or_create("light", "hue", "old")
+    dismissals.async_dismiss("mock_entity_owned", entry.entity_id, {"light.a"})
+    dismissals.async_dismiss("mock_quiet", entry.entity_id, {"light.a"})
+
+    entity_registry.async_update_entity(entry.entity_id, new_entity_id="light.new")
+
+    assert dismissals.async_dismissed("mock_entity_owned", "light.new") == {"light.a"}
+    # Not a repair that files under entities: what looks like one is not.
+    assert dismissals.async_dismissed("mock_quiet", entry.entity_id) == {"light.a"}
 
     await manager.async_on_unload()

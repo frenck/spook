@@ -643,6 +643,14 @@ async def _written_down(hass: HomeAssistant, hass_storage: dict[str, Any]) -> An
     return hass_storage[STORAGE_KEY]["data"]
 
 
+async def _set_up_for_renames(hass: HomeAssistant) -> Dismissals:
+    """Set dismissals up, with the mock repairs filing under entities."""
+    await _set_up(hass)
+    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals.async_owned_by_entities({"mock_repair", "other_repair"})
+    return dismissals
+
+
 async def test_a_rename_takes_what_was_ignored_along(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
@@ -653,8 +661,7 @@ async def test_a_rename_takes_what_was_ignored_along(
     Most repairs file their issues under the entity ID of the automation or
     script they found something in.
     """
-    await _set_up(hass)
-    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals = await _set_up_for_renames(hass)
     entity_id = _register(entity_registry, "old")
     dismissals.async_dismiss("mock_repair", entity_id, {"light.a"})
     dismissals.async_dismiss("other_repair", entity_id, {"light.b"})
@@ -675,8 +682,7 @@ async def test_a_rename_adds_to_what_the_new_id_had(
     entity_registry: er.EntityRegistry,
 ) -> None:
     """Test what was ignored under the new ID before is kept too."""
-    await _set_up(hass)
-    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals = await _set_up_for_renames(hass)
     entity_id = _register(entity_registry, "old")
     dismissals.async_dismiss("mock_repair", entity_id, {"light.a"})
     dismissals.async_dismiss("mock_repair", "light.new", {"light.b"})
@@ -694,8 +700,7 @@ async def test_renamed_back_and_forth_it_follows(
     entity_registry: er.EntityRegistry,
 ) -> None:
     """Test a rename undone takes it back to where it was."""
-    await _set_up(hass)
-    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals = await _set_up_for_renames(hass)
     entity_id = _register(entity_registry, "old")
     dismissals.async_dismiss("mock_repair", entity_id, {"light.a"})
 
@@ -715,8 +720,7 @@ async def test_a_rename_leaves_other_owners_alone(
     Not an entity ID that starts with it, and not an area or a repair's own
     name that happens to share a part of it.
     """
-    await _set_up(hass)
-    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals = await _set_up_for_renames(hass)
     entity_id = _register(entity_registry, "old")
     for owner in ("light.old_lamp", "old", "mock_repair"):
         dismissals.async_dismiss("mock_repair", owner, {"light.a"})
@@ -728,6 +732,89 @@ async def test_a_rename_leaves_other_owners_alone(
     assert dismissals.async_dismissed("mock_repair", "light.new") == set()
 
 
+async def test_a_name_like_an_entity_id_of_another_repair_stays(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test only repairs that file under an entity have their ignores moved.
+
+    A folder in `www` can be called `camera.front` just as well. Renaming
+    the camera has nothing to do with the folder.
+    """
+    dismissals = await _set_up_for_renames(hass)
+    entity_id = _register(entity_registry, "old")
+    dismissals.async_dismiss("www_repair", entity_id, {"www/light.old/a.png"})
+    dismissals.async_dismiss("mock_repair", entity_id, {"light.a"})
+
+    _rename(entity_registry, entity_id, "light.new")
+
+    assert dismissals.async_dismissed("www_repair", entity_id) == {
+        "www/light.old/a.png"
+    }
+    assert dismissals.async_dismissed("www_repair", "light.new") == set()
+    assert dismissals.async_dismissed("mock_repair", "light.new") == {"light.a"}
+
+
+async def test_a_rename_before_the_repairs_are_known_is_moved_later(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a rename heard while Home Assistant starts is not lost.
+
+    Which repairs file under entities is known once they are loaded, which
+    is after Home Assistant started.
+    """
+    await _set_up(hass)
+    dismissals = hass.data[DATA_DISMISSALS]
+    entity_id = _register(entity_registry, "old")
+    dismissals.async_dismiss("mock_repair", entity_id, {"light.a"})
+
+    _rename(entity_registry, entity_id, "light.new")
+    assert dismissals.async_dismissed("mock_repair", entity_id) == {"light.a"}
+
+    dismissals.async_owned_by_entities({"mock_repair"})
+
+    assert dismissals.async_dismissed("mock_repair", "light.new") == {"light.a"}
+    assert dismissals.async_dismissed("mock_repair", entity_id) == set()
+
+
+async def test_what_went_last_is_forgotten_after_a_rename(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test an issue that went before a rename is still forgotten later.
+
+    One that went is kept until the next one about the same thing goes.
+    After a rename, the next one is about the new ID.
+    """
+    dismissals = await _set_up_for_renames(hass)
+    entity_id = _register(entity_registry, "old")
+
+    def _offer_and_go(issue_id: str, owner: str) -> None:
+        """Offer an issue, put it up and take it down again."""
+        dismissals.async_offer(issue_id, "mock_repair", owner, {"light.a"})
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="mock_repair",
+        )
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    _offer_and_go("mock_repair_before", entity_id)
+    await hass.async_block_till_done()
+    assert dismissals.async_was_offered("mock_repair_before")
+
+    _rename(entity_registry, entity_id, "light.new")
+    _offer_and_go("mock_repair_after", "light.new")
+    await hass.async_block_till_done()
+
+    assert not dismissals.async_was_offered("mock_repair_before")
+    assert dismissals.async_was_offered("mock_repair_after")
+
+
 async def test_other_updates_move_nothing(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
@@ -736,8 +823,7 @@ async def test_other_updates_move_nothing(
     """Test a name, an area or an icon picked leaves what was ignored as is."""
     stored = {"mock_repair": {"light.old": ["light.a"]}}
     hass_storage[STORAGE_KEY] = {"version": 1, "key": STORAGE_KEY, "data": stored}
-    await _set_up(hass)
-    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals = await _set_up_for_renames(hass)
     entity_id = _register(entity_registry, "old")
 
     entity_registry.async_update_entity(entity_id, name="Lamp", icon="mdi:lamp")
@@ -758,8 +844,7 @@ async def test_ignoring_after_a_rename_lands_under_the_new_id(
     Its fix flow can still be open when the entity gets its new ID. What is
     ignored there is written down under the ID that is read from now on.
     """
-    await _set_up(hass)
-    dismissals = hass.data[DATA_DISMISSALS]
+    dismissals = await _set_up_for_renames(hass)
     entity_id = _register(entity_registry, "old")
     dismissals.async_offer("mock_repair_issue", "mock_repair", entity_id, {"light.a"})
 
@@ -790,6 +875,9 @@ async def test_a_renamed_automation_keeps_its_ignored_findings(
         await hass.async_block_till_done()
 
     await _set_up(hass)
+    hass.data[DATA_DISMISSALS].async_owned_by_entities(
+        {unknown_entity_references.SpookRepair.repair}
+    )
     assert await async_setup_component(
         hass,
         "automation",

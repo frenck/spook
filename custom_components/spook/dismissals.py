@@ -78,7 +78,7 @@ def _read_dismissed(stored: object) -> dict[str, dict[str, set[str]]]:
     return dismissed
 
 
-class Dismissals:
+class Dismissals:  # pylint: disable=too-many-instance-attributes
     """The findings somebody ignored, per repair and per thing they were in.
 
     Home Assistant remembers that an issue was ignored, but it remembers it on
@@ -122,6 +122,12 @@ class Dismissals:
         # they were about, as happens in the minutes after a start. Taken
         # back for real once it does.
         self._taken_back: set[str] = set()
+
+        # The repairs that file their issues under an entity, by its entity
+        # ID. Not known until the repairs are loaded, and renames heard
+        # before then wait for it.
+        self._owned_by_entities: frozenset[str] | None = None
+        self._renames_waiting: list[tuple[str, str]] = []
 
     @property
     def is_written_down(self) -> bool:
@@ -235,6 +241,23 @@ class Dismissals:
             self._taken_back.add(issue_id)
 
     @callback
+    def async_owned_by_entities(self, repairs: Iterable[str]) -> None:
+        """Say which repairs file their issues under an entity, by its entity ID.
+
+        Only what these ignored moves along with a rename. Other repairs file
+        under names that can look just like an entity ID, like a folder in
+        `www` called `camera.front`, and that is not the camera.
+
+        Renames heard before this are moved now, for an entity renamed while
+        Home Assistant was still starting.
+        """
+        self._owned_by_entities = frozenset(repairs)
+
+        waiting, self._renames_waiting = self._renames_waiting, []
+        for old_entity_id, new_entity_id in waiting:
+            self._async_move_owner(old_entity_id, new_entity_id)
+
+    @callback
     def async_entity_registry_updated(
         self,
         event: Event[er.EventEntityRegistryUpdatedData],
@@ -244,26 +267,30 @@ class Dismissals:
         Most repairs file their issues under the automation, script or group
         they found something in, by its entity ID. Without this, giving one a
         new entity ID brought back everything ignored in it, as new.
-
-        Only an owner that is the old entity ID itself moves. An owner that is
-        no entity ID, like an area or a dashboard, never matches one.
         """
         data = event.data
         if data["action"] != "update" or "old_entity_id" not in data:
+            return
+
+        if self._owned_by_entities is None:
+            self._renames_waiting.append((data["old_entity_id"], data["entity_id"]))
             return
 
         self._async_move_owner(data["old_entity_id"], data["entity_id"])
 
     @callback
     def _async_move_owner(self, old_owner: str, new_owner: str) -> None:
-        """Move what was ignored from one owner to another.
+        """Move what was ignored from one entity ID to another.
 
         Added to what the new one has already, as both were said by somebody.
         Moving what is no longer there does nothing, so hearing a rename
         twice moves it once.
         """
+        repairs = self._owned_by_entities or frozenset()
+
         moved = False
-        for owners in self._dismissed.values():
+        for repair in repairs:
+            owners = self._dismissed.get(repair, {})
             if (dismissed := owners.pop(old_owner, None)) is None:
                 continue
 
@@ -274,8 +301,22 @@ class Dismissals:
         # choosing ignore there writes down what it was about. Under the old
         # ID, nothing would ever read that again.
         for issue_id, offered in self._offered.items():
-            if offered.owner == old_owner:
+            if offered.repair in repairs and offered.owner == old_owner:
                 self._offered[issue_id] = replace(offered, owner=new_owner)
+
+        # And what went last goes along, or it is never forgotten: the next
+        # one to go is about the new ID.
+        issue_registry = ir.async_get(self._hass)
+        for repair in repairs:
+            if (went := self._went_last.pop((repair, old_owner), None)) is None:
+                continue
+
+            went_last_here = self._went_last.setdefault((repair, new_owner), went)
+            if (
+                went_last_here != went
+                and issue_registry.async_get_issue(DOMAIN, went) is None
+            ):
+                self._offered.pop(went, None)
 
         if moved:
             self._async_schedule_save()
