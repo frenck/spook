@@ -3,16 +3,12 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
-from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.const import (
-    EVENT_HOMEASSISTANT_FINAL_WRITE,
-    EVENT_HOMEASSISTANT_STOP,
-)
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -21,8 +17,6 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import note_following
-from custom_components.spook.note_following import async_setup_note_following
 from custom_components.spook.notes import (
     DATA_NOTES,
     MAX_NOTE_LENGTH,
@@ -322,9 +316,11 @@ async def test_limit_is_honoured(
 async def test_a_yaml_entity_given_a_unique_id_keeps_its_notes(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test a note kept by entity ID moves to the registry ID once there is one.
+    """Test a note kept by entity ID waits for a person, then follows a rename.
 
-    From then on, a rename keeps it.
+    Registered under the same entity ID, it may be the same entity or
+    another one that took the ID. Only confirmed, the note moves to the
+    registry ID, and from then on a rename keeps it.
     """
     hass.states.async_set("light.yaml", "on")
     note = await _add(call, hass_admin_user, "light.yaml")
@@ -339,7 +335,18 @@ async def test_a_yaml_entity_given_a_unique_id_keeps_its_notes(
     assert entry.entity_id == "light.yaml"
 
     result = await call("spook__notes", hass_admin_user, reference="light.yaml")
-    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
+    assert [each["possibly_on"] for each in result.data["notes"]] == ["light.yaml"]
+    kept = (await async_get_notes(hass)).async_get(note["note_id"])
+    assert kept.kind == "entity_id"
+
+    result = await call(
+        "spook__add_note",
+        hass_admin_user,
+        note_id=note["note_id"],
+        reference="light.yaml",
+        text=_WHY,
+    )
+    assert not result.error
     moved = (await async_get_notes(hass)).async_get(note["note_id"])
     assert (moved.kind, moved.target) == ("entity", entry.id)
 
@@ -678,7 +685,6 @@ def _stored(note_id: str, text: str = _WHY, **changes: Any) -> dict[str, Any]:
         "written_at": "2026-12-01T00:00:00+00:00",
         "changed_by": None,
         "changed_at": None,
-        "seen_at": None,
         **changes,
     }
 
@@ -702,48 +708,18 @@ async def test_a_dashboard_does_not_settle_a_name_others_share(
     assert (await async_get_notes(hass)).async_all() == []
 
 
-async def test_a_rename_right_after_registering_keeps_the_note(
+async def test_another_entity_taking_the_id_is_only_a_possible_match(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test the registry is followed, so a rename before any read keeps a note."""
-    hass.states.async_set("light.yaml", "on")
-    note = await _add(call, hass_admin_user, "light.yaml")
-    await async_setup_note_following(hass)
+    """Test a note is never moved to an entity that took its entity ID.
 
-    # Reloaded with a unique ID: away a moment, back registered, renamed.
-    hass.states.async_remove("light.yaml")
-    entity_registry = er.async_get(hass)
-    entity_registry.async_get_or_create(
-        "light", "template", "yaml", suggested_object_id="yaml"
-    )
-    entity_registry.async_update_entity("light.yaml", new_entity_id="light.hall")
-    await hass.async_block_till_done()
-
-    moved = (await async_get_notes(hass)).async_get(note["note_id"])
-    assert moved.kind == "entity"
-
-    result = await call("spook__notes", hass_admin_user, reference="light.hall")
-    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
-    assert result.data["notes"][0]["orphaned"] is False
-
-
-async def test_another_entity_taking_the_id_is_only_a_possible_match(
-    hass: HomeAssistant,
-    hass_admin_user: MockUser,
-    call: CallTool,
-    freezer: FrozenDateTimeFactory,
-) -> None:
-    """Test a note is not moved to an entity that took a free entity ID later.
-
-    Shown as a possible match, until a person confirms it is the same.
+    Not even right away: Spook cannot tell it from the same entity given a
+    unique ID. Shown as a possible match, until a person confirms it.
     """
     hass.states.async_set("sensor.outside", "12")
     note = await _add(call, hass_admin_user, "sensor.outside")
-    await async_setup_note_following(hass)
     hass.states.async_remove("sensor.outside")
-    await hass.async_block_till_done()
 
-    freezer.tick(timedelta(days=1))
     entry = er.async_get(hass).async_get_or_create(
         "sensor", "weather", "outside", suggested_object_id="outside"
     )
@@ -885,37 +861,6 @@ async def test_an_empty_note_id_is_a_mistake(
     assert (await async_get_notes(hass)).async_all() == []
 
 
-async def test_describe_finds_the_key_after_the_notes_loaded(
-    hass: HomeAssistant,
-    hass_admin_user: MockUser,
-    hass_storage: dict[str, Any],
-    call: CallTool,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Test an entity registered while the notes load still gets its notes."""
-    hass.data["lovelace"] = SimpleNamespace(dashboards={})
-    hass.states.async_set("light.yaml", "on")
-    note = await _add(call, hass_admin_user, "light.yaml")
-    await _written_down(hass, hass_storage)
-    hass.data.pop(DATA_NOTES)
-
-    loading = note_following.async_get_notes
-
-    async def _registered_while_loading(hass: HomeAssistant) -> Any:
-        hass.states.async_remove("light.yaml")
-        er.async_get(hass).async_get_or_create(
-            "light", "template", "yaml", suggested_object_id="yaml"
-        )
-        hass.states.async_set("light.yaml", "on")
-        return await loading(hass)
-
-    monkeypatch.setattr(note_following, "async_get_notes", _registered_while_loading)
-
-    result = await call("spook__describe", hass_admin_user, reference="light.yaml")
-
-    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
-
-
 async def test_an_automation_is_asked_for_as_what_a_row_calls_it(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
@@ -958,15 +903,53 @@ async def test_an_automation_is_asked_for_as_what_a_row_calls_it(
     assert result.error
 
 
-async def test_a_house_without_notes_writes_nothing(
-    hass: HomeAssistant, hass_storage: dict[str, Any]
+async def test_possible_matches_page_with_the_rest_newest_first(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    call: CallTool,
 ) -> None:
-    """Test following notes leaves no file behind when there are none."""
-    await async_setup_note_following(hass)
+    """Test notes on an entity and its possible matches are one list.
 
-    hass.states.async_set("light.anything", "on")
-    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
-    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
-    await hass.async_block_till_done()
+    Newest first across both, so a page holds the newest of the two.
+    """
+    entry = er.async_get(hass).async_get_or_create(
+        "light", "hue", "hall", suggested_object_id="hall"
+    )
+    await _stored_notes(
+        hass_storage,
+        [
+            _stored(
+                "oldest",
+                kind="entity",
+                target=entry.id,
+                written_at="2026-11-01T00:00:00+00:00",
+            ),
+            _stored(
+                "newest",
+                kind="entity_id",
+                target="light.hall",
+                written_at="2026-11-03T00:00:00+00:00",
+            ),
+            _stored(
+                "middle",
+                kind="entity",
+                target=entry.id,
+                written_at="2026-11-02T00:00:00+00:00",
+            ),
+        ],
+    )
 
-    assert STORAGE_KEY not in hass_storage
+    result = await call(
+        "spook__notes", hass_admin_user, reference="light.hall", limit=_LIMIT
+    )
+    assert [note["note_id"] for note in result.data["notes"]] == ["newest", "middle"]
+
+    result = await call(
+        "spook__notes",
+        hass_admin_user,
+        reference="light.hall",
+        limit=_LIMIT,
+        offset=_LIMIT,
+    )
+    assert [note["note_id"] for note in result.data["notes"]] == ["oldest"]

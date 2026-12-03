@@ -43,7 +43,6 @@ from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
 from .llm_api import async_setup_llm_api
 from .local_icons import async_setup_local_icons
-from .note_following import async_setup_note_following
 from .panel import async_setup_panel
 from .repairs import SpookRepairManager
 from .run_history import async_setup_run_history
@@ -189,11 +188,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Following renames from the start. Home Assistant tells about one only in
     # the moment it happens, so one missed here is not coming back.
     entry.async_on_unload(await async_setup_entity_renames(hass))
-
-    # The notes kept by entity ID, for an entity from YAML. Following from
-    # the start for the same reason: a registration or a rename is only
-    # told about in the moment it happens.
-    entry.async_on_unload(await async_setup_note_following(hass))
 
     # Spook's themes, in the theme picker. Before the repairs, so the one
     # that looks for unknown themes on dashboards already finds them.

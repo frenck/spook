@@ -10,7 +10,6 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....llm_tools import AbstractSpookTool, error
-from ....note_following import async_get_followed_notes
 from ....note_tools import (
     KIND_DESCRIPTION,
     NOTE_THING_KINDS,
@@ -20,7 +19,7 @@ from ....note_tools import (
     async_note_row,
     async_user_names,
 )
-from ....notes import MAX_NOTE_LENGTH
+from ....notes import MAX_NOTE_LENGTH, async_get_notes
 from ....thing_tools import ThingNotFoundError
 
 if TYPE_CHECKING:
@@ -43,7 +42,8 @@ def _is_confirmed_match(note: Note, target: NoteTarget) -> bool:
     """Return whether a person confirmed a possible match for a note.
 
     A note kept by entity ID, put on the entity registered under that ID
-    now. Spook did not move it there itself for lack of evidence.
+    now. Spook never moves one there itself: only a person can tell the
+    same entity given a unique ID from another one that took the ID.
     """
     return (
         note.kind == "entity_id"
@@ -197,7 +197,7 @@ class SpookTool(AbstractSpookTool):
             return args
 
         text = args["text"]
-        notes = await async_get_followed_notes(hass)
+        notes = await async_get_notes(hass)
         if "note_id" in args:
             if isinstance(note := _change(hass, notes, args, user_id), ToolResult):
                 return note

@@ -10,8 +10,8 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....llm_tools import AbstractSpookTool, error
-from ....note_following import async_get_followed_notes
 from ....note_tools import async_note_row, async_user_names
+from ....notes import async_get_notes
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -48,7 +48,7 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Remove the note, and say what it said."""
-        notes = await async_get_followed_notes(hass)
+        notes = await async_get_notes(hass)
         if (note := notes.async_get(args["note_id"])) is None:
             return error(
                 f"There is no note {args['note_id']!r}. spook__notes lists them."

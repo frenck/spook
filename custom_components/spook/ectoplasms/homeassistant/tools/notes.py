@@ -10,7 +10,6 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....note_following import async_get_followed_notes
 from ....note_tools import (
     KIND_DESCRIPTION,
     NOTE_THING_KINDS,
@@ -21,6 +20,7 @@ from ....note_tools import (
     note_is_of_kind,
     notes_on_target,
 )
+from ....notes import async_get_notes
 from ....thing_tools import NothingFoundError, ThingNotFoundError
 
 if TYPE_CHECKING:
@@ -149,7 +149,7 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """List the notes asked for."""
-        notes = await async_get_followed_notes(hass)
+        notes = await async_get_notes(hass)
         try:
             found = _notes_on(notes, hass, args)
         except ThingNotFoundError as err:

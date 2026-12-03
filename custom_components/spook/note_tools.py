@@ -19,7 +19,6 @@ from homeassistant.helpers import (
 )
 
 from .dashboard_tools import dashboards, title_of, url_path_of
-from .note_following import MADE_IN_AN_EDITOR, entity_note_key
 from .thing_tools import (
     THING_KINDS,
     NothingFoundError,
@@ -67,6 +66,17 @@ KIND_DESCRIPTION: Final = (
     "What the thing is, if known. Needed when two kinds of thing share an ID."
 )
 
+# The ones made in an editor of their own, kept under the ID they were made
+# with. That ID is what the editor saves them by, so the note stays through
+# a rename of the entity and even through its registry entry being removed.
+# By the platform their entities are registered under: a scene from the
+# editor is one of Home Assistant's own, not of `scene`.
+MADE_IN_AN_EDITOR: Final = {
+    "automation": "automation",
+    "script": "script",
+    "scene": "homeassistant",
+}
+
 # The kinds kept for an entity, which a person knows by its entity ID.
 _ENTITY_KINDS: Final = frozenset({"entity", "entity_id", *MADE_IN_AN_EDITOR})
 
@@ -110,6 +120,15 @@ def _dashboard(hass: HomeAssistant, url_path: str) -> Dashboard | None:
     if wanted == "lovelace":
         return found.get(None)
     return None
+
+
+@callback
+def entity_note_key(entry: er.RegistryEntry) -> tuple[NoteKind, str]:
+    """Return what the notes on a registered entity are kept under."""
+    domain = split_entity_id(entry.entity_id)[0]
+    if MADE_IN_AN_EDITOR.get(domain) == entry.platform and entry.unique_id:
+        return domain, entry.unique_id  # type: ignore[return-value]
+    return "entity", entry.id
 
 
 @callback
@@ -246,8 +265,9 @@ def _entity_id_now(hass: HomeAssistant, note: Note) -> str | None:
         return None if entry is None else entry.entity_id
 
     if note.kind == "entity_id":
-        # Registered under that entity ID now, but not moved along: there
-        # was no evidence it is the same entity. For a person to confirm.
+        # Registered under that entity ID now. The same entity given a
+        # unique ID, or another one that took the ID: only a person can
+        # tell, so it is never moved along without them.
         if entity_registry.async_get(note.target) is not None:
             raise _PossibleMatchError
         if hass.states.get(note.target) is not None:
@@ -368,14 +388,19 @@ def _user_name(user_id: str | None, user_names: dict[str, str]) -> str:
 def notes_on_target(notes: Notes, target: NoteTarget) -> list[Note]:
     """Return the notes on a thing, and the ones that may be on it.
 
-    A note kept by the entity ID this registered entity has now, that was not
-    moved along for lack of evidence, may be about it. Shown with it, marked
-    as a possible match, for a person to confirm.
+    A note kept by the entity ID this registered entity has now may be about
+    it, or about another entity that had the ID before. Shown with it,
+    marked as a possible match, for a person to confirm.
     """
     found = notes.async_on(target.kind, target.target)
     if target.kind in _ENTITY_KINDS and target.kind != "entity_id":
         found += notes.async_on("entity_id", target.known_as)
-    return found
+
+    # One list, newest first, the way every list of notes is, so a page of
+    # it is the newest of both.
+    return sorted(
+        found, key=lambda note: note.changed_at or note.written_at, reverse=True
+    )
 
 
 @callback

@@ -93,7 +93,6 @@ class _StoredNote(TypedDict):
     written_at: str
     changed_by: str | None
     changed_at: str | None
-    seen_at: str | None
 
 
 class _Stored(TypedDict, total=False):
@@ -114,8 +113,7 @@ class Note:  # pylint: disable=too-many-instance-attributes
     """One note, on one thing.
 
     `was` is what the thing was called when the note was last written, the
-    only name left for it once it is gone. `seen_at` is, for a note kept by
-    entity ID, the last moment Spook saw that entity have a state.
+    only name left for it once it is gone.
     """
 
     note_id: str
@@ -127,7 +125,6 @@ class Note:  # pylint: disable=too-many-instance-attributes
     written_at: str
     changed_by: str | None = None
     changed_at: str | None = None
-    seen_at: str | None = None
 
 
 def _read_stored_note(stored: object) -> Note | None:
@@ -169,7 +166,6 @@ def _read_stored_note(stored: object) -> Note | None:
         written_at=written_at,
         changed_by=_text_or_none("changed_by"),
         changed_at=_text_or_none("changed_at"),
-        seen_at=_text_or_none("seen_at"),
     )
 
 
@@ -223,24 +219,6 @@ class Notes:
         """Hold what was loaded."""
         self._store = store
         self._notes, self._unreadable, self._duplicates = _read_stored(stored)
-        self._kept_by_entity_id: set[str] = set()
-        self._async_index()
-
-    @callback
-    def _async_index(self) -> None:
-        """Know which entity IDs notes are kept by.
-
-        Asked on every state change in the house, so it has to be a lookup,
-        not a walk over every note.
-        """
-        self._kept_by_entity_id = {
-            note.target for note in self._notes.values() if note.kind == "entity_id"
-        }
-
-    @callback
-    def async_is_kept_by(self, entity_id: str) -> bool:
-        """Return whether a note is kept by this entity ID."""
-        return entity_id in self._kept_by_entity_id
 
     @callback
     def async_all(self) -> list[Note]:
@@ -285,7 +263,6 @@ class Notes:
             written_at=dt_util.utcnow().isoformat(),
         )
         self._notes[note.note_id] = note
-        self._async_index()
         self.async_save_soon()
         return note
 
@@ -322,18 +299,7 @@ class Notes:
             return
 
         self._notes[note_id] = replace(note, kind=kind, target=target)
-        self._async_index()
         self.async_save_soon()
-
-    @callback
-    def async_seen(self, note_id: str, when: str) -> None:
-        """Remember when the entity of a note kept by entity ID had a state.
-
-        Not written down right away: it changes with every state. It goes
-        along with the next write, and Spook asks for one on its way down.
-        """
-        if (note := self._notes.get(note_id)) is not None:
-            self._notes[note_id] = replace(note, seen_at=when)
 
     @callback
     def async_delete(self, note_id: str) -> Note | None:
@@ -341,7 +307,6 @@ class Notes:
         if (note := self._notes.pop(note_id, None)) is None:
             return None
 
-        self._async_index()
         self.async_save_soon()
         return note
 
@@ -371,7 +336,8 @@ class Notes:
 async def async_get_notes(hass: HomeAssistant) -> Notes:
     """Return the notes, read from disk the first time they are asked for.
 
-    Kept from then on, reloads of Spook included: a reload inside
+    Only the tools read them, so a house that never writes one never reads
+    the file. Kept from then on, reloads of Spook included: a reload inside
     the save delay that read the disk again would start from before the
     latest note, and two copies writing their own idea of it would lose one.
     """
