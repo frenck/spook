@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import (
@@ -114,6 +115,10 @@ class SpookRepair(AbstractSpookRepair):
 
         gone_by_entry = {}
         for entry in entries:
+            # Each entry is read in a turn of its own: there can be many, and
+            # the options of one can be big.
+            await asyncio.sleep(0)
+
             gone = {
                 value
                 for value in _strings_in(dict(entry.options))
