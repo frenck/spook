@@ -15,44 +15,57 @@ bundle looks after (`frontend/dashboard/src/browser-tab.ts`). That is the
 title and the icon in the document's head, nothing else: the sidebar, the
 login page and the moment before the bundle loads keep Home Assistant's own.
 
-The icon is an image uploaded in the panel, through Home Assistant's own
+The icon is an image uploaded in the panel, into Home Assistant's own
 image upload, the one the picture of a person goes through. Home Assistant
-serves it without a login, in the sizes an icon needs. Replaced or cleared,
-Spook deletes it: nothing piles up.
+serves it without a login, in the sizes an icon needs. It goes through
+Spook on the way in, which writes down its ID: the images on that list are
+the only ones Spook takes as an icon, and the only ones it ever deletes.
+Replaced or cleared, Spook deletes it: nothing piles up.
 """
 
 from __future__ import annotations
 
 from contextlib import suppress
 from copy import deepcopy
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.frontend import MANIFEST_JSON, add_manifest_json_key
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
 from homeassistant.components.image_upload import (
     DOMAIN as IMAGE_UPLOAD_DOMAIN,
+    MAX_SIZE as IMAGE_LARGEST,
     ImageStorageCollection,
 )
 from homeassistant.core import callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.collection import CHANGE_REMOVED, ItemNotFound
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util.hass_dict import HassKey
 
+from .const import DOMAIN
 from .settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     SIGNAL_SETTINGS_CHANGED,
     async_get_settings,
+    async_read_settings,
 )
 
 if TYPE_CHECKING:
+    from aiohttp import web
+
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
     from .settings import Settings
 
-#: The name the panel uploads an icon under. Home Assistant keeps the name
-#: of the file it was handed, and this one tells Spook's icon apart from
-#: every other uploaded image, like the picture of a person. Spook only
-#: ever deletes an image with this name.
-ICON_IMAGE_NAME: Final = "spook-browser-tab-icon"
+#: Where the panel uploads an icon: Spook hands it to Home Assistant's own
+#: image upload, and writes its ID down before it answers.
+ICON_UPLOAD_URL: Final = "/api/spook/browser_tab/icon"
+
+# Set once Spook was set up in this run of Home Assistant. A reload is not a
+# start: a panel can have an icon uploaded that it did not set yet.
+_DATA_SET_UP_BEFORE: HassKey[bool] = HassKey(f"{DOMAIN}_browser_tab_set_up_before")
 
 #: The square sizes Home Assistant's image upload serves a smaller copy of
 #: an image in. The panel takes a square image of at least the biggest, so
@@ -87,36 +100,42 @@ def _async_images(hass: HomeAssistant) -> ImageStorageCollection | None:
 
 @callback
 def async_icon_image(hass: HomeAssistant, image_id: str) -> dict[str, Any] | None:
-    """Return the uploaded image, if it is one the panel uploaded as an icon."""
-    if (images := _async_images(hass)) is None:
+    """Return the uploaded image, if it is one Spook uploaded as an icon."""
+    if (
+        image_id not in async_get_settings(hass).icon_uploads
+        or (images := _async_images(hass)) is None
+    ):
         return None
 
-    image = images.data.get(image_id)
-    if image is None or image.get("name") != ICON_IMAGE_NAME:
-        return None
-
-    return image
+    return images.data.get(image_id)
 
 
-async def _async_delete_icons(hass: HomeAssistant, keep: str | None = None) -> None:
-    """Delete every icon the panel uploaded, but the one to keep.
+async def _async_delete_icon(
+    hass: HomeAssistant, settings: Settings, image_id: str
+) -> None:
+    """Delete an image Spook uploaded as an icon, and forget it."""
+    if (images := _async_images(hass)) is not None:
+        # Deleted meanwhile, like in the media browser. Or its folder went
+        # missing: Home Assistant lets go of the image first, and then trips
+        # over the folder. Either way, it is gone.
+        with suppress(ItemNotFound, FileNotFoundError):
+            await images.async_delete_item(image_id)
+
+    settings.async_forget_icon_upload(image_id)
+
+
+async def _async_delete_unset_icons(hass: HomeAssistant, settings: Settings) -> None:
+    """Delete every icon Spook uploaded, but the one that is set.
 
     One that never got set because setting it failed, or one left by a
     Spook that stopped halfway: an icon nobody sees is a file nobody needs.
-    Only on a start and on removal: while Spook runs, a panel can have one
-    uploaded that it did not set yet.
     """
-    if (images := _async_images(hass)) is None:
-        return
+    for image_id in sorted(settings.icon_uploads):
+        # Set meanwhile, while the one before was deleted.
+        if image_id == settings.text(BROWSER_TAB_ICON):
+            continue
 
-    for image_id in [
-        image_id
-        for image_id, image in images.data.items()
-        if image.get("name") == ICON_IMAGE_NAME and image_id != keep
-    ]:
-        # Deleted meanwhile, like in the media browser.
-        with suppress(ItemNotFound):
-            await images.async_delete_item(image_id)
+        await _async_delete_icon(hass, settings, image_id)
 
 
 async def _async_delete_replaced_icon(
@@ -130,19 +149,57 @@ async def _async_delete_replaced_icon(
     if (
         image_id is None
         or settings.text(BROWSER_TAB_ICON) == image_id
-        or async_icon_image(hass, image_id) is None
-        or (images := _async_images(hass)) is None
+        or image_id not in settings.icon_uploads
     ):
         return
 
-    # Deleted meanwhile, like in the media browser.
-    with suppress(ItemNotFound):
-        await images.async_delete_item(image_id)
+    await _async_delete_icon(hass, settings, image_id)
 
 
 async def async_remove_browser_tab_icons(hass: HomeAssistant) -> None:
-    """Delete every icon the panel uploaded, for Spook being removed."""
-    await _async_delete_icons(hass)
+    """Delete every icon Spook uploaded, for Spook being removed.
+
+    Before its settings go: they are what says which images are Spook's.
+    """
+    settings = await async_read_settings(hass)
+    for image_id in sorted(settings.icon_uploads):
+        await _async_delete_icon(hass, settings, image_id)
+
+
+class IconUploadView(HomeAssistantView):
+    """Upload an icon for the browser tab, and write down that it is Spook's.
+
+    Home Assistant's own image upload does the work: Spook only writes down
+    the ID, before it answers. Nothing can come between: no image of Spook
+    that Spook does not know of, and no image Spook takes for its own that
+    somebody else uploaded.
+    """
+
+    url = ICON_UPLOAD_URL
+    name = "api:spook:browser_tab:icon"
+
+    async def post(self, request: web.Request) -> web.Response:
+        """Upload the image, and answer with what Home Assistant kept."""
+        # Setting the icon is for administrators only, so uploading it is too.
+        if not request[KEY_HASS_USER].is_admin:
+            raise Unauthorized
+
+        hass = request.app[KEY_HASS]
+        settings = async_get_settings(hass)
+        # Spook removed: there is nowhere to write it down.
+        if (images := _async_images(hass)) is None or not settings.is_written_down:
+            return self.json_message(
+                "Spook is not set up", HTTPStatus.SERVICE_UNAVAILABLE
+            )
+
+        # As big as Home Assistant's own image upload takes, set the way it
+        # sets it.
+        # pylint: disable-next=protected-access
+        request._client_max_size = IMAGE_LARGEST  # noqa: SLF001
+
+        image = await images.async_create_item(dict(await request.post()))
+        settings.async_add_icon_upload(image["id"])
+        return self.json(image)
 
 
 def _icons(image_id: str, image: dict[str, Any]) -> list[dict[str, str]]:
@@ -158,21 +215,66 @@ def _icons(image_id: str, image: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
-async def _async_tidy_icons(hass: HomeAssistant, settings: Settings) -> None:
+async def _async_tidy_icons(
+    hass: HomeAssistant, settings: Settings, *, starting: bool
+) -> None:
     """Start from icons that add up, before following any change.
 
     An icon deleted while Spook was not looking, like in the media browser,
     is not one to show: it would be a broken image in every tab. And an icon
-    that is not set is one nobody sees.
+    that is not set is one nobody sees, but only on a start: on a reload, a
+    panel can have one uploaded that it is about to set.
     """
-    if (
-        _async_images(hass) is not None
-        and (icon := settings.text(BROWSER_TAB_ICON)) is not None
-        and async_icon_image(hass, icon) is None
-    ):
+    if (images := _async_images(hass)) is None:
+        return
+
+    if (icon := settings.text(BROWSER_TAB_ICON)) is not None and async_icon_image(
+        hass, icon
+    ) is None:
         settings.async_set_texts({BROWSER_TAB_ICON: None})
 
-    await _async_delete_icons(hass, keep=settings.text(BROWSER_TAB_ICON))
+    # Deleted while Spook was not looking: nothing left to delete.
+    for image_id in settings.icon_uploads - set(images.data):
+        settings.async_forget_icon_upload(image_id)
+
+    if starting:
+        await _async_delete_unset_icons(hass, settings)
+
+
+async def _async_tidy_icons_and_take_uploads(
+    hass: HomeAssistant, settings: Settings
+) -> None:
+    """Tidy the icons up, and on the first set up of a run, take uploads."""
+    starting = not hass.data.get(_DATA_SET_UP_BEFORE, False)
+    hass.data[_DATA_SET_UP_BEFORE] = True
+    await _async_tidy_icons(hass, settings, starting=starting)
+
+    # Once in a run: Home Assistant cannot take a view back. After tidying,
+    # so no upload comes in while unset icons are deleted.
+    if starting and hass.http is not None:
+        hass.http.register_view(IconUploadView())
+
+
+@callback
+def _async_follow_images(
+    settings: Settings, images: ImageStorageCollection
+) -> CALLBACK_TYPE:
+    """Let go of an icon once its image is deleted elsewhere.
+
+    Like in the media browser. Returns what stops following.
+    """
+
+    async def _async_image_changed(
+        change_type: str, image_id: str, _image: dict[str, Any]
+    ) -> None:
+        if change_type != CHANGE_REMOVED:
+            return
+
+        settings.async_forget_icon_upload(image_id)
+        if image_id == settings.text(BROWSER_TAB_ICON):
+            settings.async_set_texts({BROWSER_TAB_ICON: None})
+
+    return images.async_add_listener(_async_image_changed)
 
 
 async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
@@ -190,7 +292,7 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
         key: deepcopy(MANIFEST_JSON[key]) for key in (_NAME, _SHORT_NAME, _ICONS)
     }
 
-    await _async_tidy_icons(hass, settings)
+    await _async_tidy_icons_and_take_uploads(hass, settings)
 
     # The icon as Spook last saw it, to delete once another replaces it.
     shown_icon = settings.text(BROWSER_TAB_ICON)
@@ -227,18 +329,9 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
                 eager_start=True,
             )
 
-    async def _async_image_changed(
-        change_type: str, image_id: str, _image: dict[str, Any]
-    ) -> None:
-        """Let go of the icon once its image is deleted elsewhere."""
-        if change_type == CHANGE_REMOVED and image_id == settings.text(
-            BROWSER_TAB_ICON
-        ):
-            settings.async_set_texts({BROWSER_TAB_ICON: None})
-
     unsubscribe = async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _async_follow)
     stop_following_images = (
-        None if images is None else images.async_add_listener(_async_image_changed)
+        None if images is None else _async_follow_images(settings, images)
     )
     _async_follow()
 

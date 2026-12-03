@@ -10,11 +10,12 @@ let newestChange = 0;
  * The icon of the browser tab: what it is, a look at it, and a field to
  * drop or select another image in.
  *
- * Uploaded through Home Assistant's own image upload, the one the picture
- * of a person goes through, and set right after. Checked before it goes:
- * the type and the size Home Assistant takes, and a square big enough for
- * every size an icon is shown in. Spook deletes the image it replaces, and
- * the one it clears. One uploaded that Spook then refuses, this row
+ * Uploaded through Spook, into Home Assistant's own image upload, the one
+ * the picture of a person goes through, and set right after. Spook writes
+ * down what it uploaded: only those it takes as an icon. Checked before it
+ * goes: the type and the size Home Assistant takes, and a square big enough
+ * for every size an icon is shown in. Spook deletes the image it replaces,
+ * and the one it clears. One uploaded that Spook then refuses, this row
  * deletes again. One asked while Spook reloads goes again in a moment.
  * Left, the row lets what is on its way go on, and sends one that waits
  * right away, once.
@@ -30,6 +31,7 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import {
   BROWSER_TAB_ICON_NAME,
   BROWSER_TAB_ICON_SMALLEST,
+  BROWSER_TAB_ICON_UPLOAD,
 } from "@spook/shared/websocket/settings-update";
 import { onScopeDispose, ref, useTemplateRef } from "vue";
 import { useHass } from "../hass";
@@ -135,12 +137,18 @@ const retryLater = (change: number, again: () => Promise<void>) => {
   }, RETRY_AFTER);
 };
 
+const codeOf = (error: unknown): unknown =>
+  (error as { code?: unknown } | null)?.code;
+
 // Home Assistant answered, and said no. A connection lost on the way is no
 // answer: the change may be saved, only its reply lost.
-const isAnswer = (error: unknown): boolean =>
-  typeof (error as { code?: unknown } | null)?.code === "string";
+const isAnswer = (error: unknown): boolean => typeof codeOf(error) === "string";
 
-const sendIcon = async (file: File, change: number) => {
+const sendIcon = async (file: File, change: number, again = false) => {
+  // Spook started between the upload and setting it, and deleted it with the
+  // other uploads that were not set. Uploaded again, it is there: once.
+  let uploadAgain = false;
+
   busy.value = true;
   try {
     const problem = await problemWith(file);
@@ -159,6 +167,7 @@ const sendIcon = async (file: File, change: number) => {
         hass.value,
         file,
         BROWSER_TAB_ICON_NAME,
+        BROWSER_TAB_ICON_UPLOAD,
       ));
     } catch (error) {
       if (isNewest(change)) {
@@ -195,11 +204,21 @@ const sendIcon = async (file: File, change: number) => {
           return;
         }
 
+        if (codeOf(error) === "not_found" && !again) {
+          uploadAgain = true;
+          return;
+        }
+
         refuse("refused", messageOf(error));
       }
     });
   } finally {
     busy.value = false;
+  }
+
+  // Out of line: the next change waits for this one.
+  if (uploadAgain) {
+    await sendIcon(file, change, true);
   }
 };
 

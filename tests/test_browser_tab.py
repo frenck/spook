@@ -5,29 +5,37 @@ from __future__ import annotations
 from copy import deepcopy
 from http import HTTPStatus
 from io import BytesIO
+import shutil
 from typing import TYPE_CHECKING, Any
 
+import aiohttp
 from PIL import Image
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.frontend import MANIFEST_JSON
 from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
-from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.browser_tab import ICON_UPLOAD_URL
+from custom_components.spook.const import DOMAIN
 from custom_components.spook.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
+    STORAGE_KEY,
     async_get_settings,
+    async_setup_settings,
 )
 
 from tests.bare_spook_helpers import bare_spook
+from tests.conftest import png
 
 if TYPE_CHECKING:
     from collections.abc import Generator
     from pathlib import Path
 
-    from pytest_homeassistant.typing import ClientSessionGenerator
+    from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
@@ -187,13 +195,15 @@ async def test_clearing_puts_home_assistant_own_back(
 async def test_an_image_of_somebody_else_is_never_deleted(
     hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
-    """Test only an image uploaded as Spook's icon is ever deleted.
+    """Test only an image Spook uploaded is ever deleted.
 
-    Like the picture of a person, uploaded the same way. Not taken as an
-    icon, not deleted on a start, and not deleted once it is replaced.
+    Like the picture of a person, uploaded straight into Home Assistant.
+    Even under the name the panel gives an icon: a name is no proof, anybody
+    can give an image one, and Home Assistant lets it change. Not taken as
+    an icon, not deleted on a start, and not deleted once it is replaced.
     """
     own = _home_assistant_own()
-    picture = await upload("me.png")
+    picture = await upload(through_spook=False)
     await set_up_spook()
     settings = async_get_settings(hass)
 
@@ -207,17 +217,106 @@ async def test_an_image_of_somebody_else_is_never_deleted(
     assert set(_images(hass)) == {picture}
 
 
+async def _left_over(hass: HomeAssistant, upload: Upload) -> str:
+    """Return an icon Spook uploaded in an earlier run, and never set.
+
+    Like when setting it failed. Spook's view only takes an upload once
+    Spook is set up, so this one goes in the way the earlier run left it:
+    an image, and its ID on Spook's list.
+    """
+    await async_setup_settings(hass)
+    image_id = await upload(through_spook=False)
+    async_get_settings(hass).async_add_icon_upload(image_id)
+    return image_id
+
+
 async def test_an_icon_left_unset_is_deleted_on_a_start(
     hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
     """Test an icon uploaded but never set, like when setting it failed, goes."""
-    left_over = await upload()
-    picture = await upload("me.png")
+    left_over = await _left_over(hass, upload)
+    picture = await upload(through_spook=False)
 
     await set_up_spook()
 
     assert set(_images(hass)) == {picture}
-    assert left_over not in _images(hass)
+    assert left_over not in async_get_settings(hass).icon_uploads
+
+
+async def test_a_reload_keeps_an_upload_not_set_yet(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test a reload between an upload and setting it leaves the upload be.
+
+    A reload is not a start: the panel that uploaded it is about to set it.
+    """
+    entry = await set_up_spook()
+    image_id = await upload()
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {image_id}
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "spook/settings/update", BROWSER_TAB_ICON: image_id}
+    )
+    assert (await client.receive_json())["success"]
+    assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{image_id}/")
+
+
+async def test_an_icon_set_while_a_start_tidies_up_stays(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test an icon set while the one before it is deleted is not deleted next.
+
+    A start deletes the icons that are not set, one after the other. Each
+    takes a moment, and in that moment a panel can set the next one.
+    """
+    first, second = sorted([await _left_over(hass, upload) for _ in range(2)])
+    settings = async_get_settings(hass)
+    images = hass.data[IMAGE_UPLOAD_DOMAIN]
+    delete = images.async_delete_item
+
+    async def _delete_while_the_panel_sets_one(image_id: str) -> None:
+        if image_id == first:
+            settings.async_set_texts({BROWSER_TAB_ICON: second})
+        await delete(image_id)
+
+    monkeypatch.setattr(images, "async_delete_item", _delete_while_the_panel_sets_one)
+
+    await set_up_spook()
+
+    assert set(_images(hass)) == {second}
+    assert settings.text(BROWSER_TAB_ICON) == second
+    assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{second}/")
+
+
+async def test_an_icon_without_its_folder_is_tidied_away(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload, tmp_path: Path
+) -> None:
+    """Test an icon whose folder is gone is no reason for Spook not to start.
+
+    Home Assistant lets go of the image, and then trips over the folder
+    that is not there. Gone is what deleting it was for.
+    """
+    left_over = await _left_over(hass, upload)
+    other = await _left_over(hass, upload)
+    shutil.rmtree(tmp_path / left_over)
+
+    entry = await set_up_spook()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
+    assert not (tmp_path / other).exists()
 
 
 async def test_an_icon_deleted_elsewhere_is_let_go(
@@ -297,15 +396,92 @@ async def test_disabling_spook_keeps_its_icon(
 async def test_removing_spook_deletes_its_icons(
     hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
-    """Test Spook removed takes its icon along, and nobody else's image."""
+    """Test Spook removed takes its icons along, and nobody else's image.
+
+    The one set, and one uploaded but not set yet.
+    """
     entry = await set_up_spook()
-    picture = await upload("me.png")
+    picture = await upload(through_spook=False)
     async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: await upload()})
+    await upload()
 
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
 
     assert set(_images(hass)) == {picture}
+
+
+async def test_removing_spook_without_a_folder_of_an_icon(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    set_up_spook: Any,
+    upload: Upload,
+    tmp_path: Path,
+) -> None:
+    """Test an icon whose folder is gone does not stop Spook being removed.
+
+    Not the icons after it, deleted in the order of their IDs, nor the
+    settings after those.
+    """
+    entry = await set_up_spook()
+    gone, kept = sorted([await upload(), await upload()])
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: kept})
+    shutil.rmtree(tmp_path / gone)
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not _images(hass)
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_removing_a_spook_not_loaded_deletes_its_icons(
+    hass: HomeAssistant, hass_storage: dict[str, Any], upload: Upload
+) -> None:
+    """Test Spook removed while it was disabled still knows its icons.
+
+    Disabled before Home Assistant started, so not loaded in this run: what
+    it uploaded is only on disk.
+    """
+    picture = await upload(through_spook=False)
+    image_id = await upload(through_spook=False)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            BROWSER_TAB_ICON: image_id,
+            "browser_tab_icon_uploads": [image_id],
+        },
+    }
+    entry = MockConfigEntry(domain=DOMAIN, disabled_by=ConfigEntryDisabler.USER)
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {picture}
+
+
+async def test_spook_upload_is_for_administrators(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_access_token: str,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test somebody who cannot set the icon cannot upload one through Spook."""
+    _ = upload
+    await set_up_spook()
+    client = await hass_client(hass_read_only_access_token)
+    form = aiohttp.FormData()
+    form.add_field("file", png(), filename="icon.png", content_type="image/png")
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.UNAUTHORIZED
+    assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
 
 
 async def test_the_manifest_served_changes_without_a_restart(

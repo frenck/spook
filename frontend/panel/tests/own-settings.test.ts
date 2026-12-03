@@ -915,12 +915,16 @@ describe("the browser tab", () => {
   });
 
   it("uploads an icon, sets it, and shows it", async () => {
-    const { hass, callWS, state } = homeAssistant();
+    const { hass, callWS, state, fetchWithAuth } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
 
     await pick(wrapper, image("tab.png", "image/png"));
 
-    // Uploaded under Spook's name for it, so Spook knows it is its own.
+    // Uploaded through Spook, so Spook knows it is its own.
+    expect(fetchWithAuth).toHaveBeenCalledWith(
+      "/api/spook/browser_tab/icon",
+      expect.objectContaining({ method: "POST" }),
+    );
     const [imageId] = Object.keys(state.images);
     expect(state.images[imageId]).toEqual({
       name: "spook-browser-tab-icon",
@@ -981,7 +985,7 @@ describe("the browser tab", () => {
   );
 
   it("deletes an upload Spook refuses, and says why", async () => {
-    const { hass, state } = homeAssistant();
+    const { hass, callWS, state } = homeAssistant();
     state.refuseSettingsUpdate = {
       code: "not_found",
       message: "There is no icon uploaded in Spook's panel",
@@ -990,11 +994,39 @@ describe("the browser tab", () => {
 
     await pick(wrapper, image("tab.png", "image/png"));
 
+    // Uploaded once more, in case a start tidied the first away. No more.
+    expect(updates(callWS)).toHaveLength(2);
     expect(state.images).toEqual({});
     expect(document.body.textContent).toContain(
       "There is no icon uploaded in Spook's panel",
     );
     expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+  });
+
+  it("uploads an icon again once, when a start of Spook tidied it away", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // The first is gone by the time it is set: Spook started in between.
+    const answer = callWS.getMockImplementation()!;
+    let started = false;
+    callWS.mockImplementation(async (message) => {
+      if (message.type === "spook/settings/update" && !started) {
+        started = true;
+        throw { code: "not_found", message: "No icon" };
+      }
+      return answer(message);
+    });
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    const [imageId] = Object.keys(state.images);
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: expect.any(String) },
+      { type: "spook/settings/update", browser_tab_icon: imageId },
+    ]);
+    expect(state.settings.browser_tab_icon).toBe(imageId);
+    expect(document.body.textContent).not.toContain("No icon");
   });
 
   it("sets nothing when Home Assistant does not take the upload", async () => {

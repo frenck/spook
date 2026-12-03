@@ -230,6 +230,7 @@ TEXT_SETTINGS: Final[Mapping[str, Callable[[str], str]]] = {
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
 _EXCLUSIONS = "exclusions"
+_ICON_UPLOADS = "browser_tab_icon_uploads"
 
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
@@ -360,6 +361,31 @@ def _read_texts(stored: object) -> dict[str, str | None]:
     return read
 
 
+def _read_icon_uploads(stored: object) -> set[str]:
+    """Return the IDs of the images Spook uploaded as an icon, read back from disk.
+
+    An ID that is not the shape of one is no ID Spook ever kept, so it is
+    not Spook's to delete either.
+    """
+    uploads = stored.get(_ICON_UPLOADS) if isinstance(stored, Mapping) else None
+    if uploads is None:
+        return set()
+
+    if not isinstance(uploads, list):
+        LOGGER.debug("Spook could not read its uploaded icons, forgetting them")
+        return set()
+
+    read = {
+        image_id
+        for image_id in uploads
+        if isinstance(image_id, str) and _IMAGE_ID.fullmatch(image_id)
+    }
+    if len(read) != len(uploads):
+        LOGGER.debug("Spook dropped uploaded icons it could not read")
+
+    return read
+
+
 def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
     """Return switch settings as Spook stores them, or refuse them all.
 
@@ -479,7 +505,7 @@ def _read_exclusions(
     return read, unknown
 
 
-class Settings:  # pylint: disable=too-many-instance-attributes
+class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """What somebody set for Spook: its rules, its exclusions, and its label.
 
     A rule is one repair, named the way the repair names itself. Every rule
@@ -508,6 +534,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         self._numbers = _read_numbers(stored)
         self._switches = _read_switches(stored)
         self._texts = _read_texts(stored)
+        self._icon_uploads = _read_icon_uploads(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -698,6 +725,34 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         self._async_schedule_save()
         async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
 
+    @property
+    def icon_uploads(self) -> frozenset[str]:
+        """Return the IDs of the images Spook uploaded as an icon.
+
+        Set or not. The only images Spook takes as an icon, and the only
+        ones it ever deletes: an image is Spook's because Spook uploaded it,
+        not because of its name, which anybody can give an image.
+        """
+        return frozenset(self._icon_uploads)
+
+    @callback
+    def async_add_icon_upload(self, image_id: str) -> None:
+        """Remember an image Spook just uploaded as an icon."""
+        if image_id in self._icon_uploads:
+            return
+
+        self._icon_uploads.add(image_id)
+        self._async_schedule_save()
+
+    @callback
+    def async_forget_icon_upload(self, image_id: str) -> None:
+        """Forget an image Spook uploaded as an icon, once it is deleted."""
+        if image_id not in self._icon_uploads:
+            return
+
+        self._icon_uploads.discard(image_id)
+        self._async_schedule_save()
+
     @callback
     def is_enabled(self, rule_id: str) -> bool:
         """Return whether this rule is on."""
@@ -786,6 +841,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes
             {key: value for key, value in self._texts.items() if value is not None}
         )
 
+        if self._icon_uploads:
+            data[_ICON_UPLOADS] = sorted(self._icon_uploads)
+
         return data
 
 
@@ -820,6 +878,20 @@ async def async_setup_settings(hass: HomeAssistant) -> None:
 
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     hass.data[DATA_SETTINGS] = Settings(hass, store, await store.async_load())
+
+
+async def async_read_settings(hass: HomeAssistant) -> Settings:
+    """Return the settings, read from disk if this run did not load them.
+
+    Like for Spook being removed while it was disabled: what it uploaded is
+    on disk only. Read, not loaded: nothing of it is ever written back.
+    """
+    settings = hass.data.get(DATA_SETTINGS)
+    if settings is not None and settings.is_written_down:
+        return settings
+
+    store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    return Settings(hass, stored=await store.async_load())
 
 
 async def async_remove_settings(hass: HomeAssistant) -> None:

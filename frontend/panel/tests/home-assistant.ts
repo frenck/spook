@@ -37,6 +37,7 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
+import { BROWSER_TAB_ICON_UPLOAD } from "@spook/shared/websocket/settings-update";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -549,11 +550,11 @@ export const homeAssistant = (
     }
   });
 
-  // Home Assistant's image upload: keeps the file under a new ID, with the
-  // name and type it was handed.
+  // Spook's upload, into Home Assistant's image upload: keeps the file under
+  // a new ID, with the name and type it was handed.
   let uploads = 0;
   const fetchWithAuth = vi.fn(async (path: string, init?: RequestInit) => {
-    if (path !== "/api/image/upload") {
+    if (path !== BROWSER_TAB_ICON_UPLOAD) {
       throw new Error(`Not faked: ${path}`);
     }
     if (state.refuseUpload) {

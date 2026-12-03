@@ -1077,3 +1077,38 @@ async def test_a_text_on_disk_that_makes_no_sense_is_unset(
 
     assert settings.text(key) is None
     assert not settings.is_enabled("empty_areas")
+
+
+async def test_uploaded_icons_are_written_down_and_read_back(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the images Spook uploaded survive a restart, and only real IDs.
+
+    They are what makes an image Spook's to delete. An ID in the file that
+    is not the shape of one is no image Spook ever uploaded.
+    """
+    other = "fedcba9876543210fedcba9876543210"
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "browser_tab_icon_uploads": [_IMAGE_ID, "../../secrets.yaml", 42],
+        },
+    }
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert settings.icon_uploads == {_IMAGE_ID}
+
+    settings.async_add_icon_upload(other)
+    settings.async_forget_icon_upload(_IMAGE_ID)
+    await _write_it_down(hass, freezer)
+
+    assert hass_storage[STORAGE_KEY]["data"]["browser_tab_icon_uploads"] == [other]
+
+    settings.async_forget_icon_upload(other)
+    await _write_it_down(hass, freezer)
+
+    assert "browser_tab_icon_uploads" not in hass_storage[STORAGE_KEY]["data"]

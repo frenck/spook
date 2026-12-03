@@ -28,9 +28,14 @@ export const SETTING_LIMITS: Record<
 export const BROWSER_TAB_TITLE_LONGEST = 64;
 
 /**
- * The name an icon for the browser tab is uploaded under. Spook only takes
- * an image with this name as the icon, and only ever deletes one with it.
+ * Where an icon for the browser tab is uploaded: through Spook, into Home
+ * Assistant's own image upload. Spook writes down what it uploaded, and only
+ * takes one of those as the icon, and only ever deletes one of those.
+ * Administrators only.
  */
+export const BROWSER_TAB_ICON_UPLOAD = "/api/spook/browser_tab/icon";
+
+/** The name an icon is uploaded under, for who looks through the images. */
 export const BROWSER_TAB_ICON_NAME = "spook-browser-tab-icon";
 
 /**

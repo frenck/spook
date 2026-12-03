@@ -16,7 +16,7 @@ import pytest
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 
-from custom_components.spook.browser_tab import ICON_IMAGE_NAME, ICON_SIZES
+from custom_components.spook.browser_tab import ICON_SIZES, ICON_UPLOAD_URL
 from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe import (
     async_describe_settings,
 )
@@ -378,13 +378,14 @@ async def test_an_image_of_somebody_else_is_refused_as_icon(
     set_up_spook: Any,
     upload: Upload,
 ) -> None:
-    """Test an uploaded image that is not Spook's icon is refused.
+    """Test an uploaded image that Spook did not upload is refused.
 
-    Like the picture of a person. Spook deletes the icon it replaces, and
-    that is not Spook's to delete.
+    Like the picture of a person, even under the name the panel gives an
+    icon. Spook deletes the icon it replaces, and that is not Spook's to
+    delete.
     """
     await set_up_spook()
-    picture = await upload("me.png")
+    picture = await upload(through_spook=False)
     client = await hass_ws_client(hass)
 
     await client.send_json_auto_id({"type": UPDATE, BROWSER_TAB_ICON: picture})
@@ -514,11 +515,11 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     assert longest
     assert int(longest.group(1)) == BROWSER_TAB_TITLE_LONGEST
 
-    # The name the panel uploads an icon under, the only one Spook takes,
-    # and the smallest it takes: the biggest copy the manifest names.
-    name = re.search(r'BROWSER_TAB_ICON_NAME = "([^"]+)";', update)
-    assert name
-    assert name.group(1) == ICON_IMAGE_NAME
+    # Where the panel uploads an icon, the only way Spook takes one, and
+    # the smallest it takes: the biggest copy the manifest names.
+    url = re.search(r'BROWSER_TAB_ICON_UPLOAD = "([^"]+)";', update)
+    assert url
+    assert url.group(1) == ICON_UPLOAD_URL
 
     smallest = re.search(r"BROWSER_TAB_ICON_SMALLEST = (\d+);", update)
     assert smallest

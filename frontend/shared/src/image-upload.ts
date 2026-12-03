@@ -36,16 +36,19 @@ export const imageUrl = (imageId: string, size: 256 | 512): string =>
 
 /**
  * Uploads an image under a name, and resolves with what Home Assistant kept.
+ * To Home Assistant's own image upload, or to another place that takes the
+ * same form and answers the same, like Spook's for the browser tab icon.
  */
 export const uploadImage = async (
   hass: Pick<HomeAssistant, "fetchWithAuth">,
   image: Blob,
   name: string,
+  path = "/api/image/upload",
 ): Promise<UploadedImage> => {
   const form = new FormData();
   form.append("file", image, name);
 
-  const response = await hass.fetchWithAuth("/api/image/upload", {
+  const response = await hass.fetchWithAuth(path, {
     method: "POST",
     body: form,
   });

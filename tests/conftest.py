@@ -21,7 +21,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components import spook
 from custom_components.spook import static_files
-from custom_components.spook.browser_tab import ICON_IMAGE_NAME
+from custom_components.spook.browser_tab import ICON_UPLOAD_URL
 from custom_components.spook.const import DOMAIN
 
 from . import registry_reads
@@ -175,8 +175,8 @@ def hass_config_dir(private_config_dir: Path) -> str:  # pylint: disable=redefin
     return str(private_config_dir)
 
 
-#: Uploads an image the way the panel does, by the name of its file, and
-#: returns the ID Home Assistant keeps it under.
+#: Uploads an image and returns the ID Home Assistant keeps it under. The
+#: way the panel does, through Spook, unless told otherwise.
 type Upload = Callable[..., Awaitable[str]]
 
 
@@ -193,21 +193,25 @@ async def upload(
     hass_client: ClientSessionGenerator,
     tmp_path: Path,
 ) -> Upload:
-    """Return what uploads an image the way the panel does.
+    """Return what uploads an image, the way the panel does.
 
-    Through Home Assistant's own image upload, set up the way it is next to
-    Spook. Its images go in a folder of the test. Named Spook's icon unless
-    told otherwise, like `me.png` for the picture of a person.
+    Home Assistant's own image upload is set up the way it is next to Spook,
+    with its images in a folder of the test. Through Spook, which only takes
+    one once Spook is set up. Or with `through_spook=False` straight into
+    Home Assistant's, like the picture of a person.
     """
     assert await async_setup_component(hass, "http", {})
     with patch.object(hass.config, "path", return_value=str(tmp_path)):
         assert await async_setup_component(hass, IMAGE_UPLOAD_DOMAIN, {})
     client = await hass_client()
 
-    async def _upload(name: str = ICON_IMAGE_NAME) -> str:
+    async def _upload(
+        *, through_spook: bool = True, name: str = "spook-browser-tab-icon"
+    ) -> str:
         form = aiohttp.FormData()
         form.add_field("file", png(), filename=name, content_type="image/png")
-        response = await client.post("/api/image/upload", data=form)
+        url = ICON_UPLOAD_URL if through_spook else "/api/image/upload"
+        response = await client.post(url, data=form)
         assert response.status == HTTPStatus.OK
         return str((await response.json())["id"])
 

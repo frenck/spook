@@ -352,12 +352,13 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     """
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)
-    await async_remove_settings(hass)
     await async_remove_star_ask(hass)
     await async_remove_sidebar_shortcuts(hass)
     # The browser tab icon is an uploaded image, which only Spook knows is
-    # its own: left behind, nobody would find it again.
+    # its own: left behind, nobody would find it again. Before the settings
+    # go, which hold what Spook uploaded.
     await async_remove_browser_tab_icons(hass)
+    await async_remove_settings(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)
     await async_remove_timeline(hass)
