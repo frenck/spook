@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
@@ -143,6 +143,35 @@ async def test_label_a_count_helper_selects_is_not_reported(
     await SpookRepair(hass).async_inspect()
 
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_a_count_helper_edited_to_select_a_label_clears_it(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test editing a count helper to follow a reported label takes it back."""
+    label = lr.async_get(hass).async_create("Windows")
+    count = MockConfigEntry(domain="spook_count", options={"target": {}})
+    count.add_to_hass(hass)
+    freezer.tick(_AGED)
+
+    repair = SpookRepair(hass)
+    await repair.async_activate()
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id))
+
+    hass.config_entries.async_update_entry(
+        count, options={"target": {"label_id": [label.label_id]}}
+    )
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+    await repair.async_deactivate()
 
 
 async def test_label_used_by_automation_is_not_reported(
