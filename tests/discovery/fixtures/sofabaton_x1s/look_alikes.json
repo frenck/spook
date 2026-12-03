@@ -1,0 +1,29 @@
+[
+  {
+    "about": "An announcement of the same type with an HVER upstream does not know",
+    "type": "_sofabaton_hub._udp.local.",
+    "name": "Hub._sofabaton_hub._udp.local.",
+    "hostname": "hub.local.",
+    "ip_address": "192.168.1.72",
+    "port": 8102,
+    "properties": {
+      "NAME": "Hub",
+      "MAC": "02:9F:1C:33:44:55",
+      "HVER": "9"
+    }
+  },
+  {
+    "about": "A hub announced again by the integration's own proxy, which upstream turns away",
+    "type": "_x1hub._udp.local.",
+    "name": "Den._x1hub._udp.local.",
+    "hostname": "homeassistant.local.",
+    "ip_address": "192.168.1.2",
+    "port": 8102,
+    "properties": {
+      "NAME": "Den",
+      "MAC": "E2:6A:44:86:1B:45",
+      "HVER": "2",
+      "HA_PROXY": "1"
+    }
+  }
+]

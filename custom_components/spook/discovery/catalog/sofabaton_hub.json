@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "sofabaton_hub",
+  "repository": "yomonpet/ha-sofabaton-hub",
+  "name": "Sofabaton Hub",
+  "device": "Sofabaton X2 hub",
+  "reviewed": {
+    "ref": "v1.0.7",
+    "manifest_sha256": "e2fa31b23b828f3218fdb098348b2b77e22da6297c8f92ac730b620d71487070",
+    "config_flow_sha256": "8f4ae94f236541a35e2f894ea872623a63b4f7110461126bf9894811c57d8f4b",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13 announces _sofabaton_hub._udp. config_flow.py:155-187 turns away an announcement without a MAC address in its TXT record (167-169), takes the MAC as unique ID and shows the confirm form, which asks for the MQTT broker. Its README is for the Sofabaton X2 only. sofabaton_x1s claims the same type for the same hub: the card offers both"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_sofabaton_hub._udp.local.",
+        "properties": {
+          "MAC": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "config_flow.py:167-169 needs a MAC address that is not empty, so the matcher does too. Sofabaton's own service type, the one the X2 hub announces (upstream's README, Component Details; m3tac0de/home-assistant-sofabaton-x1s lib/hub_versions.py, X2 on this type)"
+    }
+  ]
+}

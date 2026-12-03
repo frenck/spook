@@ -468,6 +468,10 @@
           "keep_sleeping": "Let it sleep"
         }
       },
+      "choose": {
+        "title": "Pick an integration",
+        "description": "A device nearby announces itself: **{device}**. Home Assistant has no integration for it built in. More than one integration from the Marketplace is made for it:\n\n{candidates}\n\nThey are custom integrations, each made and maintained by its own author. Home Assistant does not review them, and Spook only checked that each is meant for this device. Spook does not pick for you: they are listed by name. Have a look at their repositories, and pick the one you want below.\n\nNothing is installed yet. The next step tells you more about the one you picked.\n\n[How Spook finds devices like this]({documentation_url})"
+      },
       "explain": {
         "title": "Found: {device}",
         "description": "A device nearby announces itself: **{device}**. Home Assistant has no integration for it built in. **{name}**, by {author}, is one, from the Marketplace.\n\n{name} is a custom integration, made and maintained by {author}. Home Assistant does not review it, and Spook only checked that it is meant for this device. Have a look at [its repository]({repository_url}) before you install it.\n\nSelect **Install** to download it through the Marketplace. Nothing is installed until you do. Once it is in, the setup of {name} takes over, for this device.\n\n[How Spook finds devices like this]({documentation_url})",

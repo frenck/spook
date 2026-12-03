@@ -67,13 +67,13 @@ MANIFEST = Path(__file__).parents[2] / "custom_components" / "spook" / "manifest
 
 RADIO = zeroconf_info(fixtures("meshtastic", "matches")[0])
 RADIO_WEB = zeroconf_info(fixtures("meshtastic", "matches")[1])
-RADIO_UNIQUE_ID = "meshtastic:meshtastic.local."
+RADIO_UNIQUE_ID = "zeroconf:meshtastic.local."
 
 # A radio on the block the tests give Meshtastic a DHCP rule for.
 RADIO_REQUEST = DhcpServiceInfo(
     ip="192.168.1.30", hostname="meshtastic-radio", macaddress="02deadbeef01"
 )
-RADIO_REQUEST_UNIQUE_ID = "meshtastic:02deadbeef01"
+RADIO_REQUEST_UNIQUE_ID = "dhcp:02deadbeef01"
 OTHER_RADIO = replace(
     RADIO,
     name="Other._meshtastic._tcp.local.",
@@ -423,12 +423,11 @@ async def test_a_goodbye_while_deciding_brings_no_card(
     """A device that leaves while Spook still decides about it gets no card."""
     decide = asyncio.Event()
 
-    async def _async_slow_guard(*_args: Any) -> None:
+    async def _async_slow_guard(_hass: HomeAssistant, candidates: Any) -> Any:
         await decide.wait()
+        return candidates
 
-    monkeypatch.setattr(
-        spook_discovery, "async_reason_to_stay_quiet", _async_slow_guard
-    )
+    monkeypatch.setattr(spook_discovery, "async_candidates_to_offer", _async_slow_guard)
     discovery.listener.announce(RADIO)
     await asyncio.sleep(0)
     discovery.listener.async_service_update(
@@ -636,7 +635,7 @@ async def test_a_device_the_integration_turns_away(
     assert result["description_placeholders"]["reason"] == (
         "The radio is talking to another client"
     )
-    assert RADIO_UNIQUE_ID in hass.data[DATA_DISCOVERY].refused
+    assert ("meshtastic", RADIO_UNIQUE_ID) in hass.data[DATA_DISCOVERY].refused
 
 
 async def test_an_install_that_needs_a_restart(
@@ -1170,29 +1169,40 @@ async def test_a_device_that_no_longer_matches_loses_its_card(
 
 
 async def test_a_device_that_moves_to_another_entry_moves_its_card(
-    discovery: Discovery,
+    hass: HomeAssistant, discovery: Discovery
 ) -> None:
     """Same block, a name another entry takes: the first card goes, the other comes."""
     await discovery.request(RADIO_REQUEST)
+    (first,) = discovery.flows()
     await discovery.request(replace(RADIO_REQUEST, hostname="radio-vaca"))
 
-    assert [flow["context"]["unique_id"] for flow in discovery.flows()] == [
-        "vaca:02deadbeef01"
-    ]
+    (card,) = discovery.flows()
+    assert card["flow_id"] != first["flow_id"]
+    assert card["context"]["title_placeholders"]["name"] == (
+        "View Assist Companion App"
+    )
+
+    result = await hass.config_entries.flow.async_configure(card["flow_id"])
+
+    assert result["step_id"] == "explain"
+    assert result["description_placeholders"]["name"] == "View Assist Companion App"
 
 
-async def test_the_card_of_the_entry_it_still_matches_stays_as_it_is(
-    discovery: Discovery,
+async def test_matched_by_two_entries_then_by_one_the_card_stays(
+    hass: HomeAssistant, discovery: Discovery
 ) -> None:
-    """Matched by two entries, then by one: the other card is not put up anew."""
+    """One card with a choice, then the one entry left: same card, no choice."""
     await discovery.request(replace(RADIO_REQUEST, hostname="meshtastic-vaca"))
-    cards = {
-        flow["context"]["unique_id"]: flow["flow_id"] for flow in discovery.flows()
-    }
-    assert set(cards) == {"meshtastic:02deadbeef01", "vaca:02deadbeef01"}
+    (card,) = discovery.flows()
+    assert card["context"]["unique_id"] == RADIO_REQUEST_UNIQUE_ID
+
+    result = await hass.config_entries.flow.async_configure(card["flow_id"])
+    assert result["step_id"] == "choose"
 
     await discovery.request(replace(RADIO_REQUEST, hostname="radio-vaca"))
+    assert [flow["flow_id"] for flow in discovery.flows()] == [card["flow_id"]]
 
-    assert [
-        (flow["context"]["unique_id"], flow["flow_id"]) for flow in discovery.flows()
-    ] == [("vaca:02deadbeef01", cards["vaca:02deadbeef01"])]
+    result = await hass.config_entries.flow.async_configure(card["flow_id"])
+
+    assert result["step_id"] == "explain"
+    assert result["description_placeholders"]["name"] == "View Assist Companion App"

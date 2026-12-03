@@ -48,9 +48,9 @@ from homeassistant.util.hass_dict import HassKey
 from ..const import DOMAIN, LOGGER
 from .entries import CatalogEntry, load_catalog
 from .guards import (
+    async_candidates_to_offer,
     async_has_config_entry,
     async_integration_has_app_message,
-    async_reason_to_stay_quiet,
     async_remember_installed,
 )
 from .listeners.apps import AppsListener
@@ -109,7 +109,10 @@ class DiscoveredDevice:
 
     @property
     def unique_id(self) -> str:
-        """Return the ID of Spook's flow for it: one per device, per integration.
+        """Return the ID of Spook's flow for it: one per device.
+
+        Not per integration: a device that fits more than one gets one card,
+        with a choice in it. Ignoring that card ignores the device.
 
         By the device, not by service: one device often announces more than
         one service. A Meshtastic radio its own and its web server, so by
@@ -120,18 +123,23 @@ class DiscoveredDevice:
         """
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
-            return f"{self.domain}:{_udn(info).lower()}"
+            return f"{self.protocol}:{_udn(info).lower()}"
 
         if isinstance(info, DhcpServiceInfo):
-            return f"{self.domain}:{info.macaddress}"
+            return f"{self.protocol}:{info.macaddress}"
 
         if isinstance(info, HassioServiceInfo):
-            return f"{self.domain}:{info.slug}"
+            return f"{self.protocol}:{info.slug}"
 
         if isinstance(info, ZeroconfServiceInfo):
-            return f"{self.domain}:{(info.hostname or info.name).lower()}"
+            return f"{self.protocol}:{(info.hostname or info.name).lower()}"
 
-        return f"{self.domain}:{info.address.lower()}"
+        return f"{self.protocol}:{info.address.lower()}"
+
+    @property
+    def suggestion(self) -> tuple[str, str]:
+        """Return what Spook suggests: this integration, for this device."""
+        return (self.domain, self.unique_id)
 
     @property
     def service_id(self) -> str:
@@ -255,10 +263,11 @@ class SpookDiscovery:
         self.catalog: dict[str, CatalogEntry] = {}
         self.enabled = False
 
-        # Devices an integration refused after it was installed for them.
-        # Offering those again would only end the same way, for as long as
-        # Spook runs.
-        self.refused: set[str] = set()
+        # Devices an integration refused after it was installed for them, by
+        # integration and device. Offering those again would only end the
+        # same way, for as long as Spook runs. Another integration that fits
+        # the device can still be offered.
+        self.refused: set[tuple[str, str]] = set()
 
         # The services that are on the network now, with the latest of what
         # each said: an address or a port can change before somebody selects
@@ -590,7 +599,7 @@ class SpookDiscovery:
     @callback
     def _async_found(self, device: DiscoveredDevice) -> None:
         """Consider a device the listeners matched to the catalog."""
-        if not self.enabled or device.unique_id in self.refused:
+        if not self.enabled or device.suggestion in self.refused:
             return
 
         self.present[device.service_key] = device
@@ -604,7 +613,8 @@ class SpookDiscovery:
             return
 
         # Devices repeat themselves. One card per device is plenty, Spook's or
-        # the integration's own.
+        # the integration's own. Also when it fits a second integration: the
+        # card that is up already offers both.
         if self._async_is_handed_off(device) or (
             self.hass.config_entries.flow.async_progress_by_handler(
                 DOMAIN, match_context={"unique_id": device.unique_id}
@@ -642,8 +652,14 @@ class SpookDiscovery:
 
     async def _async_offer(self, device: DiscoveredDevice) -> None:
         """Put up a discovered card for the device, unless it is covered."""
-        if reason := await async_reason_to_stay_quiet(self.hass, device):
-            LOGGER.debug("Discovery stays quiet about %s: %s", device.unique_id, reason)
+        # The task starts eagerly, while the listener is still reporting the
+        # announcement to the other entries it matches. Those go first, so
+        # the card is decided on every integration the device fits.
+        await asyncio.sleep(0)
+
+        if not await async_candidates_to_offer(
+            self.hass, self.async_candidates(device)
+        ):
             return
 
         discovery_flow.async_create_flow(
@@ -659,7 +675,7 @@ class SpookDiscovery:
         """Return the latest of what a device said, None once it is gone.
 
         From the service its card came from, or else from one of its other
-        services that is still there.
+        services that is still there, for the same integration.
         """
         if (latest := self.present.get(device.service_key)) is not None:
             return latest
@@ -668,9 +684,34 @@ class SpookDiscovery:
             (
                 other
                 for other in self.present.values()
-                if other.unique_id == device.unique_id
+                if other.suggestion == device.suggestion
             ),
             None,
+        )
+
+    @callback
+    def async_candidates(self, device: DiscoveredDevice) -> list[DiscoveredDevice]:
+        """Return the integrations of the catalog the device fits, right now.
+
+        One each, with the latest of what the device said, by name. Not one
+        that refused the device already. A fixed order, not a ranking: Spook
+        does not pick between integrations it did not write.
+        """
+        candidates: dict[str, DiscoveredDevice] = {}
+        for other in self.present.values():
+            if (
+                other.unique_id == device.unique_id
+                and other.domain in self.catalog
+                and other.suggestion not in self.refused
+            ):
+                candidates.setdefault(other.domain, other)
+
+        return sorted(
+            candidates.values(),
+            key=lambda candidate: (
+                self.catalog[candidate.domain].name.casefold(),
+                candidate.domain,
+            ),
         )
 
     @callback

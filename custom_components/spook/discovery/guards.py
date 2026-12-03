@@ -25,6 +25,7 @@ from homeassistant.loader import (
 )
 from homeassistant.util.hass_dict import HassKey
 
+from ..const import LOGGER
 from .listeners.dhcp import running_matchers as dhcp_running_matchers
 from .matching import (
     bluetooth_claimed_by,
@@ -35,7 +36,7 @@ from .matching import (
 from .schema import PROTOCOL_APPS, PROTOCOL_BLUETOOTH, PROTOCOL_ZEROCONF
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
 
     from homeassistant.core import HomeAssistant
 
@@ -64,6 +65,32 @@ async def async_remember_installed(hass: HomeAssistant) -> None:
         return
 
     hass.data[_INSTALLED_AT_START] = frozenset(await async_get_custom_components(hass))
+
+
+async def async_candidates_to_offer(
+    hass: HomeAssistant, candidates: Sequence[DiscoveredDevice]
+) -> list[DiscoveredDevice]:
+    """Return the integrations to offer for one device, none to stay quiet.
+
+    A device can fit more than one integration. A reason to stay quiet
+    about one of them is a reason for all: an integration that has a config
+    entry, or that Home Assistant's own discovery knows, has the device
+    covered, the way a built-in one would. Offering the others next to it
+    only competes with that.
+
+    One that is installed, and that Home Assistant's discovery only learns
+    about at the next restart, is the one somebody picked already. The card
+    offers that one alone.
+    """
+    for device in candidates:
+        if reason := await async_reason_to_stay_quiet(hass, device):
+            LOGGER.debug("Discovery stays quiet about %s: %s", device.unique_id, reason)
+            return []
+
+    installed = await async_get_custom_components(hass)
+    return [device for device in candidates if device.domain in installed] or list(
+        candidates
+    )
 
 
 async def async_reason_to_stay_quiet(

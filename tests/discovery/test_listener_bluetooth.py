@@ -54,7 +54,7 @@ if TYPE_CHECKING:
     from .conftest import Discovery
 
 RADIO = fixtures("meshtastic", "matches", "bluetooth")[0]
-RADIO_UNIQUE_ID = "meshtastic:48:ca:43:5a:a1:b2"
+RADIO_UNIQUE_ID = "bluetooth:48:ca:43:5a:a1:b2"
 POWER_STATION = fixtures("ef_ble", "matches", "bluetooth")[0]
 
 # One callback for every Bluetooth rule of the catalog.
@@ -151,7 +151,7 @@ async def test_a_power_station_gets_a_discovered_card(
 
     (flow,) = bluetooth_discovery.flows()
     assert flow["context"]["unique_id"] == (
-        f"ef_ble:{POWER_STATION['address'].lower()}"
+        f"bluetooth:{POWER_STATION['address'].lower()}"
     )
     assert flow["context"]["title_placeholders"] == {
         "device": "EcoFlow device",
@@ -214,7 +214,7 @@ async def test_a_device_that_passes_the_checks_gets_a_card(
 
     (flow,) = bluetooth_discovery.flows()
     assert flow["context"]["unique_id"] == (
-        f"daikin_madoka:{THERMOSTAT['address'].lower()}"
+        f"bluetooth:{THERMOSTAT['address'].lower()}"
     )
 
 
@@ -354,7 +354,7 @@ async def test_a_device_with_a_new_address_keeps_one_card(
     await _advertised(hass, RADIO, address=new_address, when=start)
     assert {flow["context"]["unique_id"] for flow in bluetooth_discovery.flows()} == {
         RADIO_UNIQUE_ID,
-        f"meshtastic:{new_address.lower()}",
+        f"bluetooth:{new_address.lower()}",
     }
 
     # An adapter still hears the new address, the old one went quiet.
@@ -365,7 +365,7 @@ async def test_a_device_with_a_new_address_keeps_one_card(
     unregister()
 
     assert [flow["context"]["unique_id"] for flow in bluetooth_discovery.flows()] == [
-        f"meshtastic:{new_address.lower()}"
+        f"bluetooth:{new_address.lower()}"
     ]
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
@@ -21,7 +22,7 @@ from homeassistant.loader import async_get_custom_components, async_get_integrat
 
 from .const import DOMAIN, LOGGER, NEWSLETTER_URL, REPOSITORY_URL, SPONSOR_URL
 from .discovery import DATA_DISCOVERY, marketplace
-from .discovery.guards import async_reason_to_stay_quiet
+from .discovery.guards import async_candidates_to_offer
 
 if TYPE_CHECKING:
     import asyncio
@@ -31,6 +32,10 @@ if TYPE_CHECKING:
     from .discovery.entries import CatalogEntry
 
 DISCOVERY_DOCUMENTATION_URL: Final = "https://spook.boo/discovery"
+
+# The steps of the menu that picks one integration out of a few: this,
+# followed by the integration's domain.
+PICK_STEP_PREFIX: Final = "pick_"
 
 
 def _error_text(err: Exception) -> str:
@@ -153,11 +158,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Handle a device Spook's discovery found."""
         discovery = self.hass.data.get(DATA_DISCOVERY)
-        if (
-            discovery is None
-            or not discovery.enabled
-            or (entry := discovery.catalog.get(discovery_info.domain)) is None
-        ):
+        if discovery is None or not discovery.enabled:
             return self.async_abort(reason="not_needed")
 
         await self.async_set_unique_id(discovery_info.unique_id)
@@ -167,31 +168,100 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         # heard, Labs switched off while that was asked among them.
         # The device can have said goodbye by now too: Home Assistant holds
         # discovered cards back until it finished starting.
-        if (
-            await async_reason_to_stay_quiet(self.hass, discovery_info)
-            or not discovery.enabled
-            or discovery.async_latest(discovery_info) is None
-        ):
+        candidates = await async_candidates_to_offer(
+            self.hass, discovery.async_candidates(discovery_info)
+        )
+        if not candidates or not discovery.enabled:
             return self.async_abort(reason="not_needed")
 
-        self._device = discovery_info
-        self._entry = entry
+        self._pick(candidates[0])
+        catalog = discovery.catalog
         self.context["title_placeholders"] = {
-            "device": discovery_info.device or entry.device,
-            "name": entry.name,
+            "device": self._device.device or self._entry.device,
+            "name": ", ".join(
+                catalog[candidate.domain].name for candidate in candidates
+            ),
         }
-        return await self.async_step_explain()
+        if len(candidates) > 1:
+            return await self.async_step_choose()
+
+        return self._async_show_explain()
+
+    async def async_step_choose(
+        self, _: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let somebody pick one of the integrations that fit the device."""
+        candidates = await self._async_candidates()
+        if not candidates:
+            return self.async_abort(reason="not_needed")
+
+        # Down to one while the card waited: nothing left to choose.
+        if len(candidates) == 1:
+            self._pick(candidates[0])
+            return self._async_show_explain()
+
+        catalog = self.hass.data[DATA_DISCOVERY].catalog
+        entries = [catalog[candidate.domain] for candidate in candidates]
+        return self.async_show_menu(
+            step_id="choose",
+            menu_options={
+                f"{PICK_STEP_PREFIX}{entry.domain}": entry.name for entry in entries
+            },
+            description_placeholders={
+                **self._discovery_placeholders(),
+                "candidates": "\n".join(
+                    self._candidate_line(entry) for entry in entries
+                ),
+            },
+        )
+
+    def __getattr__(self, name: str) -> Any:
+        """Return the step of one integration on the menu of the choice.
+
+        The integrations on offer come from the catalog, so their steps
+        cannot be written out one by one. Each menu option is a step named
+        after its domain, answered here.
+        """
+        if name.startswith(f"async_step_{PICK_STEP_PREFIX}"):
+            return partial(
+                self._async_step_pick,
+                name.removeprefix(f"async_step_{PICK_STEP_PREFIX}"),
+            )
+        raise AttributeError(name)
+
+    async def _async_step_pick(
+        self, domain: str, _: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Go on with the integration somebody picked from the menu."""
+        if picked := next(
+            (
+                candidate
+                for candidate in await self._async_candidates()
+                if candidate.domain == domain
+            ),
+            None,
+        ):
+            self._pick(picked)
+            return self._async_show_explain()
+
+        # It no longer fits what the device announces: the choice again,
+        # with what is left.
+        return await self.async_step_choose()
 
     async def async_step_explain(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Explain what was found, and what installing it means."""
         if user_input is None:
-            return self.async_show_form(
-                step_id="explain",
-                data_schema=vol.Schema({}),
-                description_placeholders=self._discovery_placeholders(),
-            )
+            # Shown again, as when somebody opens the card once more. When
+            # it fits more than one integration by now, the choice comes
+            # first. Only the one that is still there is offered.
+            candidates = await self._async_candidates()
+            if len(candidates) > 1:
+                return await self.async_step_choose()
+            if candidates:
+                self._pick(candidates[0])
+            return self._async_show_explain()
 
         # Somebody may have installed it in the Marketplace meanwhile.
         if await self._async_is_installed():
@@ -205,6 +275,53 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self.async_step_accept_marketplace_warning()
 
         return await self.async_step_install_in_marketplace()
+
+    @callback
+    def _async_show_explain(self) -> ConfigFlowResult:
+        """Show what was found, and what installing it means."""
+        return self.async_show_form(
+            step_id="explain",
+            data_schema=vol.Schema({}),
+            description_placeholders=self._discovery_placeholders(),
+        )
+
+    def _pick(self, device: DiscoveredDevice) -> None:
+        """Go on with one integration for the device."""
+        self._device = device
+        self._entry = self.hass.data[DATA_DISCOVERY].catalog[device.domain]
+
+    async def _async_candidates(self) -> list[DiscoveredDevice]:
+        """Return the integrations to offer for the device, as things are now.
+
+        Not asked whether to stay quiet: the card is up, and the steps after
+        this one ask what they need. One somebody installed meanwhile in the
+        Marketplace is the only one left to offer.
+        """
+        if (discovery := self.hass.data.get(DATA_DISCOVERY)) is None:
+            return []
+
+        candidates = discovery.async_candidates(self._device)
+        installed = await async_get_custom_components(self.hass)
+        return [
+            candidate for candidate in candidates if candidate.domain in installed
+        ] or candidates
+
+    def _candidate_line(self, entry: CatalogEntry) -> str:
+        """Return one integration on offer, as a line in the choice.
+
+        Names, numbers and links only, no words of Spook's own: the line
+        reads the same in every language. The description is the author's.
+        """
+        line = f"- **[{entry.name}]({entry.repository_url})** · {entry.author}"
+        if (summary := marketplace.summary(self.hass, entry.repository)) is None:
+            return line
+
+        if summary.version:
+            line += f" · {summary.version}"
+        line += f" · ★ {summary.stars}"
+        if summary.description:
+            line += f"\n  {summary.description}"
+        return line
 
     async def async_step_accept_marketplace_warning(
         self, user_input: dict[str, Any] | None = None
@@ -273,7 +390,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._outcome == "not_accepted" and (
             discovery := self.hass.data.get(DATA_DISCOVERY)
         ):
-            discovery.refused.add(self._device.unique_id)
+            discovery.refused.add(self._device.suggestion)
 
         return self.async_abort(
             reason=self._outcome, description_placeholders=placeholders
