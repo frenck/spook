@@ -1,6 +1,7 @@
 {
   "meter-water": ["water meter", "meter", "water", "consumption", "usage", "utility", "watermeter", "wasserz\u00e4hler"],
   "rain-barrel": ["rain barrel", "water butt", "rainwater", "rain water", "regenton", "regentonne", "garden", "water"],
+  "sump-pump": ["sump pump", "pit pump", "drainage pump", "dompelpomp", "kelderpomp", "tauchpumpe", "basement", "flood", "water"],
   "water-softener": ["water softener", "softener", "salt", "brine", "resin", "hard water", "limescale", "waterontharder", "enth\u00e4rtungsanlage", "water"],
   "water-tank": ["water tank", "cistern", "rainwater tank", "reservoir", "zisterne", "regenwatertank", "level", "full", "100"],
   "water-tank-25": ["water tank", "cistern", "rainwater tank", "reservoir", "zisterne", "regenwatertank", "level", "25", "a quarter"],
