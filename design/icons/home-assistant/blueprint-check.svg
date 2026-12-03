@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>blueprint, template, up to date, check, valid, latest</keywords>
+    <next-to>floor-plan, file-cad, file-check</next-to>
+  </metadata>
+  <path d="M8 5H22V12.86Q21.09 12.59 20.18 13.5L18 15.68L17.82 15.5Q16.41 14.1 15 15.51L14.5 16H12V8.5H10.5V17.5H13.25Q12.88 18.45 13.78 19.43L15.21 21H8ZM4.5 3C5.88 3 7 4.12 7 5.5V18.5C7 19.88 5.88 21 4.5 21C3.12 21 2 19.88 2 18.5V5.5C2 4.12 3.12 3 4.5 3ZM18 21.08L15.25 18.08L16.41 16.92L18 18.5L21.59 14.92L22.75 16.33ZM14.5 8.5V10H18V13H19.5V8.5Z"/>
+</svg>

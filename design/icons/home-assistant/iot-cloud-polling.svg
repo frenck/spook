@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>cloud polling, iot class, cloud, poll</keywords>
+    <next-to>cloud-sync, cloud-refresh</next-to>
+  </metadata>
+  <path d="M6.5 20Q4.22 20 2.61 18.43Q1 16.85 1 14.58Q1 12.63 2.17 11.1Q3.35 9.57 5.25 9.15Q5.88 6.85 7.75 5.43Q9.63 4 12 4Q14.93 4 16.96 6.04Q19 8.07 19 11H15.72Q12.72 11 12.72 14V20ZM16.94 13L19.17 15.22H17.5V19.11H16.39V15.22H14.72ZM20.83 20.78H22.5L20.28 23L18.06 20.78H19.72V16.89H20.83Z"/>
+</svg>

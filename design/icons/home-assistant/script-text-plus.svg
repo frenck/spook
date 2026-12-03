@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>script, new, create, add</keywords>
+    <next-to>script-text, script-text-play</next-to>
+  </metadata>
+  <path d="M19 2C20.7 2 22 3.3 22 5V6H20V5C20 4.4 19.6 4 19 4C18.4 4 18 4.4 18 5V13Q16 13 16 15V16H5V5C5 3.3 6.3 2 8 2ZM13 18V20Q13 22 15 22H5C3.3 22 2 20.7 2 19V18ZM23 20H20V23H18V20H15V18H18V15H20V18H23ZM8 6V8H15V6ZM8 10V12H14V10Z"/>
+</svg>

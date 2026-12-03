@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>integration, disabled, app, add-on, off</keywords>
+    <next-to>puzzle, puzzle-remove, puzzle-outline</next-to>
+  </metadata>
+  <path d="M3.25 5.14L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.86 20.75C18.56 21.48 17.84 22 17 22H13.2V20.5C13.2 19 12 17.8 10.5 17.8C9 17.8 7.8 19 7.8 20.5V22H4C2.9 22 2 21.1 2 20V16.2H3.5C5 16.2 6.2 15 6.2 13.5C6.2 12 5 10.8 3.5 10.8H2V7C2 6.16 2.52 5.44 3.25 5.14ZM20.5 11C21.88 11 23 12.12 23 13.5C23 14.88 21.88 16 20.5 16H19.2L8 4.8V3.5C8 2.12 9.12 1 10.5 1C11.88 1 13 2.12 13 3.5V5H17C18.1 5 19 5.89 19 7V11Z"/>
+</svg>

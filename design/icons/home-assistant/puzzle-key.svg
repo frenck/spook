@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>integration, reauthenticate, credentials, login</keywords>
+    <next-to>puzzle, puzzle-check, account-key</next-to>
+  </metadata>
+  <path d="M20.5 11C21.88 11 23 12.12 23 13.5C23 14.06 22.81 14.58 22.5 15H19.05Q17.75 13 15 13Q12.9 13 11.45 14.45Q10.05 15.84 10 17.85C8.74 18.08 7.8 19.17 7.8 20.5V22H4C2.9 22 2 21.1 2 20V16.2H3.5C5 16.2 6.2 15 6.2 13.5C6.2 12 5 10.8 3.5 10.8H2V7C2 5.9 2.9 5 4 5H8V3.5C8 2.12 9.12 1 10.5 1C11.88 1 13 2.12 13 3.5V5H17C18.1 5 19 5.89 19 7V11ZM23 17V19H21V21H19V19H17.8C17.4 20.2 16.3 21 15 21C13.3 21 12 19.7 12 18C12 16.3 13.3 15 15 15C16.3 15 17.4 15.8 17.8 17Z"/>
+</svg>

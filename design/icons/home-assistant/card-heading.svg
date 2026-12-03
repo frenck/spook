@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>heading card, section title, card, dashboard</keywords>
+    <next-to>card-outline, card-text-outline, format-header-1</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM7.5 7H9.5V11H14.5V7H16.5V17H14.5V13H9.5V17H7.5Z"/>
+</svg>

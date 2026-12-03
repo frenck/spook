@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>assist satellite, error, pipeline error, voice</keywords>
+    <next-to>speaker-wireless, account-alert</next-to>
+  </metadata>
+  <path d="M5.5 4H14.5C16.43 4 18 5.57 18 7.5V16.5C18 18.43 16.43 20 14.5 20H5.5C3.57 20 2 18.43 2 16.5V7.5C2 5.57 3.57 4 5.5 4ZM4.25 12C4.25 15.18 6.82 17.75 10 17.75C13.18 17.75 15.75 15.18 15.75 12C15.75 8.82 13.18 6.25 10 6.25C6.82 6.25 4.25 8.82 4.25 12ZM6 12C6 9.79 7.79 8 10 8C12.21 8 14 9.79 14 12C14 14.21 12.21 16 10 16C7.79 16 6 14.21 6 12ZM20 7H22V13H20ZM20 17V15H22V17Z"/>
+</svg>

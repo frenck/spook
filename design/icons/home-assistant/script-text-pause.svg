@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>script, waiting, wait for trigger, paused</keywords>
+    <next-to>script-text, script-text-play</next-to>
+  </metadata>
+  <path d="M19 2C20.7 2 22 3.3 22 5V6H20V5C20 4.4 19.6 4 19 4C18.4 4 18 4.4 18 5V14H16Q14 14 14 16H5V5C5 3.3 6.3 2 8 2ZM14 18V22H5C3.3 22 2 20.7 2 19V18ZM8 6V8H15V6ZM8 10V12H14V10ZM16 16H18V22H16ZM20 16H22V22H20Z"/>
+</svg>

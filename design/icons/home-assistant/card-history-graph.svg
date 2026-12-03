@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>history graph, card, dashboard, chart</keywords>
+    <next-to>card-outline, card-text-outline, chart-line</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM4.31 14.96L7.81 10.46Q8.35 9.77 9.04 10.31Q9.05 10.32 9.06 10.33L11.33 12.22L14.28 8Q14.78 7.28 15.5 7.78Q15.51 7.79 15.52 7.8L19.52 10.8L18.48 12.2L15.2 9.74L12.22 14Q12.2 14.03 12.17 14.06Q11.61 14.73 10.94 14.17L8.64 12.25L5.69 16.04Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>grid card, card, dashboard, layout</keywords>
+    <next-to>card-outline, card-text-outline, view-grid</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM5 7H11.25V11.25H5ZM12.75 7H19V11.25H12.75ZM5 12.75H11.25V17H5ZM12.75 12.75H19V17H12.75Z"/>
+</svg>
