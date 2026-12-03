@@ -5,33 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8602b8776e2a6e2c",
-      "source": "0687fe9b79dacdbd",
+      "hash": "04fe92dc9ea7f45b",
+      "source": "4860f18789b6cd82",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "e9370c72a4b8426a",
-      "source": "d6147c2e9061194d",
+      "hash": "1b077659d1d711f8",
+      "source": "fb9c645dd68e3e28",
       "glossary": {
-        "integration": "integração"
+        "integration": "integração",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "d14a502b73dc6a9f",
-      "source": "4c7934089132228d",
+      "hash": "e74735f58f454208",
+      "source": "a8d36b4a3078ab2e",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-volume",
@@ -156,8 +157,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "e8886b1c3f999c9a",
-      "source": "6db4ae3fd14b0e3c",
+      "hash": "1c0f322359380be2",
+      "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -179,7 +180,61 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-source",
+      "hash": "4f96b257d2265637",
+      "source": "5fb69ebdd24c2e6c",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-sound-mode",
+      "hash": "791d23fdd42e2e8e",
+      "source": "60ceba7f3c402e33",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

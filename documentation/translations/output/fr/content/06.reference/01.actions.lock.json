@@ -1765,6 +1765,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-next-effect",
+      "hash": "c41ca569d35d9d8e",
+      "source": "7bcea01fe631298a",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-previous-effect",
+      "hash": "6a46818e67a56c15",
+      "source": "8245737b45f0f606",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "light-turn-on-for",
       "hash": "842c91bc126991f6",
       "source": "77bb11112efa52fb",
@@ -1853,6 +1875,50 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-next-source",
+      "hash": "91d1d89f8b2de630",
+      "source": "f9118870d2b5e9eb",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-source",
+      "hash": "b36b0ebab912a96f",
+      "source": "98d085326d1c171f",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-next-sound-mode",
+      "hash": "fcc2fe647c104085",
+      "source": "54cb03b1a4149b00",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-sound-mode",
+      "hash": "4e460d4649660029",
+      "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2011,6 +2077,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-next-activity",
+      "hash": "77fd9a9b3cf100ea",
+      "source": "875d3f5cdc8c6555",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-previous-activity",
+      "hash": "077c15a9f0223974",
+      "source": "ccfe5e6d89b8d49a",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "remote-turn-on-for",

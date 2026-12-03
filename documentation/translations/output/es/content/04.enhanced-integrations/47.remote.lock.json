@@ -5,36 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e9ca7dfefd6f48a6",
-      "source": "6a1b89e436849e3b",
+      "hash": "593698c903ea56ca",
+      "source": "e5a8fd8869254117",
       "glossary": {
         "action": "acción",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "1f49e136e8a89849",
-      "source": "de22f15a1c595481",
+      "hash": "675a5f4fdcfe52ff",
+      "source": "136c6a8815288bde",
       "glossary": {
         "device": "dispositivo",
         "integration": "integración",
-        "restart": "reiniciar"
+        "restart": "reiniciar",
+        "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "1a0f64b65aa520be",
-      "source": "489d9636c46dc606",
+      "hash": "cc8bf9dcd2bb0d2b",
+      "source": "aebd800d8eb6968d",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -78,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "6f23d464613b079e",
-      "source": "de38143df93ecf8c",
+      "hash": "857f1c95ae7fe354",
+      "source": "9089dbfb53692d7a",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -114,7 +115,49 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-activity",
+      "hash": "c47901d678ad6335",
+      "source": "32260800582bb697",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

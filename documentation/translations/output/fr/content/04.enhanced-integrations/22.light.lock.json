@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "43ecc51f46d5e4b5",
-      "source": "a31a7db38bdf6669",
+      "hash": "7b5453382fd0d485",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -232,8 +232,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "b2c45378e3434514",
-      "source": "5e85476e45169539",
+      "hash": "3a8944aad5f143ca",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Set effect 👻": "Lumière: Régler l'effet 👻",
@@ -251,7 +251,6 @@
         "script": "script",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
-        "known limitations": "limites connues",
         "example actions in YAML": "exemples d'actions en YAML",
         "action properties": "propriétés de l'action",
         "action data parameters": "paramètres de données de l'action",
@@ -268,7 +267,48 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "f8f409a14ef5adf1",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "Options",
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Cycle": "Cyclique",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",

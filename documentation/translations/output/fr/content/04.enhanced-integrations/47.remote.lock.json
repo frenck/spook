@@ -5,36 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3c386b206ee1e08e",
-      "source": "6a1b89e436849e3b",
+      "hash": "f25c673856d84d71",
+      "source": "e5a8fd8869254117",
       "glossary": {
         "action": "action",
         "restart": "redémarrer"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "2023047e13ee9f12",
-      "source": "de22f15a1c595481",
+      "hash": "e7cef6b53ef48150",
+      "source": "136c6a8815288bde",
       "glossary": {
         "device": "appareil",
         "integration": "intégration",
-        "restart": "redémarrer"
+        "restart": "redémarrer",
+        "template": "modèle"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "3293dadf5090ffb3",
-      "source": "489d9636c46dc606",
+      "hash": "46624f9a7ccd4666",
+      "source": "aebd800d8eb6968d",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -79,8 +80,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "0900db7117f424c2",
-      "source": "de38143df93ecf8c",
+      "hash": "49d3e9d043aa1a01",
+      "source": "9089dbfb53692d7a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -116,7 +117,50 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-activity",
+      "hash": "80dc0b8f2319c7de",
+      "source": "32260800582bb697",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Cycle": "Cyclique",
+        "Options": "Options",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "script": "script",
+        "template": "modèle",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

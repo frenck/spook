@@ -5,36 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ad02a0cea897ad9b",
-      "source": "6a1b89e436849e3b",
+      "hash": "baa851ffe7c7cf19",
+      "source": "e5a8fd8869254117",
       "glossary": {
         "action": "ação",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "d71ff31440c7f9ee",
-      "source": "de22f15a1c595481",
+      "hash": "25da3d80fc9032fa",
+      "source": "136c6a8815288bde",
       "glossary": {
         "device": "dispositivo",
         "integration": "integração",
-        "restart": "reiniciar"
+        "restart": "reiniciar",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "1ea1f47565f01c70",
-      "source": "489d9636c46dc606",
+      "hash": "c069c1ee5a8e01da",
+      "source": "aebd800d8eb6968d",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -65,8 +66,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "f4f9dca736ffabe9",
-      "source": "de38143df93ecf8c",
+      "hash": "1a39334d96342087",
+      "source": "9089dbfb53692d7a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -88,7 +89,34 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-activity",
+      "hash": "c9d7847f74393219",
+      "source": "32260800582bb697",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

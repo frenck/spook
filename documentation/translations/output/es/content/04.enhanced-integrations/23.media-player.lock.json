@@ -5,33 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4b8437bf816c6138",
-      "source": "0687fe9b79dacdbd",
+      "hash": "3538b485a08aa22f",
+      "source": "4860f18789b6cd82",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "47c2f463e66c5a1c",
-      "source": "d6147c2e9061194d",
+      "hash": "779b08e45b4e0f42",
+      "source": "fb9c645dd68e3e28",
       "glossary": {
-        "integration": "integración"
+        "integration": "integración",
+        "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "9040febb319f833b",
-      "source": "4c7934089132228d",
+      "hash": "c26108d0d0785293",
+      "source": "a8d36b4a3078ab2e",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-volume",
@@ -222,8 +223,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "6f4c61d869b1de0a",
-      "source": "6db4ae3fd14b0e3c",
+      "hash": "9ec50dda614ae005",
+      "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -258,7 +259,91 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-source",
+      "hash": "3827ceeb0c303a21",
+      "source": "5fb69ebdd24c2e6c",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-sound-mode",
+      "hash": "6b1cb31e2b0cf001",
+      "source": "60ceba7f3c402e33",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }
