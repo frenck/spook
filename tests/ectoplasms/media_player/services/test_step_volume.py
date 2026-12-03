@@ -11,18 +11,7 @@ from homeassistant.components.media_player import (
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
-from homeassistant.config_entries import ConfigEntry, ConfigFlow
-from homeassistant.const import Platform
 from homeassistant.exceptions import ServiceNotSupported
-from homeassistant.setup import async_setup_component
-from pytest_homeassistant.common import (
-    MockConfigEntry,
-    MockModule,
-    MockPlatform,
-    mock_config_flow,
-    mock_integration,
-    mock_platform,
-)
 import pytest
 import voluptuous as vol
 
@@ -33,11 +22,10 @@ from custom_components.spook.ectoplasms.media_player.services.increase_volume im
     SpookService as IncreaseService,
 )
 
+from tests.ectoplasms.media_player.services.helpers import async_setup_media_players
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import (
-        AddConfigEntryEntitiesCallback,
-    )
 
 
 class FakeSpeaker(MediaPlayerEntity):
@@ -73,35 +61,7 @@ async def _setup(
     hass: HomeAssistant, *players: MediaPlayerEntity, parallel_updates: int = 0
 ) -> None:
     """Set up these media players and both actions."""
-    assert await async_setup_component(hass, "homeassistant", {})
-
-    async def _setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-        await hass.config_entries.async_forward_entry_setups(
-            entry, [Platform.MEDIA_PLAYER]
-        )
-
-    async def _setup_platform(
-        _hass: HomeAssistant,
-        _entry: ConfigEntry,
-        add: AddConfigEntryEntitiesCallback,
-    ) -> None:
-        add(list(players))
-
-    mock_integration(hass, MockModule("fake", async_setup_entry=_setup_entry))
-    mock_platform(hass, "fake.config_flow")
-    platform = MockPlatform(async_setup_entry=_setup_platform)
-    if parallel_updates:
-        platform.PARALLEL_UPDATES = parallel_updates  # type: ignore[attr-defined]
-    mock_platform(hass, "fake.media_player", platform)
-
-    class _Flow(ConfigFlow, domain="fake"):
-        """A config flow that does nothing."""
-
-    with mock_config_flow("fake", _Flow):
-        entry = MockConfigEntry(domain="fake")
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+    await async_setup_media_players(hass, *players, parallel_updates=parallel_updates)
 
     IncreaseService(hass).async_register()
     DecreaseService(hass).async_register()
