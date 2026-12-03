@@ -43,7 +43,7 @@ SHORTCUT_FIELDS: Final[VolDictType] = {
 # have made it admin only meanwhile, and a new name sent along with the old
 # `require_admin: false` would open it to everybody again.
 _CHANGED_FIELDS: Final[VolDictType] = {
-    vol.Optional(str(key)): validator for key, validator in SHORTCUT_FIELDS.items()
+    vol.Optional(key.schema): validator for key, validator in SHORTCUT_FIELDS.items()
 }
 
 
