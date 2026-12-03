@@ -9,7 +9,6 @@ import voluptuous as vol
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
     ATTR_ENTITY_ID,
-    ATTR_GROUP_ENTITIES,
     CONF_ENTITIES,
     ENTITY_MATCH_ALL,
     EVENT_STATE_CHANGED,
@@ -67,17 +66,14 @@ def group_members(
 ) -> list[str] | None:
     """Return the members of an entity that is a group, or None.
 
-    Core's own list of groups comes first. Not every group is on it yet, so
-    an entity of the group integration, or a Hue group, that lists members
-    in `entity_id` is one too. Other entities put a list there as well, the
-    min/max sensor its inputs, and those are no group: they count as
-    themselves.
-
-    An unavailable entity has no attributes. A group of the group integration
-    is still a group then, with the members from its helper's settings.
+    What is set up comes first: core's own list of groups, and the settings
+    of a group helper. Not every group is on that list yet, so an entity of
+    the group integration, or a Hue group, that lists members in `entity_id`
+    is one too. Other entities put a list there as well, the min/max sensor
+    its inputs, and those are no group: they count as themselves.
     """
-    if (entity := get_group_entities(hass).get(entity_id)) is not None:
-        return list(entity.group.member_entity_ids)
+    if (members := set_up_members(hass, entity_id)) is not None:
+        return members
 
     source = entity_sources(hass).get(entity_id)
     of_group_integration = entity_id.startswith(f"{_GROUP_INTEGRATION}.") or (
@@ -91,40 +87,40 @@ def group_members(
     if isinstance(members, list | tuple | set | frozenset):
         return [member for member in members if isinstance(member, str)]
 
-    if of_group_integration:
-        return _group_helper_members(hass, entity_id)
-    return None
+    # Of the group integration, but nothing to say who is in it: an
+    # unavailable group from YAML. Still a group, never counted itself.
+    return [] if of_group_integration else None
 
 
-def _group_helper_members(hass: HomeAssistant, entity_id: str) -> list[str]:
-    """Return the members a group helper was set up with, read from its entry."""
+def set_up_members(hass: HomeAssistant, entity_id: str) -> list[str] | None:
+    """Return the members a group was set up with, available or not, or None.
+
+    From core's own list of groups, or from the settings of a group helper
+    made in the UI. None when neither knows the entity.
+    """
+    if (entity := get_group_entities(hass).get(entity_id)) is not None:
+        return list(entity.group.member_entity_ids)
+
+    registry = er.async_get(hass)
     if (
-        not (registry_entry := er.async_get(hass).async_get(entity_id))
+        not (registry_entry := registry.async_get(entity_id))
+        or registry_entry.platform != _GROUP_INTEGRATION
         or not registry_entry.config_entry_id
         or not (
             config_entry := hass.config_entries.async_get_entry(
                 registry_entry.config_entry_id
             )
         )
+        or CONF_ENTITIES not in config_entry.options
     ):
-        return []
+        return None
 
     try:
         return er.async_validate_entity_ids(
-            er.async_get(hass), config_entry.options.get(CONF_ENTITIES) or []
+            registry, config_entry.options[CONF_ENTITIES]
         )
     except vol.Invalid:
         return []
-
-
-def _group_membership(state: State | None) -> tuple[Any, Any]:
-    """Return what a group's state says about its members, to spot a change."""
-    if state is None:
-        return (None, None)
-    return (
-        state.attributes.get(ATTR_ENTITY_ID),
-        state.attributes.get(ATTR_GROUP_ENTITIES),
-    )
 
 
 class Counter:  # pylint: disable=too-many-instance-attributes
@@ -152,9 +148,10 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         # Picked by hand, and the members of the groups in the selection.
         # These count even when hidden: someone picked them on purpose.
         self._picked: set[str] = set()
-        # The groups picked or left out by hand. When their members change,
-        # so does the selection.
-        self._groups: set[str] = set()
+        # The groups in the selection, or left out of it, with the members
+        # the selection was resolved with. When those change, so does the
+        # selection.
+        self._groups: dict[str, frozenset[str]] = {}
         # The members each group had when last seen available. An unavailable
         # group shows none, and still stands for the same members.
         self._last_members: dict[str, list[str]] = {}
@@ -266,13 +263,11 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         now: a group helper that reloaded, a Hue group that was unavailable
         at the start.
         """
-        new_state = event.data["new_state"]
+        members = self._async_group_members(entity_id, event.data["new_state"])
         if entity_id in self._groups:
-            return _group_membership(event.data["old_state"]) != _group_membership(
-                new_state
-            )
+            return frozenset(members or ()) != self._groups[entity_id]
 
-        if self._async_group_members(entity_id, new_state) is None:
+        if members is None:
             return False
 
         # A group the selection leaves out stays out, it does not get looked
@@ -333,9 +328,9 @@ class Counter:  # pylint: disable=too-many-instance-attributes
         self._candidates = None if whole_home else self._picked | found
 
         self._groups = {
-            entity_id
+            entity_id: frozenset(members)
             for entity_id in self._picked | self._excluded
-            if self._async_group_members(entity_id) is not None
+            if (members := self._async_group_members(entity_id)) is not None
         }
 
     @callback
@@ -359,15 +354,24 @@ class Counter:  # pylint: disable=too-many-instance-attributes
     def _async_group_members(
         self, entity_id: str, state: State | None = None
     ) -> list[str] | None:
-        """Return the members of a group, the last ones seen when unavailable."""
+        """Return the members of a group.
+
+        An unavailable group shows no members. What it was set up with still
+        says, edits included. Only when nothing does, like for a Hue group,
+        the members it last showed stand in.
+        """
         if state is None:
             state = self._hass.states.get(entity_id)
 
+        if (
+            state is not None
+            and state.state == STATE_UNAVAILABLE
+            and set_up_members(self._hass, entity_id) is None
+            and entity_id in self._last_members
+        ):
+            return self._last_members[entity_id]
+
         members = group_members(self._hass, entity_id, state)
-        if state is not None and state.state == STATE_UNAVAILABLE:
-            if entity_id in self._last_members:
-                return self._last_members[entity_id]
-            return members
 
         if members is None:
             self._last_members.pop(entity_id, None)

@@ -953,3 +953,36 @@ async def test_an_excluded_group_that_comes_back_stays_excluded(
     await hass.async_block_till_done()
 
     assert _members(hass) == []
+
+
+async def test_a_group_edited_while_unavailable_follows_the_edit(
+    hass: HomeAssistant,
+) -> None:
+    """Test a group helper edited while unavailable counts its new members."""
+    hass.states.async_set("light.left", STATE_ON)
+    hass.states.async_set("light.right", STATE_ON)
+    hass.states.async_set("light.extra", STATE_UNAVAILABLE)
+    group = await _light_group(hass, ["light.left", "light.right"])
+    await _set_up(
+        hass,
+        **{
+            CONF_TARGET: {ATTR_ENTITY_ID: ["light.both"]},
+            CONF_RULE: RULE_UNAVAILABLE,
+        },
+    )
+    hass.states.async_set("light.left", STATE_UNAVAILABLE)
+    hass.states.async_set("light.right", STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.both").state == STATE_UNAVAILABLE
+    assert _members(hass) == ["light.left", "light.right"]
+
+    # One member out, one in, while the group stays unavailable. The group
+    # helper's options flow saves, then reloads.
+    hass.config_entries.async_update_entry(
+        group, options={**group.options, "entities": ["light.left", "light.extra"]}
+    )
+    assert await hass.config_entries.async_reload(group.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.both").state == STATE_UNAVAILABLE
+
+    assert _members(hass) == ["light.extra", "light.left"]
