@@ -38,6 +38,7 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from .const import LOGGER
+from .house_diagnostics import without_secrets
 from .people_tools import person_of_user
 from .recorder_questions import (
     RecorderDidNotAnswer,
@@ -300,7 +301,7 @@ def _caused_by(
         if context_entity_id := entry.get("context_entity_id"):
             cause[ATTR_ENTITY_ID] = context_entity_id
         if message := entry.get("context_message"):
-            cause["message"] = message
+            cause["message"] = str(without_secrets(str(message)))[:_MESSAGE_LENGTH]
 
     if (user_id := entry.get("context_user_id")) is not None:
         cause.update(who.get(user_id, {}))
@@ -332,7 +333,8 @@ def _entry_row(
         if domain := entry.get("domain"):
             row["integration"] = domain
         if message := entry.get("message"):
-            row["message"] = str(message)[:_MESSAGE_LENGTH]
+            # Anything can write to the logbook, a URL with its password too.
+            row["message"] = str(without_secrets(str(message)))[:_MESSAGE_LENGTH]
 
     # What an event entity saw, like a button pressed twice.
     if event_type := (entry.get("attributes") or {}).get("event_type"):

@@ -260,6 +260,30 @@ async def test_an_area_through_the_parent_device(
     assert abs(when - changed) < timedelta(milliseconds=1)
 
 
+@pytest.mark.usefixtures("hallway")
+async def test_a_logbook_message_leaves_out_a_password(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a message written to the logbook loses a password in it."""
+    await hass.services.async_call(
+        "logbook",
+        "log",
+        {
+            "name": "Hallway",
+            "message": "called http://admin:hunter2@camera.local/snap",
+            "entity_id": _HALLWAY,
+        },
+        blocking=True,
+    )
+    await async_recorded(hass)
+
+    result = await _call(hass, _TIMELINE, hass_admin_user, entity_id=_HALLWAY)
+
+    [found] = [row for row in result.data["entries"] if "message" in row]
+    assert "hunter2" not in found["message"]
+    assert "camera.local" in found["message"]
+
+
 async def test_an_unknown_area(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
     """Test an area that is not there is refused, with where to look."""
     result = await _call(hass, _TIMELINE, hass_admin_user, area="attic")
