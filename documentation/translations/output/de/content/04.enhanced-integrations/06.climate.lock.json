@@ -162,8 +162,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "f04c5d84a94fb41e",
-      "source": "2a052279368275f4",
+      "hash": "adde748a92f2bd1c",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -188,8 +188,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "69031a0d68427972",
-      "source": "2532101e095f0b6b",
+      "hash": "635fa58380670a6d",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Optionen",
         "Add action": "Aktion hinzufügen",
@@ -210,8 +210,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "f04700813d1052cd",
-      "source": "3354325c84eea35e",
+      "hash": "a76f65dc2a3b2fbf",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -236,8 +236,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "20034871a814ea57",
-      "source": "a5f183454d55449e",
+      "hash": "17956626af16be5f",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -263,8 +263,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "271a73a2af62203a",
-      "source": "e88a35e144bdcbd0",
+      "hash": "aaa12e9ad57dedf0",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",

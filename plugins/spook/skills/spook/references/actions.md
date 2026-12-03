@@ -424,6 +424,32 @@ Documentation: https://spook.boo/derivative#set-time-window
 
 ## fan
 
+### `fan.next_preset_mode`: Next preset mode
+
+Steps a fan on to its next preset mode, round to the first after the last.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a fan at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like sleep, natural and turbo. Leave it out to step through all of the fan's own. Example: `["sleep", "natural", "turbo"]`.
+
+Documentation: https://spook.boo/fan#next-and-previous-preset-mode
+
+### `fan.previous_preset_mode`: Previous preset mode
+
+Steps a fan back to its previous preset mode, round to the last before the first.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a fan at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like sleep, natural and turbo. Leave it out to step through all of the fan's own. Example: `["sleep", "natural", "turbo"]`.
+
+Documentation: https://spook.boo/fan#next-and-previous-preset-mode
+
 ### `fan.turn_off_for`: Turn off for
 
 Turns fans off for a while, and turns them back on when the time is up.
@@ -1365,6 +1391,32 @@ Data:
 - `step` (optional, number, 1 to 100 %): How many percent to change it by. Leave it out to use the humidifier's own step, or one percent when it has none. Example: `5`.
 
 Documentation: https://spook.boo/humidifier#increase-humidity
+
+### `humidifier.next_mode`: Next mode
+
+Steps a humidifier on to its next mode, round to the first after the last.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a humidifier at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like normal, eco and boost. Leave it out to step through all of the humidifier's own. Example: `["normal", "eco", "boost"]`.
+
+Documentation: https://spook.boo/humidifier#next-and-previous-mode
+
+### `humidifier.previous_mode`: Previous mode
+
+Steps a humidifier back to its previous mode, round to the last before the first.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a humidifier at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like normal, eco and boost. Leave it out to step through all of the humidifier's own. Example: `["normal", "eco", "boost"]`.
+
+Documentation: https://spook.boo/humidifier#next-and-previous-mode
 
 ### `humidifier.turn_off_for`: Turn off for
 
@@ -2440,6 +2492,34 @@ Data:
 
 Documentation: https://spook.boo/update#install-all-updates
 
+## vacuum
+
+### `vacuum.next_fan_speed`: Next fan speed
+
+Steps a vacuum on to its next fan speed, round to the first after the last.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a vacuum at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own. Example: `["quiet", "balanced", "turbo"]`.
+
+Documentation: https://spook.boo/vacuum#next-and-previous-fan-speed
+
+### `vacuum.previous_fan_speed`: Previous fan speed
+
+Steps a vacuum back to its previous fan speed, round to the last before the first.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a vacuum at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own. Example: `["quiet", "balanced", "turbo"]`.
+
+Documentation: https://spook.boo/vacuum#next-and-previous-fan-speed
+
 ## valve
 
 ### `valve.decrease_position`: Decrease position
@@ -2491,6 +2571,32 @@ Data:
 - `step` (optional, number, 0.1 to 10): How much to change it by. Leave it out to use the water heater's own step, or half a degree (one in Fahrenheit) when it has none. Example: `1`.
 
 Documentation: https://spook.boo/water-heater#increase-temperature
+
+### `water_heater.next_operation_mode`: Next operation mode
+
+Steps a water heater on to its next operation mode, round to the first after the last.
+
+Target: `water_heater` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a water heater at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own. Example: `["eco", "heat_pump", "performance"]`.
+
+Documentation: https://spook.boo/water-heater#next-and-previous-operation-mode
+
+### `water_heater.previous_operation_mode`: Previous operation mode
+
+Steps a water heater back to its previous operation mode, round to the last before the first.
+
+Target: `water_heater` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a water heater at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own. Example: `["eco", "heat_pump", "performance"]`.
+
+Documentation: https://spook.boo/water-heater#next-and-previous-operation-mode
 
 ## zone
 

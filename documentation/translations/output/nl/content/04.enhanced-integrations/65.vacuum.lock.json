@@ -1,0 +1,65 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/65.vacuum.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/65.vacuum.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e44176f23e6e3720",
+      "source": "f6a11eff32eb8a5d",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "d0e04a745fc4de7a",
+      "source": "5cff5b02ca931a98",
+      "glossary": {
+        "integration": "integratie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "e580351fbfc70182",
+      "source": "3f972dd21450365f",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-fan-speed",
+      "hash": "d04d8dc566565335",
+      "source": "094d684ffc85aec1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

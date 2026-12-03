@@ -5,35 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "851f75ca0fb8f5e1",
-      "source": "423c36bd9f1eff38",
+      "hash": "a06cf1ab3e14a4a1",
+      "source": "b29fc4b15ab060b5",
       "glossary": {
         "action": "actie",
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "502b0527f5224e86",
-      "source": "084099f810f46d9f",
+      "hash": "8d9e32b85bd8277b",
+      "source": "1b0efc0c0d83c7ff",
       "glossary": {
         "integration": "integratie",
-        "restart": "herstarten"
+        "restart": "herstarten",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "181e49ff252b0d4f",
-      "source": "978fa70ec102e474",
+      "hash": "9e64b5c6a0f53376",
+      "source": "186b4a39102a18ad",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -62,8 +63,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "40b4654addafea2a",
-      "source": "24479fcd56a14eea",
+      "hash": "e2f6973572b04c22",
+      "source": "bcc8e630c402468e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -83,7 +84,33 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-preset-mode",
+      "hash": "ff51467ec234a939",
+      "source": "1e4ace88b7f34e48",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

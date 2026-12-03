@@ -1,14 +1,15 @@
 """Spook - Your homie. Stepping a setting to its next or previous value.
 
 Shared by the actions that step a mode along a list: a thermostat's preset,
-its fan, its swing. Home Assistant does this for a select, with
-`select.select_next` and `select.select_previous`, and for nothing else. A
-button that steps a thermostat through its presets needs a template today.
+its fan, its swing, a fan's preset, a humidifier's mode, a water heater's
+operation mode, a vacuum's fan speed. Home Assistant does this for a select,
+with `select.select_next` and `select.select_previous`, and for nothing else.
+A button that steps a thermostat through its presets needs a template today.
 
 Each setting is a property with the value it has now, a property with the
 values it can take, and the method Home Assistant's own action calls to set
-it. The same three hold for a fan's preset, a humidifier's mode or a media
-player's source, so those are one more `Setting` each.
+it. The same three hold for a media player's source, so that is one more
+`Setting` too.
 """
 
 from __future__ import annotations
@@ -158,10 +159,17 @@ class AbstractCycleService(AbstractSpookBatchedEntityComponentService[_EntityT])
 
         The entity's own list, or the options in the order they were given.
         Those must all be the entity's own: refused otherwise, naming the
-        ones that are not.
+        ones that are not. An entity with an empty list of its own gets
+        nothing to step through, options or not.
         """
         own = list(getattr(entity, self.setting.values) or [])
         if options is None:
+            return own
+
+        # Nowhere to step, and no list to catch a typo against. Refusing it
+        # would let one fan with speeds and no presets block the call for
+        # every fan in its area.
+        if not own:
             return own
 
         if unsupported := [value for value in options if value not in own]:

@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c244780bc1422b18",
-      "source": "403dd159a4fd2671",
+      "hash": "1e367b4f53c4ee44",
+      "source": "be0cb24b6ef65a4a",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "4af70a7a446a7ffc",
-      "source": "1363bb76f300f59d",
+      "hash": "d38fcf3366fa1b60",
+      "source": "08cfb78959bd7d64",
       "glossary": {
         "integration": "integración"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "a98eddcf5dbcefd2",
-      "source": "1a253117ed12c684",
+      "hash": "7119f34fe85708cd",
+      "source": "74d5e03c62c832f8",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-humidity",
@@ -152,8 +152,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "3f929796f0e87a31",
-      "source": "39daac7103174a49",
+      "hash": "7cb7c49603e8a754",
+      "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -188,7 +188,48 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-mode",
+      "hash": "49cafe31eee8b10c",
+      "source": "966304d37d472891",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

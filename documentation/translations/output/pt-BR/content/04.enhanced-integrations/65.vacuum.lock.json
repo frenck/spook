@@ -1,0 +1,66 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/65.vacuum.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/65.vacuum.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "46dafde8c3ebcd6a",
+      "source": "f6a11eff32eb8a5d",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "58b678efb2a0e841",
+      "source": "5cff5b02ca931a98",
+      "glossary": {
+        "integration": "integração",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "ef228ebe80199f8d",
+      "source": "3f972dd21450365f",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-fan-speed",
+      "hash": "d5257331c81421cb",
+      "source": "094d684ffc85aec1",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

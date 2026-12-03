@@ -239,8 +239,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "9533cff7e3ce9613",
-      "source": "2a052279368275f4",
+      "hash": "07d74a0a5e4e1eb5",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -281,8 +281,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "d6f6dfa6d5a32184",
-      "source": "2532101e095f0b6b",
+      "hash": "2d1a28f820a08588",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opciones",
         "Add action": "Añadir acción",
@@ -319,8 +319,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "b2bf4b9b13e03cf8",
-      "source": "3354325c84eea35e",
+      "hash": "d3e78ade2a2930e4",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -361,8 +361,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "b116674114e17141",
-      "source": "a5f183454d55449e",
+      "hash": "cbc87dbc2e6cb3c3",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -404,8 +404,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "3e8960cc193bbee7",
-      "source": "e88a35e144bdcbd0",
+      "hash": "69b41470d00f172f",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",

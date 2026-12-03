@@ -242,8 +242,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "c5d4e70c1101b71e",
-      "source": "2a052279368275f4",
+      "hash": "416ebc9e6ae94291",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -285,8 +285,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "46ee9fe9085ebdaf",
-      "source": "2532101e095f0b6b",
+      "hash": "512ba116342281e3",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Options",
         "Add action": "Ajouter une action",
@@ -324,8 +324,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "cd312f801a338218",
-      "source": "3354325c84eea35e",
+      "hash": "6c2753124305d7b2",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -367,8 +367,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "adf6a67df2446f74",
-      "source": "a5f183454d55449e",
+      "hash": "464694ff6b3b3776",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -411,8 +411,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "3973a58706dcd935",
-      "source": "e88a35e144bdcbd0",
+      "hash": "640908488b4ea689",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",

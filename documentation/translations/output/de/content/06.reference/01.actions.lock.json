@@ -744,6 +744,26 @@
       "date": "2026-12-03"
     },
     {
+      "id": "fan-next-preset-mode",
+      "hash": "85ee7b050a6b1796",
+      "source": "ac7fac6c1d53240f",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "fan-previous-preset-mode",
+      "hash": "7584feb08679e5b9",
+      "source": "eb74f1b1da116172",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "5f0d50783fd5dcfa",
       "source": "0e764423d96cd0c0",
@@ -1031,6 +1051,26 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "humidifier-next-mode",
+      "hash": "f4c28ac1d5cdf775",
+      "source": "cf0df309fa0dbf5f",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "humidifier-previous-mode",
+      "hash": "70ab8be57942262a",
+      "source": "0003cb6396183e04",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "humidifier-turn-on-for",
@@ -2211,6 +2251,26 @@
       "date": "2026-12-03"
     },
     {
+      "id": "vacuum-next-fan-speed",
+      "hash": "e151134b8a52a994",
+      "source": "e773f12ee7ebd1d4",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-previous-fan-speed",
+      "hash": "2e44cceb46ae5646",
+      "source": "5f359a1735d72ad6",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "6a2b434fca546306",
       "source": "f2f4e45d5feab91b",
@@ -2249,6 +2309,26 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "water-heater-next-operation-mode",
+      "hash": "bea644e3b97807f0",
+      "source": "9aee77d83cb240d1",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "water-heater-previous-operation-mode",
+      "hash": "7ad7cffd27a0b624",
+      "source": "637fc871ab05aef5",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "zone-create",

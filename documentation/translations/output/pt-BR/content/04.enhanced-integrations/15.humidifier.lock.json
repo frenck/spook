@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "516c0a944fc6a07a",
-      "source": "403dd159a4fd2671",
+      "hash": "93503b242c4f90da",
+      "source": "be0cb24b6ef65a4a",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "05d20910de6dc52b",
-      "source": "1363bb76f300f59d",
+      "hash": "8929eaf341eae6bc",
+      "source": "08cfb78959bd7d64",
       "glossary": {
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "1fc5849a9e5ccda0",
-      "source": "1a253117ed12c684",
+      "hash": "a6476ab2e967e61c",
+      "source": "74d5e03c62c832f8",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-humidity",
@@ -110,8 +110,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "67ab23087615b4ae",
-      "source": "39daac7103174a49",
+      "hash": "485d50dd7f058073",
+      "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -133,7 +133,33 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-mode",
+      "hash": "e690db6083a989cc",
+      "source": "966304d37d472891",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

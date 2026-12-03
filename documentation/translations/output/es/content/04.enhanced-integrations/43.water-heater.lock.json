@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3ce442e5fc014d2e",
-      "source": "f2a1b750585dd594",
+      "hash": "d57c22520a225c9d",
+      "source": "7e77e36915c9b5c7",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "1685af79e6b4e746",
-      "source": "170bbfd5470f425b",
+      "hash": "5ad2339b6c46c200",
+      "source": "2bcabf743b617f01",
       "glossary": {
         "integration": "integración"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "c74e048af93db646",
-      "source": "97a9e327401b2335",
+      "hash": "f3d8f3f306457384",
+      "source": "bac48e422d5ad3fd",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-temperature",
@@ -72,8 +72,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "c8dc2c99555aa157",
-      "source": "7d0089f63d0403ed",
+      "hash": "03f599311b78a757",
+      "source": "9fb131c3f2b57fec",
       "glossary": {
         "Add action": "Añadir acción",
         "Water heater: Decrease temperature 👻": "Calentador de agua: Bajar la temperatura 👻",
@@ -107,7 +107,48 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-operation-mode",
+      "hash": "004129370ad02cba",
+      "source": "9832599f2e73b5c4",
+      "glossary": {
+        "Options": "Opciones",
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

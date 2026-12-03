@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7dbe136d26dce418",
-      "source": "403dd159a4fd2671",
+      "hash": "af83928ae4128323",
+      "source": "be0cb24b6ef65a4a",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "fd124ca9c90c3c03",
-      "source": "1363bb76f300f59d",
+      "hash": "25b11b432a9a6427",
+      "source": "08cfb78959bd7d64",
       "glossary": {
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "2a47a587323b16cd",
-      "source": "1a253117ed12c684",
+      "hash": "6e83f95cca533b76",
+      "source": "74d5e03c62c832f8",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-humidity",
@@ -106,8 +106,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "03b37c2f402e91fb",
-      "source": "39daac7103174a49",
+      "hash": "41abb80795630330",
+      "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -127,7 +127,32 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-mode",
+      "hash": "aae5a269c09853af",
+      "source": "966304d37d472891",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

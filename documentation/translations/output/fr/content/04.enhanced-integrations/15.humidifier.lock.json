@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c1f4e21c2c4ae27d",
-      "source": "403dd159a4fd2671",
+      "hash": "3921ea6c17a62775",
+      "source": "be0cb24b6ef65a4a",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "86d3008814146038",
-      "source": "1363bb76f300f59d",
+      "hash": "2dad1cc6a92fef07",
+      "source": "08cfb78959bd7d64",
       "glossary": {
         "integration": "intégration"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "5c4b73f64dd7f41d",
-      "source": "1a253117ed12c684",
+      "hash": "ad163521804bb0d6",
+      "source": "74d5e03c62c832f8",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-humidity",
@@ -155,8 +155,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "80f080cc1d5214d2",
-      "source": "39daac7103174a49",
+      "hash": "f5143015b0141db7",
+      "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -192,7 +192,49 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-mode",
+      "hash": "3c0fd5fceecd81af",
+      "source": "966304d37d472891",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Cycle": "Cyclique",
+        "Options": "Options",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

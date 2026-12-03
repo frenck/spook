@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c3f7fa8481ac91dc",
-      "source": "f2a1b750585dd594",
+      "hash": "8816125e3802a06e",
+      "source": "7e77e36915c9b5c7",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "8a46585bf1aac2d8",
-      "source": "170bbfd5470f425b",
+      "hash": "9f2d264f6ed6e094",
+      "source": "2bcabf743b617f01",
       "glossary": {
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "a66bbe904fb2089c",
-      "source": "97a9e327401b2335",
+      "hash": "b9085a9068b90596",
+      "source": "bac48e422d5ad3fd",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-temperature",
@@ -57,8 +57,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "338799e1183fe7b2",
-      "source": "7d0089f63d0403ed",
+      "hash": "680e9791daa4f2a8",
+      "source": "9fb131c3f2b57fec",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Water heater: Decrease temperature 👻": "Boiler: Temperatuur verlagen 👻",
@@ -76,7 +76,32 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-operation-mode",
+      "hash": "f8ba22e4ffb7db3e",
+      "source": "9832599f2e73b5c4",
+      "glossary": {
+        "Options": "Opties",
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

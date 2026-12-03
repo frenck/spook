@@ -777,6 +777,182 @@ climate_previous_swing_horizontal_mode:
         text:
           multiple: true
 
+fan_next_preset_mode:
+  name: Next preset mode 👻
+  description: >-
+    Steps a fan on to its next preset mode, round to the first after the last.
+  target:
+    entity:
+      domain: fan
+      supported_features:
+        - fan.FanEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["sleep", "natural", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+fan_previous_preset_mode:
+  name: Previous preset mode 👻
+  description: >-
+    Steps a fan back to its previous preset mode, round to the last before the first.
+  target:
+    entity:
+      domain: fan
+      supported_features:
+        - fan.FanEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["sleep", "natural", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+humidifier_next_mode:
+  name: Next mode 👻
+  description: >-
+    Steps a humidifier on to its next mode, round to the first after the last.
+  target:
+    entity:
+      domain: humidifier
+      supported_features:
+        - humidifier.HumidifierEntityFeature.MODES
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["normal", "eco", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+humidifier_previous_mode:
+  name: Previous mode 👻
+  description: >-
+    Steps a humidifier back to its previous mode, round to the last before the first.
+  target:
+    entity:
+      domain: humidifier
+      supported_features:
+        - humidifier.HumidifierEntityFeature.MODES
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["normal", "eco", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+water_heater_next_operation_mode:
+  name: Next operation mode 👻
+  description: >-
+    Steps a water heater on to its next operation mode, round to the first after the last.
+  target:
+    entity:
+      domain: water_heater
+      supported_features:
+        - water_heater.WaterHeaterEntityFeature.OPERATION_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "heat_pump", "performance"]'
+      selector:
+        text:
+          multiple: true
+
+water_heater_previous_operation_mode:
+  name: Previous operation mode 👻
+  description: >-
+    Steps a water heater back to its previous operation mode, round to the last before the first.
+  target:
+    entity:
+      domain: water_heater
+      supported_features:
+        - water_heater.WaterHeaterEntityFeature.OPERATION_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "heat_pump", "performance"]'
+      selector:
+        text:
+          multiple: true
+
+vacuum_next_fan_speed:
+  name: Next fan speed 👻
+  description: >-
+    Steps a vacuum on to its next fan speed, round to the first after the last.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.FAN_SPEED
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["quiet", "balanced", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+vacuum_previous_fan_speed:
+  name: Previous fan speed 👻
+  description: >-
+    Steps a vacuum back to its previous fan speed, round to the last before the first.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.FAN_SPEED
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["quiet", "balanced", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
 homeassistant_create_area:
   name: Create an area 👻
   description: >-

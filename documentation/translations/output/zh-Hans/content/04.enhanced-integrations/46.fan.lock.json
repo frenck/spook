@@ -5,35 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "990f33e0c13b45f4",
-      "source": "423c36bd9f1eff38",
+      "hash": "078958f6b0e4ca39",
+      "source": "b29fc4b15ab060b5",
       "glossary": {
         "action": "动作",
         "restart": "重启"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "96164ead55d1cdd7",
-      "source": "084099f810f46d9f",
+      "hash": "fd938c950badad9c",
+      "source": "1b0efc0c0d83c7ff",
       "glossary": {
         "integration": "集成",
-        "restart": "重启"
+        "restart": "重启",
+        "template": "模板"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "9e771096102ec787",
-      "source": "978fa70ec102e474",
+      "hash": "ecf1f4dbcbc39f6a",
+      "source": "186b4a39102a18ad",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -78,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "610ca6ed6028e3a3",
-      "source": "24479fcd56a14eea",
+      "hash": "f7cb436949241741",
+      "source": "bcc8e630c402468e",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -115,7 +116,50 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-preset-mode",
+      "hash": "ddcd55628d9df8cc",
+      "source": "1e4ace88b7f34e48",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Cycle": "循环",
+        "Options": "选项",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }
