@@ -815,6 +815,45 @@ async def test_what_went_last_is_forgotten_after_a_rename(
     assert dismissals.async_was_offered("mock_repair_after")
 
 
+async def test_what_went_last_under_the_new_id_makes_way(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test the issue coming along with a rename is the one kept.
+
+    Something went under the new ID before, and something under the old ID
+    went later. The later one can still have its fix flow open, so ignoring
+    there is still written down, under the new ID.
+    """
+    dismissals = await _set_up_for_renames(hass)
+    entity_id = _register(entity_registry, "old")
+
+    def _offer_and_go(issue_id: str, owner: str) -> None:
+        """Offer an issue, put it up and take it down again."""
+        dismissals.async_offer(issue_id, "mock_repair", owner, {"light.a"})
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="mock_repair",
+        )
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    _offer_and_go("mock_repair_older", "light.new")
+    _offer_and_go("mock_repair_later", entity_id)
+    await hass.async_block_till_done()
+
+    _rename(entity_registry, entity_id, "light.new")
+
+    assert dismissals.async_was_offered("mock_repair_later")
+    assert not dismissals.async_was_offered("mock_repair_older")
+
+    dismissals.async_dismiss_offered("mock_repair_later")
+    assert dismissals.async_dismissed("mock_repair", "light.new") == {"light.a"}
+
+
 async def test_other_updates_move_nothing(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,

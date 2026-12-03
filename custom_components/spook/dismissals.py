@@ -305,18 +305,22 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
                 self._offered[issue_id] = replace(offered, owner=new_owner)
 
         # And what went last goes along, or it is never forgotten: the next
-        # one to go is about the new ID.
+        # one to go is about the new ID. The one coming along is the one
+        # that went last, as the new ID was free to take: what went under it
+        # before is older, and is forgotten unless it is up again.
         issue_registry = ir.async_get(self._hass)
         for repair in repairs:
             if (went := self._went_last.pop((repair, old_owner), None)) is None:
                 continue
 
-            went_last_here = self._went_last.setdefault((repair, new_owner), went)
+            went_before = self._went_last.get((repair, new_owner))
+            self._went_last[(repair, new_owner)] = went
             if (
-                went_last_here != went
-                and issue_registry.async_get_issue(DOMAIN, went) is None
+                went_before is not None
+                and went_before != went
+                and issue_registry.async_get_issue(DOMAIN, went_before) is None
             ):
-                self._offered.pop(went, None)
+                self._offered.pop(went_before, None)
 
         if moved:
             self._async_schedule_save()
