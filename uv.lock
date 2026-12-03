@@ -1430,15 +1430,15 @@ wheels = [
 
 [[package]]
 name = "hassil"
-version = "3.12.1"
+version = "3.13.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
     { name = "unicode-rbnf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c8/9f/5908d3ec6b811f63f444d27d54b7dca58e95c8443af8814ddc4fc015b9e8/hassil-3.12.1.tar.gz", hash = "sha256:dad08f2525ad0246cfd6cc072e2c3015f1b15f918ac49a7b8e9dd07bd6ef8f5a", size = 71564, upload-time = "2026-09-14T16:00:09.703Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/27/d489cb29722fd39f9f87da3f0fd31c7b5735b9ba20136794a57e23326090/hassil-3.13.1.tar.gz", hash = "sha256:b9b8369dee961b44dabf2adec83064971875fe0dfc070459ac001a78bdc2a994", size = 78136, upload-time = "2026-11-30T20:41:35.983Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a7/37/395bad9bfeed5d9a78e6769941d09eb073fab6c76f65e6257fb0388b9751/hassil-3.12.1-py3-none-any.whl", hash = "sha256:d12553cccf2548a86cfedd28c8f3171690f5e8c064470c2b66170cc5848ecdef", size = 58054, upload-time = "2026-09-14T16:00:08.252Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/b2/6342805ee33fdeadc618ff0d56058e7185141b56eb6052deaa526c322bdf/hassil-3.13.1-py3-none-any.whl", hash = "sha256:815fe5555275a49cb4e0413ad7182c419dfa39480fbec2e1c8776f29218869b3", size = 60233, upload-time = "2026-11-30T20:41:34.713Z" },
 ]
 
 [[package]]
@@ -3169,7 +3169,7 @@ dev = [
     { name = "gazetteer-matcher", specifier = "==1.2.0" },
     { name = "ha-ffmpeg", specifier = "==3.2.2" },
     { name = "hap-python", specifier = "==5.2.0" },
-    { name = "hassil", specifier = "==3.12.1" },
+    { name = "hassil", specifier = "==3.13.1" },
     { name = "home-assistant-intents", specifier = "==2026.10.27" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },
     { name = "infrared-protocols", specifier = "==10.8.0" },
