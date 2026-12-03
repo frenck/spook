@@ -3163,3 +3163,28 @@ def test_a_configuration_is_read_for_read_names() -> None:
         "forgotten",
         "on",
     }
+
+
+@pytest.mark.parametrize(
+    ("template", "worked_out"),
+    [
+        ("{{ states('sensor.' ~ room) }}", ("states",)),
+        ("{{ states['sensor.' ~ room].state }}", ("states[]",)),
+        ("{{ states.sensor[room].state }}", ("states.",)),
+        ("{% set lamp = 'light.' ~ room %}{{ is_state(lamp, 'on') }}", ("is_state",)),
+        ("{{ expand(area_entities('kitchen')) }}", ("expand",)),
+        # Which entity is written down, however it is spelled.
+        ("{{ states('sensor.' ~ 'outside') }}", ()),
+        ("{{ states.sensor['outside'].state }}", ()),
+        # A name left open is in `names`, not here.
+        ("{{ states(sensor) }}", ()),
+        ("{{ now() }}", ()),
+        # Where the template never gets to.
+        ("{% if false %}{{ states('sensor.' ~ room) }}{% endif %}", ()),
+    ],
+)
+def test_the_reading_says_which_entities_only_rendering_tells(
+    template: str, worked_out: tuple[str, ...]
+) -> None:
+    """An entity looked up by a value worked out when it renders is said, by lookup."""
+    assert read_template(template).entities_worked_out == worked_out

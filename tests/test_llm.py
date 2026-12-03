@@ -449,6 +449,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_helpers",
         "spook__manifest",
         "spook__health",
+        "spook__describe",
+        "spook__rename_impact",
         "spook__save_config",
         "spook__delete_config",
         "spook__test_condition",

@@ -46,6 +46,10 @@ from .dashboard_extraction import (
     extract_floors_from_dashboard_node,
     extract_labels_from_dashboard_node,
     extract_markdown_registry_lookups_from_dashboard_node,
+    read_markdown_templates,
+)
+from .device_references import (
+    device_ids_named_in,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -82,6 +86,7 @@ from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
 from .template_reading import (
     async_entity_ids_in_configuration,
     registry_lookups_in_configuration,
+    registry_lookups_in_reading,
 )
 
 if TYPE_CHECKING:
@@ -124,6 +129,14 @@ _TEMPLATE_LOOKUPS: dict[ReferenceType, tuple[str, ...]] = {
     "label": ("labels",),
 }
 _REGISTRY_REFERENCE_TYPES: tuple[ReferenceType, ...] = ("area", "floor", "label")
+
+# The template lookups that only take a name or an alias, by what they find.
+# See `template_reading._REGISTRY_LOOKUPS`.
+_LOOKUPS_BY_NAME: dict[ReferenceType, str] = {
+    "area": "areas_by_name",
+    "floor": "floors_by_name",
+    "label": "labels_by_name",
+}
 _CORE_KINDS: dict[ReferenceType, CoreReferenceKind] = {
     "area": "areas",
     "floor": "floors",
@@ -147,8 +160,15 @@ class Usage:
     kind: str
     id: str
     name: str
-    matched_as: ReferenceType
+    matched_as: ReferenceType | Literal["device"]
     edit_url: str | None = None
+    #: The config entry of a helper, for who wants to read it again. Not
+    #: handed over: the ID of the helper says which one it is.
+    config_entry_id: str | None = None
+    #: What it was found by, as written: the reference itself, or a name or
+    #: an alias of an area, floor or label. Not handed over either: it is
+    #: for telling a lookup by ID from one by name, like a rename has to.
+    matched_values: frozenset[str] = frozenset()
 
     def as_dict(self) -> dict[str, str]:
         """Return the usage the way a tool hands it over."""
@@ -421,21 +441,22 @@ def _matches(
     named: dict[ReferenceType, set[str]],
     reference: str,
     also_called: dict[ReferenceType, frozenset[str]],
-) -> list[ReferenceType]:
-    """Return what the reference was found as, in the order it was asked.
+) -> dict[ReferenceType, frozenset[str]]:
+    """Return what the reference was found as, with the values that matched.
 
-    An area, floor or label is found by its name or an alias too, which is
-    how a template can name one.
+    In the order it was asked. An area, floor or label is found by its name
+    or an alias too, which is how a template can name one.
     """
-    return [
-        kind
-        for kind, found in named.items()
-        if reference in found
-        or (
-            (names := also_called.get(kind))
-            and any(normalize_name(value) in names for value in found)
-        )
-    ]
+    matched: dict[ReferenceType, frozenset[str]] = {}
+    for kind, found in named.items():
+        names = also_called.get(kind, frozenset())
+        if values := frozenset(
+            value
+            for value in found
+            if value == reference or (names and normalize_name(value) in names)
+        ):
+            matched[kind] = values
+    return matched
 
 
 async def _async_read_automations_and_scripts(
@@ -483,12 +504,259 @@ async def _async_find_in_automations_and_scripts(
             name=entity.name or entity.entity_id,
             matched_as=matched_as,
             edit_url=_edit_url(domain, entity),
+            matched_values=matched_values,
         )
         async for domain, entity, named in _async_read_automations_and_scripts(
             hass, wanted, known_services
         )
-        for matched_as in _matches(named, reference, also_called)
+        for matched_as, matched_values in _matches(
+            named, reference, also_called
+        ).items()
     ]
+
+
+@dataclass(slots=True)
+class ReadAgain:
+    """What the usages of one search are read again from, gathered once.
+
+    Every dashboard is loaded, and every template entity from YAML has its
+    configuration put together anew: doing either again for each usage
+    that asks would be slow. So the first usage that needs them fills them
+    in, and every usage after it looks its own up. Hand the same one to
+    every usage of one search.
+    """
+
+    dashboards: dict[str, Any] | None = None
+    yaml_template_entities: dict[str, Any] | None = None
+
+
+async def _async_config_of(
+    hass: HomeAssistant, usage: Usage, read_again: ReadAgain
+) -> Any:
+    """Return the configuration a usage was found in, read again, or None."""
+    if usage.kind in (automation.DOMAIN, script.DOMAIN):
+        component = hass.data.get(DATA_INSTANCES, {}).get(usage.kind)
+        entity = None if component is None else component.get_entity(usage.id)
+        return getattr(entity, "raw_config", None)
+
+    if usage.config_entry_id is not None:
+        entry = hass.config_entries.async_get_entry(usage.config_entry_id)
+        return None if entry is None else options_to_read(entry)
+
+    if usage.kind == "template":
+        if read_again.yaml_template_entities is None:
+            read_again.yaml_template_entities = {
+                template_entity.entity_id: template_entity.config
+                for template_entity in async_get_yaml_template_entities(hass)
+            }
+        return read_again.yaml_template_entities.get(usage.id)
+
+    if usage.kind != "dashboard":
+        return None
+
+    if read_again.dashboards is None:
+        read_again.dashboards = (
+            {
+                url_path: config
+                async for _dashboard, url_path, config in async_dashboard_configs(
+                    lovelace_data.dashboards
+                )
+            }
+            if (lovelace_data := hass.data.get(lovelace.DOMAIN))
+            else {}
+        )
+
+    return read_again.dashboards.get(usage.id)
+
+
+def _looked_up_on_dashboard(config: Any, lookups: str) -> frozenset[str] | None:
+    """Return what the markdown cards of a dashboard hand these lookups.
+
+    Read the way the dashboard was read when the usage was found: as stored,
+    and with each decluttering card filled in with its variables. Only drawn
+    does `[[room]]` turn into the name of the room. None when a drawn card
+    still has a placeholder nothing filled in: that could stand for the ID
+    or the name alike.
+    """
+
+    def _looked_up(node: Any) -> frozenset[str]:
+        return frozenset(
+            value
+            for reading in read_markdown_templates(node)
+            for value in registry_lookups_in_reading(reading, lookups)
+        )
+
+    as_stored = _looked_up(config)
+    if not isinstance(config, dict):
+        return as_stored
+
+    templates = config.get(_DECLUTTERING_TEMPLATES)
+    as_drawn = _looked_up(
+        [
+            card
+            for view in config.get("views") or []
+            if isinstance(view, dict)
+            for card in _decluttering_cards_drawn(view, templates)
+        ]
+    )
+    if any("[[" in value for value in as_drawn):
+        return None
+    return as_stored | as_drawn
+
+
+def _looked_up_again(usage: Usage, config: Any, lookups: str) -> frozenset[str] | None:
+    """Return what the templates of a usage hand these lookups, read again.
+
+    On a dashboard only a markdown card has a template, see
+    `_looked_up_on_dashboard`.
+    """
+    if usage.kind == "dashboard":
+        return _looked_up_on_dashboard(config, lookups)
+    return registry_lookups_in_configuration(
+        config, lookups, names_given_to_templates(config)
+    )
+
+
+def _areas_as_targets(usage: Usage, config: Any) -> set[str]:
+    """Return the areas a usage names outside its templates: by their ID."""
+    if usage.kind == "dashboard":
+        return extract_areas_from_dashboard_node(config)
+    return set(extract_targets_from_config(config).area_ids)
+
+
+@dataclass(frozen=True, slots=True)
+class LookedUpAgain:
+    """What a usage hands the template lookups of an area, floor or label.
+
+    `by_name` is what goes to a lookup that only takes a name, like
+    `label_id('garden')`: that finds the label named garden, never the one
+    with the ID `garden`. So it is a name, however it is spelled. None when
+    a placeholder on a dashboard could stand for the ID or the name alike.
+
+    `only_a_floor` is, for an area, what only `floor_name()` and
+    `floor_id()` are handed, and a floor has. Those two try the floors
+    before any area, so they find that floor and never get to the areas.
+    """
+
+    by_name: frozenset[str] | None
+    only_a_floor: frozenset[str] = frozenset()
+
+
+@callback
+def _async_found_by_a_floor(
+    hass: HomeAssistant,
+    floor_ids_first: frozenset[str],
+    floor_names_first: frozenset[str],
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Return what a floor takes first, and what goes on to the areas.
+
+    The way Home Assistant does, with the floors there are now:
+    `floor_name()` tries a floor ID first, `floor_id()` the name and the
+    aliases of a floor (`extensions/floors.py`, `FloorExtension`). Handed
+    to both, a value one of them takes as an area's is an area's.
+    """
+    floor_registry = fr.async_get(hass)
+    floor_ids = {
+        value
+        for value in floor_ids_first
+        if floor_registry.async_get_floor(value) is not None
+    }
+    floor_names = {
+        value
+        for value in floor_names_first
+        if floor_registry.async_get_floor_by_name(value) is not None
+        or floor_registry.async_get_floors_by_alias(value)
+    }
+
+    to_the_areas = (floor_ids_first - floor_ids) | (floor_names_first - floor_names)
+    return frozenset((floor_ids | floor_names) - to_the_areas), to_the_areas
+
+
+async def async_looked_up_again(
+    hass: HomeAssistant,
+    usage: Usage,
+    kind: ReferenceType,
+    read_again: ReadAgain,
+) -> LookedUpAgain | None:
+    """Return what a usage hands the lookups of an area, floor or label.
+
+    Read again from the configuration the usage was found in. None when it
+    cannot be read again. Nothing for any other kind: only an area, a floor
+    or a label is looked up by its name.
+    """
+    if (lookups := _LOOKUPS_BY_NAME.get(kind)) is None:
+        return LookedUpAgain(frozenset())
+
+    if (config := await _async_config_of(hass, usage, read_again)) is None:
+        return None
+
+    with read_once():
+        by_name = _looked_up_again(usage, config, lookups)
+        if kind != "area":
+            return LookedUpAgain(by_name)
+
+        floor_ids_first = _looked_up_again(usage, config, "floor_ids_first")
+        floor_names_first = _looked_up_again(usage, config, "floor_names_first")
+        if by_name is None or floor_ids_first is None or floor_names_first is None:
+            return LookedUpAgain(None)
+
+        only_a_floor, to_the_areas = _async_found_by_a_floor(
+            hass, floor_ids_first, floor_names_first
+        )
+        # Named for an area elsewhere in it, it is the area's all the same.
+        named_for_an_area = (
+            _looked_up_again(usage, config, "areas") or frozenset()
+        ) | _areas_as_targets(usage, config)
+        return LookedUpAgain(by_name | to_the_areas, only_a_floor - named_for_an_area)
+
+
+# Where a device can be named, but `async_find_device_usages` does not look:
+# the repairs about unknown devices only read automations and scripts.
+DEVICE_USAGES_NOT_READ: Final = (
+    "Dashboards.",
+    "Template helpers, and template entities from YAML.",
+    "The settings of other integrations.",
+)
+
+
+async def async_find_device_usages(hass: HomeAssistant, device_id: str) -> list[Usage]:
+    """Return the automations and scripts that name a device.
+
+    Only those, see `DEVICE_USAGES_NOT_READ`.
+
+    Read the way the repairs about unknown devices read them: what Home
+    Assistant says they reference, the device functions in their templates,
+    and not what only a disabled step names. Unlike that repair, an event
+    trigger filtering on the `device_id` counts. The repair leaves it out
+    because that ID is whatever the integration puts in its events, maybe
+    no device at all. For a device that is there, it is a use all the same.
+    """
+    instances = hass.data.get(DATA_INSTANCES, {})
+
+    usages: list[Usage] = []
+    for domain in (automation.DOMAIN, script.DOMAIN):
+        if (component := instances.get(domain)) is None:
+            continue
+
+        for index, entity in enumerate(list(component.entities)):
+            if index and index % INSPECTION_YIELD_INTERVAL == 0:
+                await asyncio.sleep(0)
+
+            with reading_for(entity):
+                named = device_ids_named_in(entity)
+
+            if device_id in named:
+                usages.append(
+                    Usage(
+                        kind=domain,
+                        id=entity.entity_id,
+                        name=entity.name or entity.entity_id,
+                        matched_as="device",
+                        edit_url=_edit_url(domain, entity),
+                    )
+                )
+
+    return usages
 
 
 def _find_in_scenes(hass: HomeAssistant, reference: str) -> list[Usage]:
@@ -757,21 +1025,36 @@ async def _async_read_dashboards(
         yield dashboard, url_path, views
 
 
+def _matched_in_views(
+    views: list[tuple[int | str, dict[ReferenceType, set[str]]]],
+    reference: str,
+    also_called: dict[ReferenceType, frozenset[str]],
+) -> dict[ReferenceType, tuple[int | str, frozenset[str]]]:
+    """Return what a dashboard uses the reference as: the first view, and by what.
+
+    By what in every view, not only the first: a rename asks about all of it.
+    """
+    matched: dict[ReferenceType, tuple[int | str, frozenset[str]]] = {}
+    for view_path, named in views:
+        for matched_as, values in _matches(named, reference, also_called).items():
+            first_view, so_far = matched.get(matched_as, (view_path, frozenset()))
+            matched[matched_as] = (first_view, so_far | values)
+    return matched
+
+
 async def _async_find_in_dashboards(
     hass: HomeAssistant,
     reference: str,
     wanted: tuple[ReferenceType, ...],
     also_called: dict[ReferenceType, frozenset[str]],
+    unreadable: set[str] | None = None,
 ) -> list[Usage]:
     """Return the dashboards that use the reference, pointing at the first view."""
     usages: list[Usage] = []
-    async for dashboard, url_path, views in _async_read_dashboards(hass, wanted):
+    async for dashboard, url_path, views in _async_read_dashboards(
+        hass, wanted, unreadable=unreadable
+    ):
         title = (dashboard.config or {}).get("title", url_path)
-        found: dict[ReferenceType, int | str] = {}
-        for view_path, named in views:
-            for matched_as in _matches(named, reference, also_called):
-                found.setdefault(matched_as, view_path)
-
         usages.extend(
             Usage(
                 kind="dashboard",
@@ -779,8 +1062,11 @@ async def _async_find_in_dashboards(
                 name=title,
                 matched_as=matched_as,
                 edit_url=f"/{url_path}/{view_path}?edit=1",
+                matched_values=values,
             )
-            for matched_as, view_path in found.items()
+            for matched_as, (view_path, values) in _matched_in_views(
+                views, reference, also_called
+            ).items()
         )
 
     return usages
@@ -878,9 +1164,13 @@ async def _async_find_in_helpers(
             id=async_name_helper_in_the_registry(hass, entry.entry_id),
             name=entry.title,
             matched_as=matched_as,
+            config_entry_id=entry.entry_id,
+            matched_values=matched_values,
         )
         async for entry, named in _async_read_helpers(hass, wanted, known_services)
-        for matched_as in _matches(named, reference, also_called)
+        for matched_as, matched_values in _matches(
+            named, reference, also_called
+        ).items()
     ]
 
 
@@ -958,20 +1248,36 @@ async def _async_find_in_yaml_template_entities(
             id=template_entity.entity_id,
             name=template_entity.name,
             matched_as=matched_as,
+            matched_values=matched_values,
         )
         async for template_entity, named in _async_read_yaml_template_entities(
             hass, wanted
         )
-        for matched_as in _matches(named, reference, also_called)
+        for matched_as, matched_values in _matches(
+            named, reference, also_called
+        ).items()
     ]
+
+
+def dashboards_not_read(unreadable: set[str]) -> tuple[str, ...]:
+    """Return what to say about the dashboards that would not load, if any."""
+    if not unreadable:
+        return ()
+    return (f"Dashboards that would not load: {', '.join(sorted(unreadable))}.",)
 
 
 async def async_find_usages(
     hass: HomeAssistant,
     reference: str,
     reference_types: tuple[ReferenceType, ...],
+    *,
+    unreadable_dashboards: set[str] | None = None,
 ) -> list[Usage]:
-    """Return every place the reference is used, as any of the given types."""
+    """Return every place the reference is used, as any of the given types.
+
+    Given `unreadable_dashboards`, the URL path of a dashboard that would not
+    load goes in it: what that one uses, nobody knows.
+    """
     known_services = async_get_all_services(hass)
     also_called = {
         kind: names
@@ -983,7 +1289,9 @@ async def async_find_usages(
         hass, reference, reference_types, known_services, also_called
     )
     usages.extend(
-        await _async_find_in_dashboards(hass, reference, reference_types, also_called)
+        await _async_find_in_dashboards(
+            hass, reference, reference_types, also_called, unreadable_dashboards
+        )
     )
 
     # Scenes and groups only ever hold entities.
