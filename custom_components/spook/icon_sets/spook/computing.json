@@ -127,7 +127,7 @@
   "ink-50": ["ink", "ink level", "half", "50 percent", "printer", "cartridge"],
   "ink-75": ["ink", "ink level", "75 percent", "printer", "cartridge"],
   "ir-blaster": ["ir blaster", "infrared", "remote", "ir hub", "universal remote", "ir transmitter"],
-  "ir-blaster-alert": ["ir blaster", "alert", "error"],
+  "ir-blaster-alert": ["ir blaster", "infrared", "alert", "error"],
   "ir-blaster-off": ["ir blaster", "infrared", "offline", "off", "ir hub"],
   "jumper-wire": ["dupont", "jumper", "wire", "diy"],
   "keyboard-alert": ["keyboard", "battery low", "alert"],

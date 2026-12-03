@@ -709,7 +709,7 @@
   "inline-duct-fan-off": "inline fan, duct fan, off",
   "inverter": "inverter, solar inverter, hybrid inverter, micro inverter, string inverter, omvormer, wechselrichter, dc to ac, solar, photovoltaic, pv, energy",
   "ir-blaster": "ir blaster, infrared, remote, ir hub, universal remote, ir transmitter",
-  "ir-blaster-alert": "ir blaster, alert, error",
+  "ir-blaster-alert": "ir blaster, infrared, alert, error",
   "ir-blaster-off": "ir blaster, infrared, offline, off, ir hub",
   "iron-alert": "iron, alert, left on, strijkijzer aan",
   "iron-high": "iron high, three dots, care label, hot iron, 200",
