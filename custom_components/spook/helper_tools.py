@@ -82,6 +82,13 @@ _MORE_SOURCE_KEYS: dict[str, tuple[str, ...]] = {
     },
 }
 
+# The count helper keeps what it reads in a target, like an action's: the
+# entities picked by hand. Areas, floors and labels are no entities, and
+# `all` is the whole home, so those are left to the count itself.
+_COUNT = "spook_count"
+_TARGET = "target"
+_EVERYTHING = "all"
+
 # What a row shows of what a helper reads. A group can hold dozens.
 _READS_SHOWN = 10
 
@@ -264,6 +271,14 @@ async def _async_entry_reads(hass: HomeAssistant, entry: ConfigEntry) -> set[str
             values.add(raw)
         elif isinstance(raw, list):
             values.update(item for item in raw if isinstance(item, str))
+
+    if entry.domain == _COUNT:
+        picked = (entry.options.get(_TARGET) or {}).get("entity_id") or []
+        if isinstance(picked, str):
+            picked = [picked]
+        values.update(
+            item for item in picked if isinstance(item, str) and item != _EVERYTHING
+        )
 
     registry = er.async_get(hass)
     return {er.async_resolve_entity_id(registry, value) or value for value in values}

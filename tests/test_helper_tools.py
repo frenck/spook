@@ -986,3 +986,23 @@ def test_catalog_finds_helpers_by_domain_only() -> None:
         hit.thing.id
         for hit in index.search(["average of several sensors"], integration="min_max")
     ] == ["min_max"]
+
+
+async def test_a_count_helper_reads_the_entities_picked_by_hand(
+    hass: HomeAssistant,
+) -> None:
+    """Test a count reads what its target picks, not what it excludes or `all`."""
+    entry = MockConfigEntry(
+        domain="spook_count",
+        options={
+            "target": {
+                "entity_id": ["light.desk", "all"],
+                "area_id": ["living_room"],
+                "exclude": {"entity_id": ["light.porch"]},
+            }
+        },
+    )
+
+    reads = await helper_tools._async_entry_reads(hass, entry)  # noqa: SLF001
+
+    assert reads == {"light.desk"}
