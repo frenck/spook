@@ -135,19 +135,17 @@ def _area_subject(hass: HomeAssistant, area: str) -> _Subject:
 
     entity_registry = er.async_get(hass)
     device_registry = dr.async_get(hass)
+    # Home Assistant's own list of the devices in an area has the child
+    # devices that are there through their parent already.
     devices = dr.async_entries_for_area(device_registry, entry.id)
+
+    # An entity without an area of its own is where its device is, and a
+    # child device without one is where its parent is.
     entity_ids = {
         registered.entity_id
-        for registered in er.async_entries_for_area(entity_registry, entry.id)
+        for registered in entity_registry.entities.values()
+        if er.async_get_effective_area_id(hass, registered) == entry.id
     }
-
-    # An entity without an area of its own is where its device is.
-    for device in devices:
-        entity_ids.update(
-            registered.entity_id
-            for registered in er.async_entries_for_device(entity_registry, device.id)
-            if registered.area_id is None
-        )
 
     device_ids = [device.id for device in devices]
     kept_entity_ids = async_filter_entities(hass, sorted(entity_ids))
@@ -315,7 +313,9 @@ def _entry_row(
 ) -> JsonObjectType:
     """Return one logbook entry, short."""
     row: JsonObjectType = {
-        "when": as_time(dt_util.utc_from_timestamp(entry["when"])),
+        # To the microsecond: spook__why takes this moment, and a moment
+        # cut to the second can be before the change it is about.
+        "when": _exact_time(dt_util.utc_from_timestamp(entry["when"])),
     }
 
     entity_id = entry.get(ATTR_ENTITY_ID)

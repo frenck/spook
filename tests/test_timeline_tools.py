@@ -213,6 +213,53 @@ async def test_an_area_by_its_name(
     assert entity_ids == {_HALLWAY}
 
 
+async def test_an_area_through_the_parent_device(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an entity of a child device is in the area of the parent.
+
+    Neither the entity nor the child device has an area of its own. The
+    entry also tells its moment to the microsecond, the one spook__why takes.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    bridge = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "bridge")}
+    )
+    device_registry.async_update_device(bridge.id, area_id=kitchen.id)
+    child = device_registry.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={("hue", "switch")},
+        parent_device_id=bridge.id,
+    )
+    er.async_get(hass).async_get_or_create(
+        "switch",
+        "hue",
+        "switch",
+        suggested_object_id="kitchen_switch",
+        config_entry=entry,
+        device_id=child.id,
+    )
+    hass.states.async_set("switch.kitchen_switch", "off")
+    await hass.async_block_till_done()
+    hass.states.async_set("switch.kitchen_switch", "on")
+    await async_recorded(hass)
+
+    result = await _call(hass, _TIMELINE, hass_admin_user, area="kitchen")
+
+    assert not result.error
+    [found] = [
+        row
+        for row in result.data["entries"]
+        if row.get("entity_id") == "switch.kitchen_switch"
+    ]
+    changed = hass.states.get("switch.kitchen_switch").last_changed
+    when = dt_util.parse_datetime(found["when"])
+    assert abs(when - changed) < timedelta(milliseconds=1)
+
+
 async def test_an_unknown_area(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
     """Test an area that is not there is refused, with where to look."""
     result = await _call(hass, _TIMELINE, hass_admin_user, area="attic")
