@@ -22,7 +22,7 @@ from homeassistant.auth.models import (
 )
 from homeassistant.components.websocket_api import ERR_NOT_ALLOWED, ERR_NOT_FOUND
 
-from custom_components.spook.ectoplasms.spook.sessions import ERR_CURRENT_SESSION
+from custom_components.spook.sessions import ERR_CURRENT_SESSION
 
 from tests.bare_spook_helpers import bare_spook
 

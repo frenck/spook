@@ -102,3 +102,23 @@ quota:
       example: "24:00:00"
       selector:
         duration:
+is_signed_in:
+  fields:
+    person:
+      required: false
+      example: person.frenck
+      selector:
+        entity:
+          domain: person
+          multiple: true
+    within:
+      required: false
+      example: "01:00:00"
+      selector:
+        duration:
+    network:
+      required: false
+      example: 192.168.1.0/24
+      selector:
+        text:
+          multiple: true

@@ -6,6 +6,9 @@
     "is_at_target_temperature": {
       "condition": "mdi:thermometer-check"
     },
+    "is_signed_in": {
+      "condition": "mdi:account-key"
+    },
     "chance": {
       "condition": "mdi:dice-multiple"
     },
@@ -94,6 +97,9 @@
     },
     "user_added": {
       "trigger": "mdi:account-plus"
+    },
+    "signed_in": {
+      "trigger": "mdi:login"
     },
     "state_changed": {
       "trigger": "mdi:ghost-outline"
@@ -300,6 +306,15 @@
     },
     "homeassistant_list_users": {
       "service": "mdi:account-multiple"
+    },
+    "homeassistant_list_sessions": {
+      "service": "mdi:account-key"
+    },
+    "homeassistant_sign_out_session": {
+      "service": "mdi:logout"
+    },
+    "homeassistant_sign_out_user": {
+      "service": "mdi:account-cancel"
     },
     "homeassistant_remove_alias_from_area": {
       "service": "mdi:text-box-minus"

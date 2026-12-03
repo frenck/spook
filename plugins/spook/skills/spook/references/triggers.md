@@ -161,6 +161,16 @@ Options:
 
 Documentation: https://spook.boo/other-features#triggers-in-order
 
+### `spook.signed_in`: Somebody signed in
+
+Fires when somebody signs in to Home Assistant, in a browser or an app. Spotted the moment that browser or app connects, which it does right away. Coming back, or staying signed in, does not count.
+
+Options:
+
+- `person` (optional, entity, one or a list): Only fire when one of these people signs in. Leave empty for anybody. A person has to have a user account linked to them, otherwise there is nothing to match against. Example: `person.frenck`.
+
+Documentation: https://spook.boo/other-features#somebody-signed-in
+
 ### `spook.stale`: Entity fell silent
 
 Fires when nothing has written to an entity for a while, which catches a device that died quietly rather than going unavailable.

@@ -218,6 +218,16 @@
       "name": "User added",
       "description": "Fires when somebody is given a login to Home Assistant. Users Home Assistant creates for its own integrations are left out."
     },
+    "signed_in": {
+      "name": "Somebody signed in",
+      "description": "Fires when somebody signs in to Home Assistant, in a browser or an app. Spotted the moment that browser or app connects, which it does right away. Coming back, or staying signed in, does not count.",
+      "fields": {
+        "person": {
+          "name": "People",
+          "description": "Only fire when one of these people signs in. Leave empty for anybody. A person has to have a user account linked to them, otherwise there is nothing to match against."
+        }
+      }
+    },
     "state_changed": {
       "name": "Spook's state trigger",
       "description": "Fires when an entity changes state, for everything a target covers: entities, devices, areas, floors and labels. Narrow it down by domain, integration or device class, or leave the target empty and let those pick the entities from everything. Exclude things again, and decide how long a change has to hold before it counts.",
@@ -429,6 +439,24 @@
     "not_triggered_by_user": {
       "name": "Not triggered by a user",
       "description": "Passes when nobody can be held responsible for this run: a schedule, the sun, an integration acting on its own, or the Run button. Takes no options on purpose. To exclude specific people instead, put \"Triggered by a user\" inside a Not condition."
+    },
+    "is_signed_in": {
+      "name": "Somebody is signed in",
+      "description": "Passes when somebody is signed in to Home Assistant, in a browser or an app. Long-lived access tokens do not count.",
+      "fields": {
+        "person": {
+          "name": "People",
+          "description": "Only pass when one of these people is signed in. Leave empty for anybody. A person has to have a user account linked to them, otherwise there is nothing to match against."
+        },
+        "within": {
+          "name": "Used within",
+          "description": "Only count a session used this recently. An open browser or app checks in about every half hour, so use at least that."
+        },
+        "network": {
+          "name": "From networks",
+          "description": "Only count a session last used from an address in one of these networks, like 192.168.1.0/24, or a single address."
+        }
+      }
     },
     "chance": {
       "name": "Chance",
@@ -897,6 +925,15 @@
     },
     "cannot_enable_system_user": {
       "message": "Cannot enable a system-generated user: {user_id}."
+    },
+    "cannot_sign_out_system_user": {
+      "message": "Cannot sign out a system-generated user: {user_id}."
+    },
+    "cannot_sign_out_system_token": {
+      "message": "Cannot sign out {session_id}: Home Assistant uses that token itself, for the Supervisor or an integration."
+    },
+    "session_not_found": {
+      "message": "There is no session or long-lived access token with the ID {session_id}."
     },
     "category_not_found": {
       "message": "Category {category} not found for {scope}."
@@ -3286,6 +3323,40 @@
         "include_system_generated": {
           "name": "Include system users",
           "description": "Also list the users Home Assistant made for itself, like the one of the Supervisor."
+        }
+      }
+    },
+    "homeassistant_list_sessions": {
+      "name": "List sessions",
+      "description": "Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used. Never the tokens themselves.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "Only the sessions of these users. Leave empty for everybody."
+        }
+      }
+    },
+    "homeassistant_sign_out_session": {
+      "name": "Sign out a session",
+      "description": "Signs out a session, or removes a long-lived access token, by the ID List sessions gives.",
+      "fields": {
+        "session_id": {
+          "name": "Session ID",
+          "description": "The IDs of the sessions or long-lived access tokens."
+        }
+      }
+    },
+    "homeassistant_sign_out_user": {
+      "name": "Sign out a user",
+      "description": "Signs a user out everywhere: every browser and app they are signed in on.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "The IDs of the users to sign out."
+        },
+        "include_long_lived_tokens": {
+          "name": "Include long-lived access tokens",
+          "description": "Also remove their long-lived access tokens. Whatever uses one stops working, and the token does not come back."
         }
       }
     },

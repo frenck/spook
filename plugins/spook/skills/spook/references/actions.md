@@ -799,6 +799,18 @@ Response: always. Call it asking for the response, or it fails.
 
 Documentation: https://spook.boo/entities#list-all-orphaned-database-entities
 
+### `homeassistant.list_sessions`: List sessions
+
+Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used. Never the tokens themselves.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `user_id` (optional, text, one or a list): Only the sessions of these users. Leave empty for everybody. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+
+Documentation: https://spook.boo/users#list-sessions
+
 ### `homeassistant.list_users`: List users
 
 Lists the users who can log in to Home Assistant, by name: whether they are an administrator, active, or can only log in from the home network.
@@ -1013,6 +1025,27 @@ Data:
 - `time_zone` (required, text): The time zone to change to, by its name in the time zone database, like Europe/Amsterdam. Example: `Europe/Amsterdam`.
 
 Documentation: https://spook.boo/misc#set-time-zone
+
+### `homeassistant.sign_out_session`: Sign out a session
+
+Signs out a session, or removes a long-lived access token, by the ID List sessions gives.
+
+Data:
+
+- `session_id` (required, text, one or a list): The IDs of the sessions or long-lived access tokens. Example: `9c4b0c2e3a1d4f5e8b7a6c5d4e3f2a1b`.
+
+Documentation: https://spook.boo/users#sign-out-a-session
+
+### `homeassistant.sign_out_user`: Sign out a user
+
+Signs a user out everywhere: every browser and app they are signed in on.
+
+Data:
+
+- `user_id` (required, text, one or a list): The IDs of the users to sign out. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `include_long_lived_tokens` (optional, boolean): Also remove their long-lived access tokens. Whatever uses one stops working, and the token does not come back. Default: `false`.
+
+Documentation: https://spook.boo/users#sign-out-a-user
 
 ### `homeassistant.turn_off_for`: Turn off for
 

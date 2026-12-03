@@ -446,6 +446,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__whoami",
         "spook__list_users",
         "spook__list_devices_and_entities",
+        "spook__list_sessions",
+        "spook__sign_out",
         "spook__why",
         "spook__why_not",
         "spook__create_helper",
@@ -485,6 +487,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__create_sidebar_shortcut",
         "spook__update_sidebar_shortcut",
         "spook__delete_sidebar_shortcut",
+        "spook__sign_out",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
@@ -493,6 +496,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # comes back with one switch.
     assert tools["spook__delete_sidebar_shortcut"].annotations.destructive
     assert not tools["spook__update_sidebar_item"].annotations.destructive
+    assert tools["spook__sign_out"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:
