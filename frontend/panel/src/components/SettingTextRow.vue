@@ -108,6 +108,9 @@ const saveEdit = async (edit: number) => {
     } finally {
       saving.value = false;
     }
+  } else {
+    // Spook holds it already, maybe by a save this row never heard of.
+    held = wanted;
   }
 
   settled = Math.max(settled, edit);

@@ -1013,6 +1013,7 @@ describe("the browser tab", () => {
     callWS.mockImplementation(async (message) => {
       if (message.type === "spook/settings/update" && !started) {
         started = true;
+        delete state.images[message.browser_tab_icon as string];
         throw { code: "not_found", message: "No icon" };
       }
       return answer(message);
@@ -1020,11 +1021,16 @@ describe("the browser tab", () => {
 
     await pick(wrapper, image("tab.png", "image/png"));
 
+    // Uploaded again, not the first one asked for twice.
     const [imageId] = Object.keys(state.images);
-    expect(updates(callWS)).toEqual([
-      { type: "spook/settings/update", browser_tab_icon: expect.any(String) },
-      { type: "spook/settings/update", browser_tab_icon: imageId },
-    ]);
+    const [tidiedAway, again] = updates(callWS);
+    expect(Object.keys(state.images)).toHaveLength(1);
+    expect(tidiedAway.browser_tab_icon).not.toBe(imageId);
+    expect(again).toEqual({
+      type: "spook/settings/update",
+      browser_tab_icon: imageId,
+    });
+    expect(updates(callWS)).toHaveLength(2);
     expect(state.settings.browser_tab_icon).toBe(imageId);
     expect(document.body.textContent).not.toContain("No icon");
   });
@@ -1263,6 +1269,33 @@ describe("the browser tab", () => {
       { type: "spook/settings/update", browser_tab_title: "Beach house" },
       { type: "spook/settings/update", browser_tab_title: "Beach house" },
     ]);
+  });
+
+  it("shows a title typed again that a save before it already set", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates, settingsUnloaded } =
+      homeAssistant();
+    const first = await mountPanel(hass, "/settings");
+
+    // Cabin is on its way when the page goes. Opened again, the page stops
+    // hearing Spook before Cabin lands: only the answer tells it.
+    const release = holdSettingsUpdates();
+    await enter(title(first.wrapper), "Cabin");
+    first.wrapper.unmount();
+    const again = await mountPanel(hass, "/settings");
+    settingsUnloaded();
+    await flushPromises();
+    release();
+    await flushPromises();
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+
+    // Cabin once more is no change, and the field keeps showing it.
+    await enter(title(again.wrapper), "Cabin");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Cabin" },
+    ]);
+    expect(title(again.wrapper).element.value).toBe("Cabin");
   });
 
   it("never lets a retry save a title that is still being typed", async () => {
