@@ -4767,6 +4767,7 @@
         "timeline": "Timeline",
         "things": "Things",
         "sidebar": "Sidebar",
+        "sessions": "Signed in",
         "settings": "Settings"
       }
     },
@@ -5926,6 +5927,43 @@
       "only": "Only: {name}",
       "all_rules": "Show all rules",
       "all_repairs": "Show all repairs"
+    },
+    "sessions_page": {
+      "title": "Who is signed in",
+      "intro": "Every user, and where they are signed in: their sessions in a browser or an app, and their long-lived access tokens. Each user sees their own on their profile. Here you see everybody's, and can remove one.",
+      "no_use_note": "Home Assistant records when a long-lived access token was last used since version 2026.12. A token with no use on record may well be in use.",
+      "unnamed_user": "Unnamed user",
+      "nowhere": "Not signed in anywhere.",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Administrator",
+        "inactive": "Cannot sign in",
+        "local_only": "Local only"
+      },
+      "ios_app": "iOS app",
+      "android_app": "Android app",
+      "unknown_client": "Unknown app",
+      "long_lived": "Long-lived access token",
+      "current": "This session",
+      "signed_in": "Signed in {time}",
+      "created": "Created {time}",
+      "last_used": "Last used {time} from {address}",
+      "last_used_somewhere": "Last used {time}",
+      "no_use": "No use on record",
+      "remove": "Remove",
+      "refused": "Home Assistant did not take that",
+      "confirm": {
+        "session_title": "Sign {user} out of {client}?",
+        "session_text": "They are signed out there at once, and sign in again to come back.",
+        "token_title": "Remove the token {client} of {user}?",
+        "token_text": "Whatever uses this token stops working at once, like a script or another system. It does not come back: {user} makes a new one on their profile.",
+        "cancel": "Cancel",
+        "remove": "Remove"
+      },
+      "problems": {
+        "not_loaded": "Spook is not loaded right now. I show who is signed in again once it is back.",
+        "failed": "Spook could not ask Home Assistant who is signed in. Reload this page to try again."
+      }
     },
     "settings_page": {
       "intro": "What you can switch about me, in one place.",
