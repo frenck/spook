@@ -957,6 +957,25 @@
       "date": "2026-12-02"
     },
     {
+      "id": "home-assistant-list-devices-and-entities",
+      "hash": "cb85d30fe7eeefdf",
+      "source": "b34f82ac18a73df8",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "abe0522cb003c72f",
       "source": "153c3add6c196b32",

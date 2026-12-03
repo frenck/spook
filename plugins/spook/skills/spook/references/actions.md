@@ -783,6 +783,14 @@ Data:
 
 Documentation: https://spook.boo/integrations#list-integrations
 
+### `homeassistant.list_devices_and_entities`: List devices and entities
+
+Lists every device and every entity, with its name, area, floor, integration, labels and whether it is disabled. Entities come with their state.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/misc#list-devices-and-entities
+
 ### `homeassistant.list_orphaned_database_entities`: List all orphaned database entities
 
 Lists all orphaned database entities unclaimed by any integration.

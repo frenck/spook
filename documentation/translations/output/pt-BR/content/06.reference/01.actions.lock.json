@@ -880,6 +880,23 @@
       "date": "2026-12-02"
     },
     {
+      "id": "home-assistant-list-devices-and-entities",
+      "hash": "67fa93f013a91dbc",
+      "source": "b34f82ac18a73df8",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "6bf0127d89a2ec30",
       "source": "153c3add6c196b32",

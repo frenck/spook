@@ -5,14 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "737cdda7afbf636b",
-      "source": "3a1c28e1fc194148",
+      "hash": "3c8276d4aa8427b0",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "ação",
+        "device": "dispositivo",
+        "entity": "entidade",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "1f256f6c7bea8e62",
-      "source": "9015bbbd56c61858",
+      "hash": "c3ece8701da1c61e",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -145,6 +147,36 @@
       },
       "model": "manual",
       "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "bf1f9dac4b1e3aaa",
+      "source": "e0f56d23db030b13",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Description": "Descrição",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "user": "usuário",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

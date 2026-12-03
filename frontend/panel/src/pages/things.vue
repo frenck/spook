@@ -4,6 +4,9 @@
  * other thing a check of Spook's finds something in, by area: which checks
  * hit it, what putting it right adds to the number, and, where Spook knows,
  * why a finding broke: renamed, or removed.
+ *
+ * And everything else: the export of every device and entity sits on top,
+ * whatever Spook's happiness says.
  */
 import {
   fetchHappinessThings,
@@ -14,6 +17,7 @@ import {
 import { ISSUE_REGISTRY_UPDATED } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
 import { computed, onScopeDispose, shallowRef, watch } from "vue";
+import InventoryExport from "../components/InventoryExport.vue";
 import PanelCard from "../components/PanelCard.vue";
 import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { fetchNames, SETTLE_FOR } from "../composables/exclusions";
@@ -150,6 +154,8 @@ const whyOf = (finding: HappinessThingFinding) => {
       icon="i-mdi-ghost-off-outline"
       :title="t(`happiness.problems.${problem}`)"
     />
+
+    <InventoryExport />
 
     <template v-if="loaded && !problem">
       <PanelCard

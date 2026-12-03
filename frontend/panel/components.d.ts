@@ -18,6 +18,7 @@ declare module 'vue' {
     HappinessLenses: typeof import('./src/components/HappinessLenses.vue')['default']
     HappinessNoticed: typeof import('./src/components/HappinessNoticed.vue')['default']
     HappinessWay: typeof import('./src/components/HappinessWay.vue')['default']
+    InventoryExport: typeof import('./src/components/InventoryExport.vue')['default']
     IssueRow: typeof import('./src/components/IssueRow.vue')['default']
     KeepOutDialog: typeof import('./src/components/KeepOutDialog.vue')['default']
     OnlyRuleBar: typeof import('./src/components/OnlyRuleBar.vue')['default']

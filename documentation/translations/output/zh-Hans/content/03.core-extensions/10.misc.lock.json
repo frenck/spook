@@ -5,14 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e61c57d350ba7b76",
-      "source": "3a1c28e1fc194148",
+      "hash": "0b79e713e384bf80",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "动作",
-        "restart": "重启"
+        "device": "设备",
+        "entity": "实体",
+        "restart": "重启",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +27,13 @@
     },
     {
       "id": "actions",
-      "hash": "2c71a2e65d02d78e",
-      "source": "9015bbbd56c61858",
+      "hash": "1d1419b8540d4f49",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -201,6 +204,49 @@
       },
       "model": "manual",
       "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "f2e1afa26b3c2160",
+      "source": "e0f56d23db030b13",
+      "glossary": {
+        "Add action": "添加动作",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Description": "描述",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no targets": "无目标",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

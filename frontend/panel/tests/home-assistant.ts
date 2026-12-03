@@ -21,6 +21,7 @@ import type {
 } from "@spook/shared/websocket/happiness-subscribe";
 import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
 import type { HappinessThing } from "@spook/shared/websocket/happiness-list-things";
+import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
@@ -236,6 +237,10 @@ export const homeAssistant = (
     refuseMoves: undefined as { code: string; message: string } | undefined,
     /** What `spook/happiness/list_things` answers. */
     things: [] as HappinessThing[],
+    /** What `spook/inventory/list` answers. */
+    inventory: { devices: [], entities: [] } as Inventory,
+    /** Set to make `spook/inventory/list` fail with this error. */
+    refuseInventory: undefined as { code: string; message: string } | undefined,
     /** What `spook/exclusions/list` answers. */
     exclusions: {
       label_id: "excluded_from_spook",
@@ -433,6 +438,11 @@ export const homeAssistant = (
         return null;
       case "spook/happiness/list_things":
         return { things: structuredClone(state.things) };
+      case "spook/inventory/list":
+        if (state.refuseInventory) {
+          throw state.refuseInventory;
+        }
+        return structuredClone(state.inventory);
       case "spook/happiness/list_moves":
         if (state.refuseMoves) {
           throw state.refuseMoves;
