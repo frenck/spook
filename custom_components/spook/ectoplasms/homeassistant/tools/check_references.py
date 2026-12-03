@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
@@ -15,34 +14,13 @@ from ....draft_checking import (
     DraftError,
     async_check_draft,
     async_describe_unknown_entities,
+    draft_config,
 )
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
-
-
-def _draft_config(config: dict[str, Any]) -> dict[str, Any]:
-    """Return the draft to check, also when it came in as a JSON string.
-
-    Gemini takes no object without fixed properties, so Home Assistant's
-    Gemini integration hands it the draft as an object holding one string,
-    `json`. Read as it came, that draft names nothing, and nothing is clean.
-    """
-    if set(config) != {"json"} or not isinstance(config["json"], str):
-        return config
-
-    try:
-        draft = json.loads(config["json"])
-    except ValueError as err:
-        message = f"The draft is not valid JSON: {err}"
-        raise DraftError(message) from err
-
-    if not isinstance(draft, dict):
-        message = "The draft should be a JSON object."
-        raise DraftError(message)
-    return draft
 
 
 # A tool does one thing, so it has one method to show.
@@ -88,7 +66,7 @@ class SpookTool(AbstractSpookTool):
         """Check the draft."""
         try:
             unknown: dict[str, Any] = await async_check_draft(
-                hass, args["kind"], _draft_config(args["config"])
+                hass, args["kind"], draft_config(args["config"])
             )
         except DraftError as err:
             return error(str(err))

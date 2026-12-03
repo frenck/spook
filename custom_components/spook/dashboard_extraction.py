@@ -1391,7 +1391,7 @@ _SECTIONS_VIEW = "sections"
 _GRID_SECTION = "grid"
 
 
-def _view_type(view: dict[str, Any]) -> Any:
+def view_layout(view: dict[str, Any]) -> Any:
     """Return the layout the frontend picks for a view.
 
     Its `getViewType` asks JavaScript whether each key is set, and to
@@ -1497,7 +1497,7 @@ def extract_themes_from_dashboard_view(view: Any) -> set[str]:
 
     # Each layout only draws its own part of the config. Whatever another
     # layout would use is left lying around and changes nothing.
-    view_type = _view_type(view)
+    view_type = view_layout(view)
     if view_type in _VIEWS_WITH_CARDS:
         _collect_cards_themes(view.get("cards"), themes)
     elif view_type == _PANEL_VIEW and isinstance(cards := view.get("cards"), list):
