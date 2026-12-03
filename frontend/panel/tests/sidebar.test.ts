@@ -264,6 +264,24 @@ describe("the sidebar page", () => {
     await vi.waitFor(() => expect(inDialog("[data-item-form]")).toBeNull());
   });
 
+  it("leaves a name with spaces around it alone, when only the rest changed", async () => {
+    const { hass, callWS } = homeAssistant();
+    const panels = withPanels(hass);
+    panels.panels.history = { ...panels.panels.history!, title: " Graphs " };
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await press("[data-item-form] [data-admin-field]");
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "history",
+      require_admin: true,
+    });
+  });
+
   it("keeps what is typed when Home Assistant sends a new hass", async () => {
     const { hass } = homeAssistant();
     const { wrapper, hassRef } = await mountPanel(withPanels(hass), "/sidebar");

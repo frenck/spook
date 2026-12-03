@@ -70,13 +70,14 @@ const changes = computed((): SidebarItemChanges => {
 
   const before = opened.value;
   const changed: SidebarItemChanges = {};
-  const newName = name.value.trim();
-  if (!item.fixedName && newName !== before.name) {
-    changed.title = newName || null;
+  // Measured as typed, trimmed only once it changed: a name stored with
+  // spaces around it would otherwise count as changed, and be sent over a
+  // rename made elsewhere.
+  if (!item.fixedName && name.value !== before.name) {
+    changed.title = name.value.trim() || null;
   }
-  const newIcon = icon.value.trim();
-  if (newIcon !== before.icon) {
-    changed.icon = newIcon || null;
+  if (icon.value !== before.icon) {
+    changed.icon = icon.value.trim() || null;
   }
   if (shown.value !== before.shown) {
     changed.show_in_sidebar = shown.value;
