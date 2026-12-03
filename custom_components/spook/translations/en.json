@@ -2223,6 +2223,34 @@
         }
       }
     },
+    "light_next_effect": {
+      "name": "Next effect",
+      "description": "Steps the lights that are already on to their next effect, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a light at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect."
+        }
+      }
+    },
+    "light_previous_effect": {
+      "name": "Previous effect",
+      "description": "Steps the lights that are already on back to their previous effect, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a light at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect."
+        }
+      }
+    },
     "light_turn_on_for": {
       "name": "Turn on for",
       "description": "Turns lights on for a while, and turns them back off when the time is up.",
@@ -4687,6 +4715,62 @@
       "name": "Stop fade volume",
       "description": "Stops the volume fades running on media players, leaving each where it is."
     },
+    "media_player_next_source": {
+      "name": "Next source",
+      "description": "Steps a media player on to its next source, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a media player at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own."
+        }
+      }
+    },
+    "media_player_previous_source": {
+      "name": "Previous source",
+      "description": "Steps a media player back to its previous source, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a media player at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own."
+        }
+      }
+    },
+    "media_player_next_sound_mode": {
+      "name": "Next sound mode",
+      "description": "Steps a media player on to its next sound mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a media player at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like Standard, Movie and Music. Leave it out to step through all of the media player's own."
+        }
+      }
+    },
+    "media_player_previous_sound_mode": {
+      "name": "Previous sound mode",
+      "description": "Steps a media player back to its previous sound mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a media player at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like Standard, Movie and Music. Leave it out to step through all of the media player's own."
+        }
+      }
+    },
     "media_player_turn_on_for": {
       "name": "Turn on for",
       "description": "Turns media players on for a while, and turns them back off when the time is up.",
@@ -4754,6 +4838,34 @@
         "duration": {
           "name": "Duration",
           "description": "How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "remote_next_activity": {
+      "name": "Next activity",
+      "description": "Starts the next activity of a remote, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a remote at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like Watch TV, Listen to music and Play a game. Leave it out to step through all of the remote's own."
+        }
+      }
+    },
+    "remote_previous_activity": {
+      "name": "Previous activity",
+      "description": "Starts the previous activity of a remote, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a remote at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like Watch TV, Listen to music and Play a game. Leave it out to step through all of the remote's own."
         }
       }
     },

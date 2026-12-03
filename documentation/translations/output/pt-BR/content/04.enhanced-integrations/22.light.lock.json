@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "186230452166780b",
-      "source": "a31a7db38bdf6669",
+      "hash": "724b7d5a4f31da54",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -161,8 +161,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "eb6405d4c7ecc213",
-      "source": "5e85476e45169539",
+      "hash": "5ceb992275550668",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Set effect 👻": "Luz: Definir o efeito 👻",
@@ -182,7 +182,32 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "ab9744d3a1bf3395",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "Opções",
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",

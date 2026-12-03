@@ -263,6 +263,46 @@ light_set_effect:
       selector:
         text:
 
+light_next_effect:
+  name: Next effect 👻
+  description: >-
+    Steps the lights that are already on to their next effect, round to the first after the last.
+  target:
+    entity:
+      domain: light
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Colorloop", "Rainbow", "Fireworks"]'
+      selector:
+        text:
+          multiple: true
+
+light_previous_effect:
+  name: Previous effect 👻
+  description: >-
+    Steps the lights that are already on back to their previous effect, round to the last before the first.
+  target:
+    entity:
+      domain: light
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Colorloop", "Rainbow", "Fireworks"]'
+      selector:
+        text:
+          multiple: true
+
 light_turn_on_for:
   name: Turn on for 👻
   description: >-
@@ -4589,6 +4629,94 @@ media_player_stop_fade_volume:
     entity:
       domain: media_player
 
+media_player_next_source:
+  name: Next source 👻
+  description: >-
+    Steps a media player on to its next source, round to the first after the last.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOURCE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["TV", "Spotify", "Turntable"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_previous_source:
+  name: Previous source 👻
+  description: >-
+    Steps a media player back to its previous source, round to the last before the first.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOURCE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["TV", "Spotify", "Turntable"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_next_sound_mode:
+  name: Next sound mode 👻
+  description: >-
+    Steps a media player on to its next sound mode, round to the first after the last.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOUND_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Standard", "Movie", "Music"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_previous_sound_mode:
+  name: Previous sound mode 👻
+  description: >-
+    Steps a media player back to its previous sound mode, round to the last before the first.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOUND_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Standard", "Movie", "Music"]'
+      selector:
+        text:
+          multiple: true
+
 media_player_turn_on_for:
   name: Turn on for 👻
   description: >-
@@ -4719,6 +4847,50 @@ fan_turn_off_for:
       example: "00:30:00"
       selector:
         duration:
+
+remote_next_activity:
+  name: Next activity 👻
+  description: >-
+    Starts the next activity of a remote, round to the first after the last.
+  target:
+    entity:
+      domain: remote
+      supported_features:
+        - remote.RemoteEntityFeature.ACTIVITY
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Watch TV", "Listen to music", "Play a game"]'
+      selector:
+        text:
+          multiple: true
+
+remote_previous_activity:
+  name: Previous activity 👻
+  description: >-
+    Starts the previous activity of a remote, round to the last before the first.
+  target:
+    entity:
+      domain: remote
+      supported_features:
+        - remote.RemoteEntityFeature.ACTIVITY
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Watch TV", "Listen to music", "Play a game"]'
+      selector:
+        text:
+          multiple: true
 
 remote_turn_on_for:
   name: Turn on for 👻

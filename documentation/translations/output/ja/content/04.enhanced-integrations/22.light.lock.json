@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "f7b8fecc5c3649b7",
-      "source": "a31a7db38bdf6669",
+      "hash": "44fa879d97db16b3",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -232,8 +232,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "9f48157a20180280",
-      "source": "5e85476e45169539",
+      "hash": "73a02130683e871a",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Set effect 👻": "照明: エフェクトを設定 👻",
@@ -251,7 +251,6 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
-        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -268,7 +267,48 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "589e4c91dea7d78e",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "オプション",
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Cycle": "循環",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "state": "状態",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",

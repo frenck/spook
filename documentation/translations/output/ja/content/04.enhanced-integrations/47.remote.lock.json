@@ -5,36 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "84d1db7710d26f0a",
-      "source": "6a1b89e436849e3b",
+      "hash": "0ac6fb3b55c89d22",
+      "source": "e5a8fd8869254117",
       "glossary": {
         "action": "アクション",
         "restart": "再起動"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "f0d6fe5239afc2b4",
-      "source": "de22f15a1c595481",
+      "hash": "6892f3ed3fa97f58",
+      "source": "136c6a8815288bde",
       "glossary": {
         "device": "デバイス",
         "integration": "統合",
-        "restart": "再起動"
+        "restart": "再起動",
+        "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "0f2dc3c619989586",
-      "source": "489d9636c46dc606",
+      "hash": "012488813a242672",
+      "source": "aebd800d8eb6968d",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -79,8 +80,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "7e708edc5bc6cc1d",
-      "source": "de38143df93ecf8c",
+      "hash": "81e853c64aaf9c22",
+      "source": "9089dbfb53692d7a",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -116,7 +117,50 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-activity",
+      "hash": "d870d2aa6834ba0a",
+      "source": "0aad7ca27721b9dc",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Cycle": "循環",
+        "Options": "オプション",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

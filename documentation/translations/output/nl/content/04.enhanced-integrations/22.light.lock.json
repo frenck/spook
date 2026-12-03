@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "889fc6262bb5c818",
-      "source": "a31a7db38bdf6669",
+      "hash": "dbbab68027647108",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -156,8 +156,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "72c5109d7b84d580",
-      "source": "5e85476e45169539",
+      "hash": "d677b149c053c916",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Set effect 👻": "Licht: Effect instellen 👻",
@@ -175,7 +175,31 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "a10ee586434d6614",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "Opties",
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",

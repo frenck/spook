@@ -5,33 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9cba41bfb7b49e95",
-      "source": "0687fe9b79dacdbd",
+      "hash": "e87bd3183998a04a",
+      "source": "4860f18789b6cd82",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "f9dd7aa06486f82a",
-      "source": "d6147c2e9061194d",
+      "hash": "e4e6e7a6981e4066",
+      "source": "fb9c645dd68e3e28",
       "glossary": {
-        "integration": "integratie"
+        "integration": "integratie",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "7387c05408a1ef7e",
-      "source": "4c7934089132228d",
+      "hash": "74c321e98fd8cb8f",
+      "source": "a8d36b4a3078ab2e",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-volume",
@@ -149,8 +150,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "4c102169bc46bbb5",
-      "source": "6db4ae3fd14b0e3c",
+      "hash": "fd55a45d986900a1",
+      "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -170,7 +171,59 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-source",
+      "hash": "056af29546f304f0",
+      "source": "5fb69ebdd24c2e6c",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-sound-mode",
+      "hash": "7ba7507b5e5872a8",
+      "source": "60ceba7f3c402e33",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

@@ -5,33 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f5b5a0de8d85cbb1",
-      "source": "0687fe9b79dacdbd",
+      "hash": "9d53cc51ab9ad480",
+      "source": "4860f18789b6cd82",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "4ccc76c9c423bd2f",
-      "source": "d6147c2e9061194d",
+      "hash": "533b8311fab05172",
+      "source": "fb9c645dd68e3e28",
       "glossary": {
-        "integration": "Integration"
+        "integration": "Integration",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "e1274d253af78092",
-      "source": "4c7934089132228d",
+      "hash": "6175596f573ea383",
+      "source": "a8d36b4a3078ab2e",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-volume",
@@ -149,8 +150,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "1411f78b9251b0cc",
-      "source": "6db4ae3fd14b0e3c",
+      "hash": "21a1609d4a731e4d",
+      "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -170,7 +171,59 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-source",
+      "hash": "8cd64b9317ce9ed8",
+      "source": "5fb69ebdd24c2e6c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-sound-mode",
+      "hash": "17d11108c15106ba",
+      "source": "60ceba7f3c402e33",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

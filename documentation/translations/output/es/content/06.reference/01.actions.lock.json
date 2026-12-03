@@ -1765,6 +1765,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-next-effect",
+      "hash": "3c06cb227213359e",
+      "source": "7bcea01fe631298a",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-previous-effect",
+      "hash": "970de2d167a85191",
+      "source": "8245737b45f0f606",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "light-turn-on-for",
       "hash": "d3c6c66cbd414f40",
       "source": "77bb11112efa52fb",
@@ -1853,6 +1875,50 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-next-source",
+      "hash": "97540bebaf0f3da9",
+      "source": "f9118870d2b5e9eb",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-source",
+      "hash": "19784fe5adff0ebf",
+      "source": "98d085326d1c171f",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-next-sound-mode",
+      "hash": "7f088faa7c94d3f2",
+      "source": "54cb03b1a4149b00",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-sound-mode",
+      "hash": "3266000bb2e4663a",
+      "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2012,6 +2078,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-next-activity",
+      "hash": "27a6e18303bc7161",
+      "source": "875d3f5cdc8c6555",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-previous-activity",
+      "hash": "2182f04da18c05c3",
+      "source": "ccfe5e6d89b8d49a",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "remote-turn-on-for",

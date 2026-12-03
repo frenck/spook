@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "4aaaf99b8c1089ec",
-      "source": "a31a7db38bdf6669",
+      "hash": "43594d9073f32a38",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -232,8 +232,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "c85cf4c5471071a6",
-      "source": "5e85476e45169539",
+      "hash": "98bd3d067fe94a4a",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "添加动作",
         "Light: Set effect 👻": "灯光: 设置效果 👻",
@@ -251,7 +251,6 @@
         "script": "脚本",
         "how to use it": "使用方法",
         "technical details": "技术细节",
-        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -268,7 +267,48 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "01f3c50ffc73afa6",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "选项",
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Cycle": "循环",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",

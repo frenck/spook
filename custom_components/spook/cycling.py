@@ -2,14 +2,16 @@
 
 Shared by the actions that step a mode along a list: a thermostat's preset,
 its fan, its swing, a fan's preset, a humidifier's mode, a water heater's
-operation mode, a vacuum's fan speed. Home Assistant does this for a select,
-with `select.select_next` and `select.select_previous`, and for nothing else.
+operation mode, a vacuum's fan speed, a media player's source and sound
+mode, a remote's activity. Home Assistant does this for a select, with
+`select.select_next` and `select.select_previous`, and for nothing else.
 A button that steps a thermostat through its presets needs a template today.
 
 Each setting is a property with the value it has now, a property with the
 values it can take, and the method Home Assistant's own action calls to set
-it. The same three hold for a media player's source, so that is one more
-`Setting` too.
+it. A light's effect is the odd one out: it is set through `light.turn_on`,
+so its actions sit with the other light actions and take only the step from
+here.
 """
 
 from __future__ import annotations

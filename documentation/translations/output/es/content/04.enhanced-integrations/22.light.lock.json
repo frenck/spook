@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "e5ef92474011d095",
-      "source": "a31a7db38bdf6669",
+      "hash": "eee4b4becf6c524a",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -227,8 +227,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "dd2476a1efbd65e9",
-      "source": "5e85476e45169539",
+      "hash": "a03d73466fdfa77b",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Set effect 👻": "Luz: Ajustar el efecto 👻",
@@ -245,7 +245,6 @@
         "label": "etiqueta",
         "script": "script",
         "technical details": "detalles técnicos",
-        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -262,7 +261,47 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "6b850452345664aa",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "Opciones",
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",

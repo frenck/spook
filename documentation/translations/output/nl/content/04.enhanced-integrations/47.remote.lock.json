@@ -5,36 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f0bef6b903302d46",
-      "source": "6a1b89e436849e3b",
+      "hash": "67202a8236686ceb",
+      "source": "e5a8fd8869254117",
       "glossary": {
         "action": "actie",
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "07b2b51aa91e6f9c",
-      "source": "de22f15a1c595481",
+      "hash": "4ab522074d3e7766",
+      "source": "136c6a8815288bde",
       "glossary": {
         "device": "apparaat",
         "integration": "integratie",
-        "restart": "herstarten"
+        "restart": "herstarten",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "e4860f9f7794729f",
-      "source": "489d9636c46dc606",
+      "hash": "531f91dcfc5f8574",
+      "source": "aebd800d8eb6968d",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -63,8 +64,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "b9409a4d6c5e54b9",
-      "source": "de38143df93ecf8c",
+      "hash": "25ad5fe6235edc64",
+      "source": "9089dbfb53692d7a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -84,7 +85,33 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-activity",
+      "hash": "97983634e00e6666",
+      "source": "0aad7ca27721b9dc",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

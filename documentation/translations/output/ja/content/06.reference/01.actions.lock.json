@@ -1758,6 +1758,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-next-effect",
+      "hash": "b489582a6c19739a",
+      "source": "7bcea01fe631298a",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-previous-effect",
+      "hash": "9da399cf46c340f5",
+      "source": "8245737b45f0f606",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "light-turn-on-for",
       "hash": "9b2dba8329e08347",
       "source": "77bb11112efa52fb",
@@ -1846,6 +1868,50 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-next-source",
+      "hash": "c82fc860e32bd0fc",
+      "source": "f9118870d2b5e9eb",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-source",
+      "hash": "0311683d287b8ece",
+      "source": "98d085326d1c171f",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-next-sound-mode",
+      "hash": "451db1b8858160bc",
+      "source": "54cb03b1a4149b00",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-sound-mode",
+      "hash": "9bb49b24ac7e14c7",
+      "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2002,6 +2068,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-next-activity",
+      "hash": "d840465ca19febad",
+      "source": "875d3f5cdc8c6555",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-previous-activity",
+      "hash": "942b50d28681292b",
+      "source": "ccfe5e6d89b8d49a",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "remote-turn-on-for",

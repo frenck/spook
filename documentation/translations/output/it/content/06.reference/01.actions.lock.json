@@ -1773,6 +1773,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-next-effect",
+      "hash": "98ae33f4a5c63dd9",
+      "source": "7bcea01fe631298a",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-previous-effect",
+      "hash": "7b8c465f98759844",
+      "source": "8245737b45f0f606",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "light-turn-on-for",
       "hash": "5719ad7daa67f4f4",
       "source": "77bb11112efa52fb",
@@ -1861,6 +1883,50 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-next-source",
+      "hash": "ef2b7a04215d6fed",
+      "source": "f9118870d2b5e9eb",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-source",
+      "hash": "327590e69e5c1222",
+      "source": "98d085326d1c171f",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-next-sound-mode",
+      "hash": "5c318af00e420e33",
+      "source": "54cb03b1a4149b00",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-sound-mode",
+      "hash": "a5833a744cd80c23",
+      "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2019,6 +2085,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-next-activity",
+      "hash": "d50eba0f5ceb34be",
+      "source": "875d3f5cdc8c6555",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-previous-activity",
+      "hash": "a742494a1b464fa4",
+      "source": "ccfe5e6d89b8d49a",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "remote-turn-on-for",

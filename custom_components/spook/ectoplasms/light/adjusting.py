@@ -78,8 +78,14 @@ class AbstractAdjustLightService(AbstractSpookService):
                 if entity_id.startswith(f"{DOMAIN}.")
             }
 
+        await self.async_adjust_targets(sorted(targets), call)
+
+    async def async_adjust_targets(
+        self, entity_ids: list[str], call: ServiceCall
+    ) -> None:
+        """Adjust the lights behind every target, all at once."""
         await asyncio.gather(
-            *(self.async_adjust(entity_id, call) for entity_id in sorted(targets))
+            *(self.async_adjust(entity_id, call) for entity_id in entity_ids)
         )
 
     async def _async_permission_check(

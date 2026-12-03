@@ -1775,6 +1775,32 @@ Data:
 
 Documentation: https://spook.boo/light#increase-brightness
 
+### `light.next_effect`: Next effect
+
+Steps the lights that are already on to their next effect, round to the first after the last.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a light at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
+
+Documentation: https://spook.boo/light#next-and-previous-effect
+
+### `light.previous_effect`: Previous effect
+
+Steps the lights that are already on back to their previous effect, round to the last before the first.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a light at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
+
+Documentation: https://spook.boo/light#next-and-previous-effect
+
 ### `light.set_brightness`: Set brightness
 
 Sets the brightness of lights that are already on, and leaves the ones that are off alone.
@@ -1897,6 +1923,58 @@ Data:
 - `step` (required, number, 0.5 to 100 %): How many percent to change the volume by. Example: `5`.
 
 Documentation: https://spook.boo/media-player#increase-volume
+
+### `media_player.next_sound_mode`: Next sound mode
+
+Steps a media player on to its next sound mode, round to the first after the last.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a media player at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Standard, Movie and Music. Leave it out to step through all of the media player's own. Example: `["Standard", "Movie", "Music"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-sound-mode
+
+### `media_player.next_source`: Next source
+
+Steps a media player on to its next source, round to the first after the last.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a media player at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own. Example: `["TV", "Spotify", "Turntable"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-source
+
+### `media_player.previous_sound_mode`: Previous sound mode
+
+Steps a media player back to its previous sound mode, round to the last before the first.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a media player at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Standard, Movie and Music. Leave it out to step through all of the media player's own. Example: `["Standard", "Movie", "Music"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-sound-mode
+
+### `media_player.previous_source`: Previous source
+
+Steps a media player back to its previous source, round to the last before the first.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a media player at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own. Example: `["TV", "Spotify", "Turntable"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-source
 
 ### `media_player.stop_fade_volume`: Stop fade volume
 
@@ -2072,6 +2150,32 @@ Data:
 Documentation: https://spook.boo/recorder#import-statistics
 
 ## remote
+
+### `remote.next_activity`: Next activity
+
+Starts the next activity of a remote, round to the first after the last.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a remote at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Watch TV, Listen to music and Play a game. Leave it out to step through all of the remote's own. Example: `["Watch TV", "Listen to music", "Play a game"]`.
+
+Documentation: https://spook.boo/remote#next-and-previous-activity
+
+### `remote.previous_activity`: Previous activity
+
+Starts the previous activity of a remote, round to the last before the first.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a remote at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Watch TV, Listen to music and Play a game. Leave it out to step through all of the remote's own. Example: `["Watch TV", "Listen to music", "Play a game"]`.
+
+Documentation: https://spook.boo/remote#next-and-previous-activity
 
 ### `remote.turn_off_for`: Turn off for
 

@@ -1598,6 +1598,26 @@
       "date": "2026-11-25"
     },
     {
+      "id": "light-next-effect",
+      "hash": "db3bce8b9bf4491d",
+      "source": "7bcea01fe631298a",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-previous-effect",
+      "hash": "a64b9872e5417a1d",
+      "source": "8245737b45f0f606",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "light-turn-on-for",
       "hash": "c2347b71cc0223d1",
       "source": "77bb11112efa52fb",
@@ -1678,6 +1698,46 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-next-source",
+      "hash": "9c330a1946c25511",
+      "source": "f9118870d2b5e9eb",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-source",
+      "hash": "697f58304b9419aa",
+      "source": "98d085326d1c171f",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-next-sound-mode",
+      "hash": "82acdc1d738245f6",
+      "source": "54cb03b1a4149b00",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-sound-mode",
+      "hash": "43a29691fcd1864b",
+      "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "media-player-turn-on-for",
@@ -1817,6 +1877,26 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "remote-next-activity",
+      "hash": "f5041014e792e720",
+      "source": "875d3f5cdc8c6555",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-previous-activity",
+      "hash": "023ebf195fd0afd1",
+      "source": "ccfe5e6d89b8d49a",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "remote-turn-on-for",

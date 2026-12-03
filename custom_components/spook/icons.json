@@ -541,6 +541,12 @@
     "light_increase_brightness": {
       "service": "mdi:brightness-7"
     },
+    "light_next_effect": {
+      "service": "mdi:auto-fix"
+    },
+    "light_previous_effect": {
+      "service": "mdi:auto-fix"
+    },
     "light_set_brightness": {
       "service": "mdi:brightness-6"
     },
@@ -570,6 +576,18 @@
     },
     "media_player_increase_volume": {
       "service": "mdi:volume-plus"
+    },
+    "media_player_next_sound_mode": {
+      "service": "mdi:surround-sound"
+    },
+    "media_player_next_source": {
+      "service": "mdi:import"
+    },
+    "media_player_previous_sound_mode": {
+      "service": "mdi:surround-sound"
+    },
+    "media_player_previous_source": {
+      "service": "mdi:import"
     },
     "media_player_stop_fade_volume": {
       "service": "mdi:pause-circle-outline"
@@ -615,6 +633,12 @@
     },
     "recorder_import_statistics": {
       "service": "mdi:chart-box-plus-outline"
+    },
+    "remote_next_activity": {
+      "service": "mdi:remote"
+    },
+    "remote_previous_activity": {
+      "service": "mdi:remote"
     },
     "remote_turn_off_for": {
       "service": "mdi:timer-off-outline"

@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "3f30d2f51a7e0ece",
-      "source": "a31a7db38bdf6669",
+      "hash": "0c23ce59ed50d9e2",
+      "source": "d6799e10824819ad",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -156,8 +156,8 @@
     },
     {
       "id": "set-effect",
-      "hash": "3798150b7168bfbd",
-      "source": "5e85476e45169539",
+      "hash": "8d4147c18958197a",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Set effect 👻": "Leuchte: Effekt einstellen 👻",
@@ -175,7 +175,31 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "c220b8a81c99276b",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "Optionen",
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
