@@ -1,0 +1,178 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/05.remove-unavailable-entities.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/05.remove-unavailable-entities.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a3baf4a07091db11",
+      "source": "32c6f80992838f4d",
+      "glossary": {
+        "device": "设备",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "88689541076b3bc4",
+      "source": "5f1a08c0541d8668",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "action": "动作",
+        "automation": "自动化",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "repair": "修复",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "unavailable-or-no-longer-provided",
+      "hash": "b072d5809aa71e95",
+      "source": "b0db8d47bc2fa11b",
+      "glossary": {
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "find-unavailable-entities",
+      "hash": "c29c9cbc919244c6",
+      "source": "19b5b261207d18c2",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Enabled": "已启用",
+        "Template": "模板",
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "template": "模板",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-entities-that-are-no-longer-provided",
+      "hash": "a878a9e0295ad5c5",
+      "source": "b8249eb410f5eebf",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "device": "设备",
+        "integration": "集成",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-a-custom-integration-you-removed",
+      "hash": "b7287c6d71f8ef60",
+      "source": "7cf9d47348130434",
+      "glossary": {
+        "custom integration": "自定义集成",
+        "entity": "实体",
+        "integration": "集成",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-all-unavailable-entities-at-once",
+      "hash": "b4ae47b55abbca7f",
+      "source": "60ce13e817f2daa3",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "action": "动作",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "script": "脚本",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-the-entity-is-still-provided",
+      "hash": "e2b4279384504a4e",
+      "source": "065d943ae84e45ce",
+      "glossary": {
+        "Delete": "删除",
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "action": "动作",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "integration entry": "集成条目"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "check-what-still-used-them",
+      "hash": "22a154bf38313e72",
+      "source": "a26715a1526bbdd9",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "repair": "修复",
+        "repairs dashboard": "修复页面",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "clear-their-history",
+      "hash": "84d60829c2b088fc",
+      "source": "85b94bc1ca93d9e9",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "know-when-something-drops-off",
+      "hash": "1abb403d5fd67f83",
+      "source": "1e632dbf8a4f02f9",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

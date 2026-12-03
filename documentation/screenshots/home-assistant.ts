@@ -21,7 +21,9 @@ import { areaIds, entityIds, names } from "./names";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-export const CONTAINER = "spook-screenshots";
+// Another name for a second run next to this one, like from another
+// checkout: two runs with one name remove each other's Home Assistant.
+export const CONTAINER = process.env.HA_CONTAINER ?? "spook-screenshots";
 export const IMAGE =
   process.env.HA_IMAGE ?? "ghcr.io/home-assistant/home-assistant:stable";
 export const PORT = Number(process.env.HA_PORT ?? 18123);
@@ -443,6 +445,10 @@ const NAMED_IN_THE_REGISTRY = [
   "valve.garden_tap",
   "calendar.family",
   "todo.shopping_list",
+  // What the garage sensors left behind, see seed/custom_components.
+  "binary_sensor.garage_door_contact",
+  "sensor.garage_temperature",
+  "sensor.garage_sensor_battery",
 ];
 
 /**
@@ -799,6 +805,7 @@ export async function setUp(language: string): Promise<void> {
     "energy_unknown_references",
     "unknown_icons",
     "unused_blueprints",
+    "unknown_integration_entities",
   ]);
   await waitForBlueprintUpdate(connection);
   await ignoreOthers(connection);

@@ -301,8 +301,9 @@ function repair(
         typeof subject === "function"
           ? subject()
           : subject && names(language).name(subject);
+      // The row is the button: the title inside it does not take a click.
       await page
-        .getByText(repairTitle(language, key, about))
+        .getByRole("button", { name: repairTitle(language, key, about) })
         .first()
         .click();
       await page.getByRole("dialog").waitFor();
@@ -1059,6 +1060,11 @@ const repairs: Shot[] = [
   repair("energy-unknown-references", "energy_unknown_references"),
   repair("unknown-icons", "unknown_icons"),
   repair(
+    "unknown-integration-entities",
+    "unknown_integration_entities",
+    () => "garage_sensors",
+  ),
+  repair(
     "unused-blueprints",
     "unused_blueprints",
     "blueprints.doorbell_flash.name",
@@ -1331,6 +1337,89 @@ const more: Shot[] = [
     target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
     cutout: true,
     viewport: { width: 1000, height: 1200 },
+  },
+  {
+    // The entities nothing provides anymore, the garage sensors left
+    // behind: filtered on Not provided, all selected, and the menu with
+    // Delete selected open. The steps of the guide, in one picture.
+    name: "entities-not-provided",
+    path: "/config/entities",
+    async prepare(page) {
+      const label = (key: string) =>
+        localize(page, `ui.panel.config.entities.picker.${key}`);
+
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.components.subpage-data-table.filters",
+          ),
+        })
+        .first()
+        .click();
+      const states = page.locator("ha-filter-states");
+      await states.locator("ha-expansion-panel").click();
+      // Enabled is ticked by default, and would keep every other entity in.
+      // Exact: in plenty of languages, it is part of the word for disabled.
+      await states
+        .getByRole("option", {
+          name: await label("status.enabled"),
+          exact: true,
+        })
+        .click();
+      await states
+        .getByRole("option", {
+          name: await label("status.not_provided"),
+          exact: true,
+        })
+        .click();
+      // Ticking scrolled the pane: back to the top of the statuses.
+      await states.evaluate((element) => element.scrollIntoView());
+
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.components.subpage-data-table.enter_selection_mode",
+          ),
+        })
+        .click();
+      // The box in the header selects every row.
+      await page.locator("ha-data-table ha-checkbox").first().click();
+
+      const menu = page.locator("ha-dropdown[slot=selection-bar]").last();
+      await menu.locator("[slot=trigger]").click();
+      await highlight(menu.locator("ha-dropdown-item[value=delete_selected]"));
+      await page.waitForTimeout(500);
+    },
+    viewport: { width: 1280, height: 900 },
+  },
+  {
+    // An entity nothing provides anymore, opened: what Home Assistant says
+    // about it, word for word what people search for.
+    name: "entity-not-provided",
+    path: "/config/entities",
+    async prepare(page) {
+      await page.evaluate(() =>
+        document.querySelector("home-assistant")!.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: "binary_sensor.garage_door_contact" },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
+      );
+      const dialog = page.locator("ha-more-info-dialog");
+      await dialog.getByRole("dialog").waitFor();
+      await dialog.locator("ha-alert").first().waitFor();
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    // The message and the state under it. Its history is empty: nothing
+    // has provided it since Home Assistant started.
+    until: (page) =>
+      page.locator("ha-more-info-dialog state-card-content").first(),
+    cutout: true,
+    viewport: { width: 1000, height: 1000 },
   },
 ];
 

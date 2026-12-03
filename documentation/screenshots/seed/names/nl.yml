@@ -53,6 +53,8 @@ sensor:
   energy_meter: Energiemeter
   living_room_thermometer: Temperatuur woonkamer
   basement_humidity: Luchtvochtigheid kelder
+  garage_temperature: Temperatuur garage
+  garage_sensor_battery: Batterij garagesensor
 
 select:
   ghost_mood:
@@ -209,6 +211,7 @@ user:
 
 binary_sensor:
   front_door: Voordeur
+  garage_door_contact: Contact garagedeur
 
 climate:
   bedroom_thermostat: Thermostaat slaapkamer

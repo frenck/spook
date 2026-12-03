@@ -1,0 +1,179 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/05.remove-unavailable-entities.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/05.remove-unavailable-entities.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cddd500c147bd0c6",
+      "source": "32c6f80992838f4d",
+      "glossary": {
+        "device": "デバイス",
+        "integration": "統合"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "9eecf7159e2b0e39",
+      "source": "5f1a08c0541d8668",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "custom integration": "カスタム統合",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "repair": "修復",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "unavailable-or-no-longer-provided",
+      "hash": "b31605aa535982f1",
+      "source": "b0db8d47bc2fa11b",
+      "glossary": {
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "find-unavailable-entities",
+      "hash": "83ae85db873e1141",
+      "source": "19b5b261207d18c2",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Enabled": "有効",
+        "Template": "テンプレート",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "template": "テンプレート",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-entities-that-are-no-longer-provided",
+      "hash": "d4373b497361565e",
+      "source": "b8249eb410f5eebf",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "device": "デバイス",
+        "integration": "統合",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-a-custom-integration-you-removed",
+      "hash": "b565988dbe6b1879",
+      "source": "7cf9d47348130434",
+      "glossary": {
+        "custom integration": "カスタム統合",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-all-unavailable-entities-at-once",
+      "hash": "15803bd763314247",
+      "source": "60ce13e817f2daa3",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "script": "スクリプト",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-the-entity-is-still-provided",
+      "hash": "359c5766e3df36b1",
+      "source": "065d943ae84e45ce",
+      "glossary": {
+        "Delete": "削除",
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "integration entry": "統合エントリ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "check-what-still-used-them",
+      "hash": "894740b550e951f7",
+      "source": "a26715a1526bbdd9",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "unknown referenced entities": "参照先が不明なエンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "clear-their-history",
+      "hash": "8d032d13fc8f9caa",
+      "source": "85b94bc1ca93d9e9",
+      "glossary": {
+        "action": "アクション",
+        "entity": "エンティティ",
+        "repair": "修復",
+        "script": "スクリプト",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "know-when-something-drops-off",
+      "hash": "e7658a672bfcc7f5",
+      "source": "1e632dbf8a4f02f9",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

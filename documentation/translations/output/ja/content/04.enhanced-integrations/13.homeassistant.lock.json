@@ -203,12 +203,13 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "ac93a15db92f9f1a",
-      "source": "618ad4752863a8b6",
+      "hash": "52199f5db9409690",
+      "source": "e587f4124452e336",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Delete": "削除",
+        "cover": "カバー",
         "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -224,7 +225,7 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

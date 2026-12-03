@@ -1,0 +1,172 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/05.remove-unavailable-entities.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/05.remove-unavailable-entities.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "700f57db7626ca6c",
+      "source": "32c6f80992838f4d",
+      "glossary": {
+        "device": "apparaat",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "bacdfd87acd3f261",
+      "source": "5f1a08c0541d8668",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "action": "actie",
+        "automation": "automatisering",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "repair": "reparatie",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "unavailable-or-no-longer-provided",
+      "hash": "60b8f9fe72c0aeb4",
+      "source": "b0db8d47bc2fa11b",
+      "glossary": {
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "find-unavailable-entities",
+      "hash": "6d2d47a37509374e",
+      "source": "19b5b261207d18c2",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "Enabled": "Ingeschakeld",
+        "Template": "Sjabloon",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-entities-that-are-no-longer-provided",
+      "hash": "e19b13a747ef91e3",
+      "source": "b8249eb410f5eebf",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "device": "apparaat",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-a-custom-integration-you-removed",
+      "hash": "698ce74384327c1a",
+      "source": "7cf9d47348130434",
+      "glossary": {
+        "custom integration": "aangepaste integratie",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-all-unavailable-entities-at-once",
+      "hash": "c9dcdeac6d0b1299",
+      "source": "60ce13e817f2daa3",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "action": "actie",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-the-entity-is-still-provided",
+      "hash": "996c68105df2a016",
+      "source": "065d943ae84e45ce",
+      "glossary": {
+        "Delete": "Verwijderen",
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "action": "actie",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "check-what-still-used-them",
+      "hash": "e03b28e19fbe494c",
+      "source": "a26715a1526bbdd9",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "clear-their-history",
+      "hash": "3e8f45cd8e3d3ae5",
+      "source": "85b94bc1ca93d9e9",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit",
+        "repair": "reparatie",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "know-when-something-drops-off",
+      "hash": "1d0044aee1916451",
+      "source": "1e632dbf8a4f02f9",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
