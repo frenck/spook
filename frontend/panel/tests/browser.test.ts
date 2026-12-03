@@ -216,4 +216,24 @@ describe("the This browser page", () => {
     );
     expect(field(wrapper).props("modelValue")).toBeUndefined();
   });
+
+  it("says so when the window around the panel is not Home Assistant's", async () => {
+    const { hass } = browserHomeAssistant();
+    const { wrapper } = await mountPanel(hass, "/browser");
+    // Another origin: the browser refuses to tell its address.
+    vi.spyOn(window, "parent", "get").mockReturnValue({
+      get location(): Location {
+        throw new DOMException("Blocked a frame", "SecurityError");
+      },
+    } as unknown as Window);
+
+    field(wrapper).vm.$emit("update:modelValue", "dashboard-wall");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.browser_page.refused>",
+    );
+    expect(readBrowserDashboard(document)).toBeUndefined();
+    expect(field(wrapper).props("modelValue")).toBeUndefined();
+  });
 });

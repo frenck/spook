@@ -36,14 +36,16 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete (window as { navigation?: unknown }).navigation;
+  delete (window.navigator as { userActivation?: unknown }).userActivation;
 });
 
 /**
  * A browser with the Navigation API, and this many history entries of this
  * page: one when the app only rewrote the address, more once somebody went
- * to another page.
+ * to another page. `touched` once somebody tapped, clicked or typed on the
+ * page.
  */
-const withEntries = (count: number) => {
+const withEntries = (count: number, { touched = false } = {}) => {
   Object.defineProperty(window, "navigation", {
     configurable: true,
     value: {
@@ -53,7 +55,23 @@ const withEntries = (count: number) => {
       ],
     },
   });
+  Object.defineProperty(window.navigator, "userActivation", {
+    configurable: true,
+    value: { hasBeenActive: touched, isActive: false },
+  });
 };
+
+/** This window, with `document` swapped for a cookie jar of a test. */
+const withJar = (jar: object): Window =>
+  new Proxy(window, {
+    get(target, key) {
+      if (key === "document") {
+        return jar;
+      }
+      const value = Reflect.get(target, key, target) as unknown;
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
 
 describe("opening the dashboard of this browser", () => {
   it("goes to it when the browser opens the root address", () => {
@@ -143,6 +161,53 @@ describe("opening the dashboard of this browser", () => {
     expect(window.location.pathname).toBe("/config/areas/dashboard");
   });
 
+  it("leaves a page somebody opened in place of the default", () => {
+    // A dashboard action with `navigation_replace`: still one entry, but
+    // somebody tapped it.
+    choose("dashboard-hallway");
+    openedAt("/", "/config/areas/dashboard");
+    withEntries(1, { touched: true });
+    const heard = listen();
+
+    expect(openBrowserDashboard()).toBe(false);
+
+    expect(window.location.pathname).toBe("/config/areas/dashboard");
+    expect(heard).toEqual([]);
+  });
+
+  it("leaves a page somebody went to, also after a tap", () => {
+    choose("dashboard-hallway");
+    openedAt("/", "/config/areas/dashboard");
+    withEntries(2, { touched: true });
+
+    expect(openBrowserDashboard()).toBe(false);
+
+    expect(window.location.pathname).toBe("/config/areas/dashboard");
+  });
+
+  it("leaves the app be once it moved on, without user activation", () => {
+    // The Navigation API alone cannot tell a replace by somebody.
+    choose("dashboard-hallway");
+    openedAt("/", "/home");
+    withEntries(1);
+    delete (window.navigator as { userActivation?: unknown }).userActivation;
+
+    expect(openBrowserDashboard()).toBe(false);
+
+    expect(window.location.pathname).toBe("/home");
+  });
+
+  it("still goes from the root address after a tap", () => {
+    // The app did not pick anything yet, so nobody went anywhere either.
+    choose("dashboard-hallway");
+    openedAt("/");
+    withEntries(1, { touched: true });
+
+    expect(openBrowserDashboard()).toBe(true);
+
+    expect(window.location.pathname).toBe("/dashboard-hallway");
+  });
+
   it("leaves the app be once it moved on, without the Navigation API", () => {
     // It cannot tell the default dashboard from a page somebody went to.
     choose("dashboard-hallway");
@@ -176,17 +241,7 @@ describe("opening the dashboard of this browser", () => {
         written.push(line);
       },
     };
-    const page = new Proxy(window, {
-      get(target, key) {
-        if (key === "document") {
-          return jar;
-        }
-        const value = Reflect.get(target, key, target) as unknown;
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    });
-
-    openBrowserDashboard(page);
+    openBrowserDashboard(withJar(jar));
 
     expect(written).toEqual([
       `${BROWSER_DASHBOARD_COOKIE}=dashboard-hallway; Path=/; Max-Age=34560000; SameSite=Strict`,
@@ -205,23 +260,32 @@ describe("opening the dashboard of this browser", () => {
 
   it("does nothing in a browser that refuses cookies", () => {
     openedAt("/");
-    const page = new Proxy(window, {
-      get(target, key) {
-        if (key === "document") {
-          return {
-            get cookie(): string {
-              throw new DOMException("No cookies here", "SecurityError");
-            },
-          };
-        }
-        const value = Reflect.get(target, key, target) as unknown;
-        return typeof value === "function" ? value.bind(target) : value;
+    const page = withJar({
+      get cookie(): string {
+        throw new DOMException("No cookies here", "SecurityError");
       },
     });
 
     expect(openBrowserDashboard(page)).toBe(false);
 
     expect(window.location.pathname).toBe("/");
+  });
+
+  it("still goes when the browser reads cookies but refuses to write them", () => {
+    // The rest of the bundle runs after this: it must never throw.
+    openedAt("/");
+    const page = withJar({
+      get cookie() {
+        return `${BROWSER_DASHBOARD_COOKIE}=dashboard-hallway`;
+      },
+      set cookie(_line: string) {
+        throw new DOMException("No cookies here", "SecurityError");
+      },
+    });
+
+    expect(openBrowserDashboard(page)).toBe(true);
+
+    expect(window.location.pathname).toBe("/dashboard-hallway");
   });
 
   it("goes by the address bar when the browser keeps no record of it", () => {

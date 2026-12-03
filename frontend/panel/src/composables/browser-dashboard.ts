@@ -20,7 +20,9 @@ const read = (): string | undefined => {
 };
 
 // The iframe of the panel has no address of its own. The window around it
-// has Home Assistant's, and that says whether the cookie needs HTTPS.
+// has Home Assistant's, and that says whether the cookie needs HTTPS. A
+// window around it of another origin throws on that: then this is not the
+// address of Home Assistant either, and the pick fails as refused.
 const secure = (): boolean => window.parent.location.protocol === "https:";
 
 export const useBrowserDashboard = () => {
@@ -31,6 +33,8 @@ export const useBrowserDashboard = () => {
    * undefined. False when the browser did not keep it.
    */
   const pick = (path: string | undefined): boolean => {
+    // Refused cookies throw, and so does a window around the panel that is
+    // not Home Assistant's.
     let kept: boolean;
     try {
       kept = writeBrowserDashboard(document, path, secure());

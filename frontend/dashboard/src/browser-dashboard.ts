@@ -11,7 +11,8 @@
  * The entry runs this before anything else of the bundle. Mostly, the
  * bundle is there before the frontend picked its default, and nobody sees
  * that one. On a slow load the frontend is first: then it shows its default
- * for a moment, and this takes over from there.
+ * for a moment, and this takes over from there. Unless somebody did
+ * something on the page in that moment: then they are left where they are.
  */
 import {
   readBrowserDashboard,
@@ -31,16 +32,25 @@ const openedPath = (page: Window): string => {
 };
 
 /**
- * Whether the app only ever rewrote the address of the entry the browser
- * opened, never went to another page. Home Assistant picks its default in
- * place of the root address, a page somebody goes to is a new entry. Only
- * the Navigation API can tell, so without it, nobody went anywhere only
- * while the address is the root address still.
+ * Whether nobody went anywhere yet: the app shows what it picked itself.
+ *
+ * While the address is the root address, the app did not even pick. After
+ * that, Home Assistant's default takes the place of the root address, and
+ * so does a page somebody opens with a replace. Somebody, though: going
+ * anywhere takes a tap, a click or a key, and the browser remembers one
+ * from the moment the page opened. A page somebody went to the usual way
+ * is a new entry in the history, which the Navigation API counts. Without
+ * either, there is no telling, and the app is left be.
  */
-const stillOnOpenedEntry = (page: Window): boolean => {
+const nobodyWentAnywhere = (page: Window): boolean => {
+  if (page.location.pathname === ROOT_PATH) {
+    return true;
+  }
+
   const { navigation } = page as { navigation?: Navigation };
-  if (!navigation) {
-    return page.location.pathname === ROOT_PATH;
+  const { userActivation } = page.navigator;
+  if (!navigation || !userActivation || userActivation.hasBeenActive) {
+    return false;
   }
 
   return (
@@ -72,18 +82,23 @@ export const openBrowserDashboard = (page: Window = window): boolean => {
   }
 
   // Another 400 days from now: a browser that opens Home Assistant keeps
-  // its choice for good.
-  writeBrowserDashboard(
-    page.document,
-    dashboard,
-    page.location.protocol === "https:",
-  );
+  // its choice for good. A browser that reads cookies but refuses to write
+  // them still opens the dashboard, it only forgets it sooner.
+  try {
+    writeBrowserDashboard(
+      page.document,
+      dashboard,
+      page.location.protocol === "https:",
+    );
+  } catch {
+    // Nothing to renew then.
+  }
 
   // A late bundle can find the app on the default dashboard already, which
   // it takes over from, or on a page somebody went to, which it leaves be.
   if (
     openedPath(page) !== ROOT_PATH ||
-    !stillOnOpenedEntry(page) ||
+    !nobodyWentAnywhere(page) ||
     isOn(page, dashboard)
   ) {
     return false;
