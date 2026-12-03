@@ -81,6 +81,7 @@
       "about": "About",
       "whatIs": "What is Spook?",
       "whatsNew": "What's new",
+      "blog": "Blog",
       "history": "Background & history",
       "development": "Development",
       "security": "Security",
@@ -171,6 +172,23 @@
     "older": "Looking for an older one? Every release since the first is on GitHub.",
     "failed": "The release notes could not be loaded here. They are all on GitHub.",
     "all": "All releases"
+  },
+  "blog": {
+    "title": "Blog",
+    "headline": "Blog",
+    "description": "News about Spook, what is new in a release, and the longer stories behind it. Written by Frenck.",
+    "feed": "RSS feed",
+    "updated": "Updated",
+    "kinds": {
+      "release": "Release",
+      "article": "Article",
+      "announcement": "Announcement"
+    },
+    "empty": {
+      "title": "Nothing posted yet",
+      "description": "The first post is still being written. Until then, the news of every release is on What's new.",
+      "whatsNew": "See what's new"
+    }
   },
   "catalog": {
     "all": "All",

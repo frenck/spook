@@ -113,10 +113,28 @@ const alternates = computed(() => {
   ];
 });
 
+// The feeds of the blog, on every page: a feed reader given just
+// `spook.boo` finds them on the home page.
+const feeds = [
+  {
+    rel: "alternate",
+    type: "application/rss+xml",
+    title: "Spook blog (RSS)",
+    href: siteUrl("/blog/feed.xml"),
+  },
+  {
+    rel: "alternate",
+    type: "application/atom+xml",
+    title: "Spook blog (Atom)",
+    href: siteUrl("/blog/atom.xml"),
+  },
+];
+
 useHead({
   link: computed(() => [
     { rel: "canonical", href: canonical.value },
     ...alternates.value,
+    ...feeds,
   ]),
   meta: computed(() =>
     translated.value && !INDEX_TRANSLATIONS

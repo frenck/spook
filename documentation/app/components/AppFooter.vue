@@ -32,6 +32,7 @@ const columns = computed<FooterColumn[]>(() =>
       children: [
         { label: "whatIs", to: "/about" },
         { label: "whatsNew", to: "/whats-new" },
+        { label: "blog", to: "/blog" },
         { label: "history", to: "/background-and-history" },
         { label: "development", to: "/development" },
         { label: "security", to: "/security" },
