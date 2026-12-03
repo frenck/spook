@@ -10,13 +10,16 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import email.message
 import hashlib
+import http.client
 import importlib.util
 import json
 from pathlib import Path
 import sys
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
+import urllib.error
 
 import pytest
 
@@ -695,3 +698,164 @@ def test_upstream_text_is_code_in_the_summary() -> None:
         "'[Review needed](https://example.com) `x`' ``"
     )
     assert report == [expected]
+
+
+def _busy(code: int, retry_after: str | None = None) -> Exception:
+    """Return how GitHub answers when it turns a request away."""
+    headers = email.message.Message()
+    if retry_after is not None:
+        headers["Retry-After"] = retry_after
+    return urllib.error.HTTPError("https://example.com", code, "busy", headers, None)
+
+
+class _Answer:
+    """What `urlopen` hands back: a response to read, once."""
+
+    def __init__(self, body: bytes) -> None:
+        self._body = body
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        """Return the body."""
+        return self._body
+
+
+@pytest.fixture(name="answers")
+def answers_fixture(monkeypatch: pytest.MonkeyPatch) -> tuple[list[Any], list[float]]:
+    """Have GitHub answer from a list, and keep the waits instead of waiting."""
+    queue: list[Any] = []
+    waits: list[float] = []
+
+    def _urlopen(*_: Any, **__: Any) -> _Answer:
+        answer = queue.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return _Answer(answer)
+
+    monkeypatch.setattr(script.urllib.request, "urlopen", _urlopen)
+    monkeypatch.setattr(script.time, "sleep", waits.append)
+    return queue, waits
+
+
+def test_a_read_github_turns_away_is_asked_again(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """Too many requests, a server error, a dropped connection: asked again."""
+    queue, waits = answers
+    queue.extend(
+        [
+            _busy(429),
+            _busy(502),
+            http.client.RemoteDisconnected("closed"),
+            b"there",
+        ]
+    )
+
+    assert script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md") == b"there"
+    assert waits == [5, 10, 20]
+
+
+def test_a_read_waits_as_long_as_github_asks_up_to_a_minute(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """GitHub says how long in seconds: that long, but never past a minute."""
+    queue, waits = answers
+    queue.extend([_busy(429, "7"), _busy(429, "3600"), b"there"])
+
+    assert script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md") == b"there"
+    assert waits == [7, 60]
+
+
+def test_a_read_still_turned_away_after_three_more_tries_fails(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """GitHub keeps turning it away: the check says so, after three more tries."""
+    queue, waits = answers
+    queue.extend([_busy(429)] * 4)
+
+    with pytest.raises(script.GitHubError, match="429"):
+        script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md")
+    assert waits == [5, 10, 20]
+
+
+@pytest.mark.parametrize(
+    "dropped",
+    [
+        urllib.error.URLError("no route"),
+        TimeoutError(),
+        http.client.IncompleteRead(b"half"),
+    ],
+    ids=["unreachable", "timed out", "cut off halfway"],
+)
+def test_a_read_whose_connection_failed_is_asked_again(
+    answers: tuple[list[Any], list[float]], dropped: Exception
+) -> None:
+    """No answer, or half of one: asked again."""
+    queue, waits = answers
+    queue.extend([dropped, b"there"])
+
+    assert script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md") == b"there"
+    assert waits == [5]
+
+
+def test_a_403_with_a_time_to_come_back_is_asked_again(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """GitHub's secondary rate limit: a 403 that says when to come back."""
+    queue, waits = answers
+    queue.extend([_busy(403, "30"), b"there"])
+
+    assert script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md") == b"there"
+    assert waits == [30]
+
+
+def test_a_file_that_is_not_there_is_not_asked_for_again(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """Not found is an answer, not GitHub being busy."""
+    queue, waits = answers
+    queue.append(_busy(404))
+
+    assert script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md") is None
+    assert waits == []
+
+
+def test_another_error_is_not_asked_for_again(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """A refusal that is not about being busy fails right away."""
+    queue, waits = answers
+    queue.append(_busy(403))
+
+    with pytest.raises(script.GitHubError, match="403"):
+        script.GitHub(None).raw(REPOSITORY, "v0.9.0", "README.md")
+    assert waits == []
+
+
+def test_a_write_github_turns_away_is_not_sent_again(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """A second one could file a second issue: a write fails right away."""
+    queue, waits = answers
+    queue.extend([_busy(502), b"{}"])
+
+    with pytest.raises(script.GitHubError, match="502"):
+        script.GitHub("token").create_issue(REPOSITORY, "title", "body")
+    assert waits == []
+
+
+def test_a_write_whose_connection_failed_says_so(
+    answers: tuple[list[Any], list[float]],
+) -> None:
+    """Not sent again, and said as the check says what went wrong."""
+    queue, waits = answers
+    queue.append(urllib.error.URLError("no route"))
+
+    with pytest.raises(script.GitHubError, match="no route"):
+        script.GitHub("token").create_issue(REPOSITORY, "title", "body")
+    assert waits == []
