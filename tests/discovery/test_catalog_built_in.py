@@ -227,6 +227,56 @@ def test_a_built_in_entry_loads(tmp_path: Path) -> None:
     )
 
 
+def test_a_rule_loads_with_what_it_found(tmp_path: Path) -> None:
+    """A rule of every kind can say `device`, the others keep the entry's word."""
+    built_in = _built_in()
+    for rule, device in zip(
+        built_in["rules"], ("Air conditioner", "Amplifier", None), strict=True
+    ):
+        if device is not None:
+            rule["device"] = device
+    _write(tmp_path, built_in)
+
+    entry = load_catalog(tmp_path)["gree_infrared"]
+
+    assert [rule.device for rule in entry.infrared] == [
+        "Air conditioner",
+        "Amplifier",
+        None,
+    ]
+
+
+@pytest.mark.parametrize("device", ["", 42])
+def test_the_schema_turns_away_a_rule_s_device(device: Any) -> None:
+    """When a rule says what it found, it says it in words."""
+    entry = _built_in()
+    _exclusive(entry)["device"] = device
+
+    with pytest.raises(probatio.Invalid):
+        CATALOG_ENTRY(entry)
+
+
+def test_a_rule_loads_whether_it_needs_an_emitter(tmp_path: Path) -> None:
+    """Left out, it does. Only a rule set up with the receiver alone says so."""
+    built_in = _built_in()
+    _exclusive(built_in)["emitter"] = False
+    _write(tmp_path, built_in)
+
+    entry = load_catalog(tmp_path)["gree_infrared"]
+
+    assert [rule.emitter for rule in entry.infrared] == [True, True, False]
+
+
+@pytest.mark.parametrize("emitter", [True, 0, "false"])
+def test_the_schema_turns_away_a_rule_s_emitter(emitter: Any) -> None:
+    """Needing one is the default: only `false` is something to say."""
+    entry = _built_in()
+    _frame(entry)["emitter"] = emitter
+
+    with pytest.raises(probatio.Invalid):
+        CATALOG_ENTRY(entry)
+
+
 def test_an_integration_home_assistant_does_not_have_yet_stays_off(
     tmp_path: Path,
 ) -> None:

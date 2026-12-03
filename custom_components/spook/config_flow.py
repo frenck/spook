@@ -23,7 +23,7 @@ from homeassistant.loader import async_get_custom_components, async_get_integrat
 
 from .const import DOMAIN, LOGGER, NEWSLETTER_URL, REPOSITORY_URL, SPONSOR_URL
 from .discovery import DATA_DISCOVERY, marketplace
-from .discovery.guards import async_candidates_to_offer, async_has_infrared_emitter
+from .discovery.guards import async_candidates_to_offer, async_needs_infrared_emitter
 from .discovery.infrared import InfraredServiceInfo
 
 if TYPE_CHECKING:
@@ -290,20 +290,29 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Explain what was heard, for an integration Home Assistant has."""
-        if user_input is None:
-            # Shown again, as when somebody opens the card once more.
-            candidates = await self._async_candidates()
-            if candidates:
-                self._pick(candidates[0])
-            return self._async_show_explain()
+        # Shown again, as when somebody opens the card once more, or set up
+        # from a form that stood open while receivers came and went: go on
+        # with what is there right now.
+        # Nothing left that it heard: the receiver went too. Handing over
+        # now would end in the integration turning it away, which Spook
+        # takes as a refusal, also for when the receiver is back.
+        candidates = await self._async_candidates()
+        if not candidates:
+            return self.async_abort(reason="not_needed")
 
-        # Its setup stops right away without an emitter. Gone since the card
-        # went up: say so, instead of a setup that ends before it starts.
-        if not async_has_infrared_emitter(self.hass):
+        self._pick(candidates[0])
+
+        # Its setup stops right away without an emitter, when it needs one.
+        # Gone since the card went up, or the device it is left with needs
+        # one: say so, instead of a setup that ends before it starts.
+        if async_needs_infrared_emitter(self.hass, self._device):
             return self.async_abort(
                 reason="no_infrared_emitter",
                 description_placeholders=self._discovery_placeholders(),
             )
+
+        if user_input is None:
+            return self._async_show_explain()
 
         await self._async_start_integration()
         return await self.async_step_finish()
@@ -329,6 +338,13 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self._device = device
         self._entry = self.hass.data[DATA_DISCOVERY].catalog[device.domain]
 
+        # One card for an integration can stand for more than one device,
+        # and the one to go on with can change while it is up. Its title
+        # follows, so it never says something else than the card does.
+        placeholders = self.context.get("title_placeholders")
+        if device.card_per_integration and placeholders:
+            placeholders["device"] = device.device or self._entry.device
+
     async def _async_candidates(self) -> list[DiscoveredDevice]:
         """Return the integrations to offer for the device, as things are now.
 
@@ -339,8 +355,10 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         if (discovery := self.hass.data.get(DATA_DISCOVERY)) is None:
             return []
 
-        candidates = discovery.async_candidates(self._device)
+        # The scan can take a while: what was heard is read after it, so a
+        # receiver that left meanwhile is not on the list.
         installed = await async_get_custom_components(self.hass)
+        candidates = discovery.async_candidates(self._device)
         return [
             candidate for candidate in candidates if candidate.domain in installed
         ] or candidates

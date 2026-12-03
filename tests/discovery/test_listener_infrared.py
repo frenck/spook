@@ -11,6 +11,7 @@ from datetime import timedelta
 import json
 from typing import TYPE_CHECKING, Any
 
+from infrared_protocols.codes.lg.tv import LGTVCode
 from infrared_protocols.codes.nad.amplifier import NADAmplifierCode
 from infrared_protocols.commands.daikin_ac import DaikinAcMode
 from infrared_protocols.commands.daikin_arc import DaikinArcCommand
@@ -104,6 +105,33 @@ LG = CatalogEntry(
     infrared=(InfraredRule(kind="F", decoders=("LgAcCommand", "LgAcFixedCommand")),),
 )
 
+# Both of LG's: the air conditioner and the TV, each with its own word for
+# what was heard.
+LG_BOTH = CatalogEntry(
+    domain="lg_infrared",
+    repository=None,
+    name="LG Infrared",
+    device="Something of LG's",
+    card_per_integration=True,
+    infrared=(
+        InfraredRule(
+            kind="F",
+            decoders=("LgAcCommand", "LgAcFixedCommand"),
+            device="Air conditioner (LG protocol)",
+        ),
+        InfraredRule(
+            kind="B",
+            decoders=("NECCommand",),
+            address=0xFB04,
+            codes=("lg.tv.LGTVCode",),
+            commands=3,
+            exclusive=("HDMI_2",),
+            device="LG TV",
+            emitter=False,
+        ),
+    ),
+)
+
 # Not in the catalog. Daikin's ARC remotes speak a protocol whose decoder
 # joins the bursts a receiver split one press into. The four decoders the
 # catalog names cannot do that yet.
@@ -123,7 +151,7 @@ VOLUME_DOWN = list(NADAmplifierCode.VOLUME_DOWN.to_command().get_raw_timings())
 MUTE = list(NADAmplifierCode.MUTE.to_command().get_raw_timings())
 ZONE_POWER_ON = list(NADAmplifierCode.ZONE_POWER_ON.to_command().get_raw_timings())
 
-# A button on NAD's address its table does not have: another maker's remote.
+# A button on NAD's address its table does not have.
 NOT_NAD = list(NECCommand(address=0x7C87, command=0).get_raw_timings())
 
 DAIKIN_ARC_COOL = list(
@@ -134,7 +162,6 @@ DAIKIN_ARC_COOL = list(
 IDLE = 10000
 
 RECEIVER = "infrared.living_room"
-OTHER_RECEIVER = "infrared.bedroom"
 
 
 def _split(timings: list[int], *, idle_space: bool = False) -> list[list[int]]:
@@ -522,46 +549,41 @@ async def test_an_address_rule_skips_a_button_outside_the_table(
     assert heard.found == [("nad_infrared", InfraredServiceInfo(receiver=RECEIVER))]
 
 
-async def test_a_button_outside_the_table_silences_a_shared_address(
+async def test_an_exclusive_rule_skips_a_button_outside_the_table(
     hass: HomeAssistant,
 ) -> None:
-    """Another maker's remote on a shared address: not NAD, on that receiver."""
-    await _set_up_infrared(hass)
-    living_room = await _add_receiver(hass)
-    bedroom = await _add_receiver(hass, "bedroom")
-    _, heard = await _listener(hass, NAD_EXCLUSIVE)
-
-    _press(living_room, VOLUME_UP)
-    _press(living_room, NOT_NAD)
-    _press(living_room, VOLUME_DOWN)
-    _press(living_room, ZONE_POWER_ON)
-    assert heard.found == []
-
-    _press(bedroom, VOLUME_UP)
-    _press(bedroom, VOLUME_DOWN)
-    _press(bedroom, ZONE_POWER_ON)
-    assert heard.found == [
-        ("nad_infrared", InfraredServiceInfo(receiver=OTHER_RECEIVER))
-    ]
-
-
-async def test_a_silenced_rule_stays_silent_through_a_blip(
-    hass: HomeAssistant,
-) -> None:
-    """A receiver off the network for a moment: the other remote is still there."""
+    """On a shared address too: real remotes have more buttons than the library."""
     await _set_up_infrared(hass)
     receiver = await _add_receiver(hass)
     _, heard = await _listener(hass, NAD_EXCLUSIVE)
-    _press(receiver, NOT_NAD)
-
-    receiver._attr_available = False  # noqa: SLF001
-    receiver.async_write_ha_state()
-    receiver._attr_available = True  # noqa: SLF001
-    receiver.async_write_ha_state()
 
     _press(receiver, VOLUME_UP)
+    _press(receiver, NOT_NAD)
     _press(receiver, VOLUME_DOWN)
+    assert heard.found == []
+
     _press(receiver, ZONE_POWER_ON)
+    assert heard.found == [("nad_infrared", InfraredServiceInfo(receiver=RECEIVER))]
+
+
+async def test_an_exclusive_rule_never_reports_without_its_own_button(
+    hass: HomeAssistant,
+) -> None:
+    """Every other button of the table, again and again: not one only NAD sends."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, NAD_EXCLUSIVE)
+
+    shared = [
+        list(code.to_command().get_raw_timings())
+        for code in NADAmplifierCode
+        if code is not NADAmplifierCode.ZONE_POWER_ON
+    ]
+    assert len(shared) > NAD_EXCLUSIVE.infrared[0].commands
+    for _ in range(3):
+        for timings in shared:
+            _press(receiver, timings)
+
     assert heard.found == []
 
 
@@ -582,6 +604,30 @@ async def test_an_exclusive_rule_needs_a_button_only_that_maker_has(
     async_fire_time_changed(hass)
     _press(receiver, ZONE_POWER_ON)
     assert len(heard.found) == 1
+
+
+async def test_each_rule_says_what_it_found(hass: HomeAssistant) -> None:
+    """One entry, two devices: the rule that heard it names the device."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, LG_BOTH)
+
+    _press(receiver, LG_COOL)
+    for code in (LGTVCode.VOLUME_UP, LGTVCode.MUTE, LGTVCode.HDMI_2):
+        _press(receiver, list(code.to_command().get_raw_timings()))
+
+    assert heard.found == [
+        (
+            "lg_infrared",
+            InfraredServiceInfo(
+                receiver=RECEIVER, device="Air conditioner (LG protocol)"
+            ),
+        ),
+        (
+            "lg_infrared",
+            InfraredServiceInfo(receiver=RECEIVER, device="LG TV", emitter=False),
+        ),
+    ]
 
 
 async def test_stopping_forgets_everything(hass: HomeAssistant) -> None:

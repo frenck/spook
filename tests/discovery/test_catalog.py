@@ -1308,3 +1308,49 @@ async def test_no_infrared_look_alike_matches(
     assert look_alikes
     for fixture in look_alikes:
         assert not await _heard_by(hass, entry, fixture), fixture["about"]
+
+
+@pytest.mark.parametrize(
+    ("about", "device", "emitter"),
+    [
+        (
+            "An LG air conditioner remote: cool to 22 °C",
+            "Air conditioner (LG protocol)",
+            True,
+        ),
+        ("An LG TV remote: volume up, mute, HDMI 2", "LG TV", False),
+    ],
+    ids=["air conditioner", "TV"],
+)
+async def test_lg_s_remotes_are_heard_by_lg_alone_as_their_own_device(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    about: str,
+    device: str,
+    emitter: bool,  # noqa: FBT001
+) -> None:
+    """Through every built-in entry: one card, for the device the remote is for.
+
+    LG's TV is set up with the receiver alone, its air conditioner needs an
+    emitter.
+    """
+    [fixture] = [
+        each
+        for each in fixtures("lg_infrared", "matches", "infrared")
+        if each["about"].startswith(about)
+    ]
+    assert await async_setup_component(hass, "infrared", {})
+
+    found: list[tuple[str, str | None, bool]] = []
+    listener = InfraredListener(
+        hass,
+        _built_in_entries(monkeypatch).values(),
+        lambda entry, info: found.append((entry.domain, info.device, info.emitter)),
+        lambda _gone: None,
+    )
+    await listener.async_start()
+    for frame in fixture.get("frames", [fixture.get("timings")]):
+        listener.async_hear("infrared.receiver", frame)
+    await listener.async_stop()
+
+    assert found == [("lg_infrared", device, emitter)]

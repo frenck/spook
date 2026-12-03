@@ -119,6 +119,8 @@ class AppsRule:
 
 
 @dataclass(frozen=True, slots=True)
+# One field per thing a rule can say, like `Check`.
+# pylint: disable-next=too-many-instance-attributes
 class InfraredRule:
     """What a remote control sends, that tells its maker apart.
 
@@ -132,6 +134,12 @@ class InfraredRule:
     codes: tuple[str, ...] = ()
     commands: int = 1
     exclusive: tuple[str, ...] = ()
+
+    #: What the device is, when it is something else than the entry says.
+    device: str | None = None
+
+    #: Whether its integration needs an infrared emitter to set it up.
+    emitter: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,7 +326,12 @@ def _infrared_rule(rule: dict[str, Any]) -> InfraredRule:
     """Return an infrared rule of an entry the schema passed."""
     match: dict[str, Any] = rule["match"]
     if "decoders" in match:
-        return InfraredRule(kind=rule["kind"], decoders=tuple(match["decoders"]))
+        return InfraredRule(
+            kind=rule["kind"],
+            decoders=tuple(match["decoders"]),
+            device=rule.get("device"),
+            emitter=rule.get("emitter", True),
+        )
 
     return InfraredRule(
         kind=rule["kind"],
@@ -327,6 +340,8 @@ def _infrared_rule(rule: dict[str, Any]) -> InfraredRule:
         codes=tuple(match["codes"]),
         commands=rule["commands"],
         exclusive=tuple(match.get("exclusive", ())),
+        device=rule.get("device"),
+        emitter=rule.get("emitter", True),
     )
 
 
