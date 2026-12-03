@@ -40,7 +40,11 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.ulid import ulid_now
 
 from .const import DOMAIN, LOGGER
-from .core_compat import async_get_panel_changes, async_set_panel_changes
+from .core_compat import (
+    async_get_panel_changes,
+    async_get_panels,
+    async_set_panel_changes,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
@@ -268,6 +272,7 @@ class SidebarShortcuts:
         }
         # The IDs of the shortcuts in the sidebar right now. One whose path
         # somebody else had first is not.
+        # One another integration has put its own panel over is not either.
         self._registered: set[str] = set()
         self._running = False
         self._cancel_start: CALLBACK_TYPE | None = None
@@ -393,15 +398,13 @@ class SidebarShortcuts:
         # Out of the sidebar under the old path, in under the new one. The
         # same path is registered again over itself, which also gives one
         # that had its path taken at startup another try.
-        was_registered = self.is_registered(shortcut_id)
         if path != current.path:
             self._async_unregister(current)
         self._shortcuts[shortcut_id] = changed
         self._async_schedule_save()
         if self._running:
             self._async_register(changed)
-        if not was_registered:
-            self._async_tell_frontends(changed)
+        self._async_tell_frontends(changed)
 
         return changed
 
@@ -414,9 +417,7 @@ class SidebarShortcuts:
         if (shortcut := self._shortcuts.pop(shortcut_id, None)) is None:
             raise SidebarShortcutError(NOT_FOUND)
 
-        if self.is_registered(shortcut_id):
-            self._async_unregister(shortcut)
-        else:
+        if not self._async_unregister(shortcut):
             self._async_tell_frontends(shortcut)
         self._async_schedule_save()
 
@@ -443,6 +444,12 @@ class SidebarShortcuts:
         same page. That one stays, and Spook's waits until it is changed or
         the next start.
         """
+        # Another integration can put its own panel over a shortcut's, Home
+        # Assistant does not ask whose it was. Then it is theirs, and Spook's
+        # gives way like one whose path was taken at startup.
+        if not self._async_panel_is_ours(shortcut.path):
+            self._registered.discard(shortcut.shortcut_id)
+
         already_ours = shortcut.shortcut_id in self._registered
         try:
             frontend.async_register_built_in_panel(
@@ -488,13 +495,27 @@ class SidebarShortcuts:
             self._hass.bus.async_fire(EVENT_PANELS_UPDATED)
 
     @callback
-    def _async_unregister(self, shortcut: SidebarShortcut) -> None:
-        """Take one shortcut out of the sidebar, if Spook put it there."""
+    def _async_unregister(self, shortcut: SidebarShortcut) -> bool:
+        """Take one shortcut out of the sidebar, if Spook put it there.
+
+        Returns whether a panel went. Not one another integration has put
+        over it since: that one stays theirs.
+        """
         if shortcut.shortcut_id not in self._registered:
-            return
+            return False
 
         self._registered.discard(shortcut.shortcut_id)
+        if not self._async_panel_is_ours(shortcut.path):
+            return False
+
         frontend.async_remove_panel(self._hass, shortcut.path, warn_if_unknown=False)
+        return True
+
+    @callback
+    def _async_panel_is_ours(self, path: str) -> bool:
+        """Return whether the panel at this path is a shortcut's."""
+        panel = async_get_panels(self._hass).get(path)
+        return panel is not None and panel.component_name == COMPONENT_NAME
 
     async def async_remove(self) -> None:
         """Remove what is on disk, and never write it again.

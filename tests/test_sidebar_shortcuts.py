@@ -704,6 +704,75 @@ async def test_a_path_somebody_else_has_stays_theirs(
     assert _panels(hass)["config/logs"].sidebar_title == "Theirs"
 
 
+async def test_a_panel_put_over_a_shortcut_stays_theirs(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a panel another integration puts over a shortcut is left alone.
+
+    With `update=True`, Home Assistant hands the path over without asking
+    whose it was. Changing the shortcut does not put it back over theirs,
+    and removing it does not take theirs away. Every frontend still hears
+    of each, once.
+    """
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    shortcut_id = (await _create(client))["result"]["shortcuts"][0]["shortcut_id"]
+    frontend.async_register_built_in_panel(
+        hass,
+        "custom",
+        "Theirs",
+        "mdi:math-log",
+        frontend_url_path="config/tools",
+        update=True,
+    )
+    updates = async_capture_events(hass, EVENT_PANELS_UPDATED)
+
+    response = await _ask(
+        client, {"type": UPDATE, "shortcut_id": shortcut_id, "title": "Mine"}
+    )
+
+    assert response["success"], response
+    [shortcut] = response["result"]["shortcuts"]
+    assert shortcut["title"] == "Mine"
+    assert shortcut["registered"] is False
+    assert _panels(hass)["config/tools"].sidebar_title == "Theirs"
+    assert len(updates) == 1
+
+    updates.clear()
+    response = await _ask(client, {"type": DELETE, "shortcut_id": shortcut_id})
+
+    assert response["result"] == {"shortcuts": []}
+    assert _panels(hass)["config/tools"].sidebar_title == "Theirs"
+    assert len(updates) == 1
+
+
+async def test_unloading_leaves_a_panel_put_over_a_shortcut(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test unloading Spook leaves a panel put over a shortcut in place.
+
+    The shortcut is kept, and gives way at the next start like any other
+    whose path is taken.
+    """
+    entry: MockConfigEntry = await set_up_spook()
+    client = await hass_ws_client(hass)
+    await _create(client)
+    frontend.async_register_built_in_panel(
+        hass,
+        "custom",
+        "Theirs",
+        "mdi:math-log",
+        frontend_url_path="config/tools",
+        update=True,
+    )
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _panels(hass)["config/tools"].sidebar_title == "Theirs"
+    assert len(hass.data[DATA_SIDEBAR_SHORTCUTS].shortcuts()) == 1
+
+
 async def test_shortcuts_wait_for_home_assistant_to_start(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
