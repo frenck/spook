@@ -104,11 +104,14 @@ On a fan, the number is a step of its speed: `fan-speed-4` goes on after Materia
 
 On a thing that counts, the number is how many: `advent-candles-2` has two of its four candles burning.
 
+## Protocols and open projects
+
+The protocols and open projects of the Home Assistant world are in, like Thread, KNX, Zigbee2MQTT and Node-RED. Each is the project's own mark, redrawn as one filled path at the size and weight of `mdi:zigbee` and `mdi:z-wave`. Take the shape from the project's mark, not from another icon set. A mark that needs its colours, or detail finer than 24 pixels holds, gets simplified the way Material Design Icons simplified its brand icons. Words under a mark go. When nothing recognisable is left, it stays out.
+
 ## What stays out
 
-- Brands and logos, and the shape of one company's product. A pendant light is a thing, a lamp by its product name is not.
-- Protocol marks, like Matter and Thread: trademarks with rules of their own.
-- Anything `mdi:` has under another name. That gets a keyword on our side at most, not an icon.
+- Companies and their products: no car makers, TV channels, shops or parcel services, and not the shape of one maker's device. A pendant light is a thing, a lamp by its product name is not.
+- Anything `mdi:` has under another name. That gets a keyword on our side at most, not an icon. That counts the logos the frontend of Home Assistant draws under `mdi:` itself, like `mdi:matter` and `mdi:esphome`.
 
 ## Keywords
 
