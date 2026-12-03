@@ -3056,6 +3056,29 @@ def test_the_views_read_what_is_left() -> None:
     assert registry_lookups_in_reading(reading, "areas") == {"Attic"}
 
 
+@pytest.mark.parametrize(
+    ("template", "not_entity_ids"),
+    [
+        (
+            "{{ states['cover.blind.current_position'] }}",
+            {"cover.blind.current_position"},
+        ),
+        ("{{ states['cover.blind'] }}", set()),
+        # No dot: the subscript is a domain, not an entity.
+        ("{{ states['cover'] }}", set()),
+        # Built from pieces, it is whatever it is when it renders.
+        ("{{ states['cover.' ~ 'blind.position'] }}", set()),
+    ],
+)
+def test_a_states_subscript_is_no_entity_id(
+    template: str, not_entity_ids: set[str]
+) -> None:
+    """`states[...]` with a dot looks up one entity, like `states(...)` does."""
+    reading = whole_literal_lookups(read_template(template, _CARD_VARIABLES))
+
+    assert not_entity_ids_in_reading(reading) == not_entity_ids
+
+
 # The bare names a template reads, not calls, without giving them a value.
 
 

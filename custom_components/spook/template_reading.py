@@ -5451,12 +5451,14 @@ def entity_ids_in_template(
 # The lookups of the state machine that take what they are handed as entity
 # IDs and nothing else. Handed text that is no entity ID, `states`,
 # `is_state`, `state_attr` and the rest find nothing, and the two translated
-# ones raise. `expand` too: it takes a list, a group or a state as well, but
-# text it only takes as one entity ID, commas and all. Not `closest` and
-# `distance`, which take a place as text too.
+# ones raise. So does `states['cover.blind.position']`: with a dot in it, the
+# subscript is an entity ID or the template fails. `expand` too: it takes a
+# list, a group or a state as well, but text it only takes as one entity ID,
+# commas and all. Not `closest` and `distance`, which take a place as text too.
 _ONE_ENTITY_LOOKUPS = frozenset(
     {"expand", "has_value", "is_state", "is_state_attr", "state_attr"}
     | {"state_attr_translated", "state_translated", "states"}
+    | {_STATES_SUBSCRIPT.lookup}
 )
 
 
