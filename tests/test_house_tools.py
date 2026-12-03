@@ -807,6 +807,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "words": "Bearer authentication is enabled on the hub",
             "short": "retried with Basic dTpw after a 401",
             "parsed": urlsplit("http://admin:hunter2@hub.local/api"),
+            "relative": urlsplit("//alice:secret@hub.local/status"),
         },
     )
 
@@ -822,6 +823,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "words": REDACTED,
         "short": f"retried with Basic {REDACTED} after a 401",
         "parsed": f"http://{REDACTED}@hub.local/api",
+        "relative": f"//{REDACTED}@hub.local/status",
     }
 
 

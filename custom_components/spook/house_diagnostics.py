@@ -174,10 +174,15 @@ def _named_tuple_as_plain(value: Any) -> Any:
     """Return a named tuple by its fields, a parsed URL as its URL.
 
     A parsed URL is a named tuple too, but its login sits inside the
-    `netloc` field, which no key check catches. As a URL again, the text
-    check takes the login out.
+    `netloc` field, which no key check catches. It goes here, before the
+    URL is put back together: the text check finds a login only after a
+    scheme, and `//alice:secret@host` has none.
     """
     if isinstance(value, _PARSED_URLS):
+        netloc = value.netloc
+        if isinstance(netloc, str) and "@" in netloc:
+            # pylint: disable-next=protected-access
+            value = value._replace(netloc=f"{REDACTED}@{netloc.rpartition('@')[2]}")
         return value.geturl()
 
     # The public API of a named tuple, despite the underscore.
