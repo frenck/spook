@@ -28,9 +28,12 @@ from dataclasses import asdict, dataclass, replace
 import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+import voluptuous as vol
+
 from homeassistant.components import frontend
 from homeassistant.const import EVENT_PANELS_UPDATED
 from homeassistant.core import callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
@@ -183,8 +186,6 @@ def _read_shortcuts(stored: object) -> list[SidebarShortcut]:
         icon = shortcut.get("icon")
         path = shortcut.get("path")
         require_admin = shortcut.get("require_admin")
-        # A path of one part would be a page of its own, which Home
-        # Assistant tries to load. Only the shape is checked here.
         if (
             not all(
                 isinstance(value, str) and value
@@ -192,8 +193,23 @@ def _read_shortcuts(stored: object) -> list[SidebarShortcut]:
             )
             or not isinstance(require_admin, bool)
             or shortcut_id in seen_ids
-            or _shape_problem(normalize_path(path)) is not None
         ):
+            dropped += 1
+            continue
+
+        # Held to what adding one asks, so a title of only spaces does not
+        # end up as a blank item in the sidebar.
+        try:
+            title = tidy_title(title)
+            icon = cv.icon(icon.strip())
+        except ValueError, vol.Invalid:
+            dropped += 1
+            continue
+
+        # A path of one part would be a page of its own, which Home
+        # Assistant tries to load. Only the shape is checked here.
+        path = normalize_path(path)
+        if _shape_problem(path) is not None:
             dropped += 1
             continue
 
@@ -203,7 +219,7 @@ def _read_shortcuts(stored: object) -> list[SidebarShortcut]:
                 shortcut_id=shortcut_id,
                 title=title,
                 icon=icon,
-                path=normalize_path(path),
+                path=path,
                 require_admin=require_admin,
             )
         )

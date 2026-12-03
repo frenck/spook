@@ -629,6 +629,15 @@ async def test_a_file_from_disk_is_read_with_care(
                 good | {"shortcut_id": "01J002", "path": "https://example.com/x"},
                 good | {"shortcut_id": "01J003", "require_admin": "yes"},
                 good | {"shortcut_id": "01J004", "title": ""},
+                good | {"shortcut_id": "01J005", "title": "   "},
+                good | {"shortcut_id": "01J006", "icon": "math-log"},
+                good
+                | {
+                    "shortcut_id": "01J007",
+                    "title": " Tools ",
+                    "icon": " mdi:hammer ",
+                    "path": "/config/tools/",
+                },
                 "config/tools",
             ]
         },
@@ -640,10 +649,12 @@ async def test_a_file_from_disk_is_read_with_care(
     assert [
         shortcut.shortcut_id
         for shortcut in hass.data[DATA_SIDEBAR_SHORTCUTS].shortcuts()
-    ] == ["01J000"]
+    ] == ["01J000", "01J007"]
     assert _panels(hass)["config/logs"].sidebar_title == "Logs"
+    assert _panels(hass)["config/tools"].sidebar_title == "Tools"
+    assert _panels(hass)["config/tools"].sidebar_icon == "mdi:hammer"
     assert "nothing" not in _panels(hass)
-    assert "dropped 6 sidebar shortcuts" in caplog.text
+    assert "dropped 8 sidebar shortcuts" in caplog.text
 
 
 async def test_a_path_somebody_else_has_stays_theirs(
