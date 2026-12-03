@@ -894,6 +894,14 @@ const actions: Shot[] = [
     target: { entity_id: "light.bedroom_lamp" },
     data: { kelvin: 2700 },
   }),
+  action("light.increase_color_temperature", {
+    target: { entity_id: "light.kitchen_lights" },
+    data: { step_kelvin: 500 },
+  }),
+  action("light.decrease_color_temperature", {
+    target: { entity_id: "light.bedroom_lamp" },
+    data: { step_kelvin: 500 },
+  }),
   action("light.set_effect", {
     target: { entity_id: "light.living_room_lamp" },
     data: { effect: "colorloop" },
