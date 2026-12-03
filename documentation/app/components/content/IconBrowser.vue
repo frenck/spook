@@ -274,6 +274,14 @@ function onKeydown(event: KeyboardEvent): void {
   }
   keepActiveInView();
 
+  // The arrows already select. Enter and Space do what a tap does: show
+  // what was picked, under the grid.
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    pick(active.value);
+    return;
+  }
+
   const perScreen =
     columns.value *
     Math.max(1, Math.floor((scroller.value?.clientHeight ?? 0) / ROW_HEIGHT));
