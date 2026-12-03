@@ -1393,9 +1393,10 @@ class Cover:  # pylint: disable=too-many-instance-attributes
     """
 
     # The Material Design Icons of the cover closed and open. The positions
-    # are named after the closed one, like `window-shutter-30`.
+    # are named after the closed one, like `window-shutter-30`. Without an
+    # open one in Material Design Icons, fully open is the last rise drawn.
     closed: str
-    open: str
+    open: str | None
     # Where the curtain hangs in the closed drawing: left, top, right, bottom.
     opening: tuple[float, float, float, float]
     # How far the curtain rises from closed to open, in whole units.
@@ -1405,12 +1406,17 @@ class Cover:  # pylint: disable=too-many-instance-attributes
     next_to: str
     # What the drawing gets deeper at the top, to take in what rolled up.
     housing: tuple[float, float, float, float] | None = None
+    # Left and right of a pole under the curtain, like the one a projector
+    # screen stands on. It reaches up to the bottom edge, wherever that went.
+    stem: tuple[float, float] | None = None
 
 
 # The window shutter of Material Design Icons travels 9 units, too few for
 # ten distinct steps. Its box goes two units deeper, like a roll grows, and
 # the curtain travels the 10 units left below it: one unit for every ten.
 # A garage door travels 6, which is enough for quarters, not for tens.
+# A projector screen travels 9 and gets quarters too. Material Design Icons
+# has no rolled up screen, so fully open is the bar on its pole.
 COVERS = (
     Cover(
         "window-shutter",
@@ -1439,6 +1445,16 @@ COVERS = (
         positions=QUARTERS,
         keywords="garage door, double garage, cover, position",
         next_to="garage-variant, garage-open-variant, garage",
+    ),
+    Cover(
+        "projector-screen",
+        None,
+        opening=(5, 5, 19, 14),
+        stem=(11, 13),
+        travel=9,
+        positions=QUARTERS,
+        keywords="projector screen, motorized, cover, position",
+        next_to="projector-screen, projector-screen-off, projector-screen-outline",
     ),
 )
 
@@ -1479,6 +1495,12 @@ def draw_position(cover: Cover, position: int) -> str:
     # there touches the top, and becomes one shape with it.
     shown = pathops.op(risen, opening, operation.INTERSECTION)
     drawing = pathops.op(frame, shown, operation.UNION)
+
+    if cover.stem and rise:
+        left, right = cover.stem
+        bottom = cover.opening[3]
+        pole = rectangle(left, bottom - rise, right, bottom)
+        drawing = pathops.op(drawing, pole, operation.UNION)
     return "".join(_path_data(part) for part in drawing.contours)
 
 
