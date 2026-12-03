@@ -32,8 +32,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+from homeassistant.components.group import DOMAIN as GROUP_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_ID
+from homeassistant.const import CONF_ENTITIES, CONF_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
@@ -53,6 +54,7 @@ from .config_writing import (
     stored,
 )
 from .dashboard_writing import Edit, async_save, async_writable
+from .group_members import async_write_members
 
 if TYPE_CHECKING:
     from homeassistant.core import Context, HomeAssistant
@@ -369,6 +371,17 @@ def config_entry_id_of(hass: HomeAssistant, usage: Usage) -> str | None:
     return entry.config_entry_id if entry is not None else None
 
 
+def _only_members_of_a_group(domain: str, before: Any, after: Any) -> bool:
+    """Return whether a change is to the members of a group, and nothing else."""
+    if domain != GROUP_DOMAIN or not isinstance(after, dict):
+        return False
+
+    def _rest(options: Any) -> Any:
+        return {key: value for key, value in options.items() if key != CONF_ENTITIES}
+
+    return _rest(before) == _rest(after) and isinstance(after.get(CONF_ENTITIES), list)
+
+
 async def async_change_entry_place(
     hass: HomeAssistant,
     usage: Usage,
@@ -413,6 +426,17 @@ async def async_change_entry_place(
             return place.fail(_CHANGED_MEANWHILE)
         if precondition is not None and (why := precondition()):
             return place.leave(why)
+
+        if _only_members_of_a_group(entry.domain, before, changed.config):
+            # Through the group's own writer: a group that hides its members
+            # hides one that joins, like its settings dialog does. It reloads
+            # the group itself.
+            try:
+                await async_write_members(hass, entry, changed.config[CONF_ENTITIES])
+            except HomeAssistantError as err:
+                place.extra["load_error"] = f"The reload failed: {err}"
+            place.extra["loaded"] = entry.state is ConfigEntryState.LOADED
+            return place
 
         hass.config_entries.async_update_entry(entry, options=changed.config)
 

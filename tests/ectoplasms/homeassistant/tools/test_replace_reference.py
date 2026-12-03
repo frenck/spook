@@ -1013,3 +1013,146 @@ def test_only_a_list_of_ids_loses_the_old_one() -> None:
     mixed = [_OLD, "{{ 'sensor.outside' }}", _NEW]
     kept = Swap("entity", _OLD, _NEW, reference_keys=keys).apply({"entity_id": mixed})
     assert len(kept["entity_id"]) == len(mixed)
+
+
+async def test_a_min_max_helper_counts_entities_not_how_they_are_written(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a helper holding the new one by its registry ID counts it once.
+
+    Swapped, `sensor.old_temperature` and the registry ID of
+    `sensor.temperature` are one entity, written two ways.
+    """
+    new_id = er.async_get(hass).async_get(_NEW).id
+    two_ways = MockConfigEntry(
+        domain="min_max",
+        title="Two ways",
+        options={"name": "Two ways", "entity_ids": [_OLD, new_id], "type": "max"},
+    )
+    two_ways.add_to_hass(hass)
+    three = MockConfigEntry(
+        domain="min_max",
+        title="Three",
+        options={
+            "name": "Three",
+            "entity_ids": [_OLD, new_id, "sensor.outside"],
+            "type": "max",
+        },
+    )
+    three.add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    places = _by_place(result.data)
+    assert places["helper", two_ways.entry_id]["status"] == "left_alone"
+    assert "at least 2" in places["helper", two_ways.entry_id]["why"]
+    assert two_ways.options["entity_ids"] == [_OLD, new_id]
+
+    # The old one goes: the new one is in it already, by its registry ID.
+    assert places["helper", three.entry_id]["status"] == "changed"
+    assert three.options["entity_ids"] == [new_id, "sensor.outside"]
+
+
+async def test_a_group_hiding_its_members_hides_the_new_one(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the new member of a group that hides its members is hidden too.
+
+    Through the group's own writer, the way its settings dialog does it.
+    """
+    hass.states.async_set("sensor.outside", "12")
+    assert await async_setup_component(hass, "group", {})
+    group = MockConfigEntry(
+        domain="group",
+        title="Temperatures",
+        options={
+            "group_type": "sensor",
+            "name": "Temperatures",
+            "entities": [_OLD, "sensor.outside"],
+            "hide_members": True,
+            "ignore_non_numeric": False,
+            "type": "mean",
+        },
+    )
+    group.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(group.entry_id)
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    assert _by_place(result.data)["group", "sensor.temperatures"]["status"] == (
+        "changed"
+    )
+    assert group.options["entities"] == [_NEW, "sensor.outside"]
+    assert (
+        er.async_get(hass).async_get(_NEW).hidden_by
+        is er.RegistryEntryHider.INTEGRATION
+    )
+
+
+async def test_an_area_in_the_data_an_event_matches_keeps_the_place(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an area ID in what an event trigger matches on is no target.
+
+    The readers do not read the data of an event as references. Swapping it
+    changes which events the automation hears, leaving it is half a fix.
+    """
+    ar.async_get(hass).async_create("Living room")
+    await _add_automation(
+        hass,
+        {
+            "id": "on_event",
+            "alias": "On event",
+            "triggers": [
+                {
+                    "trigger": "event",
+                    "event_type": "room_entered",
+                    "event_data": {"area_id": "kitchen"},
+                }
+            ],
+            "actions": [
+                {
+                    "action": "homeassistant.update_entity",
+                    "target": {"area_id": "kitchen"},
+                }
+            ],
+        },
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, old="kitchen", new="living_room", confirm=True
+    )
+
+    place = _by_place(result.data)["automation", "automation.on_event"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    on_event = _automation(hass, "on_event")
+    assert on_event["triggers"][0]["event_data"] == {"area_id": "kitchen"}
+    assert on_event["actions"][0]["target"] == {"area_id": "kitchen"}
+
+
+async def test_an_area_caption_on_a_card_is_left_be(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test `area` is swapped on an area card, never as another card's caption."""
+    ar.async_get(hass).async_create("Living room")
+    dashboard = hass.data["lovelace"].dashboards["dashboard-climate"]
+    caption = {
+        "type": "custom:flex-horseshoe-card",
+        "entities": [{"entity": _NEW, "area": "kitchen"}],
+    }
+    await dashboard.async_save(
+        {"views": [{"cards": [{"type": "area", "area": "kitchen"}, caption]}]}
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, old="kitchen", new="living_room", confirm=True
+    )
+
+    assert _by_place(result.data)["dashboard", "dashboard-climate"]["status"] == (
+        "changed"
+    )
+    cards = (await _dashboard(hass))["views"][0]["cards"]
+    assert cards[0] == {"type": "area", "area": "living_room"}
+    assert cards[1] == caption

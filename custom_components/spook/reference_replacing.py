@@ -13,7 +13,11 @@ A swap only happens where the ID is a reference: under a key the readers
 that found it take a reference from, like `entity_id`, `device_id`, a card's
 `entity` or a scene's entities. The same text under any other key is
 something else, like the state a condition compares with, and a place
-writing it out like that is left alone whole.
+writing it out like that is left alone whole. So is one holding it under a
+reference key inside what the readers skip, like the data an event trigger
+matches on: what that means is not a reference, and changing it along
+changes what the place does. A card's `area` is a reference on the cards
+the dashboard reader takes one from only; anywhere else it is a caption.
 
 Templates are never changed. Text in one can be a lookup, a string that
 only looks like one, or a member of a variable of the template's own, and
@@ -33,6 +37,7 @@ Never renames an entity ID. A reference to one is what changes.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import partial
 import re
@@ -47,13 +52,15 @@ from homeassistant.helpers import (
 )
 
 from .config_writing import async_as_run, kind_of
-from .dashboard_extraction import ENTITY_REFERENCE_KEYS
+from .dashboard_extraction import AREA_TYPES, ENTITY_REFERENCE_KEYS, MATCHER_KEYS
 from .draft_checking import DraftError, draft_entity
+from .group_members import identity_of
 from .helper_sources import (
     MIN_MAX_ENTITY_IDS,
     MIN_MAX_MINIMUM_MEMBERS,
     SOURCE_OPTION_KEYS,
 )
+from .reference_extraction import EXCLUDED_KEYS
 from .reference_fixing import (
     Change,
     Changed,
@@ -76,7 +83,7 @@ from .usage_finding import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from homeassistant.core import Context, HomeAssistant
 
@@ -89,12 +96,20 @@ if TYPE_CHECKING:
 _ACTION_KEYS: Final = frozenset({"action", "service", "perform_action"})
 
 # The keys an area, floor or label is held under, by its ID: in targets,
-# conditions, triggers and cards.
+# conditions, triggers and cards. The readers take one from these only.
 _REGISTRY_KEYS: Final[dict[str, frozenset[str]]] = {
-    "area": frozenset({"area_id", "area"}),
-    "floor": frozenset({"floor_id", "floor"}),
-    "label": frozenset({"label_id", "label"}),
+    "area": frozenset({"area_id"}),
+    "floor": frozenset({"floor_id"}),
+    "label": frozenset({"label_id"}),
 }
+
+# A card's `area`, on the cards that take one as a reference, is read as this.
+_AREA: Final = "area"
+_AREA_ID: Final = "area_id"
+
+# What is under these is not read for references: the data an event
+# trigger matches on, variables, and what a card picks entities by.
+_SKIPPED_BY_THE_READERS: Final = EXCLUDED_KEYS | MATCHER_KEYS
 
 # The keys an entity is held under: the ones the dashboard reader takes one
 # from, which hold those of automations and scripts too, and the zone of a
@@ -168,6 +183,17 @@ def _whole_id(reference: str, kind: ThingKind) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){escaped}(?!\w)")
 
 
+def _read_as(mapping: dict[Any, Any], key: Any) -> Any:
+    """Return the key a value is read under, for what it holds.
+
+    The area card and its kind hold their area under `area`. Any other card
+    is free to call a caption that.
+    """
+    if key == _AREA and mapping.get("type") in AREA_TYPES:
+        return _AREA_ID
+    return key
+
+
 def _holds_exactly(node: Any, values: frozenset[str]) -> bool:
     """Return whether any of these values is written out anywhere in a node."""
     if not values:
@@ -211,7 +237,11 @@ class Swap:
     not_references: int = 0
     #: Templates naming the old entity or device ID, which are never changed.
     templates: int = 0
+    #: What two ways of writing one entity have in common, to compare by.
+    identity: Callable[[str], str] = lambda value: value
     _pattern: re.Pattern[str] = field(init=False)
+    #: How deep in what the readers skip the swap is right now.
+    _skipped: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         """Work out how the old ID shows in a template, once."""
@@ -242,8 +272,13 @@ class Swap:
         swapped = self.new if value == self.old else self.also.get(value)
         if swapped is None:
             return None
-        if key in self.reference_keys:
+        if key in self.reference_keys and not self._skipped:
             return swapped
+        if key in self.reference_keys:
+            # Held as a reference where the readers do not read one. What it
+            # means there is not for Spook to tell.
+            self.not_references += 1
+            return None
         if self.kind not in _REGISTRY_KEYS:
             self.not_references += 1
         return None
@@ -280,9 +315,14 @@ class Swap:
         if not self._is_list_of_ids(values, key):
             return swapped
 
+        # By identity: the new one can be in it by its entity registry ID.
+        held = {self.identity(value) for value in values}
         kept: list[Any] = []
         for value, new_value in zip(values, swapped, strict=True):
-            if new_value != value and (new_value in values or new_value in kept):
+            identity = self.identity(new_value)
+            if new_value != value and (
+                identity in held or identity in map(self.identity, kept)
+            ):
                 continue
             kept.append(new_value)
         return kept
@@ -308,17 +348,35 @@ class Swap:
 
         swapped: dict[Any, Any] = {}
         for key, value in mapping.items():
-            new_key = key
-            if self.kind == "entity" and key == self.old:
-                if held_under not in _SCENE_ENTITY_MAPPINGS:
-                    self.not_references += 1
-                elif self.new in mapping:
-                    self.conflicts += 1
-                else:
-                    new_key = self.new
-                    self.swapped += 1
-            swapped[new_key] = self.apply(value, key)
+            with self._reading(key):
+                swapped_key, swapped_value = self._pair(mapping, key, value, held_under)
+            swapped[swapped_key] = swapped_value
         return swapped
+
+    @contextmanager
+    def _reading(self, key: Any) -> Iterator[None]:
+        """Keep count of being inside what the readers skip, for a while."""
+        skipped = key in _SKIPPED_BY_THE_READERS
+        self._skipped += skipped
+        try:
+            yield
+        finally:
+            self._skipped -= skipped
+
+    def _pair(
+        self, mapping: dict[Any, Any], key: Any, value: Any, held_under: Any
+    ) -> tuple[Any, Any]:
+        """Return one key and its value of a mapping, with the old ID swapped."""
+        new_key = key
+        if self.kind == "entity" and key == self.old:
+            if held_under not in _SCENE_ENTITY_MAPPINGS:
+                self.not_references += 1
+            elif self.new in mapping:
+                self.conflicts += 1
+            else:
+                new_key = self.new
+                self.swapped += 1
+        return new_key, self.apply(value, _read_as(mapping, key))
 
     def changed(self, config: Any) -> Changed:
         """Return what a place holds after the swap, or why it stays."""
@@ -402,7 +460,14 @@ class Replacing:
         else:
             keys = _REGISTRY_KEYS[self.kind]
 
-        return Swap(self.kind, self.old, self.new, also, reference_keys=keys)
+        return Swap(
+            self.kind,
+            self.old,
+            self.new,
+            also,
+            reference_keys=keys,
+            identity=partial(identity_of, hass),
+        )
 
     def old_registry_ids(self, hass: HomeAssistant) -> frozenset[str]:
         """Return the entity registry IDs the old entity has, or had.
@@ -483,7 +548,11 @@ class Replacing:
         if entry is None or entry.domain != _MIN_MAX:
             return None
 
-        members = swapped.get(MIN_MAX_ENTITY_IDS) or []
+        # By identity: it can hold the new one by its entity registry ID.
+        members = {
+            identity_of(hass, member)
+            for member in swapped.get(MIN_MAX_ENTITY_IDS) or []
+        }
         if len(members) >= MIN_MAX_MINIMUM_MEMBERS:
             return None
         return (

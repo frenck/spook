@@ -1,4 +1,4 @@
-source: custom_components/spook/dashboard_extraction.py (_AREA_TYPES, #1609)
+source: custom_components/spook/dashboard_extraction.py (AREA_TYPES, #1609)
 note: >-
   `area` is an area on the area card and the Mushroom template card. On a
   gauge card that prints it as a caption it is only text.

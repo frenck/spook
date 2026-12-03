@@ -66,7 +66,7 @@ ENTITY_REFERENCE_KEYS = frozenset(
 # of it names a particular entity, so reading it as a reference produces
 # repairs about dashboards that work perfectly well. #1514 was `area: KG/*`,
 # meaning every area under KG, reported as an area that had gone missing.
-_MATCHER_KEYS = frozenset({"filter"})
+MATCHER_KEYS = frozenset({"filter"})
 
 # Except for this one. `options` is not a matcher: it is card configuration
 # handed to whatever matched, and it can name entities of its own, a nested
@@ -100,7 +100,7 @@ def _options_within(node: Any) -> Iterator[Any]:
 def _worth_descending_into(node: dict[str, Any]) -> Iterator[Any]:
     """Yield the subtrees of a node that can hold references."""
     for key, value in node.items():
-        if key in _MATCHER_KEYS:
+        if key in MATCHER_KEYS:
             yield from _options_within(value)
         elif isinstance(value, (dict, list)):
             yield value
@@ -542,7 +542,7 @@ def _not_entity_ids(node: Any) -> set[str]:
 #
 # The Mushroom template card is the exception that earns its place: its `area`
 # is the card's area, handed to its templates as a real area ID.
-_AREA_TYPES = frozenset({"area", "home-area", "custom:mushroom-template-card"})
+AREA_TYPES = frozenset({"area", "home-area", "custom:mushroom-template-card"})
 
 # `area_id` is a service-call target, and nobody captions with one of those.
 _AREA_ID_KEY = "area_id"
@@ -581,7 +581,7 @@ def _walk_areas(node: Any, areas: set[str]) -> None:
 
     # Checked for a string first: the walk goes into any dict in a dashboard,
     # and a `type` that is a list or a dict cannot be looked up in a set.
-    if isinstance(card_type := node.get("type"), str) and card_type in _AREA_TYPES:
+    if isinstance(card_type := node.get("type"), str) and card_type in AREA_TYPES:
         _collect_plain(node.get("area"), areas)
     _collect_plain(node.get(_AREA_ID_KEY), areas)
 
