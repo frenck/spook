@@ -12,6 +12,8 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from infrared_protocols.codes.nad.amplifier import NADAmplifierCode
+from infrared_protocols.commands.daikin_ac import DaikinAcMode
+from infrared_protocols.commands.daikin_arc import DaikinArcCommand
 from infrared_protocols.commands.gree_ac import GreeAcCommand, GreeAcMode
 from infrared_protocols.commands.lg_ac import LgAcCommand, LgAcMode
 from infrared_protocols.commands.nec import NECCommand
@@ -29,6 +31,8 @@ from custom_components.spook.discovery import infrared as discovery_infrared
 from custom_components.spook.discovery.entries import CatalogEntry, InfraredRule
 from custom_components.spook.discovery.infrared import InfraredServiceInfo
 from custom_components.spook.discovery.listeners.infrared import (
+    BURST_SECONDS,
+    MOST_BURSTS,
     SHORTEST_FRAME,
     InfraredListener,
 )
@@ -100,6 +104,18 @@ LG = CatalogEntry(
     infrared=(InfraredRule(kind="F", decoders=("LgAcCommand", "LgAcFixedCommand")),),
 )
 
+# Not in the catalog. Daikin's ARC remotes speak a protocol whose decoder
+# joins the bursts a receiver split one press into. The four decoders the
+# catalog names cannot do that yet.
+DAIKIN_ARC = CatalogEntry(
+    domain="daikin_arc_infrared",
+    repository=None,
+    name="Daikin ARC Infrared",
+    device="Air conditioner (Daikin ARC protocol)",
+    card_per_integration=True,
+    infrared=(InfraredRule(kind="F", decoders=("DaikinArcCommand",)),),
+)
+
 LG_COOL = list(LgAcCommand(mode=LgAcMode.COOL, temperature=22).get_raw_timings())
 COOL = list(GreeAcCommand(mode=GreeAcMode.COOL, temperature=22).get_raw_timings())
 VOLUME_UP = list(NADAmplifierCode.VOLUME_UP.to_command().get_raw_timings())
@@ -110,8 +126,38 @@ ZONE_POWER_ON = list(NADAmplifierCode.ZONE_POWER_ON.to_command().get_raw_timings
 # A button on NAD's address its table does not have: another maker's remote.
 NOT_NAD = list(NECCommand(address=0x7C87, command=0).get_raw_timings())
 
+DAIKIN_ARC_COOL = list(
+    DaikinArcCommand(mode=DaikinAcMode.COOL, temperature=22).get_raw_timings()
+)
+
+# What a receiver idles at before it ends a burst: ESPHome's default.
+IDLE = 10000
+
 RECEIVER = "infrared.living_room"
 OTHER_RECEIVER = "infrared.bedroom"
+
+
+def _split(timings: list[int], *, idle_space: bool = False) -> list[list[int]]:
+    """Split a press where a receiver goes quiet, the way ESPHome's does.
+
+    Every space longer than the idle time ends a burst. Some receivers end
+    a burst on the idle space they waited, others on its last mark.
+    """
+    bursts: list[list[int]] = [[]]
+    for duration in timings:
+        if duration > -IDLE:
+            bursts[-1].append(duration)
+            continue
+
+        if idle_space:
+            bursts[-1].append(-IDLE)
+        bursts.append([])
+    return bursts
+
+
+def _unsigned(timings: list[int]) -> list[int]:
+    """Return timings the way a receiver without signs hands them over."""
+    return [abs(duration) for duration in timings]
 
 
 class Heard:
@@ -613,3 +659,173 @@ async def test_discovery_switched_off_hears_nothing(
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert discovery.flows() == []
+
+
+async def test_a_receiver_without_signs_is_heard(hass: HomeAssistant) -> None:
+    """Marks and spaces take turns, starting with a mark: the signs follow."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, NAD, GREE)
+
+    _press(receiver, _unsigned(VOLUME_UP))
+    _press(receiver, _unsigned(VOLUME_DOWN))
+    assert heard.found == [("nad_infrared", InfraredServiceInfo(receiver=RECEIVER))]
+
+    _press(receiver, _unsigned(COOL))
+    assert heard.found[1:] == [
+        ("gree_infrared", InfraredServiceInfo(receiver=RECEIVER))
+    ]
+
+
+@pytest.fixture
+def _daikin_arc(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let a rule name the Daikin ARC decoder, which no catalog entry does."""
+    monkeypatch.setitem(INFRARED_FRAME_DECODERS, "DaikinArcCommand", "daikin_arc")
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+@pytest.mark.parametrize(
+    "bursts",
+    [_split(DAIKIN_ARC_COOL), _split(DAIKIN_ARC_COOL, idle_space=True)],
+    ids=["ending on a mark", "ending on the idle space"],
+)
+async def test_a_press_split_in_bursts_is_joined(
+    hass: HomeAssistant, bursts: list[list[int]]
+) -> None:
+    """A lone header mark and two sections: one press, one card."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, DAIKIN_ARC)
+    header, first, second = bursts
+
+    _press(receiver, header)
+    _press(receiver, first)
+    assert heard.found == []
+
+    _press(receiver, second)
+    assert heard.found == [
+        ("daikin_arc_infrared", InfraredServiceInfo(receiver=RECEIVER))
+    ]
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+async def test_a_burst_of_another_remote_before_a_press_is_left_out(
+    hass: HomeAssistant,
+) -> None:
+    """Joined from the newest burst back: what came before is no part of it."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, DAIKIN_ARC)
+
+    _press(receiver, VOLUME_UP)
+    for burst in _split(DAIKIN_ARC_COOL):
+        _press(receiver, burst)
+
+    assert heard.found == [
+        ("daikin_arc_infrared", InfraredServiceInfo(receiver=RECEIVER))
+    ]
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+async def test_only_the_last_few_bursts_are_kept(hass: HomeAssistant) -> None:
+    """A receiver going on and on: a few bursts at most, never all of them."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    listener, _ = await _listener(hass, DAIKIN_ARC)
+
+    for _ in range(MOST_BURSTS * 2):
+        _press(receiver, VOLUME_UP)
+
+    assert len(listener._bursts[RECEIVER].heard) == MOST_BURSTS - 1  # noqa: SLF001
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+async def test_bursts_far_apart_are_not_one_press(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A burst after the others went quiet starts over."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, DAIKIN_ARC)
+    *before, last = _split(DAIKIN_ARC_COOL)
+
+    for burst in before:
+        _press(receiver, burst)
+    freezer.tick(timedelta(seconds=BURST_SECONDS + 0.1))
+    _press(receiver, last)
+
+    assert heard.found == []
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+async def test_bursts_are_forgotten_without_another_one(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Nothing after: the bursts go when their time is up."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    listener, _ = await _listener(hass, DAIKIN_ARC)
+
+    _press(receiver, _split(DAIKIN_ARC_COOL)[0])
+    assert listener._bursts  # noqa: SLF001
+
+    freezer.tick(timedelta(seconds=BURST_SECONDS + 0.1))
+    async_fire_time_changed(hass)
+
+    assert not listener._bursts  # noqa: SLF001
+
+
+async def test_a_decoder_that_cannot_join_hears_as_before(
+    hass: HomeAssistant,
+) -> None:
+    """Gree's press split at its mid-frame gap: no card, and nothing kept."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    listener, heard = await _listener(hass, GREE)
+
+    bursts = _split(COOL)
+    assert len(bursts) > 1
+    for burst in bursts:
+        _press(receiver, burst)
+
+    assert heard.found == []
+    assert not listener._bursts  # noqa: SLF001
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+async def test_stopping_forgets_the_bursts(hass: HomeAssistant) -> None:
+    """Started again, the first half of a press is gone."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    listener, heard = await _listener(hass, DAIKIN_ARC)
+    *before, last = _split(DAIKIN_ARC_COOL)
+    for burst in before:
+        _press(receiver, burst)
+
+    await listener.async_stop()
+    assert not listener._bursts  # noqa: SLF001
+
+    await listener.async_start()
+    _press(receiver, last)
+    assert heard.found == []
+
+
+@pytest.mark.usefixtures("_daikin_arc")
+async def test_a_receiver_that_leaves_forgets_its_bursts(
+    hass: HomeAssistant,
+) -> None:
+    """Back again, it starts over."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    listener, heard = await _listener(hass, DAIKIN_ARC)
+    *before, last = _split(DAIKIN_ARC_COOL)
+    for burst in before:
+        _press(receiver, burst)
+
+    await receiver.async_remove()
+    await hass.async_block_till_done()
+    assert not listener._bursts  # noqa: SLF001
+
+    receiver = await _add_receiver(hass)
+    _press(receiver, last)
+    assert heard.found == []

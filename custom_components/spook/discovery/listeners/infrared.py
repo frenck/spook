@@ -6,11 +6,14 @@ together. This listener follows the receivers Home Assistant has, as they
 come and go, and runs what they hear through the decoders the catalog names,
 from the library Home Assistant ships. A match goes to discovery.
 
-It keeps nothing: the timings are decoded in the callback and dropped. What
-it holds for a while is which commands of a rule a receiver heard, as
-numbers, for a minute or five, and only for the rules that need more than
-one. Then it forgets them, also when nothing else is pressed. Never logged,
-never stored. What a household watches, and when, is nobody's business.
+It keeps next to nothing: the timings are decoded in the callback and
+dropped. A receiver can split one press into bursts, so for a decoder that
+can join those, the bursts of the last half second stay in memory, a few at
+most, then go. What it holds for longer is which commands of a rule a
+receiver heard, as numbers, for a minute or five, and only for the rules
+that need more than one. Then it forgets them, also when nothing else is
+pressed. Never logged, never stored. What a household watches, and when, is
+nobody's business.
 """
 
 from __future__ import annotations
@@ -54,6 +57,26 @@ INFRARED_DOMAIN: Final = "infrared"
 # the shortest command any rule names is a Sony one of 25.
 SHORTEST_FRAME: Final = 20
 
+# How far apart the bursts of one press arrive, at most. A receiver ends a
+# burst after a quiet moment (ESPHome's default is 10 ms), so a press with a
+# longer gap inside comes in pieces. Each piece is handed over once it ended,
+# so the next one arrives the gap plus its own length later. The longest the
+# library joins: Daikin ARC's 20 bytes after a 25 ms header space, a third of
+# a second at worst. Half a second leaves room for the network. A second
+# button pressed that quickly costs a join that fails, nothing more: each
+# burst still decodes on its own.
+BURST_SECONDS: Final = 0.5
+
+# The most bursts of one press. Daikin ARC's lone header mark and its two
+# sections make three, the most of any protocol the library joins.
+MOST_BURSTS: Final = 4
+
+# The shortest quiet moment a receiver ends a burst on, in microseconds: the
+# least the library accepts. Spook does not know how a receiver is set up,
+# and a shorter one cuts a press at more of its pauses. The decoder still
+# checks every section and the checksum of what it puts back together.
+SHORTEST_IDLE: Final = 3000
+
 # How long the commands of a rule are counted, from the first one heard.
 # The research behind the rules: two buttons within a minute for an address
 # one maker has, three within five minutes when makers share it.
@@ -83,6 +106,18 @@ class _Window:
     heard: set[int] = field(default_factory=set)
 
 
+@dataclass(slots=True)
+class _Bursts:
+    """The bursts a receiver heard just now, that may be pieces of one press."""
+
+    #: What forgets them before their time is up.
+    forget: CALLBACK_TYPE
+
+    #: When the last one came, on the event loop's clock.
+    at: float
+    heard: list[list[int]] = field(default_factory=list)
+
+
 # pylint: disable-next=too-many-instance-attributes
 class InfraredListener:
     """Follow the receivers, and report the remote controls of the catalog."""
@@ -107,6 +142,10 @@ class InfraredListener:
         self._following = False
         self._rules: list[_Rule] = []
 
+        # Whether a frame rule has a decoder that joins the bursts of a press.
+        # Without one, no burst is remembered at all.
+        self._joins = False
+
         # Counts the stops, so a start still reading its rules knows it was
         # stopped in the meantime.
         self._stops = 0
@@ -121,6 +160,9 @@ class InfraredListener:
         # network for a moment: the other maker's remote is still in the room.
         self._windows: dict[tuple[str, int], _Window] = {}
         self._vetoed: set[tuple[str, int]] = set()
+
+        # The bursts each receiver heard just now, for the joining decoders.
+        self._bursts: dict[str, _Bursts] = {}
 
     @property
     def receivers(self) -> set[str]:
@@ -159,7 +201,13 @@ class InfraredListener:
             window.forget()
         self._windows.clear()
         self._vetoed.clear()
+
+        for bursts in self._bursts.values():
+            bursts.forget()
+        self._bursts.clear()
+
         self._rules.clear()
+        self._joins = False
         self._following = False
         self._stops += 1
 
@@ -200,6 +248,12 @@ class InfraredListener:
             self._following = False
             return
         self._rules = rules
+        self._joins = any(
+            _joins_bursts(found)
+            for rule in rules
+            if rule.read.rule.kind == KIND_FRAME
+            for found in rule.read.decoders
+        )
 
         # Imported here, for the same reason.
         # pylint: disable-next=import-outside-toplevel
@@ -257,6 +311,8 @@ class InfraredListener:
         unsubscribe()
         for key in [key for key in self._windows if key[0] == entity_id]:
             self._windows.pop(key).forget()
+        if (bursts := self._bursts.pop(entity_id, None)) is not None:
+            bursts.forget()
         self._gone(entity_id)
 
     @callback
@@ -284,28 +340,56 @@ class InfraredListener:
     @callback
     def async_hear(self, receiver: str, timings: list[int]) -> None:
         """Run what a receiver heard through the rules of the catalog."""
-        if len(timings) < SHORTEST_FRAME:
+        timings = _signed(timings)
+
+        # Also a burst too short to decode: it can be the lone header mark of
+        # a press the receiver split.
+        signal = _Signal(timings, self._async_bursts_before(receiver, timings))
+        if not signal.whole and not signal.earlier:
             return
-
-        # Each decoder once per signal, also when more rules name it.
-        decoded: dict[Any, Any] = {}
-
-        def _decode(found: Any) -> Any:
-            if found not in decoded:
-                decoded[found] = _decode_safely(found, timings)
-            return decoded[found]
 
         for index, rule in enumerate(self._rules):
             read = rule.read
             if read.rule.kind == KIND_FRAME:
-                if any(_decode(each) is not None for each in read.decoders):
+                if signal.takes_frame(read):
                     self._found(rule.entry, InfraredServiceInfo(receiver))
                 continue
 
-            command = _decode(read.decoders[0])
+            command = signal.decode(read.decoders[0])
             if command is None or command.address != read.rule.address:
                 continue
             self._async_count(receiver, index, rule, command.command)
+
+    @callback
+    def _async_bursts_before(
+        self, receiver: str, timings: list[int]
+    ) -> list[list[int]]:
+        """Return the bursts a receiver heard just before this one, and remember it.
+
+        Only while a rule can join them, and only the ones that came close
+        enough after each other to be one press.
+        """
+        if not self._joins:
+            return []
+
+        now = self._hass.loop.time()
+        earlier: list[list[int]] = []
+        if (bursts := self._bursts.pop(receiver, None)) is not None:
+            bursts.forget()
+            if now - bursts.at <= BURST_SECONDS:
+                earlier = bursts.heard
+
+        @callback
+        def _async_time_is_up(_now: datetime) -> None:
+            if self._bursts.get(receiver) is remembered:
+                del self._bursts[receiver]
+
+        remembered = self._bursts[receiver] = _Bursts(
+            forget=async_call_later(self._hass, BURST_SECONDS, _async_time_is_up),
+            at=now,
+            heard=[*earlier, timings][-(MOST_BURSTS - 1) :],
+        )
+        return earlier
 
     @callback
     def _async_count(
@@ -357,6 +441,101 @@ class InfraredListener:
             )
         )
         return window
+
+
+def _signed(timings: list[int]) -> list[int]:
+    """Return timings with a sign: a mark positive, a space negative.
+
+    That is how the decoders read them. A receiver can hand over durations
+    without one. A signal starts with a mark, and
+    the two take turns.
+    """
+    if any(duration < 0 for duration in timings):
+        return timings
+
+    return [
+        -duration if index % 2 else duration for index, duration in enumerate(timings)
+    ]
+
+
+class _Signal:
+    """What a receiver heard, run through each decoder once.
+
+    Also when more rules name the same decoder.
+    """
+
+    def __init__(self, timings: list[int], earlier: list[list[int]]) -> None:
+        """Hold the burst, and the ones heard just before it."""
+        self.timings = timings
+        self.earlier = earlier
+        self.whole = len(timings) >= SHORTEST_FRAME
+        self._decoded: dict[Any, Any] = {}
+        self._joined: dict[Any, Any] = {}
+
+    def decode(self, found_decoder: Any) -> Any | None:
+        """Return what a decoder makes of this burst on its own."""
+        if not self.whole:
+            return None
+        if found_decoder not in self._decoded:
+            self._decoded[found_decoder] = _decode_safely(found_decoder, self.timings)
+        return self._decoded[found_decoder]
+
+    def join(self, found_decoder: Any) -> Any | None:
+        """Return what a decoder makes of this burst with the ones before it."""
+        if found_decoder not in self._joined:
+            self._joined[found_decoder] = _join_safely(
+                found_decoder, self.earlier, self.timings
+            )
+        return self._joined[found_decoder]
+
+    def takes_frame(self, read: ReadRule) -> bool:
+        """Return whether a decoder of a frame rule takes it, whole or joined."""
+        return any(
+            self.decode(each) is not None or self.join(each) is not None
+            for each in read.decoders
+        )
+
+
+def _joins_bursts(found_decoder: Any) -> bool:
+    """Return whether a decoder can join the bursts of one press.
+
+    The library adds that to a decoder at a time. One that has it is used the
+    day it does, no version of the library to check.
+    """
+    return callable(getattr(found_decoder, "from_raw_captures", None))
+
+
+def _join_safely(
+    found_decoder: Any, earlier: list[list[int]], timings: list[int]
+) -> Any | None:
+    """Return what a decoder makes of the bursts ending with this one, or None.
+
+    The most recent first: the burst before this one, then the two before
+    it, and so on. Whatever else came just before is no part of the press.
+    """
+    if not earlier or not _joins_bursts(found_decoder):
+        return None
+
+    for start in range(len(earlier) - 1, -1, -1):
+        captures = [*earlier[start:], timings]
+        if sum(len(capture) for capture in captures) < SHORTEST_FRAME:
+            continue
+        if (joined := _join_captures_safely(found_decoder, captures)) is not None:
+            return joined
+
+    return None
+
+
+def _join_captures_safely(found_decoder: Any, captures: list[list[int]]) -> Any | None:
+    """Return what a decoder makes of bursts joined, None when it takes none.
+
+    A decoder that trips over them has not decoded anything, as below.
+    """
+    try:
+        return found_decoder.from_raw_captures(captures, idle=SHORTEST_IDLE)
+    # pylint: disable-next=broad-exception-caught
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _decode_safely(found_decoder: Any, timings: list[int]) -> Any | None:
