@@ -1459,6 +1459,18 @@ COVERS = (
 )
 
 
+def _pole(cover: Cover, rise: int) -> tuple[float, float, float, float]:
+    """Return the pole under a curtain that rose, as left, top, right, bottom.
+
+    It grows down from the bottom edge as far as the curtain rose, so the
+    screen stays on its pole.
+    """
+    assert cover.stem is not None  # noqa: S101
+    left, right = cover.stem
+    bottom = cover.opening[3]
+    return (left, bottom - rise, right, bottom)
+
+
 def draw_position(cover: Cover, position: int) -> str:
     """Return path data of a cover at a position, in percent open."""
     # Only here, so writing the set needs nothing but Python.
@@ -1497,10 +1509,7 @@ def draw_position(cover: Cover, position: int) -> str:
     drawing = pathops.op(frame, shown, operation.UNION)
 
     if cover.stem and rise:
-        left, right = cover.stem
-        bottom = cover.opening[3]
-        pole = rectangle(left, bottom - rise, right, bottom)
-        drawing = pathops.op(drawing, pole, operation.UNION)
+        drawing = pathops.op(drawing, rectangle(*_pole(cover, rise)), operation.UNION)
     return "".join(_path_data(part) for part in drawing.contours)
 
 
