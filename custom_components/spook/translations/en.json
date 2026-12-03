@@ -3092,6 +3092,10 @@
       "name": "Delete all orphaned entities",
       "description": "Deletes all orphaned entities that no longer have an integration that claim/provide them. Please note, if the integration was just removed, it might need a restart for Home Assistant to realize they are orphaned.\n**WARNING** Entities might have been marked orphaned because an integration is offline or not working since Home Assistant started. Calling this action will delete those entities as well."
     },
+    "homeassistant_list_devices_and_entities": {
+      "name": "List devices and entities",
+      "description": "Lists every device and every entity, with its name, area, floor, integration, labels and whether it is disabled. Entities come with their state."
+    },
     "homeassistant_list_orphaned_database_entities": {
       "name": "List all orphaned database entities",
       "description": "Lists all orphaned database entities unclaimed by any integration."
@@ -5372,6 +5376,17 @@
           "name": "Title",
           "description": "Above the card. None if left empty."
         }
+      }
+    },
+    "inventory": {
+      "title": "Everything you have",
+      "intro": "Every device and every entity, with its area, floor, integration, labels and whether it is disabled, hidden or unavailable. Ready for a spreadsheet.",
+      "learn_more": "What is in the files",
+      "failed": "I could not list your devices and entities. Try again in a moment.",
+      "formats": {
+        "entities": "Entities as CSV",
+        "devices": "Devices as CSV",
+        "json": "Both as JSON"
       }
     },
     "happiness": {

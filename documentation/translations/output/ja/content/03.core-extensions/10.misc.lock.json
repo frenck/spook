@@ -5,15 +5,18 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "53d7d5c4b10c3cfb",
-      "source": "3a1c28e1fc194148",
+      "hash": "f11bbec0176d5bf3",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "アクション",
+        "device": "デバイス",
+        "entity": "エンティティ",
         "restart": "再起動",
-        "zone": "ゾーン"
+        "zone": "ゾーン",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -25,13 +28,13 @@
     },
     {
       "id": "actions",
-      "hash": "2228c2f743661d60",
-      "source": "9015bbbd56c61858",
+      "hash": "d48e59d3caee2b45",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -203,6 +206,48 @@
       },
       "model": "manual",
       "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "a9b826e31db6c962",
+      "source": "a3839bfa1f05ae3a",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Description": "説明",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "integration": "統合",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no targets": "対象なし",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

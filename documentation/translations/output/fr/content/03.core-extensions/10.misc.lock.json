@@ -5,14 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f43c5fef1975ee42",
-      "source": "3a1c28e1fc194148",
+      "hash": "455359bf563c4145",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "action",
-        "restart": "redémarrer"
+        "device": "appareil",
+        "entity": "entité",
+        "restart": "redémarrer",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +27,13 @@
     },
     {
       "id": "actions",
-      "hash": "f0faba05018226bd",
-      "source": "9015bbbd56c61858",
+      "hash": "9eab42d3f4587866",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -200,6 +203,48 @@
       },
       "model": "manual",
       "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "d1e0b28ce933e4a9",
+      "source": "a3839bfa1f05ae3a",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Description": "Description",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "integration": "intégration",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

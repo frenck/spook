@@ -822,6 +822,23 @@
       "date": "2026-12-02"
     },
     {
+      "id": "home-assistant-list-devices-and-entities",
+      "hash": "4c37d3e42105c0ce",
+      "source": "b34f82ac18a73df8",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "ba46605747c8b6d1",
       "source": "153c3add6c196b32",

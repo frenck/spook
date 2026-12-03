@@ -896,6 +896,25 @@
       "date": "2026-12-02"
     },
     {
+      "id": "home-assistant-list-devices-and-entities",
+      "hash": "6b62540b25043a66",
+      "source": "b34f82ac18a73df8",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "ad76d2cff0a2d58d",
       "source": "153c3add6c196b32",

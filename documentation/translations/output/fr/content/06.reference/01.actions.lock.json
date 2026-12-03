@@ -896,6 +896,25 @@
       "date": "2026-12-02"
     },
     {
+      "id": "home-assistant-list-devices-and-entities",
+      "hash": "3e5e61655c885839",
+      "source": "b34f82ac18a73df8",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "label": "étiquette",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "http-list-ip-bans",
       "hash": "7a6ceab2889c3043",
       "source": "153c3add6c196b32",

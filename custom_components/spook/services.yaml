@@ -1859,6 +1859,13 @@ homeassistant_list_orphaned_database_entities:
   description: >-
     Lists all orphaned database entities unclaimed by any integration.
 
+homeassistant_list_devices_and_entities:
+  name: List devices and entities 👻
+  description: >-
+    Lists every device and every entity, with its name, area, floor,
+    integration, labels and whether it is disabled. Entities come with their
+    state.
+
 homeassistant_search_entities:
   name: Search entities 👻
   description: >-

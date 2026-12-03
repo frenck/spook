@@ -5,14 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3af729fba944ca2f",
-      "source": "3a1c28e1fc194148",
+      "hash": "fdb3aee232b0eb73",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "Aktion",
+        "device": "Gerät",
+        "entity": "Entität",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "47f7af48d9a4c46c",
-      "source": "9015bbbd56c61858",
+      "hash": "49a07d0733b6f4fd",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -136,6 +138,34 @@
       },
       "model": "manual",
       "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "9f10a22263380611",
+      "source": "a3839bfa1f05ae3a",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

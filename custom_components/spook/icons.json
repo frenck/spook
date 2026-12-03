@@ -277,6 +277,9 @@
     "homeassistant_list_config_entries": {
       "service": "mdi:puzzle-outline"
     },
+    "homeassistant_list_devices_and_entities": {
+      "service": "mdi:format-list-bulleted-type"
+    },
     "homeassistant_list_orphaned_database_entities": {
       "service": "mdi:database-search"
     },
