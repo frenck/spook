@@ -819,6 +819,7 @@ async def test_restored_and_live_runs_in_order(
 
     A restored trace holds its start as JSON text, a live one as a datetime.
     The restored run started a second before the live one, on the same day.
+    It says nothing of how it ended, which still reads as a word.
     """
     await async_automations(hass, _MOTION_AUTOMATION)
     hass.states.async_set(_MOTION, "on")
@@ -832,7 +833,6 @@ async def test_restored_and_live_runs_in_order(
         "last_step": None,
         "run_id": "restored",
         "state": "stopped",
-        "script_execution": "finished",
         "timestamp": {"start": restored_start, "finish": restored_start},
         "domain": "automation",
         "item_id": "hallway_motion",
@@ -857,6 +857,10 @@ async def test_restored_and_live_runs_in_order(
     [newest] = result.data["runs"]
     assert newest["trace_id"] == f"automation:{live.run_id}"
     assert result.data["kept"] == 2  # noqa: PLR2004
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id=_AUTOMATION)
+
+    assert result.data["runs"][1]["ended"] == "unknown"
 
 
 @pytest.mark.usefixtures("hallway")

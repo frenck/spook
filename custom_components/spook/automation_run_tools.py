@@ -108,7 +108,8 @@ def _run_row(trace: BaseTrace) -> JsonObjectType:
     elif error or execution == "error":
         row["ended"] = "error"
     else:
-        row["ended"] = _ENDED.get(execution or "", execution)
+        # A run Home Assistant left no word on still gets one.
+        row["ended"] = _ENDED.get(execution or "", execution or "unknown")
 
     if error:
         row["error"] = safe_error_message(str(error))
