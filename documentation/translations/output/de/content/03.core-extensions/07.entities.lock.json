@@ -46,8 +46,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "e124471ea280afa7",
-      "source": "4d0f832ef96d3a5c",
+      "hash": "e11d94f734cd8888",
+      "source": "ae9d746f2effa399",
       "glossary": {
         "Enabled": "Aktiviert",
         "Add action": "Aktion hinzufügen",
@@ -68,8 +68,8 @@
         "script": "Skript",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-entity",

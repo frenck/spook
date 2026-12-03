@@ -47,8 +47,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "08fc2aa6a8db3962",
-      "source": "4d0f832ef96d3a5c",
+      "hash": "f830241275d480b4",
+      "source": "ae9d746f2effa399",
       "glossary": {
         "Enabled": "Habilitado",
         "Add action": "Adicionar ação",
@@ -72,8 +72,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-entity",
