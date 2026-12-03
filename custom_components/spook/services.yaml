@@ -4636,6 +4636,50 @@ media_player_decrease_volume:
           unit_of_measurement: "%"
           mode: box
 
+media_player_seek_forward:
+  name: Seek forward 👻
+  description: >-
+    Skips a media player forward by the number of seconds you give, stopping
+    at the end when the player knows how long it is.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SEEK
+  fields:
+    seconds:
+      required: true
+      example: 30
+      selector:
+        number:
+          min: 0.5
+          max: 86400
+          step: 0.5
+          unit_of_measurement: seconds
+          mode: box
+
+media_player_seek_backward:
+  name: Seek backward 👻
+  description: >-
+    Skips a media player back by the number of seconds you give, stopping at
+    the start.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SEEK
+  fields:
+    seconds:
+      required: true
+      example: 10
+      selector:
+        number:
+          min: 0.5
+          max: 86400
+          step: 0.5
+          unit_of_measurement: seconds
+          mode: box
+
 media_player_fade_volume:
   name: Fade volume 👻
   description: >-

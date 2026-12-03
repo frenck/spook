@@ -1938,6 +1938,28 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "2c9b8f85277780f9",
+      "source": "c78f995ccae829c1",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "279835643ac0d73a",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "7d048886784d8c10",
       "source": "9d6830987f3ad331",

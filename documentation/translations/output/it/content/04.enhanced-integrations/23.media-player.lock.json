@@ -5,18 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "77334672bca7c4ca",
-      "source": "4860f18789b6cd82",
+      "hash": "26bdaa067a501371",
+      "source": "4dffecafdf2b276f",
       "glossary": {
-        "action": "azione"
+        "action": "azione",
+        "number": "numero"
       },
       "model": "manual",
       "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "c3c127da8136f6cb",
-      "source": "fb9c645dd68e3e28",
+      "hash": "05f99cda135f8d69",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "integrazione",
         "template": "modello"
@@ -26,8 +27,8 @@
     },
     {
       "id": "actions",
-      "hash": "31a4a8cc0ef32aff",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "2c947a6c871a6c56",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "azione"
       },
@@ -313,8 +314,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "0f07f2f945a4890f",
-      "source": "60ceba7f3c402e33",
+      "hash": "1272b3f127a3bcdc",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -349,6 +350,47 @@
         "newly added action": "nuova azione aggiunta",
         "list": "lista",
         "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "20d8482e5f00ed57",
+      "source": "b07403bfd0eb5197",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "script": "script",
+        "template": "modello",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "float": "decimale",
+        "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",

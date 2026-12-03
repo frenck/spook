@@ -1762,6 +1762,26 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "0db3d3cb9d2ad1ba",
+      "source": "c78f995ccae829c1",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "89ff21c88857cfa1",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "d57bd35db939e1fd",
       "source": "9d6830987f3ad331",

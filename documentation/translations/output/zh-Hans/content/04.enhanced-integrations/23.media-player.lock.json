@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ffffdb85a9b02bb5",
-      "source": "4860f18789b6cd82",
+      "hash": "eea1c2d562b925cb",
+      "source": "4dffecafdf2b276f",
       "glossary": {
         "action": "动作"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "faa5914fe4a71e20",
-      "source": "fb9c645dd68e3e28",
+      "hash": "db62cece372e16d4",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "集成",
         "template": "模板"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "7deb9ef11ca87f38",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "7402fa5d46766b2e",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "动作"
       },
@@ -312,8 +312,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "5f068b2093254532",
-      "source": "60ceba7f3c402e33",
+      "hash": "cb06ccfd7c8050e0",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -348,6 +348,46 @@
         "no response": "无响应",
         "boolean": "布尔值",
         "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "415590f4db8f1387",
+      "source": "b07403bfd0eb5197",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "float": "浮点数",
         "try this action": "试试这个动作"
       },
       "model": "manual",

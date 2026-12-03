@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "04fe92dc9ea7f45b",
-      "source": "4860f18789b6cd82",
+      "hash": "c88b8bb64c507e5f",
+      "source": "4dffecafdf2b276f",
       "glossary": {
         "action": "ação"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "1b077659d1d711f8",
-      "source": "fb9c645dd68e3e28",
+      "hash": "0515d01a07dac078",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "integração",
         "template": "template"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "e74735f58f454208",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "726205d9e510cce9",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "ação"
       },
@@ -211,13 +211,38 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "791d23fdd42e2e8e",
-      "source": "60ceba7f3c402e33",
+      "hash": "b5e04d203f1305b6",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
         "Cycle": "Cíclico",
         "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "e19ef731aea0cb9d",
+      "source": "b07403bfd0eb5197",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
