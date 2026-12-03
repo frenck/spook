@@ -1,0 +1,13 @@
+[
+  {
+    "about": "Another company's ID, one number up; made up",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:62",
+    "connectable": false,
+    "manufacturer_data": {
+      "3536": "0102"
+    },
+    "service_uuids": []
+  }
+]

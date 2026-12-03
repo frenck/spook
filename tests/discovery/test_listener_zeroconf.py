@@ -112,6 +112,7 @@ async def test_it_browses_for_the_types_of_the_catalog(hass: HomeAssistant) -> N
             "_ibeplug._tcp.local.",
             "_infuse-np._tcp.local.",
             "_iota._tcp.local.",
+            "_ipmi._tcp.local.",
             "_junghome._tcp.local.",
             "_keba-device._tcp.local.",
             "_kef-info._tcp.local.",

@@ -1,0 +1,22 @@
+[
+  {
+    "about": "Sesam Solutions' service without its manufacturer ID; made up",
+    "protocol": "bluetooth",
+    "name": "Bold",
+    "address": "AA:BB:CC:DD:EE:42",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fd30-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "Sesam Solutions' manufacturer ID without the service; made up",
+    "protocol": "bluetooth",
+    "name": "Bold",
+    "address": "AA:BB:CC:DD:EE:43",
+    "connectable": true,
+    "manufacturer_data": {
+      "1627": "01"
+    },
+    "service_uuids": []
+  }
+]

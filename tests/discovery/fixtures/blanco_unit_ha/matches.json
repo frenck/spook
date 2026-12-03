@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Blanco unit with its service UUID; name and address made up",
+    "protocol": "bluetooth",
+    "name": "BLANCO UNIT",
+    "address": "AA:BB:CC:DD:EE:81",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["847bba10-a31f-41bf-a35f-3f73a22bb307"]
+  }
+]

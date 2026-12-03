@@ -107,6 +107,10 @@ class DiscoveredDevice:
     #: entry does. Else the entry's own word for it.
     device: str | None = None
 
+    #: One card for the integration, not one per device: its own setup
+    #: takes every device at once.
+    card_per_integration: bool = False
+
     @property
     def unique_id(self) -> str:
         """Return the ID of Spook's flow for it: one per device.
@@ -120,7 +124,13 @@ class DiscoveredDevice:
         its UDN. A Bluetooth device by its address, like Home Assistant does.
         A DHCP request is always about one thing, so by MAC address.
         An app by its slug: one card per app, whatever its message says.
+
+        Unless the entry says one card for the integration: then by its
+        domain, so every device it finds shares the one card.
         """
+        if self.card_per_integration:
+            return f"integration:{self.domain}"
+
         info = self.service_info
         if isinstance(info, SsdpServiceInfo):
             return f"{self.protocol}:{_udn(info).lower()}"
@@ -500,7 +510,10 @@ class SpookDiscovery:
         """Consider a zeroconf announcement that matches an entry."""
         self._async_found(
             DiscoveredDevice(
-                domain=entry.domain, protocol=PROTOCOL_ZEROCONF, service_info=info
+                domain=entry.domain,
+                protocol=PROTOCOL_ZEROCONF,
+                service_info=info,
+                card_per_integration=entry.card_per_integration,
             )
         )
 
@@ -513,6 +526,7 @@ class SpookDiscovery:
                 domain=entry.domain,
                 protocol=PROTOCOL_SSDP,
                 service_info=info,
+                card_per_integration=entry.card_per_integration,
                 device=rule.device if rule is not None else None,
             )
         )
@@ -524,7 +538,10 @@ class SpookDiscovery:
         """Consider a Bluetooth device that matches an entry."""
         self._async_found(
             DiscoveredDevice(
-                domain=entry.domain, protocol=PROTOCOL_BLUETOOTH, service_info=info
+                domain=entry.domain,
+                protocol=PROTOCOL_BLUETOOTH,
+                service_info=info,
+                card_per_integration=entry.card_per_integration,
             )
         )
 
@@ -534,7 +551,10 @@ class SpookDiscovery:
     ) -> None:
         """Keep the latest of what a Bluetooth device said, for its hand-off."""
         device = DiscoveredDevice(
-            domain=entry.domain, protocol=PROTOCOL_BLUETOOTH, service_info=info
+            domain=entry.domain,
+            protocol=PROTOCOL_BLUETOOTH,
+            service_info=info,
+            card_per_integration=entry.card_per_integration,
         )
         if self.enabled and device.service_key in self.present:
             self.present[device.service_key] = device
@@ -544,7 +564,10 @@ class SpookDiscovery:
         """Consider a DHCP request that matches an entry."""
         self._async_found(
             DiscoveredDevice(
-                domain=entry.domain, protocol=PROTOCOL_DHCP, service_info=info
+                domain=entry.domain,
+                protocol=PROTOCOL_DHCP,
+                service_info=info,
+                card_per_integration=entry.card_per_integration,
             )
         )
 
@@ -592,7 +615,10 @@ class SpookDiscovery:
         """Consider an app's message that matches an entry."""
         self._async_found(
             DiscoveredDevice(
-                domain=entry.domain, protocol=PROTOCOL_APPS, service_info=info
+                domain=entry.domain,
+                protocol=PROTOCOL_APPS,
+                service_info=info,
+                card_per_integration=entry.card_per_integration,
             )
         )
 

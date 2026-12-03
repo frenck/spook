@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "blanco_unit_ha",
+  "repository": "alexhaller/blanco_unit",
+  "name": "Blanco Unit (BLE)",
+  "device": "Blanco water unit",
+  "card": "integration",
+  "reviewed": {
+    "ref": "v3.1.1",
+    "manifest_sha256": "ceb8b51fc4e270c36ee852c05a808690291dbe57346d668639ec9d96f6ae3254",
+    "config_flow_sha256": "fc9ade26a56f9fb36c155f126688bb854526b59432c432ee840069ebef4b4721",
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches the unit's own service UUID. config_flow.py:359-386 calls _async_handle_discovery_without_unique_id (377): one card, aborted once any entry exists. Only a unit that matches an entry of the integration's older version gets its own migrate step first (364-370)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "847bba10-a31f-41bf-a35f-3f73a22bb307"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. A 128-bit UUID of Blanco's own, not a Bluetooth SIG number, and no other integration in Home Assistant or the Marketplace default list matches it"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "Another UUID that starts the same; made up",
+    "protocol": "bluetooth",
+    "name": "BLANCO UNIT",
+    "address": "AA:BB:CC:DD:EE:82",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["847bba11-a31f-41bf-a35f-3f73a22bb307"]
+  }
+]

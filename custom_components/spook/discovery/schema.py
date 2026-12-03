@@ -27,6 +27,13 @@ PROTOCOL_SSDP: Final = "ssdp"
 PROTOCOL_APPS: Final = "apps"
 PROTOCOL_DHCP: Final = "dhcp"
 
+# What one card stands for. Per device is the default: a card for each one
+# that announces itself. Per integration is for an integration whose own
+# setup takes them all in one go, like a mesh or an account: one card,
+# however many announce themselves, gone once the integration has an entry.
+CARD_DEVICE: Final = "device"
+CARD_INTEGRATION: Final = "integration"
+
 # How sure a rule is, from the research behind the catalog: (a) the matcher
 # alone is exact, (b) one of the checks below makes it exact. The other two
 # classes, a device that has to be asked and a rule that is not safe, never
@@ -481,6 +488,7 @@ CATALOG_ENTRY: Final = probatio.Schema(
         ),
         probatio.Required("name"): _TEXT,
         probatio.Required("device"): _TEXT,
+        probatio.Optional("card"): probatio.In([CARD_DEVICE, CARD_INTEGRATION]),
         probatio.Required("reviewed"): _REVIEWED,
         probatio.Required("rules"): probatio.All(
             [_ZEROCONF_RULE, _SSDP_RULE, _BLUETOOTH_RULE, _DHCP_RULE, _APPS_RULE],
