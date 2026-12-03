@@ -516,6 +516,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "cover-increase-tilt-position",
+      "hash": "ab27c16c565e73fd",
+      "source": "2a24e4e4c81861e4",
+      "glossary": {
+        "action": "ação",
+        "cover": "cobertura"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cover-decrease-tilt-position",
+      "hash": "da7ca558919dd2a7",
+      "source": "66802d2f489cb842",
+      "glossary": {
+        "action": "ação",
+        "cover": "cobertura"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "ef4badf9b76a5c81",
       "source": "dc9043ce7d261c30",

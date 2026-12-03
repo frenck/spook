@@ -193,8 +193,14 @@
     "cover_decrease_position": {
       "service": "mdi:arrow-down-box"
     },
+    "cover_decrease_tilt_position": {
+      "service": "mdi:arrow-bottom-left"
+    },
     "cover_increase_position": {
       "service": "mdi:arrow-up-box"
+    },
+    "cover_increase_tilt_position": {
+      "service": "mdi:arrow-top-right"
     },
     "derivative_set_time_window": {
       "service": "mdi:timeline-clock-outline"

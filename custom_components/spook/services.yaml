@@ -4810,6 +4810,48 @@ cover_decrease_position:
           unit_of_measurement: "%"
           mode: box
 
+cover_increase_tilt_position:
+  name: Increase tilt position 👻
+  description: >-
+    Turns a cover's slats a step up.
+  target:
+    entity:
+      domain: cover
+      supported_features:
+        - cover.CoverEntityFeature.SET_TILT_POSITION
+  fields:
+    step:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
+cover_decrease_tilt_position:
+  name: Decrease tilt position 👻
+  description: >-
+    Turns a cover's slats a step down.
+  target:
+    entity:
+      domain: cover
+      supported_features:
+        - cover.CoverEntityFeature.SET_TILT_POSITION
+  fields:
+    step:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
 valve_increase_position:
   name: Increase position 👻
   description: >-

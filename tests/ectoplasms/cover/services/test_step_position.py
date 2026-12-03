@@ -1,4 +1,4 @@
-"""Tests for the cover increase and decrease position actions."""
+"""Tests for the cover increase and decrease position and tilt actions."""
 
 # pylint: disable=wrong-import-order
 from __future__ import annotations
@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.cover import (
     ATTR_POSITION,
+    ATTR_TILT_POSITION,
     CoverEntity,
     CoverEntityFeature,
 )
@@ -26,11 +27,11 @@ from pytest_homeassistant.common import (
 import pytest
 import voluptuous as vol
 
-from custom_components.spook.ectoplasms.cover.services.decrease_position import (
-    SpookService as DecreaseService,
-)
-from custom_components.spook.ectoplasms.cover.services.increase_position import (
-    SpookService as IncreaseService,
+from custom_components.spook.ectoplasms.cover.services import (
+    decrease_position,
+    decrease_tilt_position,
+    increase_position,
+    increase_tilt_position,
 )
 
 if TYPE_CHECKING:
@@ -63,6 +64,29 @@ class FakeBlind(CoverEntity):
         self.told.append(kwargs[ATTR_POSITION])
         self._attr_current_cover_position = kwargs[ATTR_POSITION]
         self._attr_is_closed = kwargs[ATTR_POSITION] == 0
+        self.async_write_ha_state()
+
+
+class FakeVenetianBlind(FakeBlind):
+    """A blind whose slats tilt, and that remembers where they were told to go."""
+
+    _attr_supported_features = (
+        CoverEntityFeature.OPEN
+        | CoverEntityFeature.CLOSE
+        | CoverEntityFeature.SET_POSITION
+        | CoverEntityFeature.SET_TILT_POSITION
+    )
+
+    def __init__(self, name: str, tilt: int | None) -> None:
+        """Initialize the blind, half way down, with its slats at a tilt."""
+        super().__init__(name, 50)
+        self._attr_current_cover_tilt_position = tilt
+        self.tilted: list[int] = []
+
+    async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
+        """Turn the slats to the new tilt."""
+        self.tilted.append(kwargs[ATTR_TILT_POSITION])
+        self._attr_current_cover_tilt_position = kwargs[ATTR_TILT_POSITION]
         self.async_write_ha_state()
 
 
@@ -104,8 +128,13 @@ async def _setup(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-    IncreaseService(hass).async_register()
-    DecreaseService(hass).async_register()
+    for action in (
+        increase_position,
+        decrease_position,
+        increase_tilt_position,
+        decrease_tilt_position,
+    ):
+        action.SpookService(hass).async_register()
     await hass.async_block_till_done()
 
 
@@ -175,3 +204,69 @@ async def test_a_step_with_a_fraction_is_refused(hass: HomeAssistant) -> None:
 
     with pytest.raises(vol.Invalid):
         await _step(hass, "increase_position", "cover.blind", step=5.9)
+
+
+async def test_tilt_steps_ten_percent_unless_told_otherwise(
+    hass: HomeAssistant,
+) -> None:
+    """Test the slats step by the default, and by a given step."""
+    blind = FakeVenetianBlind("blind", 50)
+    await _setup(hass, blind)
+
+    await _step(hass, "increase_tilt_position", "cover.blind")
+    await _step(hass, "decrease_tilt_position", "cover.blind", step=25)
+
+    assert blind.tilted == [60, 35]
+    assert not blind.told, "it moved the blind instead of its slats"
+
+
+async def test_tilt_stops_at_either_end(hass: HomeAssistant) -> None:
+    """Test a step stops at 0 or 100, and one already there does nothing."""
+    almost = FakeVenetianBlind("almost", 95)
+    flat = FakeVenetianBlind("flat", 0)
+    await _setup(hass, almost, flat)
+
+    await _step(hass, "increase_tilt_position", "cover.almost")
+    await _step(hass, "decrease_tilt_position", "cover.flat")
+
+    assert almost.tilted == [100]
+    assert not flat.tilted
+
+
+async def test_without_a_tilt_nothing_happens(hass: HomeAssistant) -> None:
+    """Test slats that have not reported a tilt are left alone."""
+    unknown = FakeVenetianBlind("unknown", None)
+    await _setup(hass, unknown)
+
+    await _step(hass, "increase_tilt_position", "cover.unknown")
+
+    assert not unknown.tilted
+
+
+async def test_a_cover_without_tilt_refuses(hass: HomeAssistant) -> None:
+    """Test a blind that moves but has no slats to turn says so."""
+    await _setup(hass, FakeBlind("roller", 50))
+
+    with pytest.raises(ServiceNotSupported):
+        await _step(hass, "increase_tilt_position", "cover.roller")
+
+
+async def test_tilt_on_one_at_a_time_platforms_is_not_held_up(
+    hass: HomeAssistant,
+) -> None:
+    """Test a platform that does one call at a time still gets the tilt step."""
+    blind = FakeVenetianBlind("blind", 50)
+    await _setup(hass, blind, parallel_updates=1)
+
+    async with asyncio.timeout(5):
+        await _step(hass, "decrease_tilt_position", "cover.blind")
+
+    assert blind.tilted == [40]
+
+
+async def test_a_tilt_step_with_a_fraction_is_refused(hass: HomeAssistant) -> None:
+    """Test 5.9 is refused, rather than quietly taken as 5."""
+    await _setup(hass, FakeVenetianBlind("blind", 50))
+
+    with pytest.raises(vol.Invalid):
+        await _step(hass, "increase_tilt_position", "cover.blind", step=5.9)

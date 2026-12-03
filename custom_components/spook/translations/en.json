@@ -4883,6 +4883,26 @@
         }
       }
     },
+    "cover_increase_tilt_position": {
+      "name": "Increase tilt position",
+      "description": "Turns a cover's slats a step up, stopping at 100.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How many percent to turn them by. Ten percent when left out. Up is a higher number, which is not always more open: slats that turn all the way over are closed at both ends."
+        }
+      }
+    },
+    "cover_decrease_tilt_position": {
+      "name": "Decrease tilt position",
+      "description": "Turns a cover's slats a step down, stopping at 0.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How many percent to turn them by. Ten percent when left out. Down is a lower number, which is not always more closed: slats that turn all the way over are closed at both ends."
+        }
+      }
+    },
     "valve_increase_position": {
       "name": "Increase position",
       "description": "Moves a valve a step further open, stopping at fully open.",
