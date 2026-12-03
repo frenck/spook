@@ -238,6 +238,27 @@ def test_an_off_twin_starts_from_our_own_base(
     assert generator.off_file("test-lamp") == tmp_path / "lights" / "test-lamp-off.svg"
 
 
+def test_a_fetched_material_design_icon_is_read_right_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`off` on a base not in `mdi/` yet fetches it, then reads it in the same run."""
+    generator = _generator()
+    monkeypatch.setattr(generator, "ROOT", tmp_path)
+    monkeypatch.setattr(generator, "MDI", tmp_path / "mdi")
+    monkeypatch.setattr(
+        generator,
+        "_fetch",
+        lambda _url: (
+            b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M4 4H20V20H4Z"/></svg>'
+        ),
+    )
+
+    assert generator.mdi_path("test-base") is None
+    generator.fetch_mdi(["test-base"])
+
+    assert generator.mdi_path("test-base") == "M4 4H20V20H4Z"
+
+
 def test_an_off_twin_starts_from_material_design_icons(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

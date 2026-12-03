@@ -1141,6 +1141,9 @@ def fetch_mdi(names: list[str]) -> None:
         file.write_bytes(_fetch(f"{MDI_PACKAGE}/svg/{name}.svg").rstrip() + b"\n")
         print(f"Wrote {file.relative_to(ROOT)}")  # noqa: T201
 
+    # Read once a run, also when it was not there yet: forget that it was not.
+    _svg_path.cache_clear()
+
 
 def _number(value: float) -> str:
     """Return a coordinate, two decimals at most, nothing extra."""
