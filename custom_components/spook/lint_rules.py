@@ -33,6 +33,7 @@ from .reference_extraction import (
     VALUE_KEYS,
     names_given_to_templates,
     without_disabled_steps,
+    without_never_rendered,
 )
 from .template_reading import (
     FunctionUse,
@@ -128,11 +129,18 @@ class Rule:  # pylint: disable=too-many-instance-attributes
 # Reading a configuration into what the rules look at.
 
 
-def _as_list(value: Any) -> list[Any]:
-    """Return a part written as one item or as a list, as a list."""
+def _items(value: Any, path: str) -> Iterator[tuple[str, Any]]:
+    """Yield the items of a part with where each sits.
+
+    A part written as a list has its items at an index. One written as a
+    single item, like `then:` holding one step, sits at the path itself:
+    an index there would point at nothing in the configuration as written.
+    """
     if isinstance(value, list):
-        return value
-    return [] if value is None else [value]
+        for index, item in enumerate(value):
+            yield f"{path}[{index}]", item
+    elif value is not None:
+        yield path, value
 
 
 def _runs(part: Any) -> bool:
@@ -148,11 +156,10 @@ def _runs(part: Any) -> bool:
 
 def _walk_triggers(value: Any, path: str, places: list[Place]) -> None:
     """Collect the triggers of a list, the nested `triggers:` lists too."""
-    for index, trigger in enumerate(_as_list(value)):
+    for here, trigger in _items(value, path):
         if not _runs(trigger):
             continue
 
-        here = f"{path}[{index}]"
         if "triggers" in trigger and not ({"trigger", "platform"} & set(trigger)):
             _walk_triggers(trigger["triggers"], f"{here}.triggers", places)
             continue
@@ -166,11 +173,11 @@ def _walk_conditions(value: Any, path: str, places: list[Place]) -> None:
     A condition written as a bare template is a string: nothing a rule here
     looks at, and its template is read with the others.
     """
-    for index, condition in enumerate(_as_list(value)):
+    for here, condition in _items(value, path):
         if not _runs(condition):
             continue
 
-        _add_condition(condition, f"{path}[{index}]", places)
+        _add_condition(condition, here, places)
 
 
 def _add_condition(condition: dict[str, Any], here: str, places: list[Place]) -> None:
@@ -190,11 +197,10 @@ def _walk_steps(value: Any, path: str, places: list[Place]) -> None:
     (`cv.determine_script_action`). Asked here the same way, so a step is
     never read as something Home Assistant does not take it for.
     """
-    for index, step in enumerate(_as_list(value)):
+    for here, step in _items(value, path):
         if not _runs(step):
             continue
 
-        here = f"{path}[{index}]"
         try:
             kind = cv.determine_script_action(step)
         except ValueError:
@@ -214,9 +220,8 @@ def _walk_nested(
 ) -> None:
     """Collect what one step holds: its sequences, conditions and triggers."""
     if kind == cv.SCRIPT_ACTION_CHOOSE:
-        for index, option in enumerate(_as_list(step.get("choose"))):
+        for option_path, option in _items(step.get("choose"), f"{here}.choose"):
             if isinstance(option, dict):
-                option_path = f"{here}.choose[{index}]"
                 _walk_conditions(
                     option.get("conditions"), f"{option_path}.conditions", places
                 )
@@ -236,8 +241,8 @@ def _walk_nested(
 
     elif kind == cv.SCRIPT_ACTION_PARALLEL:
         # Each branch is a step of its own, or a list of steps as written.
-        for index, branch in enumerate(_as_list(step.get("parallel"))):
-            _walk_steps(branch, f"{here}.parallel[{index}]", places)
+        for branch_path, branch in _items(step.get("parallel"), f"{here}.parallel"):
+            _walk_steps(branch, branch_path, places)
 
     elif kind == cv.SCRIPT_ACTION_SEQUENCE:
         _walk_steps(step.get("sequence"), f"{here}.sequence", places)
@@ -280,9 +285,16 @@ def _paths_of_strings(
         if not in_payload and value.get(CONF_ENABLED) is False:
             return
         for key, item in value.items():
+            here = f"{path}.{key}" if path else str(key)
+
+            # A key can be a template too, in the data of an action. Whether
+            # it is one Home Assistant renders, the reader says.
+            if isinstance(key, str):
+                yield here, key
+
             yield from _paths_of_strings(
                 item,
-                f"{path}.{key}" if path else str(key),
+                here,
                 in_payload=in_payload or key in VALUE_KEYS,
             )
     elif isinstance(value, list):
@@ -311,14 +323,19 @@ def _templates_of(
     if kind not in ("automation", "script"):
         return []
 
+    # What is never rendered, like an alias or a description, is left out
+    # of both, so an example in a description is not mistaken for the same
+    # template used for real. The names a script gives its templates come
+    # from all of it: its fields shadow what Home Assistant offers.
+    running = without_never_rendered(config)
     rendered = {
         template
-        for template, _ in templates_in_configuration(without_disabled_steps(config))
+        for template, _ in templates_in_configuration(without_disabled_steps(running))
     }
     given = names_given_to_templates(config)
     return [
         (path, text, given)
-        for path, text in _paths_of_strings(config, "")
+        for path, text in _paths_of_strings(running, "")
         if text in rendered
     ]
 
@@ -377,7 +394,8 @@ def _hide_entity(draft: Draft) -> Iterator[Hit]:
 
 def _called_action(step: dict[str, Any]) -> str | None:
     """Return the action a step calls, when it is written out and not a template."""
-    action = step.get(CONF_ACTION, step.get(CONF_SERVICE))
+    # `service_template` takes a plain action name too, and calls it.
+    action = step.get(CONF_ACTION, step.get(CONF_SERVICE, step.get("service_template")))
     if not isinstance(action, str) or is_template_string(action) or "." not in action:
         return None
     return action.strip().lower()
@@ -550,27 +568,45 @@ _ATTRIBUTE_FIRST: dict[type[nodes.Node], str] = {
 }
 
 
-def _device_attribute_read(node: nodes.Node, given: frozenset[str]) -> str | None:
+def _device_attribute_read(node: nodes.Node, called: frozenset[str]) -> str | None:
     """Return the attribute a `device_attr` or `is_device_attr` reads, as written.
 
     Called (`device_attr(x, 'a')`), as a filter (`x | device_attr('a')`), or
-    as a test (`x is is_device_attr('a', v)`). Only a literal says which.
+    as a test (`x is is_device_attr('a', v)`), and by its name too
+    (`attr_name='a'`). Only a literal says which.
+
+    A call only counts when it is Home Assistant's: `called` holds the names
+    the reader says the template calls without giving them a value itself,
+    so a macro or a variable of that name is the template's own. A filter
+    or test no name in the template can hide.
     """
     # The attribute is the second argument of a call, and the first of a
     # filter or test: the value they work on comes before them.
-    argument: nodes.Node | None = None
+    position: int | None = None
     if (
         isinstance(node, nodes.Call)
         and isinstance(node.node, nodes.Name)
         and node.node.name in ("device_attr", "is_device_attr")
-        and node.node.name not in given
-        and len(node.args) >= 2  # noqa: PLR2004
+        and node.node.name in called
     ):
-        argument = node.args[1]
-    elif isinstance(node, nodes.Filter | nodes.Test) and (
-        node.args and _ATTRIBUTE_FIRST[type(node)] == node.name
+        position = 1
+    elif (
+        isinstance(node, nodes.Filter | nodes.Test)
+        and _ATTRIBUTE_FIRST[type(node)] == node.name
     ):
-        argument = node.args[0]
+        position = 0
+
+    if position is None:
+        return None
+
+    argument: nodes.Node | None = None
+    if len(node.args) > position:
+        argument = node.args[position]
+    else:
+        argument = next(
+            (keyword.value for keyword in node.kwargs if keyword.key == "attr_name"),
+            None,
+        )
 
     if isinstance(argument, nodes.Const) and isinstance(argument.value, str):
         return argument.value
@@ -583,10 +619,11 @@ def _device_attributes(draft: Draft) -> Iterator[Hit]:
         if "device_attr" not in template or (tree := template_tree(template)) is None:
             continue
 
+        called = frozenset(read_template(template, given).called)
         found = {
             attribute
             for node in every_node(tree)
-            if (attribute := _device_attribute_read(node, given))
+            if (attribute := _device_attribute_read(node, called))
             in _DEPRECATED_DEVICE_ATTRIBUTES
         }
         for attribute in sorted(found):

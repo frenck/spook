@@ -65,6 +65,14 @@ class SpookTool(AbstractSpookTool):
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
+            probatio.Optional(
+                "offset",
+                description=(
+                    "Skip this many findings first, to read on where the "
+                    "last answer stopped (default: 0)."
+                ),
+                default=0,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
         }
     )
 
@@ -87,7 +95,8 @@ class SpookTool(AbstractSpookTool):
         # fails every time before a name that still works.
         order = {rule.id: index for index, rule in enumerate(RULES)}
         findings = sorted(result.findings, key=lambda row: order[row["rule"]])
-        shown = findings[: args["limit"]]
+        offset, limit = args["offset"], args["limit"]
+        shown = findings[offset : offset + limit]
 
         data: dict[str, Any] = {
             "checked": result.checked,
@@ -110,9 +119,10 @@ class SpookTool(AbstractSpookTool):
         if result.unreadable:
             data["unreadable_dashboards"] = result.unreadable
 
-        if len(findings) > args["limit"]:
+        if (left := len(findings) - offset - len(shown)) > 0:
             data["next"] = (
-                f"{len(findings) - args['limit']} more. Ask again with a kind, "
-                f"family or rule, or a higher limit (max {MAX_LIMIT})."
+                f"{left} more. Ask again with offset {offset + len(shown)} "
+                "and the same filters, or narrow it down with a kind, family "
+                "or rule."
             )
         return ToolResult(data=data)

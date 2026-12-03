@@ -20,6 +20,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from .configuration_cache import read_once, reading_for
 from .ectoplasms.lovelace.dashboards import async_dashboard_configs
 from .lint_rules import RULES, LintKind, Rule, lint
+from .reference_extraction import config_to_judge
 from .repairs import INSPECTION_YIELD_INTERVAL
 
 if TYPE_CHECKING:
@@ -174,8 +175,11 @@ async def async_migration_check(
 
         # Kept with its automation or script, or not kept at all: a scene
         # is put together here, and a dashboard is read again next time.
+        # What a blueprint switches off with a template is left out, the way
+        # the repairs leave it out: those steps never run.
         with reading_for(saved.owner) if saved.owner is not None else read_once():
-            found = lint(hass, saved.kind, saved.config, rules)
+            config = config_to_judge(saved.owner, saved.config)
+            found = lint(hass, saved.kind, config, rules)
 
         for rule, hit in found:
             row: dict[str, Any] = {

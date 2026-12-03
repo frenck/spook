@@ -9,15 +9,22 @@ leaves alone.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
+from homeassistant.core import SupportsResponse
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook import migration_checking
+from custom_components.spook.migration_checking import Saved
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -242,3 +249,65 @@ def test_offered_while_home_assistant_is(hass: HomeAssistant) -> None:
 
     hass.config.components.remove("homeassistant")
     assert not tools & offered(hass)
+
+
+@pytest.mark.usefixtures("house")
+async def test_offset_reads_on_where_the_last_answer_stopped(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test every finding can be reached, page by page, in the same order."""
+    everything = (await call(_NAME, hass_admin_user)).data["findings"]
+
+    result = await call(_NAME, hass_admin_user, limit=2, offset=2)
+    assert result.data["findings"] == everything[2:4]
+    assert result.data["total"] == _FINDINGS
+    assert result.data["next"].startswith(
+        f"{_FINDINGS - 4} more. Ask again with offset 4"
+    )
+
+    result = await call(_NAME, hass_admin_user, limit=2, offset=4)
+    assert result.data["findings"] == everything[4:]
+    assert "next" not in result.data
+
+
+async def test_what_a_blueprint_switches_off_is_left_alone(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a saved blueprint automation is judged like the repairs judge it.
+
+    A step its blueprint switches off with a template never runs, so a
+    mistake in it is no finding. The same step switched on is one.
+    """
+    hass.services.async_register(
+        "spook",
+        "only",
+        lambda _call: {"answer": 42},
+        supports_response=SupportsResponse.ONLY,
+    )
+    owner = SimpleNamespace(referenced_blueprint="motion_light.yaml")
+    saved = [
+        Saved(
+            kind="automation",
+            id=f"automation.{name}",
+            name=name,
+            config={
+                "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+                "actions": [{"action": "spook.only", "enabled": enabled}],
+            },
+            blueprint="motion_light.yaml",
+            owner=owner,
+        )
+        for name, enabled in (("off", "{{ false }}"), ("on", True))
+    ]
+
+    async def _saved(*_args: Any) -> AsyncIterator[Saved]:
+        for item in saved:
+            yield item
+
+    with patch.object(migration_checking, "_async_saved", _saved):
+        result = await call(_NAME, hass_admin_user)
+
+    assert [(row["id"], row["rule"]) for row in result.data["findings"]] == [
+        ("automation.on", "response_required")
+    ]
+    assert result.data["findings"][0]["blueprint"] == "motion_light.yaml"

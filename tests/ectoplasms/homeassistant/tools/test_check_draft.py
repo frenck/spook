@@ -527,3 +527,127 @@ async def test_a_linted_draft_is_not_kept(
     with read_once():
         first = templates_in_configuration(linted[0])
         assert templates_in_configuration(linted[0]) is not first
+
+
+async def _lint(
+    call: CallTool, user: MockUser, kind: str, config: dict[str, Any]
+) -> list[dict[str, str]]:
+    """Return what the linter finds in a draft."""
+    result = await call(_NAME, user, kind=kind, config=config)
+    assert not result.error, result.data
+    return result.data["lint"]
+
+
+async def test_a_step_written_as_one_item_sits_at_its_own_path(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a branch or `then` holding one step gets no index it does not have."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script(
+            {"parallel": [{"sequence": [{"service": "spook.nothing"}]}]},
+            {"if": [], "then": {"service": "spook.nothing"}},
+        ),
+    )
+
+    assert [row["where"] for row in found] == [
+        "sequence[0].parallel[0].sequence[0]",
+        "sequence[1].then",
+    ]
+
+
+async def test_a_template_as_a_data_key_is_read(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a template Home Assistant renders as a key of action data counts."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script({"action": "spook.nothing", "data": {"{{ relative_time(now()) }}": 1}}),
+    )
+
+    assert found == [
+        {
+            "rule": "relative_time",
+            "where": "sequence[0].data.{{ relative_time(now()) }}",
+            "found": "relative_time",
+        }
+    ]
+
+
+async def test_text_that_is_never_rendered_is_left_alone(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an alias, description or field description is no template that runs.
+
+    And a field still hides what Home Assistant offers by that name.
+    """
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script(
+            {"alias": "Since {{ relative_time(now()) }}", "delay": 1},
+            {"action": "spook.nothing", "data": {"x": "{{ relative_time(1) }}"}},
+            description="Shows {{ relative_time(now()) }}",
+            fields={"relative_time": {"description": "{{ relative_time(now()) }}"}},
+        ),
+    )
+
+    assert found == []
+
+
+async def test_device_attributes_by_name_and_in_scope(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the attribute is found by keyword, and a macro of that name is not it."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "dashboard",
+        _markdown(
+            "{{ device_attr(device_or_entity_id='abc', attr_name='config_entries') }}"
+            "{{ 'abc' is is_device_attr(attr_name='primary_config_entry', "
+            "attr_value=1) }}"
+        ),
+    )
+    assert {row["found"] for row in found} == {
+        "device_attr config_entries",
+        "device_attr primary_config_entry",
+    }
+
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "dashboard",
+        _markdown(
+            "{% macro device_attr(a, b) %}ok{% endmacro %}"
+            "{{ device_attr('abc', 'config_entries') }}"
+        ),
+    )
+    assert found == []
+
+
+async def test_a_plain_service_template_is_the_action_it_names(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test `service_template` with a plain action name is held to that action."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script(
+            {"service_template": "spook.only"},
+            {"service_template": "light.turn_on", "data": {"kelvin": 2700}},
+        ),
+    )
+
+    assert {(row["rule"], row["where"]) for row in found} == {
+        ("response_required", "sequence[0]"),
+        ("light_mireds", "sequence[1].data"),
+        ("template_keys", "sequence[0]"),
+        ("template_keys", "sequence[1]"),
+    }
