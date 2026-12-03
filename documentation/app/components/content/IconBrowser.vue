@@ -339,20 +339,27 @@ function onKeydown(event: KeyboardEvent): void {
 // in your language, it shows once those words are in: then the grid
 // scrolls to it.
 let revealWhenShown: string | undefined;
+let filterChanged = false;
 
+// The same search, with the words of your language in: the results can
+// move around the active icon. It stays active, wherever it went.
 watch(
   shown,
-  () => {
-    const index = shown.value.findIndex(
-      (icon) => icon.name === revealWhenShown,
-    );
+  (now, before) => {
+    if (filterChanged) {
+      filterChanged = false;
+      return;
+    }
+
+    const name = revealWhenShown ?? before?.[active.value]?.name;
+    const index = now.findIndex((icon) => icon.name === name);
     if (index < 0) {
       return;
     }
 
     revealWhenShown = undefined;
-    if (selected.value === shown.value[index]!.name) {
-      active.value = index;
+    active.value = index;
+    if (selected.value === name) {
       reveal(index);
     }
   },
@@ -361,6 +368,7 @@ watch(
 
 // A new search or group starts at the top, with the best match active.
 watch([search, group], () => {
+  filterChanged = true;
   revealWhenShown = undefined;
   active.value = 0;
   scrollTop.value = 0;
