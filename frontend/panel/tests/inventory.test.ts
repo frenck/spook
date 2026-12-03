@@ -266,6 +266,42 @@ describe("the export on the things page", () => {
     ).toBeUndefined();
   });
 
+  it("gives up after a minute, says so, and lets go of the buttons", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS } = homeAssistant();
+    // What an install answers that never registered the command: the same
+    // as one that has not registered it yet.
+    state.refuseInventory = { code: "unknown_command", message: "Unknown" };
+    const asked = () =>
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/inventory/list",
+      ).length;
+
+    const { wrapper } = await mountPanel(hass, "/things");
+    await wrapper.find('[data-inventory-format="json"]').trigger("click");
+    await flushPromises();
+    // A toast closes itself after a few seconds: look as it comes.
+    const failed = "<component.spook.config_panel.inventory.failed>";
+    for (let tries = 0; tries < 30; tries++) {
+      await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+      await flushPromises();
+      if (document.body.textContent?.includes(failed)) {
+        break;
+      }
+    }
+    expect(document.body.textContent).toContain(failed);
+
+    const given = asked();
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER * 4);
+
+    expect(given).toBeGreaterThan(1);
+    expect(asked()).toBe(given);
+    expect(
+      wrapper.find('[data-inventory-format="entities"]').attributes("disabled"),
+    ).toBeUndefined();
+    wrapper.unmount();
+  });
+
   it("stops asking once the page is gone", async () => {
     vi.useFakeTimers();
     const { hass, state, callWS } = homeAssistant();

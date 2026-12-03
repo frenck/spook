@@ -27,12 +27,17 @@ const FORMATS: { format: InventoryFormat; icon: string }[] = [
   { format: "json", icon: "i-mdi-code-json" },
 ];
 
+// Spook reloads in seconds. Still not there after a minute, it is not on
+// its way: an install that did not load the command answers the same as
+// one that has not yet. The button stops spinning and says so.
+const MAX_ATTEMPTS = 12;
+
 // The format being made right now: one at a time, the buttons wait.
 const making = ref<InventoryFormat>();
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let gone = false;
 
-const download = async (format: InventoryFormat) => {
+const download = async (format: InventoryFormat, attempt = 1) => {
   retryTimer = undefined;
   making.value = format;
   try {
@@ -41,9 +46,12 @@ const download = async (format: InventoryFormat) => {
     // Spook reloads, or Home Assistant starts: asked too early, not
     // refused. The button keeps spinning and asks again in a moment,
     // unless the page went.
-    if (problemOf(error) === "not_loaded") {
+    if (problemOf(error) === "not_loaded" && attempt < MAX_ATTEMPTS) {
       if (!gone) {
-        retryTimer = setTimeout(() => void download(format), RETRY_AFTER);
+        retryTimer = setTimeout(
+          () => void download(format, attempt + 1),
+          RETRY_AFTER,
+        );
         return;
       }
     } else {
