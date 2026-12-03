@@ -37,11 +37,13 @@ from dataclasses import dataclass, field
 import datetime as dt
 import difflib
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import time
 from typing import TYPE_CHECKING, Any
 import urllib.error
 import urllib.parse
@@ -111,9 +113,31 @@ SAFE_REF = re.compile(r"^[A-Za-z0-9._+-]+$")
 # its files stay put. A branch moves on, and the check would follow it.
 CORE_RELEASE = re.compile(r"^\d{4}\.\d{1,2}\.\d+$")
 
+# GitHub turns a busy check away now and then: too many requests, a server
+# error, a connection it drops. A read gets asked again a few times, with a
+# longer wait each time, before the check gives up on it. A write is not: a
+# second one could file a second issue. A 403 only when GitHub says when to
+# come back: that is its secondary rate limit, any other 403 is a refusal.
+RETRIES = 3
+RETRY_SECONDS = 5
+LONGEST_WAIT = 60
+RETRY_CODES = frozenset({429, 500, 502, 503, 504})
+
 
 class GitHubError(Exception):
     """GitHub answered, but not with what the check needs."""
+
+
+def _wait(attempt: int, retry_after: str | None) -> int:
+    """Return how many seconds to wait before asking again.
+
+    As long as GitHub says, when it says it in seconds, up to a minute.
+    Otherwise twice as long as the time before.
+    """
+    if retry_after is not None and retry_after.isdigit():
+        return min(int(retry_after), LONGEST_WAIT)
+
+    return min(RETRY_SECONDS * 2**attempt, LONGEST_WAIT)
 
 
 class GitHub:
@@ -142,15 +166,40 @@ class GitHub:
         request = urllib.request.Request(  # noqa: S310
             url, data=data, headers=headers, method=method
         )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
-                return response.read()
-        except urllib.error.HTTPError as err:
-            # Only a read can find nothing. A write that finds nothing failed.
-            if err.code == 404 and method == "GET":  # noqa: PLR2004
-                return None
-            msg = f"{method} {url}: {err.code} {err.reason}"
-            raise GitHubError(msg) from err
+        retries = RETRIES if method == "GET" else 0
+        for attempt in range(retries + 1):
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+                    return response.read()
+            except urllib.error.HTTPError as err:
+                # Only a read can find nothing. A write that finds nothing failed.
+                if err.code == 404 and method == "GET":  # noqa: PLR2004
+                    return None
+                retry_after = err.headers.get("Retry-After")
+                busy = err.code in RETRY_CODES or (
+                    err.code == 403 and retry_after is not None  # noqa: PLR2004
+                )
+                if not busy or attempt == retries:
+                    msg = f"{method} {url}: {err.code} {err.reason}"
+                    raise GitHubError(msg) from err
+                wait = _wait(attempt, retry_after)
+            # A connection dropped before the answer, or halfway through it.
+            except (
+                urllib.error.URLError,
+                http.client.HTTPException,
+                ConnectionError,
+                TimeoutError,
+            ) as err:
+                if attempt == retries:
+                    msg = f"{method} {url}: {err}"
+                    raise GitHubError(msg) from err
+                wait = _wait(attempt, None)
+
+            sys.stderr.write(f"GitHub turned {url} away, asking again in {wait}s\n")
+            time.sleep(wait)
+
+        # Every way through the loop above returns or raises.
+        raise AssertionError
 
     def api(self, path: str) -> Any:
         """Return the JSON of an API path, or None when it is not there."""
