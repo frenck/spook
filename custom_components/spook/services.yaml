@@ -4701,6 +4701,7 @@ trend_set_sampling:
       selector:
         number:
           min: 0
+          step: 1
           mode: box
           unit_of_measurement: seconds
     max_samples:
@@ -4712,6 +4713,7 @@ trend_set_sampling:
       selector:
         number:
           min: 2
+          step: 1
           mode: box
     min_samples:
       name: Minimum samples
@@ -4722,6 +4724,7 @@ trend_set_sampling:
       selector:
         number:
           min: 2
+          step: 1
           mode: box
 
 statistics_set_sampling:
