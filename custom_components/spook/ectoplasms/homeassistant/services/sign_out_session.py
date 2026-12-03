@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
@@ -44,7 +44,7 @@ class SpookService(AbstractSpookAdminService):
         for session_id in call.data["session_id"]:
             token = self.hass.auth.async_get_refresh_token(session_id)
             if token is None:
-                raise HomeAssistantError(
+                raise ServiceValidationError(
                     translation_domain=SPOOK_DOMAIN,
                     translation_key="session_not_found",
                     translation_placeholders={"session_id": session_id},
@@ -53,7 +53,7 @@ class SpookService(AbstractSpookAdminService):
             # How the Supervisor and integrations talk to Home Assistant.
             # Removing one of those cuts them off.
             if not is_shown(token):
-                raise HomeAssistantError(
+                raise ServiceValidationError(
                     translation_domain=SPOOK_DOMAIN,
                     translation_key="cannot_sign_out_system_token",
                     translation_placeholders={"session_id": session_id},

@@ -8,11 +8,10 @@ import voluptuous as vol
 
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....errors import user_not_found
 from ....services import AbstractSpookAdminService
 from ....sessions import is_session
 
@@ -51,9 +50,13 @@ class SpookService(AbstractSpookAdminService):
         for user_id in call.data["user_id"]:
             user = await self.hass.auth.async_get_user(user_id)
             if user is None:
-                raise user_not_found(user_id)
+                raise ServiceValidationError(
+                    translation_domain=SPOOK_DOMAIN,
+                    translation_key="user_not_found",
+                    translation_placeholders={"user_id": user_id},
+                )
             if user.system_generated:
-                raise HomeAssistantError(
+                raise ServiceValidationError(
                     translation_domain=SPOOK_DOMAIN,
                     translation_key="cannot_sign_out_system_user",
                     translation_placeholders={"user_id": user_id},

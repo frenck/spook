@@ -17,7 +17,7 @@ from homeassistant.auth.models import (
     TOKEN_TYPE_NORMAL,
 )
 from homeassistant.core import Context
-from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.setup import async_setup_component
 import pytest
 import voluptuous as vol
@@ -119,7 +119,7 @@ async def test_an_empty_list_of_users_lists_everybody(hass: HomeAssistant) -> No
 
 async def test_a_user_that_is_not_there_is_an_error(hass: HomeAssistant) -> None:
     """Test a user ID that does not exist fails, rather than listing nothing."""
-    with pytest.raises(HomeAssistantError) as error:
+    with pytest.raises(ServiceValidationError) as error:
         await _call(hass, "list_sessions", user_id="nobody")
 
     assert error.value.translation_key == "user_not_found"
@@ -184,7 +184,7 @@ async def test_refuses_a_system_token(hass: HomeAssistant) -> None:
     system = await hass.auth.async_create_system_user("Supervisor")
     token = await hass.auth.async_create_refresh_token(system)
 
-    with pytest.raises(HomeAssistantError) as error:
+    with pytest.raises(ServiceValidationError) as error:
         await _call(hass, "sign_out_session", session_id=token.id)
 
     assert error.value.translation_key == "cannot_sign_out_system_token"
@@ -195,7 +195,7 @@ async def test_signs_out_nothing_when_one_is_not_there(hass: HomeAssistant) -> N
     """Test a bad ID late in the list leaves the first ones signed in."""
     _, phone, _ = await _wanda(hass)
 
-    with pytest.raises(HomeAssistantError) as error:
+    with pytest.raises(ServiceValidationError) as error:
         await _call(hass, "sign_out_session", session_id=[phone.id, "gone"])
 
     assert error.value.translation_key == "session_not_found"
@@ -238,7 +238,7 @@ async def test_refuses_a_system_user(hass: HomeAssistant) -> None:
     system = await hass.auth.async_create_system_user("Supervisor")
     token = await hass.auth.async_create_refresh_token(system)
 
-    with pytest.raises(HomeAssistantError) as error:
+    with pytest.raises(ServiceValidationError) as error:
         await _call(hass, "sign_out_user", user_id=system.id)
 
     assert error.value.translation_key == "cannot_sign_out_system_user"
@@ -249,7 +249,7 @@ async def test_signs_out_nobody_when_one_is_not_there(hass: HomeAssistant) -> No
     """Test a bad user late in the list leaves the first ones signed in."""
     user, phone, _ = await _wanda(hass)
 
-    with pytest.raises(HomeAssistantError) as error:
+    with pytest.raises(ServiceValidationError) as error:
         await _call(hass, "sign_out_user", user_id=[user.id, "nobody"])
 
     assert error.value.translation_key == "user_not_found"

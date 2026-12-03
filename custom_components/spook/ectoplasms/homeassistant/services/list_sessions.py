@@ -8,9 +8,10 @@ import voluptuous as vol
 
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.core import SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
-from ....errors import user_not_found
+from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookAdminService
 from ....sessions import async_describe_users
 
@@ -41,6 +42,10 @@ class SpookService(AbstractSpookAdminService):
         # signed in nowhere. Saying nothing would read as the latter.
         for user_id in user_ids or ():
             if await self.hass.auth.async_get_user(user_id) is None:
-                raise user_not_found(user_id)
+                raise ServiceValidationError(
+                    translation_domain=SPOOK_DOMAIN,
+                    translation_key="user_not_found",
+                    translation_placeholders={"user_id": user_id},
+                )
 
         return await async_describe_users(self.hass, user_ids)
