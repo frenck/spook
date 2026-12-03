@@ -569,6 +569,71 @@ async def test_a_dashboard_saved_meanwhile_is_not_overwritten(
     assert await _saved(hass) is elsewhere
 
 
+async def test_a_dashboard_changed_in_place_meanwhile_is_not_overwritten(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a change made in place between reading and saving is kept too.
+
+    The configuration is then the very same object, holding something else.
+    """
+    real_check = dashboard_writing.async_check_draft
+
+    async def _check_while_somebody_changes_it(
+        hass: HomeAssistant, kind: Any, config: dict[str, Any]
+    ) -> dict[str, list[str]]:
+        (await _saved(hass))["title"] = "Changed in place"
+        return await real_check(hass, kind, config)
+
+    monkeypatch.setattr(
+        dashboard_writing, "async_check_draft", _check_while_somebody_changes_it
+    )
+
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="home",
+        config={"type": "tile", "entity": "light.hall"},
+    )
+
+    assert result.error
+    assert "changed since it was read" in result.data["error"]
+    assert (await _saved(hass))["title"] == "Changed in place"
+
+
+async def test_a_section_drawn_by_a_strategy_takes_no_card(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a card added to a section a strategy draws is refused.
+
+    The strategy makes the cards of that section as it opens, so a card
+    stored in it would never show.
+    """
+    section = {"strategy": {"type": "custom:made-up"}, "cards": []}
+    await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        config={"path": "made", "type": "sections", "sections": [section]},
+    )
+
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="made",
+        into="sections.0",
+        expected_hash=fingerprint(section),
+        config={"type": "tile", "entity": "light.hall"},
+    )
+
+    assert result.error, result.data
+    assert (await _saved(hass))["views"][-1]["sections"] == [section]
+
+
 @pytest.mark.parametrize(
     ("dashboard", "message"),
     [

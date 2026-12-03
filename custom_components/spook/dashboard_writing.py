@@ -14,7 +14,7 @@ saved: the caller looks again rather than overwrite what somebody else did.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.exceptions import HomeAssistantError
@@ -25,6 +25,7 @@ from .dashboard_tools import (
     YAML,
     async_load,
     async_load_or_refuse,
+    fingerprint,
     lookup,
     mode_of,
     url_path_of,
@@ -151,6 +152,14 @@ class Edit:
     before: dict[str, Any] | None
     #: The card or view as it will be.
     after: dict[str, Any]
+    #: What was read, as it was when the change was worked out. A dashboard
+    #: can be changed in place, the very same object then holding something
+    #: else, so the object alone does not say nothing changed.
+    read_as_it_was: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Take down what was read, before anything can change it."""
+        object.__setattr__(self, "read_as_it_was", fingerprint(self.read))
 
 
 async def async_save(hass: HomeAssistant, edit: Edit) -> ToolResult | None:
@@ -168,7 +177,7 @@ async def async_save(hass: HomeAssistant, edit: Edit) -> ToolResult | None:
         current = await async_load(edit.dashboard)
     except HomeAssistantError:
         current = None
-    if current is not edit.read:
+    if current is not edit.read or fingerprint(current) != edit.read_as_it_was:
         return error(CHANGED_MEANWHILE)
 
     try:

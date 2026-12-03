@@ -151,7 +151,9 @@ def _walk_sections(sections: Any, prefix: str) -> Iterator[tuple[str, dict[str, 
         return
 
     for index, section in enumerate(sections):
-        if isinstance(section, dict):
+        # A section drawn by a strategy makes its cards as it opens, and
+        # what is stored in it never shows, as the repairs read it too.
+        if isinstance(section, dict) and "strategy" not in section:
             yield from _walk_cards(section.get("cards"), f"{prefix}.{index}.cards")
 
 
