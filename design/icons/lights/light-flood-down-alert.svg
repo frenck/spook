@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>light flood down, alert, unavailable, fault, storing</keywords>
+    <next-to>light-flood-down, light-flood-up, lightbulb-alert</next-to>
+  </metadata>
+  <path d="M12.52 5.96L14.03 6.57L9.1 18.69L7.58 18.07L7.89 17.32L3.97 13.95L4.67 12.21H6.91C7.8 12.21 8.54 11.48 8.54 10.58C8.54 9.68 7.8 8.94 6.91 8.94H6.01L7.05 6.38L12.22 6.71ZM20 7H22V13H20ZM6.91 11.4H2V9.76H6.91C7.36 9.76 7.72 10.13 7.72 10.58C7.72 11.03 7.36 11.4 6.91 11.4ZM15.72 13.5L17.98 14.44L17.36 15.95L15.08 15.01ZM20 15H22V17H20ZM17.38 7.55L18 9.06L16.11 9.84L15.49 8.33ZM13.57 19.76L12.06 20.39L11.27 18.5L12.78 17.88Z"/>
+</svg>

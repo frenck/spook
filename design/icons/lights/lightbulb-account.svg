@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightbulb, light, presence, person, occupancy</keywords>
+    <next-to>lightbulb, home-account, lightbulb-auto</next-to>
+  </metadata>
+  <path d="M12 2C15.87 2 19 5.13 19 9C19 11.38 17.81 13.47 16 14.74V17C16 17.55 15.55 18 15 18H9C8.45 18 8 17.55 8 17V14.74C6.19 13.47 5 11.38 5 9C5 5.13 8.13 2 12 2ZM15.77 12.6C15.33 10.93 13.81 9.7 12 9.7C10.19 9.7 8.67 10.93 8.23 12.6ZM14.1 6.9C14.1 5.74 13.16 4.8 12 4.8C10.84 4.8 9.9 5.74 9.9 6.9C9.9 8.06 10.84 9 12 9C13.16 9 14.1 8.06 14.1 6.9ZM9 21V20H15V21C15 21.55 14.55 22 14 22H10C9.45 22 9 21.55 9 21Z"/>
+</svg>

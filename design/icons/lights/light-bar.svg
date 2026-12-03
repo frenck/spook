@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>light bar, play bar, tv, accent, desk</keywords>
+    <next-to>led-strip-variant, television-ambient-light, lightbulb-fluorescent-tube</next-to>
+  </metadata>
+  <path d="M10.5 2H13.5C14.33 2 15 2.67 15 3.5V15.5C15 16.33 14.33 17 13.5 17H13V20H16C16.55 20 17 20.45 17 21C17 21.55 16.55 22 16 22H8C7.45 22 7 21.55 7 21C7 20.45 7.45 20 8 20H11V17H10.5C9.67 17 9 16.33 9 15.5V3.5C9 2.67 9.67 2 10.5 2ZM16.74 4.68L19.61 2.68L20.76 4.32L17.89 6.32ZM3 8.5H6.5V10.5H3ZM17.5 8.5H21V10.5H17.5ZM4.39 2.68L7.26 4.68L6.11 6.32L3.24 4.32ZM3.24 14.68L6.11 12.68L7.26 14.32L4.39 16.32ZM17.89 12.68L20.76 14.68L19.61 16.32L16.74 14.32Z"/>
+</svg>
