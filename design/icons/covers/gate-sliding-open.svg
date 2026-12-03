@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>gate, sliding gate, rolling gate, cantilever gate, driveway, schuifpoort, schiebetor, cover, open</keywords>
+    <next-to>gate-open, gate, gate-arrow-left</next-to>
+  </metadata>
+  <path d="M3.5 7H1.5V5H12V17H8C8.83 17 9.5 17.67 9.5 18.5C9.5 19.33 8.83 20 8 20H21V3H23V22H1V20H8C7.17 20 6.5 19.33 6.5 18.5C6.5 17.67 7.17 17 8 17H1.5V15H3.5ZM5.5 7V15H10V7Z"/>
+</svg>

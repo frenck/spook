@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>pet door, cat flap, dog door, pet flap, kattenluik, katzenklappe, open, in, out</keywords>
+    <next-to>door-open, door-closed, door-closed-lock</next-to>
+  </metadata>
+  <path d="M12 3H19C20.11 3 21 3.89 21 5V19H22V21H2V19H10V5C10 3.89 10.89 3 12 3ZM12 5V19H19V5ZM13.5 12H17.5L18.6 16H12.4ZM16 7H18V9H16Z"/>
+</svg>
