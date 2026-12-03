@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
-from homeassistant.core import callback, split_entity_id
+from homeassistant.core import callback, split_entity_id, valid_entity_id
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -76,6 +76,9 @@ MADE_IN_AN_EDITOR: Final = {
     "script": "script",
     "scene": "homeassistant",
 }
+
+# The kinds kept for a registered entity.
+REGISTERED_ENTITY_KINDS: Final = frozenset({"entity", *MADE_IN_AN_EDITOR})
 
 # The kinds kept for an entity, which a person knows by its entity ID.
 _ENTITY_KINDS: Final = frozenset({"entity", "entity_id", *MADE_IN_AN_EDITOR})
@@ -404,8 +407,18 @@ def notes_on_target(notes: Notes, target: NoteTarget) -> list[Note]:
 
 
 @callback
-def note_is_of_kind(note: Note, kind: NoteThingKind) -> bool:
-    """Return whether a note is on a thing of the kind a model asks for."""
+def note_is_of_kind(hass: HomeAssistant, note: Note, kind: NoteThingKind) -> bool:
+    """Return whether a note is on a thing of the kind a model asks for.
+
+    An automation, script or scene by its domain, also one from another
+    integration, like a scene of a Hue bridge, which is kept as an entity.
+    """
     if kind == "entity":
         return note.kind in _ENTITY_KINDS
-    return _shown_kind(note) == kind
+    if kind not in MADE_IN_AN_EDITOR or note.kind != "entity":
+        return _shown_kind(note) == kind
+
+    # By the entity ID it has now, or had when the note was last written.
+    entry = er.async_get(hass).entities.get_entry(note.target)
+    entity_id = entry.entity_id if entry is not None else note.was
+    return valid_entity_id(entity_id) and split_entity_id(entity_id)[0] == kind

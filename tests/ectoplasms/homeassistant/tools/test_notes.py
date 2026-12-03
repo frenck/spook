@@ -17,6 +17,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.ectoplasms.homeassistant.tools import delete_note
 from custom_components.spook.notes import (
     DATA_NOTES,
     MAX_NOTE_LENGTH,
@@ -953,3 +954,90 @@ async def test_possible_matches_page_with_the_rest_newest_first(
         offset=_LIMIT,
     )
     assert [note["note_id"] for note in result.data["notes"]] == ["oldest"]
+
+
+async def test_a_possible_match_is_only_confirmed_onto_an_entity(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an area named like the entity ID does not take a possible match."""
+    hass.states.async_set("sensor.outside", "12")
+    note = await _add(call, hass_admin_user, "sensor.outside")
+    hass.states.async_remove("sensor.outside")
+    er.async_get(hass).async_get_or_create(
+        "sensor", "weather", "outside", suggested_object_id="outside"
+    )
+    ar.async_get(hass).async_create("sensor.outside")
+
+    result = await call(
+        "spook__add_note",
+        hass_admin_user,
+        note_id=note["note_id"],
+        reference="sensor.outside",
+        kind="area",
+        text=_WHY,
+    )
+
+    assert result.error
+    kept = (await async_get_notes(hass)).async_get(note["note_id"])
+    assert kept.kind == "entity_id"
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_delete_says_what_went(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the answer is the note as it was deleted, not as it was read."""
+    note = await _add(call, hass_admin_user, "light.reading")
+    notes = await async_get_notes(hass)
+
+    async def _changed_meanwhile(_hass: HomeAssistant) -> dict[str, str]:
+        notes.async_change(note["note_id"], "Changed meanwhile.", "x", "someone")
+        return {}
+
+    monkeypatch.setattr(delete_note, "async_user_names", _changed_meanwhile)
+
+    result = await call("spook__delete_note", hass_admin_user, note_id=note["note_id"])
+
+    assert result.data["note"]["text"] == "Changed meanwhile."
+
+
+async def test_a_scene_of_another_integration_is_a_scene(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a scene of a Hue bridge, kept as an entity, is listed as a scene."""
+    er.async_get(hass).async_get_or_create(
+        "scene", "hue", "hall", suggested_object_id="hall"
+    )
+    hass.states.async_set("scene.hall", "2026-12-01T00:00:00+00:00")
+    note = await _add(call, hass_admin_user, "scene.hall")
+
+    result = await call("spook__notes", hass_admin_user, kind="scene")
+    assert [each["note_id"] for each in result.data["notes"]] == [note["note_id"]]
+
+    result = await call("spook__notes", hass_admin_user, kind="automation")
+    assert result.data["notes"] == []
+
+
+async def test_damaged_duplicates_are_kept_as_they_were(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    hass_storage: dict[str, Any],
+    call: CallTool,
+) -> None:
+    """Test a duplicates value that is no list is written back, not dropped."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": STORAGE_KEY,
+        "data": {"notes": [], "duplicates": "damaged"},
+    }
+    hass.states.async_set("light.yaml", "on")
+
+    await _add(call, hass_admin_user, "light.yaml")
+
+    stored = await _written_down(hass, hass_storage)
+    assert stored["duplicates"] == ["damaged"]
+    assert len(stored["notes"]) == 1

@@ -190,8 +190,15 @@ def _read_stored(
         )
         return {}, [stored], []
 
+    # Damaged, it is kept as it was, inside the list, never read as a note.
     kept_apart = stored.get("duplicates")
-    duplicates: list[object] = list(kept_apart) if isinstance(kept_apart, list) else []
+    duplicates: list[object]
+    if isinstance(kept_apart, list):
+        duplicates = list(kept_apart)
+    elif kept_apart is None:
+        duplicates = []
+    else:
+        duplicates = [kept_apart]
 
     notes: dict[str, Note] = {}
     unreadable: list[object] = []

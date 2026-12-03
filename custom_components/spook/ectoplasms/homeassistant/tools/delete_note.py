@@ -49,14 +49,14 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Remove the note, and say what it said."""
         notes = await async_get_notes(hass)
-        if (note := notes.async_get(args["note_id"])) is None:
+        user_names = await async_user_names(hass)
+
+        # Nothing awaited from here: the answer is the note that went, as it
+        # was the moment it went.
+        if (note := notes.async_delete(args["note_id"])) is None:
             return error(
                 f"There is no note {args['note_id']!r}. spook__notes lists them."
             )
 
-        # The row before it goes: what it was on is looked up by the note.
-        row = async_note_row(hass, note, await async_user_names(hass))
-        if notes.async_delete(note.note_id) is None:
-            return error(f"The note {note.note_id!r} was removed just now.")
-
+        row = async_note_row(hass, note, user_names)
         return ToolResult(data={"action": "deleted", "note": row})

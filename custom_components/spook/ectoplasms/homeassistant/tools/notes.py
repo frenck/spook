@@ -46,7 +46,7 @@ def _notes_on(notes: Notes, hass: HomeAssistant, args: dict[str, Any]) -> list[N
         return [
             note
             for note in notes.async_all()
-            if kind is None or note_is_of_kind(note, kind)
+            if kind is None or note_is_of_kind(hass, note, kind)
         ]
 
     try:
@@ -56,7 +56,7 @@ def _notes_on(notes: Notes, hass: HomeAssistant, args: dict[str, Any]) -> list[N
         found = [
             note
             for note in notes.async_all()
-            if (kind is None or note_is_of_kind(note, kind))
+            if (kind is None or note_is_of_kind(hass, note, kind))
             and (note.was == reference or note.target in (reference, as_an_id))
         ]
         if found:

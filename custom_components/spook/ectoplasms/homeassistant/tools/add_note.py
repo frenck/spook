@@ -14,6 +14,7 @@ from ....note_tools import (
     KIND_DESCRIPTION,
     NOTE_THING_KINDS,
     REFERENCE_DESCRIPTION,
+    REGISTERED_ENTITY_KINDS,
     async_find_note_target,
     async_known_as,
     async_note_row,
@@ -47,7 +48,7 @@ def _is_confirmed_match(note: Note, target: NoteTarget) -> bool:
     """
     return (
         note.kind == "entity_id"
-        and target.kind != "entity_id"
+        and target.kind in REGISTERED_ENTITY_KINDS
         and target.known_as == note.target
     )
 
