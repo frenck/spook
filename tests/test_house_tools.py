@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, NamedTuple
+from urllib.parse import urlsplit
 
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -804,6 +805,8 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "digest": 'sent Digest username="admin", response="6629fae4"',
             "expiry": "token eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl expired",
             "words": "Bearer authentication is enabled on the hub",
+            "short": "retried with Basic dTpw after a 401",
+            "parsed": urlsplit("http://admin:hunter2@hub.local/api"),
         },
     )
 
@@ -817,6 +820,8 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "digest": f"sent Digest {REDACTED}",
         "expiry": f"token {REDACTED} expired",
         "words": REDACTED,
+        "short": f"retried with Basic {REDACTED} after a 401",
+        "parsed": f"http://{REDACTED}@hub.local/api",
     }
 
 

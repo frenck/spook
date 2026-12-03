@@ -17,7 +17,15 @@ from enum import Enum
 import json
 import re
 from typing import TYPE_CHECKING, Any, Final
-from urllib.parse import unquote_plus
+from urllib.parse import (
+    DefragResult,
+    DefragResultBytes,
+    ParseResult,
+    ParseResultBytes,
+    SplitResult,
+    SplitResultBytes,
+    unquote_plus,
+)
 
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.loader import async_get_integration
@@ -57,14 +65,13 @@ _SECRET_VALUE: Final = re.compile(
 )
 
 # The same, inside a text, like a logged request. A header keeps its name
-# and loses the rest of its line. A scheme counts on its own when what
-# follows looks like a token, not a word: with a digit or a sign in it, or a
-# capital past its first letter. `Basic setup` stays as it is. So does a
-# Digest, unless a `name=` follows. A JWT always goes.
+# and loses the rest of its line. Bearer and Basic lose the word after
+# them, whatever it looks like: a short token reads like any word, and a
+# lost word in a sentence costs less than a leaked login. A Digest loses its
+# parameters, when a `name=` follows. A JWT always goes.
 _SECRET_IN_TEXT: Final = re.compile(
     r"(?P<lead>\b(?i:(?:proxy-)?authorization)\s*[:=]\s*)[^\r\n]+"
-    r"|(?P<scheme>\b(?i:Bearer|Basic)\s+)"
-    r"(?=[\w+/=.~-]*[\d+/=.~_-]|\w[\w+/=.~-]*[A-Z])[\w+/=.~-]{8,}"
+    r"|(?P<scheme>\b(?i:Bearer|Basic)\s+)[\w+/=.~-]+"
     r"|(?P<digest>\b(?i:Digest)\s+)(?=\w+=)[^\r\n]+"
     r"|\beyJ[\w-]+\.[\w-]+\.[\w-]+"
 )
@@ -153,6 +160,31 @@ def _is_named_tuple(value: Any) -> bool:
     return isinstance(value, tuple) and callable(getattr(value, "_asdict", None))
 
 
+_PARSED_URLS: Final = (
+    DefragResult,
+    DefragResultBytes,
+    ParseResult,
+    ParseResultBytes,
+    SplitResult,
+    SplitResultBytes,
+)
+
+
+def _named_tuple_as_plain(value: Any) -> Any:
+    """Return a named tuple by its fields, a parsed URL as its URL.
+
+    A parsed URL is a named tuple too, but its login sits inside the
+    `netloc` field, which no key check catches. As a URL again, the text
+    check takes the login out.
+    """
+    if isinstance(value, _PARSED_URLS):
+        return value.geturl()
+
+    # The public API of a named tuple, despite the underscore.
+    # pylint: disable-next=protected-access
+    return value._asdict()
+
+
 def _as_plain(value: Any) -> Any:
     """Return what an object holds as plain data, or None when it cannot say.
 
@@ -163,9 +195,7 @@ def _as_plain(value: Any) -> Any:
     # A named tuple has field names, and they are judged like keys: as a
     # plain list its password would be just another value.
     if _is_named_tuple(value):
-        # The public API of a named tuple, despite the underscore.
-        # pylint: disable-next=protected-access
-        return value._asdict()
+        return _named_tuple_as_plain(value)
 
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         try:
