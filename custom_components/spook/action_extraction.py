@@ -9,6 +9,7 @@ from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     CONF_ENABLED,
+    CONF_SERVICE_TEMPLATE,
     EVENT_SERVICE_REGISTERED,
     EVENT_SERVICE_REMOVED,
 )
@@ -265,11 +266,24 @@ async def _extract_entities_from_target(
 def _get_action_service(
     config: dict[str, Any], *, is_payload: bool = False
 ) -> str | None:
-    """Return the action's service name, ignoring a payload ``service`` field."""
+    """Return the action's service name, ignoring a payload ``service`` field.
+
+    The old `service_template` names an action too. Home Assistant takes a
+    plain action name in it, and calls it exactly like `action`. A real
+    template there is whatever it renders to, so that one names nothing.
+    """
     if is_payload:
         return None
+
     service = config.get("service", config.get("action"))
-    return service if isinstance(service, str) else None
+    if isinstance(service, str):
+        return service
+
+    service_template = config.get(CONF_SERVICE_TEMPLATE)
+    if isinstance(service_template, str) and not is_template_string(service_template):
+        return service_template
+
+    return None
 
 
 def _should_skip_service_data_value(
@@ -704,10 +718,10 @@ def _collect_target_registry_ids(
 
     # Below a key that holds values, nothing is an action, whatever its shape.
     target = config.get("target")
-    # An action is named by `action`, or by the old `service_template`, a
-    # template Home Assistant still takes for the name.
+    # A templated `service_template` counts too: whichever action it renders
+    # to, the target is handed over the same.
     is_action = _get_action_service(config) is not None or isinstance(
-        config.get("service_template"), str
+        config.get(CONF_SERVICE_TEMPLATE), str
     )
     if not in_values and is_action and isinstance(target, dict):
         value = target.get(ATTR_ENTITY_ID)

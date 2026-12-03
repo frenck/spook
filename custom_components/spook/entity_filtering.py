@@ -21,6 +21,7 @@ from homeassistant.const import (
     CONF_SERVICE,
     CONF_SERVICE_DATA,
     CONF_SERVICE_DATA_TEMPLATE,
+    CONF_SERVICE_TEMPLATE,
     CONF_THEN,
     ENTITY_MATCH_ALL,
     ENTITY_MATCH_NONE,
@@ -1159,9 +1160,14 @@ def async_find_services_in_sequence(  # noqa: C901
 
         action = cv.determine_script_action(step)
 
+        # Validation turns a templated `service_template` into a Template,
+        # which the known-services filter drops. A plain name stays text, and
+        # Home Assistant calls it like `action`.
         if action == cv.SCRIPT_ACTION_CALL_SERVICE:
             called_services.update(
-                step[key] for key in (CONF_SERVICE, "action") if key in step
+                step[key]
+                for key in (CONF_SERVICE, "action", CONF_SERVICE_TEMPLATE)
+                if key in step
             )
 
         if action == cv.SCRIPT_ACTION_CHOOSE:
