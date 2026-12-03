@@ -10,7 +10,6 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.core import callback
-from homeassistant.helpers import area_registry as ar, floor_registry as fr
 from homeassistant.helpers.llm import ToolResult
 
 from ....home_search import DATA_HOME_SEARCH, KINDS, HomeSearch
@@ -22,6 +21,7 @@ from ....llm_tools import (
     async_on_put_away,
     error,
 )
+from ....place_names import async_find_area_id, async_find_floor_id
 from ....word_matching import has_words
 
 if TYPE_CHECKING:
@@ -64,30 +64,6 @@ def _async_home_search(hass: HomeAssistant) -> HomeSearch:
         home_search.async_start()
         async_on_put_away(hass, home_search.async_stop)
     return home_search
-
-
-def _matches(value: str, *names: str) -> bool:
-    """Return whether a filter value is one of the names, case aside."""
-    folded = value.strip().casefold()
-    return any(folded == name.casefold() for name in names)
-
-
-@callback
-def _async_area_id(hass: HomeAssistant, value: str) -> str | None:
-    """Return the ID of the area a filter names: by ID, name or alias."""
-    for area in ar.async_get(hass).async_list_areas():
-        if _matches(value, area.id, area.name, *area.aliases):
-            return area.id
-    return None
-
-
-@callback
-def _async_floor_id(hass: HomeAssistant, value: str) -> str | None:
-    """Return the ID of the floor a filter names: by ID, name or alias."""
-    for floor in fr.async_get(hass).async_list_floors():
-        if _matches(value, floor.floor_id, floor.name, *floor.aliases):
-            return floor.floor_id
-    return None
 
 
 @callback
@@ -232,14 +208,14 @@ class SpookTool(AbstractSpookTool):
             "include_disabled": args["include_disabled"],
         }
         if (area := args.get("area")) is not None:
-            if (area_id := _async_area_id(hass, area)) is None:
+            if (area_id := async_find_area_id(hass, area)) is None:
                 return error(
                     f"There is no area {area!r}. Search for it with kind "
                     "'area' first, or leave the area out."
                 )
             filters["area_id"] = area_id
         if (floor := args.get("floor")) is not None:
-            if (floor_id := _async_floor_id(hass, floor)) is None:
+            if (floor_id := async_find_floor_id(hass, floor)) is None:
                 return error(
                     f"There is no floor {floor!r}. Search for it with kind "
                     "'floor' first, or leave the floor out."
