@@ -13997,6 +13997,8 @@
     'devices': list([
     ]),
     'entities': list([
+      'cover.bedroom_blind',
+      'cover.office_blind',
     ]),
     'floors': list([
     ]),

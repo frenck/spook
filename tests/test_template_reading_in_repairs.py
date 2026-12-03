@@ -286,6 +286,256 @@ def test_the_items_of_a_loop_go_to_its_own_state_and_attribute_lookups() -> None
     assert {entity_id for entity_id, _ in attributes} == set(_LIGHTS)
 
 
+def _lamp(template: str) -> dict[str, Any]:
+    """Return a variable step that sets `lamp` from a template."""
+    return {"variables": {"lamp": template}}
+
+
+# What a variable set from `repeat.item` holds: the items of its loop, but
+# only for a template that is `repeat.item`, or one key of it, and nothing
+# else, and only in that loop and the loops inside it.
+_HANDED_ON = {
+    "handed whole to entity_id": (
+        {
+            "sequence": [
+                _loop(_LIGHTS, _lamp("{{ repeat.item }}"), _turn_on("{{ lamp }}"))
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "looked up": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    _lamp("{{ repeat.item }}"),
+                    _when("{{ is_state(lamp, 'on') }}"),
+                )
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "only the key of a mapping item": (
+        {
+            "sequence": [
+                _loop(
+                    [{"entity": "light.kitchen", "notify": "notify.mobile_app_one"}],
+                    {
+                        "variables": {
+                            "lamp": "{{ repeat.item.entity }}",
+                            "phone": "{{ repeat.item['notify'] }}",
+                        }
+                    },
+                    _turn_on("{{ lamp }}"),
+                    {"action": "{{ phone }}"},
+                )
+            ]
+        },
+        {"light.kitchen"},
+    ),
+    "a key picked by its item key": (
+        {
+            "sequence": [
+                _loop(
+                    [{"entity": "light.kitchen"}],
+                    _lamp("{{ repeat.item['entity'] }}"),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        {"light.kitchen"},
+    ),
+    "never an action name": (
+        {
+            "sequence": [
+                _loop(_NOTIFY, _lamp("{{ repeat.item }}"), {"action": "{{ lamp }}"})
+            ]
+        },
+        set(),
+    ),
+    "never through a filter": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS, _lamp("{{ repeat.item | lower }}"), _turn_on("{{ lamp }}")
+                )
+            ]
+        },
+        set(),
+    ),
+    "never with text around it": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    _lamp("{{ repeat.item }}_lamp"),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+    "never in a branch": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    _lamp("{% if true %}{{ repeat.item }}{% endif %}"),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+    "never next to another value": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    _lamp("{{ repeat.item or 'light.porch' }}"),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        {"light.porch"},
+    ),
+    "never deeper than one key": (
+        {
+            "sequence": [
+                _loop(
+                    [{"lamp": {"entity": "light.kitchen"}}],
+                    _lamp("{{ repeat.item.lamp.entity }}"),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+    "never an index of the item": (
+        {
+            "sequence": [
+                _loop(
+                    [["light.kitchen"]],
+                    _lamp("{{ repeat.item[0] }}"),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+    "never the item of another name": (
+        {
+            "sequence": [
+                _loop(_LIGHTS, _lamp("{{ trip.item }}"), _turn_on("{{ lamp }}"))
+            ],
+        },
+        set(),
+    ),
+    "never part of a value": (
+        {
+            "sequence": [
+                _loop(_LIGHTS, _lamp(["{{ repeat.item }}"]), _turn_on("{{ lamp[0] }}"))
+            ]
+        },
+        set(),
+    ),
+    "never from variables in the data of an action": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    {
+                        "action": "script.turn_on",
+                        "data": {"variables": {"lamp": "{{ repeat.item }}"}},
+                    },
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+    "never outside the loop, to a variable of the same name": (
+        {
+            "variables": {"lamp": "light.porch"},
+            "sequence": [
+                _loop(_LIGHTS, _lamp("{{ repeat.item }}")),
+                _turn_on("{{ lamp }}"),
+            ],
+        },
+        {"light.porch"},
+    ),
+    "never from a variable of the whole automation": (
+        {
+            "variables": {"lamp": "{{ repeat.item }}"},
+            "sequence": [_loop(_LIGHTS, _turn_on("{{ lamp }}"))],
+        },
+        set(),
+    ),
+    "each loop its own, under the same name": (
+        {
+            "sequence": [
+                _loop(_NOTIFY, _lamp("{{ repeat.item }}"), {"action": "{{ lamp }}"}),
+                _loop(_LIGHTS, _lamp("{{ repeat.item }}"), _turn_on("{{ lamp }}")),
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "into a repeat inside the loop": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    _lamp("{{ repeat.item }}"),
+                    {"repeat": {"count": 2, "sequence": [_turn_on("{{ lamp }}")]}},
+                )
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "never out of a loop inside to the one around it": (
+        {
+            "sequence": [
+                _loop(
+                    _NOTIFY,
+                    _loop(_LIGHTS, _lamp("{{ repeat.item }}")),
+                    _turn_on("{{ lamp }}"),
+                )
+            ]
+        },
+        set(),
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [pytest.param(*case, id=name) for name, case in _HANDED_ON.items()],
+)
+async def test_a_variable_set_from_the_item_holds_the_items(
+    config: dict[str, Any], expected: set[str]
+) -> None:
+    """A variable that is `repeat.item` and nothing else holds what its loop goes over."""
+    assert await _entity_ids(config) == expected
+
+
+def test_a_variable_set_from_the_item_goes_to_state_lookups() -> None:
+    """The state reader gets what a variable set from `repeat.item` holds too."""
+    config = {
+        "sequence": [
+            _loop(_NOTIFY, _lamp("{{ repeat.item }}"), {"action": "{{ lamp }}"}),
+            _loop(
+                _LIGHTS,
+                _lamp("{{ repeat.item }}"),
+                _when("{{ is_state(lamp, 'on') }}"),
+            ),
+        ]
+    }
+
+    states = template_reading.state_pairs_in_configuration(config)
+
+    assert {entity_id for entity_id, _ in states} == set(_LIGHTS)
+
+
 async def test_the_names_handed_in_hide_the_lookup() -> None:
     """A name the whole configuration gives is not Home Assistant's lookup.
 
