@@ -1297,6 +1297,38 @@ const more: Shot[] = [
     viewport: { width: 1000, height: 800 },
   },
   {
+    // The menu of an integration entry, with Disable ringed: how to turn
+    // an integration off by hand. The family calendar, the one entry of
+    // its integration.
+    name: "integration-entry-disable",
+    path: "/config/integrations/integration/local_calendar",
+    async prepare(page) {
+      const entry = page.locator("ha-config-entry-row").first();
+      await entry.waitFor();
+      const menu = entry.locator("ha-dropdown").first();
+      await menu.locator("ha-icon-button[slot=trigger]").click();
+      const disable = menu.locator("ha-dropdown-item[value=disable]");
+      await disable.waitFor();
+      await highlight(disable);
+      await page.waitForTimeout(500);
+    },
+    // The row, and its menu down to the last item.
+    target: (page) => {
+      const entry = page.locator("ha-config-entry-row").first();
+      const items = entry
+        .locator("ha-dropdown")
+        .first()
+        .locator("ha-dropdown-item");
+      return [
+        entry.locator("ha-row-item").first(),
+        items.first(),
+        items.last(),
+      ];
+    },
+    padding: 8,
+    viewport: { width: 1000, height: 800 },
+  },
+  {
     // The repairs list down to Movie night, the one the guides start with,
     // ringed.
     name: "repairs-list-movie-night",

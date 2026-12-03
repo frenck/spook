@@ -48,8 +48,8 @@
     },
     {
       "id": "disable-an-integration",
-      "hash": "84ab9527f66c69ae",
-      "source": "3bec61591d688b8b",
+      "hash": "a2a7af2ee744ddda",
+      "source": "37e6c291a6de2393",
       "glossary": {
         "Settings": "Impostazioni",
         "Add action": "Aggiungi azione",
@@ -86,8 +86,8 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-integration",
