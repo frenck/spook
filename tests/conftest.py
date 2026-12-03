@@ -180,10 +180,10 @@ def hass_config_dir(private_config_dir: Path) -> str:  # pylint: disable=redefin
 type Upload = Callable[..., Awaitable[str]]
 
 
-def png() -> bytes:
-    """Return a square PNG of 512 pixels, the smallest the panel takes."""
+def png(width: int = 512, height: int = 512) -> bytes:
+    """Return a PNG, by default square and 512 pixels: the smallest Spook takes."""
     with BytesIO() as file:
-        Image.new("RGB", (512, 512), "purple").save(file, format="PNG")
+        Image.new("RGB", (width, height), "purple").save(file, format="PNG")
         return file.getvalue()
 
 

@@ -25,10 +25,12 @@ Replaced or cleared, Spook deletes it: nothing piles up.
 
 from __future__ import annotations
 
-from contextlib import suppress
 from copy import deepcopy
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Final
+
+from aiohttp.web_request import FileField
+from PIL import Image, UnidentifiedImageError
 
 from homeassistant.components.frontend import MANIFEST_JSON, add_manifest_json_key
 from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
@@ -43,7 +45,7 @@ from homeassistant.helpers.collection import CHANGE_REMOVED, ItemNotFound
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN
+from .const import DOMAIN, LOGGER
 from .settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
@@ -66,6 +68,10 @@ ICON_UPLOAD_URL: Final = "/api/spook/browser_tab/icon"
 # Set once Spook was set up in this run of Home Assistant. A reload is not a
 # start: a panel can have an icon uploaded that it did not set yet.
 _DATA_SET_UP_BEFORE: HassKey[bool] = HassKey(f"{DOMAIN}_browser_tab_set_up_before")
+
+# Set while Spook is removed, until it is added again: no upload goes on
+# the list that removing is deleting.
+_DATA_REMOVING: HassKey[bool] = HassKey(f"{DOMAIN}_browser_tab_removing")
 
 #: The square sizes Home Assistant's image upload serves a smaller copy of
 #: an image in. The panel takes a square image of at least the biggest, so
@@ -115,11 +121,19 @@ async def _async_delete_icon(
 ) -> None:
     """Delete an image Spook uploaded as an icon, and forget it."""
     if (images := _async_images(hass)) is not None:
+        try:
+            await images.async_delete_item(image_id)
         # Deleted meanwhile, like in the media browser. Or its folder went
         # missing: Home Assistant lets go of the image first, and then trips
         # over the folder. Either way, it is gone.
-        with suppress(ItemNotFound, FileNotFoundError):
-            await images.async_delete_item(image_id)
+        except ItemNotFound, FileNotFoundError:
+            pass
+        # The folder would not go. The image is let go of all the same, so
+        # this is the last anybody hears of the folder.
+        except OSError as err:
+            LOGGER.warning(
+                "Spook could not delete the folder of its icon %s: %s", image_id, err
+            )
 
     settings.async_forget_icon_upload(image_id)
 
@@ -161,6 +175,7 @@ async def async_remove_browser_tab_icons(hass: HomeAssistant) -> None:
 
     Before its settings go: they are what says which images are Spook's.
     """
+    hass.data[_DATA_REMOVING] = True
     settings = await async_read_settings(hass)
     for image_id in sorted(settings.icon_uploads):
         await _async_delete_icon(hass, settings, image_id)
@@ -186,20 +201,71 @@ class IconUploadView(HomeAssistantView):
 
         hass = request.app[KEY_HASS]
         settings = async_get_settings(hass)
-        # Spook removed: there is nowhere to write it down.
-        if (images := _async_images(hass)) is None or not settings.is_written_down:
-            return self.json_message(
-                "Spook is not set up", HTTPStatus.SERVICE_UNAVAILABLE
-            )
+        if (images := _async_images(hass)) is None or not _async_takes_uploads(
+            hass, settings
+        ):
+            return self._not_set_up()
 
         # As big as Home Assistant's own image upload takes, set the way it
         # sets it.
         # pylint: disable-next=protected-access
         request._client_max_size = IMAGE_LARGEST  # noqa: SLF001
+        data = dict(await request.post())
 
-        image = await images.async_create_item(dict(await request.post()))
+        # Home Assistant serves an image smaller, never bigger: a smaller one
+        # would not be the size the manifest says.
+        if isinstance(file := data.get("file"), FileField) and (
+            await hass.async_add_executor_job(_too_small_for_an_icon, file)
+        ):
+            return self.json_message(
+                f"An icon is a square image of at least {ICON_SIZES[-1]} pixels",
+                HTTPStatus.BAD_REQUEST,
+            )
+
+        image = await images.async_create_item(data)
+
+        # Spook was removed while the image went in: nothing writes it down.
+        if not _async_takes_uploads(hass, settings):
+            await _async_delete_icon(hass, settings, image["id"])
+            return self._not_set_up()
+
         settings.async_add_icon_upload(image["id"])
         return self.json(image)
+
+    def _not_set_up(self) -> web.Response:
+        """Answer that Spook is not there to write an upload down."""
+        return self.json_message("Spook is not set up", HTTPStatus.SERVICE_UNAVAILABLE)
+
+
+@callback
+def _async_takes_uploads(hass: HomeAssistant, settings: Settings) -> bool:
+    """Return whether an upload can go on the list of Spook's icons now.
+
+    Not once Spook is being removed: what is on the list then is deleted,
+    and the list with it.
+    """
+    return (
+        settings.is_written_down
+        and async_get_settings(hass) is settings
+        and not hass.data.get(_DATA_REMOVING, False)
+    )
+
+
+def _too_small_for_an_icon(file: FileField) -> bool:
+    """Return whether an uploaded image is not square, or smaller than an icon.
+
+    An image it cannot read is for Home Assistant's image upload to refuse,
+    in its own words.
+    """
+    try:
+        with Image.open(file.file) as image:
+            width, height = image.size
+    except UnidentifiedImageError, OSError:
+        return False
+    finally:
+        file.file.seek(0)
+
+    return width != height or width < ICON_SIZES[-1]
 
 
 def _icons(image_id: str, image: dict[str, Any]) -> list[dict[str, str]]:
@@ -228,31 +294,38 @@ async def _async_tidy_icons(
     if (images := _async_images(hass)) is None:
         return
 
+    if starting:
+        await _async_delete_unset_icons(hass, settings)
+
+    # Deleted while Spook was not looking: nothing left to delete. After the
+    # deleting, which takes a moment: Spook follows the images only once
+    # this is done, and one can go elsewhere meanwhile.
+    for image_id in settings.icon_uploads - set(images.data):
+        settings.async_forget_icon_upload(image_id)
+
     if (icon := settings.text(BROWSER_TAB_ICON)) is not None and async_icon_image(
         hass, icon
     ) is None:
         settings.async_set_texts({BROWSER_TAB_ICON: None})
-
-    # Deleted while Spook was not looking: nothing left to delete.
-    for image_id in settings.icon_uploads - set(images.data):
-        settings.async_forget_icon_upload(image_id)
-
-    if starting:
-        await _async_delete_unset_icons(hass, settings)
 
 
 async def _async_tidy_icons_and_take_uploads(
     hass: HomeAssistant, settings: Settings
 ) -> None:
     """Tidy the icons up, and on the first set up of a run, take uploads."""
+    # Added again after it was removed: what removing deleted is done.
+    hass.data.pop(_DATA_REMOVING, None)
     starting = not hass.data.get(_DATA_SET_UP_BEFORE, False)
-    hass.data[_DATA_SET_UP_BEFORE] = True
     await _async_tidy_icons(hass, settings, starting=starting)
+    if not starting:
+        return
 
     # Once in a run: Home Assistant cannot take a view back. After tidying,
-    # so no upload comes in while unset icons are deleted.
-    if starting and hass.http is not None:
+    # so no upload comes in while unset icons are deleted. Only then is the
+    # start done: one that failed before this is no start yet.
+    if hass.http is not None:
         hass.http.register_view(IconUploadView())
+    hass.data[_DATA_SET_UP_BEFORE] = True
 
 
 @callback
