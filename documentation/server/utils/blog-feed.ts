@@ -14,7 +14,12 @@ import { siteUrl } from "../../shared/utils/site";
 
 const FRENCK = { name: "Franck Nijhof", link: "https://frenck.dev" };
 
-export async function blogFeed(event: H3Event): Promise<Feed> {
+// RSS wants an email address in the author of a post, and Atom is fine with
+// a name. No address gets published here, so the RSS feed goes without.
+export async function blogFeed(
+  event: H3Event,
+  { withAuthors }: { withAuthors: boolean },
+): Promise<Feed> {
   const posts = await queryCollection(event, "blog")
     .order("date", "DESC")
     .all();
@@ -60,9 +65,11 @@ export async function blogFeed(event: H3Event): Promise<Feed> {
       category: post.tags.map((tag) => ({ name: tag })),
       ...(image && { image }),
       // Only Frenck writes here for now; anybody else goes by name.
-      author: post.authors.map((author) =>
-        author === "frenck" ? FRENCK : { name: author },
-      ),
+      ...(withAuthors && {
+        author: post.authors.map((author) =>
+          author === "frenck" ? FRENCK : { name: author },
+        ),
+      }),
     });
   }
 

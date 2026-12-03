@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parse as parseYaml } from "yaml";
 import {
   DEFAULT_LANGUAGE,
   INDEX_TRANSLATIONS,
@@ -16,16 +17,21 @@ const MINIMUM_HOME_ASSISTANT = JSON.parse(
 
 // Whether the blog has an article yet. `llms.txt` lists the articles under a
 // heading of their own, and a heading with nothing under it says nothing.
+// Read from the front matter only: a release post may well show
+// `kind: article` in an example further down.
 const BLOG = new URL("./content/blog/", import.meta.url);
 const HAS_ARTICLES =
   existsSync(BLOG) &&
   readdirSync(BLOG)
     .filter((name) => name.endsWith(".md"))
-    .some((name) =>
-      /^kind:\s*["']?article["']?\s*$/m.test(
-        readFileSync(new URL(name, BLOG), "utf-8"),
-      ),
-    );
+    .some((name) => {
+      const text = readFileSync(new URL(name, BLOG), "utf-8");
+      const frontMatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+
+      return (
+        frontMatter !== undefined && parseYaml(frontMatter)?.kind === "article"
+      );
+    });
 
 // The site's own words (menus, buttons, notices). English is written by
 // hand; the others are translated from it by the pipeline, and may not be

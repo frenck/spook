@@ -1,6 +1,6 @@
 /** The blog as RSS 2.0, see `blogFeed`. */
 export default defineEventHandler(async (event) => {
-  const feed = await blogFeed(event);
+  const feed = await blogFeed(event, { withAuthors: false });
 
   setResponseHeader(
     event,
