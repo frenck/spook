@@ -507,7 +507,8 @@ _INFRARED_FRAME_RULE = probatio.Schema(
     }
 )
 
-# An address as the decoder hands it over, in hex: `0x0707`.
+# An address as the decoder hands it over, in hex: `0x7C87` for NAD, `0x07`
+# for a Samsung television. Not the bytes on the air: Samsung sends `07 07`.
 _INFRARED_ADDRESS = probatio.All(str, probatio.Match(r"^0x[0-9A-F]{1,4}$"))
 
 _INFRARED_ADDRESS_MATCH = {

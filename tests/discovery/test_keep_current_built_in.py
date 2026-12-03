@@ -35,7 +35,7 @@ def _github() -> FakeGitHub:
     return github
 
 
-def _entry() -> dict[str, Any]:
+def _entry(**reviewed: Any) -> dict[str, Any]:
     """Return a built-in entry, reviewed at Home Assistant 2026.12.0."""
     return {
         "schema_version": 2,
@@ -51,6 +51,7 @@ def _entry() -> dict[str, Any]:
             "by": "frenck",
             "evidence": "config_flow.py:102-103 aborts without an emitter, "
             "climate.py:294 decodes received frames",
+            **reviewed,
         },
         "rules": [
             {
@@ -63,11 +64,13 @@ def _entry() -> dict[str, Any]:
     }
 
 
-def _check(github: FakeGitHub, upstream: Any = None) -> Any:
+def _check(
+    github: FakeGitHub, upstream: Any = None, entry: dict[str, Any] | None = None
+) -> Any:
     return script.check_entry(
         github,
         upstream or _upstream(core_domains={"gree_infrared", "infrared"}),
-        _entry(),
+        entry or _entry(),
         TODAY,
     )
 
@@ -93,7 +96,9 @@ def test_home_assistant_without_it_is_below_the_bar() -> None:
     """Removed from Home Assistant's development branch: the entry comes out."""
     result = _check(_github(), _upstream(core_domains={"infrared"}))
 
-    assert result.problems == ["Home Assistant no longer has gree_infrared"]
+    assert result.problems == [
+        "Home Assistant's development branch no longer has gree_infrared"
+    ]
 
 
 def test_a_new_release_of_home_assistant_with_another_decoder_is_a_change() -> None:
@@ -114,3 +119,14 @@ def test_a_new_release_of_home_assistant_with_another_decoder_is_a_change() -> N
     assert (change.old_ref, change.new_ref) == ("2026.12.0", "2027.1.0")
     assert list(change.diffs) == ["climate.py"]
     assert "+line 294, another decoder" in change.diffs["climate.py"]
+
+
+def test_a_review_of_a_branch_is_below_the_bar() -> None:
+    """A branch moves on: the review has to read a release, which stays put."""
+    github = _github()
+    for (repository, _, path), content in list(github.files.items()):
+        github.files[(repository, "dev", path)] = content
+
+    result = _check(github, entry=_entry(ref="dev"))
+
+    assert result.problems == ["the review reads dev, not a release of Home Assistant"]

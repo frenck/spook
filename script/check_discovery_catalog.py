@@ -101,6 +101,10 @@ BOT = "github-actions[bot]"
 # only the characters a tag needs get through.
 SAFE_REF = re.compile(r"^[A-Za-z0-9._+-]+$")
 
+# A review of an integration Home Assistant has built in reads a release, so
+# its files stay put. A branch moves on, and the check would follow it.
+CORE_RELEASE = re.compile(r"^\d{4}\.\d{1,2}\.\d+$")
+
 
 class GitHubError(Exception):
     """GitHub answered, but not with what the check needs."""
@@ -388,7 +392,10 @@ def _check_sources(
     domain = entry["domain"]
     if "repository" not in entry:
         if domain not in upstream.core_domains:
-            problems.append(f"Home Assistant no longer has {domain}")
+            # On purpose before it ships: a heads-up, like a clash below.
+            problems.append(
+                f"Home Assistant's development branch no longer has {domain}"
+            )
         return
 
     repository = entry["repository"].lower()
@@ -464,6 +471,11 @@ def _check_review(
     reviewed_ref = entry["reviewed"]["ref"]
     hashes = recorded_hashes(entry)
     cited = citations(entry)
+
+    if repository == CORE and not CORE_RELEASE.match(reviewed_ref):
+        problems.append(
+            f"the review reads {reviewed_ref}, not a release of Home Assistant"
+        )
 
     problems.extend(
         f"the evidence cites {citation.file}, the review has no hash for it"
