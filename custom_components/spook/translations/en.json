@@ -4754,7 +4754,7 @@
     },
     "media_player_seek_forward": {
       "name": "Seek forward",
-      "description": "Skips a media player forward by the number of seconds you give, stopping at the end.",
+      "description": "Skips a media player forward by the number of seconds you give, stopping at the end when the player knows how long it is.",
       "fields": {
         "seconds": {
           "name": "Seconds",

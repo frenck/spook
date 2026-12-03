@@ -2013,19 +2013,19 @@ Target: `media_player` entities, or the devices, areas, floors and labels holdin
 
 Data:
 
-- `seconds` (required, number, 1 to 86400 seconds): How many seconds to skip. Example: `10`.
+- `seconds` (required, number, 0.5 to 86400 seconds): How many seconds to skip. Example: `10`.
 
 Documentation: https://spook.boo/media-player#seek-forward-and-backward
 
 ### `media_player.seek_forward`: Seek forward
 
-Skips a media player forward by the number of seconds you give, stopping at the end.
+Skips a media player forward by the number of seconds you give, stopping at the end when the player knows how long it is.
 
 Target: `media_player` entities, or the devices, areas, floors and labels holding them.
 
 Data:
 
-- `seconds` (required, number, 1 to 86400 seconds): How many seconds to skip. Example: `30`.
+- `seconds` (required, number, 0.5 to 86400 seconds): How many seconds to skip. Example: `30`.
 
 Documentation: https://spook.boo/media-player#seek-forward-and-backward
 
