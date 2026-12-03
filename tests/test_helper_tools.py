@@ -223,6 +223,7 @@ async def test_list_features_has_spook_helpers(
         "spook_calibration",
         "spook_inverse",
         "spook_read_only",
+        "spook_recurring_task",
         "spook_time_in_state",
     }
 

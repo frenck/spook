@@ -59,6 +59,20 @@ Options:
 
 Documentation: https://spook.boo/read-only-copy
 
+### `spook_recurring_task`: Recurring task 👻
+
+One task that comes back, like changing the air filter every 90 days. You get a sensor that says when it is due, and a button to press when it is done.
+
+Options:
+
+- `interval`: Interval. How many days between two times. With a sensor to count with, how much that sensor counts in between, in its own unit, like 500 hours.
+- `last_done`: Last done. The day you did it last, if you know. Leave it empty, and the task is due right away: do it, and press done.
+- `name`: Name. What to do, like "Change the air filter".
+- `repeat`: Repeat. Start counting again when it is done, or keep a steady rhythm.
+- `source`: Count with. A sensor that counts up, like the total hours a heat pump has run. Counts that instead of days on the calendar. Optional.
+
+Documentation: https://spook.boo/recurring-task
+
 ### `spook_time_in_state`: Time in state 👻
 
 This helper tells since when an entity has been in its state, and keeps that across restarts. A moment of the entity being unavailable does not count as a change.
