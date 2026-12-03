@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>filament, spool, reel, 3d printer, 3d print, pla, petg, maker, rol filament</keywords>
+    <next-to>printer-3d, printer-3d-nozzle, movie-roll</next-to>
+  </metadata>
+  <path d="M4.5 2C5.33 2 6 2.67 6 3.5V20.5C6 21.33 5.33 22 4.5 22C3.67 22 3 21.33 3 20.5V3.5C3 2.67 3.67 2 4.5 2ZM19.5 2C20.33 2 21 2.67 21 3.5V20.5C21 21.33 20.33 22 19.5 22C18.67 22 18 21.33 18 20.5V3.5C18 2.67 18.67 2 19.5 2ZM7.2 9.67L17 6.73V10.5L16.8 9.83L7 12.77V9ZM7.2 14.17L17 11.23V15L16.8 14.33L7 17.27V13.5ZM7.2 18.67L17 15.73V20H7V18ZM7 4H17V6L16.8 5.33L7 8.27Z"/>
+</svg>

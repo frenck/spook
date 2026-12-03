@@ -8,6 +8,8 @@
   "robot-vacuum-mop": ["robot vacuum", "vacuum and mop", "mopping robot", "mop", "wet cleaning", "robot", "cleaning", "dweilrobot", "wischroboter"],
   "robot-vacuum-paused": ["robot vacuum", "paused", "pause", "idle", "robot", "vacuum", "vacuum cleaner", "cleaning"],
   "robot-window-cleaner": ["window cleaning robot", "window robot", "robot", "window cleaner", "glass", "cleaning", "ramenrobot", "fensterputzroboter"],
+  "roller-brush": ["main brush", "roller brush", "brush roll", "beater bar", "robot vacuum", "vacuum", "replace", "hoofdborstel", "hauptb\u00fcrste"],
+  "side-brush": ["side brush", "edge brush", "corner brush", "robot vacuum", "vacuum", "replace", "zijborstel", "seitenb\u00fcrste"],
   "stick-vacuum": ["stick vacuum", "cordless vacuum", "vacuum cleaner", "hoover", "stofzuiger", "staubsauger", "cleaning"],
   "wheelie-bin": ["wheelie bin", "waste container", "kliko", "container", "m\u00fclltonne", "garbage", "trash", "rubbish", "refuse", "recycling", "waste collection", "bin day", "garbage cart", "curbside", "kerbside"],
   "wheelie-bin-glass": ["wheelie bin", "waste container", "kliko", "container", "m\u00fclltonne", "garbage", "trash", "rubbish", "refuse", "recycling", "waste collection", "bin day", "glass", "bottles", "jars", "glasbak", "altglas"],

@@ -75,7 +75,7 @@ That writes `air-and-heat/heat-pump-off.svg`: the icon, the gap cut, the slash a
 
 ## Badges
 
-Like Material Design Icons: an arrow or a clock bottom right, an alert, account, question mark or star inside the icon or to the right. The drawing moves a unit to the left to make room, like `mdi:window-shutter-alert`, and is cut 2 clear of the badge, like `mdi:window-shutter-cog`.
+Like Material Design Icons: an arrow, a check, a pause or a clock bottom right, like `mdi:coffee-maker-check`. An alert, account, question mark or star inside the icon or to the right. The drawing moves a unit to the left to make room, like `mdi:window-shutter-alert`, and is cut 2 clear of the badge, like `mdi:window-shutter-cog`.
 
 ## Positions
 
