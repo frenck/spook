@@ -9,14 +9,16 @@ And the ones that say a place breaks check it did not.
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    label_registry as lr,
 )
 from homeassistant.setup import async_setup_component
 
@@ -322,3 +324,95 @@ async def test_rename_a_device(
         ("entity_name", "light.lamp"),
     }
     assert "spook__rename_impact" in result.data["next"]
+
+
+async def test_rename_a_label_looked_up_by_name_spelled_like_its_id(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test `label_id('garden')` is a lookup by name, even for the ID garden.
+
+    Home Assistant's `label_id()` only finds a label by its name, so that one
+    breaks. `label_entities()` takes the ID first, so that one follows.
+    """
+    lr.async_get(hass).async_create("garden")
+
+    def _template(template: str) -> dict[str, Any]:
+        return {"action": "notify.notify", "data": {"message": template}}
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                _automation("by_id", _template("{{ label_entities('garden') }}")),
+                _automation("by_name", _template("{{ label_id('garden') }}")),
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="garden", kind="label")
+
+    places = _by_verdict(result.data)
+    assert ("automation", "automation.by_id") in places["follows"]
+    assert places["breaks"] == {("automation", "automation.by_name")}
+
+
+async def test_rename_a_script_its_action_follows(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test running a script as its own action follows a rename of its entity ID.
+
+    That action is named after the script's own ID. Renamed for real after.
+    """
+    assert await async_setup_component(
+        hass, "script", {"script": {"wake_up": {"sequence": []}}}
+    )
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "wake_up", suggested_object_id="wake_up"
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {"automation": [_automation("morning", {"action": "script.wake_up"})]},
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="script.wake_up")
+
+    places = _by_verdict(result.data)
+    assert ("automation", "automation.morning") in places["follows"]
+    assert ("automation", "automation.morning") not in places["breaks"]
+
+    er.async_get(hass).async_update_entity(
+        "script.wake_up", new_entity_id="script.rise_and_shine"
+    )
+    await hass.async_block_till_done()
+    assert hass.services.has_service("script", "wake_up")
+
+
+class _BrokenDashboard:  # pylint: disable=too-few-public-methods
+    """A dashboard whose YAML will not load."""
+
+    url_path = "broken"
+    config: ClassVar[dict[str, Any]] = {}
+
+    async def async_load(self, **_: bool) -> dict[str, Any]:
+        """Fail the way a dashboard with broken YAML does."""
+        raise HomeAssistantError
+
+
+async def test_rename_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    temperature: er.RegistryEntry,  # noqa: ARG001 # pylint: disable=unused-argument
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence."""
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": _BrokenDashboard()})
+
+    result = await call(_NAME, hass_admin_user, reference="sensor.temperature")
+
+    assert "Dashboards that would not load: broken." in result.data["not_looked_at"]

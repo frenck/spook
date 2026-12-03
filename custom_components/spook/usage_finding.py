@@ -46,6 +46,7 @@ from .dashboard_extraction import (
     extract_floors_from_dashboard_node,
     extract_labels_from_dashboard_node,
     extract_markdown_registry_lookups_from_dashboard_node,
+    read_markdown_templates,
 )
 from .device_references import (
     device_ids_named_in,
@@ -86,6 +87,7 @@ from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
 from .template_reading import (
     async_entity_ids_in_configuration,
     registry_lookups_in_configuration,
+    registry_lookups_in_reading,
 )
 
 if TYPE_CHECKING:
@@ -128,6 +130,14 @@ _TEMPLATE_LOOKUPS: dict[ReferenceType, tuple[str, ...]] = {
     "label": ("labels",),
 }
 _REGISTRY_REFERENCE_TYPES: tuple[ReferenceType, ...] = ("area", "floor", "label")
+
+# The template lookups that only take a name or an alias, by what they find.
+# See `template_reading._REGISTRY_LOOKUPS`.
+_LOOKUPS_BY_NAME: dict[ReferenceType, str] = {
+    "area": "areas_by_name",
+    "floor": "floors_by_name",
+    "label": "labels_by_name",
+}
 _CORE_KINDS: dict[ReferenceType, CoreReferenceKind] = {
     "area": "areas",
     "floor": "floors",
@@ -506,6 +516,64 @@ async def _async_find_in_automations_and_scripts(
     ]
 
 
+async def _async_config_of(hass: HomeAssistant, usage: Usage) -> Any:
+    """Return the configuration a usage was found in, read again, or None."""
+    if usage.kind in (automation.DOMAIN, script.DOMAIN):
+        component = hass.data.get(DATA_INSTANCES, {}).get(usage.kind)
+        entity = None if component is None else component.get_entity(usage.id)
+        return getattr(entity, "raw_config", None)
+
+    if usage.config_entry_id is not None:
+        entry = hass.config_entries.async_get_entry(usage.config_entry_id)
+        return None if entry is None else options_to_read(entry)
+
+    if usage.kind == "template":
+        return next(
+            (
+                template_entity.config
+                for template_entity in async_get_yaml_template_entities(hass)
+                if template_entity.entity_id == usage.id
+            ),
+            None,
+        )
+
+    if usage.kind == "dashboard" and (lovelace_data := hass.data.get(lovelace.DOMAIN)):
+        async for _dashboard, url_path, config in async_dashboard_configs(
+            lovelace_data.dashboards
+        ):
+            if url_path == usage.id:
+                return config
+
+    return None
+
+
+async def async_looked_up_by_name(
+    hass: HomeAssistant, usage: Usage, kind: ReferenceType
+) -> frozenset[str] | None:
+    """Return what a usage hands the lookups that only take a name.
+
+    Like `label_id('garden')`: that finds the label named garden, never the
+    one with the ID `garden`. So what it is handed is a name, however it is
+    spelled. Read again from the configuration the usage was found in. On a
+    dashboard only a markdown card has a template. None when it cannot be
+    read again.
+    """
+    if (config := await _async_config_of(hass, usage)) is None:
+        return None
+
+    lookups = _LOOKUPS_BY_NAME[kind]
+    with read_once():
+        if usage.kind == "dashboard":
+            return frozenset(
+                value
+                for reading in read_markdown_templates(config)
+                for value in registry_lookups_in_reading(reading, lookups)
+            )
+        return registry_lookups_in_configuration(
+            config, lookups, names_given_to_templates(config)
+        )
+
+
 async def async_find_device_usages(hass: HomeAssistant, device_id: str) -> list[Usage]:
     """Return the automations and scripts that name a device.
 
@@ -812,25 +880,36 @@ async def _async_read_dashboards(
         yield dashboard, url_path, views
 
 
+def _matched_in_views(
+    views: list[tuple[int | str, dict[ReferenceType, set[str]]]],
+    reference: str,
+    also_called: dict[ReferenceType, frozenset[str]],
+) -> dict[ReferenceType, tuple[int | str, frozenset[str]]]:
+    """Return what a dashboard uses the reference as: the first view, and by what.
+
+    By what in every view, not only the first: a rename asks about all of it.
+    """
+    matched: dict[ReferenceType, tuple[int | str, frozenset[str]]] = {}
+    for view_path, named in views:
+        for matched_as, values in _matches(named, reference, also_called).items():
+            first_view, so_far = matched.get(matched_as, (view_path, frozenset()))
+            matched[matched_as] = (first_view, so_far | values)
+    return matched
+
+
 async def _async_find_in_dashboards(
     hass: HomeAssistant,
     reference: str,
     wanted: tuple[ReferenceType, ...],
     also_called: dict[ReferenceType, frozenset[str]],
+    unreadable: set[str] | None = None,
 ) -> list[Usage]:
     """Return the dashboards that use the reference, pointing at the first view."""
     usages: list[Usage] = []
-    async for dashboard, url_path, views in _async_read_dashboards(hass, wanted):
+    async for dashboard, url_path, views in _async_read_dashboards(
+        hass, wanted, unreadable=unreadable
+    ):
         title = (dashboard.config or {}).get("title", url_path)
-        first_view: dict[ReferenceType, int | str] = {}
-        matched_by: dict[ReferenceType, frozenset[str]] = {}
-        for view_path, named in views:
-            for matched_as, values in _matches(named, reference, also_called).items():
-                first_view.setdefault(matched_as, view_path)
-                matched_by[matched_as] = (
-                    matched_by.get(matched_as, frozenset()) | values
-                )
-
         usages.extend(
             Usage(
                 kind="dashboard",
@@ -838,9 +917,11 @@ async def _async_find_in_dashboards(
                 name=title,
                 matched_as=matched_as,
                 edit_url=f"/{url_path}/{view_path}?edit=1",
-                matched_values=matched_by[matched_as],
+                matched_values=values,
             )
-            for matched_as, view_path in first_view.items()
+            for matched_as, (view_path, values) in _matched_in_views(
+                views, reference, also_called
+            ).items()
         )
 
     return usages
@@ -1037,8 +1118,14 @@ async def async_find_usages(
     hass: HomeAssistant,
     reference: str,
     reference_types: tuple[ReferenceType, ...],
+    *,
+    unreadable_dashboards: set[str] | None = None,
 ) -> list[Usage]:
-    """Return every place the reference is used, as any of the given types."""
+    """Return every place the reference is used, as any of the given types.
+
+    Given `unreadable_dashboards`, the URL path of a dashboard that would not
+    load goes in it: what that one uses, nobody knows.
+    """
     known_services = async_get_all_services(hass)
     also_called = {
         kind: names
@@ -1050,7 +1137,9 @@ async def async_find_usages(
         hass, reference, reference_types, known_services, also_called
     )
     usages.extend(
-        await _async_find_in_dashboards(hass, reference, reference_types, also_called)
+        await _async_find_in_dashboards(
+            hass, reference, reference_types, also_called, unreadable_dashboards
+        )
     )
 
     # Scenes and groups only ever hold entities.

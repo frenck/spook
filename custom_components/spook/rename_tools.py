@@ -20,6 +20,7 @@ import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.components import group
+from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import callback
@@ -32,7 +33,11 @@ from homeassistant.helpers import (
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from .entity_renames import KEEP_RENAMES_FOR
-from .usage_finding import async_find_device_usages, async_find_usages
+from .usage_finding import (
+    async_find_device_usages,
+    async_find_usages,
+    async_looked_up_by_name,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -243,6 +248,28 @@ def _async_is_group_helper(hass: HomeAssistant, group_entity_id: str) -> bool:
     return config_entry is not None and config_entry.domain == group.DOMAIN
 
 
+async def _async_add_script_actions(
+    hass: HomeAssistant, impact: RenameImpact, unique_id: str
+) -> None:
+    """Add where the script is run as an action of its own.
+
+    That action is named after the ID the script is kept under, not after
+    its entity ID: `script/entity.py` registers it by its unique ID. So
+    `action: script.wake_up` keeps running the script after a rename.
+    """
+    for usage in await async_find_usages(
+        hass, f"{SCRIPT_DOMAIN}.{unique_id}", ("action",)
+    ):
+        impact.add(
+            "follows",
+            _usage_row(
+                usage,
+                f"It runs the script as the action {SCRIPT_DOMAIN}.{unique_id}, "
+                "which is named after the script's own ID, not its entity ID.",
+            ),
+        )
+
+
 async def async_entity_rename_impact(
     hass: HomeAssistant, entity_id: str
 ) -> RenameImpact | None:
@@ -303,7 +330,10 @@ async def async_entity_rename_impact(
                     },
                 )
 
-    for usage in await async_find_usages(hass, entity_id, ("entity",)):
+    unreadable: set[str] = set()
+    for usage in await async_find_usages(
+        hass, entity_id, ("entity",), unreadable_dashboards=unreadable
+    ):
         if usage.kind == "helper":
             verdict, why = _async_helper_verdict(hass, usage, entity_id, entry.id)
             impact.add(verdict, _usage_row(usage, why))
@@ -321,6 +351,10 @@ async def async_entity_rename_impact(
             )
         impact.add("breaks", row)
 
+    if entry.platform == SCRIPT_DOMAIN and entry.unique_id:
+        await _async_add_script_actions(hass, impact, entry.unique_id)
+
+    impact.not_looked_at += _unreadable_dashboards(unreadable)
     impact.spook_after_the_rename = [
         (
             "Spook writes the rename down and keeps it for "
@@ -415,19 +449,41 @@ def _async_names_of(
     )
 
 
-def _found_by(value: str, item_id: str, name: str, aliases: frozenset[str]) -> str:
+def _found_by(
+    value: str,
+    item_id: str,
+    name: str,
+    aliases: frozenset[str],
+    looked_up_by_name: frozenset[str] | None,
+) -> str:
     """Return whether a value found is the ID, the name, or an alias.
 
     The ID first: a value that is the ID, and also the name in another case,
-    is looked up by its ID.
+    is looked up by its ID. Unless it is handed to a lookup that only takes
+    a name, like `label_id()`: then it is the name, spelled like the ID.
     """
-    if value == item_id:
+    normalized = normalize_name(value)
+    if value == item_id and normalized != name and normalized not in aliases:
         return "id"
-    if normalize_name(value) == name:
+
+    if value == item_id:
+        if looked_up_by_name is None:
+            return "unknown"
+        if value not in looked_up_by_name:
+            return "id"
+
+    if normalized == name:
         return "name"
-    if normalize_name(value) in aliases:
+    if normalized in aliases:
         return "alias"
     return "unknown"
+
+
+def _unreadable_dashboards(unreadable: set[str]) -> tuple[str, ...]:
+    """Return what to say about the dashboards that would not load, if any."""
+    if not unreadable:
+        return ()
+    return (f"Dashboards that would not load: {', '.join(sorted(unreadable))}.",)
 
 
 async def async_registry_rename_impact(
@@ -451,9 +507,18 @@ async def async_registry_rename_impact(
     )
 
     name, aliases = _async_names_of(hass, kind, item_id)
-    for usage in await async_find_usages(hass, item_id, (kind,)):
+    unreadable: set[str] = set()
+    for usage in await async_find_usages(
+        hass, item_id, (kind,), unreadable_dashboards=unreadable
+    ):
+        looked_up_by_name = (
+            await async_looked_up_by_name(hass, usage, kind)
+            if item_id in usage.matched_values
+            else frozenset()
+        )
         found_by = {
-            _found_by(value, item_id, name, aliases) for value in usage.matched_values
+            _found_by(value, item_id, name, aliases, looked_up_by_name)
+            for value in usage.matched_values
         }
         if "name" in found_by:
             impact.add(
@@ -484,9 +549,14 @@ async def async_registry_rename_impact(
         else:
             impact.add(
                 "not_sure",
-                _usage_row(usage, f"Spook found the {kind} in it, but not by what."),
+                _usage_row(
+                    usage,
+                    f"Spook found the {kind} in it, but cannot tell whether by "
+                    "its ID or by its name.",
+                ),
             )
 
+    impact.not_looked_at += _unreadable_dashboards(unreadable)
     return impact
 
 

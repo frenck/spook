@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
 from ....issue_tools import IssueStrings
@@ -46,10 +45,19 @@ async def _async_usages(hass: HomeAssistant, thing: Thing) -> list[Usage]:
     return await async_find_usages(hass, thing.id, (thing.kind,))
 
 
-def _next(shown: int, total: int, issues: int) -> str:
-    """Return what to call now, for what this answer left out or found."""
+def _next(thing: Thing, shown: int, total: int, issues: int) -> str:
+    """Return what to call now, for what this answer left out or found.
+
+    spook__find_usages knows no devices, so for one of those it is this
+    tool again, with a limit that holds them all.
+    """
     steps = []
-    if total > shown:
+    if total > shown and thing.kind == "device":
+        steps.append(
+            f"spook__describe with a limit of {min(total, MAX_LIMIT)} for the "
+            f"{total} places it is used"
+        )
+    elif total > shown:
         steps.append(f"spook__find_usages for all {total} places it is used")
     if issues:
         steps.append("spook__explain_ghost with an issue ID for what Spook found")
@@ -80,6 +88,10 @@ class SpookTool(AbstractSpookTool):
         "floor or label."
     )
     annotations = READ_ONLY
+    # People and their phones are entities too, with where they are as
+    # their state. Leaving those out without a user would be a second rule
+    # to keep right, for every place a state shows up in an answer.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Required(
@@ -141,17 +153,13 @@ class SpookTool(AbstractSpookTool):
             "usages": [usage.as_dict() for usage in usages[:limit]],
         }
 
-        # A finding can name an entity by its registry ID too, the way a
-        # helper keeps its source.
-        ids = {thing.id}
-        if thing.kind == "entity" and (entry := er.async_get(hass).async_get(thing.id)):
-            ids.add(entry.id)
-
         strings = await IssueStrings.async_load(hass, llm_context)
-        issues = async_issues_about(hass, ids, strings)
+        issues = async_issues_about(hass, thing, strings)
         described["spook_issues"] = issues[:limit]
         if len(issues) > limit:
             described["spook_issues_total"] = len(issues)
 
-        described["next"] = _next(min(len(usages), limit), len(usages), len(issues))
+        described["next"] = _next(
+            thing, min(len(usages), limit), len(usages), len(issues)
+        )
         return ToolResult(data=described)

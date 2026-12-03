@@ -22,7 +22,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from .core_compat import async_get_device_entries
-from .exclusions import async_get_issue_owners
+from .exclusions import IssueOwner, async_get_issue_owners
 from .issue_tools import async_ghost, kind as issue_kind
 
 if TYPE_CHECKING:
@@ -321,8 +321,8 @@ def async_describe_entity(hass: HomeAssistant, entity_id: str) -> JsonObjectType
 
     if entry is None:
         # Set up without a unique ID: Home Assistant keeps nothing about it
-        # but its state.
-        described["integration"] = split_entity_id(entity_id)[0]
+        # but its state, not even which integration made it. The domain is
+        # no answer: a REST sensor from YAML is in `sensor`.
         described["in_entity_registry"] = False
         return described
 
@@ -549,11 +549,68 @@ def async_describe_label(
 # Spook's issues.
 
 
+# The repairs whose findings are an area, a floor, a label or a device, as
+# written, by the kind of thing they find.
+_FINDING_REPAIRS: Final[dict[ThingKind, tuple[str, ...]]] = {
+    "area": ("_unknown_area_references",),
+    "floor": ("_unknown_floor_references",),
+    "label": ("_unknown_label_references",),
+    "device": ("_unknown_device_references", "_split_device_references"),
+}
+
+
+def _finding_names_entity(finding: str, ids: set[str]) -> bool:
+    """Return whether a finding is about one of the IDs of an entity.
+
+    The entity ID or registry ID itself, or one of the ways the attribute
+    and state repairs write a finding down (`repairs.finding_reference`):
+    `light.bedside:brightnesss`, or `light.bedside[effect]:"x"`. The
+    template repairs write ` (disabled)` after some.
+    """
+    return any(
+        finding == entity
+        or (finding.startswith(entity) and finding[len(entity)] in ":[ ")
+        for entity in ids
+    )
+
+
+@callback
+def _async_role(
+    hass: HomeAssistant, thing: Thing, owner: IssueOwner, kind_of_issue: str
+) -> str | None:
+    """Return how an issue is about the thing: about it, naming it, or None.
+
+    On the kind of thing too, not only the ID: an area and a label can both
+    be `garden`. A helper's issues are often filed on its config entry,
+    which is about the helper all the same.
+    """
+    if thing.kind == "entity":
+        entry = er.async_get(hass).async_get(thing.id)
+        ids = {thing.id} if entry is None else {thing.id, entry.id}
+        owners = {("entity", thing.id)}
+        if entry is not None and entry.config_entry_id is not None:
+            owners.add(("config_entry", entry.config_entry_id))
+
+        if (owner.kind, owner.thing_id) in owners:
+            return "about_it"
+        if any(_finding_names_entity(finding, ids) for finding in owner.findings):
+            return "names_it"
+        return None
+
+    if (owner.kind, owner.thing_id) == (thing.kind, thing.id):
+        return "about_it"
+    if thing.id in owner.findings and any(
+        repair in kind_of_issue for repair in _FINDING_REPAIRS.get(thing.kind, ())
+    ):
+        return "names_it"
+    return None
+
+
 @callback
 def async_issues_about(
-    hass: HomeAssistant, ids: set[str], strings: IssueStrings
+    hass: HomeAssistant, thing: Thing, strings: IssueStrings
 ) -> list[JsonObjectType]:
-    """Return Spook's open issues about any of these IDs, newest first.
+    """Return Spook's open issues about a thing, newest first.
 
     An issue is about a thing when it was filed on it, like an automation
     with references to entities that are gone. It names it when it found it
@@ -566,11 +623,8 @@ def async_issues_about(
         if (issue := async_ghost(hass, issue_id)) is None:
             continue
 
-        if owner.thing_id in ids:
-            role = "about_it"
-        elif not ids.isdisjoint(owner.findings):
-            role = "names_it"
-        else:
+        kind_of_issue = issue_kind(issue)
+        if (role := _async_role(hass, thing, owner, kind_of_issue)) is None:
             continue
 
         found.append(
@@ -578,7 +632,7 @@ def async_issues_about(
                 issue.created,
                 {
                     "issue_id": issue.issue_id,
-                    "kind": issue_kind(issue),
+                    "kind": kind_of_issue,
                     "title": strings.title(issue),
                     "role": role,
                     "ignored": issue.dismissed_version is not None,

@@ -31,6 +31,9 @@ if TYPE_CHECKING:
 
 _NAME = "spook__describe"
 
+# More automations naming the lamp than a limit of one shows.
+_LAMP_AUTOMATIONS = ("one", "two")
+
 _ISSUE = "automation_unknown_attribute_references_automation.wake_up_1a2b3c4d"
 
 
@@ -266,3 +269,150 @@ async def test_describe_asks_which_one_when_a_name_is_shared(
 
     result = await call(_NAME, hass_admin_user, reference="kitchen")
     assert result.data["kind"] == "area"
+
+
+async def test_describe_wants_a_user(call: CallTool, hass: HomeAssistant) -> None:
+    """Test a request without a user is refused: states tell where people are."""
+    hass.states.async_set("person.paulus", "home")
+
+    result = await call(_NAME, None, reference="person.paulus")
+
+    assert result.error
+
+
+async def test_describe_leaves_an_unknown_integration_out(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an entity without a registry entry gets no integration made up."""
+    hass.states.async_set("sensor.from_rest", "12")
+
+    result = await call(_NAME, hass_admin_user, reference="sensor.from_rest")
+
+    assert "integration" not in result.data
+    assert result.data["in_entity_registry"] is False
+
+
+def _file_issue(hass: HomeAssistant, issue_id: str, owner: IssueOwner) -> None:
+    """Raise an issue of Spook's, with what it is about."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=issue_id.rsplit("_", 1)[0],
+    )
+    async_get_issue_owners(hass)[issue_id] = owner
+
+
+async def test_describe_a_helper_with_an_issue_on_its_entry(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an issue filed on a helper's config entry is about the helper."""
+    entry = MockConfigEntry(domain="template", title="Words")
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor", "template", "words", suggested_object_id="words", config_entry=entry
+    )
+    _file_issue(
+        hass,
+        "template_unknown_entity_references_1",
+        IssueOwner("config_entry", entry.entry_id, ("sensor.gone",)),
+    )
+
+    result = await call(_NAME, hass_admin_user, reference="sensor.words")
+
+    assert [issue["role"] for issue in result.data["spook_issues"]] == ["about_it"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_describe_finds_attribute_and_state_findings(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the ways a finding writes an entity down name it, a longer ID not."""
+    _file_issue(
+        hass,
+        "automation_unknown_attribute_references_1",
+        IssueOwner("entity", "automation.wake_up", ("light.bedside:brightnesss",)),
+    )
+    _file_issue(
+        hass,
+        "automation_unknown_state_references_2",
+        IssueOwner("entity", "automation.wake_up", ('light.bedside[effect]:"x"',)),
+    )
+    _file_issue(
+        hass,
+        "automation_unknown_attribute_references_3",
+        IssueOwner("entity", "automation.wake_up", ("light.bedside_2:color",)),
+    )
+
+    result = await call(_NAME, hass_admin_user, reference="light.bedside")
+
+    assert {issue["issue_id"] for issue in result.data["spook_issues"]} == {
+        "automation_unknown_attribute_references_1",
+        "automation_unknown_state_references_2",
+    }
+
+
+async def test_describe_keeps_issues_to_their_kind(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an issue about the label garden is not about the area garden."""
+    ar.async_get(hass).async_create("Garden")
+    lr.async_get(hass).async_create("Garden")
+    _file_issue(hass, "unused_labels_garden", IssueOwner("label", "garden"))
+    _file_issue(
+        hass,
+        "automation_unknown_label_references_1",
+        IssueOwner("entity", "automation.water", ("garden",)),
+    )
+
+    area = await call(_NAME, hass_admin_user, reference="garden", kind="area")
+    label = await call(_NAME, hass_admin_user, reference="garden", kind="label")
+
+    assert area.data["spook_issues"] == []
+    assert {
+        (issue["issue_id"], issue["role"]) for issue in label.data["spook_issues"]
+    } == {
+        ("unused_labels_garden", "about_it"),
+        ("automation_unknown_label_references_1", "names_it"),
+    }
+
+
+async def test_describe_a_device_points_at_itself_for_more(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device used in more places than shown is asked about again.
+
+    spook__find_usages knows no devices, so pointing there would be a dead end.
+    """
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    lamp = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": name,
+                    "alias": name,
+                    "triggers": [{"trigger": "event", "event_type": "go"}],
+                    "actions": [
+                        {"action": "light.turn_off", "target": {"device_id": lamp.id}}
+                    ],
+                }
+                for name in _LAMP_AUTOMATIONS
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference=lamp.id, limit=1)
+
+    assert result.data["used_in"]["total"] == len(_LAMP_AUTOMATIONS)
+    assert "spook__find_usages" not in result.data["next"]
+    assert "spook__describe with a limit of 2" in result.data["next"]
