@@ -10,6 +10,8 @@ failed.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 import voluptuous as vol
@@ -25,6 +27,7 @@ from homeassistant.components.todo.const import DATA_COMPONENT
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
 
 from ...const import DOMAIN as SPOOK_DOMAIN
 from ...services import AbstractSpookBatchedEntityComponentService
@@ -38,6 +41,7 @@ from . import (
     STATUS_FILTER_SCHEMA,
     async_create_item,
     async_run,
+    current_item,
     described,
     due_field,
     in_order,
@@ -52,17 +56,32 @@ if TYPE_CHECKING:
 ATTR_TO = "to"
 
 
+@dataclass(frozen=True, slots=True)
+class _Copy:
+    """An item taken from a list, and where it is on the destination."""
+
+    #: The item as it was when it was copied, or judged already there.
+    item: TodoItem
+    #: Its uid on the destination, None when the list does not show it yet.
+    uid: str | None
+    #: Not copied, because the destination has it open already.
+    skipped: bool = False
+
+
 def copy_for(destination: TodoListEntity, item: TodoItem) -> TodoItem:
     """Return the copy of an item that goes on the destination list.
 
     With its title, its description and its due, as far as the destination
     can keep them, and still to do. A due or a description it cannot keep is
     left off, rather than refusing the copy: the item itself is what the
-    copy is for.
+    copy is for. A due time on a list that keeps dates only keeps its day:
+    on a move, the day is all that would otherwise be lost with it.
     """
     supported = destination.supported_features or 0
 
     due = item.due
+    if isinstance(due, datetime) and not supported & FIELD_FEATURES["due_datetime"]:
+        due = dt_util.as_local(due).date()
     if (field := due_field(due)) is not None and not supported & FIELD_FEATURES[field]:
         due = None
 
@@ -117,48 +136,105 @@ class AbstractCopyService(AbstractSpookBatchedEntityComponentService[TodoListEnt
             for source in entities
         ]
 
-        skip_existing: bool = call.data[ATTR_SKIP_EXISTING]
         # What is open on the destination, and what this call put there, by
         # title: with the uid it has there.
-        present = open_titles(destination) if skip_existing else {}
+        present = open_titles(destination) if call.data[ATTR_SKIP_EXISTING] else None
 
-        copied: list[tuple[TodoListEntity, list[tuple[TodoItem, str | None]]]] = []
-        for source, items in taking:
-            copies: list[tuple[TodoItem, str | None]] = []
-            for item in items:
-                title = same_title(item.summary)
-                if skip_existing and title in present:
-                    # Already where it is going. Moved, it still leaves
-                    # the source, and is said to be at the one there.
-                    if self.remove:
-                        copies.append((item, present[title]))
-                    continue
+        copied = [
+            (source, await self._async_copy(source, items, destination, present, call))
+            for source, items in taking
+        ]
 
-                uid = await async_create_item(
-                    destination, copy_for(destination, item), call.context
-                )
-                copies.append((item, uid))
-                if skip_existing:
-                    present[title] = uid
-            copied.append((source, copies))
-
-        # Only once every copy is there. A copy that failed raised before
-        # this, and left every item where it was: on the source, and
-        # possibly on the destination too, but never on neither. An item
-        # skipped because the destination has it goes too.
         if self.remove:
-            for source, copies in copied:
-                if uids := [str(item.uid) for item, _ in copies]:
-                    await async_run(
-                        source, "async_delete_todo_items", {"uids": uids}, call.context
-                    )
+            copied = await self._async_remove(destination, copied, call)
 
         return {
             source.entity_id: {
-                ATTR_ITEMS: [described(uid, item.summary) for item, uid in copies],
+                ATTR_ITEMS: [described(copy.uid, copy.item.summary) for copy in copies],
             }
             for source, copies in copied
         }
+
+    async def _async_copy(
+        self,
+        source: TodoListEntity,
+        items: list[TodoItem],
+        destination: TodoListEntity,
+        present: dict[str, str | None] | None,
+        call: ServiceCall,
+    ) -> list[_Copy]:
+        """Copy the items of one list over, and return what was copied."""
+        statuses = call.data.get(ATTR_STATUS)
+
+        copies: list[_Copy] = []
+        for item in items:
+            # As the list holds it now: a list of a service refreshes after
+            # every copy made, and brings what changed elsewhere.
+            fresh = current_item(source, item.uid)
+            if fresh is None or (statuses and fresh.status not in statuses):
+                continue
+
+            title = same_title(fresh.summary)
+            if present is not None and title in present:
+                # Already where it is going. Moved, it still leaves the
+                # source, as long as it is still there then.
+                if self.remove:
+                    copies.append(_Copy(fresh, present[title], skipped=True))
+                continue
+
+            uid = await async_create_item(
+                destination, copy_for(destination, fresh), call.context
+            )
+            copies.append(_Copy(fresh, uid))
+            if present is not None:
+                present[title] = uid
+
+        return copies
+
+    @staticmethod
+    async def _async_remove(
+        destination: TodoListEntity,
+        copied: list[tuple[TodoListEntity, list[_Copy]]],
+        call: ServiceCall,
+    ) -> list[tuple[TodoListEntity, list[_Copy]]]:
+        """Remove what was copied from where it came from, and return that.
+
+        Only once every copy is there: a copy that failed raised before
+        this, and removed nothing. Each item is looked at once more right
+        before. One that changed since it was copied stays: the copy has
+        what it said before, and removing it would lose the change. One
+        skipped because the destination had it stays when the destination
+        no longer has it open. That is as far as Spook can see: a change
+        made elsewhere between that look and the removal is not.
+        """
+        still_open = open_titles(destination)
+
+        removed: list[tuple[TodoListEntity, list[_Copy]]] = []
+        for source, copies in copied:
+            going: list[_Copy] = []
+            for copy in copies:
+                if current_item(source, copy.item.uid) != copy.item:
+                    continue
+                if not copy.skipped:
+                    going.append(copy)
+                    continue
+
+                # Skipped, it only leaves while the destination has it open,
+                # and is said to be at the open one there now.
+                title = same_title(copy.item.summary)
+                if title in still_open:
+                    going.append(_Copy(copy.item, still_open[title], skipped=True))
+
+            if going:
+                await async_run(
+                    source,
+                    "async_delete_todo_items",
+                    {"uids": [str(copy.item.uid) for copy in going]},
+                    call.context,
+                )
+            removed.append((source, going))
+
+        return removed
 
     async def _async_destination(
         self, sources: list[TodoListEntity], call: ServiceCall

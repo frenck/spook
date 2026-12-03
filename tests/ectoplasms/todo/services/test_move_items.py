@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import dataclasses
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -170,3 +171,93 @@ async def test_a_list_that_cannot_remove_refuses(hass: HomeAssistant) -> None:
         await async_call(hass, "move_items", "todo.feed", to="todo.tomorrow")
 
     assert not tomorrow.calls
+
+
+async def test_an_item_changed_after_its_copy_stays(hass: HomeAssistant) -> None:
+    """Test an item changed since it was copied is not removed.
+
+    The copy has what it said before. Removing it would lose the change,
+    so it stays on both lists, and is not in what the response calls moved.
+    """
+    today = _today()
+    tomorrow = FakeList("tomorrow")
+    await async_set_up_lists(hass, today, tomorrow)
+
+    def _elsewhere() -> None:
+        today.change("call the plumber", description="Ask about the boiler")
+
+    tomorrow.meanwhile = _elsewhere
+
+    response = await async_call(
+        hass, "move_items", "todo.today", to="todo.tomorrow", status="needs_action"
+    )
+
+    assert tomorrow.titles == ["Call the plumber", "Wrap presents"]
+    assert today.titles == ["Call the plumber", "Groceries"]
+    assert today.get("Call the plumber").description == "Ask about the boiler"
+    assert today.calls == [("delete", ["wrap presents"])]
+    assert response == {
+        "todo.today": {"items": [{"uid": "tomorrow-2", "summary": "Wrap presents"}]}
+    }
+
+
+async def test_a_skipped_item_stays_when_the_other_list_lost_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test a skipped item only leaves when the destination still has it open.
+
+    Ticked off on tomorrow's list while the copies were made, it is no
+    longer there to be done: removing it from today would lose it.
+    """
+    today = FakeList("today", "Milk", "Bread")
+    tomorrow = FakeList("tomorrow", "milk")
+    await async_set_up_lists(hass, today, tomorrow)
+
+    def _elsewhere() -> None:
+        tomorrow.change("milk", status="completed")
+
+    tomorrow.meanwhile = _elsewhere
+
+    response = await async_call(
+        hass, "move_items", "todo.today", to="todo.tomorrow", skip_existing=True
+    )
+
+    assert today.titles == ["Milk"]
+    assert tomorrow.titles == ["milk", "Bread"]
+    assert response == {
+        "todo.today": {"items": [{"uid": "tomorrow-1", "summary": "Bread"}]}
+    }
+
+
+async def test_a_skipped_item_points_at_what_is_open_now(hass: HomeAssistant) -> None:
+    """Test a skipped item is said to be at the open one when it leaves.
+
+    The first milk on tomorrow's list is ticked off while the copies are
+    made. The second is still open, so the item leaves and points there.
+    """
+    today = FakeList("today", "Milk", "Bread")
+    tomorrow = FakeList(
+        "tomorrow",
+        "milk",
+        dataclasses.replace(make_item("Milk"), uid="more-milk"),
+    )
+    await async_set_up_lists(hass, today, tomorrow)
+
+    def _elsewhere() -> None:
+        tomorrow.change("milk", status="completed")
+
+    tomorrow.meanwhile = _elsewhere
+
+    response = await async_call(
+        hass, "move_items", "todo.today", to="todo.tomorrow", skip_existing=True
+    )
+
+    assert today.titles == []
+    assert response == {
+        "todo.today": {
+            "items": [
+                {"uid": "more-milk", "summary": "Milk"},
+                {"uid": "tomorrow-1", "summary": "Bread"},
+            ]
+        }
+    }

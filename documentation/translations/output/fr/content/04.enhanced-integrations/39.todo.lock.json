@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "b2da4502302e79f5",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "23d32577e3f07693",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -158,8 +158,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "8db8dc420076c2cb",
-      "source": "2f11b50cbeb0db31",
+      "hash": "63089717e6ded174",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -198,8 +198,8 @@
     },
     {
       "id": "move-items",
-      "hash": "361f81af36d47ae5",
-      "source": "ca73247a822b3c6c",
+      "hash": "ac74e5d5e19970f4",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -235,8 +235,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "ccd948ff6cec839b",
-      "source": "d039c263632bdd8b",
+      "hash": "9ede541637d161c9",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",

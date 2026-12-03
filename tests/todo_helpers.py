@@ -84,8 +84,8 @@ class FakeList(TodoListEntity):
         self.calls: list[tuple[str, Any]] = []
         #: The title of an item this list refuses to add.
         self.refuse: str | None = None
-        #: What changes on the list while it updates an item, once: the
-        #: refresh of a list of a service, bringing what changed elsewhere.
+        #: What changes while it adds or updates an item, once: the refresh
+        #: of a list of a service, bringing what changed elsewhere.
         self.meanwhile: Callable[[], None] | None = None
         self._added = 0
 
@@ -113,6 +113,7 @@ class FakeList(TodoListEntity):
         self._added += 1
         added = dataclasses.replace(item, uid=f"{self.unique_id}-{self._added}")
         self._attr_todo_items = [*self.items, added]
+        self._async_meanwhile()
         self.async_write_ha_state()
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
@@ -121,10 +122,14 @@ class FakeList(TodoListEntity):
         self._attr_todo_items = [
             item if entry.uid == item.uid else entry for entry in self.items
         ]
+        self._async_meanwhile()
+        self.async_write_ha_state()
+
+    def _async_meanwhile(self) -> None:
+        """Let what changes elsewhere happen, the first time only."""
         if self.meanwhile is not None:
             meanwhile, self.meanwhile = self.meanwhile, None
             meanwhile()
-        self.async_write_ha_state()
 
     def change(self, uid: str, **changes: Any) -> None:
         """Change an item behind the action's back."""
@@ -132,6 +137,10 @@ class FakeList(TodoListEntity):
             dataclasses.replace(entry, **changes) if entry.uid == uid else entry
             for entry in self.items
         ]
+
+    def appear(self, item: TodoItem) -> None:
+        """Add an item behind the action's back, at the top."""
+        self._attr_todo_items = [item, *self.items]
 
     def drop(self, uid: str) -> None:
         """Remove an item behind the action's back."""

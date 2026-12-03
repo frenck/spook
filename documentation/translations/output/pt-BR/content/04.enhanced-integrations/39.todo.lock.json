@@ -37,8 +37,8 @@
     },
     {
       "id": "add-items",
-      "hash": "8dab430c8dd39a47",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "28a832370b269736",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -110,8 +110,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "cefcc0c252cb7685",
-      "source": "2f11b50cbeb0db31",
+      "hash": "985f968154ea5149",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -135,8 +135,8 @@
     },
     {
       "id": "move-items",
-      "hash": "cfb8857e6c6bbf40",
-      "source": "ca73247a822b3c6c",
+      "hash": "fafceb37acaabda2",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -158,8 +158,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "e3d79d4ff8ab3658",
-      "source": "d039c263632bdd8b",
+      "hash": "655ad3febb19bc01",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",

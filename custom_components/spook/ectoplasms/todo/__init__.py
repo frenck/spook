@@ -91,6 +91,15 @@ def described(uid: str | None, summary: str | None) -> dict[str, Any]:
     return {"uid": uid, "summary": summary}
 
 
+def current_item(entity: TodoListEntity, uid: str | None) -> TodoItem | None:
+    """Return the item with this uid as the list holds it now, if it still does.
+
+    A list of a service refreshes after every change Spook makes, and can
+    bring along what changed elsewhere in the meantime.
+    """
+    return next((item for item in entity.todo_items or () if item.uid == uid), None)
+
+
 def select_items(
     entity: TodoListEntity,
     names: Sequence[str] | None,
@@ -159,22 +168,30 @@ async def async_create_item(
 ) -> str | None:
     """Add an item to a list, and return the uid the list gave it.
 
-    A list does not say which uid it gave, so it is the one that was not
-    there before. None when the list does not show the new item yet, like
-    one of a service that is still catching up.
+    A list does not say which uid it gave, so it is the new one with the
+    title sent: one that was not there before. A list of a service can
+    show an item late, or bring one added elsewhere at the same moment,
+    so a new item with another title is not it. The exact title first,
+    then the title compared the way Spook compares them, for a list that
+    tidies titles up. None when that is not exactly one item: the list
+    does not show it yet, or cannot tell which it is.
     """
     known = {existing.uid for existing in entity.todo_items or ()}
 
     await async_run(entity, "async_create_todo_item", {"item": item}, context)
 
-    return next(
-        (
-            added.uid
-            for added in entity.todo_items or ()
-            if added.uid and added.uid not in known
-        ),
-        None,
-    )
+    new = [
+        added
+        for added in entity.todo_items or ()
+        if added.uid and added.uid not in known
+    ]
+    candidates = [added for added in new if added.summary == item.summary] or [
+        added for added in new if same_title(added.summary) == same_title(item.summary)
+    ]
+    if len(candidates) != 1:
+        return None
+
+    return candidates[0].uid
 
 
 async def async_run(
@@ -207,10 +224,7 @@ async def async_update_each(
     """
     changed = []
     for item in items:
-        fresh = next(
-            (entry for entry in entity.todo_items or () if entry.uid == item.uid),
-            None,
-        )
+        fresh = current_item(entity, item.uid)
         if fresh is None or (updated := change(fresh)) is None:
             continue
 

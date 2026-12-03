@@ -94,9 +94,10 @@ class SpookService(AbstractSpookBatchedEntityComponentService[TodoListEntity]):
             """Return the item with its due moved, or None when it cannot be.
 
             Without a due by now there is nothing to move, and a due that
-            became a date cannot take part of a day.
+            became a date cannot take part of a day. One whose status no
+            longer matches, like a chore ticked off meanwhile, is not moved.
             """
-            if item.due is None:
+            if item.due is None or item.status not in call.data[ATTR_STATUS]:
                 return None
             if due_field(item.due) == "due_date" and duration % timedelta(days=1):
                 return None

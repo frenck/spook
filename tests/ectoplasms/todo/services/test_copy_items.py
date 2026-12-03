@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from homeassistant.components.todo import TodoListEntityFeature
+from homeassistant.components.todo import TodoItem, TodoListEntityFeature
 from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.util import dt as dt_util
@@ -76,20 +76,76 @@ async def test_the_template_is_copied_as_still_to_do(hass: HomeAssistant) -> Non
 async def test_what_the_other_list_cannot_keep_is_left_off(
     hass: HomeAssistant,
 ) -> None:
-    """Test a due or description the destination has no feature for is dropped."""
+    """Test a description or due the destination has no feature for is dropped.
+
+    A due time on a list of dates keeps its day, in Home Assistant's time
+    zone: three in the night in UTC is the evening before in New York.
+    """
+    await hass.config.async_set_time_zone("America/New_York")
     weekly = _weekly()
+    weekly.change("eggs", due=datetime(2026, 12, 6, 3, tzinfo=dt_util.UTC))
     dates_only = FakeList(
         "dates",
         features=TITLES_ONLY | TodoListEntityFeature.SET_DUE_DATE_ON_ITEM,
     )
-    await async_set_up_lists(hass, weekly, dates_only)
+    titles_only = FakeList("titles", features=TITLES_ONLY)
+    await async_set_up_lists(hass, weekly, dates_only, titles_only)
 
     await async_call(hass, "copy_items", "todo.weekly", to="todo.dates")
+    await async_call(hass, "copy_items", "todo.weekly", to="todo.titles")
 
     assert dates_only.titles == ["Bread", "Milk", "Eggs"]
     assert dates_only.get("Bread").description is None
     assert dates_only.get("Milk").due == date(2026, 12, 5)
-    assert dates_only.get("Eggs").due is None
+    assert dates_only.get("Eggs").due == date(2026, 12, 5)
+    assert [entry.due for entry in titles_only.items] == [None, None, None]
+
+
+async def test_each_item_is_copied_as_it_is_now(hass: HomeAssistant) -> None:
+    """Test each item is looked up again right before its copy is made.
+
+    A list of a service refreshes after every copy. Renamed elsewhere in
+    the meantime, the copy has the new title. Removed, it is not copied.
+    """
+    weekly = _weekly()
+    shopping = FakeList("shopping")
+    await async_set_up_lists(hass, weekly, shopping)
+
+    def _elsewhere() -> None:
+        weekly.drop("milk")
+        weekly.change("eggs", summary="Free-range eggs")
+
+    shopping.meanwhile = _elsewhere
+
+    response = await async_call(hass, "copy_items", "todo.weekly", to="todo.shopping")
+
+    assert shopping.titles == ["Bread", "Free-range eggs"]
+    assert response == {
+        "todo.weekly": {
+            "items": [
+                {"uid": "shopping-1", "summary": "Bread"},
+                {"uid": "shopping-2", "summary": "Free-range eggs"},
+            ]
+        }
+    }
+
+
+async def test_ticked_off_meanwhile_no_longer_matches(hass: HomeAssistant) -> None:
+    """Test an item that lost the status asked for in the meantime stays out."""
+    weekly = FakeList("weekly", "Bread", "Milk")
+    shopping = FakeList("shopping")
+    await async_set_up_lists(hass, weekly, shopping)
+
+    def _elsewhere() -> None:
+        weekly.change("milk", status="completed")
+
+    shopping.meanwhile = _elsewhere
+
+    await async_call(
+        hass, "copy_items", "todo.weekly", to="todo.shopping", status="needs_action"
+    )
+
+    assert shopping.titles == ["Bread"]
 
 
 async def test_a_status_takes_only_those(hass: HomeAssistant) -> None:
@@ -182,6 +238,36 @@ async def test_skip_existing_across_every_list(hass: HomeAssistant) -> None:
             ]
         },
         "todo.weekly": {"items": [{"uid": "shopping-3", "summary": "Eggs"}]},
+    }
+
+
+class SlowList(FakeList):
+    """A list of a service, which shows a new item only once it caught up."""
+
+    async def async_create_todo_item(self, item: TodoItem) -> None:
+        """Take the item, and show nothing of it yet."""
+        self.calls.append(("create", item.summary))
+
+
+async def test_skip_existing_without_a_uid_yet(hass: HomeAssistant) -> None:
+    """Test an item copied once is skipped after, though no uid is known yet."""
+    party = FakeList("party", "Bread")
+    weekly = FakeList("weekly", "bread")
+    remote = SlowList("remote")
+    await async_set_up_lists(hass, party, weekly, remote)
+
+    response = await async_call(
+        hass,
+        "copy_items",
+        ["todo.weekly", "todo.party"],
+        to="todo.remote",
+        skip_existing=True,
+    )
+
+    assert remote.calls == [("create", "Bread")]
+    assert response == {
+        "todo.party": {"items": [{"uid": None, "summary": "Bread"}]},
+        "todo.weekly": {"items": []},
     }
 
 

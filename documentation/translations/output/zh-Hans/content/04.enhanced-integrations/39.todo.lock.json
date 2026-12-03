@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "c7facabce1a70067",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "b94d660bcc3588b4",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -160,8 +160,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "2e1ed5f5c8d4f1f4",
-      "source": "2f11b50cbeb0db31",
+      "hash": "fb74b3c78de9b598",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -201,8 +201,8 @@
     },
     {
       "id": "move-items",
-      "hash": "16e304cd4b630e24",
-      "source": "ca73247a822b3c6c",
+      "hash": "f0e91088c732a809",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -239,8 +239,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "c1d923d945e2b410",
-      "source": "d039c263632bdd8b",
+      "hash": "5a22818b107d1ca7",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",

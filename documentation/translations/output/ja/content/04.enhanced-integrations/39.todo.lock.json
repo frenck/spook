@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "1b4c0c3116390a6f",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "4e713e14d96b1aa4",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -159,8 +159,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "63479d54b3e0084a",
-      "source": "2f11b50cbeb0db31",
+      "hash": "c7e14a123db33fa1",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -176,6 +176,7 @@
         "label": "ラベル",
         "script": "スクリプト",
         "template": "テンプレート",
+        "zone": "ゾーン",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -200,8 +201,8 @@
     },
     {
       "id": "move-items",
-      "hash": "c9f5610721ac5013",
-      "source": "ca73247a822b3c6c",
+      "hash": "3613ee841ee5a151",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -238,8 +239,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "ff8d7340caedfe52",
-      "source": "d039c263632bdd8b",
+      "hash": "ffad438636055fc9",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",

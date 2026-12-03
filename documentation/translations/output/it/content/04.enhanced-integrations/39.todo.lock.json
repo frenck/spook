@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "c81b742cc9ff89c1",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "204f4451efb5b914",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -160,8 +160,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "4703da42f2d96d88",
-      "source": "2f11b50cbeb0db31",
+      "hash": "ee91950962eaa5a2",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -201,8 +201,8 @@
     },
     {
       "id": "move-items",
-      "hash": "fdabd223635efb7d",
-      "source": "ca73247a822b3c6c",
+      "hash": "857c25ca124f4555",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -239,8 +239,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "fbfe398e665e824c",
-      "source": "d039c263632bdd8b",
+      "hash": "c302b63bf4205fe3",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",

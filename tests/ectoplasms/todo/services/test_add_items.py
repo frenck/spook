@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import dataclasses
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
@@ -210,6 +211,93 @@ async def test_a_uid_not_shown_yet_is_none(hass: HomeAssistant) -> None:
     response = await async_call(hass, "add_items", "todo.remote", items=["Milk"])
 
     assert response == {"todo.remote": {"items": [{"uid": None, "summary": "Milk"}]}}
+
+
+class LateList(FakeList):
+    """A list of a service, which shows a new item one change late."""
+
+    def __init__(self, name: str) -> None:
+        """Initialize the list, with nothing waiting to show."""
+        super().__init__(name)
+        self.waiting: list[TodoItem] = []
+
+    async def async_create_todo_item(self, item: TodoItem) -> None:
+        """Take the item, and show only the one before it."""
+        self.calls.append(("create", item.summary))
+        self._attr_todo_items = [*self.items, *self.waiting]
+        self.waiting = [dataclasses.replace(item, uid=f"late-{len(self.calls)}")]
+
+
+async def test_an_item_shown_late_is_not_the_next_one(hass: HomeAssistant) -> None:
+    """Test Eggs does not get the uid of Milk, which only shows when Eggs goes on."""
+    remote = LateList("remote")
+    await async_set_up_lists(hass, remote)
+
+    response = await async_call(
+        hass, "add_items", "todo.remote", items=["Milk", "Eggs"]
+    )
+
+    assert remote.titles == ["Milk"]
+    assert response == {
+        "todo.remote": {
+            "items": [
+                {"uid": None, "summary": "Milk"},
+                {"uid": None, "summary": "Eggs"},
+            ]
+        }
+    }
+
+
+async def test_an_item_added_elsewhere_meanwhile_is_not_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test an item that shows up at the same moment does not give its uid."""
+    shopping = FakeList("shopping")
+    await async_set_up_lists(hass, shopping)
+
+    shopping.meanwhile = lambda: shopping.appear(make_item("Bread"))
+
+    response = await async_call(hass, "add_items", "todo.shopping", items=["Milk"])
+
+    assert shopping.titles == ["Bread", "Milk"]
+    assert response == {
+        "todo.shopping": {"items": [{"uid": "shopping-1", "summary": "Milk"}]}
+    }
+
+
+async def test_two_new_items_with_the_title_give_no_uid(hass: HomeAssistant) -> None:
+    """Test a uid is left out when two new items could be the one added."""
+    shopping = FakeList("shopping")
+    await async_set_up_lists(hass, shopping)
+    shopping.meanwhile = lambda: shopping.appear(make_item("Milk"))
+
+    response = await async_call(hass, "add_items", "todo.shopping", items=["Milk"])
+
+    assert shopping.titles == ["Milk", "Milk"]
+    assert response == {"todo.shopping": {"items": [{"uid": None, "summary": "Milk"}]}}
+
+
+class ShoutingList(FakeList):
+    """A list of a service, which keeps every title in capitals."""
+
+    async def async_create_todo_item(self, item: TodoItem) -> None:
+        """Add the item, its title in capitals."""
+        await super().async_create_todo_item(
+            dataclasses.replace(item, summary=(item.summary or "").upper())
+        )
+
+
+async def test_a_title_the_list_tidied_up_still_counts(hass: HomeAssistant) -> None:
+    """Test the new item is found by its title compared the way Spook does."""
+    shouting = ShoutingList("shouting")
+    await async_set_up_lists(hass, shouting)
+
+    response = await async_call(hass, "add_items", "todo.shouting", items=["Milk"])
+
+    assert shouting.titles == ["MILK"]
+    assert response == {
+        "todo.shouting": {"items": [{"uid": "shouting-1", "summary": "Milk"}]}
+    }
 
 
 async def test_without_a_response_it_still_adds(hass: HomeAssistant) -> None:

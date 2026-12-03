@@ -37,8 +37,8 @@
     },
     {
       "id": "add-items",
-      "hash": "0727fb80b1c21c10",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "c53846ea2c32f71d",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -104,8 +104,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "b67f35d695d9de17",
-      "source": "2f11b50cbeb0db31",
+      "hash": "da1d64720c820f5d",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -127,8 +127,8 @@
     },
     {
       "id": "move-items",
-      "hash": "e2f561b1cefaa23f",
-      "source": "ca73247a822b3c6c",
+      "hash": "f8e6d7244c6af850",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -147,8 +147,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "980693576048f493",
-      "source": "d039c263632bdd8b",
+      "hash": "8c2581cc5fb48d2c",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",

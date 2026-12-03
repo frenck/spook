@@ -193,6 +193,25 @@ async def test_what_changed_meanwhile_is_kept(hass: HomeAssistant) -> None:
     }
 
 
+async def test_ticked_off_meanwhile_keeps_its_due(hass: HomeAssistant) -> None:
+    """Test an item completed elsewhere meanwhile no longer matches the status."""
+    chores = _chores()
+    await async_set_up_lists(hass, chores)
+
+    def _elsewhere() -> None:
+        chores.change("bins", status="completed")
+
+    chores.meanwhile = _elsewhere
+
+    response = await async_call(hass, "shift_due", "todo.chores", duration={"days": 1})
+
+    assert chores.calls == [("update", "gutters")]
+    assert _dues(chores)["Bins"] == MORNING
+    assert response == {
+        "todo.chores": {"items": [{"uid": "gutters", "summary": "Gutters"}]}
+    }
+
+
 async def test_named_without_a_due_is_left_alone(hass: HomeAssistant) -> None:
     """Test an item named that has no due is no error, and not changed."""
     chores = _chores()

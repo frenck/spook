@@ -37,8 +37,8 @@
     },
     {
       "id": "add-items",
-      "hash": "dbf9b29e8621b6d3",
-      "source": "e55d42fb1e1d34ea",
+      "hash": "03c28e11fad3f095",
+      "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -104,8 +104,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "6ba39397d1f2c9e9",
-      "source": "2f11b50cbeb0db31",
+      "hash": "c5341c4bdd2eec03",
+      "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -127,8 +127,8 @@
     },
     {
       "id": "move-items",
-      "hash": "5af41b649f447f27",
-      "source": "ca73247a822b3c6c",
+      "hash": "5a6dd962bd58ab8d",
+      "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -147,8 +147,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "bbd477f8e36611a2",
-      "source": "d039c263632bdd8b",
+      "hash": "fce71d03004977e5",
+      "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
