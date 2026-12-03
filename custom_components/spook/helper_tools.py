@@ -71,7 +71,8 @@ UI_HELPER_DOMAINS = tuple(
 )
 
 # Where the helpers that `helper_sources` leaves to other repairs keep what
-# they read, and Spook's own, which all keep it under `entity_id`.
+# they read, and Spook's own, which keep it under `entity_id`. All but the
+# count helper, which keeps it in a target: see `_COUNT` below.
 _MORE_SOURCE_KEYS: dict[str, tuple[str, ...]] = {
     "compensation": ("entity_id",),
     "group": ("entities",),
