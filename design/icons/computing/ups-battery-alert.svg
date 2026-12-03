@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ups, battery low, on battery, alert, uninterruptible power supply</keywords>
+    <next-to>battery-alert, power-plug-battery, alert</next-to>
+  </metadata>
+  <path d="M6 2H16C17.1 2 18 2.9 18 4V20C18 21.1 17.1 22 16 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2ZM9.5 10V11H8C7.45 11 7 11.45 7 12V19.5C7 20.05 7.45 20.5 8 20.5H14C14.55 20.5 15 20.05 15 19.5V12C15 11.45 14.55 11 14 11H12.5V10ZM7.5 5C7.22 5 7 5.22 7 5.5V7.5C7 7.78 7.22 8 7.5 8H14.5C14.78 8 15 7.78 15 7.5V5.5C15 5.22 14.78 5 14.5 5ZM21 9H23V15H21ZM8.5 17.38H13.5V19H8.5ZM21 17H23V19H21Z"/>
+</svg>

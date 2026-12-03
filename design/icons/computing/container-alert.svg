@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>container, unhealthy, crashed, alert</keywords>
+    <next-to>cube-outline, archive-alert, server</next-to>
+  </metadata>
+  <path d="M3 5H17C17.55 5 18 5.45 18 6V18C18 18.55 17.55 19 17 19H3C2.45 19 2 18.55 2 18V6C2 5.45 2.45 5 3 5ZM5 7V17H7V7ZM9 7V17H11V7ZM13 7V17H15V7ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

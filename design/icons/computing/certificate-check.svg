@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>certificate, valid, ssl, tls, https</keywords>
+    <next-to>certificate, certificate-outline, check-decagram</next-to>
+  </metadata>
+  <path d="M4 3H20C21.1 3 22 3.9 22 5V13.8C21.12 13.29 20.09 13 19 13C18.66 13 18.33 13.03 18 13.08V11.5L21 10L18 8.5V5L15 7L12 5V8.5L9 10L12 11.5V15L15 13L16.11 13.74C14.83 14.45 13.83 15.6 13.34 17H4C2.9 17 2 16.1 2 15V5C2 3.89 2.89 3 4 3ZM17.75 22.16L15 19.16L16.16 18L17.75 19.59L21.34 16L22.5 17.41ZM4 5V7H9V5ZM4 13V15H9V13ZM4 9V11H7V9Z"/>
+</svg>

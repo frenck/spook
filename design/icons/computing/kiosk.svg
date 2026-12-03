@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>kiosk, information point, touchscreen, stand, info stand</keywords>
+    <next-to>monitor, tablet-dashboard, monitor-dashboard</next-to>
+  </metadata>
+  <path d="M6.5 2H17.5C18.33 2 19 2.67 19 3.5V11.5C19 12.33 18.33 13 17.5 13H13.5V20H17.25C17.66 20 18 20.34 18 20.75V21.25C18 21.66 17.66 22 17.25 22H6.75C6.34 22 6 21.66 6 21.25V20.75C6 20.34 6.34 20 6.75 20H10.5V13H6.5C5.67 13 5 12.33 5 11.5V3.5C5 2.67 5.67 2 6.5 2ZM7 4V11H17V4Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>smartwatch, watch, alert, notification, wear os</keywords>
+    <next-to>watch-variant, watch-vibrate, printer-alert</next-to>
+  </metadata>
+  <path d="M7.5 2H14.5L15.37 5.03C16.3 5.21 17 6.02 17 7V17C17 17.98 16.3 18.79 15.37 18.97L14.5 22H7.5L6.63 18.97C5.7 18.79 5 17.98 5 17V7C5 6.02 5.7 5.21 6.63 5.03ZM7.5 7C7.22 7 7 7.22 7 7.5V16.5C7 16.78 7.22 17 7.5 17H14.5C14.78 17 15 16.78 15 16.5V7.5C15 7.22 14.78 7 14.5 7ZM19.5 9H21.5V15H19.5ZM19.5 17H21.5V19H19.5Z"/>
+</svg>

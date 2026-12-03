@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>nvme, m.2, ssd, failing, wear, alert</keywords>
+    <next-to>memory, expansion-card, database-alert</next-to>
+  </metadata>
+  <path d="M2 8H18V10.5C17.17 10.5 16.5 11.17 16.5 12C16.5 12.83 17.17 13.5 18 13.5V16H2V15.25H1V13.75H2.5V12.75H1V8.75H2ZM4 10V14H8.5V10ZM10.5 10V14H15V10ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>displayport, dp, port, monitor, display input</keywords>
+    <next-to>hdmi-port, usb-c-port, monitor</next-to>
+  </metadata>
+  <path d="M1 7H23V14.5L19.5 18H1ZM3 9V16H18.67L21 13.67V9ZM5 11.5H19V13.5H5Z"/>
+</svg>

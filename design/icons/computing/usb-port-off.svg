@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>usb port, power off, disabled, uhubctl, port power</keywords>
+    <next-to>usb-port, power-plug-off, usb</next-to>
+  </metadata>
+  <path d="M6 7.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16.56 18.44L15 20V22H9V20L5 16V12H6ZM8 2H16C17.11 2 18 2.9 18 4V12H19V15.8L15.2 12H16V4H8V4.8L6.24 3.04C6.58 2.42 7.25 2 8 2ZM13 7H15V9H13ZM10.11 12L8 9.89V12H10.11ZM11 7.8L10.2 7H11Z"/>
+</svg>

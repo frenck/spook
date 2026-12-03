@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ssd, solid state, off</keywords>
+    <next-to>harddisk, database-off, sd</next-to>
+  </metadata>
+  <path d="M4 5.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L19.47 21.36C19.1 21.75 18.58 22 18 22H17V19H11.5V22H10.5V19H7V22H6C4.9 22 4 21.1 4 20ZM6 2H18C19.1 2 20 2.9 20 4V16.8L18 14.8V4H7.2L5.32 2.12C5.53 2.04 5.76 2 6 2ZM8 9.89L6 7.89V16H14.11L11.25 13.14V14H8ZM12.75 6H16V12.8L12.75 9.55ZM11.25 8.05L9.2 6H11.25Z"/>
+</svg>

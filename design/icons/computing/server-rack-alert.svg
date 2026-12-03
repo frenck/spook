@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>rack, cabinet, alert, fault, server rack, warning</keywords>
+    <next-to>server, server-off, alert</next-to>
+  </metadata>
+  <path d="M3.5 2H16.5C17.33 2 18 2.67 18 3.5V19C18 19.65 17.58 20.21 17 20.41V22H15V20.5H5V22H3V20.41C2.42 20.21 2 19.65 2 19V3.5C2 2.67 2.67 2 3.5 2ZM4 4V18.5H16V4ZM5.5 5.5H14.5V8.33H5.5ZM5.5 9.83H14.5V12.67H5.5ZM5.5 14.17H14.5V17H5.5ZM21 8H23V14H21ZM21 16H23V18H21ZM7 15.08V16.08H9V15.08ZM7 6.42V7.42H9V6.42ZM7 10.75V11.75H9V10.75Z"/>
+</svg>

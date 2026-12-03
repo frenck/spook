@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>laptop, notebook, online, check</keywords>
+    <next-to>laptop, cellphone-check, check</next-to>
+  </metadata>
+  <path d="M4 6V16H14.13L13.19 16.94Q12.17 17.95 13.14 19.01L14.05 20H1V18H4C2.9 18 2 17.1 2 16V6C2 4.89 2.89 4 4 4H20C21.1 4 22 4.89 22 6V14.19L21.75 13.89Q21.7 13.83 21.65 13.78Q21.12 13.25 20.59 13.25Q20.3 13.25 20 13.41V6ZM21.75 16.25L17 21L14.25 18L15.41 16.84L17 18.43L20.59 14.84ZM22.12 18H23V20H20.12Z"/>
+</svg>

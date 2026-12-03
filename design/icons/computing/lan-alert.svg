@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lan, network, problem, alert</keywords>
+    <next-to>lan, lan-check, lan-pending</next-to>
+  </metadata>
+  <path d="M14 13H20C21.11 13 22 13.89 22 15V19C22 20.11 21.11 21 20 21H23V23H11V21H14C12.89 21 12 20.11 12 19V15C12 13.89 12.89 13 14 13ZM4 1H10C11.11 1 12 1.89 12 3V7C12 8.11 11.11 9 10 9H13V11H1V9H4C2.89 9 2 8.11 2 7V3C2 1.89 2.89 1 4 1ZM4 3V7H10V3ZM14 15V19H20V15ZM5 13H7V18H5ZM5 19H7V21H5Z"/>
+</svg>

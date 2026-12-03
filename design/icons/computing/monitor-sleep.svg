@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>monitor, standby, screen off, sleep, display, energy saving, slaapstand</keywords>
+    <next-to>monitor, monitor-off, power-sleep</next-to>
+  </metadata>
+  <path d="M21 2C22.1 2 23 2.89 23 4V16C23 17.1 22.1 18 21 18H14V20H16V22H8V20H10V18H3C1.9 18 1 17.1 1 16V4C1 2.89 1.89 2 3 2ZM21 16V4H3V16ZM8 10C8 7.92 9.59 6.21 11.62 6.02C11.29 6.53 11.1 7.14 11.1 7.8C11.1 9.62 12.58 11.1 14.4 11.1C14.95 11.1 15.48 10.96 15.94 10.72C15.6 12.59 13.96 14 12 14C9.79 14 8 12.21 8 10Z"/>
+</svg>

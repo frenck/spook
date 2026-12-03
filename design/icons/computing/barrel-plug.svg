@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>dc plug, barrel plug, power adapter, power supply, dc connector</keywords>
+    <next-to>power-plug, usb-port, usb-c-port</next-to>
+  </metadata>
+  <path d="M9.5 2H11.25V7.5H12.75V2H14.5V8.5H16.5C16.78 8.5 17 8.72 17 9V12H19V16L15 20V22H9V20L5 16V12H7V9C7 8.72 7.22 8.5 7.5 8.5H9.5Z"/>
+</svg>

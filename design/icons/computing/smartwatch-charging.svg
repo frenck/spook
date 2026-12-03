@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>smartwatch, watch, charging, battery, wear os</keywords>
+    <next-to>watch-variant, battery-charging, cellphone-charging</next-to>
+  </metadata>
+  <path d="M8.5 2H15.5L16.37 5.03C17.3 5.21 18 6.02 18 7V17C18 17.98 17.3 18.79 16.37 18.97L15.5 22H8.5L7.63 18.97C6.7 18.79 6 17.98 6 17V7C6 6.02 6.7 5.21 7.63 5.03ZM8.5 7C8.22 7 8 7.22 8 7.5V16.5C8 16.78 8.22 17 8.5 17H15.5C15.78 17 16 16.78 16 16.5V7.5C16 7.22 15.78 7 15.5 7ZM11.38 16V12.62H10.15L12.62 8V11.38H13.85Z"/>
+</svg>
