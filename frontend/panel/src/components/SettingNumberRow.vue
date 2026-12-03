@@ -176,8 +176,9 @@ onScopeDispose(() => {
         :aria-describedby="`${id}-unit`"
         @update:model-value="changed"
       />
-      <!-- Read out with the field, so the number has its unit there too. -->
-      <span :id="`${id}-unit`" class="min-w-8 text-sm text-muted">{{
+      <!-- Read out with the field, so the number has its unit there too.
+           One width for every unit, so the fields line up row under row. -->
+      <span :id="`${id}-unit`" class="w-20 text-sm break-words text-muted">{{
         unit
       }}</span>
       <UIcon

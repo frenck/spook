@@ -20,7 +20,6 @@ declare module 'vue' {
     HappinessWay: typeof import('./src/components/HappinessWay.vue')['default']
     IssueRow: typeof import('./src/components/IssueRow.vue')['default']
     KeepOutDialog: typeof import('./src/components/KeepOutDialog.vue')['default']
-    LowBatteryLevelCard: typeof import('./src/components/LowBatteryLevelCard.vue')['default']
     OnlyRuleBar: typeof import('./src/components/OnlyRuleBar.vue')['default']
     OwnSettings: typeof import('./src/components/OwnSettings.vue')['default']
     PanelCard: typeof import('./src/components/PanelCard.vue')['default']
