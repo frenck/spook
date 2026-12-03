@@ -64,6 +64,12 @@ MARKETPLACE_REMOVED_LISTS = ("removed", "critical", "blacklist")
 # What the integrations of Home Assistant look like on the day of the check:
 # the development branch, so a clash shows up before it ships.
 CORE = "home-assistant/core"
+
+# The library a remote control rule reads its code tables from, and where
+# Home Assistant pins its version. A new version can change a table without
+# a line of the integration changing.
+INFRARED_LIBRARY = "infrared-protocols"
+INFRARED_MANIFEST = "homeassistant/components/infrared/manifest.json"
 CORE_BRANCH = "dev"
 
 RELEASED_WITHIN = dt.timedelta(days=365)
@@ -519,18 +525,7 @@ def _check_latest(
     domain = entry["domain"]
     repository = entry_repository(entry)
     folder = integration_path(github, repository, latest_ref, domain)
-
-    manifest = github.raw(repository, latest_ref, folder + "manifest.json")
-    try:
-        parsed = json.loads(manifest) if manifest is not None else {}
-    except ValueError:
-        parsed = {}
-    if not isinstance(parsed, dict) or not parsed:
-        problems.append(f"{latest_ref} has no readable manifest.json")
-    elif parsed.get("domain") != domain:
-        problems.append(f"{latest_ref} is for the domain {parsed.get('domain')!r}")
-    elif not parsed.get("config_flow"):
-        problems.append(f"{latest_ref} has no config flow")
+    _check_manifest(github, entry, latest_ref, folder, problems)
 
     diffs: dict[str, str] = {}
     latest_hashes: dict[str, str] = {}
@@ -542,6 +537,9 @@ def _check_latest(
         if latest_hashes[path] != recorded:
             diffs[path] = unified_diff(path, reviewed_files.get(path), content)
 
+    if (library := _check_library(github, entry, latest_ref, problems)) is not None:
+        diffs[INFRARED_LIBRARY], latest_hashes[INFRARED_LIBRARY] = library
+
     if not diffs:
         return None
     return Change(
@@ -551,6 +549,75 @@ def _check_latest(
         latest_ref,
         diffs,
         latest_hashes,
+    )
+
+
+def _check_manifest(
+    github: GitHub,
+    entry: dict[str, Any],
+    latest_ref: str,
+    folder: str,
+    problems: list[str],
+) -> None:
+    """Check the latest release still has the integration, with a config flow."""
+    domain = entry["domain"]
+    manifest = github.raw(entry_repository(entry), latest_ref, folder + "manifest.json")
+    try:
+        parsed = json.loads(manifest) if manifest is not None else {}
+    except ValueError:
+        parsed = {}
+
+    if not isinstance(parsed, dict) or not parsed:
+        problems.append(f"{latest_ref} has no readable manifest.json")
+    elif parsed.get("domain") != domain:
+        problems.append(f"{latest_ref} is for the domain {parsed.get('domain')!r}")
+    elif not parsed.get("config_flow"):
+        problems.append(f"{latest_ref} has no config flow")
+
+
+def _check_library(
+    github: GitHub, entry: dict[str, Any], latest_ref: str, problems: list[str]
+) -> tuple[str, str] | None:
+    """Return the diff and version of the library, when a rule's tables moved.
+
+    Only for a rule that reads code tables: a frame rule takes what the
+    integration's own decoder takes, and that is in the files hashed already.
+    """
+    if not any(rule.get("match", {}).get("codes") for rule in entry["rules"]):
+        return None
+
+    reviewed_ref = entry["reviewed"]["ref"]
+    reviewed = library_version(github, reviewed_ref)
+    latest = library_version(github, latest_ref)
+
+    # No pin to read is no version to compare, and not a change to file
+    # with "None" in it either. Something for a person to look at.
+    for ref, version in ((reviewed_ref, reviewed), (latest_ref, latest)):
+        if version is None:
+            problems.append(f"Home Assistant {ref} pins no {INFRARED_LIBRARY}")
+    if reviewed is None or latest is None or reviewed == latest:
+        return None
+
+    diff = f"-{INFRARED_LIBRARY}=={reviewed}\n+{INFRARED_LIBRARY}=={latest}\n"
+    return diff, str(latest)
+
+
+def library_version(github: GitHub, ref: str) -> str | None:
+    """Return the version of the library Home Assistant pins at a release."""
+    manifest = github.raw(CORE, ref, INFRARED_MANIFEST)
+    try:
+        requirements = json.loads(manifest)["requirements"] if manifest else []
+    except ValueError, KeyError, TypeError:
+        return None
+
+    prefix = f"{INFRARED_LIBRARY}=="
+    return next(
+        (
+            each.removeprefix(prefix)
+            for each in requirements
+            if isinstance(each, str) and each.startswith(prefix)
+        ),
+        None,
     )
 
 
@@ -589,7 +656,7 @@ def issue_body(change: Change, spook: str, earlier: Sequence[str] = ()) -> str:
     others = {
         path: value
         for path, value in change.hashes.items()
-        if path not in REVIEWED_FILES and value != "gone"
+        if path not in REVIEWED_FILES and path != INFRARED_LIBRARY and value != "gone"
     }
     if others:
         new_reviewed["other_files_sha256"] = others

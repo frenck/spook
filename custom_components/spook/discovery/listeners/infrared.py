@@ -115,10 +115,10 @@ class InfraredListener:
         self._receivers: dict[str, CALLBACK_TYPE] = {}
         self._unsubscribe: list[CALLBACK_TYPE] = []
 
-        # The counting per receiver and rule, and the rules a receiver heard
-        # a command outside the table for: those stay silent there, until
-        # discovery stops. Also when the receiver drops off the network for a
-        # moment: the other maker's remote is still in the room.
+        # The counting per receiver and rule, and the shared-address rules a
+        # receiver heard a command outside the table for: those stay silent
+        # there, until discovery stops. Also when the receiver drops off the
+        # network for a moment: the other maker's remote is still in the room.
         self._windows: dict[tuple[str, int], _Window] = {}
         self._vetoed: set[tuple[str, int]] = set()
 
@@ -316,11 +316,15 @@ class InfraredListener:
         if key in self._vetoed:
             return
 
-        # A button on this address the maker's table does not have: another
-        # brand's remote, using the same address. Not this maker, for as
-        # long as discovery runs.
+        # A button on this address the maker's table does not have. On an
+        # address one maker has, that is the maker's own remote: real ones
+        # have more buttons than the library knows. On an address makers
+        # share, it is another maker's remote: not this maker, for as long
+        # as discovery runs.
         read = rule.read
         if command not in read.commands:
+            if read.rule.kind != KIND_EXCLUSIVE:
+                return
             if (window := self._windows.pop(key, None)) is not None:
                 window.forget()
             self._vetoed.add(key)
