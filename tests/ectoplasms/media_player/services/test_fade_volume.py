@@ -12,8 +12,7 @@ from homeassistant.components.media_player import (
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
-from homeassistant.config_entries import ConfigEntry, ConfigFlow
-from homeassistant.const import EVENT_STATE_CHANGED, Platform
+from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Context
 from homeassistant.exceptions import (
     HomeAssistantError,
@@ -24,12 +23,7 @@ from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import (
     MockConfigEntry,
-    MockModule,
-    MockPlatform,
     async_fire_time_changed,
-    mock_config_flow,
-    mock_integration,
-    mock_platform,
 )
 import pytest
 import voluptuous as vol
@@ -44,6 +38,7 @@ from custom_components.spook.ectoplasms.media_player.services import (
     stop_fade_volume,
 )
 from tests.ectoplasms.homeassistant.services.conftest import async_pass
+from tests.ectoplasms.media_player.services.helpers import async_setup_media_players
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
 # loader resolve the integration.
@@ -56,9 +51,6 @@ if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import Event, HomeAssistant
-    from homeassistant.helpers.entity_platform import (
-        AddConfigEntryEntitiesCallback,
-    )
 
 KITCHEN = "media_player.kitchen"
 BEDROOM = "media_player.bedroom"
@@ -201,43 +193,17 @@ async def _async_set_up(hass: HomeAssistant, parallel_updates: int = 0) -> _Play
     players = _Players()
     players.gone._attr_available = False  # noqa: SLF001  # pylint: disable=protected-access
 
-    async def _setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-        await hass.config_entries.async_forward_entry_setups(
-            entry, [Platform.MEDIA_PLAYER]
-        )
-
-    async def _setup_platform(
-        _hass: HomeAssistant,
-        _entry: ConfigEntry,
-        add: AddConfigEntryEntitiesCallback,
-    ) -> None:
-        add(
-            [
-                players.kitchen,
-                players.bedroom,
-                players.patio,
-                players.attic,
-                players.radio,
-                players.television,
-                players.gone,
-            ]
-        )
-
-    mock_integration(hass, MockModule("fake", async_setup_entry=_setup_entry))
-    mock_platform(hass, "fake.config_flow")
-    platform = MockPlatform(async_setup_entry=_setup_platform)
-    if parallel_updates:
-        platform.PARALLEL_UPDATES = parallel_updates  # type: ignore[attr-defined]
-    mock_platform(hass, "fake.media_player", platform)
-
-    class _Flow(ConfigFlow, domain="fake"):
-        """A config flow that does nothing."""
-
-    with mock_config_flow("fake", _Flow):
-        entry = MockConfigEntry(domain="fake")
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+    await async_setup_media_players(
+        hass,
+        players.kitchen,
+        players.bedroom,
+        players.patio,
+        players.attic,
+        players.radio,
+        players.television,
+        players.gone,
+        parallel_updates=parallel_updates,
+    )
 
     players.stop = async_setup_volume_fades(hass)
     assert fade_volume.SpookService(hass).async_register()
