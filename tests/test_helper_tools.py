@@ -84,12 +84,15 @@ async def spook_tools(hass: HomeAssistant) -> None:
         (["invert a binary sensor"], "spook_inverse"),
         (["turn an attribute into a sensor"], "spook_attribute_as_sensor"),
         (["show a lock without being able to unlock it"], "spook_read_only"),
+        (["remind me to replace the water filter"], "spook_recurring_task"),
+        (["when is the next chore due"], "spook_recurring_task"),
         (["average of several sensors"], "min_max"),
         (["energy from power"], "integration"),
         (["switch that is really a light"], "switch_as_x"),
         (["smooth a noisy sensor"], "filter"),
         (["count how many times"], "counter"),
         (["kalibratie"], "spook_calibration"),
+        (["onderhoud"], "spook_recurring_task"),
     ],
 )
 async def test_suggest_helper(
