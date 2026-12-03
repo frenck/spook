@@ -5,25 +5,83 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f0d0c59cf99b95cb",
-      "source": "60ed3cbc874df201",
+      "hash": "f57b3a1d9ef0a218",
+      "source": "35839bf3afe5740c",
       "glossary": {
+        "action": "azione",
         "entity": "entità",
         "helper": "aiutante"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "5c2da18b461a2761",
-      "source": "874b99f7069d32fa",
+      "hash": "bc78309c1e06edc3",
+      "source": "a1ba88719ad1850b",
       "glossary": {
+        "action": "azione",
+        "automation": "automazione",
         "entity": "entità",
         "helper": "aiutante"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "192ecc1e9c4f6159",
+      "source": "2d13e3b40ceb531c",
+      "glossary": {
+        "action": "azione",
+        "integration": "integrazione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-sampling",
+      "hash": "579f068ac8aa3acd",
+      "source": "6e5d4909bc91bc04",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "entity": "entità",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "script": "script",
+        "state": "stato",
+        "trigger": "attivazione",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no targets": "nessun destinatario",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "integer": "intero",
+        "float": "decimale",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

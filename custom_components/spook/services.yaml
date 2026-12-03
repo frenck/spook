@@ -4663,3 +4663,150 @@ generic_hygrostat_set_tolerances:
           step: 0.5
           mode: box
           unit_of_measurement: "%"
+
+trend_set_sampling:
+  name: Set sampling 👻
+  description: >-
+    Changes how trend helpers decide, like their options dialog does: how
+    steep the trend has to be, over how long and over how many samples. What
+    you leave out stays as it is. Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Trend helpers
+      description: The trend helpers to change, made in the UI.
+      required: true
+      example: binary_sensor.living_room_warming_up
+      selector:
+        entity:
+          filter:
+            - integration: trend
+              domain: binary_sensor
+          multiple: true
+    min_gradient:
+      name: Minimum gradient
+      description: >-
+        How steep the trend has to be before the helper turns on, in units of
+        the source per second. Negative for a falling trend.
+      example: 0.0005
+      selector:
+        number:
+          mode: box
+          step: any
+    sample_duration:
+      name: Sample duration
+      description: >-
+        How long a sample counts, in seconds. 0 keeps samples until there are
+        more than the maximum.
+      example: 1800
+      selector:
+        number:
+          min: 0
+          step: 1
+          mode: box
+          unit_of_measurement: seconds
+    max_samples:
+      name: Maximum samples
+      description: >-
+        The most samples the helper keeps. The oldest goes when a new one
+        comes in.
+      example: 30
+      selector:
+        number:
+          min: 2
+          step: 1
+          mode: box
+    min_samples:
+      name: Minimum samples
+      description: >-
+        The least samples the helper needs before it decides. No more than the
+        maximum.
+      example: 5
+      selector:
+        number:
+          min: 2
+          step: 1
+          mode: box
+
+statistics_set_sampling:
+  name: Set sampling 👻
+  description: >-
+    Changes which samples statistics helpers keep, like their options dialog
+    does. What you leave out stays as it is. Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Statistics helpers
+      description: The statistics helpers to change, made in the UI.
+      required: true
+      example: sensor.bathroom_humidity_average
+      selector:
+        entity:
+          filter:
+            - integration: statistics
+              domain: sensor
+          multiple: true
+    sampling_size:
+      name: Sampling size
+      description: >-
+        The most samples the helper keeps. Use null in YAML to clear it, so
+        only the maximum age counts.
+      example: 20
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+    max_age:
+      name: Maximum age
+      description: >-
+        How old a sample may get before the helper drops it. Use null in YAML
+        to clear it, so only the sampling size counts.
+      example: "00:05:00"
+      selector:
+        duration:
+    keep_last_sample:
+      name: Keep last sample
+      description: >-
+        Keep the last sample past the maximum age, so the helper always has
+        one. Takes a maximum age.
+      example: true
+      selector:
+        boolean:
+    percentile:
+      name: Percentile
+      description: >-
+        The percentile the helper works out, when that is what it measures.
+      example: 90
+      selector:
+        number:
+          min: 1
+          max: 99
+          step: 1
+          mode: box
+
+derivative_set_time_window:
+  name: Set time window 👻
+  description: >-
+    Changes the time window derivative sensors smooth their value over, like
+    their options dialog does. The rest of their settings stay as they are.
+    Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Derivative sensors
+      description: The derivative sensors to change, made in the UI.
+      required: true
+      example: sensor.house_power_change
+      selector:
+        entity:
+          filter:
+            - integration: derivative
+              domain: sensor
+          multiple: true
+    time_window:
+      name: Time window
+      description: >-
+        The window the sensor averages its value over. 0 for none: every
+        change of the source counts on its own.
+      required: true
+      example: "00:05:00"
+      selector:
+        duration:

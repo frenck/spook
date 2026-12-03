@@ -5,25 +5,83 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "507e5a356dff20af",
-      "source": "60ed3cbc874df201",
+      "hash": "fb17b1913379e4d4",
+      "source": "35839bf3afe5740c",
       "glossary": {
+        "action": "action",
         "entity": "entité",
         "helper": "entrée"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "02c102c92b4eaf0f",
-      "source": "874b99f7069d32fa",
+      "hash": "6d21ffa1d83952f0",
+      "source": "a1ba88719ad1850b",
       "glossary": {
+        "action": "action",
+        "automation": "automatisation",
         "entity": "entité",
         "helper": "entrée"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "0b902be946e5310f",
+      "source": "2d13e3b40ceb531c",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-sampling",
+      "hash": "5c662afee4a311f6",
+      "source": "6e5d4909bc91bc04",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "entity": "entité",
+        "helper": "entrée",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "integer": "entier",
+        "float": "nombre décimal",
+        "list": "liste",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

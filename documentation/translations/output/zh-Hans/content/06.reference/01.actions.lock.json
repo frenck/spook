@@ -451,6 +451,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "derivative-set-time-window",
+      "hash": "c4bd025b8a93a610",
+      "source": "dc9043ce7d261c30",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "device-disable",
       "hash": "ad87e5f7dc342ea2",
       "source": "2d65b54df3adf0cc",
@@ -2047,6 +2059,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "statistics-set-sampling",
+      "hash": "0d94e053a76b9d9b",
+      "source": "6d027a539e029f38",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "switch-turn-on-for",
       "hash": "cbf88559c731d377",
       "source": "1e085159091cc5aa",
@@ -2143,6 +2168,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "trend-set-sampling",
+      "hash": "e131e050865f7894",
+      "source": "0453edf64fb3eff0",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "update-install-all-updates",

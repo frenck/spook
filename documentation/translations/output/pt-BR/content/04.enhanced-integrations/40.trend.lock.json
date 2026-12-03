@@ -5,25 +5,66 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "94bdd72f6da6e164",
-      "source": "60ed3cbc874df201",
+      "hash": "1430f0b2082953a1",
+      "source": "35839bf3afe5740c",
       "glossary": {
+        "action": "ação",
         "entity": "entidade",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "6bc3ec5c42ead30e",
-      "source": "874b99f7069d32fa",
+      "hash": "48d2b8efcd36ffbd",
+      "source": "a1ba88719ad1850b",
       "glossary": {
+        "action": "ação",
+        "automation": "automação",
         "entity": "entidade",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "2f9277798712a394",
+      "source": "2d13e3b40ceb531c",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-sampling",
+      "hash": "1cf5469fd1176311",
+      "source": "6e5d4909bc91bc04",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "helper": "helper",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "trigger": "gatilho",
+        "user": "usuário",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

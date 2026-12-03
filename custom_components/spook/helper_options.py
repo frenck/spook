@@ -9,7 +9,9 @@ in, and reloads the helper the way the dialog does.
 A subclass says which integration, which fields of the action change
 which settings, and which of those a helper can be without. One whose
 fields do not map to settings one to one, like a field that picks which
-setting another field changes, gives its own schema and `_settings`.
+setting another field changes, gives its own schema and `_settings`. One
+whose dialog lets through settings the helper cannot work with refuses
+them in `_check`.
 """
 
 from __future__ import annotations
@@ -32,9 +34,31 @@ from .services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
+    from datetime import timedelta
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import ServiceCall
+
+
+def _as_stored_duration(value: timedelta) -> dict[str, float]:
+    """Return a duration the way the duration field of a dialog stores it.
+
+    Hours, minutes and seconds, so 90 minutes is 1 hour and 30 minutes.
+    Home Assistant compares settings as stored, so another shape of the
+    same duration would count as a change.
+    """
+    minutes, seconds = divmod(value.total_seconds(), 60)
+    hours, minutes = divmod(int(minutes), 60)
+    return {
+        "hours": hours,
+        "minutes": minutes,
+        "seconds": int(seconds) if seconds.is_integer() else seconds,
+    }
+
+
+#: A duration Home Assistant takes, like "00:05:00" or {"minutes": 5}, for a
+#: setting the dialog asks with a duration field.
+DURATION = vol.All(cv.time_period, cv.positive_timedelta, _as_stored_duration)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +91,15 @@ def _unchanged(
     return all(current.get(key) == value for key, value in changes.items()) and all(
         current.get(key) is None for key in clear
     )
+
+
+def _after(
+    current: Mapping[str, Any], changes: Mapping[str, Any], clear: Collection[str]
+) -> dict[str, Any]:
+    """Return the settings the helper has once the change is saved."""
+    return {
+        key: value for key, value in {**current, **changes}.items() if key not in clear
+    }
 
 
 def _why(stopped: FlowStopped) -> str:
@@ -150,8 +183,13 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
             for change in self._async_helpers(call.data[CONF_ENTITY_ID])
             if not _unchanged(change.entry.options, changes, clear)
         ]
+        for change in planned:
+            self._check(change.entity_id, _after(change.entry.options, changes, clear))
 
         for change in planned:
+            # Again on what it has now: while the one before reloaded,
+            # another call may have changed this one.
+            self._check(change.entity_id, _after(change.entry.options, changes, clear))
             await self._async_change(change, changes, clear)
 
     @callback
@@ -181,6 +219,13 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
             helpers.setdefault(entry.entry_id, _Change(entity_id, entry))
 
         return list(helpers.values())
+
+    def _check(self, entity_id: str, settings: Mapping[str, Any]) -> None:
+        """Raise when a helper cannot work with the settings it would get.
+
+        For what the options dialog lets through anyway. Nothing by default:
+        the dialog checks the rest.
+        """
 
     def _unregistered(self, entity_id: str) -> HomeAssistantError:
         """Return the error for an entity the entity registry does not know.
@@ -245,6 +290,18 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
         for flow_error in (stopped.result.get("errors") or {}).values():
             if (own_error := self.flow_errors.get(flow_error)) is not None:
                 return own_error(entity_id)
+
+        # Helpers like statistics refuse settings another helper of theirs
+        # has already, the way a second one of the same is refused.
+        if (
+            stopped.reason is StopReason.ABORTED
+            and stopped.detail == "already_configured"
+        ):
+            return ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="helper_options_same_as_another",
+                translation_placeholders={"entity_id": entity_id},
+            )
 
         # Failing halfway is not something the caller can fix by asking
         # differently.

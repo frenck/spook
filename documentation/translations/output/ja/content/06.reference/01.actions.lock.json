@@ -451,6 +451,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "derivative-set-time-window",
+      "hash": "a13af5faae546af5",
+      "source": "dc9043ce7d261c30",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "device-disable",
       "hash": "110ddee0db7c4dda",
       "source": "2d65b54df3adf0cc",
@@ -2048,6 +2060,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "statistics-set-sampling",
+      "hash": "51a5016e1b03c51d",
+      "source": "6d027a539e029f38",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "switch-turn-on-for",
       "hash": "61095119d6db33b4",
       "source": "1e085159091cc5aa",
@@ -2144,6 +2169,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "trend-set-sampling",
+      "hash": "983a9923a29ab1ab",
+      "source": "0453edf64fb3eff0",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "update-install-all-updates",
