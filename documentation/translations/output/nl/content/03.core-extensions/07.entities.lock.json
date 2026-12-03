@@ -33,12 +33,13 @@
     },
     {
       "id": "actions",
-      "hash": "57261c4c7b3723c5",
-      "source": "586cd1f80a6c1b08",
+      "hash": "2b046b6f6a2e57d3",
+      "source": "01008528297a6c31",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
-        "script": "script"
+        "script": "script",
+        "user": "gebruiker"
       },
       "model": "manual",
       "date": "2026-12-03"
@@ -419,6 +420,38 @@
         "entity ID": "entiteit-ID",
         "floor": "verdieping",
         "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-an-entitys-settings",
+      "hash": "fe3b453663020cb6",
+      "source": "72cf10f7383174ce",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "icon": "icoon",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
         "label": "label",
         "script": "script",
         "state": "status",

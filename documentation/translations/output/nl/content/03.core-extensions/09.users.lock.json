@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6421af8d26b9a0fe",
-      "source": "e3a244f0c29d66a9",
+      "hash": "43a406d51260e88d",
+      "source": "6926ad0bc548f4dd",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "4a26b78363704b6c",
-      "source": "3ff91c4577eb60f3",
+      "hash": "9622f4f0a5dbe7b4",
+      "source": "bb7f7276c9af45e4",
       "glossary": {
         "Settings": "Instellingen",
         "People": "Personen",
@@ -29,12 +29,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "c84a38434c1e6204",
-      "source": "101b1ace180ebe33",
+      "hash": "493e80069737875b",
+      "source": "d3dadc84eda7ed65",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -42,7 +42,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-a-user",
@@ -99,6 +99,32 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "list-users",
+      "hash": "ca7877ba926c3f43",
+      "source": "5f4f06b3158ec50a",
+      "glossary": {
+        "Users": "Gebruikers",
+        "Settings": "Instellingen",
+        "People": "Personen",
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

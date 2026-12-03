@@ -617,6 +617,22 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "44e5c900d297cc29",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "device": "Gerät",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "5f0d50783fd5dcfa",
       "source": "0e764423d96cd0c0",
@@ -1178,6 +1194,31 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "894525bdd6da01a8",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration",
+        "integration entry": "Integrationseintrag",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "5f5ed03b9b76f211",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration",
+        "integration entry": "Integrationseintrag"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -1904,6 +1945,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "f237938cdd930954",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "Aktion",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

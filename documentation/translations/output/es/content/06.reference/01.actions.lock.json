@@ -675,6 +675,23 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "4611b8db33903df4",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "3b42b6874f019403",
       "source": "0e764423d96cd0c0",
@@ -1305,6 +1322,34 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "365976f7bdc02939",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "state": "estado",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "e7f44da4c823a52d",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -2108,6 +2153,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "998da8e145ab14c4",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "acción",
+        "user": "usuario",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

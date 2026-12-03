@@ -675,6 +675,23 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "ac7b07dc4abd6880",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "d0231dffd9e9e0c2",
       "source": "0e764423d96cd0c0",
@@ -1299,6 +1316,34 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "fab556b3020ee350",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "state": "状态",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "171d5e38eaeaf89a",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -2097,6 +2142,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "829be576e0e4a683",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

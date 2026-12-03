@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d582c8b72389fcfd",
-      "source": "e3a244f0c29d66a9",
+      "hash": "e85caef1c627c542",
+      "source": "6926ad0bc548f4dd",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "9f3bcadbb1423aa1",
-      "source": "3ff91c4577eb60f3",
+      "hash": "814f2473b2ac6e02",
+      "source": "bb7f7276c9af45e4",
       "glossary": {
         "Settings": "Configurações",
         "People": "Pessoas",
@@ -29,12 +29,12 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "3bfffd88dd07238d",
-      "source": "101b1ace180ebe33",
+      "hash": "e1e2e2f560bbbfe8",
+      "source": "d3dadc84eda7ed65",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -43,7 +43,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-a-user",
@@ -106,6 +106,35 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "list-users",
+      "hash": "6ee2bff40f32980f",
+      "source": "5f4f06b3158ec50a",
+      "glossary": {
+        "Users": "Usuários",
+        "Settings": "Configurações",
+        "People": "Pessoas",
+        "Add action": "Adicionar ação",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

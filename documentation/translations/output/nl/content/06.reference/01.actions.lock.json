@@ -619,6 +619,22 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "2b8d2834ffb17159",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "2e3392a802d362ce",
       "source": "0e764423d96cd0c0",
@@ -1180,6 +1196,31 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "94fda068889094b5",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "2c4468e9436c9f8e",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -1906,6 +1947,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "926ec279d01c281d",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "actie",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

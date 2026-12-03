@@ -675,6 +675,23 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "a7f825bbbc0ccbe8",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "device": "appareil",
+        "entity": "entité",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "027c28e5b0f60708",
       "source": "0e764423d96cd0c0",
@@ -1305,6 +1322,34 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "9dab9781350f43e7",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "state": "état",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "1d79d7b410a1c0bf",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -2106,6 +2151,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "dc43deebb65914fb",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "action",
+        "user": "utilisateur",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

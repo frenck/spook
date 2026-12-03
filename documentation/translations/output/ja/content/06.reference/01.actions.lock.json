@@ -675,6 +675,23 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "b4c6926a42473e7b",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "integration": "統合",
+        "label": "ラベル",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "b6af4c271b93cd73",
       "source": "0e764423d96cd0c0",
@@ -1298,6 +1315,34 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "2206657e634cc402",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "state": "状態",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "8352de842989a355",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -2098,6 +2143,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "94ef4065fc9fbf86",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "アクション",
+        "user": "ユーザー",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

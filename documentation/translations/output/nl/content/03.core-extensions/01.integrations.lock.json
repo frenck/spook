@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "60ac956427df8424",
-      "source": "ebac1ea2e87b94ee",
+      "hash": "fa01e7533f10fb76",
+      "source": "b3a619603c5868e6",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "e5900a18251f4ba1",
-      "source": "71fe9f9ff2dfa87c",
+      "hash": "9bda5b5cde248901",
+      "source": "59d7f7c1ca2fb495",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -28,12 +28,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "d7a75e604dc16e40",
-      "source": "d721eaf5580171b9",
+      "hash": "bb3e46dc71701fcd",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -42,7 +42,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-integration",
@@ -167,6 +167,63 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "list-integrations",
+      "hash": "f893ea6b348f4a6b",
+      "source": "edf225a537e745e4",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "Add action": "Actie toevoegen",
+        "Integration": "Integratie",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "restart": "herstarten",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "update-an-integration",
+      "hash": "c30fc55806e3ac57",
+      "source": "505e7afaffab7abc",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Integration entry": "Integratie-instantie",
+        "Name": "Naam",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

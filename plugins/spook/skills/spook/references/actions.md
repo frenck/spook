@@ -664,6 +664,18 @@ Data:
 
 Documentation: https://spook.boo/entities#expose-an-entity-to-assistants
 
+### `homeassistant.get_entity_registry_entry`: Get an entity's settings
+
+Gets the registry entry of an entity: its unique ID, integration, device, area, labels, and the name and icon set for it. Disabled entities too.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `entity_id` (required, entity): The entity to get the registry entry of.
+
+Documentation: https://spook.boo/entities#get-an-entitys-settings
+
 ### `homeassistant.hide_entity`: Hide an entity
 
 Hides an entity (or entities) on the fly.
@@ -684,6 +696,19 @@ Data:
 
 Documentation: https://spook.boo/integrations#ignore-all-discovered-devices-services
 
+### `homeassistant.list_config_entries`: List integrations
+
+Lists the integration entries, the ones on the integrations dashboard, with their state, like loaded or waiting to retry. Never their passwords, tokens or other settings.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `domain` (optional, text, one or a list): Only list the entries of these integrations, by domain. Example: `hue`.
+- `state` (optional, list, each one of `loaded`, `setup_error`, `migration_error`, `setup_retry`, `not_loaded`, `failed_unload`, `setup_in_progress`, `unload_in_progress`): Only list the entries in one of these states.
+
+Documentation: https://spook.boo/integrations#list-integrations
+
 ### `homeassistant.list_orphaned_database_entities`: List all orphaned database entities
 
 Lists all orphaned database entities unclaimed by any integration.
@@ -691,6 +716,18 @@ Lists all orphaned database entities unclaimed by any integration.
 Response: always. Call it asking for the response, or it fails.
 
 Documentation: https://spook.boo/entities#list-all-orphaned-database-entities
+
+### `homeassistant.list_users`: List users
+
+Lists the users who can log in to Home Assistant, by name: whether they are an administrator, active, or can only log in from the home network.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `include_system_generated` (optional, boolean): Also list the users Home Assistant made for itself, like the one of the Supervisor. Default: `false`.
+
+Documentation: https://spook.boo/users#list-users
 
 ### `homeassistant.remove_alias_from_area`: Remove an alias from an area
 
@@ -970,6 +1007,18 @@ Data:
 - `icon` (optional, icon): The new icon for the category.
 
 Documentation: https://spook.boo/categories#update-a-category
+
+### `homeassistant.update_config_entry`: Update an integration
+
+Renames an integration entry, or changes whether the new entities it finds are added as disabled. Only what you fill in changes.
+
+Data:
+
+- `config_entry_id` (required, config_entry): The integration entry to update.
+- `title` (optional, text): The new name of the integration entry. Example: `Living room bridge`.
+- `disable_new_entities` (optional, boolean): Turn on to add the entities the integration finds from now on as disabled. Turn off to add them enabled again.
+
+Documentation: https://spook.boo/integrations#update-an-integration
 
 ### `homeassistant.update_device`: Update a device
 
