@@ -55,6 +55,16 @@ _NUMERIC_STATE: Final = re.compile(
 )
 
 
+# What Jinja says of a key it could not find, like "'dict object' has no
+# attribute 'hunter2'". The key can be a value the template read, and it
+# is not escaped either, so the name runs up to the words after it.
+_MISSING_KEY: Final = re.compile(
+    r"(?P<lead>has no (?:attribute|element) ).*?"
+    r"(?P<tail> when (?:rendering or compiling|rendering|compiling) |$)",
+    re.DOTALL,
+)
+
+
 def safe_error_message(message: str) -> str:
     """Return an error message, without what a template read, and short."""
     message = _NO_DEFAULT.sub(
@@ -63,6 +73,7 @@ def safe_error_message(message: str) -> str:
         message,
     )
     message = _NO_DEFAULT_UNSURE.sub("got invalid input <value>", message)
+    message = _MISSING_KEY.sub(r"\g<lead><name>\g<tail>", message)
     message = _NUMERIC_STATE.sub(r"\g<lead><value>\g<tail>", message)
     message = _TEMPLATE_SOURCE.sub("<template>", message)
     message = _PYTHON_VALUE.sub(r"\g<lead><value>", message)
