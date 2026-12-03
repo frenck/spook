@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
 CCU = ssdp_info(fixtures("homematicip_local", "matches", "ssdp")[0])
 UDN = "uuid:upnp-BasicDevice-1_0-3014F711A0001F0123456789"
-CCU_UNIQUE_ID = f"homematicip_local:{UDN.lower()}"
+CCU_UNIQUE_ID = f"ssdp:{UDN.lower()}"
 
 # The same CCU, answering a search for its device type instead.
 CCU_BASIC = replace(

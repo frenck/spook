@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from .conftest import Discovery
 
 SERVICE, RANZENPOST = app_message(fixtures("ranzenpost", "matches", "apps")[0])
-APP_UNIQUE_ID = "ranzenpost:75fd3202_ranzenpost"
+APP_UNIQUE_ID = "apps:75fd3202_ranzenpost"
 
 # What Ranzenpost does with a message: only its own app, then confirm.
 _FAKE_CONFIG_FLOW = '''

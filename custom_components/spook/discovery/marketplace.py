@@ -59,6 +59,18 @@ class InstallResult:
     restart_required: bool
 
 
+@dataclass(frozen=True, slots=True)
+class Summary:
+    """What the Marketplace shows of a repository, to choose between a few."""
+
+    #: In the words of its author, as its repository has it.
+    description: str
+    #: The latest release, or commit when it has no releases.
+    version: str
+    #: Stars on GitHub.
+    stars: int
+
+
 class InstallError(HomeAssistantError):
     """The Marketplace did not install it, with its own words for why."""
 
@@ -90,6 +102,27 @@ def availability(hass: HomeAssistant, repository: str) -> Availability:
         return Availability.WARNING_NOT_ACCEPTED
 
     return Availability.READY
+
+
+@callback
+def summary(hass: HomeAssistant, repository: str) -> Summary | None:
+    """Return what the Marketplace shows of a repository, None when it cannot.
+
+    The same fields its own panel shows. Without them a choice still works,
+    on the names and the links to the repositories.
+    """
+    try:
+        found = _repository(_marketplace(hass), repository)
+        if found is None:
+            return None
+        return Summary(
+            description=str(found.data.description or "").strip(),
+            version=str(found.display_available_version or ""),
+            stars=int(found.data.stargazers_count or 0),
+        )
+    except (*_MOVED, ValueError, HomeAssistantError) as err:
+        LOGGER.debug("The Marketplace has no summary of %s: %r", repository, err)
+        return None
 
 
 @callback

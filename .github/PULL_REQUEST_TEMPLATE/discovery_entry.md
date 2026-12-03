@@ -30,6 +30,7 @@
 - [ ] Every rule is class (a), the matcher alone is exact, or class (b), the matcher plus a passive check on the announcement is exact. Nothing that needs a connection to the device (c), nothing that is not safe (d).
 - [ ] No rule is looser than the integration's own discovery. Stricter is fine.
 - [ ] A rule from the integration's manifest that I could not stand behind is left out, with the reason in `left_out`.
+- [ ] When another entry takes the same device, each clears the bar on its own, and the pair is in `SHARED_MATCHES` in `tests/discovery/test_catalog.py`.
 
 ### The review
 

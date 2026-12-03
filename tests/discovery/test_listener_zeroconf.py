@@ -129,6 +129,7 @@ async def test_it_browses_for_the_types_of_the_catalog(hass: HomeAssistant) -> N
             "_ravlight._tcp.local.",
             "_rest-P40-keba-wallbox._tcp.local.",
             "_salt_sentry._tcp.local.",
+            "_sofabaton_hub._udp.local.",
             "_solarbuffer._tcp.local.",
             "_splashme._tcp.local.",
             "_sproutlink._tcp.local.",

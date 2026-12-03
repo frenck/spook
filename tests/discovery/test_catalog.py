@@ -228,6 +228,8 @@ def test_the_catalog_has_the_first_entries() -> None:
         "skykettle",
         "sleepytroll",
         "so_diffuser_ble",
+        "sofabaton_hub",
+        "sofabaton_x1s",
         "soilx",
         "solarbuffer",
         "sonoff",
@@ -321,6 +323,56 @@ def test_no_look_alike_matches(file: Path) -> None:
         assert not zeroconf_entry_matches(entry, zeroconf_info(fixture)), fixture[
             "about"
         ]
+
+
+# Devices more than one entry fits, by the entries. The card of such a
+# device offers a choice, so a new pair is a decision, not an accident: it
+# goes here, and each entry of it still clears the trust bar on its own.
+SHARED_MATCHES = {
+    frozenset({"sofabaton_hub", "sofabaton_x1s"}),
+}
+
+
+def _fits(catalog: dict[str, CatalogEntry], protocol: str, fixture: Any) -> set[str]:
+    """Return the entries a fixture of a protocol matches."""
+    if protocol == "ssdp":
+        info = ssdp_info(fixture)
+        return {e.domain for e in catalog.values() if ssdp_entry_matches(e, info)}
+
+    if protocol == "bluetooth":
+        ble = bluetooth_info(fixture)
+        return {e.domain for e in catalog.values() if bluetooth_entry_matches(e, ble)}
+
+    if protocol == "dhcp":
+        request = dhcp_info(fixture)
+        return {e.domain for e in catalog.values() if dhcp_entry_matches(e, request)}
+
+    if protocol == "apps":
+        service, message = app_message(fixture)
+        return {
+            e.domain
+            for e in catalog.values()
+            if apps_entry_matches(e, service, message)
+        }
+
+    announcement = zeroconf_info(fixture)
+    return {
+        e.domain for e in catalog.values() if zeroconf_entry_matches(e, announcement)
+    }
+
+
+def test_a_device_that_fits_more_than_one_entry_is_known() -> None:
+    """Every fixture another entry matches too is one of the known pairs."""
+    catalog = load_catalog()
+    shared: set[frozenset[str]] = set()
+
+    for file in CATALOG_FILES:
+        for protocol in ("zeroconf", "ssdp", "bluetooth", "dhcp", "apps"):
+            for fixture in fixtures(file.stem, "matches", protocol):
+                if len(fits := _fits(catalog, protocol, fixture)) > 1:
+                    shared.add(frozenset(fits))
+
+    assert shared == SHARED_MATCHES
 
 
 @pytest.mark.parametrize("file", CATALOG_FILES, ids=lambda file: file.stem)
