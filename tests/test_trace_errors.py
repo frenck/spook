@@ -122,6 +122,17 @@ def test_a_key_a_lookup_could_not_find() -> None:
     assert message == "UndefinedError: 'dict object' has no attribute <name>"
 
 
+def test_a_missing_key_with_the_words_after_it_inside() -> None:
+    """Test a key holding " when rendering " does not end there."""
+    message = safe_error_message(
+        "'dict object' has no attribute 'prefix when rendering hunter2' when "
+        "rendering '{{ lookup[x] }}'"
+    )
+
+    assert "hunter2" not in message
+    assert message == "'dict object' has no attribute <name>"
+
+
 def test_an_ordinary_message_stays_readable() -> None:
     """Test a message without anything a template read is left as it is."""
     assert safe_error_message("Nobody home") == "Nobody home"
