@@ -450,7 +450,7 @@
         },
         "within": {
           "name": "Used within",
-          "description": "Only count a session used this recently. An open browser or app checks in about every half hour, so use at least that."
+          "description": "Only count a session used this recently. An open browser or app gets a fresh access token about every half hour, so use an hour or more. A session with no use on record does not count."
         }
       }
     },
@@ -3324,7 +3324,7 @@
     },
     "homeassistant_list_sessions": {
       "name": "List sessions",
-      "description": "Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used. Never the tokens themselves.",
+      "description": "Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used, when Home Assistant has that on record. Never the tokens themselves.",
       "fields": {
         "user_id": {
           "name": "User ID",

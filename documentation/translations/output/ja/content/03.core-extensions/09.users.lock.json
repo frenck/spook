@@ -186,8 +186,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "19b9846060d4649f",
-      "source": "8ba76e5fc6a4829e",
+      "hash": "7157552a3d021662",
+      "source": "4d385e257bd595ff",
       "glossary": {
         "Add action": "アクションを追加",
         "User ID": "ユーザー ID",
@@ -227,8 +227,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "769c809acce6e87e",
-      "source": "ab301af639ece964",
+      "hash": "e8cf6fee55ba21e7",
+      "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",

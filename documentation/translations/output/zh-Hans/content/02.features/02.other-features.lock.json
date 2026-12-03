@@ -760,8 +760,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "50223a0a791ce37a",
-      "source": "21b62ce9d296223d",
+      "hash": "b0f28aada779459c",
+      "source": "34f2c83bd13c858e",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -1173,8 +1173,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "2c984704e4dad26a",
-      "source": "f29e88d3a22cf014",
+      "hash": "a5ce2fc1b5829b6e",
+      "source": "87e714ea98465f2f",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",

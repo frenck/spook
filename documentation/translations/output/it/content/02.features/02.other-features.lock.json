@@ -760,8 +760,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "ab4a47271842d27d",
-      "source": "21b62ce9d296223d",
+      "hash": "0597881414575559",
+      "source": "34f2c83bd13c858e",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1173,8 +1173,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "341f0e866cbbd955",
-      "source": "f29e88d3a22cf014",
+      "hash": "b7ce054f48e11552",
+      "source": "87e714ea98465f2f",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",

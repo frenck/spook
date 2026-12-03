@@ -130,8 +130,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "1b41ed0a8e9553c2",
-      "source": "8ba76e5fc6a4829e",
+      "hash": "825ff41cdb9a290c",
+      "source": "4d385e257bd595ff",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "User ID": "Benutzer-ID",
@@ -154,8 +154,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "745a2150019279b1",
-      "source": "ab301af639ece964",
+      "hash": "a5feb3b0e905e6ff",
+      "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",

@@ -752,8 +752,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "92562df00e9edb9f",
-      "source": "21b62ce9d296223d",
+      "hash": "c8d7e8c183d319ad",
+      "source": "34f2c83bd13c858e",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -1162,8 +1162,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "0d87d53d17be6a62",
-      "source": "f29e88d3a22cf014",
+      "hash": "0497e07eed750075",
+      "source": "87e714ea98465f2f",
       "glossary": {
         "And if": "Et si",
         "Add condition": "Ajouter une condition",

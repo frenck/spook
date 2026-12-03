@@ -578,8 +578,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "e0bf92c0547bd58c",
-      "source": "21b62ce9d296223d",
+      "hash": "23bbff745494bc82",
+      "source": "34f2c83bd13c858e",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -895,8 +895,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "bc78e23c2fc56df7",
-      "source": "f29e88d3a22cf014",
+      "hash": "54d27d3fe8f355c2",
+      "source": "87e714ea98465f2f",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",

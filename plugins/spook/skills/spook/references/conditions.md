@@ -56,7 +56,7 @@ Passes when somebody is signed in to Home Assistant, in a browser or an app. Lon
 Options:
 
 - `person` (optional, entity, one or a list): Only pass when one of these people is signed in. Leave empty for anybody. A person has to have a user account linked to them, otherwise there is nothing to match against. Example: `person.frenck`.
-- `within` (optional, duration): Only count a session used this recently. An open browser or app checks in about every half hour, so use at least that. Example: `01:00:00`.
+- `within` (optional, duration): Only count a session used this recently. An open browser or app gets a fresh access token about every half hour, so use an hour or more. A session with no use on record does not count. Example: `01:00:00`.
 
 Documentation: https://spook.boo/other-features#somebody-is-signed-in
 

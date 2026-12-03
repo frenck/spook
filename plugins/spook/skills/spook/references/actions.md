@@ -801,7 +801,7 @@ Documentation: https://spook.boo/entities#list-all-orphaned-database-entities
 
 ### `homeassistant.list_sessions`: List sessions
 
-Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used. Never the tokens themselves.
+Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used, when Home Assistant has that on record. Never the tokens themselves.
 
 Response: always. Call it asking for the response, or it fails.
 
