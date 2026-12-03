@@ -10,7 +10,11 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import Integration, async_get_integrations
 
 from ....const import DOMAIN
-from ....entity_filtering import async_get_all_entity_ids, async_is_gone_on_record
+from ....entity_filtering import (
+    async_drop_existing_action_names,
+    async_get_all_entity_ids,
+    async_is_gone_on_record,
+)
 from ....entity_suggestions import async_describe_unknown_entities
 from ....helper_sources import SOURCE_OPTION_KEYS
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
@@ -108,6 +112,10 @@ class SpookRepair(AbstractSpookRepair):
                 and valid_entity_id(value)
                 and async_is_gone_on_record(self.hass, value)
             }
+            # An action has the shape of an entity ID too. `notify.phone` in
+            # the options can be the action, which still works after an
+            # entity with that ID was deleted or renamed.
+            gone = async_drop_existing_action_names(self.hass, gone)
             if gone:
                 gone_by_entry[entry] = gone
 

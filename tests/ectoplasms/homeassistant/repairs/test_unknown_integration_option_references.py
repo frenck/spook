@@ -124,6 +124,28 @@ async def test_a_missing_entity_without_evidence_is_not_reported(
     assert async_issue_about(issue_registry, _issue_id(entry)) is None
 
 
+async def test_an_existing_action_with_a_gone_entity_id_is_not_reported(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an action named in the options is left alone.
+
+    `notify.phone` can be the action, and that still works after an entity
+    with the same ID was deleted.
+    """
+    hass.services.async_register("notify", "phone", lambda _call: None)
+    async_delete_entity(hass, "notify.phone")
+    assert {
+        deleted.entity_id for deleted in entity_registry.deleted_entities.values()
+    } == {"notify.phone"}, "the premise"
+
+    entry = _adaptive_lighting(hass, ["notify.phone"])
+    await _async_look(hass)
+
+    assert async_issue_about(issue_registry, _issue_id(entry)) is None
+
+
 async def test_an_existing_entity_is_not_reported(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
