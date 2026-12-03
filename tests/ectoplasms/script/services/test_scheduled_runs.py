@@ -210,6 +210,28 @@ async def test_cancel_all_drops_every_run(hass: HomeAssistant) -> None:
     assert response == {DRYER: {"cancelled": True}}
 
 
+async def test_cancel_all_leaves_an_excluded_script_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test `all` less what the target excludes keeps that run."""
+    await async_set_up_scripts(hass)
+    await async_set_up_actions(hass)
+
+    await async_schedule(hass, "run_in", entity_id=DRYER, duration="00:20:00")
+    await async_schedule(hass, "run_in", entity_id=WARM_UP, duration="00:20:00")
+
+    response = await async_schedule(
+        hass,
+        "cancel_scheduled_run",
+        entity_id="all",
+        exclude={"entity_id": WARM_UP},
+    )
+
+    assert response == {DRYER: {"cancelled": True}}
+    listed = await async_schedule(hass, "list_scheduled_runs")
+    assert WARM_UP in str(listed)
+
+
 async def test_list_shows_every_run(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

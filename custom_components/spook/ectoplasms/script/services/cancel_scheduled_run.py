@@ -10,6 +10,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_extract_entity_ids
 
+from ....core_compat import async_extract_excluded_entity_ids
 from ....scheduled_runs import async_get_scheduled_runs
 from ....services import AbstractSpookService
 
@@ -38,7 +39,11 @@ class SpookService(AbstractSpookService):
         scheduled_runs = async_get_scheduled_runs(self.hass)
 
         if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
-            entity_ids = set(scheduled_runs.async_runs())
+            # Every script with a run, less what the target excludes, the
+            # way Home Assistant takes those off `all` itself.
+            entity_ids = set(scheduled_runs.async_runs()) - (
+                async_extract_excluded_entity_ids(call)
+            )
         else:
             entity_ids = {
                 entity_id
