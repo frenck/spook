@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>coffee, drink, cappuccino, foam</keywords>
+    <next-to>coffee, coffee-outline, coffee-maker</next-to>
+  </metadata>
+  <path d="M4 10H17V10.38C17.36 10.14 17.79 10 18.25 10H19.25C20.49 10 21.5 11.01 21.5 12.25V13.25C21.5 14.49 20.49 15.5 19.25 15.5H18.25C17.66 15.5 17.11 15.27 16.71 14.89C16.17 16.13 14.94 17 13.5 17H7.5C5.57 17 4 15.43 4 13.5ZM4 9C4 6.24 6.91 4 10.5 4C14.09 4 17 6.24 17 9ZM2 19H20V21H2ZM17 12V13.5H19.5V12Z"/>
+</svg>

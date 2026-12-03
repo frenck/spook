@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fridge, door open, french door, refrigerator</keywords>
+    <next-to>fridge-variant, fridge, door-open</next-to>
+  </metadata>
+  <path d="M8 2H16C17.1 2 18 2.9 18 4V13H16V9H8V13H6V4C6 2.9 6.9 2 8 2ZM6 14H18V19C18 20.1 17.1 21 16 21V22H14V21H10V22H8V21C6.9 21 6 20.1 6 19ZM5 2V13L1 11.5V3.5ZM19 2L23 3.5V11.5L19 13ZM8 8H16V4H8ZM9.5 16V17.5H14.5V16Z"/>
+</svg>

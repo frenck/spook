@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fridge, ok, check, refrigerator</keywords>
+    <next-to>fridge, fridge-alert, coffee-maker-check</next-to>
+  </metadata>
+  <path d="M19 14.31L17 16.31L16.47 15.78Q15.94 15.25 15.41 15.25Q14.88 15.25 14.35 15.78L13.19 16.94Q12.17 17.95 13.14 19.01L14.97 21H9V22H7V21C5.9 21 5 20.1 5 19V10H19ZM7 2H17C18.1 2 19 2.9 19 4V9H5V4C5 2.9 5.9 2 7 2ZM21.75 16.25L17 21L14.25 18L15.41 16.84L17 18.43L20.59 14.84ZM8 12V15H10V12ZM8 5V7H10V5ZM15.88 22H15V21.04Z"/>
+</svg>

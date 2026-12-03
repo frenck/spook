@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>coffee machine, drink, hot water, tea water, heet water, heißes wasser</keywords>
+    <next-to>coffee-outline, cup-water, kettle</next-to>
+  </metadata>
+  <path d="M4 8H6V13.5C6 14.33 6.67 15 7.5 15H13.5C14.33 15 15 14.33 15 13.5V8H17V8.38C17.36 8.14 17.79 8 18.25 8H19.25C20.49 8 21.5 9.01 21.5 10.25V11.75C21.5 12.99 20.49 14 19.25 14H18.25C17.79 14 17.36 13.86 17 13.62C16.93 15.5 15.39 17 13.5 17H7.5C5.57 17 4 15.43 4 13.5ZM2 19H20V21H2ZM10.5 6C10.5 6 13.2 7.97 13.2 10.8C13.2 12.29 11.99 13.5 10.5 13.5C9.01 13.5 7.8 12.29 7.8 10.8C7.8 7.97 10.5 6 10.5 6ZM17 10V12H19.5V10Z"/>
+</svg>
