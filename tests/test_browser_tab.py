@@ -137,6 +137,34 @@ async def test_a_replaced_icon_is_deleted(
     assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{second}/")
 
 
+async def test_an_upload_not_set_yet_stays_while_another_icon_changes(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test a change of the icon deletes the old one, not another's upload.
+
+    Two panels upload an icon each, then save it. The first save must not
+    take the second panel's upload, which is not set yet.
+    """
+    await set_up_spook()
+    settings = async_get_settings(hass)
+    shown = await upload()
+    settings.async_set_texts({BROWSER_TAB_ICON: shown})
+    await hass.async_block_till_done()
+
+    first = await upload()
+    second = await upload()
+    settings.async_set_texts({BROWSER_TAB_ICON: first})
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {first, second}
+
+    settings.async_set_texts({BROWSER_TAB_ICON: second})
+    await hass.async_block_till_done()
+
+    assert set(_images(hass)) == {second}
+    assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{second}/")
+
+
 async def test_clearing_puts_home_assistant_own_back(
     hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:
@@ -163,13 +191,14 @@ async def test_an_image_of_somebody_else_is_never_deleted(
     Like the picture of a person, uploaded the same way. Not taken as an
     icon, not deleted on a start, and not deleted once it is replaced.
     """
+    own = _home_assistant_own()
     picture = await upload("me.png")
     await set_up_spook()
     settings = async_get_settings(hass)
 
     # Straight into the settings, past the websocket that refuses it.
     settings.async_set_texts({BROWSER_TAB_ICON: picture})
-    assert MANIFEST_JSON["icons"] == _home_assistant_own()["icons"]
+    assert MANIFEST_JSON["icons"] == own["icons"]
 
     settings.async_set_texts({BROWSER_TAB_ICON: None})
     await hass.async_block_till_done()

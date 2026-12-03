@@ -101,9 +101,10 @@ def async_icon_image(hass: HomeAssistant, image_id: str) -> dict[str, Any] | Non
 async def _async_delete_icons(hass: HomeAssistant, keep: str | None = None) -> None:
     """Delete every icon the panel uploaded, but the one to keep.
 
-    One replaced or cleared, one that never got set because setting it
-    failed, or one left by a Spook that stopped halfway: an icon nobody
-    sees is a file nobody needs.
+    One that never got set because setting it failed, or one left by a
+    Spook that stopped halfway: an icon nobody sees is a file nobody needs.
+    Only on a start and on removal: while Spook runs, a panel can have one
+    uploaded that it did not set yet.
     """
     if (images := _async_images(hass)) is None:
         return
@@ -116,6 +117,27 @@ async def _async_delete_icons(hass: HomeAssistant, keep: str | None = None) -> N
         # Deleted meanwhile, like in the media browser.
         with suppress(ItemNotFound):
             await images.async_delete_item(image_id)
+
+
+async def _async_delete_replaced_icon(
+    hass: HomeAssistant, settings: Settings, image_id: str | None
+) -> None:
+    """Delete the icon that was replaced or cleared, and only that one.
+
+    Not every other upload of the panel: another panel can have one up that
+    it is about to set. Set again meanwhile, it stays.
+    """
+    if (
+        image_id is None
+        or settings.text(BROWSER_TAB_ICON) == image_id
+        or async_icon_image(hass, image_id) is None
+        or (images := _async_images(hass)) is None
+    ):
+        return
+
+    # Deleted meanwhile, like in the media browser.
+    with suppress(ItemNotFound):
+        await images.async_delete_item(image_id)
 
 
 async def async_remove_browser_tab_icons(hass: HomeAssistant) -> None:
@@ -199,9 +221,10 @@ async def async_setup_browser_tab(hass: HomeAssistant) -> CALLBACK_TYPE:
         # Replaced or cleared: the old one is not coming back. Asking for it
         # again is uploading it again.
         if icon != shown_icon:
-            shown_icon = icon
+            replaced, shown_icon = shown_icon, icon
             hass.async_create_task(
-                _async_delete_icons(hass, keep=icon), eager_start=True
+                _async_delete_replaced_icon(hass, settings, replaced),
+                eager_start=True,
             )
 
     async def _async_image_changed(
