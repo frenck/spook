@@ -67,7 +67,12 @@ async def _async_runs(
     traces = await async_list_traces(hass, DOMAIN, f"{DOMAIN}.{item_id}")
     runs = [_run(trace) for trace in traces if not trace.get("not_triggered")]
     not_triggered = sum(1 for trace in traces if trace.get("not_triggered"))
-    runs.sort(key=lambda run: str(run["started"]), reverse=True)
+    # Every start is ISO text by now, in UTC, so text sorts by time. A run
+    # without a start goes last.
+    runs.sort(
+        key=lambda run: (run["started"] is not None, run["started"] or ""),
+        reverse=True,
+    )
     return runs, not_triggered
 
 
@@ -205,9 +210,10 @@ class SpookTool(AbstractSpookTool):
 
         runs = await _async_runs(hass, item_id)
         if runs is None:
-            answer["runs"] = (
-                "Not known: Home Assistant keeps traces only of an automation "
-                "with an ID, and only with its trace integration loaded."
+            answer["runs"] = []
+            answer["runs_not_known"] = (
+                "Home Assistant keeps traces only of an automation with an ID, "
+                "and only with its trace integration loaded."
             )
         else:
             kept, not_triggered = runs
