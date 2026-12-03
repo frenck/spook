@@ -63,6 +63,11 @@ def _fired(trigger: dict[str, Any]) -> dict[str, Any]:
     return {key: _plain(value) for key, value in trigger.items()}
 
 
+def _did_fire(trigger: dict[str, Any]) -> ToolResult:
+    """Return the answer for a trigger that fired, with what fired it."""
+    return ToolResult(data={"fired": True, "trigger": _fired(trigger)})
+
+
 def _did_not_fire(seconds: int) -> ToolResult:
     """Return the answer for a trigger that did not fire in time."""
     return ToolResult(
@@ -171,9 +176,11 @@ class SpookTool(AbstractSpookTool):
             ),
             eager_start=True,
         )
+        # A trigger can fire while another one of the list is still being
+        # attached. That counts: it fired while Spook listened.
         if not (await asyncio.wait({attaching}, timeout=seconds))[0]:
             attaching.add_done_callback(_stop_once_attached)
-            return _did_not_fire(seconds)
+            return _did_fire(fired.result()) if fired.done() else _did_not_fire(seconds)
 
         try:
             stop_listening = attaching.result()
@@ -192,4 +199,4 @@ class SpookTool(AbstractSpookTool):
         finally:
             stop_listening()
 
-        return ToolResult(data={"fired": True, "trigger": _fired(trigger)})
+        return _did_fire(trigger)

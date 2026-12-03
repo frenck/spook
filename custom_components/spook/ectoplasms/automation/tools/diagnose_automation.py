@@ -66,9 +66,9 @@ async def _async_aborted_why(
 ) -> dict[str, Any]:
     """Return a run that was aborted, with why: an error, or a condition step.
 
-    The short trace does not say. The steps of the full trace do: a stop
-    with an error keeps the error on its step, a condition that did not
-    hold clears it. A trace gone in the meantime stays plainly aborted.
+    The short trace does not say. The last step of the full trace does: a
+    stop with an error keeps the error on its step, a condition that did
+    not hold clears it. A trace gone in the meantime stays plainly aborted.
     """
     if run["ended"] != _ABORTED or "error" in run:
         return run
@@ -78,14 +78,19 @@ async def _async_aborted_why(
     except KeyError:
         return run
 
-    for path, elements in (steps or {}).items():
-        for element in elements:
-            if step_error := element.get("error"):
-                return {
-                    **run,
-                    "error": safe_error_message(str(step_error)),
-                    "at_step": path,
-                }
+    # The step that ended the run is the last one to run. An earlier step
+    # can keep an error of its own, with continue_on_error, that did not.
+    ran = [
+        (str(element.get("timestamp")), order, path, element)
+        for order, (path, elements) in enumerate((steps or {}).items())
+        for element in elements
+    ]
+    if not ran:
+        return run
+
+    _, _, path, last = max(ran, key=lambda step: (step[0], step[1]))
+    if step_error := last.get("error"):
+        return {**run, "error": safe_error_message(str(step_error)), "at_step": path}
     return {**run, "ended": _STOPPED_BY_A_CONDITION_STEP}
 
 

@@ -592,6 +592,21 @@ async def test_a_save_that_does_not_load_says_so(
     assert "did not load" in result.data["note"]
 
 
+class _ToldLock(asyncio.Lock):
+    """A lock that says when somebody asks for it while it is held."""
+
+    def __init__(self) -> None:
+        """Start with nobody waiting."""
+        super().__init__()
+        self.asked = asyncio.Event()
+
+    async def acquire(self) -> bool:
+        """Say that somebody asks, then wait for the lock like any other."""
+        if self.locked():
+            self.asked.set()
+        return await super().acquire()
+
+
 async def test_a_save_waits_for_the_editor_and_loses_nothing(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -603,8 +618,9 @@ async def test_a_save_waits_for_the_editor_and_loses_nothing(
     assert await async_setup_component(hass, "config", {})
     view = config_writing.registered_view(hass, config_writing.kind_of("automation"))
     assert view is not None
+    view.mutation_lock = lock = _ToldLock()
 
-    async with view.mutation_lock:
+    async with lock:
         call = asyncio.create_task(
             _call(
                 hass,
@@ -615,8 +631,9 @@ async def test_a_save_waits_for_the_editor_and_loses_nothing(
                 config={**_NEW_AUTOMATION, "alias": "Wake up"},
             )
         )
-        for _ in range(20):
-            await asyncio.sleep(0.01)
+        # Spook asks for the lock the editor holds, and waits for it.
+        async with asyncio.timeout(5):
+            await lock.asked.wait()
         assert not call.done()
 
         # The editor saves a change of its own, under its lock.

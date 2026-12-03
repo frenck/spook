@@ -14,7 +14,8 @@ from unittest.mock import patch
 
 from pytest_homeassistant.common import async_mock_service
 
-from homeassistant.core import Context, callback
+from homeassistant.core import Context, ServiceCall, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
@@ -60,6 +61,12 @@ async def house(hass: HomeAssistant) -> None:
     hass.states.async_set("light.hallway", "off")
     async_mock_service(hass, "light", "turn_on")
 
+    async def _async_flicker(_call: ServiceCall) -> None:
+        message = "The bulb flickered"
+        raise HomeAssistantError(message)
+
+    hass.services.async_register("light", "flicker", _async_flicker)
+
     assert await async_setup_component(hass, "homeassistant", {})
     assert await async_setup_component(
         hass,
@@ -80,6 +87,24 @@ async def house(hass: HomeAssistant) -> None:
                     "alias": "Only when dark",
                     "triggers": [{"trigger": "state", "entity_id": "light.hallway"}],
                     "actions": [{**_KITCHEN_ON, "state": "off"}],
+                },
+                {
+                    "id": "flickers_then_waits",
+                    "alias": "Flickers then waits",
+                    "triggers": [{"trigger": "state", "entity_id": "light.hallway"}],
+                    "actions": [
+                        {"action": "light.flicker", "continue_on_error": True},
+                        {**_KITCHEN_ON, "state": "off"},
+                    ],
+                },
+                {
+                    "id": "flickers_then_stops",
+                    "alias": "Flickers then stops",
+                    "triggers": [{"trigger": "state", "entity_id": "light.hallway"}],
+                    "actions": [
+                        {"action": "light.flicker", "continue_on_error": True},
+                        {"stop": "The hallway is haunted", "error": True},
+                    ],
                 },
                 {
                     "id": "stops",
@@ -198,6 +223,45 @@ async def test_a_stop_with_an_error_is_an_error(
     assert result.data["runs"][0]["at_step"] == "action/0"
     problem = _problems(result)["runs_ended_in_an_error"]
     assert problem["latest_error"] == "The hallway is haunted"
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "expected"),
+    [
+        (
+            "automation.flickers_then_waits",
+            {
+                "ended": "stopped_at_a_condition_in_its_actions",
+                "error": None,
+                "at_step": None,
+            },
+        ),
+        (
+            "automation.flickers_then_stops",
+            {
+                "ended": "aborted",
+                "error": "The hallway is haunted",
+                "at_step": "action/1",
+            },
+        ),
+    ],
+)
+async def test_the_step_that_ended_the_run_says_why(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    entity_id: str,
+    expected: dict[str, str | None],
+) -> None:
+    """Test an earlier error a run carried on past is not why it ended.
+
+    With continue_on_error, the first step keeps its error in the trace.
+    """
+    await _run_the_automations(hass)
+
+    result = await _call(hass, _DIAGNOSE, hass_admin_user, entity_id=entity_id)
+
+    run = result.data["runs"][0]
+    assert {key: run.get(key) for key in expected} == expected
 
 
 async def test_runs_stopped_by_conditions(
@@ -429,6 +493,37 @@ async def test_a_trigger_that_does_not_fire(
     assert trigger_spy.stopped == 1
     await _toggle_the_kitchen(hass)
     assert trigger_spy.fired == 0
+
+
+async def test_a_trigger_that_fires_while_another_still_attaches(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a trigger firing before the whole list is attached is kept."""
+    attached = asyncio.Event()
+
+    async def _async_fire_while_starting(
+        _hass: HomeAssistant, _triggers: Any, action: Any, *_args: Any, **_kwargs: Any
+    ) -> Any:
+        action({"trigger": {"platform": "state", "entity_id": "light.kitchen"}})
+        await attached.wait()
+        return lambda: None
+
+    with patch.object(
+        test_trigger, "async_initialize_triggers", _async_fire_while_starting
+    ):
+        result = await _call(
+            hass,
+            _TRIGGER,
+            hass_admin_user,
+            trigger={"trigger": "state", "entity_id": "light.kitchen"},
+            seconds=1,
+        )
+
+    assert result.data["fired"] is True
+    assert result.data["trigger"]["entity_id"] == "light.kitchen"
+
+    attached.set()
+    await hass.async_block_till_done()
 
 
 async def test_starting_to_listen_counts_against_the_time(
