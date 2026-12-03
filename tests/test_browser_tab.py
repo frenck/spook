@@ -12,6 +12,7 @@ import pytest
 
 from homeassistant.components.frontend import MANIFEST_JSON
 from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.settings import (
@@ -264,6 +265,32 @@ async def test_unloading_puts_home_assistant_own_back(
     await hass.async_block_till_done()
 
     assert MANIFEST_JSON["name"] == "Cabin"
+    assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{image_id}/")
+
+
+async def test_disabling_spook_keeps_its_icon(
+    hass: HomeAssistant, set_up_spook: Any, upload: Upload
+) -> None:
+    """Test a disabled Spook puts Home Assistant's own back, and keeps the icon.
+
+    Disabled is not removed: switched on again, the icon is still the setting.
+    """
+    own = _home_assistant_own()
+    entry = await set_up_spook()
+    image_id = await upload()
+    async_get_settings(hass).async_set_texts({BROWSER_TAB_ICON: image_id})
+
+    assert await hass.config_entries.async_set_disabled_by(
+        entry.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+
+    assert {key: MANIFEST_JSON[key] for key in _KEYS} == own
+    assert set(_images(hass)) == {image_id}
+
+    assert await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    await hass.async_block_till_done()
+
     assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{image_id}/")
 
 
