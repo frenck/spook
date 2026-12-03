@@ -1,0 +1,274 @@
+# Diwali: the festival of lights. Rangoli magenta and marigold, and behind
+# the dashboard, a row of clay diyas on a step, a rangoli on the ground in
+# front of them, and marigold garlands strung across. Its colours are its
+# own, not taken from another theme.
+#
+# Magenta leads: buttons and links, the rani pink of rangoli powder.
+# Marigold is the second, like the garlands: the accent and the focus
+# ring. Errors are vermilion, leaning away from the magenta, so an error
+# never looks like a button. Warnings are marigold, success the green of
+# the leaves in the garland, and information peacock blue. Light mode is
+# a bright day on warm paper; dark mode the night in peacock blue, lit by
+# the diyas.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Diwali 👻:
+  # Rangoli magenta, and the steps of the frontend around it. Step 40 is
+  # links and small text in light mode.
+  ha-color-primary-05: "#1c0117"
+  ha-color-primary-10: "#2f0228"
+  ha-color-primary-20: "#4c0641"
+  ha-color-primary-30: "#700e60"
+  ha-color-primary-40: "#9f198a"
+  ha-color-primary-50: "#c63ea8"
+  ha-color-primary-60: "#e95cc8"
+  ha-color-primary-70: "#f789da"
+  ha-color-primary-80: "#ffb5e9"
+  ha-color-primary-90: "#ffd8f2"
+  ha-color-primary-95: "#ffe9f8"
+
+  # Grays: peacock blue at night, warm paper by day.
+  ha-color-neutral-05: "#010d16"
+  ha-color-neutral-10: "#031621"
+  ha-color-neutral-20: "#0f2430"
+  ha-color-neutral-30: "#1c313d"
+  ha-color-neutral-40: "#505d65"
+  ha-color-neutral-50: "#717d85"
+  ha-color-neutral-60: "#909ca3"
+  ha-color-neutral-70: "#adb8bf"
+  ha-color-neutral-80: "#cbd5dc"
+  ha-color-neutral-90: "#f0e8de"
+  ha-color-neutral-95: "#fcf6ee"
+
+  # Vermilion: danger and errors, leaning away from the magenta that leads.
+  ha-color-red-05: "#200101"
+  ha-color-red-10: "#360404"
+  ha-color-red-20: "#560b0a"
+  ha-color-red-30: "#7e1514"
+  ha-color-red-40: "#b32322"
+  ha-color-red-50: "#d84a40"
+  ha-color-red-60: "#fa695c"
+  ha-color-red-70: "#ff968a"
+  ha-color-red-80: "#fec0b7"
+  ha-color-red-90: "#feddd9"
+  ha-color-red-95: "#feece9"
+
+  # Marigold, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#170a00"
+  ha-color-orange-10: "#291500"
+  ha-color-orange-20: "#452702"
+  ha-color-orange-30: "#663d06"
+  ha-color-orange-40: "#935a0f"
+  ha-color-orange-50: "#c6851f"
+  ha-color-orange-60: "#faab35"
+  ha-color-orange-70: "#ffc172"
+  ha-color-orange-80: "#fed9ab"
+  ha-color-orange-90: "#ffe9d0"
+  ha-color-orange-95: "#fff2e3"
+
+  # Leaf green, for success.
+  ha-color-green-05: "#021106"
+  ha-color-green-10: "#05200e"
+  ha-color-green-20: "#0c361c"
+  ha-color-green-30: "#17512c"
+  ha-color-green-40: "#267543"
+  ha-color-green-50: "#40a060"
+  ha-color-green-60: "#58c97d"
+  ha-color-green-70: "#86da9d"
+  ha-color-green-80: "#aeeabd"
+  ha-color-green-90: "#ccf6d6"
+  ha-color-green-95: "#dbfce2"
+
+  modes:
+    light:
+      # The line under a field with an error, in the vermilion of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#b32322"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#9f198a"
+      ha-color-on-primary-normal: "#700e60"
+      ha-color-on-neutral-quiet: "#505d65"
+      ha-color-on-neutral-normal: "#364751"
+      ha-color-on-danger-quiet: "#b32322"
+      ha-color-on-danger-normal: "#7e1514"
+      ha-color-on-warning-quiet: "#935a0f"
+      ha-color-on-warning-normal: "#663d06"
+      ha-color-on-success-quiet: "#267543"
+      ha-color-on-success-normal: "#17512c"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#717d85"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this vermilion.
+      ha-color-fill-danger-loud-resting: "#b32322"
+      ha-color-fill-danger-loud-hover: "#7e1514"
+      ha-color-fill-danger-loud-active: "#b32322"
+      ha-color-fill-warning-loud-resting: "#935a0f"
+      ha-color-fill-warning-loud-hover: "#663d06"
+      ha-color-fill-warning-loud-active: "#935a0f"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#267543"
+      ha-color-fill-success-loud-hover: "#17512c"
+      ha-color-fill-success-loud-active: "#267543"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Magenta for links and buttons, marigold for the accent and the
+      # focus ring: both deep enough for daylight, with white text on them.
+      primary-color: "#9f198a"
+      accent-color: "#935a0f"
+      ha-color-focus: "#935a0f"
+      primary-background-color: "#fcf6ee"
+      secondary-background-color: "#f0e8de"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a marigold edge, with a soft magenta glow.
+      ha-card-border-color: "#fed9ab"
+      ha-card-box-shadow: "0 0 18px rgba(198, 62, 168, 0.18)"
+
+      # A bright day: diyas on a step, a rangoli in front of them, and
+      # marigold garlands strung across, in pale colours, light enough for
+      # the text on the page.
+      lovelace-background: "url('/api/spook/themes/diwali-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #fdf1ec 0%, #fdf6ee 60%, #fffaf2 100%)"
+
+      ha-color-text-primary: "#0f2430"
+      ha-color-text-secondary: "#505d65"
+      primary-text-color: "#0f2430"
+      secondary-text-color: "#505d65"
+      disabled-text-color: "#909ca3"
+      state-icon-color: "#505d65"
+
+      error-color: "#b32322"
+      warning-color: "#935a0f"
+      success-color: "#267543"
+      info-color: "#1f5f86"
+
+      # YAML and templates in magenta, marigold, leaf green and peacock
+      # blue, deep enough to read on white. All of them: the frontend's own
+      # for light mode are not these.
+      codemirror-property: "#935a0f"
+      codemirror-variable: "#0f2430"
+      codemirror-def: "#935a0f"
+      codemirror-keyword: "#9f198a"
+      codemirror-string: "#267543"
+      codemirror-string-2: "#267543"
+      codemirror-string2: "#267543"
+      codemirror-number: "#b32322"
+      codemirror-atom: "#1f5f86"
+      codemirror-builtin: "#1f5f86"
+      codemirror-type: "#267543"
+      codemirror-qualifier: "#935a0f"
+      codemirror-variable-2: "#1f5f86"
+      codemirror-variable-3: "#267543"
+      codemirror-tag: "#9f198a"
+      codemirror-meta: "#935a0f"
+      codemirror-attribute: "#935a0f"
+      codemirror-operator: "#9f198a"
+      codemirror-comment: "#505d65"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#717d85"
+
+      # Magenta for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#e95cc8"
+      ha-color-fill-primary-loud-resting: "#e95cc8"
+      ha-color-fill-primary-loud-hover: "#ee6dce"
+      ha-color-fill-primary-loud-active: "#e95cc8"
+      ha-color-on-primary-loud: "#031621"
+      ha-color-border-primary-loud: "#e95cc8"
+
+      # Marigold for the focus ring.
+      ha-color-focus: "#faab35"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#5b6870"
+      ha-color-fill-neutral-loud-hover: "#606d75"
+      ha-color-fill-neutral-loud-active: "#5b6870"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#ec66cc"
+      ha-color-on-neutral-normal: "#adb8bf"
+
+      # Danger, warning and success like the magenta: a light fill with
+      # the night as text. The label of a field with an error is in this
+      # vermilion.
+      ha-color-fill-danger-loud-resting: "#fa695c"
+      ha-color-fill-danger-loud-hover: "#fc7a6c"
+      ha-color-fill-danger-loud-active: "#fa695c"
+      ha-color-on-danger-loud: "#031621"
+      ha-color-on-danger-normal: "#fb7365"
+      ha-color-border-danger-normal: "#fa695c"
+      ha-color-border-danger-loud: "#fa695c"
+      ha-color-fill-warning-loud-resting: "#faab35"
+      ha-color-fill-warning-loud-hover: "#fcb34e"
+      ha-color-fill-warning-loud-active: "#faab35"
+      ha-color-on-warning-loud: "#031621"
+      ha-color-on-warning-normal: "#faab35"
+      ha-color-border-warning-normal: "#faab35"
+      ha-color-border-warning-loud: "#faab35"
+      ha-color-fill-success-loud-resting: "#58c97d"
+      ha-color-fill-success-loud-hover: "#69cf88"
+      ha-color-fill-success-loud-active: "#58c97d"
+      ha-color-on-success-loud: "#031621"
+      ha-color-on-success-normal: "#58c97d"
+      ha-color-border-success-loud: "#58c97d"
+
+      primary-color: "#e95cc8"
+      # The accent is marigold, like the count next to Settings.
+      accent-color: "#faab35"
+      text-accent-color: "#031621"
+      text-primary-color: "#031621"
+      primary-background-color: "#010d16"
+      secondary-background-color: "#0f2430"
+      card-background-color: "#031621"
+      clear-background-color: "#010d16"
+
+      # Cards on a marigold edge, glowing warm, like a diya.
+      ha-card-border-color: "#663d06"
+      ha-card-box-shadow: "0 0 18px rgba(250, 171, 53, 0.16)"
+
+      # The night of Diwali: the diyas lit on their step, the rangoli in
+      # their light, garlands and sky lanterns. Dark enough for the text
+      # on the page.
+      lovelace-background: "url('/api/spook/themes/diwali-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #010d16 0%, #031724 55%, #141519 100%)"
+
+      ha-color-text-primary: "#f7efe6"
+      ha-color-text-secondary: "#bfc8cd"
+      primary-text-color: "#f7efe6"
+      secondary-text-color: "#bfc8cd"
+      disabled-text-color: "#717d85"
+      state-icon-color: "#bfc8cd"
+
+      error-color: "#fa695c"
+      warning-color: "#faab35"
+      success-color: "#58c97d"
+      info-color: "#6fb8e6"
+
+      codemirror-property: "#faab35"
+      codemirror-variable: "#f7efe6"
+      codemirror-def: "#faab35"
+      codemirror-keyword: "#e95cc8"
+      codemirror-string: "#58c97d"
+      codemirror-string-2: "#58c97d"
+      codemirror-string2: "#58c97d"
+      codemirror-number: "#fa695c"
+      codemirror-atom: "#6fb8e6"
+      codemirror-builtin: "#6fb8e6"
+      codemirror-type: "#58c97d"
+      codemirror-qualifier: "#faab35"
+      codemirror-variable-2: "#6fb8e6"
+      codemirror-variable-3: "#58c97d"
+      codemirror-tag: "#e95cc8"
+      codemirror-meta: "#faab35"
+      codemirror-attribute: "#faab35"
+      codemirror-operator: "#e95cc8"
+      codemirror-comment: "#bfc8cd"
