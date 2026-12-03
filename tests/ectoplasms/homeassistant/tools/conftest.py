@@ -20,7 +20,7 @@ from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm as spook_llm, llm_tools
+from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
 
@@ -70,11 +70,8 @@ def llm_context(
 
 
 def offered(hass: HomeAssistant) -> set[str]:
-    """Return the names of the tools on offer for the admin API."""
-    tools = spook_llm.async_get_tools(
-        hass, llm_context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    return set() if tools is None else {tool.name for tool in tools.tools}
+    """Return the names of the tools on offer right now."""
+    return {tool.name for tool in llm_tools.async_get_spook_tools(hass)}
 
 
 @pytest.fixture(autouse=True)
@@ -202,11 +199,8 @@ def call(hass: HomeAssistant) -> CallTool:
         **tool_args: Any,
     ) -> ToolResult:
         context = llm_context(user, device_id, language)
-        tools = spook_llm.async_get_tools(
-            hass, context, spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        assert tools is not None
-        tool = next(tool for tool in tools.tools if tool.name == tool_name)
+        tools = llm_tools.async_get_spook_tools(hass)
+        tool = next(tool for tool in tools if tool.name == tool_name)
         return await tool.async_call(
             hass, ToolInput(tool_name=tool_name, tool_args=tool_args), context
         )

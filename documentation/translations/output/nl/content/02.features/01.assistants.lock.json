@@ -15,28 +15,31 @@
     },
     {
       "id": "intro",
-      "hash": "f006134cf1c2dc82",
-      "source": "30da068af3e9cc72",
+      "hash": "de097eaaa0fdc1c6",
+      "source": "8966b82cf3afc16a",
       "glossary": {
+        "Assist": "Assist",
         "automation": "automatisering",
         "repair": "reparatie",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "using-them",
-      "hash": "ea0b358468c2cfec",
-      "source": "293a4b1f7990dd6b",
+      "hash": "d2cda15b5d555f7d",
+      "source": "a563e93542766f9d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
         "automation": "automatisering",
+        "issue": "probleem",
+        "repair": "reparatie",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "the-tools",
@@ -65,16 +68,38 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "41f073fa7904cf76",
-      "source": "dac9df6eb17a112b",
+      "hash": "5b299d7884ab3f1e",
+      "source": "09ea65055ace898b",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
         "repair": "reparatie",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "repairs",
+      "hash": "7cb6a773727d5944",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "f9174fcd6fb17920",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "probleem",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     }
   ]
 }

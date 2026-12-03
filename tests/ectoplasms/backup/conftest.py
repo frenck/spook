@@ -19,7 +19,7 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm as spook_llm, llm_tools
+from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
 
@@ -78,11 +78,8 @@ def llm_context(user: MockUser | None) -> LLMContext:
 
 
 def offered(hass: HomeAssistant) -> set[str]:
-    """Return the names of the tools on offer for the admin API."""
-    tools = spook_llm.async_get_tools(
-        hass, llm_context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    return set() if tools is None else {tool.name for tool in tools.tools}
+    """Return the names of the tools on offer right now."""
+    return {tool.name for tool in llm_tools.async_get_spook_tools(hass)}
 
 
 @pytest.fixture(autouse=True)
@@ -124,11 +121,8 @@ def call(hass: HomeAssistant) -> CallTool:
     """Return what calls one of Spook's tools the way Home Assistant would."""
 
     async def _call(name: str, user: MockUser | None, **tool_args: Any) -> ToolResult:
-        tools = spook_llm.async_get_tools(
-            hass, llm_context(user), spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        assert tools is not None
-        tool = next(tool for tool in tools.tools if tool.name == name)
+        tools = llm_tools.async_get_spook_tools(hass)
+        tool = next(tool for tool in tools if tool.name == name)
         return await tool.async_call(
             hass, ToolInput(tool_name=name, tool_args=tool_args), llm_context(user)
         )

@@ -31,7 +31,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm as spook_llm, llm_tools
+from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.house_diagnostics import MAX_CHARACTERS
 from custom_components.spook.settings import DEFAULT_LOW_BATTERY_LEVEL
@@ -57,22 +57,15 @@ def _context(user: MockUser | None) -> LLMContext:
 
 def _offered(hass: HomeAssistant) -> set[str]:
     """Return the names of the tools Spook hands out right now."""
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    return {tool.name for tool in offered.tools}
+    return {tool.name for tool in llm_tools.async_get_spook_tools(hass)}
 
 
 async def _call(
     hass: HomeAssistant, name: str, user: MockUser | None, **tool_args: Any
 ) -> ToolResult:
     """Call one of Spook's tools the way Home Assistant would."""
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    tool = next(tool for tool in offered.tools if tool.name == name)
+    offered = llm_tools.async_get_spook_tools(hass)
+    tool = next(tool for tool in offered if tool.name == name)
     return await tool.async_call(
         hass, ToolInput(tool_name=name, tool_args=tool_args), _context(user)
     )

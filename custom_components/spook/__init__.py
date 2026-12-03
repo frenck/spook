@@ -41,7 +41,7 @@ from .happiness.lasts import async_remove_lasts
 from .happiness.timeline import async_remove_timeline
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
 from .listeners import async_listen_once_tracked
-from .llm import async_setup_tools
+from .llm_api import async_setup_llm_api
 from .local_icons import async_setup_local_icons
 from .panel import async_setup_panel
 from .repairs import SpookRepairManager
@@ -197,6 +197,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # does: finding where something is used reads dashboards as well.
     entry.async_on_unload(async_setup_forgetting_changed_dashboards(hass))
 
+    # Spook's own API for assistants, with the tools found once here, for as
+    # long as Spook is loaded. Before the repairs: the one about assistants
+    # without Spook's tools only speaks once it finds the API registered.
+    await async_setup_llm_api(hass, entry)
+
     # Who you gonna call? SpookRepairManager!
     repairs = SpookRepairManager(hass)
 
@@ -274,10 +279,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # And when they ran, for the conditions that count runs rather than
     # contexts. Same reason it cannot wait to be asked.
     entry.async_on_unload(async_setup_run_history(hass))
-
-    # The tools for assistants, found once here and handed out by the llm
-    # platform for as long as Spook is loaded.
-    await async_setup_tools(hass, entry)
 
     # The websocket commands, for Spook's own panel and cards. Last, so a
     # command is only answered once everything it can ask about is in place.

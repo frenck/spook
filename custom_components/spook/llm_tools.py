@@ -1,12 +1,12 @@
 """Spook - Your homie. What every tool for an assistant shares.
 
-Only for Home Assistant's own admin API, never for Assist: these read and
-change the whole house, which is not something to hand to whoever is
-talking to the kitchen speaker.
+Handed out on Spook's own API, for administrators only, never with Assist:
+these read and change the whole house, which is not something to hand to
+whoever is talking to the kitchen speaker.
 
 Each tool lives in a module of its own, under `ectoplasms/*/tools/`, with a
 `SpookTool` class. They are found when Spook sets up, and handed out from
-there by the `llm` platform.
+there by the API.
 """
 
 from __future__ import annotations
@@ -16,13 +16,19 @@ import importlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, override
 
-from homeassistant.components.llm import LLMTools
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.llm import Tool, ToolAnnotations, ToolResult
+from homeassistant.helpers.llm import (
+    API,
+    APIInstance,
+    Tool,
+    ToolAnnotations,
+    ToolResult,
+    async_register_api,
+)
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
+from .const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -42,8 +48,8 @@ _PROMPT_INTRODUCTION = (
     "each a Spook repair issue."
 )
 
-# The tools Spook found when it set up. Core asks for them from a callback,
-# which cannot import anything without holding up the event loop.
+# The tools Spook found when it set up. Found once, ahead of time: importing
+# them when a conversation asks would hold up the event loop.
 DATA_TOOLS: HassKey[list[type[AbstractSpookTool]]] = HassKey("spook_tools")
 
 # What tools started along the way, like the index of the search, stopped
@@ -160,7 +166,7 @@ class AbstractSpookTool(Tool, ABC):
 
         The API these are offered on is for administrators already. Asked
         again here anyway, because a tool that changes the house should not
-        depend on which API it happened to be handed out by. Something that
+        depend on the API it was handed out by being set up right. Something that
         changes things also wants to know who asked: no user, no change.
         """
         user_id = llm_context.context.user_id if llm_context.context else None
@@ -192,7 +198,7 @@ class AbstractSpookTool(Tool, ABC):
 
 
 async def async_setup_spook_tools(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Find Spook's tools, and keep them for the platform to hand out.
+    """Find Spook's tools, and keep them for the API to hand out.
 
     Returns what puts them away again, so an unloaded Spook offers nothing.
     """
@@ -260,18 +266,55 @@ def async_on_put_away(hass: HomeAssistant, put_away: CALLBACK_TYPE) -> None:
 
 
 @callback
-def async_get_spook_tools(hass: HomeAssistant) -> LLMTools | None:
-    """Return Spook's tools and the prompt that goes with them.
+def async_get_spook_tools(hass: HomeAssistant) -> list[AbstractSpookTool]:
+    """Return Spook's tools on offer right now.
 
     A tool about an integration that is not loaded has nothing to work with,
     so it is left out until it is. Nothing at all before Spook set up.
     """
-    tools = [
+    return [
         tool()
         for tool in hass.data.get(DATA_TOOLS, [])
         if tool.domain in hass.config.components
     ]
-    if not tools:
-        return None
 
-    return LLMTools(tools=tools, prompt=build_prompt(tools))
+
+# An API does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookAPI(API):
+    """Spook's own API, which hands a model Spook's tools."""
+
+    @override
+    async def async_get_api_instance(self, llm_context: LLMContext) -> APIInstance:
+        """Return the tools on offer right now, and the prompt naming them.
+
+        Asked for again with every turn of a conversation, so a tool whose
+        integration loaded in the meantime is there the next time.
+        """
+        tools = async_get_spook_tools(self.hass)
+        return APIInstance(
+            api=self,
+            api_prompt=build_prompt(tools),
+            llm_context=llm_context,
+            tools=list(tools),
+        )
+
+
+async def async_setup_spook_api(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Find Spook's tools, and offer them as Spook's own API.
+
+    Returns what takes both away again.
+    """
+    put_away_tools = await async_setup_spook_tools(hass)
+    unregister_api = async_register_api(
+        hass,
+        SpookAPI(hass=hass, id=LLM_API_ID, name=LLM_API_NAME, requires_admin=True),
+    )
+
+    @callback
+    def _async_put_away() -> None:
+        """Stop offering Spook's API, and the tools on it."""
+        unregister_api()
+        put_away_tools()
+
+    return _async_put_away

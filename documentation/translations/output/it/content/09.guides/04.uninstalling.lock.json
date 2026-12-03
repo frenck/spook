@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "b50cdff873dffed9",
-      "source": "ea5132a8d6637fe3",
+      "hash": "92ca40a15388a582",
+      "source": "bdf4695a2d27fee4",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -22,8 +22,8 @@
         "integration": "integrazione",
         "integration entry": "voce dell'integrazione"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "check-what-you-use-first",
@@ -51,11 +51,13 @@
     },
     {
       "id": "remove-spook",
-      "hash": "504b5c370af33d0c",
-      "source": "83c05426bd139ec0",
-      "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "hash": "6f08c60a1fe179b2",
+      "source": "eac2d7aeef9d4871",
+      "glossary": {
+        "tools": "strumenti"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "id-1-remove-the-helpers",
