@@ -17,7 +17,9 @@ from typing import Final
 
 import probatio
 
-SCHEMA_VERSION: Final = 1
+# Version 2 adds Home Assistant's own integrations, heard over infrared.
+# An entry of version 1 is still read as it always was.
+SCHEMA_VERSION: Final = 2
 
 # The protocols the catalog knows. One more is a listener, its own checks,
 # and its own rule here.
@@ -26,6 +28,7 @@ PROTOCOL_ZEROCONF: Final = "zeroconf"
 PROTOCOL_SSDP: Final = "ssdp"
 PROTOCOL_APPS: Final = "apps"
 PROTOCOL_DHCP: Final = "dhcp"
+PROTOCOL_INFRARED: Final = "infrared"
 
 # What one card stands for. Per device is the default: a card for each one
 # that announces itself. Per integration is for an integration whose own
@@ -79,6 +82,50 @@ ADDRESS_IPV4: Final = "ipv4"
 # often secrets, a token for one: a check only looks whether a key has one.
 CHECK_APP_SLUG: Final = "app_slug"
 CHECK_CONFIG_PRESENT: Final = "config_present"
+
+# The kinds of an infrared rule, from the research behind them. F: an air
+# conditioner sends its whole state with a checksum on every press, so one
+# frame its integration decodes is enough. A: an address only one maker
+# uses, and a few distinct commands from its code table. B: an address more
+# makers use, so more commands, one of them a command only that maker has.
+KIND_FRAME: Final = "F"
+KIND_ADDRESS: Final = "A"
+KIND_EXCLUSIVE: Final = "B"
+
+# The decoders of `infrared-protocols`, the library Home Assistant ships,
+# that a rule can name: a class in a module of its `commands` package. A
+# closed list, by name: an entry never names code to run, only picks from
+# what Spook knows. A decoder the running Home Assistant does not have
+# turns its rule off.
+INFRARED_FRAME_DECODERS: Final = {
+    "DaikinAcFrames": "daikin_ac",
+    "FujitsuAcCommand": "fujitsu_ac",
+    "FujitsuAcFixedCommand": "fujitsu_ac",
+    "GreeAcCommand": "gree_ac",
+    "LgAcCommand": "lg_ac",
+    "LgAcFixedCommand": "lg_ac",
+}
+INFRARED_ADDRESS_DECODERS: Final = {
+    "NECCommand": "nec",
+    "RC6Command": "rc6",
+    "Samsung32Command": "samsung",
+    "SonyCommand": "sony",
+}
+
+# The code tables of `infrared-protocols` a rule can take its commands from:
+# a class in a module of its `codes` package, as `<module>.<class>`. The same
+# tables the integrations send their commands from.
+INFRARED_CODE_TABLES: Final = (
+    "benq.projector.BenQProjectorCode",
+    "edifier.r2600.EdifierR2600Code",
+    "edifier.s360db.EdifierS360DBCode",
+    "nad.amplifier.NADAmplifierCode",
+    "nad.cd.NADCDCode",
+    "nad.tape.NADTapeCode",
+    "nad.tuner.NADTunerCode",
+    "philips.tv.PhilipsTVCode",
+    "samsung.tv.SamsungTVCode",
+)
 
 _TEXT = probatio.All(str, probatio.Length(min=1))
 
@@ -446,6 +493,62 @@ _APPS_RULE = probatio.Any(
     ),
 )
 
+_INFRARED_FRAME_RULE = probatio.Schema(
+    {
+        probatio.Required("protocol"): PROTOCOL_INFRARED,
+        probatio.Required("kind"): KIND_FRAME,
+        probatio.Required("match"): {
+            probatio.Required("decoders"): probatio.All(
+                [probatio.In(sorted(INFRARED_FRAME_DECODERS))],
+                probatio.Length(min=1),
+            ),
+        },
+        probatio.Required("evidence"): _TEXT,
+    }
+)
+
+# An address as the decoder hands it over, in hex: `0x7C87` for NAD, `0x07`
+# for a Samsung television. Not the bytes on the air: Samsung sends `07 07`.
+_INFRARED_ADDRESS = probatio.All(str, probatio.Match(r"^0x[0-9A-F]{1,4}$"))
+
+_INFRARED_ADDRESS_MATCH = {
+    probatio.Required("decoder"): probatio.In(sorted(INFRARED_ADDRESS_DECODERS)),
+    probatio.Required("address"): _INFRARED_ADDRESS,
+    probatio.Required("codes"): probatio.All(
+        [probatio.In(INFRARED_CODE_TABLES)], probatio.Length(min=1)
+    ),
+}
+
+# How many distinct commands from the code table before a card. One pressed
+# button never is enough: plenty of makers share a command or two.
+_INFRARED_ADDRESS_RULE = probatio.Schema(
+    {
+        probatio.Required("protocol"): PROTOCOL_INFRARED,
+        probatio.Required("kind"): KIND_ADDRESS,
+        probatio.Required("match"): _INFRARED_ADDRESS_MATCH,
+        probatio.Required("commands"): probatio.All(int, probatio.Range(min=2, max=3)),
+        probatio.Required("evidence"): _TEXT,
+    }
+)
+
+# `exclusive` names the commands of the table only this maker has, by their
+# name in the table: at least one of them has to be among the ones heard.
+_INFRARED_EXCLUSIVE_RULE = probatio.Schema(
+    {
+        probatio.Required("protocol"): PROTOCOL_INFRARED,
+        probatio.Required("kind"): KIND_EXCLUSIVE,
+        probatio.Required("match"): {
+            **_INFRARED_ADDRESS_MATCH,
+            probatio.Required("exclusive"): probatio.All(
+                [probatio.All(str, probatio.Match(r"^[A-Z][A-Z0-9_]*$"))],
+                probatio.Length(min=1),
+            ),
+        },
+        probatio.Required("commands"): 3,
+        probatio.Required("evidence"): _TEXT,
+    }
+)
+
 # What was read upstream to decide the entry is right, so the nightly check
 # can tell when it changed.
 _REVIEWED = probatio.Schema(
@@ -476,13 +579,15 @@ _REVIEWED = probatio.Schema(
     }
 )
 
-CATALOG_ENTRY: Final = probatio.Schema(
+_DOMAIN = probatio.All(str, probatio.Match(r"^[a-z0-9]+(_[a-z0-9]+)*$"))
+
+# An integration from the Marketplace, found the ways Home Assistant finds
+# devices. Spook installs it once somebody asks.
+_MARKETPLACE_ENTRY = probatio.Schema(
     {
         probatio.Optional("$schema"): str,
-        probatio.Required("schema_version"): SCHEMA_VERSION,
-        probatio.Required("domain"): probatio.All(
-            str, probatio.Match(r"^[a-z0-9]+(_[a-z0-9]+)*$")
-        ),
+        probatio.Required("schema_version"): probatio.In([1, SCHEMA_VERSION]),
+        probatio.Required("domain"): _DOMAIN,
         probatio.Required("repository"): probatio.All(
             str, probatio.Match(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
         ),
@@ -497,3 +602,24 @@ CATALOG_ENTRY: Final = probatio.Schema(
         probatio.Optional("left_out"): [_TEXT],
     }
 )
+
+# An integration Home Assistant has built in, for a device its own discovery
+# cannot hear: over infrared, a remote control. Nothing to install, so no
+# repository: `reviewed` is about Home Assistant's own code, at a release.
+_BUILT_IN_ENTRY = probatio.Schema(
+    {
+        probatio.Optional("$schema"): str,
+        probatio.Required("schema_version"): SCHEMA_VERSION,
+        probatio.Required("domain"): _DOMAIN,
+        probatio.Required("name"): _TEXT,
+        probatio.Required("device"): _TEXT,
+        probatio.Required("reviewed"): _REVIEWED,
+        probatio.Required("rules"): probatio.All(
+            [_INFRARED_FRAME_RULE, _INFRARED_ADDRESS_RULE, _INFRARED_EXCLUSIVE_RULE],
+            probatio.Length(min=1),
+        ),
+        probatio.Optional("left_out"): [_TEXT],
+    }
+)
+
+CATALOG_ENTRY: Final = probatio.Any(_MARKETPLACE_ENTRY, _BUILT_IN_ENTRY)

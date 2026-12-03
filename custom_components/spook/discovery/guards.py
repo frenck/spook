@@ -33,7 +33,12 @@ from .matching import (
     ssdp_claimed_by,
     zeroconf_claimed_by,
 )
-from .schema import PROTOCOL_APPS, PROTOCOL_BLUETOOTH, PROTOCOL_ZEROCONF
+from .schema import (
+    PROTOCOL_APPS,
+    PROTOCOL_BLUETOOTH,
+    PROTOCOL_INFRARED,
+    PROTOCOL_ZEROCONF,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -93,7 +98,9 @@ async def async_candidates_to_offer(
     )
 
 
-async def async_reason_to_stay_quiet(
+# One reason after the other, each its own way out.
+# pylint: disable-next=too-many-return-statements
+async def async_reason_to_stay_quiet(  # noqa: PLR0911
     hass: HomeAssistant, device: DiscoveredDevice
 ) -> str | None:
     """Return why the device is not Spook's to suggest, None when it is.
@@ -110,6 +117,12 @@ async def async_reason_to_stay_quiet(
 
     if async_integration_has_app_message(hass, device):
         return f"{domain} has a flow for the app's message already"
+
+    # Every integration for a remote control sends its commands through an
+    # emitter, and its setup stops right away without one. A card that
+    # leads to that only gets in the way.
+    if device.protocol == PROTOCOL_INFRARED and not async_has_infrared_emitter(hass):
+        return "there is no infrared emitter to set it up with"
 
     # Installed, and known to the loader: through the Marketplace at once,
     # copied in by hand once Home Assistant scans for it again. Home
@@ -138,6 +151,20 @@ def async_has_config_entry(hass: HomeAssistant, device: DiscoveredDevice) -> boo
             device.domain, include_ignore=True, include_disabled=True
         )
     )
+
+
+@callback
+def async_has_infrared_emitter(hass: HomeAssistant) -> bool:
+    """Return whether Home Assistant has an infrared emitter, any at all."""
+    if "infrared" not in hass.config.components:
+        return False
+
+    # Imported here: the library it brings along is only there when Home
+    # Assistant's infrared integration is.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.infrared import async_get_emitters  # noqa: PLC0415
+
+    return bool(async_get_emitters(hass))
 
 
 @callback
@@ -186,8 +213,8 @@ async def _async_claimed_by_running(
 ) -> str | None:
     """Return the integration Home Assistant's running discovery gives it to."""
     # Home Assistant gives an app's message to the integration it names,
-    # and to no other.
-    if device.protocol == PROTOCOL_APPS:
+    # and to no other. Its discovery does not hear infrared at all.
+    if device.protocol in (PROTOCOL_APPS, PROTOCOL_INFRARED):
         return None
 
     info = device.service_info

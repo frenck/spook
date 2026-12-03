@@ -17,6 +17,12 @@ two things about it, every night:
   entry that drops below the bar fails the run, so it comes out in the next
   release.
 
+An entry for an integration Home Assistant has built in has no repository
+of its own. Its review was read in Home Assistant's, at a release, and is
+checked there the same way: the files as hashed, against Home Assistant's
+latest release. Its bar is that Home Assistant still has it, with a config
+flow.
+
 Only the standard library, so it runs without the project's environment.
 Without `--file-issues` it files nothing and prints what it would file.
 
@@ -94,6 +100,10 @@ BOT = "github-actions[bot]"
 # A release tag goes into a title, a link and a marker. Upstream picks it, so
 # only the characters a tag needs get through.
 SAFE_REF = re.compile(r"^[A-Za-z0-9._+-]+$")
+
+# A review of an integration Home Assistant has built in reads a release, so
+# its files stay put. A branch moves on, and the check would follow it.
+CORE_RELEASE = re.compile(r"^\d{4}\.\d{1,2}\.\d+$")
 
 
 class GitHubError(Exception):
@@ -255,8 +265,20 @@ def recorded_hashes(entry: dict[str, Any]) -> dict[str, str]:
     return hashes
 
 
+def entry_repository(entry: dict[str, Any]) -> str:
+    """Return the repository an entry was reviewed in: its own, or Home Assistant's."""
+    return entry.get("repository", CORE)
+
+
 def integration_path(github: GitHub, repository: str, ref: str, domain: str) -> str:
-    """Return where the integration lives in its repository, the Marketplace's way."""
+    """Return where the integration lives in its repository.
+
+    In Home Assistant's, with the others it has. In a repository of its own,
+    the Marketplace's way.
+    """
+    if repository == CORE:
+        return f"homeassistant/components/{domain}/"
+
     hacs = github.raw(repository, ref, "hacs.json")
     if hacs is not None:
         try:
@@ -343,7 +365,7 @@ def check_entry(
 ) -> Result:
     """Check one entry against its upstream, and return what is wrong or changed."""
     result = Result(entry["domain"])
-    repository = entry["repository"]
+    repository = entry_repository(entry)
 
     about = github.api(f"repos/{repository}")
     if about is None:
@@ -363,8 +385,19 @@ def check_entry(
 def _check_sources(
     upstream: Upstream, entry: dict[str, Any], problems: list[str]
 ) -> None:
-    """Check the Marketplace still has the integration, and Home Assistant does not."""
+    """Check the Marketplace still has the integration, and Home Assistant does not.
+
+    The other way around for an integration Home Assistant has built in.
+    """
     domain = entry["domain"]
+    if "repository" not in entry:
+        if domain not in upstream.core_domains:
+            # On purpose before it ships: a heads-up, like a clash below.
+            problems.append(
+                f"Home Assistant's development branch no longer has {domain}"
+            )
+        return
+
     repository = entry["repository"].lower()
 
     if repository not in upstream.marketplace:
@@ -434,10 +467,15 @@ def _check_review(
 
     Return the files at the reviewed release, to compare the latest one with.
     """
-    repository = entry["repository"]
+    repository = entry_repository(entry)
     reviewed_ref = entry["reviewed"]["ref"]
     hashes = recorded_hashes(entry)
     cited = citations(entry)
+
+    if repository == CORE and not CORE_RELEASE.match(reviewed_ref):
+        problems.append(
+            f"the review reads {reviewed_ref}, not a release of Home Assistant"
+        )
 
     problems.extend(
         f"the evidence cites {citation.file}, the review has no hash for it"
@@ -479,7 +517,7 @@ def _check_latest(
 ) -> Change | None:
     """Check the latest release, and return what changed since the review."""
     domain = entry["domain"]
-    repository = entry["repository"]
+    repository = entry_repository(entry)
     folder = integration_path(github, repository, latest_ref, domain)
 
     manifest = github.raw(repository, latest_ref, folder + "manifest.json")

@@ -1,7 +1,8 @@
 """Spook - Your homie. The entries of the discovery catalog, loaded.
 
-Each file in `catalog/` is one integration from the Marketplace, with the
-rules that tell its devices apart. They are read once, checked against the
+Each file in `catalog/` is one integration, with the rules that tell its
+devices apart: one from the Marketplace, or one Home Assistant has built in
+for devices its own discovery cannot hear. They are read once, checked against the
 schema, and turned into frozen dataclasses. A file that fails is logged and
 left out. The others keep working: one typo should not take down the rest.
 """
@@ -25,6 +26,7 @@ from .schema import (
     PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
     PROTOCOL_DHCP,
+    PROTOCOL_INFRARED,
     PROTOCOL_SSDP,
     PROTOCOL_ZEROCONF,
 )
@@ -117,13 +119,33 @@ class AppsRule:
 
 
 @dataclass(frozen=True, slots=True)
+class InfraredRule:
+    """What a remote control sends, that tells its maker apart.
+
+    `kind` says how much has to be heard, the schema says what each kind
+    has: decoders for a frame, an address and code tables for the others.
+    """
+
+    kind: str
+    decoders: tuple[str, ...]
+    address: int | None = None
+    codes: tuple[str, ...] = ()
+    commands: int = 1
+    exclusive: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 # One field of rules per protocol, so one more with every protocol.
 # pylint: disable-next=too-many-instance-attributes
 class CatalogEntry:
-    """An integration from the Marketplace, and how to recognise its devices."""
+    """An integration, and how to recognise its devices.
+
+    One from the Marketplace has its repository. One Home Assistant has
+    built in has none: there is nothing to install.
+    """
 
     domain: str
-    repository: str
+    repository: str | None
     name: str
     device: str
     zeroconf: tuple[ZeroconfRule, ...] = ()
@@ -132,15 +154,25 @@ class CatalogEntry:
     dhcp: tuple[DhcpRule, ...] = ()
     apps: tuple[AppsRule, ...] = ()
     card_per_integration: bool = False
+    infrared: tuple[InfraredRule, ...] = ()
+
+    @property
+    def built_in(self) -> bool:
+        """Return whether Home Assistant has it built in."""
+        return self.repository is None
 
     @property
     def author(self) -> str:
         """Return who publishes it, the owner of its repository on GitHub."""
+        if self.repository is None:
+            return "Home Assistant"
         return self.repository.split("/", 1)[0]
 
     @property
     def repository_url(self) -> str:
-        """Return where its code lives."""
+        """Return where its code lives, or its documentation when built in."""
+        if self.repository is None:
+            return f"https://www.home-assistant.io/integrations/{self.domain}"
         return f"https://github.com/{self.repository}"
 
 
@@ -189,6 +221,9 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             ", ".join(services),
         )
         return None
+
+    if "repository" not in data:
+        return _built_in_entry(file, data)
 
     # Home Assistant gained an integration of the same name. Its own
     # discovery is the better answer, and the custom one would replace it.
@@ -241,6 +276,57 @@ def _load_entry(file: Path) -> CatalogEntry | None:
             for rule in data["rules"]
             if rule["protocol"] == PROTOCOL_APPS
         ),
+    )
+
+
+def _built_in_entry(file: Path, data: dict[str, Any]) -> CatalogEntry | None:
+    """Return an entry for an integration Home Assistant has built in.
+
+    None when the running Home Assistant does not have it yet: quietly, an
+    older Home Assistant is nothing wrong. Whether it has the decoders and
+    code tables the rules name is asked once its infrared integration is
+    set up: the library comes along with that, not before.
+    """
+    domain: str = data["domain"]
+    if not _is_built_in(domain):
+        LOGGER.debug(
+            "Discovery catalog entry %s is left out: Home Assistant has no %s yet",
+            file.name,
+            domain,
+        )
+        return None
+
+    return CatalogEntry(
+        domain=domain,
+        repository=None,
+        name=data["name"],
+        device=data["device"],
+        # A remote control has no name or address of its own, two receivers
+        # that hear it hear the same device, and the integration's own setup
+        # asks which one it is. Not one card per decoder either: makers share
+        # those, NEC most of all.
+        card_per_integration=True,
+        infrared=tuple(
+            _infrared_rule(rule)
+            for rule in data["rules"]
+            if rule["protocol"] == PROTOCOL_INFRARED
+        ),
+    )
+
+
+def _infrared_rule(rule: dict[str, Any]) -> InfraredRule:
+    """Return an infrared rule of an entry the schema passed."""
+    match: dict[str, Any] = rule["match"]
+    if "decoders" in match:
+        return InfraredRule(kind=rule["kind"], decoders=tuple(match["decoders"]))
+
+    return InfraredRule(
+        kind=rule["kind"],
+        decoders=(match["decoder"],),
+        address=int(match["address"], 16),
+        codes=tuple(match["codes"]),
+        commands=rule["commands"],
+        exclusive=tuple(match.get("exclusive", ())),
     )
 
 

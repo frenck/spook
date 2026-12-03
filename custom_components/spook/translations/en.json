@@ -442,7 +442,12 @@
       "install_failed": "The Marketplace did not install {name}: {error}",
       "start_failed": "{name} is installed, but its setup did not start: {error}",
       "set_up": "{name} is installed, and set itself up for this device.",
-      "ended_on_its_own": "{name} is installed. Its setup ended on its own, before it could be shown. Find {name} under **Settings** > **Devices & services** to set it up."
+      "ended_on_its_own": "{name} is installed. Its setup ended on its own, before it could be shown. Find {name} under **Settings** > **Devices & services** to set it up.",
+      "not_accepted_built_in": "The setup of {name} did not accept this device: {reason}\n\nSpook does not suggest it for this device again until Home Assistant restarts.",
+      "start_failed_built_in": "The setup of {name} did not start: {error}",
+      "set_up_built_in": "{name} set itself up for this device.",
+      "ended_on_its_own_built_in": "The setup of {name} ended on its own, before it could be shown. Find {name} under **Settings** > **Devices & services** to set it up.",
+      "no_infrared_emitter": "{name} sends its commands through an infrared emitter, and Home Assistant has none right now. Once it has one, find {name} under **Settings** > **Devices & services** to set it up."
     },
     "create_entry": {
       "spooked": "Spook is floating around 👻\n\nGive it a moment to look around. Anything it finds shows up under [Repairs](/config/repairs).\n\nThe extra actions, triggers and conditions are waiting for you in the automation and script editors. Curious what else Spook can do? The [documentation]({documentation_url}) has it all.\n\nEnjoying Spook? 👻 A ⭐ on [GitHub]({repository_url}) lets others know Spook is actually pretty great. [Sponsoring Frenck]({sponsor_url}) keeps this ghost well fed. And his free bi-weekly [newsletter]({newsletter_url}) keeps your inner ghost well fed."
@@ -476,6 +481,11 @@
         "title": "Found: {device}",
         "description": "A device nearby announces itself: **{device}**. Home Assistant has no integration for it built in. **{name}**, by {author}, is one, from the Marketplace.\n\n{name} is a custom integration, made and maintained by {author}. Home Assistant does not review it, and Spook only checked that it is meant for this device. Have a look at [its repository]({repository_url}) before you install it.\n\nSelect **Install** to download it through the Marketplace. Nothing is installed until you do. Once it is in, the setup of {name} takes over, for this device.\n\n[How Spook finds devices like this]({documentation_url})",
         "submit": "Install"
+      },
+      "explain_built_in": {
+        "title": "Found: {device}",
+        "description": "**{receiver}** heard a remote control: **{device}**. Home Assistant has an integration for it built in, **{name}**. Nothing to install.\n\nSpook recognised what the remote speaks, not the device itself. Makers build for other brands too, so a remote can speak the language of another maker than the one on its label. If it fits what you have, set it up.\n\nSelect **Set up** to start the setup of {name}. It asks which emitter sends its commands.\n\n[How Spook finds devices like this]({documentation_url})",
+        "submit": "Set up"
       },
       "accept_marketplace_warning": {
         "title": "Open the Marketplace first",

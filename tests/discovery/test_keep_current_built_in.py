@@ -1,0 +1,132 @@
+"""Tests for the nightly check of an entry Home Assistant has built in.
+
+No repository of its own: the review was read in Home Assistant's, at a
+release, and the check reads it there.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .test_keep_current import TODAY, FakeGitHub, _sha, _upstream, script
+
+CORE = "home-assistant/core"
+FOLDER = "homeassistant/components/gree_infrared/"
+MANIFEST = b'{\n  "domain": "gree_infrared",\n  "config_flow": true\n}\n'
+FLOW = b"".join(f"line {number}\n".encode() for number in range(1, 141))
+CLIMATE = b"".join(f"line {number}\n".encode() for number in range(1, 301))
+
+
+def _github() -> FakeGitHub:
+    """Return GitHub with Home Assistant 2026.12.0 as its latest release."""
+    github = FakeGitHub()
+    github.api_answers = {
+        f"repos/{CORE}": {"archived": False},
+        f"repos/{CORE}/releases/latest": {
+            "tag_name": "2026.12.0",
+            "published_at": "2026-12-02T19:00:00Z",
+        },
+    }
+    github.files = {
+        (CORE, "2026.12.0", FOLDER + "manifest.json"): MANIFEST,
+        (CORE, "2026.12.0", FOLDER + "config_flow.py"): FLOW,
+        (CORE, "2026.12.0", FOLDER + "climate.py"): CLIMATE,
+    }
+    return github
+
+
+def _entry(**reviewed: Any) -> dict[str, Any]:
+    """Return a built-in entry, reviewed at Home Assistant 2026.12.0."""
+    return {
+        "schema_version": 2,
+        "domain": "gree_infrared",
+        "name": "Gree Infrared",
+        "device": "Air conditioner that speaks Gree's protocol",
+        "reviewed": {
+            "ref": "2026.12.0",
+            "manifest_sha256": _sha(MANIFEST),
+            "config_flow_sha256": _sha(FLOW),
+            "other_files_sha256": {"climate.py": _sha(CLIMATE)},
+            "date": "2026-12-03",
+            "by": "frenck",
+            "evidence": "config_flow.py:102-103 aborts without an emitter, "
+            "climate.py:294 decodes received frames",
+            **reviewed,
+        },
+        "rules": [
+            {
+                "protocol": "infrared",
+                "kind": "F",
+                "match": {"decoders": ["GreeAcCommand"]},
+                "evidence": "GreeAcCommand accepts 40 SmartIR climate files",
+            }
+        ],
+    }
+
+
+def _check(
+    github: FakeGitHub, upstream: Any = None, entry: dict[str, Any] | None = None
+) -> Any:
+    return script.check_entry(
+        github,
+        upstream or _upstream(core_domains={"gree_infrared", "infrared"}),
+        entry or _entry(),
+        TODAY,
+    )
+
+
+def test_a_current_built_in_entry_is_quiet() -> None:
+    """Read in Home Assistant's repository, at its release: nothing to say."""
+    result = _check(_github())
+
+    assert result.problems == []
+    assert result.change is None
+
+
+def test_a_built_in_entry_needs_no_marketplace() -> None:
+    """Nothing to install, so the Marketplace's catalog is not asked."""
+    result = _check(
+        _github(), _upstream(marketplace=set(), core_domains={"gree_infrared"})
+    )
+
+    assert result.problems == []
+
+
+def test_home_assistant_without_it_is_below_the_bar() -> None:
+    """Removed from Home Assistant's development branch: the entry comes out."""
+    result = _check(_github(), _upstream(core_domains={"infrared"}))
+
+    assert result.problems == [
+        "Home Assistant's development branch no longer has gree_infrared"
+    ]
+
+
+def test_a_new_release_of_home_assistant_with_another_decoder_is_a_change() -> None:
+    """A cited file that changed is something to read again, with its diff."""
+    github = _github()
+    github.api_answers[f"repos/{CORE}/releases/latest"] = {
+        "tag_name": "2027.1.0",
+        "published_at": "2027-01-06T19:00:00Z",
+    }
+    climate = CLIMATE.replace(b"line 294\n", b"line 294, another decoder\n")
+    github.files[(CORE, "2027.1.0", FOLDER + "manifest.json")] = MANIFEST
+    github.files[(CORE, "2027.1.0", FOLDER + "config_flow.py")] = FLOW
+    github.files[(CORE, "2027.1.0", FOLDER + "climate.py")] = climate
+
+    change = _check(github).change
+
+    assert change.repository == CORE
+    assert (change.old_ref, change.new_ref) == ("2026.12.0", "2027.1.0")
+    assert list(change.diffs) == ["climate.py"]
+    assert "+line 294, another decoder" in change.diffs["climate.py"]
+
+
+def test_a_review_of_a_branch_is_below_the_bar() -> None:
+    """A branch moves on: the review has to read a release, which stays put."""
+    github = _github()
+    for (repository, _, path), content in list(github.files.items()):
+        github.files[(repository, "dev", path)] = content
+
+    result = _check(github, entry=_entry(ref="dev"))
+
+    assert result.problems == ["the review reads dev, not a release of Home Assistant"]
