@@ -9,7 +9,7 @@ import probatio
 
 from homeassistant.components.automation import DOMAIN
 from homeassistant.components.trace.const import DATA_TRACE
-from homeassistant.components.trace.util import async_list_traces
+from homeassistant.components.trace.util import async_get_trace, async_list_traces
 from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
@@ -29,6 +29,13 @@ _ENDED_IN_AN_ERROR: Final = frozenset(
 )
 _SKIPPED: Final = frozenset({"failed_single", "failed_max_runs"})
 _STOPPED_BY_CONDITIONS: Final = "failed_conditions"
+
+# Home Assistant ends a run as aborted for two different reasons: a stop
+# step with an error, and a condition step in the actions that did not
+# hold. The second is an automation doing what it was written to do, so it
+# gets a name of its own.
+_ABORTED: Final = "aborted"
+_STOPPED_BY_A_CONDITION_STEP: Final = "stopped_at_a_condition_in_its_actions"
 
 
 def _moment(value: Any) -> Any:
@@ -53,6 +60,30 @@ def _run(trace: dict[str, Any]) -> dict[str, Any]:
     return run
 
 
+async def _async_aborted_why(
+    hass: HomeAssistant, key: str, trace: dict[str, Any], run: dict[str, Any]
+) -> dict[str, Any]:
+    """Return a run that was aborted, with why: an error, or a condition step.
+
+    The short trace does not say. The steps of the full trace do: a stop
+    with an error keeps the error on its step, a condition that did not
+    hold clears it. A trace gone in the meantime stays plainly aborted.
+    """
+    if run["ended"] != _ABORTED or "error" in run:
+        return run
+
+    try:
+        steps = (await async_get_trace(hass, key, trace["run_id"])).get("trace")
+    except KeyError:
+        return run
+
+    for path, elements in (steps or {}).items():
+        for element in elements:
+            if step_error := element.get("error"):
+                return {**run, "error": step_error, "at_step": path}
+    return {**run, "ended": _STOPPED_BY_A_CONDITION_STEP}
+
+
 async def _async_runs(
     hass: HomeAssistant, item_id: str | None
 ) -> tuple[list[dict[str, Any]], int] | None:
@@ -64,8 +95,13 @@ async def _async_runs(
     if item_id is None or DATA_TRACE not in hass.data:
         return None
 
-    traces = await async_list_traces(hass, DOMAIN, f"{DOMAIN}.{item_id}")
-    runs = [_run(trace) for trace in traces if not trace.get("not_triggered")]
+    key = f"{DOMAIN}.{item_id}"
+    traces = await async_list_traces(hass, DOMAIN, key)
+    runs = [
+        await _async_aborted_why(hass, key, trace, _run(trace))
+        for trace in traces
+        if not trace.get("not_triggered")
+    ]
     not_triggered = sum(1 for trace in traces if trace.get("not_triggered"))
     # Every start is ISO text by now, in UTC, so text sorts by time. A run
     # without a start goes last.

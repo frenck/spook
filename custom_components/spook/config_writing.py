@@ -7,9 +7,9 @@ tools go through the very same views, so the file looks exactly like the
 editor left it: same key order, same IDs, same validation.
 
 Not through the views over HTTP, which want a request: their own methods,
-on an instance of the same class. That instance has a lock of its own, so
-a save in the editor at the very same moment is not held off by it. Both
-read the file and write it straight back, the window is that short.
+on the very view the config integration registered. Its lock is what keeps
+two saves in the editor from writing over each other, and the final read
+and write here hold it too, so a save in the editor in between is not lost.
 
 Anything written by hand elsewhere, in `configuration.yaml`, a package or
 another included file, is left alone and reported with where it is.
@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
+import inspect
 from pathlib import PurePath
 import time
 from typing import TYPE_CHECKING, Any, Final
@@ -36,6 +37,7 @@ from homeassistant.components.config.scene import (
     EditSceneConfigView,
 )
 from homeassistant.components.config.script import EditScriptConfigView
+from homeassistant.components.config.view import BaseEditConfigView
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.components.script.config import (
@@ -67,7 +69,6 @@ from .llm_tools import error
 from .usage_finding import async_find_usages, reference_types_for
 
 if TYPE_CHECKING:
-    from homeassistant.components.config.view import BaseEditConfigView
     from homeassistant.core import Context, HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
@@ -112,12 +113,39 @@ def writing(hass: HomeAssistant) -> asyncio.Lock:
     return hass.data.setdefault(_WRITING, asyncio.Lock())
 
 
-def _view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any]:
-    """Return the editor's view for this kind, set up the way Home Assistant does.
+def registered_view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any] | None:
+    """Return the view the config integration registered for this kind.
 
-    The same class, file, ID check and validation the config integration
-    registers, so a save here validates and writes like a save there.
+    Home Assistant keeps no reference to it but the route it serves: its
+    handler is a closure over the view. Read with `inspect`, which is what
+    reading a closure is for, and only taken when it is the editor's view.
     """
+    if (http := getattr(hass, "http", None)) is None:
+        return None
+
+    url = f"/api/config/{kind.domain}/config/{{config_key}}"
+    for route in http.app.router.routes():
+        if route.method != "POST" or route.resource is None:
+            continue
+        if route.resource.canonical != url:
+            continue
+        with suppress(TypeError):
+            view = inspect.getclosurevars(route.handler).nonlocals.get("view")
+            if isinstance(view, BaseEditConfigView):
+                return view
+    return None
+
+
+def _view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any]:
+    """Return the editor's view for this kind.
+
+    The one the config integration registered, so its lock is shared with
+    the editor. Without the config integration there is no editor to share
+    it with, and a view set up the way it would be does the same work.
+    """
+    if (view := registered_view(hass, kind)) is not None:
+        return view
+
     views = hass.data.setdefault(_VIEWS, {})
     if (view := views.get(kind.domain)) is not None:
         return view
@@ -179,6 +207,11 @@ def _write(path: str, current: Any) -> None:
 async def async_write(hass: HomeAssistant, kind: Kind, current: Any) -> None:
     """Write the file back, the way the editor's view writes it."""
     await hass.async_add_executor_job(_write, hass.config.path(kind.file), current)
+
+
+def mutation_lock(hass: HomeAssistant, kind: Kind) -> asyncio.Lock:
+    """Return the lock the editor holds while it reads and writes the file."""
+    return _view(hass, kind).mutation_lock
 
 
 def put(hass: HomeAssistant, kind: Kind, current: Any, key: str, config: Any) -> None:

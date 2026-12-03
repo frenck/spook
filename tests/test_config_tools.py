@@ -9,6 +9,7 @@ there, so every save here is read back by Home Assistant itself.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,7 +23,7 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
-from custom_components.spook import llm_tools
+from custom_components.spook import config_writing, llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
 
@@ -589,3 +590,91 @@ async def test_a_save_that_does_not_load_says_so(
     assert result.data["loaded"] is False
     assert "scenes.yaml" in result.data["load_error"]
     assert "did not load" in result.data["note"]
+
+
+async def test_a_save_waits_for_the_editor_and_loses_nothing(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the final read and write share the editor's own lock.
+
+    A save in the editor that holds the lock while Spook wants to write is
+    waited for, and then seen: Spook refuses rather than write over it.
+    """
+    assert await async_setup_component(hass, "config", {})
+    view = config_writing.registered_view(hass, config_writing.kind_of("automation"))
+    assert view is not None
+
+    async with view.mutation_lock:
+        call = asyncio.create_task(
+            _call(
+                hass,
+                _SAVE,
+                hass_admin_user,
+                kind="automation",
+                entity_id="automation.wake_up",
+                config={**_NEW_AUTOMATION, "alias": "Wake up"},
+            )
+        )
+        for _ in range(20):
+            await asyncio.sleep(0.01)
+        assert not call.done()
+
+        # The editor saves a change of its own, under its lock.
+        _write(
+            hass,
+            "automations.yaml",
+            _AUTOMATIONS.replace("alias: Wake up", "alias: Wake up early"),
+        )
+
+    result = await call
+
+    assert result.error
+    assert "changed while Spook was checking" in result.data["error"]
+    assert _stored(hass, "automations.yaml", "1700000000000")["alias"] == (
+        "Wake up early"
+    )
+
+
+async def test_saving_what_is_stored_reloads_what_runs(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a retry after a failed reload loads what is stored.
+
+    The first save is written, but the reload fails on a configuration.yaml
+    that does not read. Saving the same again writes nothing, and reloads.
+    """
+    scene = {
+        "name": "Evening",
+        "entities": {"light.kitchen": "off", "light.hall": "on"},
+    }
+    hass.states.async_set("light.hall", "off")
+    _write(hass, "configuration.yaml", _CONFIGURATION + "broken: [\n")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        entity_id="scene.evening",
+        config=scene,
+    )
+
+    assert result.data["action"] == "changed"
+    assert result.data["loaded"] is False
+    assert "reload failed" in result.data["load_error"]
+    assert "light.hall" not in hass.states.get("scene.evening").attributes["entity_id"]
+
+    _write(hass, "configuration.yaml", _CONFIGURATION)
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="scene",
+        entity_id="scene.evening",
+        config=scene,
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "unchanged"
+    assert result.data["loaded"] is True
+    assert "light.hall" in hass.states.get("scene.evening").attributes["entity_id"]

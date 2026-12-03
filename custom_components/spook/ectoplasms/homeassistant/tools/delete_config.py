@@ -19,6 +19,7 @@ from ....config_writing import (
     async_write,
     domain_of,
     kind_of,
+    mutation_lock,
     remove,
     stored,
     writing,
@@ -138,19 +139,23 @@ class SpookTool(AbstractSpookTool):
                 )
 
             # Read once more right before the write: finding the usages
-            # waited, and the editor can have saved meanwhile.
-            if isinstance(current := await async_read(hass, kind), ToolResult):
-                return current
-            if stored(hass, kind, current, key) is None:
-                return error(f"{entity_id} was deleted just now. Nothing was deleted.")
+            # waited, and the editor can have saved meanwhile. Under the
+            # editor's own lock, so its save cannot land in between.
+            async with mutation_lock(hass, kind):
+                if isinstance(current := await async_read(hass, kind), ToolResult):
+                    return current
+                if stored(hass, kind, current, key) is None:
+                    return error(
+                        f"{entity_id} was deleted just now. Nothing was deleted."
+                    )
 
-            remove(hass, kind, current, key)
-            try:
-                await async_write(hass, kind, current)
-            except (HomeAssistantError, OSError) as err:
-                return error(
-                    f"Could not write {kind.file}: {err}. Nothing was deleted."
-                )
+                remove(hass, kind, current, key)
+                try:
+                    await async_write(hass, kind, current)
+                except (HomeAssistantError, OSError) as err:
+                    return error(
+                        f"Could not write {kind.file}: {err}. Nothing was deleted."
+                    )
 
             # What the editor's view does after a delete: the registry entry
             # goes, and the entity with it. No reload needed.

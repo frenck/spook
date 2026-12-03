@@ -76,6 +76,18 @@ async def house(hass: HomeAssistant) -> None:
                 ),
                 _automation("never", "Never", "light.turn_on", initial_state=False),
                 {
+                    "id": "only_when_dark",
+                    "alias": "Only when dark",
+                    "triggers": [{"trigger": "state", "entity_id": "light.hallway"}],
+                    "actions": [{**_KITCHEN_ON, "state": "off"}],
+                },
+                {
+                    "id": "stops",
+                    "alias": "Stops",
+                    "triggers": [{"trigger": "state", "entity_id": "light.hallway"}],
+                    "actions": [{"stop": "The hallway is haunted", "error": True}],
+                },
+                {
                     "id": "broken",
                     "alias": "Broken",
                     "triggers": [{"trigger": "nope"}],
@@ -153,6 +165,39 @@ async def test_a_run_that_ended_in_an_error(
     assert "light.does_not_exist" in problem["latest_error"]
     assert result.data["runs"][0]["at_step"] == "action/0"
     assert result.data["verdict"] == "problems"
+
+
+async def test_a_condition_step_that_does_not_hold_is_no_error(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a run Home Assistant aborts at a condition step is said apart.
+
+    Home Assistant ends it as aborted, like a stop with an error, but it is
+    the automation doing what it was written to do.
+    """
+    await _run_the_automations(hass)
+
+    result = await _call(
+        hass, _DIAGNOSE, hass_admin_user, entity_id="automation.only_when_dark"
+    )
+
+    assert result.data["runs"][0]["ended"] == "stopped_at_a_condition_in_its_actions"
+    assert "error" not in result.data["runs"][0]
+    assert result.data["verdict"] == "fine"
+
+
+async def test_a_stop_with_an_error_is_an_error(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a run aborted by a stop with an error says the error and where."""
+    await _run_the_automations(hass)
+
+    result = await _call(hass, _DIAGNOSE, hass_admin_user, entity_id="automation.stops")
+
+    assert result.data["runs"][0]["ended"] == "aborted"
+    assert result.data["runs"][0]["at_step"] == "action/0"
+    problem = _problems(result)["runs_ended_in_an_error"]
+    assert problem["latest_error"] == "The hallway is haunted"
 
 
 async def test_runs_stopped_by_conditions(
@@ -384,6 +429,39 @@ async def test_a_trigger_that_does_not_fire(
     assert trigger_spy.stopped == 1
     await _toggle_the_kitchen(hass)
     assert trigger_spy.fired == 0
+
+
+async def test_starting_to_listen_counts_against_the_time(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a start to listening that takes too long ends the call in time.
+
+    It is not cancelled, which would leave what it attached listening. It
+    is stopped as soon as it is done.
+    """
+    attached = asyncio.Event()
+    stopped: list[bool] = []
+
+    async def _async_slow_start(*_args: Any, **_kwargs: Any) -> Any:
+        await attached.wait()
+        return lambda: stopped.append(True)
+
+    with patch.object(test_trigger, "async_initialize_triggers", _async_slow_start):
+        async with asyncio.timeout(5):
+            result = await _call(
+                hass,
+                _TRIGGER,
+                hass_admin_user,
+                trigger={"trigger": "state", "entity_id": "light.kitchen"},
+                seconds=1,
+            )
+
+    assert result.data["fired"] is False
+    assert not stopped
+
+    attached.set()
+    await hass.async_block_till_done()
+    assert stopped == [True]
 
 
 async def test_a_trigger_listens_for_a_short_while_only(

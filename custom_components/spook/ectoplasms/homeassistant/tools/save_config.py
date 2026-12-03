@@ -26,6 +26,7 @@ from ....config_writing import (
     entity_id_of,
     kind_of,
     loaded,
+    mutation_lock,
     new_key,
     put,
     stored,
@@ -93,6 +94,11 @@ class _Save:
     #: What it is saved as.
     config: dict[str, Any]
 
+    @property
+    def unchanged(self) -> bool:
+        """Return whether the file holds this already."""
+        return isinstance(self.before, dict) and _without_id(self.before) == self.config
+
 
 def _asked_for(
     hass: HomeAssistant, args: dict[str, Any]
@@ -116,7 +122,7 @@ async def _async_plan(
 ) -> _Save | ToolResult:
     """Return the save asked for: of the one given, or of a new one.
 
-    Or why there is nothing to save: refused, or like this already.
+    Or why it cannot be saved.
     """
     if isinstance(current := await async_read(hass, kind), ToolResult):
         return current
@@ -128,18 +134,7 @@ async def _async_plan(
     if isinstance(key, ToolResult):
         return key
 
-    before = stored(hass, kind, current, key)
-    if isinstance(before, dict) and _without_id(before) == config:
-        return ToolResult(
-            data={
-                "action": "unchanged",
-                "kind": kind.domain,
-                "id": key,
-                **loaded(hass, kind, key),
-                "note": f"The {kind.domain} is like this already. Nothing was saved.",
-            }
-        )
-    return _Save(kind, key, before, config)
+    return _Save(kind, key, stored(hass, kind, current, key), config)
 
 
 async def _async_checked(
@@ -169,19 +164,21 @@ async def _async_save(hass: HomeAssistant, save: _Save) -> ToolResult | None:
     """Write it to the file, unless it changed since it was read.
 
     Read once more right before the write: the checks waited, and the
-    editor can have saved this one meanwhile.
+    editor can have saved this one meanwhile. Under the editor's own lock,
+    so a save in the editor cannot land between this read and the write.
     """
     kind = save.kind
-    if isinstance(current := await async_read(hass, kind), ToolResult):
-        return current
-    if stored(hass, kind, current, save.key) != save.before:
-        return error(_CHANGED_MEANWHILE)
+    async with mutation_lock(hass, kind):
+        if isinstance(current := await async_read(hass, kind), ToolResult):
+            return current
+        if stored(hass, kind, current, save.key) != save.before:
+            return error(_CHANGED_MEANWHILE)
 
-    put(hass, kind, current, save.key, save.config)
-    try:
-        await async_write(hass, kind, current)
-    except (HomeAssistantError, OSError) as err:
-        return error(f"Could not write {kind.file}: {err}. Nothing was saved.")
+        put(hass, kind, current, save.key, save.config)
+        try:
+            await async_write(hass, kind, current)
+        except (HomeAssistantError, OSError) as err:
+            return error(f"Could not write {kind.file}: {err}. Nothing was saved.")
     return None
 
 
@@ -194,6 +191,28 @@ async def _async_reloaded(
     except HomeAssistantError as err:
         return {"loaded": False, "load_error": f"The reload failed: {err}"}
     return loaded(hass, save.kind, save.key)
+
+
+async def _async_unchanged(
+    hass: HomeAssistant, save: _Save, llm_context: LLMContext
+) -> ToolResult:
+    """Return the answer for a save of what the file holds already."""
+    answer = {
+        "action": "unchanged",
+        "kind": save.kind.domain,
+        "id": save.key,
+        **await _async_reloaded(hass, save, llm_context),
+    }
+    answer["note"] = (
+        f"The {save.kind.domain} is like this in {save.kind.file} already, so "
+        "nothing was written. It was reloaded, and "
+        + (
+            "runs like this now."
+            if answer["loaded"]
+            else "did not load: see load_error."
+        )
+    )
+    return ToolResult(data=answer)
 
 
 # A tool does one thing, so it has one method to show.
@@ -263,6 +282,12 @@ class SpookTool(AbstractSpookTool):
                 save := await _async_plan(hass, kind, config, args), ToolResult
             ):
                 return save
+
+            # Nothing to write, but what runs may still be an older version:
+            # a reload that failed after the last save leaves it behind.
+            # Reloaded, so what runs is what is stored.
+            if save.unchanged:
+                return await _async_unchanged(hass, save, llm_context)
 
             findings = await _async_checked(hass, save, save_anyway=args["save_anyway"])
             if isinstance(findings, ToolResult):

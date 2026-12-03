@@ -23,7 +23,7 @@ from ....const import DOMAIN as SPOOK_DOMAIN, LOGGER
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
-    from homeassistant.core import Context, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
 DEFAULT_SECONDS: Final = 10
@@ -61,6 +61,26 @@ def _plain(value: Any) -> Any:  # noqa: PLR0911
 def _fired(trigger: dict[str, Any]) -> dict[str, Any]:
     """Return what fired, compact: the description and the plain values."""
     return {key: _plain(value) for key, value in trigger.items()}
+
+
+def _did_not_fire(seconds: int) -> ToolResult:
+    """Return the answer for a trigger that did not fire in time."""
+    return ToolResult(
+        data={
+            "fired": False,
+            "seconds": seconds,
+            "note": f"It did not fire in {seconds} seconds.",
+        }
+    )
+
+
+@callback
+def _stop_once_attached(attaching: asyncio.Task[CALLBACK_TYPE | None]) -> None:
+    """Stop listening as soon as a late start to listening is done."""
+    if attaching.cancelled() or attaching.exception() is not None:
+        return
+    if (stop_listening := attaching.result()) is not None:
+        stop_listening()
 
 
 # A tool does one thing, so it has one method to show.
@@ -130,8 +150,14 @@ class SpookTool(AbstractSpookTool):
             if not fired.done():
                 fired.set_result(run_variables.get("trigger") or {})
 
-        try:
-            stop_listening = await async_initialize_triggers(
+        # The time starts now, starting to listen included. Starting is not
+        # cancelled when it runs out, though: what it attached by then would
+        # never be detached again. It finishes on its own, and is stopped
+        # right after.
+        seconds: int = args["seconds"]
+        deadline = hass.loop.time() + seconds
+        attaching = hass.async_create_task(
+            async_initialize_triggers(
                 hass,
                 triggers,
                 _async_fired,
@@ -139,7 +165,15 @@ class SpookTool(AbstractSpookTool):
                 self.name,
                 LOGGER.log,
                 variables=args.get("variables"),
-            )
+            ),
+            eager_start=True,
+        )
+        if not (await asyncio.wait({attaching}, timeout=seconds))[0]:
+            attaching.add_done_callback(_stop_once_attached)
+            return _did_not_fire(seconds)
+
+        try:
+            stop_listening = attaching.result()
         except HomeAssistantError as err:
             return error(f"Home Assistant could not listen for this trigger: {err}")
         if stop_listening is None:
@@ -147,18 +181,11 @@ class SpookTool(AbstractSpookTool):
                 "Home Assistant could not listen for this trigger. Its log says why."
             )
 
-        seconds: int = args["seconds"]
         try:
-            async with asyncio.timeout(seconds):
+            async with asyncio.timeout_at(deadline):
                 trigger = await fired
         except TimeoutError:
-            return ToolResult(
-                data={
-                    "fired": False,
-                    "seconds": seconds,
-                    "note": f"It did not fire in {seconds} seconds.",
-                }
-            )
+            return _did_not_fire(seconds)
         finally:
             stop_listening()
 
