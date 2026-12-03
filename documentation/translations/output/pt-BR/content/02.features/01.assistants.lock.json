@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "8d830f5075a72973",
-      "source": "7933ab0dbee5f6bd",
+      "hash": "a952cbfea72c121a",
+      "source": "ee4df0edc759c550",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -69,7 +69,7 @@
         "template": "template",
         "trigger": "gatilho"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

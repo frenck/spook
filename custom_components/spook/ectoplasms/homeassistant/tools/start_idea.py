@@ -9,6 +9,7 @@ import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import ToolResult
 
 from ....house_ideas import (
@@ -22,7 +23,8 @@ from ....house_ideas import (
     notify_fallback,
     placeholders,
 )
-from ....house_matching import area_id_of
+from ....house_matching import area_id_of, describe
+from ....idea_catalogue import HouseLook, async_catalogue
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -30,9 +32,15 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
 
     from ....house_ideas import AreaMatch, Idea, Match, Need
+    from ....idea_catalogue import CatalogueIdea, CatalogueMatch
 
 # Enough to offer another one, not the whole house.
 _OTHERS = 10
+
+# Enough entities per need of an idea of the catalogue to pick from, and
+# enough sources to see where it comes from.
+_CANDIDATES = 5
+_SOURCES = 10
 
 
 def _role(
@@ -230,6 +238,129 @@ def _ask_first(data: dict[str, Any]) -> str:
     )
 
 
+def _credit(idea: CatalogueIdea) -> str:
+    """Return where an idea comes from, for the person to hear.
+
+    It only points at what the answer holds: with many sources, the first
+    ones.
+    """
+    seen = len(idea.sources)
+    places = "place" if seen == 1 else "places"
+    listed = (
+        "see sources" if seen <= _SOURCES else f"the first {_SOURCES} are in sources"
+    )
+    if idea.drafted:
+        if not seen:
+            return "This idea is drafted by Spook."
+        return (
+            f"This idea is drafted by Spook, and was seen in {seen} {places} "
+            f"in the Home Assistant community: {listed}."
+        )
+    return (
+        "This idea comes from Spook's idea catalogue, gathered from the Home "
+        f"Assistant community: seen in {seen} {places}, {listed}."
+    )
+
+
+def _sources(idea: CatalogueIdea) -> dict[str, Any]:
+    """Return where an idea was seen, the first ones when there are many."""
+    if not idea.sources:
+        return {}
+
+    data: dict[str, Any] = {
+        "sources": [
+            {"url": source.url, "kind": source.kind}
+            for source in idea.sources[:_SOURCES]
+        ]
+    }
+    if len(idea.sources) > _SOURCES:
+        data["sources_total"] = len(idea.sources)
+    return data
+
+
+def _needs(hass: HomeAssistant, match: CatalogueMatch) -> list[dict[str, Any]]:
+    """Return each need of an idea, with what this house has for it."""
+    needs = []
+    for need in match.idea.needs:
+        row: dict[str, Any] = {"what": need.what}
+        if need.optional:
+            row["optional"] = True
+
+        if states := match.found.get(need.what):
+            row["count"] = len(states)
+            row["entities"] = [describe(hass, state) for state in states[:_CANDIDATES]]
+        elif need.what in match.set_up:
+            row["set_up"] = True
+        elif states := match.check.get(need.what):
+            row["count"] = len(states)
+            row["entities"] = [describe(hass, state) for state in states[:_CANDIDATES]]
+            row["check"] = (
+                f"Spook cannot tell if one of these is {need.what}: ask the person."
+            )
+        else:
+            row["missing"] = True
+        needs.append(row)
+    return needs
+
+
+def _inspiration(match: CatalogueMatch, hass: HomeAssistant) -> dict[str, Any]:
+    """Return all there is about an idea of the catalogue, with this house.
+
+    It has no draft: what the house has for each need, and what it lacks,
+    is for the assistant to work out with the person.
+    """
+    idea = match.idea
+    data: dict[str, Any] = {
+        "idea": idea.id,
+        "title": idea.title,
+        "category": idea.category,
+        "draft": False,
+        "what": idea.what,
+        "why": idea.why,
+    }
+    if idea.caution:
+        data["caution"] = idea.caution
+
+    data["fit"] = match.fit
+    data["needs"] = _needs(hass, match)
+    if match.missing:
+        data["missing"] = match.missing
+    if idea.building_blocks:
+        data["building_blocks"] = list(idea.building_blocks)
+    if idea.spook:
+        data["spook"] = list(idea.spook)
+
+    data["popularity"] = idea.popularity_level
+    data |= _sources(idea)
+    data["credit"] = _credit(idea)
+    data["next"] = (
+        ("Tell the person the caution first. " if idea.caution else "")
+        + (
+            "Ask the person which of their entities are the ones under check: "
+            "Spook cannot tell. "
+            if match.check
+            else ""
+        )
+        + "Work it out with the person: which of their entities play which "
+        "part, and what they would like it to do. Tell them Spook brought "
+        "the idea up, and where it was seen. Then write the automation, "
+        "check it with spook__check_draft, and save it with "
+        "spook__save_config once they agree."
+    )
+    return data
+
+
+def _catalogue_answer(
+    hass: HomeAssistant, idea: CatalogueIdea, area_id: str | None
+) -> ToolResult:
+    """Return an idea of the catalogue in full, for the house or one area."""
+    if area_id is not None and ar.async_get(hass).async_get_area(area_id) is None:
+        return error(
+            f"There is no area {area_id!r}. Leave area out for the whole house."
+        )
+    return ToolResult(data=_inspiration(HouseLook(hass, area_id).match(idea), hass))
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -239,18 +370,24 @@ class SpookTool(AbstractSpookTool):
     name = "spook__start_idea"
     title = "Start from an idea"
     description = (
-        "Turn one idea from spook__list_ideas into a draft automation, or "
-        "the options of a helper, filled in with this house's entities. It "
-        "saves nothing. Show the draft to the person first. Then check an "
-        "automation with spook__check_draft and save it with "
-        "spook__save_config; make a helper with spook__create_helper. It "
-        "picks the entities named for the role first, and the rest by name; "
-        "give entities to pick others, and area for an idea about one area. "
-        "assumes says what is guessed, like 'your washing machine', and "
-        "named which entities say so. unsure means nothing did and the pick "
-        "is by name only: ask the person which one it is, and start again "
-        "with it in entities. A helper idea comes with the current readings "
-        "of what it is about."
+        "Get one idea from spook__list_ideas in full. One with draft true "
+        "becomes a draft automation, or the options of a helper, filled in "
+        "with this house's entities. It saves nothing. Show the draft to the "
+        "person first. Then check an automation with spook__check_draft and "
+        "save it with spook__save_config; make a helper with "
+        "spook__create_helper. It picks the entities named for the role "
+        "first, and the rest by name; give entities to pick others, and area "
+        "for an idea about one area. assumes says what is guessed, like "
+        "'your washing machine', and named which entities say so. unsure "
+        "means nothing did and the pick is by name only: ask the person "
+        "which one it is, and start again with it in entities. A helper idea "
+        "comes with the current readings of what it is about. Any other idea "
+        "comes with what it does and why, its building blocks, the entities "
+        "of this house that could play each part, what is missing, and its "
+        "source links: work it out with the person. With area, only what is "
+        "in that area counts. A need with check has entities of the right "
+        "kind, but only the person can tell if one is the right thing: ask. "
+        "Tell the person Spook brought the idea up, and where it was seen."
     )
     # It hands back a draft and changes nothing: saving is somebody else's.
     annotations = READ_ONLY
@@ -264,8 +401,9 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "area",
                 description=(
-                    "For an idea about one area: the area ID to fill it in "
-                    "for (default: the first area that has everything)."
+                    "The area ID to fill the idea in for: an idea about one "
+                    "area defaults to the first area that has everything, "
+                    "any other idea to the whole house."
                 ),
             ): str,
             probatio.Optional(
@@ -285,12 +423,16 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Match the idea against the house, and fill in its draft."""
-        ideas = {idea.id: idea for idea in await async_ideas(hass)}
-        if (idea := ideas.get(args["idea"].strip().lower())) is None:
+        idea_id = args["idea"].strip().lower()
+        catalogue = await async_catalogue(hass)
+        if (known := catalogue.ideas.get(idea_id)) is None:
             return error(
-                f"There is no idea {args['idea']!r}. Known: {', '.join(ideas)}."
+                f"There is no idea {args['idea']!r}. Find one with spook__list_ideas."
             )
+        if not known.drafted:
+            return _catalogue_answer(hass, known, args.get("area"))
 
+        idea = next(idea for idea in await async_ideas(hass) if idea.id == idea_id)
         place = _place(hass, idea, args, await async_energy_names(hass))
         if isinstance(place, str):
             return error(place)
@@ -303,7 +445,7 @@ class SpookTool(AbstractSpookTool):
             area_name=place.area.name if place.area else None,
             notify=notify[0],
         )
-        data = _about(idea, place)
+        data = _about(idea, place) | _sources(known) | {"credit": _credit(known)}
 
         if idea.helper is not None:
             data["helper"] = idea.helper

@@ -205,9 +205,12 @@ def house(
 
 
 def _rows(result: Any) -> dict[str, dict[str, Any]]:
-    """Return the ideas of a list, by their ID."""
+    """Return the drafted ideas of a list, by their ID.
+
+    The ideas of the catalogue are tested in `test_idea_catalogue`.
+    """
     assert not result.error, result.data
-    return {row["id"]: row for row in result.data["ideas"]}
+    return {row["id"]: row for row in result.data["ideas"] if row["draft"]}
 
 
 def test_there_are_ten_to_twelve_ideas() -> None:
@@ -230,13 +233,13 @@ async def test_every_idea_fits_the_house_that_has_it(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test a house with everything gets every idea, in full."""
-    result = await call(_LIST, hass_admin_user, fit="all", limit=50)
+    result = await call(_LIST, hass_admin_user, fit="all", limit=50, draft=True)
 
     rows = _rows(result)
     assert set(rows) == set(IDEAS)
     assert {row["fit"] for row in rows.values()} == {"full"}
     assert result.data["total"] == len(IDEAS)
-    assert result.data["ideas_known"] == len(IDEAS)
+    assert result.data["ideas_known"] > len(IDEAS)
 
 
 @pytest.mark.parametrize("idea_id", sorted(IDEAS))
@@ -249,7 +252,7 @@ async def test_an_idea_does_not_fit_without_what_it_needs(
         for state in wanted_states(hass, need.wanted):
             hass.states.async_remove(state.entity_id)
 
-    rows = _rows(await call(_LIST, hass_admin_user, fit="all", limit=50))
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", limit=50, draft=True))
 
     assert idea_id not in rows
 
@@ -258,7 +261,7 @@ async def test_an_empty_house_gets_no_ideas(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test a house with nothing gets nothing, and is told so."""
-    result = await call(_LIST, hass_admin_user)
+    result = await call(_LIST, hass_admin_user, draft=True)
 
     assert result.data["ideas"] == []
     assert result.data["total"] == 0
@@ -277,7 +280,7 @@ async def test_a_partial_fit_says_what_is_missing(
     _put(hass, "light.kitchen", "on", {}, "kitchen")
     _put(hass, "person.frenck", "home", _TRACKED, None)
 
-    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", draft=True))
 
     lights_off = rows["lights_off_when_empty"]
     assert lights_off["fit"] == "partial"
@@ -296,11 +299,11 @@ async def test_a_partial_fit_says_what_is_missing(
     assert rows["everyone_left"]["fit"] == "full"
 
     # By default only the full fits, with a count of the others.
-    result = await call(_LIST, hass_admin_user)
+    result = await call(_LIST, hass_admin_user, draft=True)
     assert set(_rows(result)) == {"everyone_left"}
     assert "2 more fit in part" in result.data["next"]
 
-    rows = _rows(await call(_LIST, hass_admin_user, fit="partial"))
+    rows = _rows(await call(_LIST, hass_admin_user, fit="partial", draft=True))
     assert set(rows) == {"lights_off_when_empty", "vacuum_when_away"}
 
     result = await call(_START, hass_admin_user, idea="vacuum_when_away")
@@ -329,7 +332,7 @@ async def test_a_guess_is_said_to_be_one(
         "office",
     )
 
-    row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+    row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
     assert row["assumes"] == {"appliance": "your washing machine, dryer or dishwasher"}
     assert row["named"] == {"appliance": []}
 
@@ -345,7 +348,7 @@ async def test_a_guess_is_said_to_be_one(
         "laundry",
     )
 
-    row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+    row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
     assert row["named"] == {"appliance": ["sensor.plug_3_power"]}
     assert row["found"]["appliance"]["count"] == 2  # noqa: PLR2004
     assert row["found"]["appliance"]["examples"][0] == {
@@ -366,14 +369,16 @@ async def test_a_guess_is_said_to_be_one(
 @pytest.mark.usefixtures("house")
 async def test_limit_and_offset(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test the list is read in pages, and says how to read on."""
-    first = await call(_LIST, hass_admin_user, limit=5)
-    second = await call(_LIST, hass_admin_user, limit=5, offset=5)
+    first = await call(_LIST, hass_admin_user, limit=5, draft=True)
+    second = await call(_LIST, hass_admin_user, limit=5, offset=5, draft=True)
 
     assert len(first.data["ideas"]) == 5  # noqa: PLR2004
     assert "offset 5" in first.data["next"]
     assert not set(_rows(first)) & set(_rows(second))
 
-    last = await call(_LIST, hass_admin_user, limit=5, offset=len(IDEAS) - 1)
+    last = await call(
+        _LIST, hass_admin_user, limit=5, offset=len(IDEAS) - 1, draft=True
+    )
     assert len(last.data["ideas"]) == 1
     assert "offset" not in last.data["next"]
 
@@ -491,7 +496,7 @@ async def test_start_idea_takes_a_phone_to_notify(
     assert result.data["draft"]["actions"][0]["action"] == "notify.mobile_app_iphone"
 
     # A phone to tell: the list has nothing to say about notifications.
-    rows = _rows(await call(_LIST, hass_admin_user, limit=50))
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
     assert "notify" not in rows["leak_alert"]
 
 
@@ -500,7 +505,7 @@ async def test_list_says_when_a_notification_goes_to_the_sidebar(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test an idea that notifies says so when no phone would hear it."""
-    rows = _rows(await call(_LIST, hass_admin_user, limit=50))
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
 
     assert rows["leak_alert"]["notify"]["via"] == "persistent_notification"
     # One that notifies nobody has nothing to say about it.
@@ -605,9 +610,9 @@ async def test_start_idea_refuses_what_it_cannot_fill(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test an unknown idea, or an area without what it needs, is said so."""
-    result = await call(_START, hass_admin_user, idea="make_coffee")
+    result = await call(_START, hass_admin_user, idea="make_tea_on_mars")
     assert result.error
-    assert "appliance_done" in result.data["error"]
+    assert "spook__list_ideas" in result.data["error"]
 
     result = await call(
         _START, hass_admin_user, idea="lights_off_when_empty", area="bathroom"
@@ -697,7 +702,7 @@ async def test_people_without_a_tracker_do_not_count(
     _put(hass, "vacuum.robot", "docked", {}, None)
     _put(hass, "person.guest", "unknown", {"device_trackers": []}, None)
 
-    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", draft=True))
 
     assert rows["everyone_left"]["fit"] == "partial"
     assert rows["everyone_left"]["missing"] == [
@@ -764,10 +769,12 @@ async def test_by_device_class_goes_by_the_entity_registry(
     hass.states.async_set(
         "binary_sensor.yaml_leak", "off", {"device_class": "moisture"}
     )
-    assert "leak_alert" not in _rows(await call(_LIST, hass_admin_user, fit="all"))
+    assert "leak_alert" not in _rows(
+        await call(_LIST, hass_admin_user, fit="all", draft=True)
+    )
 
     _put(hass, "binary_sensor.sink_leak", "off", {"device_class": "moisture"}, None)
-    row = _rows(await call(_LIST, hass_admin_user))["leak_alert"]
+    row = _rows(await call(_LIST, hass_admin_user, draft=True))["leak_alert"]
     assert row["found"]["leak"]["count"] == 1
 
 
@@ -796,7 +803,7 @@ async def test_entities_about_the_device_itself_do_not_count(
         entity_category=EntityCategory.DIAGNOSTIC,
     )
 
-    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", draft=True))
 
     assert "appliance_done" not in rows
     assert rows["low_battery_digest"]["found"]["batteries"]["count"] == 1
@@ -815,7 +822,7 @@ async def test_a_guess_goes_by_whole_words_and_the_energy_dashboard(
     _put(hass, "sensor.laundry_room_lamp_power", "8", power, None)
     _put(hass, "sensor.plug_7_power", "2", power, None)
 
-    row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+    row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
     assert row["named"] == {"appliance": []}
 
     hass.config.components.add("energy")
@@ -830,7 +837,7 @@ async def test_a_guess_goes_by_whole_words_and_the_energy_dashboard(
         "custom_components.spook.house_ideas.async_get_manager",
         AsyncMock(return_value=manager),
     ):
-        row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+        row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
 
     assert row["named"] == {"appliance": ["sensor.plug_7_power"]}
 
@@ -923,7 +930,7 @@ async def test_an_offset_past_the_end_says_so(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test reading on past the last idea is told, not an empty page."""
-    result = await call(_LIST, hass_admin_user, offset=40)
+    result = await call(_LIST, hass_admin_user, offset=40, draft=True)
 
     assert result.data["ideas"] == []
     assert "past the end" in result.data["hint"]
@@ -991,7 +998,7 @@ async def test_a_thermostat_that_only_cools_does_not_fit(
     )
     _put(hass, "climate.office", "cool", {"hvac_modes": ["off", "cool"]}, "office")
 
-    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", draft=True))
     assert rows["window_open_heating"]["fit"] == "partial"
 
     result = await call(_START, hass_admin_user, idea="window_open_heating")
@@ -1120,6 +1127,6 @@ async def test_an_energy_dashboard_name_stays_with_its_meter(
         "custom_components.spook.house_ideas.async_get_manager",
         AsyncMock(return_value=manager),
     ):
-        row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+        row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
 
     assert row["named"] == {"appliance": ["sensor.plug_channel_1_power"]}

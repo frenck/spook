@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "624d6d6ecc9350be",
-      "source": "7933ab0dbee5f6bd",
+      "hash": "65291f2c0d5b36bc",
+      "source": "ee4df0edc759c550",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -69,7 +69,7 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
