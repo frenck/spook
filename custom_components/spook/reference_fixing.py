@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.components.group import DOMAIN as GROUP_DOMAIN
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ENTITIES, CONF_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -96,6 +96,17 @@ type Precondition = Callable[[], str | None]
 
 _CHANGED_MEANWHILE: Final = (
     "It changed while Spook was working on it. Nothing in it was changed: look again."
+)
+
+_SAME_AS_ANOTHER: Final = (
+    "Changed, it would have the settings of another helper. Home Assistant "
+    "refuses a helper the same as another, so this one is left alone."
+)
+
+#: Helpers whose options flow refuses settings another helper of theirs has
+#: already, with `already_configured`.
+_SETTINGS_ARE_UNIQUE: Final = frozenset(
+    {"filter", "history_stats", "mold_indicator", "statistics", "worldclock"}
 )
 
 
@@ -371,6 +382,26 @@ def config_entry_id_of(hass: HomeAssistant, usage: Usage) -> str | None:
     return entry.config_entry_id if entry is not None else None
 
 
+def _same_as_another(hass: HomeAssistant, entry: ConfigEntry, options: Any) -> bool:
+    """Return whether another helper holds every one of these settings.
+
+    The rule their options flow runs, `_async_abort_entries_match` of Home
+    Assistant, which is private: a setting counts when the other helper has
+    it in its options or its data. An ignored entry does not count.
+    """
+    if entry.domain not in _SETTINGS_ARE_UNIQUE or not isinstance(options, dict):
+        return False
+
+    return any(
+        all(
+            item in other.options.items() or item in other.data.items()
+            for item in options.items()
+        )
+        for other in hass.config_entries.async_entries(entry.domain)
+        if other is not entry and other.source != SOURCE_IGNORE
+    )
+
+
 def _only_members_of_a_group(domain: str, before: Any, after: Any) -> bool:
     """Return whether a change is to the members of a group, and nothing else."""
     if domain != GROUP_DOMAIN or not isinstance(after, dict):
@@ -416,6 +447,8 @@ async def async_change_entry_place(
 
         before = dict(entry.options)
         changed = await change(dict(before))
+        if changed.refusal is None and _same_as_another(hass, entry, changed.config):
+            changed = Changed(refusal=_SAME_AS_ANOTHER)
         if not place.take(changed, act=act):
             return place
 

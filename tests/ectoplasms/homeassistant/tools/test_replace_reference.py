@@ -1301,3 +1301,46 @@ async def test_a_key_is_only_renamed_in_a_scene(
     assert place["status"] == "left_alone"
     assert "not a reference" in place["why"]
     assert await _dashboard(hass) == config
+
+
+async def test_a_helper_never_becomes_the_same_as_another(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a statistics helper the swap makes equal to another is left alone.
+
+    Home Assistant refuses a statistics helper with the settings of another
+    one in its own flows. One with a name of its own is still swapped.
+    """
+    settings = {
+        "name": "Mean temperature",
+        "state_characteristic": "mean",
+        "sampling_size": 20,
+        "keep_last_sample": False,
+        "percentile": 50,
+        "precision": 2,
+    }
+    on_the_new = MockConfigEntry(
+        domain="statistics", options={**settings, "entity_id": _NEW}
+    )
+    on_the_new.add_to_hass(hass)
+    on_the_old = MockConfigEntry(
+        domain="statistics", options={**settings, "entity_id": _OLD}
+    )
+    on_the_old.add_to_hass(hass)
+    own_name = MockConfigEntry(
+        domain="statistics",
+        options={**settings, "name": "Mean, old", "entity_id": _OLD},
+    )
+    own_name.add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    places = _by_place(result.data)
+    place = places["helper", on_the_old.entry_id]
+    assert place["status"] == "left_alone"
+    assert "the settings of another helper" in place["why"]
+    assert on_the_old.options["entity_id"] == _OLD
+    assert on_the_new.options["entity_id"] == _NEW
+
+    assert places["helper", own_name.entry_id]["status"] == "changed"
+    assert own_name.options["entity_id"] == _NEW
