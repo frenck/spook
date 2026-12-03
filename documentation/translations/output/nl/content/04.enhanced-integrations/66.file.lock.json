@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/66.file.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/66.file.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "95f4a9ffeface6cf",
+      "source": "6f833ac880150e6d",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "logs": "logboeken"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "25db294edb09c37d",
+      "source": "88ed8a9e76ae42c4",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "action": "actie",
+        "device": "apparaat",
+        "integration": "integratie",
+        "logs": "logboeken",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "3ecfa1e739fc44ec",
+      "source": "d79132cad7edbc33",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-files",
+      "hash": "c4f98602f4d29e9a",
+      "source": "765b3a3c242785bb",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-files",
+      "hash": "90c049c438155a71",
+      "source": "03b0fc74ccdc61d2",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

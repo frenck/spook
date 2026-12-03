@@ -2817,6 +2817,61 @@ media_source_delete_media:
         text:
           multiple: true
 
+file_list:
+  name: List files 👻
+  description: >-
+    Lists the files in a folder Home Assistant is allowed to use, oldest
+    first: with their path, their size, and when they last changed.
+  fields:
+    path:
+      name: Folder
+      description: >-
+        The full path of the folder to list. It has to be in one of the
+        folders under allowlist_external_dirs in your configuration.
+      required: true
+      example: "/share/nvr-exports"
+      selector:
+        text:
+    recursive:
+      name: Recursive
+      description: >-
+        Also list the files in the folders inside it, all the way down.
+      default: false
+      selector:
+        boolean:
+    pattern:
+      name: Pattern
+      description: >-
+        Only list the files whose name fits this pattern, like *.mp4. Upper
+        and lower case are the same.
+      example: "*.mp4"
+      selector:
+        text:
+    older_than:
+      name: Older than
+      description: >-
+        Only list the files that last changed longer ago than this.
+      selector:
+        duration:
+          enable_day: true
+
+file_delete:
+  name: Delete files 👻
+  description: >-
+    Deletes files from a folder Home Assistant is allowed to use. Never a
+    folder. A file that is not there is skipped.
+  fields:
+    path:
+      name: File
+      description: >-
+        The full paths of the files to delete. The List files action gives
+        them.
+      required: true
+      example: "/share/nvr-exports/front_door.mp4"
+      selector:
+        text:
+          multiple: true
+
 persistent_notification_list:
   name: List notifications 👻
   description: >-

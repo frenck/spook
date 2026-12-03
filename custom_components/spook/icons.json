@@ -211,6 +211,12 @@
     "fan_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "file_delete": {
+      "service": "mdi:file-remove"
+    },
+    "file_list": {
+      "service": "mdi:folder-search"
+    },
     "filter_set_options": {
       "service": "mdi:filter-cog-outline"
     },

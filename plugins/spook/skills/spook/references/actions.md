@@ -474,6 +474,35 @@ Data:
 
 Documentation: https://spook.boo/fan#turn-on-for
 
+## file
+
+### `file.delete`: Delete files
+
+Deletes files from a folder Home Assistant is allowed to use. Never a folder. A file that is not there is skipped.
+
+Response: on request.
+
+Data:
+
+- `path` (required, text, one or a list): The full paths of the files to delete. The List files action gives them. Example: `/share/nvr-exports/front_door.mp4`.
+
+Documentation: https://spook.boo/file#delete-files
+
+### `file.list`: List files
+
+Lists the files in a folder Home Assistant is allowed to use, oldest first: with their path, their size, and when they last changed.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `path` (required, text): The full path of the folder to list. It has to be in one of the folders under allowlist_external_dirs in your configuration. Example: `/share/nvr-exports`.
+- `recursive` (optional, boolean): Also list the files in the folders inside it, all the way down. Default: `false`.
+- `pattern` (optional, text): Only list the files whose name fits this pattern, like *.mp4. Upper and lower case are the same. Example: `*.mp4`.
+- `older_than` (optional, duration): Only list the files that last changed longer ago than this.
+
+Documentation: https://spook.boo/file#list-files
+
 ## filter
 
 ### `filter.set_options`: Set options

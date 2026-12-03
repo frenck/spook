@@ -17,6 +17,7 @@
     "dhcp",
     "energy",
     "fan",
+    "file",
     "filter",
     "generic_hygrostat",
     "generic_thermostat",

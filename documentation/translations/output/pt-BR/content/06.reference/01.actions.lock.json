@@ -790,6 +790,26 @@
       "date": "2026-11-29"
     },
     {
+      "id": "file-list-files",
+      "hash": "51146b29acfa69f4",
+      "source": "8973e8d2ff0df8de",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "file-delete-files",
+      "hash": "e8069e30c79639c1",
+      "source": "03350483171c3a6d",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "filter-set-options",
       "hash": "e982dc00b7f91ed6",
       "source": "7b26006fb9ad7e1c",

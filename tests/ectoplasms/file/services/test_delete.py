@@ -1,0 +1,340 @@
+"""Tests for the file.delete action."""
+
+# pylint: disable=wrong-import-order
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import threading
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
+import pytest
+import voluptuous as vol
+
+from custom_components.spook.ectoplasms.file.services import delete
+
+from .conftest import async_call, async_set_up, put
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.core import HomeAssistant
+
+    from .conftest import Folders
+
+
+async def test_deletes_a_file(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Gone from the folder, and the response says so."""
+    export = put(folders.allowed / "nvr-exports", "front.mp4")
+    kept = put(folders.allowed / "nvr-exports", "back.mp4")
+
+    response = await async_call(hass, "delete", hass_admin_user, path=str(export))
+
+    assert response == {"deleted": [str(export)], "not_found": []}
+    assert not export.exists()
+    assert kept.exists()
+
+
+async def test_deletes_several_and_what_is_not_there_is_no_error(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Each once, in the order given, and the missing ones are told apart."""
+    first = put(folders.allowed, "first.mp4")
+    second = put(folders.allowed, "second.mp4")
+    gone = folders.allowed / "gone.mp4"
+    in_no_folder = folders.allowed / "no-folder" / "gone.mp4"
+
+    response = await async_call(
+        hass,
+        "delete",
+        hass_admin_user,
+        path=[str(second), str(gone), str(first), str(second), str(in_no_folder)],
+    )
+
+    assert response == {
+        "deleted": [str(second), str(first)],
+        "not_found": [str(gone), str(in_no_folder)],
+    }
+    assert not first.exists()
+    assert not second.exists()
+
+
+async def test_without_a_response(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Deleted all the same."""
+    export = put(folders.allowed, "front.mp4")
+
+    response = await async_call(
+        hass, "delete", hass_admin_user, return_response=False, path=str(export)
+    )
+
+    assert response is None
+    assert not export.exists()
+
+
+@pytest.mark.parametrize("folder", ["exports", ""], ids=["folder", "allowed folder"])
+async def test_a_folder_is_refused_before_anything_goes(
+    hass: HomeAssistant, folders: Folders, folder: str, hass_admin_user: MockUser
+) -> None:
+    """A folder stops all of it, also the file before it in the list."""
+    export = put(folders.allowed / "exports", "front.mp4")
+    given = str(folders.allowed / folder) if folder else str(folders.allowed)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=[str(export), given])
+
+    assert raised.value.translation_key == "file_not_a_file"
+    assert raised.value.translation_placeholders == {"path": given}
+    assert export.exists()
+
+
+async def test_a_link_inside_is_refused_before_anything_goes(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Neither the link nor what it points at goes, nor anything else."""
+    export = put(folders.allowed, "front.mp4")
+    target = put(folders.allowed / "real", "back.mp4")
+    link = folders.allowed / "back.mp4"
+    link.symlink_to(target)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=[str(export), str(link)])
+
+    assert raised.value.translation_key == "file_is_a_link"
+    assert raised.value.translation_placeholders == {"path": str(link)}
+    assert export.exists()
+    assert link.is_symlink()
+    assert target.exists()
+
+
+async def test_a_file_through_a_linked_folder_inside_is_that_file(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """A link on the way, to an allowed folder, leads to the file in there."""
+    real = folders.allowed / "nvr" / "2026"
+    export = put(real, "front.mp4")
+    current = folders.allowed / "current"
+    current.symlink_to(real, target_is_directory=True)
+
+    response = await async_call(
+        hass, "delete", hass_admin_user, path=str(current / "front.mp4")
+    )
+
+    assert response == {"deleted": [str(current / "front.mp4")], "not_found": []}
+    assert not export.exists()
+    assert current.is_symlink()
+
+
+@pytest.mark.parametrize(
+    ("path", "translation_key"),
+    [
+        ("outside/secret.mp4", "file_path_not_allowed"),
+        ("allowed/../outside/secret.mp4", "file_path_not_allowed"),
+        ("allowed/secret.mp4", "file_path_not_allowed"),
+        ("allowed/escape/secret.mp4", "file_path_not_allowed"),
+        ("allowed/dead.mp4", "file_is_a_link"),
+        ("relative", "file_path_not_absolute"),
+    ],
+    ids=[
+        "outside",
+        "climbing out",
+        "a link out",
+        "through a link out",
+        "a dead link out",
+        "relative",
+    ],
+)
+async def test_outside_the_allowed_folders_is_refused_before_anything_goes(
+    hass: HomeAssistant,
+    folders: Folders,
+    path: str,
+    translation_key: str,
+    hass_admin_user: MockUser,
+) -> None:
+    """Home Assistant's own check, links and `..` followed to where they lead."""
+    export = put(folders.allowed, "front.mp4")
+    secret = put(folders.outside, "secret.mp4")
+    (folders.allowed / "secret.mp4").symlink_to(secret)
+    (folders.allowed / "escape").symlink_to(folders.outside, target_is_directory=True)
+    # Home Assistant only checks the folder of a path that is not there.
+    (folders.allowed / "dead.mp4").symlink_to(folders.outside / "gone.mp4")
+    given = (
+        "outside/secret.mp4"
+        if path == "relative"
+        else str(folders.allowed.parent / path)
+    )
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=[str(export), given])
+
+    assert raised.value.translation_key == translation_key
+    assert raised.value.translation_placeholders == {"path": given}
+    assert export.exists()
+    assert secret.exists()
+    assert (folders.allowed / "secret.mp4").is_symlink()
+    assert (folders.allowed / "dead.mp4").is_symlink()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "secrets.yaml",
+        ".storage/core.entity_registry",
+        "www/../secrets.yaml",
+        "custom_components/spook/__init__.py",
+    ],
+    ids=["config folder", "storage", "climbing out of www", "a folder in it"],
+)
+async def test_the_config_folder_is_refused(
+    hass: HomeAssistant, folders: Folders, path: str, hass_admin_user: MockUser
+) -> None:
+    """Allowed by Home Assistant, still not deleted: only `www` by its name.
+
+    Not even with `.storage` itself in the allowlist.
+    """
+    config = folders.config
+    put(config, "secrets.yaml")
+    put(config / ".storage", "core.entity_registry")
+    put(config / "custom_components" / "spook", "__init__.py")
+    snapshot = put(config / "www" / "snapshots", "front.jpg")
+    await async_set_up(
+        hass, config, folders.allowed, config, config / "www", config / ".storage"
+    )
+    given = str(config / path)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=[str(snapshot), given])
+
+    assert raised.value.translation_key == "file_path_in_config"
+    assert raised.value.translation_placeholders == {"path": given}
+    assert (config / path).exists()
+    assert snapshot.exists()
+
+    response = await async_call(hass, "delete", hass_admin_user, path=str(snapshot))
+
+    assert response == {"deleted": [str(snapshot)], "not_found": []}
+
+
+async def test_a_failure_leaves_the_rest_to_go(
+    hass: HomeAssistant,
+    folders: Folders,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_admin_user: MockUser,
+) -> None:
+    """Every file is tried, and the error names the ones that stayed."""
+    stuck = put(folders.allowed, "stuck.mp4")
+    first = put(folders.allowed, "first.mp4")
+    last = put(folders.allowed, "last.mp4")
+    unlink = Path.unlink
+
+    def _unlink(path: Path, *, missing_ok: bool = False) -> None:
+        if path == stuck:
+            msg = "Permission denied"
+            raise PermissionError(msg)
+        unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", _unlink)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass, "delete", hass_admin_user, path=[str(first), str(stuck), str(last)]
+        )
+
+    assert raised.value.translation_key == "file_delete_failed"
+    assert raised.value.translation_placeholders == {
+        "failures": f"{stuck} (Permission denied)"
+    }
+    assert stuck.exists()
+    assert not first.exists()
+    assert not last.exists()
+
+
+async def test_never_empties_a_folder_that_was_a_file(
+    hass: HomeAssistant,
+    folders: Folders,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_admin_user: MockUser,
+) -> None:
+    """A file that turns into a folder after the check fails, nothing in it goes."""
+    swapped = put(folders.allowed, "swapped.mp4")
+    check = delete._check  # noqa: SLF001  # pylint: disable=protected-access
+
+    def _check_then_swap(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
+        checked = check(hass, given)
+        swapped.unlink()
+        put(swapped, "inside.mp4")
+        return checked
+
+    monkeypatch.setattr(delete, "_check", _check_then_swap)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=str(swapped))
+
+    assert raised.value.translation_key == "file_delete_failed"
+    assert (swapped / "inside.mp4").exists()
+
+
+async def test_needs_a_file(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """An empty list deletes nothing, and says so."""
+    put(folders.allowed, "front.mp4")
+
+    with pytest.raises(vol.Invalid):
+        await async_call(hass, "delete", hass_admin_user, path=[])
+
+
+async def test_touches_the_disk_off_the_event_loop(
+    hass: HomeAssistant,
+    folders: Folders,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_admin_user: MockUser,
+) -> None:
+    """The checks and the delete run in the executor, never on the event loop."""
+    export = put(folders.allowed, "front.mp4")
+    loop_thread = threading.get_ident()
+    # Only the test's own folders: coverage and the like look around too.
+    root = str(folders.allowed.parent)
+
+    def off_the_loop(name: str) -> None:
+        original = getattr(os, name)
+
+        def _checked(path: Any, *args: Any, **kwargs: Any) -> Any:
+            if str(path).startswith(root):
+                assert threading.get_ident() != loop_thread, f"{name} on the loop"
+            return original(path, *args, **kwargs)
+
+        monkeypatch.setattr(os, name, _checked)
+
+    for name in ("stat", "lstat", "unlink"):
+        off_the_loop(name)
+
+    response = await async_call(hass, "delete", hass_admin_user, path=str(export))
+
+    assert response == {"deleted": [str(export)], "not_found": []}
+
+
+async def test_refused_for_a_non_admin(
+    hass: HomeAssistant, folders: Folders, hass_read_only_user: MockUser
+) -> None:
+    """Deleting files is for admins only."""
+    export = put(folders.allowed, "front.mp4")
+
+    with pytest.raises(Unauthorized):
+        await async_call(hass, "delete", hass_read_only_user, path=str(export))
+
+    assert export.exists()
+
+
+async def test_waits_for_the_file_integration(hass: HomeAssistant) -> None:
+    """Without the file integration, there is no action yet."""
+    assert not delete.SpookService(hass).async_register()
+    assert not hass.services.has_service("file", "delete")
