@@ -421,6 +421,59 @@ describe("the sidebar page", () => {
     );
   });
 
+  it("sends only what changed of a shortcut", async () => {
+    const { hass, state, callWS } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: false,
+        registered: true,
+      },
+    ];
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-shortcut="one"] [data-edit]').trigger("click");
+    await flushPromises();
+    // Another administrator makes it admin only, while this dialog is open.
+    state.shortcuts[0]!.require_admin = true;
+    await type("[data-shortcut-form] [data-name-field]", "System log");
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/sidebar_shortcuts/update",
+      shortcut_id: "one",
+      title: "System log",
+    });
+    expect(state.shortcuts[0]!.require_admin).toBe(true);
+  });
+
+  it("sends nothing for a shortcut left as it was", async () => {
+    const { hass, state, callWS } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-shortcut="one"] [data-edit]').trigger("click");
+    await flushPromises();
+    await press("[data-save]");
+
+    expect(callWS).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "spook/sidebar_shortcuts/update" }),
+    );
+    expect(inDialog("[data-shortcut-form]")).toBeNull();
+  });
+
   it("removes a shortcut", async () => {
     const { hass, state, callWS } = homeAssistant();
     state.shortcuts = [

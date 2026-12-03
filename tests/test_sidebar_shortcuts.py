@@ -18,10 +18,15 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import async_capture_events, async_fire_time_changed
 
 from homeassistant.components import frontend
-from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_FINAL_WRITE,
+    EVENT_HOMEASSISTANT_STARTED,
+    EVENT_PANELS_UPDATED,
+)
+from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -99,6 +104,22 @@ async def _ask(
 async def _create(client: MockHAClientWebSocket, **fields: Any) -> dict[str, Any]:
     """Add a shortcut, the tools one with these changes, and return the answer."""
     return await _ask(client, {"type": CREATE, **TOOLS, **fields})
+
+
+def _store(hass_storage: dict[str, Any], *shortcuts: dict[str, Any]) -> None:
+    """Put these shortcuts on disk, the way Spook writes them down."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"shortcuts": list(shortcuts)},
+    }
+
+
+async def _start(hass: HomeAssistant) -> None:
+    """Let Home Assistant finish starting, after it was set to not running."""
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
 
 
 async def _get_panels(client: MockHAClientWebSocket) -> dict[str, Any]:
@@ -389,6 +410,40 @@ async def test_changing_a_shortcut_changes_it_in_the_sidebar(
     assert shortcut["path"] == "config/tools/template"
 
 
+async def test_a_change_leaves_alone_what_it_does_not_name(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a new title sent alone keeps the shortcut admin only.
+
+    Another administrator can make it admin only after somebody opened the
+    form. That form sends only what it changed, never the old
+    `require_admin: false` along with a new name.
+    """
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    shortcut_id = (await _create(client, require_admin=False))["result"]["shortcuts"][
+        0
+    ]["shortcut_id"]
+    response = await _ask(
+        client, {"type": UPDATE, "shortcut_id": shortcut_id, "require_admin": True}
+    )
+    assert response["success"], response
+
+    response = await _ask(
+        client, {"type": UPDATE, "shortcut_id": shortcut_id, "title": "Templates"}
+    )
+
+    assert response["success"], response
+    [shortcut] = response["result"]["shortcuts"]
+    assert (shortcut["title"], shortcut["icon"], shortcut["path"]) == (
+        "Templates",
+        "mdi:hammer",
+        "config/tools",
+    )
+    assert shortcut["require_admin"] is True
+    assert _panels(hass)["config/tools"].require_admin is True
+
+
 async def test_a_shortcut_keeps_its_own_path(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
 ) -> None:
@@ -608,6 +663,123 @@ async def test_a_path_somebody_else_has_stays_theirs(
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert _panels(hass)["config/logs"].sidebar_title == "Theirs"
+
+
+async def test_shortcuts_wait_for_home_assistant_to_start(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    set_up_spook: Any,
+) -> None:
+    """Test a panel that registers after Spook set up keeps its path.
+
+    Like a `panel_custom` in YAML, set up after Spook. Had Spook's shortcut
+    been there first, that panel would fail, and somebody else's page with
+    it. So the shortcuts wait for Home Assistant to start, and the one whose
+    path is taken gives way. The changes kept for that panel stay too.
+    """
+    _store(
+        hass_storage,
+        {
+            "shortcut_id": "01J000",
+            "title": "Mine",
+            "icon": "mdi:ghost",
+            "path": "config/logs",
+            "require_admin": True,
+        },
+        {
+            "shortcut_id": "01J001",
+            "title": "Tools",
+            "icon": "mdi:hammer",
+            "path": "config/tools",
+            "require_admin": True,
+        },
+    )
+    hass.data[frontend.DATA_PANELS_CONFIG]["config/logs"] = {"icon": "mdi:file"}
+    hass.set_state(CoreState.not_running)
+
+    await set_up_spook()
+    assert "config/tools" not in _panels(hass)
+    frontend.async_register_built_in_panel(
+        hass, "custom", "Theirs", "mdi:math-log", frontend_url_path="config/logs"
+    )
+    await _start(hass)
+
+    assert _panels(hass)["config/logs"].sidebar_title == "Theirs"
+    assert hass.data[frontend.DATA_PANELS_CONFIG]["config/logs"] == {"icon": "mdi:file"}
+    assert _panels(hass)["config/tools"].sidebar_title == "Tools"
+    client = await hass_ws_client(hass)
+    shortcuts = (await _ask(client, {"type": LIST}))["result"]["shortcuts"]
+    assert [shortcut["registered"] for shortcut in shortcuts] == [False, True]
+
+
+async def test_unloading_before_start_leaves_nothing_behind(
+    hass: HomeAssistant, hass_storage: dict[str, Any], set_up_spook: Any
+) -> None:
+    """Test a Spook unloaded before Home Assistant started puts nothing there."""
+    _store(
+        hass_storage,
+        {
+            "shortcut_id": "01J001",
+            "title": "Tools",
+            "icon": "mdi:hammer",
+            "path": "config/tools",
+            "require_admin": True,
+        },
+    )
+    hass.set_state(CoreState.not_running)
+    entry: MockConfigEntry = await set_up_spook()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await _start(hass)
+
+    assert "config/tools" not in _panels(hass)
+
+
+async def test_a_shortcut_out_of_the_sidebar_still_tells_the_frontends(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    set_up_spook: Any,
+) -> None:
+    """Test changing a shortcut with no panel tells every frontend all the same.
+
+    Its panel does not change, so Home Assistant would tell nobody, and
+    Spook's page in another tab would keep showing it as it was. One with a
+    panel is told by Home Assistant, once.
+    """
+    frontend.async_register_built_in_panel(
+        hass, "custom", "Theirs", "mdi:math-log", frontend_url_path="config/logs"
+    )
+    _store(
+        hass_storage,
+        {
+            "shortcut_id": "01J000",
+            "title": "Mine",
+            "icon": "mdi:ghost",
+            "path": "config/logs",
+            "require_admin": True,
+        },
+    )
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    updates = async_capture_events(hass, EVENT_PANELS_UPDATED)
+
+    response = await _ask(
+        client, {"type": UPDATE, "shortcut_id": "01J000", "title": "Logs"}
+    )
+    assert response["success"], response
+    assert len(updates) == 1
+
+    updates.clear()
+    response = await _ask(client, {"type": DELETE, "shortcut_id": "01J000"})
+    assert response["success"], response
+    assert len(updates) == 1
+
+    updates.clear()
+    response = await _create(client)
+    assert response["success"], response
+    assert len(updates) == 1
 
 
 async def test_changes_left_at_a_free_path_do_not_change_a_shortcut(

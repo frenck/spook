@@ -10,7 +10,9 @@
  * The shortcuts are Spook's, asked with `spook/sidebar_shortcuts/list`.
  * Every change answers with all of them, so it shows at once. One made
  * elsewhere, by an assistant or in another tab, is a panel too: Home
- * Assistant sends new `hass.panels` for it, and they are asked again.
+ * Assistant sends new `hass.panels` for it, and they are asked again. One
+ * out of the sidebar has no panel, so Spook tells Home Assistant to send
+ * them all the same.
  */
 import {
   fetchSpookSidebarShortcuts,
@@ -106,7 +108,7 @@ export const useSidebar = () => {
 
   const updateShortcut = async (
     shortcutId: string,
-    fields: SpookSidebarShortcutFields,
+    fields: Partial<SpookSidebarShortcutFields>,
   ) => take(await updateSpookSidebarShortcut(hass.value, shortcutId, fields));
 
   const deleteShortcut = async (shortcutId: string) =>

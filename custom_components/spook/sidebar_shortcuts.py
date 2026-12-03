@@ -29,7 +29,9 @@ import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.components import frontend
+from homeassistant.const import EVENT_PANELS_UPDATED
 from homeassistant.core import callback
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.ulid import ulid_now
@@ -252,6 +254,7 @@ class SidebarShortcuts:
         # somebody else had first is not.
         self._registered: set[str] = set()
         self._running = False
+        self._cancel_start: CALLBACK_TYPE | None = None
 
     @property
     def is_written_down(self) -> bool:
@@ -264,13 +267,39 @@ class SidebarShortcuts:
         return list(self._shortcuts.values())
 
     @callback
+    def shortcut(self, shortcut_id: str) -> SidebarShortcut:
+        """Return one shortcut.
+
+        Raises `SidebarShortcutError` for a shortcut Spook does not have.
+        """
+        if (shortcut := self._shortcuts.get(shortcut_id)) is None:
+            raise SidebarShortcutError(NOT_FOUND)
+
+        return shortcut
+
+    @callback
     def is_registered(self, shortcut_id: str) -> bool:
         """Return whether this shortcut is in the sidebar right now."""
         return shortcut_id in self._registered
 
     @callback
     def async_start(self) -> None:
-        """Put every shortcut in the sidebar."""
+        """Put every shortcut in the sidebar, once Home Assistant has started.
+
+        Not at once: a `panel_custom` in YAML, or a panel of another
+        integration, can register after Spook sets up. Finding its path
+        taken, that one would fail, and break somebody else's page. Once
+        Home Assistant has started, every panel is in place, and a clash
+        shows on Spook's side, where the shortcut gives way.
+
+        A reload of Spook comes after that, and puts them there at once.
+        """
+        self._cancel_start = async_at_started(self._hass, self._async_started)
+
+    @callback
+    def _async_started(self, _hass: HomeAssistant) -> None:
+        """Put every shortcut in the sidebar, now every other panel is there."""
+        self._cancel_start = None
         self._running = True
         for shortcut in self._shortcuts.values():
             self._async_register(shortcut)
@@ -279,8 +308,13 @@ class SidebarShortcuts:
     def async_stop(self) -> None:
         """Take every shortcut out of the sidebar, for Spook unloading.
 
-        They stay on disk, and come back with the next setup.
+        They stay on disk, and come back with the next setup. One that
+        unloads before Home Assistant started never put them there.
         """
+        if self._cancel_start is not None:
+            self._cancel_start()
+            self._cancel_start = None
+
         self._running = False
         for shortcut_id in list(self._registered):
             self._async_unregister(self._shortcuts[shortcut_id])
@@ -308,6 +342,7 @@ class SidebarShortcuts:
         self._async_schedule_save()
         if self._running:
             self._async_register(shortcut)
+        self._async_tell_frontends(shortcut)
 
         return shortcut
 
@@ -342,12 +377,15 @@ class SidebarShortcuts:
         # Out of the sidebar under the old path, in under the new one. The
         # same path is registered again over itself, which also gives one
         # that had its path taken at startup another try.
+        was_registered = self.is_registered(shortcut_id)
         if path != current.path:
             self._async_unregister(current)
         self._shortcuts[shortcut_id] = changed
         self._async_schedule_save()
         if self._running:
             self._async_register(changed)
+        if not was_registered:
+            self._async_tell_frontends(changed)
 
         return changed
 
@@ -360,7 +398,10 @@ class SidebarShortcuts:
         if (shortcut := self._shortcuts.pop(shortcut_id, None)) is None:
             raise SidebarShortcutError(NOT_FOUND)
 
-        self._async_unregister(shortcut)
+        if self.is_registered(shortcut_id):
+            self._async_unregister(shortcut)
+        else:
+            self._async_tell_frontends(shortcut)
         self._async_schedule_save()
 
     @callback
@@ -381,9 +422,10 @@ class SidebarShortcuts:
     def _async_register(self, shortcut: SidebarShortcut) -> None:
         """Put one shortcut in the sidebar, unless its path is somebody else's.
 
-        A path is somebody else's when a panel was there before Spook set
-        up, like one made with `panel_custom` in YAML for the same page. That
-        one stays, and Spook's waits until it is changed or the next start.
+        A path is somebody else's when a panel was there by the time Home
+        Assistant started, like one made with `panel_custom` in YAML for the
+        same page. That one stays, and Spook's waits until it is changed or
+        the next start.
         """
         already_ours = shortcut.shortcut_id in self._registered
         try:
@@ -414,6 +456,20 @@ class SidebarShortcuts:
         # through Spook, never through those, so they go.
         if stale := async_get_panel_changes(self._hass, shortcut.path):
             async_set_panel_changes(self._hass, shortcut.path, dict.fromkeys(stale))
+
+    @callback
+    def _async_tell_frontends(self, shortcut: SidebarShortcut) -> None:
+        """Tell every open frontend a shortcut changed, when its panel did not.
+
+        A shortcut out of the sidebar has no panel. Adding, changing or
+        removing it changes no panel either, so Home Assistant tells nobody,
+        and Spook's page in another tab would keep showing the old one.
+        Spook's page asks the shortcuts again whenever the panels change,
+        so Spook says they did. The frontends ask for the panels again, and
+        find them the same.
+        """
+        if not self.is_registered(shortcut.shortcut_id):
+            self._hass.bus.async_fire(EVENT_PANELS_UPDATED)
 
     @callback
     def _async_unregister(self, shortcut: SidebarShortcut) -> None:
@@ -468,7 +524,8 @@ def async_describe_sidebar_shortcuts(hass: HomeAssistant) -> dict[str, Any]:
     """Return every shortcut, in the order they were added.
 
     `registered` is false for one that is not in the sidebar, because
-    something else had a page at its path when Spook set up.
+    something else had a page at its path when Home Assistant started, or
+    Home Assistant has not started yet.
     """
     shortcuts = async_get_sidebar_shortcuts(hass)
     return {
@@ -481,7 +538,7 @@ def async_describe_sidebar_shortcuts(hass: HomeAssistant) -> dict[str, Any]:
 
 
 async def async_setup_sidebar_shortcuts(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Load the shortcuts, and put them in the sidebar.
+    """Load the shortcuts, and put them in the sidebar once Home Assistant started.
 
     Loaded once and then kept, reloads included, for the same reason as the
     settings: a write waits a few seconds, and a reload that read the disk

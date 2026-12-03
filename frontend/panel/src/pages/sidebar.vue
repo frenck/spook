@@ -152,14 +152,37 @@ const refusal = ref<{ path: string; problem: SpookSidebarPathProblem }>();
 const codeOf = (error: unknown): string | undefined =>
   (error as { code?: string } | undefined)?.code;
 
+/**
+ * What the dialog changed of the shortcut it opened with. The rest is left
+ * out, so it stays the way it is now: another administrator may have made
+ * the shortcut admin only meanwhile, and sending the old value back would
+ * open it to everybody again.
+ */
+const changedFields = (
+  opened: SpookSidebarShortcut,
+  fields: SpookSidebarShortcutFields,
+): Partial<SpookSidebarShortcutFields> =>
+  Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) =>
+        opened[key as keyof SpookSidebarShortcutFields] !== value,
+    ),
+  );
+
 const saveShortcut = async (fields: SpookSidebarShortcutFields) => {
   const current = shortcutEditing.value;
+  const changes = current ? changedFields(current, fields) : fields;
+  if (current && Object.keys(changes).length === 0) {
+    shortcutOpen.value = false;
+    return;
+  }
+
   const started = session;
   clearTimeout(retryTimer);
   busy.value = true;
   try {
     if (current) {
-      await updateShortcut(current.shortcut_id, fields);
+      await updateShortcut(current.shortcut_id, changes);
     } else {
       await createShortcut(fields);
     }
