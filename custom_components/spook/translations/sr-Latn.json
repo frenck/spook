@@ -12,7 +12,12 @@
             "install_failed": "Marketplace nije instalirao {name}: {error}",
             "start_failed": "{name} je instaliran, ali njegovo podešavanje nije pokrenuto: {error}",
             "set_up": "{name} je instaliran i sam se podesio za ovaj uređaj.",
-            "ended_on_its_own": "{name} je instaliran. Njegovo podešavanje se završilo samo od sebe pre nego što je moglo da se prikaže. Pronađite {name} pod **Podešavanja** > **Uređaji i servisi** da biste ga podesili."
+            "ended_on_its_own": "{name} je instaliran. Njegovo podešavanje se završilo samo od sebe pre nego što je moglo da se prikaže. Pronađite {name} pod **Podešavanja** > **Uređaji i servisi** da biste ga podesili.",
+            "not_accepted_built_in": "Podešavanje integracije {name} nije prihvatilo ovaj uređaj: {reason}\n\nSpook ga neće ponovo predlagati za ovaj uređaj dok se Home Assistant ponovo ne pokrene.",
+            "start_failed_built_in": "Podešavanje integracije {name} nije pokrenuto: {error}",
+            "set_up_built_in": "Integracija {name} se samostalno podesila za ovaj uređaj.",
+            "ended_on_its_own_built_in": "Podešavanje integracije {name} se samostalno završilo pre nego što je moglo da bude prikazano. Pronađite integraciju {name} u odeljku **Podešavanja** > **Uređaji i usluge** da biste je podesili.",
+            "no_infrared_emitter": "Integracija {name} šalje svoje komande putem infracrvenog predajnika, a Home Assistant trenutno nema nijedan. Kada ga bude imao, pronađite integraciju {name} u odeljku **Podešavanja** > **Uređaji i usluge** da biste je podesili."
         },
         "step": {
             "user": {
@@ -41,6 +46,15 @@
                 "title": "Instalirajte {name} u Marketplace-u",
                 "description": "Spook ne može da instalira {name} odavde.\n\n[Otvorite ga u Marketplace-u]({marketplace_url}) i instalirajte ga tamo. Zatim se vratite ovde i izaberite **Nastavi**.",
                 "submit": "Nastavi"
+            },
+            "choose": {
+                "title": "Izaberite integraciju",
+                "description": "Uređaj u blizini se oglašava kao: **{device}**. Home Assistant nema ugrađenu integraciju za njega. Više od jedne integracije iz prodavnice Marketplace je napravljeno za njega:\n\n{candidates}\n\nTo su prilagođene integracije i svaku od njih je napravio i održava njen autor. Home Assistant ih ne proverava, a Spook je samo proverio da li je svaka namenjena ovom uređaju. Spook ne bira umesto vas: navedene su po nazivu. Pogledajte njihova spremišta (repozitorijume) i izaberite onu koju želite ispod.\n\nJoš uvek ništa nije instalirano. Sledeći korak vam govori više o onoj koju ste izabrali.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})"
+            },
+            "explain_built_in": {
+                "title": "Pronađeno: {device}",
+                "description": "Prijemnik **{receiver}** je detektovao daljinski upravljač: **{device}**. Home Assistant ima ugrađenu integraciju za njega, **{name}**. Ništa ne treba da se instalira.\n\nSpook je prepoznao protokol kojim daljinski upravljač komunicira, a ne sam uređaj. Proizvođači prave uređaje i za druge brendove, tako da daljinski upravljač može da koristi protokol drugog proizvođača od onog koji piše na njegovoj nalepnici. Ako odgovara onome što imate, podesite ga.\n\nIzaberite **Podesi** da biste započeli podešavanje integracije {name}. Sistem će vas pitati koji predajnik šalje njene komande.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
+                "submit": "Podesi"
             }
         },
         "create_entry": {
@@ -614,6 +628,150 @@
         },
         "mobile_app_ask_duplicate_answers": {
             "message": "Nije moguće pitati sa istim odgovorom dva puta: ne bi se znalo koje dugme je pritisnuto. Dajte svakom odgovoru sopstveni tekst."
+        },
+        "backup_all_apps_and_apps": {
+            "message": "Navedite „Uključi sve aplikacije“ ili „Uključi aplikacije“, ne oba: sve aplikacije već obuhvataju one koje ste naveli."
+        },
+        "backup_apps_and_folders_need_supervisor": {
+            "message": "Aplikacije i fascikle ulaze u rezervnu kopiju samo uz Supervisor, kao što je slučaj na operativnom sistemu Home Assistant. Ovaj Home Assistant pravi rezervnu kopiju samo sebe: svojih podešavanja i, ako želite, svoje baze podataka."
+        },
+        "backup_busy": {
+            "message": "Rezervna kopija se trenutno pravi, otprema ili vraća ({state}). Jedna po jedna: pokušajte ponovo kada se to završi."
+        },
+        "backup_busy_stopped_after_failures": {
+            "message": "Pravljenje ili vraćanje rezervne kopije je započeto tokom brisanja, pa ostatak nije obrisan. Ništa još nije obrisano, a ove stavke nisu mogle biti obrisane sa svake lokacije: {failures}. Pokušajte ponovo kada se to završi."
+        },
+        "backup_busy_stopped_deleting": {
+            "message": "Pravljenje ili vraćanje rezervne kopije je započeto tokom brisanja, pa ostatak nije obrisan. Već obrisano: {deleted}. Pokušajte ponovo sa ostatkom kada se to završi."
+        },
+        "backup_busy_stopped_deleting_with_failures": {
+            "message": "Pravljenje ili vraćanje rezervne kopije je započeto tokom brisanja, pa ostatak nije obrisan. Već obrisano: {deleted}. Ove stavke nisu mogle biti obrisane sa svake lokacije: {failures}. Pokušajte ponovo sa ostatkom kada se to završi."
+        },
+        "backup_create_failed": {
+            "message": "Nije moguće napraviti rezervnu kopiju: {error}"
+        },
+        "backup_delete_failed": {
+            "message": "Nije svaka rezervna kopija mogla biti obrisana sa svake lokacije: {failures}. Sve ostalo je obrisano."
+        },
+        "backup_incomplete": {
+            "message": "Rezervna kopija {backup_id} je napravljena, ali bez: {missing}. Te stavke nisu mogle biti sačuvane u rezervnoj kopiji, a stranica rezervnih kopija prikazuje zašto."
+        },
+        "backup_location_unknown": {
+            "message": "U ovom Home Assistant-u ne postoji lokacija za rezervne kopije {locations}. Dostupne lokacije su: {available}."
+        },
+        "backup_locations_not_available": {
+            "message": "Nijedna od lokacija na koje idu automatske rezervne kopije trenutno nije dostupna: {locations}. Njihove integracije se možda još uvek pokreću ili više nisu podešene. Umesto toga navedite lokacije koje želite da koristite."
+        },
+        "backup_no_encryption_key": {
+            "message": "Nema ključa za šifrovanje kojim bi se šifrovala rezervna kopija. Home Assistant ga pravi kada podesite automatske rezervne kopije u odeljku Podešavanja > Sistem > Rezervne kopije. Podesite ih ili isključite opciju „Šifrovano“ za rezervnu kopiju bez šifrovanja."
+        },
+        "backup_no_location": {
+            "message": "Na ovom uređaju trenutno nema lokacije za rezervne kopije. Navedite lokacije na kojima će se čuvati rezervna kopija."
+        },
+        "backup_not_ready": {
+            "message": "Rezervne kopije za Home Assistant još nisu spremne. Pokušajte ponovo kada se Home Assistant pokrene."
+        },
+        "backup_not_stored": {
+            "message": "Rezervna kopija {backup_id} je napravljena, ali nije mogla biti sačuvana na: {locations}. Stranica rezervnih kopija prikazuje zašto."
+        },
+        "backup_purge_locations_not_listed": {
+            "message": "Ništa nije obrisano. Od ovih lokacija nije bilo moguće preuzeti spisak rezervnih kopija: {locations}. Rezervna kopija koja se čuva samo tamo bila bi preskočena prilikom brojanja najnovijih koje treba zadržati, pa bi neka novija mogla biti obrisana. Pokušajte ponovo kada ponovo budu dostupne."
+        },
+        "backup_purge_without_a_rule": {
+            "message": "Navedite koje rezervne kopije treba obrisati: unesite „Zadrži“, „Starije od“ ili oba."
+        },
+        "backup_starting": {
+            "message": "Home Assistant se još uvek pokreće, a rezervne kopije čekaju dok se to ne završi. Pokušajte ponovo za minut."
+        },
+        "entity_without_registry_entry": {
+            "message": "Entitet {entity_id} nema unos u registru, pa Home Assistant ne čuva podešavanja za njega. Entitet bez jedinstvenog ID-ja, poput nekih napravljenih u YAML-u, nema nijedan."
+        },
+        "http_ip_ban_disabled": {
+            "message": "Blokiranje IP adresa je isključeno u ovom Home Assistant-u, tako da nema zabrana za prikazivanje ili ukidanje. Uključeno je osim ako `ip_ban_enabled` nije postavljeno na false pod `http` u datoteci configuration.yaml."
+        },
+        "http_unban_not_saved": {
+            "message": "Zabrana je ukinuta dok se Home Assistant ponovo ne pokrene, ali nije mogla biti uklonjena iz datoteke {file}: {error}. Bez toga, ponovo se vraća nakon ponovnog pokretanja."
+        },
+        "media_source_delete_failed": {
+            "message": "Ove datoteke nisu mogle biti obrisane: {failures}. Ostale su obrisane ili uopšte nisu ni bile tamo."
+        },
+        "media_source_invalid_id": {
+            "message": "{media_content_id} nije fascikla niti datoteka u odeljku „Moji mediji“. Mora se nalaziti u jednoj od fascikli sa medijima ({media_dirs}) i ne sme voditi van nje."
+        },
+        "media_source_not_a_file": {
+            "message": "Ništa nije obrisano. Ovo su fascikle, a ne datoteke: {media_content_ids}. Umesto toga navedite datoteke u njima."
+        },
+        "media_source_not_a_folder": {
+            "message": "U odeljku „Moji mediji“ ne postoji fascikla {media_content_id}."
+        },
+        "media_source_not_local": {
+            "message": "{media_content_id} nije u odeljku „Moji mediji“, lokalnim medijima za Home Assistant. Navedite ID izvora medija koji počinje sa media-source://media_source/."
+        },
+        "media_source_read_failed": {
+            "message": "Fascikla {folder} u odeljku „Moji mediji“ nije mogla biti učitana: {error}. Ništa nije prikazano, umesto nepotpunog spiska bez njenih datoteka."
+        },
+        "media_source_not_ready": {
+            "message": "Mediji za Home Assistant još nisu spremni. Pokušajte ponovo kada se Home Assistant pokrene."
+        },
+        "search_entities_without_filters": {
+            "message": "Pretražujte po bar jednoj stavci: prostoriji, spratu, oznaci, uređaju, domenu, klasi uređaja ili integraciji."
+        },
+        "time_zone_in_yaml": {
+            "message": "Nije moguće promeniti vremensku zonu u {time_zone}: opšta podešavanja ovog Home Assistant-a su postavljena u datoteci configuration.yaml, pod `homeassistant:`. Promenite je tamo ili uklonite ta podešavanja iz datoteke configuration.yaml da biste ih menjali u podešavanjima i pomoću ove akcije."
+        },
+        "time_zone_unknown": {
+            "message": "Ne postoji vremenska zona pod nazivom {time_zone}. Koristite njen naziv iz baze podataka vremenskih zona, kao što su Europe/Amsterdam ili America/New_York."
+        },
+        "update_config_entry_without_changes": {
+            "message": "Nema ničega za ažuriranje: unesite novi naziv, izaberite da li da se onemoguće novi entiteti ili oba."
+        },
+        "update_install_all_failed": {
+            "message": "Nije svako ažuriranje moglo biti instalirano: {failures}. Ostala ažuriranja su ipak došla na red."
+        },
+        "update_no_update_entities": {
+            "message": "Cilj nema entitete za ažuriranje. Izaberite ažuriranja ili prostorije, uređaje, spratove ili oznake koje ih sadrže."
+        },
+        "zwave_js_driver_not_ready": {
+            "message": "Z-Wave JS još uvek nije povezan sa svojom mrežom. Pokušajte ponovo kada se poveže."
+        },
+        "zwave_js_network_not_loaded": {
+            "message": "Z-Wave mreža {title} nije učitana. Njene rute se mogu ponovo izgraditi kada bude učitana."
+        },
+        "zwave_js_no_networks_loaded": {
+            "message": "Nijedna Z-Wave mreža nije učitana, tako da nema ruta za ponovnu izgradnju."
+        },
+        "zwave_js_no_nodes": {
+            "message": "Cilj nema Z-Wave uređaje. Izaberite Z-Wave uređaje ili entitete, ili prostorije koje ih sadrže."
+        },
+        "zwave_js_node_not_found": {
+            "message": "Z-Wave uređaj u cilju nije poznat svojoj mreži: {error}"
+        },
+        "zwave_js_not_a_network": {
+            "message": "{config_entry_id} nije Z-Wave mreža. Izaberite unos integracije neke od njih."
+        },
+        "zwave_js_rebuild_node_routes_failed": {
+            "message": "Nije svakom uređaju ponovo izgrađena ruta: {failures}. Ostali uređaji su ipak došli na red."
+        },
+        "zwave_js_rebuild_routes_failed": {
+            "message": "Nije svaka Z-Wave mreža započela ponovnu izgradnju svojih ruta: {failures}."
+        },
+        "zwave_js_reinterview_node_failed": {
+            "message": "Nije od svakog uređaja moglo da se zatraži ponovno ispitivanje: {failures}. Ostali uređaji su ipak došli na red."
+        },
+        "helper_options_nothing_to_change": {
+            "message": "Nema ničega za promenu: navedite bar jedno od {fields}."
+        },
+        "helper_options_not_a_helper": {
+            "message": "{entity_id} nije pomoćnik integracije {integration}."
+        },
+        "helper_options_from_yaml": {
+            "message": "Entitet {entity_id} je podešen u YAML-u, pa se njegova podešavanja nalaze u vašoj konfiguraciji. Promenite ih tamo."
+        },
+        "helper_options_refused": {
+            "message": "Home Assistant nije prihvatio nova podešavanja za {entity_id}: {error}"
+        },
+        "threshold_needs_a_limit": {
+            "message": "Entitetu {entity_id} je potrebna donja granica, gornja granica ili obe. Uklanjanjem jedine koju ima ostaje bez ičega sa čim bi se poredio."
         }
     },
     "issues": {
@@ -1320,6 +1478,18 @@
         "unknown_yaml_helper_sources": {
             "title": "Nepoznati izvorni entiteti korišćeni u YAML pomoćniku: {helper}",
             "description": "Spook je pronašao duha u vašim pomoćnicima 👻\n\nPomoćnik {helper} (`{domain}`, `{entity_id}`) je podešen u YAML-u i radi na osnovu sledećih izvornih entiteta, koji su nepoznati Home Assistant-u:\n\n{sources}\n\nBez svojih izvora ovaj pomoćnik ne može da radi. Izvor koji se još uvek nije pojavio, kao što je senzor integracije koja se još pokreće, izgleda potpuno isto. Ako je to u pitanju, ova popravka će nestati sama od sebe čim se izvor pojavi.\n\nDa biste ovo ispravili, izmenite pomoćnika u vašoj YAML konfiguraciji: usmerite ga na entitet koji postoji ili uklonite pomoćnika. Zatim ponovo pokrenite Home Assistant ili ponovo učitajte pomoćnika ako može ponovo da se učita.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "lovelace_unknown_floor_references": {
+            "description": "Spook je pronašao duha u vašim kontrolnim tablama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću kontrolnu tablu:\n\n{dashboard}\n\nOva kontrolna tabla cilja sledeće spratove, koji su nepoznati za Home Assistant:\n\n{floors}\n\nOno što cilja sprat koji Home Assistant ne poznaje ne dopire ni do čega na njemu: akcija tamo ne radi ništa, kartica ne prikazuje ništa sa njega. Ovo se često dešava kada je sprat preimenovan ili uklonjen. Da biste ispravili ovu grešku, [uredite kontrolnu tablu]({edit}) i uklonite korišćenje ovih nepostojećih spratova ili izaberite sprat koji postoji.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznati spratovi korišćeni na kontrolnoj tabli: {dashboard}"
+        },
+        "lovelace_unknown_label_references": {
+            "description": "Spook je pronašao duha u vašim kontrolnim tablama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću kontrolnu tablu:\n\n{dashboard}\n\nOva kontrolna tabla cilja sledeće oznake, koje su nepoznate za Home Assistant:\n\n{labels}\n\n\nOno što cilja oznaku koju Home Assistant ne poznaje ne dopire ni do čega pomoću nje: akcija tamo ne radi ništa, kartica ne prikazuje ništa sa nje. Ovo se često dešava kada je oznaka preimenovana ili uklonjena. Da biste ispravili ovu grešku, [uredite kontrolnu tablu]({edit}) i uklonite korišćenje ovih nepostojećih oznaka ili izaberite oznaku koja postoji.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nepoznate oznake korišćene na kontrolnoj tabli: {dashboard}"
+        },
+        "spook_tools_not_selected": {
+            "title": "Spook alati nisu izabrani: {name}",
+            "description": "Spook je pronašao duha u vašim asistentima 👻\n\nU integraciji {name}, ovi asistenti imaju izabran **Home Assistant** API, ali ne i **Spook** API:\n\n{assistants}\n\nSpook alati za asistente su ranije dolazili uz administratorski API za Home Assistant, **Home Assistant** API. Sada imaju sopstveni API, **Spook**, pored **Assist** i **Home Assistant**, i asistent ih dobija tek kada se izabere **Spook**.\n\nDa biste im ponovo dali Spook alate, [otvorite {name}]({edit}) i izaberite **Spook** API u podešavanjima svakog od njih, pored **Home Assistant**.\n\nNiste zainteresovani za Spook alate tamo? Zanemarite ovaj problem.\n\nSpook 👻 Vaš pomoćnik."
         }
     },
     "services": {
@@ -3614,6 +3784,300 @@
             },
             "name": "Pitaj",
             "description": "Šalje obaveštenje sa dugmadima na telefone sa pratećom aplikacijom, čeka da neko dodirne jedno od njih i odgovara sa tim šta je dodirnuto."
+        },
+        "homeassistant_search_entities": {
+            "name": "Pretraži entitete",
+            "description": "Prikazuje spisak entiteta koji odgovaraju svemu po čemu pretražujete, kao što je svaki senzor baterije na tavanu. Uključeni su skriveni, konfiguracioni i dijagnostički entiteti. Odgovor ide direktno u cilj druge akcije.",
+            "fields": {
+                "area_id": {
+                    "name": "Prostorija",
+                    "description": "U jednoj od ovih prostorija. Entitet bez sopstvene prostorije nalazi se u prostoriji svog uređaja."
+                },
+                "floor_id": {
+                    "name": "Sprat",
+                    "description": "U prostoriji na jednom od ovih spratova."
+                },
+                "label_id": {
+                    "name": "Oznaka",
+                    "description": "Sa jednom od ovih oznaka, na samom entitetu, na njegovom uređaju ili na njegovoj prostoriji."
+                },
+                "device_id": {
+                    "name": "Uređaj",
+                    "description": "Koji pripada jednom od ovih uređaja."
+                },
+                "domain": {
+                    "name": "Domen",
+                    "description": "Iz jednog od ovih domena, dela ID-ja entiteta ispred tačke."
+                },
+                "device_class": {
+                    "name": "Klasa uređaja",
+                    "description": "Sa jednom od ovih klasa uređaja."
+                },
+                "integration": {
+                    "name": "Integracija",
+                    "description": "Koje obezbeđuje jedna od ovih integracija."
+                }
+            }
+        },
+        "homeassistant_set_time_zone": {
+            "name": "Postavi vremensku zonu",
+            "description": "Menja vremensku zonu za Home Assistant, isto kao kada je promenite u podešavanjima. Za dom koji se kreće, poput kampera ili broda.",
+            "fields": {
+                "time_zone": {
+                    "name": "Vremenska zona",
+                    "description": "Vremenska zona na koju treba preći, prema njenom nazivu u bazi podataka vremenskih zona, kao što je Europe/Amsterdam."
+                }
+            }
+        },
+        "homeassistant_list_config_entries": {
+            "name": "Lista integracija",
+            "description": "Prikazuje listu unosa integracija, onih na kontrolnoj tabli integracija, sa njihovim stanjem, kao što su učitano ili čeka ponovni pokušaj. Nikada njihove lozinke, tokene ili druga podešavanja.",
+            "fields": {
+                "domain": {
+                    "name": "Integracija",
+                    "description": "Prikaži samo unose ovih integracija, po domenu."
+                },
+                "state": {
+                    "name": "Stanje",
+                    "description": "Prikaži samo unose u jednom od ovih stanja."
+                }
+            }
+        },
+        "homeassistant_update_config_entry": {
+            "name": "Ažuriraj integraciju",
+            "description": "Preimenuje unos integracije ili menja to da li se novi entiteti koje pronađe dodaju kao onemogućeni. Menja se samo ono što popunite.",
+            "fields": {
+                "config_entry_id": {
+                    "name": "Unos integracije",
+                    "description": "Unos integracije koji treba ažurirati."
+                },
+                "title": {
+                    "name": "Naziv",
+                    "description": "Novi naziv unosa integracije."
+                },
+                "disable_new_entities": {
+                    "name": "Onemogući nove entitete",
+                    "description": "Uključite da bi se entiteti koje integracija pronađe od sada dodavali kao onemogućeni. Isključite da bi se ponovo dodavali kao omogućeni."
+                }
+            }
+        },
+        "homeassistant_get_entity_registry_entry": {
+            "name": "Preuzmi podešavanja entiteta",
+            "description": "Preuzima unos u registru za entitet: njegov jedinstveni ID, integraciju, uređaj, prostoriju, oznake, kao i naziv i ikonu koji su mu postavljeni. Važi i za onemogućene entitete.",
+            "fields": {
+                "entity_id": {
+                    "name": "Entitet",
+                    "description": "Entitet za koji treba preuzeti unos u registru."
+                }
+            }
+        },
+        "homeassistant_list_users": {
+            "name": "Lista korisnika",
+            "description": "Prikazuje listu korisnika koji mogu da se prijave u Home Assistant, po imenu: da li su administratori, aktivni ili mogu da se prijave samo sa kućne mreže.",
+            "fields": {
+                "include_system_generated": {
+                    "name": "Uključi sistemske korisnike",
+                    "description": "Navedi i korisnike koje je Home Assistant napravio za sopstvene potrebe, kao što je nalog za Supervisor."
+                }
+            }
+        },
+        "http_list_bans": {
+            "name": "Navedi zabranjene IP adrese",
+            "description": "Navodi IP adrese koje je Home Assistant zabranio nakon previše neuspelih prijava, počevši od najstarije zabrane."
+        },
+        "http_unban_ip": {
+            "name": "Ukloni zabranu za IP adresu",
+            "description": "Uklanja zabranu sa IP adresa koje je Home Assistant zabranio nakon previše neuspelih prijava. Deluje odmah, bez potrebe za ponovnim pokretanjem, i ostaje na snazi i nakon njega.",
+            "fields": {
+                "ip_address": {
+                    "name": "IP adresa",
+                    "description": "IP adrese sa kojih treba ukloniti zabranu. Adresa koja nije zabranjena se preskače; odgovor navodi sa kojih adresa je zabrana uklonjena."
+                }
+            }
+        },
+        "backup_list": {
+            "name": "Navedi rezervne kopije",
+            "description": "Navodi sve rezervne kopije, počevši od najnovije, onako kako ih prikazuje stranica za rezervne kopije: gde je svaka sačuvana, da li je šifrovana, da li je napravljena automatski i šta sadrži."
+        },
+        "backup_delete": {
+            "name": "Obriši rezervne kopije",
+            "description": "Briše rezervne kopije sa svake lokacije na kojoj su sačuvane, kao i brisanje na stranici za rezervne kopije. Rezervna kopija koja ne postoji se preskače.",
+            "fields": {
+                "backup_id": {
+                    "name": "ID rezervne kopije",
+                    "description": "ID-jevi rezervnih kopija koje treba obrisati. Daje ih akcija „Navedi rezervne kopije”."
+                }
+            }
+        },
+        "backup_purge": {
+            "name": "Očisti rezervne kopije",
+            "description": "Briše stare rezervne kopije po pravilu: zadržava određeni broj najnovijih, briše starije od zadatog vremena ili oboje. Navedite „Zadrži”, „Starije od” ili oboje. Za razliku od podešavanja rezervnih kopija, briše i one napravljene ručno.",
+            "fields": {
+                "keep": {
+                    "name": "Zadrži",
+                    "description": "Koliko najnovijih rezervnih kopija treba zadržati, bez obzira na njihovu starost. Ako se izostavi, ostaje najnovija."
+                },
+                "older_than": {
+                    "name": "Starije od",
+                    "description": "Briše samo rezervne kopije starije od ovog vremena. Najnovija rezervna kopija uvek ostaje, bez obzira na starost. Kada je navedeno i polje „Zadrži”, rezervna kopija se briše samo ako je istovremeno starija od ovog vremena i nije među najnovijima koje treba zadržati."
+                },
+                "automatic": {
+                    "name": "Automatske rezervne kopije",
+                    "description": "Uključeno: samo rezervne kopije napravljene pomoću podešavanja za automatske rezervne kopije. Isključeno: samo one napravljene na drugi način, na primer ručno. Izostavite za sve rezervne kopije."
+                },
+                "dry_run": {
+                    "name": "Probno pokretanje",
+                    "description": "Određuje šta treba obrisati, ali ne briše ništa. Odgovor navodi šta bi bilo obrisano."
+                }
+            }
+        },
+        "backup_create_manual": {
+            "name": "Kreiraj ručnu rezervnu kopiju",
+            "description": "Kreira rezervnu kopiju sa sadržajem i lokacijom čuvanja po vašem izboru, što stranica za rezervne kopije naziva ručnom rezervnom kopijom. Čeka dok se kreiranje rezervne kopije ne završi.",
+            "fields": {
+                "name": {
+                    "name": "Naziv",
+                    "description": "Naziv rezervne kopije. Izostavite za naziv koji dodeljuje Home Assistant."
+                },
+                "locations": {
+                    "name": "Lokacije",
+                    "description": "Gde sačuvati rezervnu kopiju, prema ID-ju svake lokacije, kao što su backup.local ili cloud.cloud. Izostavite da biste koristili lokacije iz podešavanja za automatske rezervne kopije ili ovaj uređaj ako one nisu podešene."
+                },
+                "include_database": {
+                    "name": "Uključi bazu podataka",
+                    "description": "Istorija sistema Home Assistant, njegova baza podataka."
+                },
+                "include_all_apps": {
+                    "name": "Uključi sve aplikacije",
+                    "description": "Sve instalirane aplikacije. Dostupno samo uz Supervisor, kao što je na Home Assistant Operating System-u."
+                },
+                "include_apps": {
+                    "name": "Uključi aplikacije",
+                    "description": "Aplikacije koje treba uključiti, prema njihovom identifikatoru (slug), kao što je core_mosquitto. Dostupno samo uz Supervisor."
+                },
+                "include_folders": {
+                    "name": "Uključi fascikle",
+                    "description": "Fascikle koje treba uključiti. Dostupno samo uz Supervisor."
+                },
+                "encrypted": {
+                    "name": "Šifrovano",
+                    "description": "Šifruje rezervnu kopiju pomoću ključa za šifrovanje iz podešavanja za automatske rezervne kopije, kao što to radi stranica za rezervne kopije. Ako se izostavi, šifruje se kada postoji ključ, a ne šifruje se kada ga još nema. Ako je uključeno, odbija radnju bez ključa. Lokacija podešena da čuva rezervne kopije nešifrovano dobija svoju kopiju nešifrovanu."
+                }
+            }
+        },
+        "update_install_all": {
+            "name": "Instaliraj sva ažuriranja",
+            "description": "Instalira svako dostupno ažuriranje za izabranu ciljnu stavku, jedno po jedno. Ono što je već ažurno, preskočeno, zauzeto ili ne može da se instalira ostavlja se po strani, a jedno neuspelo ažuriranje ne zaustavlja ostala. Ažuriranja samog sistema Home Assistant, njegovog operativnog sistema i komponente Supervisor su izostavljena: oni se ponovo pokreću na pola procesa.",
+            "fields": {
+                "backup": {
+                    "name": "Rezervna kopija",
+                    "description": "Kreira rezervnu kopiju pre svake instalacije, za ažuriranja koja to podržavaju. Ostala se instaliraju bez nje."
+                }
+            }
+        },
+        "update_get_release_notes": {
+            "name": "Preuzmi beleške o izdanju",
+            "description": "Preuzima beleške o izdanju za ažuriranja, one koje prikazuje prozor za ažuriranje, zajedno sa instaliranom i najnovijom verzijom, sažetkom i vezom."
+        },
+        "media_source_list_media": {
+            "name": "Navedi medije",
+            "description": "Navodi medijske datoteke u fascikli u okviru „Moji mediji”, lokalnim medijima sistema Home Assistant, počevši od najstarije: sa njihovom veličinom, vremenom poslednje izmene i vrstom medija kojoj pripadaju.",
+            "fields": {
+                "media_content_id": {
+                    "name": "Fascikla",
+                    "description": "Fascikla čiji sadržaj treba navesti, prema njenom ID-ju medijskog izvora. Izostavite za osnovni nivo sekcije „Moji mediji”."
+                },
+                "recursive": {
+                    "name": "Rekurzivno",
+                    "description": "Navedi i datoteke u fasciklama unutar nje, do najnižeg nivoa."
+                },
+                "older_than": {
+                    "name": "Starije od",
+                    "description": "Navedi samo datoteke koje su poslednji put izmenjene pre više od ovog vremena."
+                }
+            }
+        },
+        "media_source_delete_media": {
+            "name": "Obriši medije",
+            "description": "Briše datoteke iz sekcije „Moji mediji”, lokalnih medija sistema Home Assistant, kao i brisanje u pregledaču medija. Datoteka koja ne postoji se preskače.",
+            "fields": {
+                "media_content_id": {
+                    "name": "Datoteka",
+                    "description": "Datoteke koje treba obrisati, prema njihovom ID-ju medijskog izvora. Daje ih akcija „Navedi medije”."
+                }
+            }
+        },
+        "persistent_notification_list": {
+            "name": "Navedi obaveštenja",
+            "description": "Navodi trajna obaveštenja, počevši od najstarijeg: ona koja se nalaze pod „Obaveštenja” u bočnoj traci, sa njihovim ID-jem, naslovom, porukom i vremenom kreiranja."
+        },
+        "zwave_js_rebuild_node_routes": {
+            "name": "Ponovo izgradi rute uređaja",
+            "description": "Ponovo gradi rute Z-Wave uređaja, jedan po jedan uređaj, onako kako to radi opcija „Ponovo izgradi rute” na stranici uređaja. Jedan neuspeli ne zaustavlja ostale.",
+            "fields": {
+                "area_id": {
+                    "name": "Prostorije",
+                    "description": "Z-Wave uređaji u ovim prostorijama."
+                },
+                "device_id": {
+                    "name": "Uređaji",
+                    "description": "Z-Wave uređaji."
+                },
+                "entity_id": {
+                    "name": "Entiteti",
+                    "description": "Z-Wave uređaji ovih entiteta."
+                }
+            }
+        },
+        "zwave_js_rebuild_routes": {
+            "name": "Ponovo izgradi mrežne rute",
+            "description": "Pokreće ponovnu izgradnju ruta svakog uređaja u Z-Wave mreži, onako kako to radi opcija „Ponovo izgradi” na stranici podešavanja za Z-Wave. Ne čeka da se ponovna izgradnja završi, što traje od nekoliko minuta do nekoliko sati.",
+            "fields": {
+                "config_entry_id": {
+                    "name": "Mreža",
+                    "description": "Z-Wave mreža čije rute treba ponovo izgraditi. Ako se izostavi, pokreće se za svaku učitanu Z-Wave mrežu."
+                }
+            }
+        },
+        "zwave_js_reinterview_node": {
+            "name": "Ponovo ispitaj uređaje",
+            "description": "Zahteva ponovno ispitivanje Z-Wave uređaja, jedan po jedan uređaj, onako kako to radi opcija „Ponovo ispitaj” na stranici uređaja. Ne čeka da se ispitivanja završe.",
+            "fields": {
+                "area_id": {
+                    "name": "Prostorije",
+                    "description": "Z-Wave uređaji u ovim prostorijama."
+                },
+                "device_id": {
+                    "name": "Uređaji",
+                    "description": "Z-Wave uređaji."
+                },
+                "entity_id": {
+                    "name": "Entiteti",
+                    "description": "Z-Wave uređaji ovih entiteta."
+                }
+            }
+        },
+        "threshold_set_limits": {
+            "name": "Postavi ograničenja",
+            "description": "Menja donje ograničenje, gornje ograničenje ili histerezu pomoćnika praga, onako kako to radi njihov prozor sa opcijama. Ono što izostavite ostaje nepromenjeno. Svaki pomoćnik koji se izmeni ponovo se učitava.",
+            "fields": {
+                "entity_id": {
+                    "name": "Pomoćnici praga",
+                    "description": "Pomoćnici praga koje treba izmeniti, kreirani u korisničkom interfejsu."
+                },
+                "lower": {
+                    "name": "Donje ograničenje",
+                    "description": "Novo donje ograničenje. Koristite null u YAML-u da biste ga obrisali, tako da pomoćnik ima samo gornje ograničenje."
+                },
+                "upper": {
+                    "name": "Gornje ograničenje",
+                    "description": "Novo gornje ograničenje. Koristite null u YAML-u da biste ga obrisali, tako da pomoćnik ima samo donje ograničenje."
+                },
+                "hysteresis": {
+                    "name": "Histereza",
+                    "description": "Koliko daleko izvan ograničenja izvor mora da pređe pre nego što se pomoćnik uključi ili isključi."
+                }
+            }
         }
     },
     "conditions": {
@@ -3996,7 +4460,7 @@
                     "description": "Izostavi promene sa nedostupnih i nepoznatih stanja ili na njih, kako ponovno pokretanje sistema ili rutera ne bi aktiviralo akcije za sve stavke. Isključite ovu opciju ako želite da ih koristite u poljima „Sa stanja“ ili „Na stanje“."
                 },
                 "config_entry": {
-                    "name": "Stavka integracije",
+                    "name": "Unos integracije",
                     "description": "Samo entiteti ove stavke integracije. Ako je cilj prazan, bira ih iz celog sistema."
                 },
                 "integration": {
@@ -4043,6 +4507,18 @@
                 "thursday": "Četvrtak",
                 "tuesday": "Utorak",
                 "wednesday": "Sreda"
+            }
+        },
+        "config_entry_state": {
+            "options": {
+                "loaded": "Učitano",
+                "setup_error": "Podešavanje nije uspelo",
+                "migration_error": "Migracija nije uspela",
+                "setup_retry": "Čeka se ponovni pokušaj",
+                "not_loaded": "Nije učitano",
+                "failed_unload": "Uklanjanje nije uspelo",
+                "setup_in_progress": "Podešavanje u toku",
+                "unload_in_progress": "Uklanjanje u toku"
             }
         }
     },
@@ -4495,6 +4971,18 @@
             "template_unknown_state_references": {
                 "description": "Pronalazi šablone koji čekaju na stanje ili proveravaju stanje u kojem njihov entitet nikada nije.",
                 "name": "Nepoznata referencirana stanja u šablonima"
+            },
+            "lovelace_unknown_floor_references": {
+                "name": "Nepoznati referencirani spratovi na kontrolnim tablama",
+                "description": "Pronalazi kontrolne table koje ciljaju sprat koji više ne postoji."
+            },
+            "lovelace_unknown_label_references": {
+                "name": "Nepoznate referencirane oznake na kontrolnim tablama",
+                "description": "Pronalazi kontrolne table koje ciljaju oznaku koja više ne postoji."
+            },
+            "spook_tools_not_selected": {
+                "name": "Spook alati nisu izabrani",
+                "description": "Pronalazi agente za razgovor i MCP servere koji su imali Spook alate putem administratorskog API-ja, a nemaju izabran Spook API."
             }
         },
         "action_buttons_feature": {
@@ -4805,7 +5293,7 @@
         },
         "exclusions_page": {
             "intro": "Ono što je na ovoj listi izostavljam iz svojih popravki: nema problema za to i ništa nije ignorisano. Uklonite ga sa liste i njegove popravke se vraćaju kakve su bile, osim ako ga moja oznaka i dalje ne izuzima. Kada se primeni na sprat, prostoriju ili uređaj, to važi i za sve unutar njih.",
-            "title": "Izostavljeno",
+            "title": "Izuzeto",
             "how": "Dodajte je na nešto u Home Assistant-u, u njegovim podešavanjima, ili na više stavki odjednom pod Podešavanja, Entiteti ili Uređaji. Samo entitet, uređaj ili prostorija mogu imati oznaku: ostalo ide na listu.",
             "limits": "Pet pravila ne mogu ništa da izostave: ona prijavljuju jedan zajednički problem za sve što pronađu, kao ono za energiju. Ignorišite pojedinačni nalaz unutar njega ili isključite samo pravilo na stranici Pravila.",
             "manage_labels": "Upravljaj oznakama",
@@ -5215,7 +5703,11 @@
                     "description": "Prazna baterija, Zigbee ili Z-Wave uređaj koji je van mreže, ponovno pokretanje ili restart koji čeka, ili integracija koja stalno pokušava ponovo, dobijaju ovoliko sati pre nego što naruše moje zadovoljstvo.",
                     "name": "Računa se nakon"
                 },
-                "title": "Zadovoljstvo"
+                "title": "Zadovoljstvo",
+                "backup_late": {
+                    "name": "Rezervna kopija kasni",
+                    "description": "Automatska rezervna kopija može da kasni ovoliko dana u odnosu na raspored pre nego što postane zadocnela i pokvari moje raspoloženje."
+                }
             },
             "integrations": {
                 "failed_after": {
@@ -5280,8 +5772,8 @@
             "description": "Spook-ova sopstvena stranica u Home Assistant-u: koliko je Spook zadovoljan vašim domom i zašto, njegove popravke, pravila, ono što izuzima i njegova podešavanja. Otvorite je preko zupčanika na Spook-ovoj kartici u **Podešavanja** > **Uređaji i usluge**. Samo za administratore."
         },
         "discovery": {
-            "name": "Spook pronalazi uređaje iz Marketplace-a",
-            "description": "Spook osluškuje uređaje na vašoj mreži i putem Bluetooth-a kojima je potrebna prilagođena integracija sa Marketplace-a i prikazuje ih kao otkrivene u odeljku **Podešavanja** > **Uređaji i usluge**. Spook prepoznaje samo uređaje sa sopstvene pregledane liste i ništa se ne instalira dok ne izaberete **Instaliraj**.",
+            "name": "Spook pronalazi uređaje",
+            "description": "Spook osluškuje uređaje na vašoj mreži i putem Bluetooth-a kojima je potrebna prilagođena integracija iz Marketplace-а, kao i vaše infracrvene prijemnike za daljinske upravljače za koje Home Assistant ima integraciju. Prikazuje ih kao otkrivene pod **Podešavanja** > **Uređaji i servisi**. Spook prepoznaje samo uređaje sa svoje pregledane liste i ništa se ne instalira dok ne izaberete **Instaliraj**.",
             "disable_confirmation": "Spook prestaje da osluškuje i uklanja uređaje koje je pronašao. Integracije koje ste instalirali ostaju instalirane."
         }
     }
