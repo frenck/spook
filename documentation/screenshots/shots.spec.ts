@@ -916,6 +916,14 @@ const actions: Shot[] = [
     target: { entity_id: "climate.bedroom_thermostat" },
     data: { step: 0.5 },
   }),
+  action("climate.increase_humidity", {
+    target: { entity_id: "climate.bedroom_thermostat" },
+    data: { step: 5 },
+  }),
+  action("climate.decrease_humidity", {
+    target: { entity_id: "climate.bedroom_thermostat" },
+    data: { step: 5 },
+  }),
   action("water_heater.increase_temperature", {
     target: { entity_id: "water_heater.boiler" },
     data: { step: 5 },

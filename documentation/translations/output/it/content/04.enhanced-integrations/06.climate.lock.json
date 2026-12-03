@@ -5,36 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ab3841f88641ef52",
-      "source": "3ee3051ac8811d8a",
+      "hash": "c38f89ed09fa6a45",
+      "source": "be8563534f15cf3f",
       "glossary": {
         "action": "azione",
         "restart": "riavviare"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "614625e2ee70742e",
-      "source": "9f33d03c15924c39",
+      "hash": "e2882ec929d321e9",
+      "source": "116bb6cf1f20d753",
       "glossary": {
         "condition": "condizione",
         "integration": "integrazione",
         "restart": "riavviare",
         "template": "modello"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "cfc96e8501174bb4",
-      "source": "70feeb88f647f9ea",
+      "hash": "d9217e2537d281ea",
+      "source": "4156b1f41b44d7ac",
       "glossary": {
         "action": "azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
@@ -116,6 +116,83 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "increase-humidity",
+      "hash": "1f4c2b228dd2333a",
+      "source": "a7f563c9e1fa5f6c",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Step": "Passo",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "condition": "condizione",
+        "label": "etichetta",
+        "script": "script",
+        "template": "modello",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "integer": "intero",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-humidity",
+      "hash": "7d4837204824b52c",
+      "source": "79c17d9ad14a42ca",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Step": "Passo",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "condition": "condizione",
+        "label": "etichetta",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "integer": "intero",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "set-hvac-mode-for",

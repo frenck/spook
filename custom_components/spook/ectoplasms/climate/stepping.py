@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import voluptuous as vol
+
 from homeassistant.components.climate import (
     ATTR_TARGET_TEMP_HIGH,
     ATTR_TARGET_TEMP_LOW,
@@ -15,7 +17,15 @@ from homeassistant.components.climate import (
 from homeassistant.const import ATTR_TEMPERATURE
 
 from ...services import AbstractSpookEntityComponentService
-from ...setpoints import STEP_SCHEMA, moved_band, moved_setpoint, temperature_step
+from ...setpoints import (
+    CONF_STEP,
+    STEP_SCHEMA,
+    moved_band,
+    moved_humidity,
+    moved_setpoint,
+    temperature_step,
+    whole_percent,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall
@@ -108,3 +118,36 @@ class AbstractStepTemperatureService(
         # and on a platform that does one call at a time, that action would
         # wait for it for ever.
         await entity.async_set_temperature(**changes)
+
+
+class AbstractStepHumidityService(AbstractSpookEntityComponentService[ClimateEntity]):
+    """Shared half of stepping a thermostat's target humidity up and down.
+
+    For the thermostats that humidify or dry as well, in whole percentages,
+    the same as a humidifier. One that is off gets its target moved and stays
+    off, like a temperature step.
+    """
+
+    domain = DOMAIN
+    required_features = [ClimateEntityFeature.TARGET_HUMIDITY]
+    schema = {
+        vol.Optional(CONF_STEP): whole_percent,
+    }
+
+    #: Which way this one goes.
+    direction: int
+
+    async def async_handle_service(
+        self,
+        entity: ClimateEntity,
+        call: ServiceCall,
+    ) -> None:
+        """Handle the service call."""
+        moved = moved_humidity(entity, self.direction, call.data.get(CONF_STEP))
+        if moved is None:
+            return
+
+        # Straight to the thermostat, not through `climate.set_humidity`,
+        # which would wait on the lock this action already holds on a
+        # platform that does one call at a time.
+        await entity.async_set_humidity(moved)

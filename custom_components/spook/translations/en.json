@@ -2515,6 +2515,26 @@
         }
       }
     },
+    "climate_increase_humidity": {
+      "name": "Increase humidity",
+      "description": "Turns a thermostat's target humidity up a step, within its limits. A thermostat that is off stays off.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How many percent to change it by. Leave it out to use the thermostat's own step, or one percent when it has none."
+        }
+      }
+    },
+    "climate_decrease_humidity": {
+      "name": "Decrease humidity",
+      "description": "Turns a thermostat's target humidity down a step, within its limits. A thermostat that is off stays off.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How many percent to change it by. Leave it out to use the thermostat's own step, or one percent when it has none."
+        }
+      }
+    },
     "climate_set_hvac_mode_for": {
       "name": "Set HVAC mode for",
       "description": "Puts thermostats in a mode for a while, and back in the mode each had when the time is up.",

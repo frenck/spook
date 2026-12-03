@@ -176,6 +176,18 @@ Documentation: https://spook.boo/calendar#update-event
 
 ## climate
 
+### `climate.decrease_humidity`: Decrease humidity
+
+Turns a thermostat's target humidity down a step, within its limits. A thermostat that is off stays off.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to change it by. Leave it out to use the thermostat's own step, or one percent when it has none. Example: `5`.
+
+Documentation: https://spook.boo/climate#decrease-humidity
+
 ### `climate.decrease_temperature`: Decrease temperature
 
 Turns a thermostat's setpoint down a step, both setpoints for one that heats and cools. A thermostat that is off stays off.
@@ -187,6 +199,18 @@ Data:
 - `step` (optional, number, 0.1 to 10): How much to change it by. Leave it out to use the thermostat's own step, or half a degree (one in Fahrenheit) when it has none. Example: `0.5`.
 
 Documentation: https://spook.boo/climate#decrease-temperature
+
+### `climate.increase_humidity`: Increase humidity
+
+Turns a thermostat's target humidity up a step, within its limits. A thermostat that is off stays off.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to change it by. Leave it out to use the thermostat's own step, or one percent when it has none. Example: `5`.
+
+Documentation: https://spook.boo/climate#increase-humidity
 
 ### `climate.increase_temperature`: Increase temperature
 

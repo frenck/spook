@@ -5,36 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "91bcb6ba5a1d4c2f",
-      "source": "3ee3051ac8811d8a",
+      "hash": "7f91ef266af19107",
+      "source": "be8563534f15cf3f",
       "glossary": {
         "action": "Aktion",
         "restart": "neu starten"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "6a8c618404899b1f",
-      "source": "9f33d03c15924c39",
+      "hash": "32c131df47f632b5",
+      "source": "116bb6cf1f20d753",
       "glossary": {
         "condition": "Bedingung",
         "integration": "Integration",
         "restart": "neu starten",
         "template": "Template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "81fb40150acd0b22",
-      "source": "70feeb88f647f9ea",
+      "hash": "855b43ffa81556d7",
+      "source": "4156b1f41b44d7ac",
       "glossary": {
         "action": "Aktion"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
@@ -84,6 +84,51 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "increase-humidity",
+      "hash": "ceb7b2de434f2524",
+      "source": "a7f563c9e1fa5f6c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Step": "Schritt",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-humidity",
+      "hash": "cd3efac611969c1e",
+      "source": "79c17d9ad14a42ca",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Step": "Schritt",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "set-hvac-mode-for",

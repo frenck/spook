@@ -381,6 +381,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "climate-increase-humidity",
+      "hash": "40dc6e17a13d4513",
+      "source": "b83195d6dfbd309e",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-decrease-humidity",
+      "hash": "2a13dcaaaa18f711",
+      "source": "7768359921b2c5d9",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
       "id": "climate-next-preset-mode",
       "hash": "05d83846ec5af11f",
       "source": "075cec9559dd6235",
