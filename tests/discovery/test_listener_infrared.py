@@ -152,7 +152,9 @@ def _split(timings: list[int], *, idle_space: bool = False) -> list[list[int]]:
         if idle_space:
             bursts[-1].append(-IDLE)
         bursts.append([])
-    return bursts
+
+    # A press ending on a long space leaves nothing after it to hand over.
+    return [burst for burst in bursts if burst]
 
 
 def _unsigned(timings: list[int]) -> list[int]:

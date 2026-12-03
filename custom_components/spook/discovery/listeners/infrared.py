@@ -67,8 +67,10 @@ SHORTEST_FRAME: Final = 20
 # burst still decodes on its own.
 BURST_SECONDS: Final = 0.5
 
-# The most bursts of one press. Daikin ARC's lone header mark and its two
-# sections make three, the most of any protocol the library joins.
+# The most bursts kept, the newest included. Daikin ARC's lone header mark
+# and its two sections make three, the most of any protocol the library
+# joins. One more for a stray burst just before the press, another remote
+# for example: the join starts from the newest and leaves it out.
 MOST_BURSTS: Final = 4
 
 # The shortest quiet moment a receiver ends a burst on, in microseconds: the
