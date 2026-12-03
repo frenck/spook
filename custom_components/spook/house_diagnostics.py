@@ -1,0 +1,304 @@
+"""Spook - Your homie. The diagnostics of an integration, fit for an assistant.
+
+The same data the download button on an integration's page hands out, asked
+of the integration the way the diagnostics integration asks it. What goes to
+a model is a copy without anything under a key that looks like a secret, on
+top of what the integration redacted itself: an integration that forgot one
+should not leak it to a chat. And it is capped, with a path to drill into a
+part, as some integrations hand over megabytes.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+import dataclasses
+from datetime import date, datetime, time
+from enum import Enum
+import json
+import re
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.components.diagnostics import REDACTED
+from homeassistant.loader import async_get_integration
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+# Contained anywhere in a key, whatever its case: `api_key`, `accessToken`
+# and `client_secret` all match. That catches harmless keys too, like
+# `author` or `translation_key`, and that is the right side to be wrong on.
+SECRET_WORDS: Final = (
+    "token",
+    "password",
+    "passwd",
+    "passphrase",
+    "secret",
+    "key",
+    "auth",
+    "cookie",
+    "credential",
+    "private",
+    "bearer",
+)
+
+# Too short to look for inside a word: `pin` is in `ping`, `mapping` and
+# `spinner`. These only count as a whole part of a key, split on `_`, `-`
+# and camelCase, so `wifi_psk` and `userPin` match and `mapping` does not.
+SECRET_PARTS: Final = frozenset({"pin", "otp", "psk", "pwd"})
+
+_KEY_PARTS: Final = re.compile(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])")
+
+# Not a key, but a value that is one: a JSON web token or a bearer header,
+# under a key nobody would think to look at.
+_SECRET_VALUE: Final = re.compile(
+    r"^(Bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+)$", re.IGNORECASE
+)
+
+# A user and password in a URL, `http://admin:hunter2@192.168.1.2`.
+_URL_LOGIN: Final = re.compile(
+    r"(?P<scheme>[a-z][a-z0-9+.-]*://)[^/\s@]+@", re.IGNORECASE
+)
+
+# A query value of a URL, `?access_token=abc`. Whether its name is a secret
+# is up to the same check as a key.
+_QUERY_VALUE: Final = re.compile(
+    r"(?P<lead>[?&;])(?P<name>[^=&;#\s]+)=(?P<value>[^&;#\s]*)"
+)
+
+# About 5,000 tokens. Big enough for most integrations whole, small enough
+# that one with a device list of its own does not fill the conversation.
+MAX_CHARACTERS: Final = 20_000
+
+
+class NoDiagnostics(Exception):  # noqa: N818
+    """Raised when an integration has no diagnostics for its config entries."""
+
+
+def _is_secret_key(key: object) -> bool:
+    """Return whether a key looks like it holds a secret."""
+    text = str(key)
+    folded = text.casefold()
+    if any(word in folded for word in SECRET_WORDS):
+        return True
+
+    return any(part.casefold() in SECRET_PARTS for part in _KEY_PARTS.findall(text))
+
+
+def _without_secrets_in_text(text: str) -> str:
+    """Return a text without the secrets it can carry in a URL, or as a whole."""
+    if _SECRET_VALUE.match(text.strip()):
+        return REDACTED
+
+    text = _URL_LOGIN.sub(rf"\g<scheme>{REDACTED}@", text)
+
+    def _query_value(found: re.Match[str]) -> str:
+        if not _is_secret_key(found["name"]):
+            return found[0]
+        return f"{found['lead']}{found['name']}={REDACTED}"
+
+    return _QUERY_VALUE.sub(_query_value, text)
+
+
+def _as_plain(value: Any) -> Any:
+    """Return what an object holds as plain data, or None when it cannot say.
+
+    A dataclass by its fields, anything else by its own `as_dict`. Both are
+    then judged key by key like any other part, which their text would not
+    be: the text of a dataclass shows every field, a password included.
+    """
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        try:
+            return dataclasses.asdict(value)
+        # pylint: disable-next=broad-exception-caught
+        except Exception:  # noqa: BLE001
+            return None
+
+    if callable(as_dict := getattr(value, "as_dict", None)):
+        try:
+            return as_dict()
+        # An integration's own code, which can fail in any way it likes.
+        # pylint: disable-next=broad-exception-caught
+        except Exception:  # noqa: BLE001
+            return None
+
+    return None
+
+
+# What `_plain_leaf` returns for a value that is not one it knows.
+_NOT_A_LEAF: Final = object()
+
+
+def _plain_leaf(value: Any) -> Any:
+    """Return a value that holds nothing further as plain JSON.
+
+    A moment as its ISO text, bytes only as how many there are. Anything
+    else is no leaf, and says so with `_NOT_A_LEAF`.
+    """
+    if isinstance(value, str):
+        return _without_secrets_in_text(value)
+
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+
+    if isinstance(value, (datetime, date, time)):
+        return value.isoformat()
+
+    if isinstance(value, (bytes, bytearray)):
+        return f"<bytes of {len(value)}>"
+
+    return _NOT_A_LEAF
+
+
+def without_secrets(value: Any) -> Any:
+    """Return a copy that is plain JSON, with what looks secret redacted.
+
+    Sets and tuples become lists. Any other object gives its fields when it
+    can, and otherwise only the name of its type: never its text, which can
+    hold anything.
+    """
+    if isinstance(value, Mapping):
+        return {
+            str(key): REDACTED if _is_secret_key(key) else without_secrets(item)
+            for key, item in value.items()
+        }
+
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [without_secrets(item) for item in value]
+
+    if (leaf := _plain_leaf(value)) is not _NOT_A_LEAF:
+        return leaf
+
+    if isinstance(value, Enum):
+        return without_secrets(value.value)
+
+    if (plain := _as_plain(value)) is not None:
+        return without_secrets(plain)
+
+    return f"<{type(value).__name__}>"
+
+
+def fitted(part: Any) -> dict[str, Any]:
+    """Return a part as it fits the cap, and what to say when it did not.
+
+    Whole when it fits. A text is cut, as there is nothing in it to go into.
+    Anything else is outlined, with the way down.
+    """
+    if (characters := size(part)) <= MAX_CHARACTERS:
+        return {"diagnostics": part}
+
+    if isinstance(part, str):
+        return {
+            "diagnostics": part[:MAX_CHARACTERS],
+            "note": (
+                f"Cut at {MAX_CHARACTERS} of its {len(part)} characters, too "
+                "long to hand over whole."
+            ),
+        }
+
+    return {
+        "outline": outline(part),
+        "next": (
+            f"This part is {characters} characters, too big to hand over "
+            "whole. The outline shows what is in it. Ask again with a path "
+            "one step further down."
+        ),
+    }
+
+
+def at_path(value: Any, path: list[str]) -> Any:
+    """Return the part of the diagnostics the path points at.
+
+    Each step is a key of an object, or the position of an item in a list,
+    counted from 0. Raises `KeyError` with the step that went nowhere, and
+    what was there to pick from.
+    """
+    for depth, step in enumerate(path):
+        if isinstance(value, dict) and step in value:
+            value = value[step]
+            continue
+
+        if isinstance(value, list) and step.isdigit() and int(step) < len(value):
+            value = value[int(step)]
+            continue
+
+        where = "/".join(path[:depth]) or "the top"
+        if isinstance(value, dict):
+            choices = f"its keys are: {', '.join(list(value)[:50])}"
+        elif isinstance(value, list):
+            choices = f"it is a list of {len(value)}, pick one by its position"
+        else:
+            choices = "it is a single value, there is nothing below it"
+        msg = f"There is no {step!r} at {where}: {choices}."
+        raise KeyError(msg)
+
+    return value
+
+
+# A text longer than this is said to be there, not shown, in an outline.
+_LONG_TEXT: Final = 200
+
+# An outline of a part with thousands of keys is too big all the same.
+_OUTLINE_ITEMS: Final = 100
+
+
+def outline(value: Any) -> Any:
+    """Return what is in a part, one level deep, instead of all of it.
+
+    As many keys or items as fit in the cap, halving until they do. The
+    size of the part, which `_shape` gives one level up, says when there
+    are more.
+    """
+    if not isinstance(value, (dict, list)):
+        return _shape(value)
+
+    shown = _OUTLINE_ITEMS
+    while True:
+        if isinstance(value, dict):
+            result: Any = {
+                key: _shape(item) for key, item in list(value.items())[:shown]
+            }
+        else:
+            result = [_shape(item) for item in value[:shown]]
+
+        if shown <= 1 or size(result) <= MAX_CHARACTERS:
+            return result
+        shown //= 2
+
+
+def _shape(value: Any) -> Any:
+    """Return a value as it is when small, or what it is when not."""
+    if isinstance(value, dict):
+        return f"object with {len(value)} keys"
+    if isinstance(value, list):
+        return f"list of {len(value)}"
+    if isinstance(value, str) and len(value) > _LONG_TEXT:
+        return f"text of {len(value)} characters"
+    return value
+
+
+def size(value: Any) -> int:
+    """Return how many characters the value is, as JSON."""
+    return len(json.dumps(value, ensure_ascii=False))
+
+
+async def async_entry_diagnostics(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> Mapping[str, Any]:
+    """Return the diagnostics of a config entry, as its integration gives them.
+
+    Through the integration's own diagnostics platform, the way the
+    diagnostics integration finds it. Raises `NoDiagnostics` when it has
+    none, and passes on whatever the integration raised itself.
+    """
+    integration = await async_get_integration(hass, entry.domain)
+    if not integration.platforms_exists(("diagnostics",)):
+        raise NoDiagnostics
+
+    platform = await integration.async_get_platform("diagnostics")
+    if (
+        get_diagnostics := getattr(platform, "async_get_config_entry_diagnostics", None)
+    ) is None:
+        raise NoDiagnostics
+
+    return await get_diagnostics(hass, entry)

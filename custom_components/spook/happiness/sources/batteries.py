@@ -38,7 +38,7 @@ _RECHARGEABLE_DOMAINS: Final = frozenset({"vacuum", "lawn_mower"})
 
 
 @dataclass(slots=True)
-class _BatteryDevice:
+class BatteryDevice:
     """The battery entities of one device, and whether it charges itself."""
 
     low_sensors: list[str] = field(default_factory=list)
@@ -60,26 +60,26 @@ def _is_rechargeable(entry: er.RegistryEntry) -> bool:
 
 
 @callback
-def _async_battery_devices(hass: HomeAssistant) -> dict[str, _BatteryDevice]:
+def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
     """Return every enabled device with a battery that does not charge itself.
 
     From the registries, not the states: a reload has every entity
     unavailable for a moment, and the device is still the same device.
     """
-    devices: dict[str, _BatteryDevice] = {}
+    devices: dict[str, BatteryDevice] = {}
     for entry in er.async_get(hass).entities.values():
         if entry.device_id is None:
             continue
 
         # A disabled charging sensor or robot still says what the device is.
         if _is_rechargeable(entry):
-            devices.setdefault(entry.device_id, _BatteryDevice()).rechargeable = True
+            devices.setdefault(entry.device_id, BatteryDevice()).rechargeable = True
             continue
 
         if entry.disabled or _device_class(entry) != _BATTERY:
             continue
 
-        device = devices.setdefault(entry.device_id, _BatteryDevice())
+        device = devices.setdefault(entry.device_id, BatteryDevice())
         if entry.platform in _RECHARGEABLE_PLATFORMS:
             device.rechargeable = True
         elif entry.domain == "binary_sensor":
@@ -120,7 +120,7 @@ def _low_or_cannot_say(readings: list[bool | None]) -> bool | None:
 
 @callback
 def _async_is_low(
-    hass: HomeAssistant, device: _BatteryDevice, low_at: int
+    hass: HomeAssistant, device: BatteryDevice, low_at: int
 ) -> bool | None:
     """Return whether the battery of a device is low, or None if it cannot say.
 
@@ -165,7 +165,7 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
     judged and keeps its timer. One that is not low any more, charges
     itself, or is gone starts over.
     """
-    devices = _async_battery_devices(hass)
+    devices = async_battery_devices(hass)
     lasts.async_forget_all_but(LOW_BATTERIES, devices)
     settings = async_get_settings(hass)
     low_at = settings.low_battery_level
