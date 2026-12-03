@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from custom_components.spook import llm as spook_llm
+from custom_components.spook import llm_tools
 import probatio
 import pytest
-from tests.ectoplasms.homeassistant.tools.conftest import llm_context, offered
+from tests.ectoplasms.homeassistant.tools.conftest import offered
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -122,11 +122,8 @@ def test_zone_tool_schemas_convert_plainly(hass: HomeAssistant) -> None:
     Home Assistant's own test of every schema only sees the tools that are
     always on offer, and these only are once the zones are set up.
     """
-    tools = spook_llm.async_get_tools(
-        hass, llm_context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert tools is not None
-    for tool in tools.tools:
+    tools = llm_tools.async_get_spook_tools(hass)
+    for tool in tools:
         if tool.name not in ZONE_TOOLS:
             continue
         schema = probatio.to_openapi(tool.parameters)

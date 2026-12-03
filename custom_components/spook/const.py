@@ -9,6 +9,11 @@ from homeassistant.const import Platform
 DOMAIN: Final = "spook"
 LOGGER = logging.getLogger(__package__)
 
+# Spook's own API for assistants, the way conversation agents and the MCP
+# server list it. The ID is what they keep once somebody selects it.
+LLM_API_ID: Final = DOMAIN
+LLM_API_NAME: Final = "Spook"
+
 # Only for the screenshots of the website (documentation/screenshots), whose
 # Home Assistant sets it. A few things in Spook wait a long while on purpose
 # before they speak up, and that home has minutes, not hours. With this on,

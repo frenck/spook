@@ -21,7 +21,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm as spook_llm, llm_tools
+from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.tools import create_helper
 from custom_components.spook.ectoplasms.input_boolean.services import create, delete
@@ -62,19 +62,8 @@ async def _call(
     hass: HomeAssistant, name: str, user: MockUser | None, **tool_args: Any
 ) -> ToolResult:
     """Call one of Spook's tools the way Home Assistant would."""
-    offered = spook_llm.async_get_tools(
-        hass,
-        LLMContext(
-            platform="test",
-            context=None,
-            language="en",
-            assistant="conversation",
-            device_id=None,
-        ),
-        spook_llm.LLM_API_HOME_ASSISTANT,
-    )
-    assert offered is not None
-    tool = next(tool for tool in offered.tools if tool.name == name)
+    offered = llm_tools.async_get_spook_tools(hass)
+    tool = next(tool for tool in offered if tool.name == name)
     return await tool.async_call(
         hass,
         ToolInput(tool_name=name, tool_args=tool_args),

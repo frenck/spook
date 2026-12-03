@@ -14,7 +14,7 @@ from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import dashboard_writing, llm as spook_llm, llm_tools
+from custom_components.spook import dashboard_writing, llm_tools
 from custom_components.spook.ectoplasms.lovelace.tools import (
     dashboard_problems as dashboard_problems_tool,
 )
@@ -84,9 +84,8 @@ async def _call(
         assistant="conversation",
         device_id=None,
     )
-    offered = spook_llm.async_get_tools(hass, context, spook_llm.LLM_API_HOME_ASSISTANT)
-    assert offered is not None
-    tool = next(tool for tool in offered.tools if tool.name == name)
+    offered = llm_tools.async_get_spook_tools(hass)
+    tool = next(tool for tool in offered if tool.name == name)
     return await tool.async_call(
         hass, ToolInput(tool_name=name, tool_args=tool_args), context
     )
@@ -178,20 +177,9 @@ async def _saved(hass: HomeAssistant, url_path: str = _KITCHEN) -> dict[str, Any
 
 def test_annotations_and_schemas(hass: HomeAssistant) -> None:
     """Test what reads says so, what writes says what kind, and schemas convert."""
-    offered = spook_llm.async_get_tools(
-        hass,
-        LLMContext(
-            platform="test",
-            context=None,
-            language="en",
-            assistant="conversation",
-            device_id=None,
-        ),
-        spook_llm.LLM_API_HOME_ASSISTANT,
-    )
-    assert offered is not None
+    offered = llm_tools.async_get_spook_tools(hass)
     names = {_LIST, _GET, _PROBLEMS, _RESOURCES, _SAVE_CARD, _SAVE_VIEW}
-    tools = {tool.name: tool for tool in offered.tools if tool.name in names}
+    tools = {tool.name: tool for tool in offered if tool.name in names}
 
     assert set(tools) == names
     for name in (_LIST, _GET, _PROBLEMS, _RESOURCES):

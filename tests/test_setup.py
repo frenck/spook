@@ -15,7 +15,11 @@ import logging
 import sys
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    MockUser,
+    async_fire_time_changed,
+)
 
 from homeassistant.config_entries import (
     SOURCE_USER,
@@ -31,7 +35,7 @@ from homeassistant.const import (
 from homeassistant.components.automation import EVENT_AUTOMATION_TRIGGERED
 from homeassistant.core import Context, CoreState
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir, llm
 from homeassistant.helpers.llm import LLMContext
 from homeassistant.util import dt as dt_util
 from homeassistant.loader import (
@@ -43,7 +47,7 @@ from homeassistant.loader import (
 import custom_components
 from custom_components import spook
 from custom_components.spook.automation_runs import async_get_automation_runs
-from custom_components.spook.const import DOMAIN
+from custom_components.spook.const import DOMAIN, LLM_API_ID
 from custom_components.spook.device_availability import DATA_DEVICE_AVAILABILITY
 from custom_components.spook.ectoplasms.light.fading import DATA_LIGHT_FADES
 from custom_components.spook.ectoplasms.media_player.fading import (
@@ -61,7 +65,6 @@ from custom_components.spook.entity_renames import (
 )
 from custom_components.spook.happiness.gathering import DATA_HAPPINESS
 from custom_components.spook.happiness.lasts import STORAGE_KEY as LASTS_KEY
-from custom_components.spook.llm import LLM_API_HOME_ASSISTANT, async_get_tools
 from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.run_history import async_get_run_history
 from custom_components.spook.timed_states import (
@@ -424,6 +427,7 @@ async def test_setup_entry_starts_and_stops_the_run_history(
 
 async def test_setup_entry_offers_the_tools_while_loaded(
     hass: HomeAssistant,
+    hass_admin_user: MockUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test the tools come with Spook, go when it unloads, and return on a reload.
@@ -450,31 +454,34 @@ async def test_setup_entry_offers_the_tools_while_loaded(
     entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
     entry.add_to_hass(hass)
 
-    def _offered() -> set[str]:
-        """Return the names of the tools on offer right now."""
+    async def _offered() -> set[str]:
+        """Return the names of the tools Spook's API hands out right now."""
+        if LLM_API_ID not in {api.id for api in llm.async_get_apis(hass)}:
+            return set()
+
         llm_context = LLMContext(
             platform="test",
-            context=None,
+            context=Context(user_id=hass_admin_user.id),
             language="en",
             assistant=None,
             device_id=None,
         )
-        tools = async_get_tools(hass, llm_context, LLM_API_HOME_ASSISTANT)
-        return set() if tools is None else {tool.name for tool in tools.tools}
+        api = await llm.async_get_api(hass, LLM_API_ID, llm_context)
+        return {tool.name for tool in api.tools}
 
-    assert not _offered()
+    assert not await _offered()
 
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert "spook__list_ghosts" in _offered()
+    assert "spook__list_ghosts" in await _offered()
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
-    assert not _offered()
+    assert not await _offered()
 
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert "spook__list_ghosts" in _offered()
+    assert "spook__list_ghosts" in await _offered()
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

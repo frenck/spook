@@ -20,7 +20,7 @@ from homeassistant.helpers.llm import ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm as spook_llm, llm_tools
+from custom_components.spook import llm_tools
 from custom_components.spook.home_search import DATA_HOME_SEARCH, HomeIndex
 import pytest
 
@@ -41,11 +41,8 @@ async def _search(
     hass: HomeAssistant, user: MockUser | None, *queries: str, **args: Any
 ) -> ToolResult:
     """Call the search the way Home Assistant would."""
-    tools = spook_llm.async_get_tools(
-        hass, llm_context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert tools is not None
-    tool = next(tool for tool in tools.tools if tool.name == "spook__search")
+    tools = llm_tools.async_get_spook_tools(hass)
+    tool = next(tool for tool in tools if tool.name == "spook__search")
     return await tool.async_call(
         hass,
         ToolInput(

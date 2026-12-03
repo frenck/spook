@@ -17,17 +17,19 @@ from pytest_homeassistant.common import MockConfigEntry, MockUser
 from homeassistant.components.light import LightEntity
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.core import Context, ServiceCall
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import (
     area_registry as ar,
     entity_registry as er,
     issue_registry as ir,
     label_registry as lr,
+    llm,
 )
-from homeassistant.helpers.llm import LLMContext, ToolInput
+from homeassistant.helpers.llm import LLM_API_HOME_ASSISTANT, LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import draft_checking, llm as spook_llm, llm_tools
-from custom_components.spook.const import DOMAIN
+from custom_components.spook import draft_checking, llm_api, llm_tools
+from custom_components.spook.const import DOMAIN, LLM_API_ID
 from custom_components.spook.repairs import UnusedLabelFixFlow
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair as UnusedLabelsRepair,
@@ -64,12 +66,8 @@ def _context(user: MockUser | None, language: str | None = "en") -> LLMContext:
 
 
 def _tools(hass: HomeAssistant) -> dict[str, Tool]:
-    """Return Spook's tools for the admin API, by name."""
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    return {tool.name: tool for tool in offered.tools}
+    """Return Spook's tools on offer right now, by name."""
+    return {tool.name: tool for tool in llm_tools.async_get_spook_tools(hass)}
 
 
 async def _call(
@@ -137,63 +135,100 @@ async def repairs(hass: HomeAssistant) -> None:
     hass.config.components.add(DOMAIN)
 
 
-def test_tools_only_for_the_admin_api(hass: HomeAssistant) -> None:
-    """Test Assist gets nothing, and the admin API gets every tool."""
-    assert spook_llm.async_get_tools(hass, _context(None), "assist") is None
-
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    assert offered.prompt
-    assert "spook__find_usages" in offered.prompt
-    assert "spook__list_features" in offered.prompt
-
-
-def test_no_tools_where_core_cannot_hold_them(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+async def test_spook_has_an_api_of_its_own(
+    hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
-    """Test a Home Assistant without the tool parts gets nothing, quietly.
+    """Test Spook's tools come as the Spook API, next to Assist and the rest."""
+    put_away = await llm_tools.async_setup_spook_api(hass)
 
-    Home Assistant 2026.8 and 2026.9 load this platform, but have neither the
-    tool results nor the annotations the tools are made of.
+    apis = {api.id: api for api in llm.async_get_apis(hass)}
+    assert apis[LLM_API_ID].name == "Spook"
+
+    api = await llm.async_get_api(hass, LLM_API_ID, _context(hass_admin_user))
+    names = {tool.name for tool in api.tools}
+    assert "spook__find_usages" in names
+    assert "spook__list_features" in names
+    assert api.api_prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" in api.api_prompt
+
+    put_away()
+    assert LLM_API_ID not in {api.id for api in llm.async_get_apis(hass)}
+
+
+async def test_the_api_is_for_administrators_only(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test Home Assistant refuses Spook's API to anyone but an administrator.
+
+    A voice satellite asks without a user, and is refused as well.
     """
-    monkeypatch.setattr(spook_llm, "async_get_spook_tools", None)
+    await llm_tools.async_setup_spook_api(hass)
 
-    assert (
-        spook_llm.async_get_tools(
-            hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        is None
+    for user in (hass_read_only_user, None):
+        with pytest.raises(Unauthorized):
+            await llm.async_get_api(hass, LLM_API_ID, _context(user))
+
+
+async def test_the_tools_are_not_in_the_administrator_api(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test Home Assistant's own administrator API no longer hands them out."""
+    assert await async_setup_component(hass, "llm", {})
+    await llm_tools.async_setup_spook_api(hass)
+
+    api = await llm.async_get_api(
+        hass, LLM_API_HOME_ASSISTANT, _context(hass_admin_user)
     )
 
+    assert api.tools
+    assert not [tool.name for tool in api.tools if tool.name.startswith("spook__")]
 
-async def test_no_tools_are_set_up_where_core_cannot_hold_them(
+
+async def test_the_tool_names_stay_next_to_the_administrator_api(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test both selected, Spook's tools keep the names they have.
+
+    Home Assistant only puts the API in front of a name two APIs share, and
+    the names in Spook's prompt have to match what the model gets.
+    """
+    assert await async_setup_component(hass, "llm", {})
+    await llm_tools.async_setup_spook_api(hass)
+
+    api = await llm.async_get_api(
+        hass, [LLM_API_HOME_ASSISTANT, LLM_API_ID], _context(hass_admin_user)
+    )
+
+    assert "spook__find_usages" in {tool.name for tool in api.tools}
+
+
+async def test_nothing_is_registered_where_core_cannot_hold_it(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test setting Spook up on a Home Assistant without the tool parts is quiet."""
+    """Test setting Spook up on a Home Assistant without the parts is quiet."""
     hass.data.pop(llm_tools.DATA_TOOLS)
-    monkeypatch.setattr(spook_llm, "async_setup_spook_tools", None)
-    monkeypatch.setattr(spook_llm, "async_get_spook_tools", None)
+    monkeypatch.setattr(llm_api, "async_setup_spook_api", None)
     entry = MockConfigEntry(domain=DOMAIN)
 
     with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
-        await spook_llm.async_setup_tools(hass, entry)
+        await llm_api.async_setup_llm_api(hass, entry)
 
     assert llm_tools.DATA_TOOLS not in hass.data
+    assert LLM_API_ID not in {api.id for api in llm.async_get_apis(hass)}
     assert not caplog.records
-    assert (
-        spook_llm.async_get_tools(
-            hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        is None
-    )
 
 
-def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them() -> None:
-    """Test Spook imports no tool at all on a Home Assistant before 2026.10.
+@pytest.mark.parametrize("missing", ["ToolResult", "LLM_API_HOME_ASSISTANT"])
+def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
+    missing: str,
+) -> None:
+    """Test Spook imports no tool at all on a Home Assistant before 2026.11.
+
+    Without the tool results, before 2026.10, nothing of them can load.
+    Without the administrator API, before 2026.11, Home Assistant cannot
+    hold an API for administrators only.
 
     In a process of its own, because the modules this one imported already
     cannot be taken back.
@@ -201,9 +236,9 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them() -> None:
     check = (
         "import sys\n"
         "from homeassistant.helpers import llm\n"
-        "del llm.ToolResult\n"
+        f"del llm.{missing}\n"
         "import custom_components.spook\n"
-        "import custom_components.spook.llm\n"
+        "import custom_components.spook.llm_api\n"
         "print(sorted(name for name in sys.modules\n"
         "    if name == 'custom_components.spook.llm_tools'\n"
         "    or name == 'custom_components.spook.issue_tools'\n"
@@ -230,7 +265,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them() -> None:
         [sys.executable, "-c", check],
         capture_output=True,
         check=True,
-        cwd=Path(spook_llm.__file__).parents[2],
+        cwd=Path(llm_api.__file__).parents[2],
         text=True,
     )
 
@@ -242,12 +277,7 @@ def test_no_tools_before_spook_sets_up(hass: HomeAssistant) -> None:
     """Test nothing is offered until Spook found its tools."""
     hass.data.pop(llm_tools.DATA_TOOLS)
 
-    assert (
-        spook_llm.async_get_tools(
-            hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        is None
-    )
+    assert not llm_tools.async_get_spook_tools(hass)
 
 
 # pylint: disable-next=too-few-public-methods
@@ -308,18 +338,14 @@ def test_tools_come_in_the_same_order_every_time(hass: HomeAssistant) -> None:
 
 def test_the_prompt_names_only_the_tools_handed_out(hass: HomeAssistant) -> None:
     """Test the prompt does not point a model at a tool it does not have."""
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    assert offered.prompt is not None
-    assert offered.prompt.startswith("Spook is a Home Assistant integration")
-    assert "spook__find_usages" in offered.prompt
-    assert "spook__list_features" in offered.prompt
-    assert "spook__search " in offered.prompt
-    assert "spook__search_catalog" in offered.prompt
-    assert "spook__why " in offered.prompt
-    assert "spook__why_not" in offered.prompt
+    prompt = llm_tools.build_prompt(llm_tools.async_get_spook_tools(hass))
+    assert prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" in prompt
+    assert "spook__list_features" in prompt
+    assert "spook__search " in prompt
+    assert "spook__search_catalog" in prompt
+    assert "spook__why " in prompt
+    assert "spook__why_not" in prompt
 
     # One that failed to import, or whose integration is not loaded.
     hass.data[llm_tools.DATA_TOOLS] = [
@@ -328,14 +354,10 @@ def test_the_prompt_names_only_the_tools_handed_out(hass: HomeAssistant) -> None
         if tool.name != "spook__find_usages"
     ]
 
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    assert offered.prompt is not None
-    assert offered.prompt.startswith("Spook is a Home Assistant integration")
-    assert "spook__find_usages" not in offered.prompt
-    assert "spook__list_features" in offered.prompt
+    prompt = llm_tools.build_prompt(llm_tools.async_get_spook_tools(hass))
+    assert prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" not in prompt
+    assert "spook__list_features" in prompt
 
 
 async def test_tools_put_away_are_no_longer_offered(hass: HomeAssistant) -> None:
@@ -344,12 +366,7 @@ async def test_tools_put_away_are_no_longer_offered(hass: HomeAssistant) -> None
     assert _tools(hass)
 
     put_away()
-    assert (
-        spook_llm.async_get_tools(
-            hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        is None
-    )
+    assert not llm_tools.async_get_spook_tools(hass)
 
 
 @pytest.mark.usefixtures("automation_issue")
@@ -1777,7 +1794,7 @@ def test_drafts_are_checked_by_every_automation_and_script_repair(domain: str) -
     The repairs are listed by hand, so one added later has to be added there
     too, or a draft that passes still gets that repair the moment it is saved.
     """
-    repairs_path = Path(spook_llm.__file__).parent / "ectoplasms" / domain / "repairs"
+    repairs_path = Path(llm_tools.__file__).parent / "ectoplasms" / domain / "repairs"
     on_disk = {
         path.stem for path in repairs_path.glob("*.py") if path.stem != "__init__"
     }
