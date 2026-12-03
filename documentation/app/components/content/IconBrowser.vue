@@ -307,17 +307,22 @@ function onScroll(): void {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
     scrollTop.value = scroller.value?.scrollTop ?? 0;
+    // Scrolled away from the active icon, it is no longer drawn: move it
+    // along, or the listbox points a screen reader at nothing.
+    keepActiveInView();
   });
 }
 
 async function copy(): Promise<void> {
-  if (!current.value) {
+  const name = current.value?.name;
+  if (!name) {
     return;
   }
 
   try {
-    await navigator.clipboard.writeText(`spook:${current.value.name}`);
-    copied.value = true;
+    await navigator.clipboard.writeText(`spook:${name}`);
+    // Another icon picked while the clipboard was busy did not get copied.
+    copied.value = selected.value === name;
   } catch {
     // A browser that does not allow it: the name is right there to select.
   }
@@ -325,11 +330,17 @@ async function copy(): Promise<void> {
 
 // The columns change with the width, and the scrollbar that appears once the
 // list is there takes some of it: the row of the selected icon moves.
-watch(columns, () => {
-  if (selected.value) {
-    reveal(active.value);
-  }
-});
+// After the grid is drawn again: with fewer columns it grows, and before
+// that the browser cuts the scroll short.
+watch(
+  columns,
+  () => {
+    if (selected.value) {
+      reveal(active.value);
+    }
+  },
+  { flush: "post" },
+);
 
 // What is on screen goes in the address, so a link shows the same: a search,
 // a group, an icon. Replaced, not added: the back button leaves the page.
@@ -366,6 +377,9 @@ onMounted(async () => {
     observer.observe(scroller.value);
   }
 
+  // A group button pressed while the icons load wins over the address.
+  const groupBeforeLoading = group.value;
+
   try {
     const response = await fetch(`${config.app.baseURL}data/icons.json`);
     if (!response.ok) {
@@ -380,17 +394,23 @@ onMounted(async () => {
   // The group is kept for the whole visit, so back on this page from
   // another one, the address decides: what it says, or all of them.
   const wantedGroup = wanted("group");
-  group.value =
-    wantedGroup && catalog.value.groups.includes(wantedGroup)
-      ? wantedGroup
-      : ALL;
+  if (group.value === groupBeforeLoading) {
+    group.value =
+      wantedGroup && catalog.value.groups.includes(wantedGroup)
+        ? wantedGroup
+        : ALL;
+  }
 
+  // The icon shows, whether the search or group still has it or not. Only
+  // when it is in the grid, the grid scrolls to it.
   const wantedIcon = wanted("icon");
-  if (wantedIcon) {
+  if (catalog.value.icons.some((icon) => icon.name === wantedIcon)) {
     await nextTick();
+    selected.value = wantedIcon;
     const index = shown.value.findIndex((icon) => icon.name === wantedIcon);
     if (index >= 0) {
-      choose(index);
+      active.value = index;
+      reveal(index);
     }
   }
 });

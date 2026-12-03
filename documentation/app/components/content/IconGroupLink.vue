@@ -8,7 +8,13 @@ const { t } = useI18n();
 const selected = useState("icon-browser-group", () => "all");
 const search = useState("icon-browser-search", () => "");
 
-function show(): void {
+function show(event: MouseEvent): void {
+  // With a modifier, the link opens a new tab or window, as links do.
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    return;
+  }
+
+  event.preventDefault();
   selected.value = props.group;
   search.value = "";
   const grid = document.getElementById("icon-browser-grid");
@@ -27,7 +33,7 @@ function show(): void {
       variant="outline"
       size="sm"
       icon="i-mdi-magnify"
-      @click.prevent="show"
+      @click="show"
     >
       {{ t("icons.showGroup") }}
     </UButton>
