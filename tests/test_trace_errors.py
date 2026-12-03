@@ -1,0 +1,83 @@
+"""Tests for the error of a run, cleaned before an assistant reads it."""
+
+# pylint: disable=wrong-import-order
+from __future__ import annotations
+
+from custom_components.spook.trace_errors import safe_error_message
+import pytest
+
+
+def _no_default(value: str, template: str, action: str = "rendering") -> str:
+    """Return the error Home Assistant gives a template function without default."""
+    return (
+        f"Template error: float got invalid input '{value}' when {action} "
+        f"template '{template}' but no default was specified"
+    )
+
+
+def test_a_closing_mark_inside_a_string_of_the_template() -> None:
+    """Test a "}}" in a string of the template does not end the template."""
+    message = safe_error_message(_no_default("12a", "{{ '}}swordfish' | float }}"))
+
+    assert "swordfish" not in message
+    assert message == (
+        "Template error: float got invalid input <value> when rendering "
+        "template <template> but no default was specified"
+    )
+
+
+def test_a_quote_inside_the_value() -> None:
+    """Test a quote in the value it choked on does not end the value."""
+    message = safe_error_message(
+        _no_default("prefix' swordfish", "{{ states('sensor.x') | float }}")
+    )
+
+    assert "swordfish" not in message
+    assert "float got invalid input <value>" in message
+
+
+@pytest.mark.parametrize("action", ["rendering", "compiling", "rendering or compiling"])
+def test_every_way_home_assistant_says_it(action: str) -> None:
+    """Test the value and the template go, whatever Home Assistant was doing."""
+    message = safe_error_message(_no_default("swordfish", "{{ x }}", action))
+
+    assert "swordfish" not in message
+    assert f"when {action} template <template>" in message
+
+
+def test_the_words_after_the_value_are_missing() -> None:
+    """Test without the words that end it, the rest of the message goes."""
+    message = safe_error_message(
+        "Template error: float got invalid input 'prefix' swordfish"
+    )
+
+    assert "swordfish" not in message
+    assert message == "Template error: float got invalid input <value>"
+
+
+def test_a_template_without_its_closing_mark() -> None:
+    """Test a template that is not closed loses the rest of the message."""
+    message = safe_error_message("Error in {{ 'swordfish'")
+
+    assert "swordfish" not in message
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        # Python quotes a value holding both quotes as 'a" b\' swordfish'.
+        "could not convert string to float: 'a\" b\\' swordfish'",
+        'invalid literal for int() with base 10: "a\' swordfish"',
+    ],
+)
+def test_a_quote_inside_what_python_could_not_convert(message: str) -> None:
+    """Test Python's own escaped quotes do not end the value early."""
+    cleaned = safe_error_message(message)
+
+    assert "swordfish" not in cleaned
+    assert cleaned.endswith(": <value>")
+
+
+def test_an_ordinary_message_stays_readable() -> None:
+    """Test a message without anything a template read is left as it is."""
+    assert safe_error_message("Nobody home") == "Nobody home"
