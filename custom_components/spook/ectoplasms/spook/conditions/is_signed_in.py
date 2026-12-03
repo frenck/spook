@@ -2,14 +2,6 @@
 
 from __future__ import annotations
 
-from ipaddress import (
-    IPv4Address,
-    IPv4Network,
-    IPv6Address,
-    IPv6Network,
-    ip_address,
-    ip_network,
-)
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -41,52 +33,19 @@ if TYPE_CHECKING:
 
 CONF_PERSON = "person"
 CONF_WITHIN = "within"
-CONF_NETWORK = "network"
 
-
-def _network(value: Any) -> str:
-    """Validate a network, like 192.168.1.0/24, or a single address."""
-    try:
-        return str(ip_network(cv.string(value), strict=False))
-    except ValueError as err:
-        msg = f"Not a network or an address: {value}"
-        raise vol.Invalid(msg) from err
-
-
-_CONDITION_SCHEMA = vol.Schema(
+_OPTIONS_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_OPTIONS, default=dict): {
-            vol.Optional(CONF_PERSON): cv.entities_domain(PERSON_DOMAIN),
-            vol.Optional(CONF_WITHIN): cv.positive_time_period,
-            vol.Optional(CONF_NETWORK): vol.All(cv.ensure_list, [_network]),
-        },
+        vol.Optional(CONF_PERSON): cv.entities_domain(PERSON_DOMAIN),
+        vol.Optional(CONF_WITHIN): cv.positive_time_period,
     }
 )
 
-
-def _is_in(address: str | None, networks: list[IPv4Network | IPv6Network]) -> bool:
-    """Return whether an address falls inside one of the networks.
-
-    An IPv4 address can reach Home Assistant dressed up as IPv6, like
-    `::ffff:192.168.1.23`. That is one address with two spellings, and a
-    network can be written in either. So both spellings are tried: the
-    address matches when either one is in a network.
-    """
-    if address is None:
-        return False
-
-    try:
-        parsed = ip_address(address)
-    except ValueError:
-        return False
-
-    spellings: list[IPv4Address | IPv6Address] = [parsed]
-    if isinstance(parsed, IPv6Address) and parsed.ipv4_mapped is not None:
-        spellings.append(parsed.ipv4_mapped)
-    elif isinstance(parsed, IPv4Address):
-        spellings.append(IPv6Address(f"::ffff:{parsed}"))
-
-    return any(spelling in network for spelling in spellings for network in networks)
+_CONDITION_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_OPTIONS, default=dict): _OPTIONS_SCHEMA,
+    }
+)
 
 
 class SpookCondition(Condition):
@@ -101,6 +60,10 @@ class SpookCondition(Condition):
     new access token, which a browser or an app that is open does about
     every half hour. So "used within the last hour" holds for somebody who
     has Home Assistant open, and a shorter window can miss them.
+
+    It answers whether, never from where. Any user can have a condition
+    checked over the websocket, and a condition cannot tell who asks. So it
+    tells no more than a person entity already does.
     """
 
     condition = "is_signed_in"
@@ -109,7 +72,6 @@ class SpookCondition(Condition):
 
     _person_entity_ids: list[str] | None
     _within: timedelta | None
-    _networks: list[IPv4Network | IPv6Network] | None
 
     @classmethod
     async def async_validate_config(
@@ -120,7 +82,8 @@ class SpookCondition(Condition):
         """Validate the condition config.
 
         And have the users at hand from here on, since a check cannot wait
-        for them. Home Assistant validates a condition before it builds one.
+        for them. Setting up does the same, for a condition built from a
+        config that skipped this.
         """
         await async_keep_users_at_hand(hass)
         return _CONDITION_SCHEMA(config)  # type: ignore[no-any-return]
@@ -128,26 +91,18 @@ class SpookCondition(Condition):
     def __init__(self, hass: HomeAssistant, config: ConditionConfig) -> None:
         """Initialize the condition."""
         super().__init__(hass, config)
-        options: dict[str, Any] = config.options or {}
+        # Through the schema again: a condition can be built from a config
+        # that never went through validation. Validated options come out
+        # the same, anything else fails as it would have in validation.
+        options: dict[str, Any] = _OPTIONS_SCHEMA(config.options or {})
 
-        person = options.get(CONF_PERSON)
-        if isinstance(person, str):
-            # Config validation turns a single entity ID into a list, and a
-            # condition can be built from a config that never went through it.
-            person = [person]
         # An empty list is no filter, the same as leaving it out: anybody.
-        self._person_entity_ids = list(person) if person else None
-
+        self._person_entity_ids = options.get(CONF_PERSON) or None
         self._within = options.get(CONF_WITHIN)
 
-        network = options.get(CONF_NETWORK)
-        if isinstance(network, str):
-            network = [network]
-        # Through the validator again, for the same unvalidated config: a typo
-        # then fails as it would in validation, instead of as a bare ValueError.
-        self._networks = (
-            [ip_network(_network(value)) for value in network] if network else None
-        )
+    async def _async_setup(self) -> None:
+        """Have the users at hand before the first check."""
+        await async_keep_users_at_hand(self._hass)
 
     def _user_ids(self) -> set[str]:
         """Return the user accounts the configured people are linked to.
@@ -168,14 +123,13 @@ class SpookCondition(Condition):
         if not is_session(token):
             return False
 
-        last_used_at, last_used_ip = last_use(token)
+        if self._within is None:
+            return True
 
-        if self._within is not None and (
-            last_used_at is None or dt_util.utcnow() - last_used_at > self._within
-        ):
-            return False
-
-        return self._networks is None or _is_in(last_used_ip, self._networks)
+        last_used_at, _ = last_use(token)
+        return (
+            last_used_at is not None and dt_util.utcnow() - last_used_at <= self._within
+        )
 
     def _async_check(self, **kwargs: Unpack[ConditionCheckParams]) -> bool:  # noqa: ARG002
         """Return True when one of the users has a session that counts."""

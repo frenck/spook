@@ -451,10 +451,6 @@
         "within": {
           "name": "Used within",
           "description": "Only count a session used this recently. An open browser or app checks in about every half hour, so use at least that."
-        },
-        "network": {
-          "name": "From networks",
-          "description": "Only count a session last used from an address in one of these networks, like 192.168.1.0/24, or a single address."
         }
       }
     },

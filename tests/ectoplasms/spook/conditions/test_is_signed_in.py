@@ -2,7 +2,7 @@
 
 A session in a browser or an app is somebody signed in. When it was last
 used is when it last got a fresh access token, which is what Home Assistant
-records for it, and from which address.
+records for it.
 """
 
 # pylint: disable=wrong-import-order
@@ -152,61 +152,73 @@ async def test_used_within(hass: HomeAssistant, freezer: FrozenDateTimeFactory) 
     assert await _check(hass, {"within": "01:00:00"})
 
 
-async def test_empty_lists_are_no_filter(hass: HomeAssistant) -> None:
-    """Test an empty person or network list is the same as leaving it out."""
+async def test_an_empty_person_list_is_no_filter(hass: HomeAssistant) -> None:
+    """Test an empty person list is the same as leaving it out."""
     anna = await hass.auth.async_create_user("Anna")
     await _signed_in(hass, anna)
 
     assert await _check(hass, {"person": []})
-    assert await _check(hass, {"network": []})
 
 
-@pytest.mark.parametrize(
-    ("address", "network", "passes"),
-    [
-        ("192.168.1.23", "192.168.1.0/24", True),
-        ("192.168.1.23", "192.168.1.23", True),
-        ("192.168.1.23", ["10.0.0.0/8", "192.168.0.0/16"], True),
-        ("8.8.8.8", "192.168.1.0/24", False),
-        # One address, two spellings: either matches a network in either.
-        ("::ffff:192.168.1.23", "192.168.1.0/24", True),
-        ("::ffff:192.168.1.23", "::ffff:192.168.1.0/120", True),
-        ("::ffff:192.168.1.23", "::ffff:0:0/96", True),
-        ("192.168.1.23", "::ffff:192.168.1.0/120", True),
-        ("::ffff:8.8.8.8", "::ffff:192.168.1.0/120", False),
-        ("::ffff:8.8.8.8", "192.168.1.0/24", False),
-        ("fd00::1", "fd00::/8", True),
-        ("fd00::1", "192.168.1.0/24", False),
-    ],
-)
-async def test_from_networks(
-    hass: HomeAssistant,
-    address: str,
-    network: str | list[str],
-    passes: bool,  # noqa: FBT001
-) -> None:
-    """Test the address a session was last used from, against the networks."""
-    anna = await hass.auth.async_create_user("Anna")
-    await _signed_in(hass, anna, address)
+async def test_where_from_is_not_an_option(hass: HomeAssistant) -> None:
+    """Test the condition does not take a network to narrow it down by.
 
-    assert await _check(hass, {"network": network}) is passes
-
-
-async def test_a_network_that_is_not_one_is_refused(hass: HomeAssistant) -> None:
-    """Test a typo in a network fails validation instead of never passing."""
+    Any user can have a condition checked, and it cannot tell who asks. It
+    says whether somebody is signed in, never from where.
+    """
     with pytest.raises(vol.Invalid):
-        await _check(hass, {"network": "192.168.1.0/33"})
+        await _check(hass, {"network": "192.168.1.0/24"})
 
 
-async def test_a_network_that_is_not_one_is_refused_unvalidated(
-    hass: HomeAssistant,
+async def _check_unvalidated(hass: HomeAssistant, options: dict[str, Any]) -> bool:
+    """Build the condition from a config that skipped validation, and ask it."""
+    checker = await condition.async_from_config(
+        hass, {"condition": "spook.is_signed_in", "options": options}
+    )
+    return checker.async_check() is True
+
+
+async def test_unvalidated_still_knows_the_users(hass: HomeAssistant) -> None:
+    """Test a condition built without validation still sees who is signed in.
+
+    Validation is where the users are looked up. Setting up does it too, so
+    a condition that skipped validation does not report nobody, ever.
+    """
+    anna = await hass.auth.async_create_user("Anna")
+    await _signed_in(hass, anna)
+
+    assert await _check_unvalidated(hass, {})
+
+
+async def test_unvalidated_within(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
+    """Test a window written as text works without validation too."""
+    anna = await hass.auth.async_create_user("Anna")
+    await _signed_in(hass, anna)
+
+    assert await _check_unvalidated(hass, {"within": "01:00:00"})
+    assert await _check_unvalidated(hass, {"within": {"minutes": 90}})
+
+    freezer.tick(timedelta(minutes=61))
+    assert not await _check_unvalidated(hass, {"within": "01:00:00"})
+    assert await _check_unvalidated(hass, {"within": {"minutes": 90}})
+
+
+async def test_unvalidated_single_person(hass: HomeAssistant) -> None:
+    """Test a single person, not in a list, works without validation too."""
+    anna = await hass.auth.async_create_user("Anna")
+    assert await async_setup_component(
+        hass,
+        "person",
+        {"person": [{"id": "anna", "name": "Anna", "user_id": anna.id}]},
+    )
+    await _signed_in(hass, anna)
+
+    assert await _check_unvalidated(hass, {"person": "person.anna"})
+
+
+async def test_unvalidated_typo_is_refused(hass: HomeAssistant) -> None:
     """Test a config that skipped validation fails the same way on a typo."""
     with pytest.raises(vol.Invalid):
-        await condition.async_from_config(
-            hass,
-            {
-                "condition": "spook.is_signed_in",
-                "options": {"network": "192.168.1.0/33"},
-            },
-        )
+        await _check_unvalidated(hass, {"within": "an hour"})

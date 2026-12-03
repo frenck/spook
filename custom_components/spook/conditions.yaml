@@ -116,9 +116,3 @@ is_signed_in:
       example: "01:00:00"
       selector:
         duration:
-    network:
-      required: false
-      example: 192.168.1.0/24
-      selector:
-        text:
-          multiple: true
