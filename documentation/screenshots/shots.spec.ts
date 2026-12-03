@@ -1588,6 +1588,41 @@ const shots: Shot[] = [
     viewport: { width: 960, height: 900 },
   },
   {
+    // The living room TV the home found and nobody set up, under
+    // Discovered, with its Ignore button ringed.
+    name: "integrations-discovered-ignore",
+    path: "/config/integrations/dashboard",
+    async prepare(page) {
+      const card = page.locator("ha-config-flow-card").first();
+      await card.waitFor();
+      const ignore = card.getByRole("button", {
+        name: await localize(
+          page,
+          "ui.panel.config.integrations.ignore.ignore",
+        ),
+        exact: true,
+      });
+      await ignore.waitFor();
+      // The icon of the TV comes from its brand folder, after the card.
+      await card
+        .locator("img")
+        .first()
+        .evaluate(
+          (image: HTMLImageElement) =>
+            image.complete ||
+            new Promise((resolve) => {
+              image.onload = resolve;
+              image.onerror = resolve;
+            }),
+        );
+      await highlight(ignore);
+      await page.waitForTimeout(500);
+    },
+    target: (page) => page.locator("ha-config-flow-card").first(),
+    padding: 16,
+    viewport: { width: 1000, height: 800 },
+  },
+  {
     // Setting up: Spook in the list of integrations to add.
     name: "add-integration-spook",
     path: "/config/integrations/dashboard",
