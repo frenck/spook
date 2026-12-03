@@ -165,16 +165,29 @@ NEEDLE_AREA = 0.5
 # in `documentation/locales/en.json`, under `icons.groups`.
 GROUPS = (
     "lights",
+    "switches",
     "air-and-heat",
     "covers",
+    "security",
     "rooms",
+    "furniture",
     "water",
     "outdoors",
+    "pets",
+    "vehicles",
     "power",
     "appliances",
     "cleaning",
+    "media",
+    "computing",
     "sensors",
     "measurements",
+    "weather",
+    "health",
+    "workshop",
+    "scenes",
+    "home-assistant",
+    "protocols",
 )
 
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -1010,13 +1023,16 @@ def _browser(drawn: list[Drawing]) -> str:
         )
         for drawing in ordered
     )
+    # A family nobody drew in yet gets no button: it would open on nothing.
+    families = {drawing.family for drawing in drawn}
+    groups = [family for family in GROUPS if family in families]
     neighbours = sorted({name for drawing in drawn for name in drawing.next_to})
     paths = ",\n".join(
         f"    {json.dumps(name)}:{json.dumps(mdi_path(name))}" for name in neighbours
     )
     return (
         f'{{\n  "_generated":{json.dumps(GENERATED)},\n'
-        f'  "groups":{json.dumps(list(GROUPS), **compact)},\n'
+        f'  "groups":{json.dumps(groups, **compact)},\n'
         f'  "icons":[\n{icons}\n  ],\n'
         f'  "neighbours":{{\n{paths}\n  }}\n}}\n'
     )

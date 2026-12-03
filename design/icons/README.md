@@ -12,7 +12,7 @@ That checks every drawing, on its own and next to the rest, then writes the set:
 
 ## Families
 
-A family is a folder, and a group of the icon browser on the website: one of `GROUPS` in `icons.py`, like `lights`, `air-and-heat` or `measurements`, with its name in `documentation/locales/en.json` under `icons.groups`. A new family goes in both, and gets a folder. There is no `<group>` in a drawing: the folder says it.
+A family is a folder, and a group of the icon browser on the website: one of `GROUPS` in `icons.py`, like `lights`, `air-and-heat` or `measurements`, with its name in `documentation/locales/en.json` under `icons.groups`. A new family goes in both, and gets a folder. A family nobody drew in yet stays out of the browser, so the families can be there before their drawings. There is no `<group>` in a drawing: the folder says it.
 
 Most files the script writes are one family, one batch or one icon. Two pull requests that draw in different families share only two of them: the icon browser and the English keywords, which hold every icon. Two in the same family share its two generated files as well. All of them are one icon a line, sorted, so git puts two pull requests together by itself, unless they add an icon in the same spot. Then take either side and run the script again.
 
