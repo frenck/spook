@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "bacdfd87acd3f261",
-      "source": "5f1a08c0541d8668",
+      "hash": "2e42571e5fd7c8f2",
+      "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -49,8 +49,8 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "6d2d47a37509374e",
-      "source": "19b5b261207d18c2",
+      "hash": "1d7ef100af268148",
+      "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -59,6 +59,7 @@
         "device": "apparaat",
         "entity": "entiteit",
         "integration": "integratie",
+        "state": "status",
         "template": "template"
       },
       "model": "claude-opus-5-5",
@@ -66,12 +67,13 @@
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "e19b13a747ef91e3",
-      "source": "b8249eb410f5eebf",
+      "hash": "6c4b4e5bb7a4ca35",
+      "source": "d56428059833c031",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "device": "apparaat",
+        "helper": "helper",
         "integration": "integratie"
       },
       "model": "claude-opus-5-5",
@@ -79,11 +81,10 @@
     },
     {
       "id": "entities-of-a-custom-integration-you-removed",
-      "hash": "698ce74384327c1a",
-      "source": "7cf9d47348130434",
+      "hash": "ae1ab96b7bad89be",
+      "source": "93cc20c65d1b58a6",
       "glossary": {
         "custom integration": "aangepaste integratie",
-        "entity": "entiteit",
         "integration": "integratie",
         "repair": "reparatie"
       },
@@ -92,8 +93,8 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "c9dcdeac6d0b1299",
-      "source": "60ce13e817f2daa3",
+      "hash": "de6c6a3274db995d",
+      "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -102,7 +103,8 @@
         "device": "apparaat",
         "entity": "entiteit",
         "integration": "integratie",
-        "script": "script"
+        "script": "script",
+        "state": "status"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
@@ -143,11 +145,12 @@
     },
     {
       "id": "clear-their-history",
-      "hash": "3e8f45cd8e3d3ae5",
-      "source": "85b94bc1ca93d9e9",
+      "hash": "2156cfdabf04369a",
+      "source": "c6bec2791096b4f3",
       "glossary": {
         "action": "actie",
         "entity": "entiteit",
+        "integration": "integratie",
         "repair": "reparatie",
         "script": "script",
         "state": "status"

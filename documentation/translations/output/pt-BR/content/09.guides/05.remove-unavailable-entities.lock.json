@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "6dfddd005254b1dc",
-      "source": "5f1a08c0541d8668",
+      "hash": "4d0a183f6b023372",
+      "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -49,8 +49,8 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "c5c8a446786e90ef",
-      "source": "19b5b261207d18c2",
+      "hash": "549ae627d9aaaff8",
+      "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -59,6 +59,7 @@
         "device": "dispositivo",
         "entity": "entidade",
         "integration": "integração",
+        "state": "estado",
         "template": "template"
       },
       "model": "claude-opus-5-5",
@@ -66,12 +67,13 @@
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "74833c6c9eedcfa5",
-      "source": "b8249eb410f5eebf",
+      "hash": "5b3f763427e03a3f",
+      "source": "d56428059833c031",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "device": "dispositivo",
+        "helper": "helper",
         "integration": "integração"
       },
       "model": "claude-opus-5-5",
@@ -79,11 +81,10 @@
     },
     {
       "id": "entities-of-a-custom-integration-you-removed",
-      "hash": "39b6c65eeda2fdb0",
-      "source": "7cf9d47348130434",
+      "hash": "4ec45a0ec4be58d8",
+      "source": "93cc20c65d1b58a6",
       "glossary": {
         "custom integration": "integração personalizada",
-        "entity": "entidade",
         "integration": "integração",
         "repair": "reparo"
       },
@@ -92,8 +93,8 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "a1135b0a0d495f6b",
-      "source": "60ce13e817f2daa3",
+      "hash": "1271db1746517afe",
+      "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -102,7 +103,8 @@
         "device": "dispositivo",
         "entity": "entidade",
         "integration": "integração",
-        "script": "script"
+        "script": "script",
+        "state": "estado"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
@@ -143,11 +145,12 @@
     },
     {
       "id": "clear-their-history",
-      "hash": "b51968c616f6850e",
-      "source": "85b94bc1ca93d9e9",
+      "hash": "7f90433347cb739d",
+      "source": "c6bec2791096b4f3",
       "glossary": {
         "action": "ação",
         "entity": "entidade",
+        "integration": "integração",
         "repair": "reparo",
         "script": "script",
         "state": "estado"

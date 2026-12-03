@@ -87,7 +87,10 @@ function services(): Record<string, any> {
  * naming what it is about finds the one meant.
  */
 function repairTitle(language: string, key: string, subject?: string): string {
-  const title: string = spook(language).issues[key].title;
+  // A repair Weblate has not translated yet shows in English: Home Assistant
+  // falls back to it, so the shot looks for the English title too.
+  const issue = spook(language).issues[key] ?? spook("en").issues[key];
+  const title: string = issue.title;
   return subject
     ? title.replace(/\{[^}]+\}/, subject)
     : title.split("{")[0].trim();

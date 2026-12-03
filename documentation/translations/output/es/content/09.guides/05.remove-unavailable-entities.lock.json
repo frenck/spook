@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "14f5f4b13dc4d16f",
-      "source": "5f1a08c0541d8668",
+      "hash": "73fab6181783c92c",
+      "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -49,8 +49,8 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "647c6b2d3528ec5e",
-      "source": "19b5b261207d18c2",
+      "hash": "3abc0f01706e0122",
+      "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -59,6 +59,7 @@
         "device": "dispositivo",
         "entity": "entidad",
         "integration": "integración",
+        "state": "estado",
         "template": "plantilla",
         "tools": "herramientas",
         "list": "lista"
@@ -68,12 +69,13 @@
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "54700bdab4aef3cb",
-      "source": "b8249eb410f5eebf",
+      "hash": "17f55c135406becb",
+      "source": "d56428059833c031",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "device": "dispositivo",
+        "helper": "ayudante",
         "integration": "integración",
         "list": "lista"
       },
@@ -82,11 +84,10 @@
     },
     {
       "id": "entities-of-a-custom-integration-you-removed",
-      "hash": "14f3db9e21126e73",
-      "source": "7cf9d47348130434",
+      "hash": "4b897c09c3bf64b8",
+      "source": "93cc20c65d1b58a6",
       "glossary": {
         "custom integration": "integración personalizada",
-        "entity": "entidad",
         "integration": "integración",
         "repair": "reparación",
         "list": "lista"
@@ -96,8 +97,8 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "2d782000f4b82abd",
-      "source": "60ce13e817f2daa3",
+      "hash": "9b026918120cf25c",
+      "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -107,6 +108,7 @@
         "entity": "entidad",
         "integration": "integración",
         "script": "script",
+        "state": "estado",
         "list": "lista"
       },
       "model": "claude-opus-5-5",
@@ -148,11 +150,12 @@
     },
     {
       "id": "clear-their-history",
-      "hash": "c80b763fb9348d29",
-      "source": "85b94bc1ca93d9e9",
+      "hash": "50ceea38acccb93b",
+      "source": "c6bec2791096b4f3",
       "glossary": {
         "action": "acción",
         "entity": "entidad",
+        "integration": "integración",
         "repair": "reparación",
         "script": "script",
         "state": "estado",
