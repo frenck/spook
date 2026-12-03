@@ -1320,16 +1320,19 @@ const more: Shot[] = [
         "ui.dialogs.more_info_control.settings",
       );
       await dialog.getByRole("button", { name: settings, exact: true }).click();
-      const enabled = dialog.locator("ha-list-item-switch").filter({
-        hasText: await localize(
-          page,
-          "ui.dialogs.entity_registry.editor.enabled_label",
-        ),
-      });
-      await enabled.first().waitFor();
-      await highlight(enabled.first());
+      const enabled = dialog
+        .locator("ha-list-item-switch")
+        .filter({
+          hasText: await localize(
+            page,
+            "ui.dialogs.entity_registry.editor.enabled_label",
+          ),
+        })
+        .first();
+      await enabled.waitFor();
+      await highlight(enabled);
       // The row has no padding of its own: give the ring room around the text.
-      await enabled.first().evaluate((element) => {
+      await enabled.evaluate((element) => {
         element.style.outlineOffset = "8px";
       });
       await page.waitForTimeout(800);
