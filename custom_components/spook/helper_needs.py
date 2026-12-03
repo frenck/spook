@@ -169,8 +169,10 @@ HELPERS: tuple[Helper, ...] = (
             "Wartung",
         ),
         why=(
-            "One task that comes back, every so many days or hours a sensor "
-            "counted, with a due sensor, a next due date and a done button."
+            "One task that comes back, every so many days or every so much a "
+            "sensor counted, with a due sensor and a done button. Counting "
+            "days, it says when it is due next; counting a sensor, how much "
+            "is left."
         ),
     ),
     # Home Assistant's, made in the helper dialog.

@@ -2,7 +2,7 @@
 
 # Spook helpers
 
-Each helper is an integration of its own, made under Settings > Devices & services > Helpers, or by starting its config flow by the domain below. Every one of them reads a source entity and makes a new entity out of it.
+Each helper is an integration of its own, made under Settings > Devices & services > Helpers, or by starting its config flow by the domain below. Most read a source entity and make a new entity out of it. A recurring task needs no source: it counts days on its own, unless you give it a sensor to count with.
 
 ### `spook_attribute_as_sensor`: Attribute as sensor 👻
 
