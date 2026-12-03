@@ -191,6 +191,7 @@ async def test_a_stop_with_an_error(hass: HomeAssistant) -> None:
     assert run["ended"] == "stopped"
     assert run["failed"] is True
     assert run["stop_reason"] == "The door is stuck"
+    assert run["error_step"] == "action/0"
     assert run["last_step"] == "action/0"
 
 
@@ -205,6 +206,7 @@ async def test_a_plain_stop(hass: HomeAssistant) -> None:
     assert run["failed"] is False
     assert run["stop_reason"] == "Nobody home"
     assert run["error"] is None
+    assert run["error_step"] is None
     assert run["last_step"] == "action/1"
 
 

@@ -198,6 +198,7 @@ async def test_an_error_stop_in_parallel_wins(hass: HomeAssistant) -> None:
 
     assert run["failed"] is True
     assert run["stop_reason"] == "The heater is broken"
+    assert run["error_step"] == "sequence/0/parallel/1/sequence/0"
 
 
 async def test_a_script_of_your_own_named_get_traces(hass: HomeAssistant) -> None:

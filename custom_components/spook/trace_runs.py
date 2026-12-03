@@ -93,6 +93,42 @@ def finished(trace: BaseTrace) -> datetime | None:
     return _moment(trace.as_short_dict()["timestamp"]["finish"])
 
 
+def _stop_step(ran: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Return the step with the stop that ended the run, if one did."""
+    stop_steps = [
+        step
+        for step in ran
+        if isinstance(result := step.get("result"), dict) and "stop" in result
+    ]
+
+    # In parallel, one branch can stop as planned while another stops with
+    # an error. Home Assistant ends the run without an error of its own then,
+    # so the stop with the error is the one that tells.
+    return next(
+        (step for step in stop_steps if step["result"].get("error")), None
+    ) or next(iter(stop_steps), None)
+
+
+def _failed_at(
+    ran: list[dict[str, Any]],
+    *,
+    run_error: bool,
+    error_stop: dict[str, Any] | None,
+) -> str | None:
+    """Return the path of the step the run failed at, if it failed."""
+    # A stop with an error leaves the run without an error of its own: the
+    # stop is where it failed.
+    if error_stop is not None:
+        return error_stop.get("path")
+
+    if not run_error:
+        return None
+
+    # The last step with an error ended the run. An earlier one can have an
+    # error too, when it was set to continue on error.
+    return next((step.get("path") for step in reversed(ran) if step.get("error")), None)
+
+
 def run_summary(trace: BaseTrace) -> JsonObjectType:
     """Return how one run went, short: never the variables or the config."""
     short = trace.as_short_dict()
@@ -109,17 +145,8 @@ def run_summary(trace: BaseTrace) -> JsonObjectType:
 
     error = short.get("error")
     execution = short.get("script_execution")
-    stops = [
-        result
-        for step in ran
-        if isinstance(result := step.get("result"), dict) and "stop" in result
-    ]
-    # In parallel, one branch can stop as planned while another stops with
-    # an error. Home Assistant ends the run aborted without an error of its
-    # own then, so the stop with the error is the one that tells.
-    stop = next((stop for stop in stops if stop.get("error")), None) or next(
-        iter(stops), None
-    )
+    stop_step = _stop_step(ran)
+    stop = None if stop_step is None else stop_step["result"]
 
     # An error that ended the run goes before a stop: in parallel, another
     # branch can have stopped on its own while this one failed.
@@ -143,13 +170,9 @@ def run_summary(trace: BaseTrace) -> JsonObjectType:
     if error:
         row["error"] = safe_error_message(str(error))
 
-        # The last step with an error ended the run. An earlier one can have
-        # an error too, when it was set to continue on error.
-        if failed_at := next(
-            (step.get("path") for step in reversed(ran) if step.get("error")),
-            None,
-        ):
-            row["at_step"] = failed_at
+    error_stop = stop_step if row.get("as_error") else None
+    if failed_at := _failed_at(ran, run_error=bool(error), error_stop=error_stop):
+        row["at_step"] = failed_at
 
     if start is not None and finish is not None:
         row["seconds"] = round((finish - start).total_seconds(), 2)
